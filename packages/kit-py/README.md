@@ -28,7 +28,7 @@ from canccu_kit import (
 )
 
 config = load_config()
-log = create_logger(config.module)  # JSON lines on stdout
+log = create_logger(config.module)  # JSON lines on stdout; uvicorn access lines without the query
 store = ValkeyStreamStore.from_url(config.valkey_url)
 bus = Bus(store, config.module)
 admin = AdminClient(config.admin_url)

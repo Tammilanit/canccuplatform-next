@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from datetime import UTC, datetime
 from typing import Any
@@ -48,6 +49,28 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(line, default=str)
 
 
+class _DropQuery(logging.Filter):
+    """Cuts the query string out of uvicorn's access lines.
+
+    OAuth callbacks carry `code` and `state` in the query (admin sign-in, bot install), and a
+    reader of the log could redeem them. The path stays: it is what the access log is for.
+    Works on the formatted line, not on uvicorn's argument order, so a uvicorn update that
+    reorders the line cannot bring the query back.
+    """
+
+    # The request line puts a space after the target, and a raw query holds no space.
+    _QUERY = re.compile(r"\?\S*")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        if "?" in message:
+            record.msg, record.args = self._QUERY.sub("", message), None
+        return True
+
+
+_DROP_QUERY = _DropQuery()  # one instance, so a second create_logger does not add it twice
+
+
 def create_logger(module: str, level: int = logging.INFO) -> logging.Logger:
     """Configure the root logger to write JSON lines to stdout and return the module's logger."""
     handler = logging.StreamHandler(sys.stdout)
@@ -55,4 +78,6 @@ def create_logger(module: str, level: int = logging.INFO) -> logging.Logger:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level)
+    # The modules run uvicorn with log_config=None, so its access lines reach this handler.
+    logging.getLogger("uvicorn.access").addFilter(_DROP_QUERY)
     return logging.getLogger(f"canccu.{module}")
