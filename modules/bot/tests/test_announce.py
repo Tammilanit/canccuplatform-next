@@ -187,6 +187,8 @@ async def test_no_interaction_token_reaches_the_log(
     tokens = {token for token, _ in discord.interaction_edits}
     tokens |= {f"tok-{interaction}" for interaction, _ in discord.interaction_answers}
     assert len(tokens) == 3  # /announce, the form, Send now: each answered with its token
+    # The happy path may log nothing itself; a marker proves the INFO log is live and read.
+    logging.getLogger("canccu_bot.main").info("log is live")
     logged = [f"{r.getMessage()} {r.__dict__}" for r in production_logging.records]
-    assert logged  # the log is read: the bot's own INFO lines still come through
+    assert any("log is live" in line for line in logged)
     assert [t for t in tokens if any(t in line for line in logged)] == []
