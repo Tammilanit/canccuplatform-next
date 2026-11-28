@@ -2,6 +2,8 @@
 // is closed when the view ends, also when it failed: a page left open polls on as the device, and
 // the views after it timed out one by one (#549).
 
+import { collectSamples, judgePage } from "./readability.mjs";
+
 /**
  * `open` a page of a size, signed in as a device; `attempt` a view, failing only that view. With
  * `only` (a set of attempt names, screen-views.mjs `attemptOf`), the other views are not taken:
@@ -94,4 +96,19 @@ async function viaLoopback(page, request) {
   if (cookies.length) headers.cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
   url.hostname = "127.0.0.1";
   return { url: url.href, headers };
+}
+
+/** The screenshot, then its text against the readability rules. */
+export function screenShot({ out, ok, fail }) {
+  return async (name, page) => {
+    // Taken in the merge queue's check too: without it the next view of the same screen did not
+    // draw within its wait (CI, #461), as the shot paces the views; the queue uploads none.
+    await page.screenshot({ path: `${out}/${name}.png` });
+    const problems = judgePage(await page.evaluate(collectSamples));
+    if (problems.length === 0) ok(`${name}.png`);
+    else
+      fail(
+        `${name}: ${problems.length} readability problems\n      ${problems.slice(0, 8).join("\n      ")}`,
+      );
+  };
 }

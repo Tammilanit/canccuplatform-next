@@ -20,7 +20,14 @@ import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } fro
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
 import { withFoodClaim } from "./food.mjs";
-import { MOTION_VIEWS, STAGE_VIEWS, withHeroArt, withMotion, withStage } from "./handed-stage.mjs";
+import {
+  MOTION_VIEWS,
+  STAGE_VIEWS,
+  motionStrip,
+  withHeroArt,
+  withMotion,
+  withStage,
+} from "./handed-stage.mjs";
 import {
   CLAIM_OF,
   DASHBOARD_HANDS,
@@ -34,9 +41,8 @@ import {
   holdStream,
   stillOnline,
 } from "./handed.mjs";
-import { collectSamples, judgePage } from "./readability.mjs";
 import { untouched } from "./frame-shots.mjs";
-import { handStates, screenPages } from "./screen-pages.mjs";
+import { handStates, screenPages, screenShot } from "./screen-pages.mjs";
 import {
   THEMES,
   leanSkips,
@@ -77,18 +83,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
     return device;
   };
   const { open, attempt } = screenPages({ browser, cookieOn, fail, only });
-  /** The screenshot, then its text against the readability rules. */
-  const shot = async (name, page) => {
-    // Taken in the merge queue's check too: without it the next view of the same screen did not
-    // draw within its wait (CI, #461), as the shot paces the views; the queue uploads none.
-    await page.screenshot({ path: `${out}/${name}.png` });
-    const problems = judgePage(await page.evaluate(collectSamples));
-    if (problems.length === 0) ok(`${name}.png`);
-    else
-      fail(
-        `${name}: ${problems.length} readability problems\n      ${problems.slice(0, 8).join("\n      ")}`,
-      );
-  };
+  const shot = screenShot({ out, ok, fail });
   const playing = async (name, page) => {
     await stillOnline(page);
     await shot(name, page);
@@ -372,16 +367,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
         await page.waitForSelector(".canccu-stage--phase-peak");
         await page.waitForTimeout(STAGE_FADE_MS + 200);
       } else if (view.startsWith("motion-")) {
-        // A strip of four frames 0.4 s apart from the spotlight's start (sheet 11, #445).
-        // From the moment the box has faded in (1.5 s at calm), so each frame shows the level.
-        await page.waitForFunction(() => {
-          const box = document.querySelector(".canccu-spotlight");
-          return box !== null && getComputedStyle(box).opacity === "1";
-        });
-        for (const n of [1, 2, 3, 4]) {
-          await playing(`${nameOf(theme, view, size)}-f${n}`, page);
-          await page.waitForTimeout(400);
-        }
+        await motionStrip(page, (f) => playing(`${nameOf(theme, view, size)}-${f}`, page));
         return await close();
       } else if (ANNOUNCE_VIEWS.some((v) => v.view === view)) {
         settled = (p) =>

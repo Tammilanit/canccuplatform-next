@@ -119,3 +119,18 @@ export function withHeroArt(s) {
     ),
   };
 }
+
+/**
+ * A strip of four frames 0.4 s apart from the spotlight's start (sheet 11, #445), from the moment
+ * the box has faded in (1.5 s at calm), so each frame shows the level. `frame` takes `f<n>`.
+ */
+export async function motionStrip(page, frame) {
+  await page.waitForFunction(() => {
+    const box = document.querySelector(".canccu-spotlight");
+    return box !== null && getComputedStyle(box).opacity === "1";
+  });
+  for (const n of [1, 2, 3, 4]) {
+    await frame(`f${n}`);
+    await page.waitForTimeout(400);
+  }
+}
