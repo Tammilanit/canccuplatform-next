@@ -5,10 +5,13 @@ composer"; a draft only its writer can send."""
 from __future__ import annotations
 
 import json
+import logging
+from collections.abc import Iterator
 from typing import Any
 
 import httpx
 import pytest
+from canccu_kit import create_logger
 from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash, submit
 from test_framework import HOST
@@ -158,3 +161,32 @@ async def test_two_send_now_clicks_send_one_announcement(world: World) -> None:
     await world.run(click(send, user=CREW))
     assert len(world.outside.bodies("moments", "POST", SEND)) == 1
     assert world.shown["content"] == "This draft is old. Run /announce again."
+
+
+@pytest.fixture
+def production_logging(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogCaptureFixture]:
+    """The log as the bot's `main` sets it up, read by caplog; the process-wide root logger
+    restored after, as the other bot tests share it."""
+    root = logging.getLogger()
+    held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
+    create_logger("bot")
+    # pytest attaches caplog's handler for the test itself after this, next to the JSON one.
+    [json_lines] = root.handlers
+    yield caplog
+    root.removeHandler(json_lines)
+    for name, level in held.items():
+        logging.getLogger(name).setLevel(level)
+
+
+async def test_no_interaction_token_reaches_the_log(
+    world: World, production_logging: pytest.LogCaptureFixture
+) -> None:
+    shown = await write(world, user=CREW)
+    await world.run(click(buttons(shown)["Send now"]["custom_id"], user=CREW))
+    discord = world.env.discord
+    tokens = {token for token, _ in discord.interaction_edits}
+    tokens |= {f"tok-{interaction}" for interaction, _ in discord.interaction_answers}
+    assert len(tokens) == 3  # /announce, the form, Send now: each answered with its token
+    logged = [f"{r.getMessage()} {r.__dict__}" for r in production_logging.records]
+    assert logged  # the log is read: the bot's own INFO lines still come through
+    assert [t for t in tokens if any(t in line for line in logged)] == []
