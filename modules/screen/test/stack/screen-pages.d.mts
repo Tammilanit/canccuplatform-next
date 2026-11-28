@@ -23,3 +23,11 @@ export function handStates<S>(
   close: () => Promise<void>,
   change: (state: S) => S,
 ): Promise<{ unhanded: Promise<never>; close: () => Promise<void> }>;
+export function screenShot(deps: {
+  out: string;
+  ok: (message: string) => void;
+  fail: (message: string) => void;
+}): (
+  name: string,
+  page: { screenshot(options: object): Promise<unknown>; evaluate(fn: unknown): Promise<unknown> },
+) => Promise<void>;
