@@ -191,6 +191,21 @@ async def test_a_second_run_changes_nothing(env: Env, tmp_path: Path) -> None:
     assert len(env.events(TENANT)) == events and len(env.audit.entries) == 1
 
 
+async def test_a_second_run_passes_while_the_platforms_own_session_is_online(
+    env: Env, tmp_path: Path
+) -> None:
+    """After the import the pool's client holds a (non-invisible) session on the token; that
+    session is the platform's, not the legacy bot's, so it must not make the check refuse."""
+    w = world(env, tmp_path)
+    await run(env, w, dry_run=False)
+    own = await legacy_running(env, w.app)
+    for dry_run in (True, False):
+        report, text = await run(env, w, dry_run=dry_run)
+        assert report.refused is None and report.changes == 0
+        assert text.splitlines()[-1] == "Nothing to change: everything is already imported."
+    await own.close(1000)
+
+
 async def test_the_legacy_files_are_left_as_they_were(env: Env, tmp_path: Path) -> None:
     w = world(env, tmp_path)
     before = files_of(tmp_path)

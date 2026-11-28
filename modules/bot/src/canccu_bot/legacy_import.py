@@ -167,7 +167,12 @@ async def run_import(
     plan = plan_rows(legacy, found, event)
     report = Report(dry_run=dry_run, skipped=[*legacy.skipped, *plan.skipped])
     report.lines = [Line(kind, n, text) for kind, n, text in plan.lines]
-    held = await _stopped(connect, legacy, found["gateway_url"])
+    # The event already holds this application with this token: the import ran, and the session
+    # on the token is the platform's own client, which shows online. Probing would refuse every
+    # later run, so the legacy bot's session is not asked for again (the bind's rules keep a
+    # second holder out).
+    own = event.same_app and event.token_kept
+    held = None if own else await _stopped(connect, legacy, found["gateway_url"])
     taken = _free(d, tenant, app_id, event)
     report.checks = [(STOPPED, held is None), (FREE, taken is None)]
     report.refused = held or taken
