@@ -55,4 +55,8 @@ def create_logger(module: str, level: int = logging.INFO) -> logging.Logger:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level)
+    # httpx logs every request's full URL at INFO, and Discord puts interaction tokens in the
+    # path: one log line lets its reader post as the bot for 15 minutes. Failures still log.
+    for chatty in ("httpx", "httpcore"):
+        logging.getLogger(chatty).setLevel(logging.WARNING)
     return logging.getLogger(f"canccu.{module}")
