@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+from collections.abc import Iterator
 
 import pytest
 
@@ -12,6 +13,7 @@ from canccu_kit import (
     KitError,
     MissingRight,
     correlation,
+    create_logger,
     error_body,
     load_config,
     parse_error_body,
@@ -75,3 +77,28 @@ def test_json_log_line_fields_and_correlation_id() -> None:
     assert second["correlation_id"] == "req-9"
     assert second["message"] == "slide 3 missing"
     assert (second["level"], second["slide"]) == ("warning", 3)
+
+
+@pytest.fixture
+def restored_logging() -> Iterator[None]:
+    """`create_logger` sets up the process-wide root logger; give the other tests theirs back."""
+    root = logging.getLogger()
+    held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
+    yield
+    root.handlers[:] = [h for h in root.handlers if not isinstance(h.formatter, JsonFormatter)]
+    for name, level in held.items():
+        logging.getLogger(name).setLevel(level)
+
+
+def test_create_logger_keeps_http_request_lines_out(
+    restored_logging: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    create_logger("bot")
+    for name in ("httpx", "httpcore"):
+        assert logging.getLogger(name).getEffectiveLevel() == logging.WARNING
+    logging.getLogger("httpx").info("HTTP Request: PATCH https://h/webhooks/1/secret-token")
+    logging.getLogger("httpx").warning("still shown")
+    logging.getLogger("canccu.bot").info("ours")
+    out = capsys.readouterr().out
+    assert "secret-token" not in out
+    assert [json.loads(line)["message"] for line in out.splitlines()] == ["still shown", "ours"]

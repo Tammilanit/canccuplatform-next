@@ -80,4 +80,8 @@ def create_logger(module: str, level: int = logging.INFO) -> logging.Logger:
     root.setLevel(level)
     # The modules run uvicorn with log_config=None, so its access lines reach this handler.
     logging.getLogger("uvicorn.access").addFilter(_DROP_QUERY)
+    # httpx logs every request's full URL at INFO, and Discord puts interaction tokens in the
+    # path: one log line lets its reader post as the bot for 15 minutes. Failures still log.
+    for chatty in ("httpx", "httpcore"):
+        logging.getLogger(chatty).setLevel(logging.WARNING)
     return logging.getLogger(f"canccu.{module}")
