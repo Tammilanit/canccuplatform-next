@@ -154,7 +154,7 @@ Event basics writes the name and dates (tenants), the time zone and language (ad
 
 ### D5. Presence for the People page
 "Who plays what is never on the bus" ([events.md](../../../contracts/events.md)).
-- **A.** A per-person read from the bot (here, voice room, game), for organisers only, respecting `presence_opt_out`.
+- **A.** A per-person read from the bot (here, voice room, game), for organisers only, respecting `name_hidden` ("Don't show my name in who plays what"): the room and game of a person who chose it are not shown, and they are still counted.
 - **B.** No game and voice room; only check-in.
 - **Recommendation: A**, once the bot has the read; until then the columns show "—".
 
@@ -190,8 +190,8 @@ Event basics writes the name and dates (tenants), the time zone and language (ad
 - **B.** Last write wins.
 - **Recommendation: A.** The contract already has optimistic concurrency.
 
-### E4. Privacy and presence opt-out
-- **A.** A person who opted out shows "Presence hidden" in the here, room and game columns, still listed with their role.
+### E4. Privacy and "Don't show my name"
+- **A.** A person who turned on "Don't show my name in who plays what" ("You are still counted") shows "Not shown" in the room and game columns, still listed with their role.
 - **B.** Not listed.
 - **Recommendation: A.** Organisers still need to give them a role.
 

@@ -36,7 +36,7 @@ And the legacy bot moved after the pack was written (lead round, 2026-11-20). Th
 - **Link buttons** (`bot/utils/link_button.py`) are a port row: [#122](#122--featbot-the-living-server-counts-commands-living-messages-and-dms) names the replies and posts that use one.
 - The tourney watcher's announcements now point to `/finals` instead of carrying a link; that is the Finals track's, noted in the [roadmap notes](#roadmap-notes).
 
-**Mockups.** Fixed for the plan, in the pack's style and the [mockup rules](README.md#outline-of-a-research-pack): [02](step-6-bot/02-setup-connect.svg) and [13](step-6-bot/13-bot-health.svg) call the bot by the event's name (L6); [03](step-6-bot/03-channels-and-roles.svg), [04](step-6-bot/04-permission-check.svg), [06](step-6-bot/06-commands.svg) and [13](step-6-bot/13-bot-health.svg) reach the Discord page's five tabs the same way on a phone, through a tab menu (13 shows it open); 03 shows Tournaments and Match voice as grey "Not on" rather than "Missing"; 04's fixes and 06's ticker commands and photo menus are whole on the phone; 09's menu stays inside its frame; 11's "Hide my activity" is no longer red, and 11 counts messages per hour (D6 B); 12 is alive with the [widget catalogue](../design/widgets.md) (trend arrows, a pulse, the context background, a full Next panel) and has no internal words on its faces; 13's history never names a person who hid. Added: phone views of [07](step-6-bot/07-attendee-commands.svg) (attendee commands) and [10](step-6-bot/10-living-messages.svg) (living messages) in Discord's phone layout, and a new [16](step-6-bot/16-chat-activity.svg) (chat activity, D6 B). The others stand as drawn.
+**Mockups.** Fixed for the plan, in the pack's style and the [mockup rules](README.md#outline-of-a-research-pack): [02](step-6-bot/02-setup-connect.svg) and [13](step-6-bot/13-bot-health.svg) call the bot by the event's name (L6); [03](step-6-bot/03-channels-and-roles.svg), [04](step-6-bot/04-permission-check.svg), [06](step-6-bot/06-commands.svg) and [13](step-6-bot/13-bot-health.svg) reach the Discord page's five tabs the same way on a phone, through a tab menu (13 shows it open); 03 shows Tournaments and Match voice as grey "Not on" rather than "Missing"; 04's fixes and 06's ticker commands and photo menus are whole on the phone; 09's menu stays inside its frame; 11's "Hide my activity" is no longer red, and 11 counts messages per hour (D6 B); 12 is alive with the [widget catalogue](../design/widgets.md) (trend arrows, a pulse, the context background, a full Next panel) and has no internal words on its faces; 13's history never names a person. Added: phone views of [07](step-6-bot/07-attendee-commands.svg) (attendee commands) and [10](step-6-bot/10-living-messages.svg) (living messages) in Discord's phone layout, and a new [16](step-6-bot/16-chat-activity.svg) (chat activity, D6 B). The others stand as drawn.
 
 ### Direction
 **C, the living server** (P1), as recommended: Discord mirrors the event and is a quick way in; the platform is where things are done. Few commands, each a door with a private answer; living messages that are always true; setup in minutes with a check; rights by role id mapped to presets; counts, not people.
@@ -47,14 +47,14 @@ The pack's eight, kept; principle 5 amended for D6 B.
 2. **One message per thing, kept true.** A board, an order, an announcement: each one message, edited in place, re-synced after a gap (L1, E1).
 3. **Set up in minutes, with a check.** Four steps, then a check that names each gap and its one-line fix.
 4. **Rights by role id, mapped to presets; the event admin never from Discord.** One source of rights per person, shown in People with where each came from (D3, U9).
-5. **Counts, not people.** The bot stores counts: presence, voice, games and now messages per hour. Who plays what lives only in memory, live, and never for someone who hid; who wrote what is never read at all (D5, D6, D7).
+5. **Counts, not people.** The bot stores counts: presence, voice, games and now messages per hour. Who plays what lives only in memory, live, and never names someone who chose "Don't show my name", who is still counted (#880); who wrote what is never read at all (D5, D6, D7).
 6. **Few commands, each a door.** Private answers, a link to the page; three crew commands for speed (U1, U2).
 7. **One event's trouble stays its own.** As the contract says: per-client failures, per-event queues, no retries in a loop.
 8. **The event's voice, the event's language.** The bot's nickname, colour and language are the event's (L6, L8, U5).
 
 ### Chat activity (D6 B)
 A third metric, `messages`, on Screen's existing `activity_graph` widget (beside `online` and `in_voice`): how busy the event's Discord is, hour by hour. It is not a new widget.
-- **What is counted.** Each message posted in a channel of the bound server that everyone in it can read. The bot needs the guild messages intent (not a privileged one) and never the message-content intent (D5), so Discord sends no text. Messages from bots, from webhooks and from people who hid their activity are dropped before counting (E7): the author's id is read only for that filter and never stored. Private channels, the crew channel among them, are not counted.
+- **What is counted.** Each message posted in a channel of the bound server that everyone in it can read. The bot needs the guild messages intent (not a privileged one) and never the message-content intent (D5), so Discord sends no text. Messages from bots and from webhooks are dropped before counting; every person's messages count, since nobody hides from the counts (E7 as amended by #880): the author's id is read only for that filter and never stored. Private channels, the crew channel among them, are not counted.
 - **What is kept.** A count per minute, folded per hour on Postgres with the other counts (D7). No content, no author, no channel id or name. The counts stay with the event as anonymous statistics, like the presence counts.
 - **What is published.** `bot.messages.counted` hourly (`messages`, event-wide and `public` like `bot.presence.counted`; `counted_at`, `interval_seconds` 3600: the hour's total). One source: Screen counts the metric from these events, as it does `online` and `in_voice` from `bot.presence.counted`; it adds no read of `GET /api/bot/stats`. Additive, and ships with #122.
 - **The metric.** `activity_graph` gets `metric: messages` (additive in `contracts/screen.md`, Widgets: `online`, `in_voice` or `messages`), drawn with the same scale, labels and animation as the other two, and "Collecting…" under 3 hours. For `messages`, `points[].value` is the hour's total (the other two average their counts), and `peak` is a new `messages_peak` beside `online_peak` and `in_voice_peak`: the busiest hour's count and when it was reached, from the same 24 hours. [Mockup 16](step-6-bot/16-chat-activity.svg) draws it beside the online graph, quiet and busy, and [the widget catalogue](../design/widgets.md) lists `messages` in `activity_graph`'s metrics. #122 adds it once the product owner has seen mockup 16.
@@ -109,7 +109,7 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
     - Channels: each purpose bound to a channel or role, created from a template or picked from a list; a missing one marked "Missing"; a feature that is off marked "Not on"; "create what is missing" makes only channels while the bot's role is too low (E3, E6) ([mockup 03](step-6-bot/03-channels-and-roles.svg));
     - Check: for every feature what the bot needs (permissions, intents, role order), whether it has it, and a whole one-line fix ([mockup 04](step-6-bot/04-permission-check.svg));
     - Roles and rights ([mockup 05](step-6-bot/05-roles-and-rights.svg)) and Commands ([mockup 06](step-6-bot/06-commands.svg));
-    - Overview: six cards and a history in words that never names a person who hid (O6, [mockup 13](step-6-bot/13-bot-health.svg));
+    - Overview: six cards and a history in words that never names a person (O6, [mockup 13](step-6-bot/13-bot-health.svg));
     - the edge states: not connected, a refused token, removed from the server, archived, Discord down, an intent missing ([mockup 15](step-6-bot/15-edge-states.svg)).
   - [ ] Clone carries the purpose bindings with the server.
   - [ ] Contract parts, all additive: bot.md (commands, flags, intents, events, mappings, the setup endpoints), admin.md (the rights source, the acting token, the new presets), the shell's menu.
@@ -118,15 +118,15 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
 - **Risk:** high: tokens and secrets, rights from roles, the acting token. Large by design (P2). If its package passes about 4,000 changed lines, the package plan says so and the lead splits it at its link: the module, the pool, the commands and rights first; the Discord page second; both high.
 
 #### #122 · feat(bot): the living server: counts, commands, living messages and DMs
-- **Goal:** Discord as a faithful window on the event and a quick way in. The pack's #122 and #123 together: the counts the screens and graphs read, chat activity among them; the live state the hub reads; the opt-out filter at every output; the crew's and the attendees' commands; living messages; and Notify's DMs.
+- **Goal:** Discord as a faithful window on the event and a quick way in. The pack's #122 and #123 together: the counts the screens and graphs read, chat activity among them; the live state the hub reads; the name filter at every named output (counts take in everyone, #880); the crew's and the attendees' commands; living messages; and Notify's DMs.
 - **Criteria:**
   - [ ] **Counts, never people** (D7): per minute (members, online, idle, in voice; players per activity; messages), folded per hour on Postgres, with player-minutes per activity; no user id or name stored; built on the legacy trackers and their logic, with a test for each tracker.
-  - [ ] **Chat activity** (D6 B) as [this plan](#chat-activity-d6-b) says: messages counted per minute and hour in the channels everyone can read; no content, author or channel kept; bots, webhooks and people who hid dropped; `bot.messages.counted` hourly (Screen's one source for the metric); a test that the database holds no author, channel or text after a burst.
+  - [ ] **Chat activity** (D6 B) as [this plan](#chat-activity-d6-b) says: messages counted per minute and hour in the channels everyone can read; no content, author or channel kept; bots and webhooks dropped, every person counted (#880); `bot.messages.counted` hourly (Screen's one source for the metric); a test that the database holds no author, channel or text after a burst.
   - [ ] **The `messages` metric on `activity_graph`** (additive, `contracts/screen.md`, Widgets: `metric` is `online`, `in_voice` or `messages`), drawn with the same scale, labels and animation, fed from `bot.messages.counted`, with `messages_peak` beside `online_peak` and `in_voice_peak`; added only after the product owner has seen [mockup 16](step-6-bot/16-chat-activity.svg).
   - [ ] **The live state:** who plays what and who is in which public voice room, live only in Valkey, behind `GET /api/bot/presence/playing` and `/voice` as bot.md says; a module path for Screen's `now_playing`.
   - [ ] **Published:** `bot.presence.counted` and `bot.activities.counted` as the catalog outlines; new `bot.voice.counted` for Screen's `voice_rooms` (D8) and `bot.messages.counted` (hourly); `GET /api/bot/stats` for the hourly series (online, in voice) and the top games by player-hours. Screen's `voice_rooms` fed (its first user, so its part ships here).
   - [ ] **The guard and link buttons** (ports of the legacy `tourney_guard` and `link_button`): every post and reply that carries other people's words (the announcement post, the ticker commands' replies, the board, a food order's message with its names) goes through #121's guard: no mentions but an urgent announcement's picked role, and no link off the event's host. Where a reply or post points to a page, the link is a link button, never a long URL in the text: the answers of `/food`, `/now`, `/hub` and `/privacy`, the sign-in reply (U6), the food order's "Add a pizza" and "My order", and the announce preview's "Open the composer" ([mockups 07, 08 and 10](step-6-bot/07-attendee-commands.svg) draw them). A test sends a name with `@everyone` and a foreign link through each post and finds neither.
-  - [ ] **The opt-out filter:** someone who hid is never listed or counted, from the next read, in every output, messages included; tested at each one (E7).
+  - [ ] **The name filter:** someone who chose "Don't show my name" (`name_hidden`) is never named, from the next read, in any list that names people, and is still counted everywhere, messages included; tested at each named output (E7 as amended by #880: nobody hides from the counts).
   - [ ] **Retention:** the live state goes at archiving; the counts stay with the event, anonymous.
   - [ ] **Survives:** a restart of the bot loses no counts and no live state; a soak test with the fake gateway at 2,000 members and a burst of 500 updates a second (O1).
   - [ ] **Crew commands** (U2): `/announce` as a form, a private preview with the level and where, then Send through Moments' API (U3); its post in the announcements channel edited and marked withdrawn from `moments.announcement.*` (L4, L5); an urgent one mentions the role the event picked, none by default, never `@everyone` (L3). The ticker commands (`/ticker set`, `stop`, `status`, `/ticker schedule add`, `list`, `remove`) on Screen's ticker and its windows (0018, D14). "Send to the screen" and "Remove from the screen" on a message, for the crew with the photos right only (U12 A), through Screen's photo API with the legacy naming, `source_ref` and the platform name of the poster (D15); nothing goes to the wall by itself (U13).
@@ -135,7 +135,7 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
   - [ ] **Notify's DMs** (D12): `notify.dm.requested` delivered as a Discord DM; the platform decides who is told what, the bot only delivers, in order, through the event's queue (E4).
   - [ ] The fake Discord's transcripts of every command, answer and living message, checked against mockups 07–10; a stack test from a pizza and an agenda event to an edited living message.
 - **Out of scope:** `/finals` and the finals posts (Finals track); surges, the hot game and covers (Games track, D13); the tournament's commands, board and channels (step 7, P3); crew alert DMs with Acknowledge (step 8, P5); members' photos through a moderated queue (later, U12 note); native Discord scheduled events.
-- **Risk:** high: presence, the opt-out filter and the message feed, even with counts only. Large by design (P2). If its package passes about 4,000 changed lines, the lead splits it at its link: counts, the live state and the opt-out filter first; commands, living messages and DMs second; both high.
+- **Risk:** high: presence, the name filter and the message feed, even with counts only. Large by design (P2). If its package passes about 4,000 changed lines, the lead splits it at its link: counts, the live state and the name filter first; commands, living messages and DMs second; both high.
 
 #### #125 · feat(bot): the legacy bot import, with a dry run, and the switch's runbook
 - **Goal:** the one-time move of the legacy bot into the platform (D10), built and tested in step 6, run at the switch as soon as the Finals track's `/finals` is live on the new bot (O5, P8).
@@ -173,8 +173,8 @@ Workflow v2: one package per ticket, one full review each (P2). High-risk work i
 The roadmap's exit stands: dashboard data and rights come from the new bot on the test server; the migration passes its test on a copy of the legacy data. On a Discord test server and the demo stack, the product owner also sees:
 - An event admin connects the server through the guided setup, binds the purposes and gets a clean check.
 - A crew member whose rights come from a mapped role sends `/announce`; it reaches the screen, the ticker, the announcements channel and push; removing the role takes the right away within a minute.
-- The screen's numbers, graph and voice rooms come from the bot; after a restart of the bot nothing is lost; someone who hid is neither listed nor counted.
-- **Chat activity:** messages posted in the test server raise the hour's count in `bot.messages.counted`; the database holds no text, author or channel for them; a person who hid is not counted.
+- The screen's numbers, graph and voice rooms come from the bot; after a restart of the bot nothing is lost; everyone is counted, bots aside, and someone who chose "Don't show my name" is never named (#880).
+- **Chat activity:** messages posted in the test server raise the hour's count in `bot.messages.counted`; the database holds no text, author or channel for them; every person's messages count (#880).
 - The now-and-next board and a food order's message stay true through an order's life.
 - The legacy import passes its test on a scrubbed copy: the dry run's report, the import, a second run with no changes, and the refusal while the legacy session is held.
 - The hot game on the screen if the Games track's first package has landed; otherwise the counts only, and the gate says so (P4).
@@ -242,7 +242,7 @@ The event runs in Discord: pizza ordering with menus and buttons, team registrat
 
 ### C · The living server
 Discord mirrors the event and is a quick way in; the platform is where things are done. Few commands, each a door with a private answer; living messages that are always true; setup in minutes with a check; rights by role id mapped to presets; counts, not people.
-- **Attendees:** glance at a channel and know where things are; `/food`, `/now`, `/hub` answer privately and link to the page; `/privacy` hides them everywhere.
+- **Attendees:** glance at a channel and know where things are; `/food`, `/now`, `/hub` answer privately and link to the page; `/privacy` points to the one choice left, whether their name shows in who plays what (#880).
 - **Organisers and crew:** a Discord page with a four-step setup and a check that names every gap and its fix; roles mapped to presets; `/announce`, `/ticker` and the photo menu for speed.
 - **Venue staff:** nothing to learn; crew among them use the crew channel and their DMs.
 - **Superadmin:** the shared bot's health on the stack's health; the legacy import at the switch.
@@ -261,7 +261,7 @@ C also takes the hardest part of #122 off the table. The legacy stored snapshots
 2. **One message per thing, kept true.** A board, an order, an announcement: each one message, edited in place, re-synced after a gap (L1, E1).
 3. **Set up in minutes, with a check.** Four steps, then a check that names each gap and its one-line fix (#124, [mockups 02–04](step-6-bot/02-setup-connect.svg)).
 4. **Rights by role id, mapped to presets; the event admin never from Discord.** One source of rights per person, shown in People with where each came from (D3, U9).
-5. **Counts, not people.** The bot stores counts; who plays what lives only in memory, live, and never for someone who hid (D7).
+5. **Counts, not people.** The bot stores counts; who plays what lives only in memory, live, and never names someone who chose "Don't show my name" (D7; #880).
 6. **Few commands, each a door.** Private answers, a link to the page; three crew commands for speed (U1, U2).
 7. **One event's trouble stays its own.** As the contract says: per-client failures, per-event queues, no retries in a loop.
 8. **The event's voice, the event's language.** The bot's nickname, colour and language are the event's (L6, L8, U5).
@@ -372,7 +372,7 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). "Tes
 ### Port with changes
 | Legacy | Change | Reason |
 |---|---|---|
-| Presence, voice and game trackers (`presence_tracker.py`, `voice_tracker.py`, `game_detector.py` counting) | Counts per minute folded per hour on Postgres; who only live in Valkey; feeds dropped first by flag, binding and opt-out; a test for each tracker (presence had 25 %) | D7; legacy known problem 1 (lost on restart) |
+| Presence, voice and game trackers (`presence_tracker.py`, `voice_tracker.py`, `game_detector.py` counting) | Counts per minute folded per hour on Postgres; who only live in Valkey; feeds dropped first by flag and binding (nobody hides from the counts, #880); a test for each tracker (presence had 25 %) | D7; legacy known problem 1 (lost on restart) |
 | Time-weighted play duration (`game_play_duration.py`) | Becomes player-minutes per activity in the hourly counts | "Top games by player-hours" with no person stored |
 | Stats history (`stats_history.py`) | Built from the hourly counts, served by `GET /api/bot/stats`; the 24-hour series Screen already keeps stays Screen's | D7; one source per number |
 | Health (`health_server.py`) | The kit's health shape, `checks.discord_shared` | bot.md Status |
@@ -455,7 +455,7 @@ Proposed title: `feat(bot): presence, voice and games as counts, privacy first`.
 - [ ] Counts per minute (online, idle, in voice, members; players per activity) folded per hour on Postgres; player-minutes per activity; no user id or name stored (D7), built on the legacy trackers and their logic, with a test for each
 - [ ] Who plays what and who is in which public room, live only in Valkey, behind `GET /api/bot/presence/playing` and `/voice` as bot.md says; a module path for Screen's `now_playing`
 - [ ] `bot.presence.counted` and `bot.activities.counted` as the catalog outlines; new `bot.voice.counted` for Screen's `voice_rooms` (D8); `GET /api/bot/stats` for the hourly series and the top games (D7)
-- [ ] The opt-out filter: someone who hid is never listed or counted, from the next read; tested at every output (E7)
+- [ ] The name filter: someone who chose "Don't show my name" is never named, from the next read, and still counted; tested at every named output (E7 as amended by #880)
 - [ ] Retention: the live state goes at archiving; the counts stay with the event, anonymous
 - [ ] Restart test: counts and the live state survive a restart of the bot
 - [ ] Screen's `voice_rooms` fed (its first user, so its part ships here)
@@ -511,7 +511,7 @@ The Plan's [step 6 gate](#the-step-6-gate) takes these and adds the chat activit
 The roadmap's "dashboard data and rights come from the new bot on the test server; the migration passes its test", made checkable:
 - On a Discord test server, an event admin connects the server through the guided setup, binds the purposes and gets a clean check.
 - A crew member whose rights come from a mapped role sends `/announce`; it reaches the screen, the ticker, the announcements channel and push; removing the role takes the right away within a minute.
-- The screen's numbers, graph and voice rooms come from the bot; after a restart of the bot nothing is lost; someone who hid is neither listed nor counted.
+- The screen's numbers, graph and voice rooms come from the bot; after a restart of the bot nothing is lost; everyone is counted, bots aside, and someone who chose "Don't show my name" is never named (#880).
 - The now-and-next board and a food order's message stay true through an order's life.
 - The legacy import passes its test on a scrubbed copy: the dry run's report, the import, and a second run with no changes.
 
