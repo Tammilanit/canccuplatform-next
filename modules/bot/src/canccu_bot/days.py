@@ -1,6 +1,6 @@
 """The days of a ticker window as people type and read them (D14 of the step 6 plan): "Sat",
-"Sat and Sun", "sat-sun", "fri to sun", "every day", and the Finnish "la, su"; ISO weekdays, 1 is Monday, as
-Screen keeps them."""
+"Sat and Sun", "sat-sun", "fri to sun", "every day", and the Finnish "la, su"; ISO weekdays,
+1 is Monday, as Screen keeps them."""
 
 from __future__ import annotations
 

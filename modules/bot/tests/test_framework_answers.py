@@ -94,4 +94,5 @@ async def test_a_feature_that_is_off_names_this_event_with_a_cold_look(world: Wo
     world.env.contexts["ev-a"]["flags"] = {FLAG: False}
     await run(world, command("status"), cold(world))
     [said] = world.answers
-    assert said["data"]["content"] == text("feature_off", "en-US", command="/trial", event="this event")
+    off = text("feature_off", "en-US", command="/trial", event="this event")
+    assert said["data"]["content"] == off

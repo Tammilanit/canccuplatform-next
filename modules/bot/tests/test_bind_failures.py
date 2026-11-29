@@ -51,9 +51,7 @@ async def test_tenants_not_answering_the_callback_is_a_page(env: Env) -> None:
     assert r.status_code == 503 and "Discord did not answer" in r.text
 
 
-async def test_a_failure_after_the_bind_keeps_it(
-    env: Env, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_a_failure_after_the_bind_keeps_it(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     env.contexts["ev-a"]["primary_hostname"] = "a.example.test"
 
     async def broken(*args: Any, **kwargs: Any) -> None:
