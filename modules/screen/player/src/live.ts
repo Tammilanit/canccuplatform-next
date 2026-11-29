@@ -12,6 +12,7 @@ import { applyPatch, isState } from "./state.js";
 import type { ScreenState } from "./state.js";
 import { SoundPlayer } from "./sound.js";
 import { testPattern } from "./test-pattern.js";
+import { setThemeSheets } from "./theme-sheets.js";
 import type { SoundState } from "./sound.js";
 import { STREAM_PATH, StreamClient } from "./stream.js";
 import type { SseMessage } from "./sse.js";
@@ -133,7 +134,7 @@ export class Live {
     if (fresh && !this.heartbeat.synced && !Number.isNaN(stateMs)) {
       this.heartbeat.offsetMs = stateMs - this.host.now();
     }
-    this.setTheme(state.theme);
+    void this.setTheme(state.theme);
     // A state from the offline store is old news: its sound is not this moment's.
     if (offlineSince === undefined) this.sound.take(state.sound as SoundState | undefined);
     if (this.running) return;
@@ -253,26 +254,8 @@ export class Live {
     }, POLL_MS);
   }
 
-  /** The theme's files come only from the state (L3): the player never calls theming. */
-  setTheme(theme: ScreenState["theme"]): void {
-    const head = document.head;
-    for (const [slot, href] of [
-      ["tokens", theme.tokens_css_url],
-      ["css", theme.css_url],
-    ] as const) {
-      const old = head.querySelector<HTMLLinkElement>(`link[data-theme="${slot}"]`);
-      // Same-origin paths only: `//host/x.css` would be another host's file.
-      if (href === null || !/^\/(?!\/)/.test(href)) {
-        old?.remove();
-        continue;
-      }
-      if (old?.getAttribute("href") === href) continue;
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = href;
-      link.dataset.theme = slot;
-      if (old) old.replaceWith(link);
-      else head.append(link);
-    }
+  /** The look's sheets (theme-sheets.ts); resolves once the new ones are in place. */
+  setTheme(theme: ScreenState["theme"]): Promise<void> {
+    return setThemeSheets(theme);
   }
 }

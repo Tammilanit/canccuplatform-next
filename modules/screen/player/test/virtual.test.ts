@@ -205,8 +205,75 @@ describe("the virtual screen", () => {
     zone.preview(message(parent, here, { type: PREVIEW_MESSAGE, state, id: 7 }), parent, here);
     expect(zone.live.running).toBe(false);
     expect(document.body.querySelector(".canccu-layout")).not.toBeNull();
+    // Answered once the look is in place (the same sheets here): the next turn of the event loop.
+    await vi.advanceTimersByTimeAsync(0);
     expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
       { type: PREVIEW_DRAWN, id: 7 },
+      here,
+    );
+  });
+
+  // #900 C: the answer came before the draft's sheets had loaded, and the old sheet went at once,
+  // so the preview drew a moment with no look at all, and Publish was let go on a half-drawn frame.
+  it("answers a preview only once its look's sheets have loaded, keeping the old look till then", async () => {
+    const live = screenState({ device: mirror });
+    const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () => json(200, live));
+    const zone = setup(api);
+    await zone.start();
+    const parent = { postMessage: vi.fn() };
+    const here = "https://alpha.test";
+    const event = new MessageEvent("message", {
+      origin: here,
+      data: {
+        type: PREVIEW_MESSAGE,
+        id: 9,
+        state: { ...live, theme: { ...live.theme, tokens_css_url: "/theming/studio/tokens.css" } },
+      },
+    });
+    Object.defineProperty(event, "source", { value: parent });
+    const links = () =>
+      [...document.head.querySelectorAll('link[data-theme="tokens"]')].map((l) =>
+        l.getAttribute("href"),
+      );
+    const before = links();
+    zone.preview(event, parent, here);
+    await vi.advanceTimersByTimeAsync(100);
+    // The new sheet is on its way and the old one still draws the screen: nothing answered yet.
+    expect(links()).toEqual([...before, "/theming/studio/tokens.css"]);
+    expect(parent.postMessage).not.toHaveBeenCalled();
+    document.head
+      .querySelector('link[href="/theming/studio/tokens.css"]')
+      ?.dispatchEvent(new Event("load"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(links()).toEqual(["/theming/studio/tokens.css"]);
+    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
+      { type: PREVIEW_DRAWN, id: 9 },
+      here,
+    );
+  });
+
+  it("still answers a preview whose sheet never loads, so the Studio is not held for good", async () => {
+    const live = screenState({ device: mirror });
+    const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () => json(200, live));
+    const zone = setup(api);
+    await zone.start();
+    const parent = { postMessage: vi.fn() };
+    const here = "https://alpha.test";
+    const event = new MessageEvent("message", {
+      origin: here,
+      data: {
+        type: PREVIEW_MESSAGE,
+        id: 10,
+        state: { ...live, theme: { ...live.theme, css_url: "/theming/studio/slow.css" } },
+      },
+    });
+    Object.defineProperty(event, "source", { value: parent });
+    zone.preview(event, parent, here);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(parent.postMessage).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
+      { type: PREVIEW_DRAWN, id: 10 },
       here,
     );
   });

@@ -34,16 +34,24 @@
     box-sizing: border-box;
     width: min(100vw, calc(100vh * var(--canccu-layout-ratio)));
     height: min(100vh, calc(100vw / var(--canccu-layout-ratio)));
+    /*
+     * Every gutter scales with the screen (#900 A): the theme's gap and safe inset are lengths at
+     * 1080p, times the player's `--canccu-screen-scale` (the layout's short side over 1080 px,
+     * display.ts), so at 2K and 4K the boxes stand as far apart as on a 1080p kiosk instead of
+     * closing up to a hairline. Everything inside the layout uses these two, never the tokens.
+     */
+    --canccu-screen-gap: calc(var(--canccu-gap) * var(--canccu-screen-scale, 1));
+    --canccu-screen-inset: calc(var(--canccu-safe-inset) * var(--canccu-screen-scale, 1));
     display: grid;
-    gap: var(--canccu-gap);
-    padding: var(--canccu-safe-inset);
+    gap: var(--canccu-screen-gap);
+    padding: var(--canccu-screen-inset);
     container-name: canccu-layout;
     container-type: size;
     overflow: hidden;
     /* Burn-in drift: a unit vector from the player, a quarter of the safe inset long. */
     transform: translate(
-      calc(var(--canccu-safe-inset) * 0.25 * var(--canccu-drift-x, 0)),
-      calc(var(--canccu-safe-inset) * 0.25 * var(--canccu-drift-y, 0))
+      calc(var(--canccu-screen-inset) * 0.25 * var(--canccu-drift-x, 0)),
+      calc(var(--canccu-screen-inset) * 0.25 * var(--canccu-drift-y, 0))
     );
   }
 
@@ -78,7 +86,7 @@
 
   /*
    * The one-row bands (the header and the ticker) size their type by the band as well as by the
-   * screen: the theme's gap and safe inset are fixed lengths, so on a small screen they leave a
+   * screen: the theme's gap and safe inset may be large for the screen, so they can leave a
    * band shorter than its line, and the band cut the line's top and foot. The unit is then at most
    * a sixth of the band, which holds a 4.4-unit line at 1.25 with room for any font's ink.
    */

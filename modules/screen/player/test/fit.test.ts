@@ -5,7 +5,7 @@
  * test sets what the browser would measure: the text needs `need` px at full size, scaled.
  */
 import { describe, expect, it } from "vitest";
-import { fitAnnouncements } from "../src/fit.js";
+import { fitAnnouncements, restyled } from "../src/fit.js";
 
 /** What the browser would measure, changeable mid-test: a new width or font reflows the text. */
 interface Measure {
@@ -87,6 +87,21 @@ describe("fitting an announcement to its box", () => {
     } finally {
       Reflect.deleteProperty(document, "fonts");
     }
+  });
+  // #900 C: the Studio's preview swaps the look's sheets while its fonts are already loaded, so
+  // no font event comes; the box measured under the old sheets kept a size that clipped its text.
+  it("fits again when the look's style sheets change, with no font loading", () => {
+    const m = { box: 200, need: 180, width: 400 };
+    const root = measured(m);
+    fitAnnouncements(root);
+    expect(fitOf(root)).toBe("1");
+    // The new sheets set a larger type: the same text now needs more room.
+    m.need = 300;
+    fitAnnouncements(root);
+    expect(fitOf(root)).toBe("1");
+    restyled();
+    fitAnnouncements(root);
+    expect(fitOf(root)).toBe("0.6");
   });
 });
 

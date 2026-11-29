@@ -6,8 +6,10 @@
 import { agendaOf, heroCountdownOf, joinHeroAndRail } from "./hero-rail.js";
 import { idleOf, zoneNameOf } from "./idle.js";
 import { lowerThirdAt } from "./lower-third.js";
+import { shownAt } from "./rotation.js";
 import type { Shown } from "./idle.js";
 import type { Region, ScreenState, WidgetState } from "./state.js";
+import type { View } from "./widget.js";
 import { dimsOffline, identity, liveView, shownView } from "./widget.js";
 
 /** What a box shows: a widget, a claim or its idle choice; `collapse` gives its cells away. */
@@ -96,9 +98,12 @@ function isHubQr(w: WidgetState | undefined): boolean {
 }
 
 /**
- * One place at a time (#787 D7): a box whose turn shows what the hero shows (the food item) goes
- * on to its next item of another type, or its idle choice. A QR shows once too (D14): while the
- * hero shows one, the hub QR leaves its turn to the next item.
+ * One place at a time (#787 D7), in the hero and nowhere else (#900 D): while the hero shows
+ * something, a rotation's turn or a claim, a box whose turn or claim shows the same goes on to its
+ * next item, or its idle choice, for every kind of box. The same is a type with one event-wide
+ * source (the food item, also as Moments' pizza moment), the hero's own claim, or the same photo
+ * or slide. A QR shows once too (D14): while the hero shows one, the hub QR leaves its turn to the
+ * next item. The claims-only boxes (`full`, `overlay`) are no boxes of the rotation.
  */
 function onePlace(
   regions: readonly Region[],
@@ -110,29 +115,47 @@ function onePlace(
   const hero = choices[h];
   if (h === -1 || typeof hero !== "object" || hero === null) return [...choices];
   const heroQr = showsQr(hero);
+  const heroAt = turnIndexOf(hero);
+  // The slideshow's band says the food for its 15 s, so the food box leaves meanwhile (D6a).
+  const band =
+    hero.type === "playlist" && heroAt !== null
+      ? lowerThirdAt(regions[h] as Region, state, now, heroAt)
+      : null;
   const left = new Set<string>();
-  if (turnIndexOf(hero) !== null) {
-    // The slideshow's band says the food for its 15 s, so the food box leaves meanwhile (D6a).
-    const band =
-      hero.type === "playlist"
-        ? lowerThirdAt(regions[h] as Region, state, now, turnIndexOf(hero))
-        : null;
-    const shows = band?.kind.startsWith("food_") === true ? "food_status" : hero.type;
-    if (ONE_SOURCE.has(shows)) left.add(shows);
+  for (const type of [hero.type, band?.kind.startsWith("food_") === true ? "food_status" : ""]) {
+    if (ONE_SOURCE.has(type)) left.add(type);
   }
-  if (left.size === 0 && !heroQr) return [...choices];
+  const heroClaim = hero.key.startsWith("claim:") ? hero.key : null;
+  const heroId = identity(hero.type, hero.view);
+  const same = (type: string, view: View): boolean =>
+    left.has(type) || (type === hero.type && heroId !== "" && identity(type, view) === heroId);
+  const zone = state.zone?.key ?? "";
   return choices.map((c, i) => {
     const r = regions[i];
+    if (i === h || r === undefined || typeof c !== "object" || c === null) return c;
+    if (r.role === "full" || r.role === "overlay") return c;
     const at = turnIndexOf(c);
-    if (i === h || r === undefined || at === null || typeof c !== "object" || c === null) return c;
+    const claimed = c.key.startsWith("claim:");
+    if (at === null && !claimed) return c;
     // Only the hub QR, and only where it takes turns: a part of nothing else keeps its fixed QR.
-    const skipsQr = heroQr && isHubQr(r.widgets[at]) && r.order.some((j) => !isHubQr(r.widgets[j]));
-    if (!left.has(c.type) && !skipsQr) return c;
-    const from = r.order.indexOf(at);
-    const rest = [...r.order.slice(from + 1), ...r.order.slice(0, from)];
-    const gone = (j: number) =>
-      left.has(r.widgets[j]?.widget ?? "") || (heroQr && isHubQr(r.widgets[j]));
-    const other = rest.find((j) => !gone(j));
+    const skipsQr =
+      at !== null &&
+      heroQr &&
+      isHubQr(r.widgets[at]) &&
+      r.order.some((j) => !isHubQr(r.widgets[j]));
+    if (!skipsQr && !same(c.type, c.view) && c.key !== heroClaim) return c;
+    // A claim gives the box back to its rotation as the clock has it; a turn goes on to the next.
+    const from = at ?? shownAt(r, zone, now).index;
+    const pos = from === null ? -1 : r.order.indexOf(from);
+    const cycle =
+      pos === -1
+        ? [...r.order]
+        : [...r.order.slice(at === null ? pos : pos + 1), ...r.order.slice(0, pos)];
+    const gone = (j: number) => {
+      const w = r.widgets[j];
+      return w === undefined || same(w.widget, w.view) || (heroQr && isHubQr(w));
+    };
+    const other = cycle.find((j) => !gone(j));
     return (other === undefined ? undefined : turnShown(r, other, state, now)) ?? idleOf(r, state);
   });
 }

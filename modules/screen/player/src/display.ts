@@ -22,3 +22,16 @@ export function driftAt(serverMs: number): { x: number; y: number } {
   const angle = (2 * Math.PI * minute) / 60;
   return { x: Math.cos(angle), y: Math.sin(angle) };
 }
+
+/**
+ * The screen's size over 1080p (#900 A): the layout's short side (letterboxed to its aspect
+ * `ratio`, width over height) over 1080 px. The theme's `gap` and `safe_inset` are lengths at
+ * 1080p; screen.css multiplies them by this, so every gutter scales with the screen as the type
+ * does (`--canccu-u`), and at 2K and 4K the boxes stand as far apart as on a 1080p kiosk.
+ */
+export function screenScale(width: number, height: number, ratio: number): number {
+  const w = Math.min(width, height * ratio);
+  const h = Math.min(height, width / ratio);
+  const short = Math.min(w, h);
+  return short > 0 ? short / 1080 : 1;
+}

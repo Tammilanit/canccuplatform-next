@@ -24,6 +24,13 @@ const FITTED = [
 
 /** Web fonts loaded so far: a late font reflows the text, so every box is measured again. */
 let fontLoads = 0;
+/** The look's sheets swapped so far (theme-sheets.ts): new sheets reflow the text too, #900 C. */
+let styles = 0;
+
+/** Say that the look's sheets changed: every box is measured again on its next fit. */
+export function restyled(): void {
+  styles += 1;
+}
 const watched = new WeakSet<object>();
 
 function watchFonts(): void {
@@ -41,7 +48,7 @@ export function fitAnnouncements(root: ParentNode): void {
     // Not laid out yet (a layout before the player mounts it): it waits for a tick on the page.
     if (box.clientHeight === 0) continue;
     // Measured once per text, box size and font set; the player's tick brings a fresh measure.
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(fontLoads)}:${box.textContent}`;
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(fontLoads)}:${String(styles)}:${box.textContent}`;
     if (box.dataset.fit === key) continue;
     let i = 0;
     box.style.setProperty("--canccu-fit", "1");

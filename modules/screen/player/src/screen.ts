@@ -8,7 +8,7 @@ import { animateAnnouncements } from "./announce-motion.js";
 import { claimEnd, claimOf, claimShown } from "./claims.js";
 import { applyCue } from "./cues.js";
 import type { ClaimState } from "./claims.js";
-import { driftAt, FADE_MS } from "./display.js";
+import { driftAt, FADE_MS, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@canccu/ui";
 import { MotionLayer, levelOf } from "./motion.js";
@@ -173,6 +173,11 @@ export class Screen {
     );
     const motion = legacyMotion(level);
     this.root.dataset.motion = motion;
+    // Read each tick, so a window resized (a kiosk's display changed) follows within a second.
+    const layout = state.layout ?? { aspect: "16:9" };
+    const scale = String(screenScale(innerWidth, innerHeight, ratioOf(layout.aspect)));
+    if (this.root.style.getPropertyValue("--canccu-screen-scale") !== scale)
+      this.root.style.setProperty("--canccu-screen-scale", scale);
     // A takeover hides every region but itself and the overlay (screen.css), until it ends here.
     const full = claimOf(state.regions.find((r) => r.role === "full")?.claim);
     const takeover = full !== null && !full.hidden && claimShown(full, now) !== null;
