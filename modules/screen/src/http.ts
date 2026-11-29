@@ -90,7 +90,11 @@ export function needsAny(rights: RightsChecker, any: string[]): preHandlerAsyncH
   return [
     async (request) => {
       checkAdminAccess(tenantOf(request), request.ip);
-      const session = await rights.session(request.headers.cookie);
+      // The bot's acting token too (/ticker reads the ticker as its person, #892).
+      const session = await rights.fromHeaders((name) => {
+        const value = request.headers[name];
+        return typeof value === "string" ? value : undefined;
+      });
       if (!any.some((r) => session.rights.has(r))) {
         throw new MissingRight(`needs one of the rights ${any.join(", ")}`);
       }
