@@ -20,15 +20,15 @@ check "${TESTS[5]}" body_is 200 ".name == \"$profile_name\" and .schema_version 
 
 if want admin; then
   call GET /api/admin/settings/admin -H "cookie: $COOKIE"
-  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "UTC" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[].keys[]] == ["timezone", "language"])'
+  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "Europe/Helsinki" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[].keys[]] == ["timezone", "language"])'
   version=$(jq -r '.settings_version // 0' "$TMP/body" 2>/dev/null || echo 0)
 
   call PUT /api/admin/settings/admin -H "cookie: $COOKIE" -H "content-type: application/json" \
-    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"UTC\", \"language\": \"fi\"}}"
+    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"Europe/Helsinki\", \"language\": \"fi\"}}"
   check "${TESTS[7]}" body_is 200 ".values.language == \"fi\" and .settings_version > $version"
 
   call PUT /api/admin/settings/admin -H "cookie: $COOKIE" -H "content-type: application/json" \
-    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"UTC\", \"language\": \"en\"}}"
+    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"Europe/Helsinki\", \"language\": \"en\"}}"
   check "${TESTS[8]}" body_is 409 '.error.code == "version_conflict"'
 
   call GET /api/admin/settings/no-such-module -H "cookie: $COOKIE"

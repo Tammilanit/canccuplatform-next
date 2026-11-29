@@ -97,7 +97,7 @@ async def test_the_settings_list_shows_the_event_records_zone(
 ) -> None:
     browser = await owner(world, caplog)
     page = await browser.get("/admin/settings")
-    assert "Europe / Helsinki · en" in page.text
+    assert "Europe/Helsinki · English" in page.text
 
 
 async def test_the_settings_answer_carries_the_events_zone(

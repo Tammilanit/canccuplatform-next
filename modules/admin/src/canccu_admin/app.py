@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import UTC, datetime
 
 from canccu_kit import (
     KitError,
@@ -12,13 +11,12 @@ from canccu_kit import (
     ServiceForbidden,
     ServiceIdentity,
     TenantResolver,
-    VersionConflict,
     is_tenant_id,
     tenant_scope,
 )
 from canccu_kit.rights import Session, session_id_from_cookie
 from canccu_kit.starlette import install, install_service_identity
-from canccu_kit.ui import esc, icon
+from canccu_kit.ui import icon
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.requests import Request
@@ -26,52 +24,33 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Route
 
 from . import profile as prof
-from .access_pages import access_row
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .event_owners import ScreenApi, TenantsApi
 from .event_pages import event_routes
-from .forms import from_form, typed
+from .event_zone import KEY as ZONE_KEY
+from .event_zone import MODULE as ZONE_MODULE
+from .event_zone import EventZone
 from .health import HealthWatch
 from .health_view import health_body, health_live
 from .home_page import home_route
 from .internal_people import internal_routes
 from .pages import (
     BASE,
-    MODULE_ICONS,
-    SETTINGS_TABS,
     event_of,
     not_signed_in,
     page,
     page_error_handler,
-    part_name,
     static_script,
     static_ui_css,
 )
 from .people_pages import people_routes
 from .profile_pages import capped_body, profile_routes
 from .service import BadSettings, Service
-from .settings_form import failure, kept_after_conflict
-from .settings_form import settings_form as settings_form_html
-from .settings_view import SHOWN_CHANGES, glance, last_changes, settings_list, when
+from .settings_pages import module_of, settings_routes
 from .tenancy import TenantPaths
 
 log = logging.getLogger("canccu.admin")
-
-MODULES = (
-    "screen",
-    "tournament",
-    "pizza",
-    "bot",
-    "admin",
-    "games",
-    "moments",
-    "voices",
-    "cast",
-    "agenda",
-    "notify",
-    "theming",
-)
 
 
 def create_app(
@@ -90,23 +69,22 @@ def create_app(
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
     it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
 
+    zone = EventZone(tenants_api)
+
     async def need(request: Request, right: str) -> Session:
         return await authorize(request.headers.get("cookie"), right)
 
     async def read_session(cookie: str | None) -> Session:
         return await (viewer(cookie) if viewer else auth.session(session_id_from_cookie(cookie)))
 
-    def module_of(request: Request) -> str:
-        module = str(request.path_params["module"])
-        if module not in MODULES:
-            raise KitError(f"unknown module {module}", status=404, code="not_found")
-        return module
-
     # --- API
+    async def zone_of(request: Request, module: str) -> str | None:
+        return await zone.read(request) if module == ZONE_MODULE else None
+
     async def get_settings(request: Request) -> Response:
         module = module_of(request)
         await need(request, "admin.settings.read")
-        return JSONResponse(await service.get_settings(module))
+        return JSONResponse(await service.get_settings(module, zone=await zone_of(request, module)))
 
     async def internal_settings(request: Request) -> Response:
         """A module's own settings for the tenant it serves; no hostname names the tenant on
@@ -119,8 +97,12 @@ def create_app(
         tenant = request.query_params.get("tenant_id", "")
         if not is_tenant_id(tenant):
             raise KitError("tenant_id: a tenant id", status=400, code="invalid_request")
+        # Admin's carries the event record's zone, as the kit's TenantContext gives it (#891).
+        context = await resolver.by_id(tenant) if module == ZONE_MODULE else None
         with tenant_scope(tenant):
-            return JSONResponse(await service.get_settings(module))
+            return JSONResponse(
+                await service.get_settings(module, zone=context["time_zone"] if context else None)
+            )
 
     async def internal_patch_settings(request: Request) -> Response:
         """A module writes some of its own settings for the tenant it serves, for settings that
@@ -194,135 +176,36 @@ def create_app(
             or not isinstance(body.get("settings_version"), int)
         ):
             raise BadSettings("body needs settings_version and values")
+        values = body["values"]
+        service.check_settings(module, values)
+        wanted = values.get(ZONE_KEY) if module == ZONE_MODULE else None
+        if isinstance(wanted, str):  # first, as the form does: a refusal saves nothing
+            await zone.save(request, wanted)
         return JSONResponse(
             await service.put_settings(
-                module, body["settings_version"], body["values"], session.user_id
+                module,
+                body["settings_version"],
+                values,
+                session.user_id,
+                zone=await zone_of(request, module),
             )
         )
 
     async def get_profile(request: Request) -> Response:
         session = await need(request, "admin.profile.read")
-        return Response(await service.export_zip(session.user_id), media_type="application/zip")
+        data = await service.export_zip(session.user_id, await zone.read(request))
+        return Response(data, media_type="application/zip")
 
     async def put_profile(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
         body = await capped_body(request, prof.MAX_ZIP_BYTES)
-        return JSONResponse(await service.import_zip(body, session.user_id))
+        return JSONResponse(
+            await service.import_zip(body, session.user_id, lambda z: zone.save(request, z))
+        )
 
     # --- pages
 
     index = home_route(read_session, tenants_api, screen_api)
-
-    async def settings_index(request: Request) -> Response:
-        session = await need(request, "admin.settings.read")
-        event = await event_of(request)
-        zone, now = (event.time_zone if event else "UTC"), datetime.now(UTC)
-        changed = await service.store.last_changed()
-        recent = await service.store.recent_changes(SHOWN_CHANGES)
-        # A loaded profile can set a module that declares nothing (pizza): it still has a name.
-        parts = [*service.declarations, *(c.module for c in recent)]
-        groups = {m: part_name(m, settings=True) for m in parts}
-        rows = [access_row(request.state.tenant)]
-        for m, declared in service.declarations.items():
-            _, values = await service.store.get_settings(m)
-            about, values_now = glance(m, declared, values)
-            rows.append(
-                (
-                    SETTINGS_TABS.get(m, f"{BASE}/settings/{m}"),
-                    MODULE_ICONS.get(m, "sliders"),
-                    groups[m],
-                    about,
-                    values_now,
-                    when(changed.get(m), now, zone),
-                )
-            )
-        # Signed-in names; a session from elsewhere (the CI stub) names at least itself.
-        names = {u.id: u.name for u, _ in await auth.users()} if recent else {}
-        names.setdefault(session.user_id, session.user_name)
-        side = last_changes(recent, names, groups, service.declarations, now, zone)
-        name = event.name if event and event.name else "the event"
-        return await page(
-            request,
-            "Settings",
-            f'<div class="canccu-split">{settings_list(rows)}{side}</div>',
-            session=session,
-            current="settings",
-            description_html=(
-                f"How each part of {esc(name)} behaves. A change applies when you save it."
-            ),
-        )
-
-    async def form_page(
-        request: Request,
-        module: str,
-        session: Session,
-        body: str,
-        status: int = 200,
-    ) -> Response:
-        return await page(
-            request,
-            part_name(module, settings=True),
-            body,
-            status,
-            session=session,
-            current="settings",
-            narrow=True,
-            crumb=(f"{BASE}/settings", "Settings"),
-            description_html=esc(
-                f"How {part_name(module, settings=True)} behaves at this event. Each field says"
-                " what it does; a change applies when you save it."
-            ),
-        )
-
-    async def settings_form(request: Request) -> Response:
-        module = module_of(request)
-        session = await need(request, "admin.settings.read")
-        if module in SETTINGS_TABS:
-            return RedirectResponse(SETTINGS_TABS[module], status_code=303)
-        version, stored = await service.store.get_settings(module)
-        body = settings_form_html(
-            service.declarations.get(module, []),
-            service.groups.get(module, []),
-            stored,
-            stored,
-            version,
-            f"{BASE}/settings/{module}",
-            saved=bool(request.query_params.get("saved")),
-        )
-        return await form_page(request, module, session, body)
-
-    async def settings_save(request: Request) -> Response:
-        module = module_of(request)
-        session = await need(request, "admin.settings.write")
-        form = await request.form()
-        declared = service.declarations.get(module, [])
-        try:
-            version = int(str(form.get("settings_version", "")))
-        except ValueError as exc:
-            raise BadSettings("settings_version missing") from exc
-        # Keep stored keys the form does not declare.
-        _, stored = await service.store.get_settings(module)
-        try:
-            values = from_form(declared, form)
-            await service.put_settings(module, version, {**stored, **values}, session.user_id)
-        except (BadSettings, VersionConflict) as exc:
-            # The form again with what was typed, so nothing is lost (sheet 4, "Couldn't
-            # save"). It compares with, and saves over, what is saved now: after a conflict, and
-            # after a refused value too, since its version may be just as stale; a form that was
-            # current keeps everything typed.
-            version, stored = await service.store.get_settings(module)
-            shown = kept_after_conflict(declared, form, typed(declared, form), stored)
-            body = settings_form_html(
-                declared,
-                service.groups.get(module, []),
-                shown,
-                stored,
-                version,
-                f"{BASE}/settings/{module}",
-                failed=failure(declared, exc),
-            )
-            return await form_page(request, module, session, body, exc.status)
-        return RedirectResponse(f"{BASE}/settings/{module}?saved=1", status_code=303)
 
     async def health_page(request: Request) -> Response:
         session = await need(request, "admin.settings.read")
@@ -372,14 +255,12 @@ def create_app(
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/", index),
-            Route("/settings", settings_index),
-            Route("/settings/{module}", settings_form, methods=["GET"]),
-            Route("/settings/{module}", settings_save, methods=["POST"]),
+            *settings_routes(service, auth, need, zone),
             Route("/health-view", health_page),
             Route("/health-view/live", health_page_live),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
-            *profile_routes(service, auth, need),
+            *profile_routes(service, auth, need, zone),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
             *event_routes(need, tenants_api, auth.users, service.declarations),

@@ -6,7 +6,8 @@ import { cleanUp } from "./cleanup.mjs";
 import { expect } from "./client.mjs";
 import { removeContent, removePlaylist, seedContent, seedPlaylist } from "./content-fixture.mjs";
 import { editorShots } from "./editor-shots.mjs";
-import { saveZone } from "./fixture.mjs";
+import { offsetOf } from "./day.mjs";
+import { eventZone, saveZone } from "./fixture.mjs";
 import { pairedShots } from "./paired-shots.mjs";
 import { previewShots } from "./preview-shots.mjs";
 import { studioReady } from "./studio-ready.mjs";
@@ -181,7 +182,7 @@ const EVENING = "19:20";
 /**
  * Playlists, a break playlist and windows to draw: every day in the main zone and the entrance,
  * an evening window that loses to it, and one bound to the evening's dinner, which ran 15 minutes
- * over (the demo event's zone is UTC, so today's 18:00 is UTC's). The welcome loop and the break
+ * over (today's 18:00 on the event's clock, as "what plays at…" asks). The welcome loop and the break
  * play the library's assets, so "what plays at…" can name the item and the next break.
  */
 async function scheduleFixture(demo, assets) {
@@ -246,14 +247,18 @@ async function scheduleFixture(demo, assets) {
     start_minute: 420,
     end_minute: 1440,
   });
-  const today = new Date().toISOString().slice(0, 10);
+  // Today's 18:00 and 19:00 on the event's clock, as instants.
+  const now = Date.now();
+  const offset = offsetOf(await eventZone(demo), now);
+  const midnight = Math.floor((now + offset) / 86_400_000) * 86_400_000 - offset;
+  const at = (hour) => new Date(midnight + hour * 3_600_000).toISOString();
   const dinner = expect(
     await demo.call("POST", "/api/agenda/items", {
       body: {
         title: "Evening dinner",
         kind: "meal",
-        starts_at: `${today}T18:00:00Z`,
-        ends_at: `${today}T19:00:00Z`,
+        starts_at: at(18),
+        ends_at: at(19),
         location: "Café",
         visibility: "public",
       },

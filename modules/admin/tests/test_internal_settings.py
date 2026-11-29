@@ -56,7 +56,9 @@ async def test_every_module_reads_admin_s_own_settings_for_the_event_s_language(
         "/internal/admin/settings/admin", params={"tenant_id": "demo"}, headers=signed("agenda")
     )
     assert r.status_code == 200
-    assert (r.json()["module"], r.json()["values"]) == ("admin", {"language": "fi"})
+    # The zone is the event record's, as the kit's TenantContext gives it (#891).
+    values = {"timezone": "UTC", "language": "fi"}
+    assert (r.json()["module"], r.json()["values"]) == ("admin", values)
 
 
 async def test_needs_a_valid_tenant_and_a_known_module(world: World) -> None:

@@ -19,6 +19,7 @@ from starlette.types import Message
 from . import profile as prof
 from .auth import Auth
 from .auth_routes import Need
+from .event_zone import EventZone
 from .pages import BASE, event_of, page
 from .service import Service
 from .settings_view import when
@@ -108,7 +109,9 @@ def _ask(title: str, replaced: str, loaded: bool, form: str, problem: str = "") 
     )
 
 
-def profile_routes(service: Service, auth: Auth, need: Need) -> list[Route]:
+def profile_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -> list[Route]:
+    """`zone` is the event record's time zone, which a profile's `admin.timezone` is (#891)."""
+
     async def ask_page(
         request: Request, session: Session, body: str, status: int = 200
     ) -> Response:
@@ -209,7 +212,9 @@ def profile_routes(service: Service, auth: Auth, need: Need) -> list[Route]:
                 if file.size is not None and file.size > prof.MAX_ZIP_BYTES:
                     raise prof.ProfileInvalid("profile zip is too large")
                 data = await file.read()
-            result = await service.import_zip(data, session.user_id)
+            result = await service.import_zip(
+                data, session.user_id, lambda z: zone.save(request, z)
+            )
         except KitError as exc:
             if exc.status != 400:
                 raise
@@ -228,13 +233,13 @@ def profile_routes(service: Service, auth: Auth, need: Need) -> list[Route]:
 
     async def profile_save(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
-        result = await service.save_profile(session.user_id)
+        result = await service.save_profile(session.user_id, await zone.read(request))
         query = urlencode([("message", f"Saved {result['name']}")])
         return RedirectResponse(f"{BASE}/profile?{query}", status_code=303)
 
     async def profile_load(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
-        result = await service.load_profile(session.user_id)
+        result = await service.load_profile(session.user_id, lambda z: zone.save(request, z))
         query = urlencode(
             [("message", f"Loaded {result['name']}")] + [("warn", w) for w in result["warnings"]]
         )

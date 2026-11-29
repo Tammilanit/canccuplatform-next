@@ -8,7 +8,10 @@ export interface PlacedItem {
   /** Minutes the fixture delays the item by once it is added; 0 for none. */
   delay: number;
 }
-export function placeDay(now: number): PlacedItem[];
+/** The fixture's day around `now` on the event's date in `zone` (default UTC). */
+export function placeDay(now: number, zone?: string): PlacedItem[];
+/** How far `zone`'s wall clock is ahead of UTC at `at`, in ms. */
+export function offsetOf(zone: string, at: number): number;
 export function aroundNow(now: number): {
   id: string;
   title: string;
