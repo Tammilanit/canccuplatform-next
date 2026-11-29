@@ -139,6 +139,8 @@ export function hourlyOf<T extends Counted>(
   pick: (c: T) => number,
   timeZone: string,
   nowMs: number,
+  /** Each count is a whole hour already (chat): its bar is labelled by its own start, as its peak. */
+  ownHours = false,
 ): Hour[] {
   const parts = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
@@ -154,7 +156,7 @@ export function hourlyOf<T extends Counted>(
   for (const c of counts) {
     if (c.at <= nowMs - DAY_MS || c.at > nowMs) continue;
     const offset = offsetAt(parts, c.at);
-    const start = Math.floor((c.at + offset) / HOUR_MS) * HOUR_MS - offset;
+    const start = ownHours ? c.at : Math.floor((c.at + offset) / HOUR_MS) * HOUR_MS - offset;
     hours.set(start, [...(hours.get(start) ?? []), pick(c)]);
   }
   const text = new Intl.DateTimeFormat("en-GB", {
@@ -264,8 +266,9 @@ export async function readCounts(kv: Kv, nowMs: number): Promise<PresenceCount[]
 
 /**
  * The graphs' hours and the day's peaks (`ZoneFacts.presence`), from the kept counts and the kept
- * hours of chat. An hour of chat is one count, its total, so its bar is that total: the bot's
- * hours start on UTC's hour, and each falls into one hour of the event's clock.
+ * hours of chat. An hour of chat is one count, its total, so its bar is that total, labelled by
+ * the hour's own start: the bot's hours start on UTC's hour, which in a zone a half or three
+ * quarters of an hour off UTC is :30 or :45, and `messages_peak` names that same start.
  */
 export function presenceFacts(
   counts: readonly PresenceCount[],
@@ -286,7 +289,7 @@ export function presenceFacts(
   return {
     online: hourlyOf(kept, online, timeZone, nowMs),
     in_voice: hourlyOf(kept, inVoice, timeZone, nowMs),
-    messages: hourlyOf(hours, messages, timeZone, nowMs),
+    messages: hourlyOf(hours, messages, timeZone, nowMs, true),
     // An absent field, never an undefined one: the fingerprint reads the same JSON.
     ...Object.fromEntries(Object.entries(peaks).filter(([, v]) => v !== undefined)),
   };

@@ -8,6 +8,7 @@ import {
   checkinsMoved,
   keepPresence,
   peakOf,
+  presenceFacts,
   presenceOf,
   readStats,
   statsView,
@@ -110,6 +111,22 @@ describe("peakOf", () => {
       time_text: "22:30",
     });
     expect(peakOf([], online, "UTC")).toBeUndefined();
+  });
+});
+
+describe("presenceFacts", () => {
+  it("labels an hour of chat by its own start, as its peak, in a zone half an hour off UTC", () => {
+    // The bot counts chat per UTC hour: 20:00Z starts at 01:30 in Kolkata, not at 01:00.
+    const chat = [
+      { at: T0 - 2 * 60 * MIN, messages: 40 },
+      { at: T0 - 60 * MIN, messages: 90 },
+    ];
+    const facts = presenceFacts([], "Asia/Kolkata", T0, chat);
+    expect(facts.messages).toEqual([
+      { time_text: "01:30", value: 40 },
+      { time_text: "02:30", value: 90 },
+    ]);
+    expect(facts.messages_peak).toMatchObject({ count: 90, time_text: "02:30" });
   });
 });
 
