@@ -125,7 +125,7 @@ async def test_now_with_nothing_on_says_so(world: World) -> None:
             "hub",
             "The hub has your orders, your matches and the notifications you chose.",
             "Open the hub",
-            "/notify/",
+            "/",  # the event's front door (#893): /notify/ is notify's admin pages
         ),
         (
             "privacy",

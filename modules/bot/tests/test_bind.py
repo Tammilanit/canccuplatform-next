@@ -236,3 +236,26 @@ async def test_starting_needs_the_event_admin_role(env: Env) -> None:
     async with env.client() as c:
         r = await c.post("/api/bot/guild/bind", headers=env.reader())
     assert (r.status_code, r.json()["error"]["code"]) == (403, "missing_right")
+
+
+def test_the_invite_asks_for_what_setup_needs() -> None:
+    """#893 item 1: the bot's role gets, from Add to Discord itself, what the purposes of today's
+    features need in their channels and what creating them takes; Discord's authorize page lets
+    an admin untick any of it, and the check's fixes are then the way."""
+    from canccu_bot.bind import BOT_PERMISSIONS
+    from canccu_bot.perms import MANAGE_CHANNELS, MANAGE_ROLES, PIN_MESSAGES
+    from canccu_bot.purposes import CATALOGUE
+
+    assert BOT_PERMISSIONS & MANAGE_CHANNELS and BOT_PERMISSIONS & MANAGE_ROLES
+    assert BOT_PERMISSIONS & PIN_MESSAGES
+    # Tournaments come in step 7 and ask for theirs (Move members) then.
+    for purpose in CATALOGUE:
+        if purpose.flag != "tournament.enabled":
+            assert purpose.needs & ~BOT_PERMISSIONS == 0, purpose.name
+
+
+async def test_the_start_asks_discord_for_those_permissions(env: Env) -> None:
+    from canccu_bot.bind import BOT_PERMISSIONS
+
+    query = parse_qs(urlsplit((await start(env)).json()["authorize_url"]).query)
+    assert query["permissions"] == [str(BOT_PERMISSIONS)]
