@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { PAGES_TO_CHECK, failing, localImports, markdown, reached } from "./a11y-check.mjs";
+import { PAGES_TO_CHECK, contextOptions, failing, localImports, markdown, reached } from "./a11y-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -107,4 +107,10 @@ test("imports are followed through ../ paths, re-exports, dynamic imports and cy
 test("the CLI lists them one per line for scripts/a11y-check to copy", () => {
   const out = execFileSync(process.execPath, ["scripts/a11y-check.mjs", "--imports"], { cwd: ROOT, encoding: "utf8" });
   assert.deepEqual(out.trim().split("\n"), localImports(ROOT, "scripts/a11y-check.mjs"));
+});
+
+// #884: axe goes in as an inline script, which a page's `script-src 'self'` refused on 11 pages.
+test("the browser ignores the pages' Content Security Policy, at each page's own size", () => {
+  const viewport = { width: 390, height: 844 };
+  assert.deepEqual(contextOptions(viewport), { viewport, bypassCSP: true });
 });

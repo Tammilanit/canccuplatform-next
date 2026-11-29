@@ -53,6 +53,10 @@ export function localImports(root, entry) {
   return [...seen].map((f) => relative(root, f)).sort();
 }
 
+// axe goes in as an inline script, which a page's `script-src 'self'` refuses; axe only reads the
+// page, so lifting the policy in this browser changes none of its findings.
+export const contextOptions = (viewport) => ({ viewport, bypassCSP: true });
+
 export const failing = (results) =>
   results.filter((r) => r.error || r.violations.some((v) => FAILS.includes(v.impact)));
 
@@ -100,7 +104,7 @@ async function main() {
   const browser = await chromium.launch();
   const results = [];
   for (const [name, path, viewport] of PAGES_TO_CHECK) {
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext(contextOptions(viewport));
     await context.addCookies([cookieOn(SESSION)]);
     const page = await context.newPage();
     try {

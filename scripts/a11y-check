@@ -40,8 +40,10 @@ fi
 # The script and every file it imports, found from the imports (a hand list missed one, #884),
 # keep their repo layout, so the imports hold.
 command -v node >/dev/null || { echo "error: node not found" >&2; exit 2; }
-files=$(node scripts/a11y-check.mjs --imports) && [ -n "$files" ] \
-  || { echo "error: could not list the files scripts/a11y-check.mjs imports" >&2; exit 2; }
+if ! files=$(node scripts/a11y-check.mjs --imports) || [ -z "$files" ]; then
+  echo "error: could not list the files scripts/a11y-check.mjs imports" >&2
+  exit 2
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$OUT" && out=$(cd "$OUT" && pwd) || exit 2
