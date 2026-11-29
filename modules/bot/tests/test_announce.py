@@ -14,6 +14,7 @@ import pytest
 from canccu_kit import create_logger
 from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash, submit
+from logs import kept_session_handlers
 from test_framework import HOST
 
 from canccu_bot import colors
@@ -106,7 +107,7 @@ async def test_send_now_sends_through_moments_once_with_the_level(world: World) 
     [sent] = world.outside.bodies("moments", "POST", SEND)
     assert sent["level"] == "urgent" and sent["title"] == "Match 3 starts at 20:30"
     [call] = [c for c in world.outside.calls if c.url.path == SEND]
-    assert call.headers["idempotency-key"] == data["id"]
+    assert call.headers["idempotency-key"] == f"{data['id']}-1"
     assert world.shown["content"] == (
         "Sent to Demo Event: “Match 3 starts at 20:30”. Edit or withdraw it in the composer."
     )
@@ -129,6 +130,27 @@ async def test_back_opens_the_form_again_with_the_draft(world: World) -> None:
     assert form["type"] == 9
     values = [row["components"][0]["value"] for row in form["data"]["components"]]
     assert values == ["Match 3 starts at 20:30", "Teams to the stage, please."]
+
+
+async def test_back_keeps_the_level_picked(world: World) -> None:
+    shown = await write(world, user=CREW)
+    await world.run(click(buttons(shown)["Urgent"]["custom_id"], user=CREW))
+    await world.run(click(buttons(world.shown)["Back"]["custom_id"], user=CREW))
+    form = world.answers[-1]["data"]["custom_id"]
+    values = {"title": "Match 3 starts at 20:45", "body": "Teams to the stage, please."}
+    await world.run(submit(form, values, message=True, user=CREW))
+    assert "Level: Urgent" in world.text
+    assert world.outside.bodies("moments", "POST", PREVIEW)[-1]["level"] == "urgent"
+
+
+async def test_the_preview_drops_foreign_links_as_the_post_does(world: World) -> None:
+    await world.run(slash("announce", user=CREW))
+    form = world.answers[-1]["data"]["custom_id"]
+    values = {"title": "See https://evil.example.net", "body": f"Or https://{HOST}/hub and x"}
+    await world.run(submit(form, values, user=CREW))
+    [embed] = world.shown["embeds"]
+    assert "evil.example.net" not in embed["title"] + embed["description"]
+    assert f"https://{HOST}/hub" in embed["description"]
 
 
 async def test_a_draft_is_its_writers_only(world: World) -> None:
@@ -181,11 +203,12 @@ def production_logging(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogC
     restored after, as the other bot tests share it."""
     root = logging.getLogger()
     held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
-    create_logger("bot")
-    # pytest attaches caplog's handler for the test itself after this, next to the JSON one.
-    [json_lines] = root.handlers
-    yield caplog
-    root.removeHandler(json_lines)
+    with kept_session_handlers(caplog):
+        create_logger("bot")
+        # pytest attaches caplog's handler for the test itself after this, next to the JSON one.
+        [json_lines] = root.handlers
+        yield caplog
+        root.removeHandler(json_lines)
     for name, level in held.items():
         logging.getLogger(name).setLevel(level)
 

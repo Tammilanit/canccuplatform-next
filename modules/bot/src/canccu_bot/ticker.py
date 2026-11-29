@@ -16,6 +16,8 @@ from .texts import language, pick
 
 TICKER = "/api/screen/ticker"
 WINDOWS = "/api/screen/ticker/windows"
+PERSONS = ("admin", "bot")
+"""The ticker's sources that are a person's line (contracts/screen.md, `ticker`)."""
 
 SAY: dict[str, dict[str, str]] = {
     "set": {
@@ -57,9 +59,13 @@ SAY: dict[str, dict[str, str]] = {
         "en": "Write the days like “Sat”, “Sat and Sun” or “every day”.",
         "fi": "Kirjoita päivät esimerkiksi ”la”, ”la ja su” tai ”joka päivä”.",
     },
-    "end_first": {
-        "en": "The end must be after the start.",
-        "fi": "Lopun pitää olla alun jälkeen.",
+    "same_time": {
+        "en": "The start and the end must differ.",
+        "fi": "Alun ja lopun pitää olla eri aikoina.",
+    },
+    "ran_out": {
+        "en": "Your line has run out, so there is nothing to keep. Set a new one with /ticker set.",
+        "fi": "Rivisi on jo päättynyt, joten pidettävää ei ole. Aseta uusi komennolla /ticker set.",
     },
 }
 
@@ -141,8 +147,8 @@ async def _schedule_add(c: Context) -> Reply:
     start, end = minute_of(str(c.options.get("start"))), minute_of(str(c.options.get("end")))
     if start is None or end is None or start >= 1440:
         return Reply(say(c, "bad_time"))
-    if end <= start:
-        return Reply(say(c, "end_first"))
+    if end == start:  # an end before the start runs over midnight, as Screen's windows do
+        return Reply(say(c, "same_time"))
     body = {"text": c.options["text"], "days": days, "start_minute": start, "end_minute": end}
     window = await c.act("screen", "POST", WINDOWS, body) or body
     repeats = week.repeats(days, language(c.caller.locale))
@@ -185,10 +191,13 @@ async def on_component(c: Context, component: Component, values: dict[str, str])
     if component.step == "stop":
         await c.act("screen", "DELETE", TICKER, None)
         return Reply(say(c, "stopped"))
-    # "Keep until …": the line as it is now, with a new end.
+    # "Keep until …": the person's line as it is now, with a new end. A window's or the food
+    # line shows once theirs ran out; putting it would make it manual and hide every window.
     ticker = await c.act("screen", "GET", TICKER, None) or {}
     if not ticker.get("text"):
         return Reply(say(c, "empty"))
+    if ticker.get("source") not in PERSONS:
+        return Reply(say(c, "ran_out"))
     return await _put(c, str(ticker["text"]), values.get("until", ""))
 
 

@@ -111,8 +111,7 @@ async def sent(d: Deps, ctx: TenantContext, data: dict[str, Any]) -> None:
         await _release(d, tenant, key)  # not posted: the bus's next delivery posts it
         raise
     if message_id is None:
-        await _release(d, tenant, key)
-        return
+        return  # dropped and logged; the claim stays, so no later delivery posts it again
     async with d.db.tenant(tenant) as conn:
         await conn.execute(
             "UPDATE bot_posts SET message_id = $1 WHERE kind = $2 AND key = $3",
@@ -128,6 +127,9 @@ async def _post(
     """The new message's id; None when Discord refuses it for good (the channel is gone, or the
     bot may not post there) or the event's token does not open."""
     if token is None:
+        log.warning(
+            "announcement %s is not posted: the event's bot token does not open", data.get("id")
+        )
         return None
     expires = hhmm(data.get("expires_at"), ctx["time_zone"])
     on_screens = (data.get("channels") or {}).get("screen") and expires

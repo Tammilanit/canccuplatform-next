@@ -131,7 +131,7 @@ async def test_schedule_add_takes_days_and_times(world: World) -> None:
     ("options", "said"),
     [
         ({"days": "someday", "start": "12:00", "end": "13:00"}, "Write the days like"),
-        ({"days": "sat", "start": "13:00", "end": "12:00"}, "The end must be after the start."),
+        ({"days": "sat", "start": "13:00", "end": "13:00"}, "The start and the end must differ."),
         ({"days": "sat", "start": "noon", "end": "13:00"}, "Write the time as HH:MM"),
     ],
 )
@@ -141,6 +141,28 @@ async def test_schedule_add_explains_what_it_cannot_read(
     await world.run(ticker("add", {**options, "text": "x"}, group="schedule"))
     assert world.shown["content"].startswith(said)
     assert world.outside.calls == []
+
+
+async def test_a_window_may_run_over_midnight(world: World) -> None:
+    options = {"days": "Sat", "start": "22:00", "end": "02:00", "text": "Quiet hours"}
+    await world.run(ticker("add", options, group="schedule"))
+    [sent] = world.outside.bodies("screen", "POST", WINDOWS)
+    assert (sent["start_minute"], sent["end_minute"]) == (1320, 120)
+    assert world.shown["content"].startswith("Added: Sat 22:00\N{EN DASH}02:00 “Quiet hours”.")
+
+
+async def test_keep_until_keeps_only_a_persons_line(world: World) -> None:
+    """Once the person's line has run out, a window's or the food line is not made manual."""
+    await world.run(ticker("set", {"text": LINE, "until": "21:00"}))
+    keep = buttons(world.shown)["Keep until …"]["custom_id"]
+    await world.run(click(keep, user=CREW))
+    form = world.answers[-1]["data"]["custom_id"]
+    for source in ("window", "pizza"):
+        line = {"text": "Breakfast in the café", "until": None, "source": source}
+        world.outside.on("screen", "GET", TICKER, RIGHT, line)
+        await world.run(submit(form, {"until": "22:30"}, user=CREW))
+        assert world.shown["content"].startswith("Your line has run out")
+    assert len(world.outside.bodies("screen", "PUT", TICKER)) == 1  # the set alone
 
 
 async def test_schedule_list_and_remove_by_number(world: World) -> None:
@@ -170,6 +192,10 @@ async def test_someone_without_the_ticker_right_is_told_which(world: World) -> N
         ("sat, sun", [6, 7]),
         ("fri-sun", [5, 6, 7]),
         ("sat-mon", [1, 6, 7]),
+        ("sat - sun", [6, 7]),
+        ("fri to sun", [5, 6, 7]),
+        ("pe to su", [4, 5, 7]),  # Finnish: "to" is Thursday
+        ("ma, to", [1, 4]),
         ("la ja su", [6, 7]),
         ("every day", [1, 2, 3, 4, 5, 6, 7]),
         ("someday", None),
