@@ -1,6 +1,6 @@
 """Counts, never people (D7) and chat activity (D6 B): the minute's counts from the live state
 and the message counters, on Postgres per minute and folded per hour with player-minutes, the
-four counted events, the seam `hidden_discord_ids`, a restart, and retention."""
+four counted events, a restart, and retention. Nobody is left out but bots (#880)."""
 
 from __future__ import annotations
 
@@ -159,25 +159,6 @@ async def test_a_feed_that_is_off_is_neither_counted_nor_kept(env: Env, feeds: F
     assert row["in_voice"] is None and row["messages"] is None
     assert of(env, "bot.presence.counted")[0]["in_voice"] == 0
     assert not any(":voice" in k for k in env.keys.values)
-
-
-async def test_someone_hidden_is_dropped_from_every_count(env: Env, feeds: Feeds) -> None:
-    """The seam's wiring (D3): a fake `hidden_discord_ids` that hides member 2."""
-
-    async def hidden(tenant: str) -> frozenset[str]:
-        return frozenset({"2"}) if tenant == "ev-a" else frozenset()
-
-    env.deps.hidden = hidden
-    await feed(feeds, "GUILD_CREATE", snapshot())
-    await feed(feeds, "MESSAGE_CREATE", message("1"))
-    await feed(feeds, "MESSAGE_CREATE", message("2"))
-    await at(env, feeds, T0 + timedelta(seconds=61))
-    [presence] = of(env, "bot.presence.counted")
-    assert (presence["members"], presence["online"], presence["in_voice"]) == (3, 1, 1)
-    assert of(env, "bot.activities.counted")[0]["activities"][0]["players"] == 1
-    assert of(env, "bot.voice.counted")[0]["rooms"][0]["member_count"] == 1
-    await at(env, feeds, T0 + timedelta(hours=1, seconds=1))
-    assert of(env, "bot.messages.counted")[0]["messages"] == 1
 
 
 async def test_the_database_holds_no_author_channel_or_text(env: Env, feeds: Feeds) -> None:

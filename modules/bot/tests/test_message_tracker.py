@@ -62,29 +62,29 @@ def message(channel_id: str = "general", author: str = "1", **extra: Any) -> dic
 
 
 def test_a_post_in_a_public_channel_counts() -> None:
-    assert counts(message(), server(), frozenset())
-    assert counts(message(type=19), server(), frozenset())  # a reply
+    assert counts(message(), server())
+    assert counts(message(type=19), server())  # a reply
 
 
 def test_private_channels_and_their_threads_do_not_count() -> None:
     c = server()
-    assert not counts(message("crew"), c, frozenset())
-    assert not counts(message("t-crew"), c, frozenset())
-    assert not counts(message("t-private"), c, frozenset())
-    assert counts(message("t-open"), c, frozenset())
+    assert not counts(message("crew"), c)
+    assert not counts(message("t-crew"), c)
+    assert not counts(message("t-private"), c)
+    assert counts(message("t-open"), c)
 
 
 def test_an_unknown_channel_does_not_count() -> None:
-    assert not counts(message("somewhere"), server(), frozenset())
+    assert not counts(message("somewhere"), server())
 
 
-def test_bots_webhooks_system_messages_and_hidden_people_do_not_count() -> None:
+def test_bots_webhooks_and_system_messages_do_not_count_but_every_person_does() -> None:
     c = server()
     bot = {**message(), "author": {"id": "9", "bot": True}}
-    assert not counts(bot, c, frozenset())
-    assert not counts(message(webhook_id="w1"), c, frozenset())
-    assert not counts(message(type=7), c, frozenset())  # "joined the server"
-    assert not counts(message(author="2"), c, frozenset({"2"}))
+    assert not counts(bot, c)
+    assert not counts(message(webhook_id="w1"), c)
+    assert not counts(message(type=7), c)  # "joined the server"
+    assert counts(message(author="2"), c)
 
 
 def test_a_guild_whose_everyone_cannot_view_counts_only_where_an_overwrite_allows() -> None:
@@ -96,8 +96,8 @@ def test_a_guild_whose_everyone_cannot_view_counts_only_where_an_overwrite_allow
             "channels": [channel("a"), channel("b", 0, overwrite(GUILD, allow=VIEW_CHANNEL))],
         }
     )
-    assert not counts(message("a"), c, frozenset())
-    assert counts(message("b"), c, frozenset())
+    assert not counts(message("a"), c)
+    assert counts(message("b"), c)
 
 
 def test_channels_follow_creates_updates_deletes_and_the_role() -> None:

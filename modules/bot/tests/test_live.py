@@ -32,8 +32,7 @@ def snapshot() -> dict[str, Any]:
 
 
 def counted(live: GuildLive) -> Any:
-    none: frozenset[str] = frozenset()
-    return live.snapshot(none)
+    return live.snapshot()
 
 
 async def test_a_restart_reads_the_same_state_back() -> None:

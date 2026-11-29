@@ -19,7 +19,7 @@ def test_people_in_voice_and_the_public_rooms() -> None:
     t = VoiceTracker()
     t.guild({"voice_states": [state("1", "v1"), state("2", "v1"), state("3", "v2")]})
     t.update(state("4", "private"))
-    in_voice, rooms = t.count(frozenset(), frozenset(), ROOMS)
+    in_voice, rooms = t.count(frozenset(), ROOMS)
     assert in_voice == 4
     assert rooms == [
         {"channel_id": "v1", "name": "Lobby", "member_count": 2},
@@ -33,21 +33,21 @@ def test_leaving_and_moving() -> None:
     t.update(state("2", "v1"))
     t.update(state("1", "v2"))
     t.update(state("2", None))
-    assert t.count(frozenset(), frozenset(), ROOMS) == (
+    assert t.count(frozenset(), ROOMS) == (
         1,
         [{"channel_id": "v2", "name": "Games", "member_count": 1}],
     )
 
 
-def test_bots_and_hidden_people_are_not_counted() -> None:
+def test_only_bots_are_left_out() -> None:
     t = VoiceTracker()
     t.update(state("1", "v1"))
     t.update(state("8", "v1", bot=True))
     t.update(state("2", "v1"))
     t.update(state("3", "v1"))
-    assert t.count(frozenset({"2"}), frozenset({"3"}), ROOMS) == (
-        1,
-        [{"channel_id": "v1", "name": "Lobby", "member_count": 1}],
+    assert t.count(frozenset({"3"}), ROOMS) == (
+        2,
+        [{"channel_id": "v1", "name": "Lobby", "member_count": 2}],
     )
 
 
@@ -55,4 +55,4 @@ def test_an_empty_room_is_not_listed() -> None:
     t = VoiceTracker()
     t.update(state("1", "v1"))
     t.update(state("1", None))
-    assert t.count(frozenset(), frozenset(), ROOMS) == (0, [])
+    assert t.count(frozenset(), ROOMS) == (0, [])
