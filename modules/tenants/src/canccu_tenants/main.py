@@ -32,6 +32,7 @@ from .caller import Caller
 from .core import Files
 from .db import Db
 from .deps import Deps, dns_txt, load_flags
+from .users import AdminUsers
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,7 @@ async def serve() -> None:
         txt_lookup=dns_txt,
         platform_domain=e.platform_domain,
         reserved_hosts=frozenset(platform_hosts),
+        users=AdminUsers(config.admin_url, identity),
     )
 
     async def on_admin(event: Event) -> None:
