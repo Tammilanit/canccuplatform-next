@@ -142,11 +142,16 @@
 .bot-dot--down {
   background: var(--canccu-color-status-down);
 }
-.bot-history li {
-  padding: 0.625rem 0.875rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+/* The Overview on a phone (O7): what needs a look leads, the fine parts fold into one line. */
+.bot-fine {
+  display: none;
+  margin: 0 0 var(--canccu-gap);
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.bot-fine b {
+  color: var(--canccu-color-text);
+  font-weight: 550;
 }
 .bot-unbind {
   margin-top: 1.5rem;
@@ -298,6 +303,13 @@
       var(--canccu-color-primary) 18%,
       transparent
     );
+  }
+  .bot-cards > .bot-card--ok,
+  .bot-cards > .bot-card--plain {
+    display: none;
+  }
+  .bot-fine {
+    display: block;
   }
   /* The check on a phone: the gaps first, the ready ones in one line (mockup 04 B). */
   .bot-check--ok {

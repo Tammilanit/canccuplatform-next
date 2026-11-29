@@ -188,6 +188,41 @@ async def test_an_archived_event_with_no_server_offers_no_setup(env: Env) -> Non
     assert "takes no new server" in r.text and "Which bot speaks for" not in r.text
 
 
+async def test_an_archived_event_leads_on_to_the_next_event(env: Env) -> None:
+    """O8 of the step 6 book, beside mockup 15: no setup words, Clone into the next event, and
+    what still works."""
+    env.contexts["ev-a"]["status"] = "archived"
+    for setup in (False, True):
+        if setup:
+            await bound(env)
+        text = words(await page(env, "/"))
+        assert "Connect your event's Discord server" not in text
+        assert '<a class="canccu-button canccu-button--primary" href="/admin/event#series">' in text
+        assert "Clone into the next event" in text
+        assert "Unbinding and clearing the bot still work." in text
+    assert "Demo Community · bound" in text
+
+
+async def test_the_overview_on_a_phone_leads_with_what_needs_doing(env: Env) -> None:
+    """O7: the cards that need a look first, the rest folded into one line (a phone hides the
+    fine cards, bot.css), and What happened a plain timed list."""
+    await bound(env)
+    await ready(env)
+    r = await page(env, "/")
+    text = words(r)
+    fine = text.split('class="bot-fine"', 1)[1].split("</p>", 1)[0]
+    # The commands are being registered and no check has run: those two need a look. Activity
+    # is off, which needs nothing either.
+    assert "<b>4 more need nothing now:</b> Bot · Server · Activity · Posts and DMs" in fine
+    looks = text.split("bot-card bot-card--degraded")[1:]
+    assert ["Being registered." in looks[0], "Not run yet" in looks[1]] == [True, True]
+    assert text.index("bot-card--degraded") < text.index('class="bot-fine"')
+    # A plain timed list (ui.css's history): no box per line (bot.css draws none).
+    assert 'class="canccu-history bot-history"' in text
+    css = (await page(env, "/static/bot.css")).text
+    assert ".bot-history li" not in css
+
+
 async def test_a_time_on_another_day_names_its_day(env: Env) -> None:
     await bound(env)
     await env.sql(
