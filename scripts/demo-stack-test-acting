@@ -77,5 +77,5 @@ if want screen bot; then
   check "${TESTS[43]}" screen_acting
 fi
 if want theming bot; then
-  check "${TESTS[44]}" acting theming /api/theming/draft
+  check "${TESTS[44]}" acting theming /api/theming/presets
 fi

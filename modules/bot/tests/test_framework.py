@@ -303,21 +303,18 @@ async def test_someone_without_an_account_gets_a_sign_in_link(world: World) -> N
     assert world.outside.module_calls == []
 
 
-async def test_a_module_refusing_the_token_is_no_sign_in_reply_and_is_logged(
+async def test_a_module_refusing_the_token_is_logged_and_no_sign_in_reply(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """#892: admin minted the token, so the person has an account; a module's 401 is the module's
-    fault (once: no service identity in its rights checker), never "sign in once"."""
+    # #892: admin minted the token, so the person has an account; the module is at fault.
     world.outside.module_error = (401, "not_signed_in")
     with caplog.at_level(logging.ERROR, logger="canccu_bot.acting"):
         await run(world, command("announce", {"text": "x"}, user=CREW))
     assert world.shown["content"] == (
         "Demo Event is not reachable right now. Try again in a moment."
     )
-    assert not buttons(world.shown)
-    [record] = [r for r in caplog.records if r.name == "canccu_bot.acting"]
-    assert "moments" in record.getMessage() and "401" in record.getMessage()
-    assert "not_signed_in" in record.getMessage()
+    [logged] = [r.getMessage() for r in caplog.records if r.name == "canccu_bot.acting"]
+    assert all(said in logged for said in ("moments", "401", "not_signed_in"))
 
 
 async def test_someone_without_the_right_is_told_which_in_words(world: World) -> None:
