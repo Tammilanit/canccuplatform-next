@@ -81,7 +81,7 @@ describe("the storyboards while the screens are shot", () => {
     expect(calls).toEqual([
       "GET on: doors_open,meal_served",
       "PUT on: ",
-      "GET /api/agenda/items",
+      "GET /api/tenants/current",
       "GET on: ",
       "PUT on: doors_open,meal_served",
     ]);
