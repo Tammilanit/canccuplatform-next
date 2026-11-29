@@ -121,19 +121,16 @@ class PresenceTracker:
         else:
             self.statuses.drop(uid)
 
-    def count(self, hidden: frozenset[str]) -> dict[str, int]:
+    def count(self) -> dict[str, int]:
         bots = self.bots()
         known = sum(1 for k, v in self.members.values.items() if v == "member")
-        hidden_members = sum(1 for k in hidden if self.members.get(k) == "member")
         total = self.guild_count.get(_COUNT)
         # A large guild's snapshot names only who is online, so Discord's own count holds the
-        # rest; the bots and the people who hid among them are the ones the gateway named.
+        # rest; the bots among them are the ones the gateway named.
         members = known if total is None else max(int(total) - len(bots), known)
-        out = {"members": members - hidden_members}
+        out = {"members": members}
         for status in STATUSES:
             out[status] = sum(
-                1
-                for uid, s in self.statuses.values.items()
-                if s == status and uid not in bots and uid not in hidden
+                1 for uid, s in self.statuses.values.items() if s == status and uid not in bots
             )
         return out

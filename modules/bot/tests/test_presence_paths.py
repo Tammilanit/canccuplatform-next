@@ -158,19 +158,6 @@ async def test_voice_lists_the_public_rooms_busiest_first(env: Env) -> None:
     }
 
 
-async def test_who_hid_is_counted_nowhere(env: Env, catalogue: None) -> None:
-    await serving(env)
-
-    async def hidden(tenant: str) -> frozenset[str]:
-        return frozenset({"1", "3"})
-
-    env.deps.hidden = hidden
-    playing = (await get(env, "playing")).json()["games"]
-    assert {g["game_id"]: g["player_count"] for g in playing} == {"g_arena": 1, None: 2}
-    voice = (await get(env, "voice")).json()["channels"]
-    assert voice == [{"channel_id": "v1", "name": "Lobby", "member_count": 1}]
-
-
 @pytest.mark.parametrize(("path", "flag"), [("playing", "bot.presence"), ("voice", "bot.voice")])
 async def test_a_feed_flag_off_is_not_available(env: Env, path: str, flag: str) -> None:
     await serving(env)

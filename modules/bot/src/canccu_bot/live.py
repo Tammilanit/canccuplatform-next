@@ -90,15 +90,15 @@ class GuildLive:
         elif flag == "bot.members":
             self.presence.members.clear()
 
-    def snapshot(self, hidden: frozenset[str]) -> dict[str, Any]:
-        """The counts now, without bots and without the people who hid."""
+    def snapshot(self) -> dict[str, Any]:
+        """The counts now: every person, without bots (contracts/bot.md, Who is left out)."""
         bots = self.presence.bots()
-        in_voice, rooms = self.voice.count(hidden, bots, self.channels.voice_rooms())
+        in_voice, rooms = self.voice.count(bots, self.channels.voice_rooms())
         return {
-            **self.presence.count(hidden),
+            **self.presence.count(),
             "in_voice": in_voice,
             "rooms": rooms,
-            "activities": self.activities.count(hidden, bots),
+            "activities": self.activities.count(bots),
         }
 
     async def flush(self, keys: KeyStore, at: datetime | None = None) -> None:

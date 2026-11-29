@@ -129,8 +129,8 @@ async def test_now_with_nothing_on_says_so(world: World) -> None:
         ),
         (
             "privacy",
-            "Hide your activity, and see and take back what Demo Event keeps about you, on the"
-            " privacy page.",
+            "Choose whether your name shows in who plays what, and see and take back what"
+            " Demo Event keeps about you, on the privacy page.",
             "Privacy page",
             "/notify/privacy",
         ),

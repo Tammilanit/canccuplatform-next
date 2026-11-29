@@ -15,7 +15,6 @@ from .config import Hosts, SharedApp
 from .db import Db
 from .discord_api import DiscordApi
 from .lease import KeyStore
-from .privacy import hidden_discord_ids
 from .status import StatusBoard
 
 
@@ -57,7 +56,5 @@ class Deps:
     held: Callable[[str], Any] = lambda application_id: None
     """The client this container holds for an application (pool.Pool.client), or None: the
     run-of-show posts and the DMs go through its queue."""
-    hidden: Callable[[str], Awaitable[frozenset[str]]] = hidden_discord_ids
-    """privacy.hidden_discord_ids: who every count leaves out."""
     catalogue: Callable[[str], Awaitable[list[dict[str, Any]]]] = games_catalogue
     """catalogue.games_catalogue: the event's games, for the stats' top games."""

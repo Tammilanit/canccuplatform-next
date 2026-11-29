@@ -77,7 +77,7 @@
 <circle cx="573" cy="347" r="9" fill="#3ee39a"/>
 <path d="M568.86,347.36 l3.06,3.06 l5.4,-6.48" fill="none" stroke="#0b0d1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="312" y="382" font-size="16" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="312 584">Counting · 184 online</text>
-<text x="312" y="410" font-size="13" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="312 584">Last count 20:13 · 3 people hidden</text>
+<text x="312" y="410" font-size="13" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="312 584">Last count 20:13 · bots left out</text>
 <rect x="616" y="326" width="304" height="112" rx="12" fill="#161a2e" stroke="#ffb454" stroke-width="1"/>
 <text x="632" y="352" font-size="13" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="632 904">Posts and DMs</text>
 <circle cx="893" cy="347" r="9" fill="#ffb454"/>
@@ -102,7 +102,7 @@
 <rect x="296" y="594" width="944" height="38" rx="6" fill="#0b0d1a" stroke="#343c66" stroke-width="1"/>
 <text x="310" y="618" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="306 386">19:40</text>
 <circle cx="400" cy="613" r="5" fill="#a9b1d6"/>
-<text x="416" y="618" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="412 1230">One more person hid their activity; 3 are hidden now.</text>
+<text x="416" y="618" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="412 1230">Chat activity counted for the hour: 214 messages.</text>
 <rect x="296" y="638" width="944" height="38" rx="6" fill="#0b0d1a" stroke="#343c66" stroke-width="1"/>
 <text x="310" y="662" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="306 386">18:02</text>
 <circle cx="400" cy="657" r="5" fill="#3ee39a"/>
@@ -170,7 +170,7 @@
 <circle cx="1731" cy="611" r="9" fill="#3ee39a"/>
 <path d="M1726.86,611.36 l3.06,3.06 l5.4,-6.48" fill="none" stroke="#0b0d1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1412" y="638" font-size="15" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="1412 1742">Counting · 184 online</text>
-<text x="1412" y="657" font-size="12" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="1412 1742">Last count 20:13 · 3 people hidden</text>
+<text x="1412" y="657" font-size="12" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="1412 1742">Last count 20:13 · bots left out</text>
 <rect x="1398" y="676" width="358" height="76" rx="12" fill="#161a2e" stroke="#ffb454" stroke-width="1"/>
 <text x="1412" y="700" font-size="12.5" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="1412 1742">Posts and DMs</text>
 <circle cx="1731" cy="697" r="9" fill="#ffb454"/>
@@ -223,7 +223,7 @@
 <circle cx="1731" cy="611" r="9" fill="#3ee39a"/>
 <path d="M1726.86,611.36 l3.06,3.06 l5.4,-6.48" fill="none" stroke="#0b0d1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1412" y="638" font-size="15" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="1412 1742">Counting · 184 online</text>
-<text x="1412" y="657" font-size="12" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="1412 1742">Last count 20:13 · 3 people hidden</text>
+<text x="1412" y="657" font-size="12" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="1412 1742">Last count 20:13 · bots left out</text>
 <rect x="1398" y="676" width="358" height="76" rx="12" fill="#161a2e" stroke="#ffb454" stroke-width="1"/>
 <text x="1412" y="700" font-size="12.5" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="1412 1742">Posts and DMs</text>
 <circle cx="1731" cy="697" r="9" fill="#ffb454"/>

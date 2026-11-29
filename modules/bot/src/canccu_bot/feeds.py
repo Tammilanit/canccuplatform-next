@@ -4,7 +4,8 @@ counts messages, writes the state behind to Valkey every few seconds and counts 
 
 It runs in the container that holds the client's lease, so each event's minute is counted by one
 container; after a handover the next holder reads the state back from Valkey and the gateway's
-snapshot. Every count leaves out `hidden_discord_ids` (privacy.py) when it is built (D3)."""
+snapshot. Every count takes in every person and leaves out only bots: the counts name nobody,
+so nobody hides from them (contracts/bot.md, Who is left out)."""
 
 from __future__ import annotations
 
@@ -76,7 +77,7 @@ class Feeds:
                 await self._ask_members(str(data.get("id")))
         elif event != "MESSAGE_CREATE":
             live.apply(event, data)
-        elif message_counts(data, live.channels, await self._d.hidden(tenant)):
+        elif message_counts(data, live.channels):
             await counts.count_message(self._d, tenant)
 
     async def _ask_members(self, guild: str) -> bool:
@@ -147,9 +148,7 @@ class Feeds:
         for flag in CLEARED_WHEN_OFF:
             if not flags.get(flag, False):
                 live.clear(flag)
-        await counts.record(
-            self._d, tenant, live.snapshot(await self._d.hidden(tenant)), flags, now
-        )
+        await counts.record(self._d, tenant, live.snapshot(), flags, now)
         await live.flush(self._d.keys, self._d.now())
         await counts.fold(self._d, tenant, now)
 

@@ -22,7 +22,7 @@ async def test_a_module_reads_the_users_discord_id_and_privacy_flags(env: Env) -
         "id": ORG,
         "name": "Organiser",
         "discord_user_id": "100000000000000001",
-        "privacy": {"presence_opt_out": False, "memories_opt_in": False},
+        "privacy": {"name_hidden": False, "memories_opt_in": False},
     }
 
 
