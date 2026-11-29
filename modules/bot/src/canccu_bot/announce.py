@@ -129,7 +129,7 @@ async def _preview(c: Context, draft_id: str, draft: dict[str, Any]) -> Reply:
         await c.act("moments", "POST", "/api/moments/announcements/preview", _input(draft)) or {}
     )
     level = draft.get("level", "info")
-    embed = {
+    embed: dict[str, Any] = {
         "title": str(preview.get("title") or draft["title"]),
         "description": str(preview.get("body") or ""),
         "footer": {"text": _where(c, preview, level)},

@@ -152,20 +152,9 @@
   margin-top: 1.5rem;
 }
 
-/* Channels: what is picked, and a feature that is off, in a dashed box. */
+/* Channels: what is picked, for someone who may not pick (channels.css has the rest). */
 .bot-target {
-  margin: 0.75rem 0 0;
-}
-.bot-dashed {
-  margin: 0.75rem 0 0;
-  padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) dashed var(--canccu-line-field);
-  border-radius: var(--canccu-radius);
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
-}
-.bot-purpose form {
-  margin-top: 0.75rem;
+  margin: 0;
 }
 
 /* Check and Commands: one row per feature, only the gaps coloured. */

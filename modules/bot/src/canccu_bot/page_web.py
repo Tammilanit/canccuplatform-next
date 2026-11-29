@@ -34,9 +34,9 @@ log = logging.getLogger("canccu_bot.pages")
 BASE = "/bot"
 SIGN_IN = "/admin/sign-in"
 # Admin serves the shared stylesheet (as for the bind's result page); the page's own rules follow.
-CSS = ("/admin/static/ui.css", f"{BASE}/static/bot.css")
+CSS = ("/admin/static/ui.css", f"{BASE}/static/bot.css", f"{BASE}/static/channels.css")
 _STATIC = Path(__file__).resolve().parent / "static"
-FILES = {"bot.css": "text/css", "discord.js": "text/javascript"}
+FILES = {"bot.css": "text/css", "channels.css": "text/css", "discord.js": "text/javascript"}
 SCRIPT = f'<script src="{BASE}/static/discord.js" defer></script>'
 TITLE = "Discord"
 
@@ -56,7 +56,7 @@ STEPS = (
 DONE = {
     "bot": "Saved. The bot is the one the event uses now.",
     "picked": "Saved.",
-    "created": "Created what could be made. The cards show what is still missing.",
+    "created": "Created what could be made. Check again to see what is left.",
     "checked": "Checked again.",
     "fixed": "Fixed what the bot could fix itself, and checked again.",
     "synced": "The commands are being written to the server again.",
@@ -128,10 +128,21 @@ async def view_of(request: Request) -> View:
     return View(ctx, session, request.state.bot_event, is_event_admin(session), d.now())
 
 
-def form(api: str, method: str, done: str, body: str, *, cls: str = "", confirm: str = "") -> str:
+def form(
+    api: str,
+    method: str,
+    done: str,
+    body: str,
+    *,
+    cls: str = "",
+    confirm: str = "",
+    made: bool = False,
+) -> str:
     """A change sent by discord.js to the contract's `api`; then the page at `done`. `body` holds
-    the fields and the submit button."""
+    the fields and the submit button. `made`: the answer's `created` names go to `done` as
+    `made`, the catalogue's names only, which the page turns into its own words."""
     ask = f' data-bot-confirm="{esc(confirm)}"' if confirm else ""
+    ask += " data-bot-made" if made else ""
     klass = f' class="{cls}"' if cls else ""
     return (
         f'<form{klass} data-bot-api="{esc(api)}" data-bot-method="{method}"'
@@ -139,9 +150,10 @@ def form(api: str, method: str, done: str, body: str, *, cls: str = "", confirm:
     )
 
 
-def button(label: str, variant: str = "secondary", **attrs: str) -> str:
+def button(label: str, variant: str = "secondary", *, cls: str = "", **attrs: str) -> str:
     extra = "".join(f' {k.replace("_", "-")}="{esc(v)}"' for k, v in attrs.items())
-    return f'<button class="canccu-button canccu-button--{variant}"{extra}>{esc(label)}</button>'
+    klass = f"canccu-button canccu-button--{variant}{f' {cls}' if cls else ''}"
+    return f'<button class="{klass}"{extra}>{esc(label)}</button>'
 
 
 def link(href: str, label: str, variant: str = "secondary") -> str:

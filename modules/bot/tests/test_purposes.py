@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from canccu_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, Env
 from test_guild import bound
@@ -253,6 +254,34 @@ async def test_a_refused_create_is_skipped_and_the_rest_go_on(env: Env) -> None:
     assert {"purpose": "crew_role", "reason": "discord_refused"} in body["skipped"]
     assert "attendee_role" in body["created"]
     assert "crew" in body["created"]
+
+
+async def test_create_missing_can_make_only_the_purposes_named(env: Env) -> None:
+    """A row's own Create (the Channels list, #876): `purposes` names what to make."""
+    guild = await server(env)
+    async with env.client() as c:
+        r = await c.post(
+            "/api/bot/guild/purposes/create-missing",
+            json={"purposes": ["crew"]},
+            headers=env.admin(),
+        )
+    assert r.status_code == 200
+    assert r.json()["created"] == ["crew"] and r.json()["skipped"] == []
+    assert {c["name"] for c in guild.channels.values()} == {"crew"}
+    assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot"}
+
+
+@pytest.mark.parametrize("named", [[], ["nope"], "crew", [1]])
+async def test_create_missing_refuses_purposes_it_does_not_know(env: Env, named: Any) -> None:
+    guild = await server(env)
+    async with env.client() as c:
+        r = await c.post(
+            "/api/bot/guild/purposes/create-missing",
+            json={"purposes": named},
+            headers=env.admin(),
+        )
+    assert (r.status_code, r.json()["error"]["code"]) == (400, "invalid_request")
+    assert guild.channels == {}
 
 
 async def test_unbinding_forgets_the_purposes(env: Env) -> None:

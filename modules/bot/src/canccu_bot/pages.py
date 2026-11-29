@@ -136,7 +136,7 @@ async def channels_tab(request: Request) -> Response:
     body = trouble
     if server is not None:
         purposes = views(view.ctx, server, await stored(deps(request), view.ctx["tenant_id"]))
-        body = page_channels.channels(view, purposes, server, setup_mode)
+        body = page_channels.channels(view, purposes, server, setup_mode, request.query_params)
     return _framed(request, view, conn, "/channels", 3, setup_mode, body)
 
 
