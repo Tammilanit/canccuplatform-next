@@ -14,7 +14,7 @@ from canccu_kit import Event, is_tenant_id
 
 from . import commands, store
 from .deps import Deps
-from .guild import ended_key, leave
+from .guild import check_key, ended_key, leave
 from .live import live_keys
 from .look import set_nickname
 from .router import Directory
@@ -55,7 +55,8 @@ async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
             await conn.execute(f"DELETE FROM {table}")
         for table in ("bot_guild_routes", "bot_application_routes", "bot_outbox_tenants"):
             await conn.execute(f"DELETE FROM {table} WHERE tenant_id = $1", tenant)
-    await d.keys.delete(*live_keys(tenant), ended_key(tenant))
+    checked = [] if bound is None else [check_key(tenant, bound["guild_id"])]
+    await d.keys.delete(*live_keys(tenant), ended_key(tenant), *checked)
     if discord and bound is not None and token is not None:
         await leave(d, token, bound["application_id"], bound["guild_id"])
 

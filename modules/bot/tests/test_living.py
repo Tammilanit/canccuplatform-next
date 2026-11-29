@@ -292,3 +292,37 @@ async def test_without_a_food_channel_the_board_leaves_the_food_line_out(w: Worl
     await w.order_event("opened")  # not recorded: there is no channel to show it in
     await w.editor.tick()
     assert "Food" not in text(w.board()[0])
+
+
+async def test_a_board_discord_refuses_to_show_after_a_gap_is_kept_not_posted_again(
+    w: World,
+) -> None:
+    """Only a 404 means the message is gone: a read refused after the bot lost Read Message
+    History leaves the board where it is (contracts/bot.md, Living messages)."""
+    await w.editor.tick()
+    [board] = w.board()
+    path = f"/channels/{w.board_channel}/messages/{board['id']}"
+    w.env.discord.fail_next(403, path=path, method="GET")
+    await w.editor.on_gateway("GUILD_CREATE", {"id": w.guild_id})
+    await w.editor.tick()
+    assert [m["id"] for m in w.board()] == [board["id"]]
+    [row] = await w.env.fetch("ev-a", "SELECT message_id FROM bot_posts WHERE kind = 'board'")
+    assert row["message_id"] == board["id"]
+
+
+async def test_an_edit_discord_refuses_keeps_the_message_and_only_a_404_posts_again(
+    w: World,
+) -> None:
+    await w.order_event("opened")
+    await w.editor.tick()
+    [order] = w.food()
+    path = f"/channels/{w.food_channel}/messages/{order['id']}"
+    w.env.discord.fail_next(403, path=path, method="PATCH")
+    await w.order_event("closed", state="closed", revision=2)
+    await w.editor.tick()
+    assert [m["id"] for m in w.food()] == [order["id"]]
+    w.clock.move(60)
+    w.env.discord.fail_next(404, path=path, method="PATCH")
+    await w.order_event("placed", state="placed", revision=3, estimate_at="2026-11-27T10:50:00Z")
+    await w.editor.tick()
+    assert len(w.food()) == 2

@@ -41,6 +41,12 @@ def ended_key(tenant: str) -> str:
     return f"bot:ended:{tenant}"
 
 
+def check_key(tenant: str, guild_id: str) -> str:
+    """The setup check's last result (setup_check.py); a change to the setup drops it, so a
+    rebind of the same server never shows the check of the setup before."""
+    return f"bot:check:{tenant}:{guild_id}"
+
+
 def not_found(what: str = "no guild is bound") -> KitError:
     return KitError(what, status=404, code="not_found")
 
@@ -78,6 +84,7 @@ async def unbind(
     note = {"reason": reason, "guild_name": bound["guild_name"], "at": d.now().isoformat()}
     try:
         await d.keys.put(ended_key(tenant), json.dumps(note), ENDED_TTL_MS)
+        await d.keys.delete(check_key(tenant, guild))
     except Exception:
         log.warning("the unbind note for %s was not kept", tenant, exc_info=True)
     return True
