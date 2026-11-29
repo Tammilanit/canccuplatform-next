@@ -174,14 +174,10 @@ async def _bind(d: Deps, tenant: str, started: dict[str, Any], guild: dict[str, 
     with tenant_scope(tenant):
         try:
             async with d.db.tenant(tenant) as conn:
-                row = await conn.fetchrow(
-                    "SELECT mode, application_id, revision FROM bot_connections FOR UPDATE"
-                )
-                own = row is not None and row["mode"] == "own"
+                row = await store.locked_connection(conn)
+                own = row["mode"] == "own"
                 now_app = row["application_id"] if own else (d.shared and d.shared.application_id)
-                if (0 if row is None else row["revision"]) != started["revision"] or (
-                    now_app != app_id
-                ):
+                if row["revision"] != started["revision"] or now_app != app_id:
                     return "connection_changed"
                 if await store.binding(conn) is not None:
                     return "guild_bound"

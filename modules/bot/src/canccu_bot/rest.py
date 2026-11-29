@@ -63,11 +63,12 @@ def route_key(method: str, path: str) -> str:
     parts = path.split("/")
     for i in range(1, len(parts)):
         prev = parts[i - 1]
-        if prev == "interactions" and parts[i].isdigit():
+        is_id = parts[i].isascii() and parts[i].isdigit()
+        if prev == "interactions" and is_id:
             parts[i] = "{id}"
             if i + 1 < len(parts):
                 parts[i + 1] = "{token}"
-        elif parts[i].isdigit() and prev not in MAJOR:
+        elif is_id and prev not in MAJOR:
             parts[i] = "{id}"
     return f"{method} {'/'.join(parts)}"
 

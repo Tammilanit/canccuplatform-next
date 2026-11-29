@@ -105,22 +105,21 @@ async def _give(
     sealed: dict[str, str],
     actor: str | None,
 ) -> None:
-    mine = await conn.fetchrow("SELECT mode, revision FROM bot_connections FOR UPDATE")
+    # Locked as every connection write locks it, so a write racing the clone waits for it.
+    mine = await store.locked_connection(conn, "mode, revision")
     # The target must have neither an own application nor a guild, whichever of the two moves:
     # a guild served by an application that is not its connection's is a state no bind allows.
     if (row is not None or bound is not None) and (
-        (mine is not None and mine["mode"] == "own") or await store.binding(conn) is not None
+        mine["mode"] == "own" or await store.binding(conn) is not None
     ):
         raise conflict("already_connected", "this event already has its own bot or guild")
     if row is not None:
         app_id = row["application_id"]
-        revision = (0 if mine is None else mine["revision"]) + 1
+        revision = mine["revision"] + 1
         await conn.execute(
-            "INSERT INTO bot_connections (mode, application_id, bot_token, client_secret,"
-            " key_version, updated_at, updated_by, revision)"
-            " VALUES ('own', $1, $2, $3, $4, now(), $5, $6) ON CONFLICT (tenant_id) DO UPDATE"
-            " SET mode = 'own', application_id = $1, bot_token = $2, client_secret = $3,"
-            " key_version = $4, updated_at = now(), updated_by = $5, revision = $6",
+            "UPDATE bot_connections SET mode = 'own', application_id = $1, bot_token = $2,"
+            " client_secret = $3, key_version = $4, updated_at = now(), updated_by = $5,"
+            " revision = $6",
             app_id,
             sealed.get("bot_token"),
             sealed.get("client_secret"),
@@ -166,8 +165,10 @@ async def clone(request: Request) -> Response:
         body = await request.json()
     except ValueError:
         body = None
-    source = body.get("source_tenant_id") if isinstance(body, dict) else None
-    if set(body or {}) != {"source_tenant_id"} or not isinstance(source, str):
+    if not isinstance(body, dict):
+        body = {}
+    source = body.get("source_tenant_id")
+    if set(body) != {"source_tenant_id"} or not isinstance(source, str):
         raise bad("an object with source_tenant_id only")
     target = ctx["tenant_id"]
     host = request.url.hostname or ""

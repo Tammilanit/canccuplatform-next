@@ -216,3 +216,9 @@ async def test_an_unreadable_answer_fails_the_call_and_keeps_the_worker() -> Non
     finally:
         await client.close()
         await http.aclose()
+
+
+def test_a_route_key_takes_only_ascii_digits_for_an_id() -> None:
+    assert route_key("GET", "/channels/100000000000000001/messages/²") == (
+        "GET /channels/100000000000000001/messages/²"
+    )
