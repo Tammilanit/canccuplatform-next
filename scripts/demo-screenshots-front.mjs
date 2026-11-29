@@ -357,6 +357,9 @@ try {
       if (res?.status() !== (o.status ?? 200))
         throw new Error(`answered HTTP ${res?.status()}`);
       if (o.act) await o.act(page, context);
+      // Back restores the scroll an act left; a full-page shot then draws the sticky menu that far
+      // down (O1 of the step 6 book). The shot starts at the page's top, as it opens.
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => undefined);

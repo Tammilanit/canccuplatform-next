@@ -5,8 +5,10 @@ above the bot's role no role is made, only channels, and the check names the fix
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from canccu_kit import KitError
 from canccu_kit.access import TenantContext
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -71,9 +73,19 @@ async def _make(
 
 
 async def create_missing(
-    d: Deps, ctx: TenantContext, server: live.Server, bound: dict[str, str]
+    d: Deps,
+    ctx: TenantContext,
+    server: live.Server,
+    bound: dict[str, str],
+    only: set[str] | None = None,
 ) -> tuple[dict[str, str], list[dict[str, str]]]:
-    missing = [p for p in CATALOGUE if is_on(p, ctx) and not exists(p, server, bound.get(p.name))]
+    missing = [
+        p
+        for p in CATALOGUE
+        if is_on(p, ctx)
+        and not exists(p, server, bound.get(p.name))
+        and (only is None or p.name in only)
+    ]
     held = server.base()
     roles_ok = role_order_ok(server, bound)
     created: dict[str, str] = {}
@@ -100,12 +112,31 @@ async def create_missing(
     return dict(sorted(created.items(), key=lambda c: ORDER[c[0]])), skipped
 
 
+async def _named(request: Request) -> set[str] | None:
+    """The optional `purposes` to make (a row's own Create); None makes every missing one."""
+    raw = await request.body()
+    try:
+        body = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise KitError("the body: a JSON object", status=400, code="invalid_request")
+    named = body.get("purposes")
+    if named is None:
+        return None
+    if not isinstance(named, list) or not named or not all(n in BY_NAME for n in named):
+        why = "purposes: a list of the catalogue's purposes"
+        raise KitError(why, status=400, code="invalid_request")
+    return set(named)
+
+
 async def post_create_missing(request: Request) -> Response:
     d = deps(request)
     ctx, session = await event_admin(request)
+    only = await _named(request)
     server = await live.read(d, ctx)
     bound = await stored(d, ctx["tenant_id"])
-    created, skipped = await create_missing(d, ctx, server, bound)
+    created, skipped = await create_missing(d, ctx, server, bound, only)
     if created:
         changes: dict[str, str | None] = dict(created)
         await save(d, ctx["tenant_id"], changes, session.user_id, "bot.purposes.created")

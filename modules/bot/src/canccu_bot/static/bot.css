@@ -142,30 +142,24 @@
 .bot-dot--down {
   background: var(--canccu-color-status-down);
 }
-.bot-history li {
-  padding: 0.625rem 0.875rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+/* The Overview on a phone (O7): what needs a look leads, the fine parts fold into one line. */
+.bot-fine {
+  display: none;
+  margin: 0 0 var(--canccu-gap);
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.bot-fine b {
+  color: var(--canccu-color-text);
+  font-weight: 550;
 }
 .bot-unbind {
   margin-top: 1.5rem;
 }
 
-/* Channels: what is picked, and a feature that is off, in a dashed box. */
+/* Channels: what is picked, for someone who may not pick (channels.css has the rest). */
 .bot-target {
-  margin: 0.75rem 0 0;
-}
-.bot-dashed {
-  margin: 0.75rem 0 0;
-  padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) dashed var(--canccu-line-field);
-  border-radius: var(--canccu-radius);
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
-}
-.bot-purpose form {
-  margin-top: 0.75rem;
+  margin: 0;
 }
 
 /* Check and Commands: one row per feature, only the gaps coloured. */
@@ -309,6 +303,13 @@
       var(--canccu-color-primary) 18%,
       transparent
     );
+  }
+  .bot-cards > .bot-card--ok,
+  .bot-cards > .bot-card--plain {
+    display: none;
+  }
+  .bot-fine {
+    display: block;
   }
   /* The check on a phone: the gaps first, the ready ones in one line (mockup 04 B). */
   .bot-check--ok {

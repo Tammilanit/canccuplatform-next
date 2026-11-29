@@ -29,6 +29,7 @@ DOES = {
     "games": "Games and surges",
     "tournament": "Matches and brackets",
     "bot": "The Discord bot and its servers",
+    "pizza": "Food orders and their pizzerias",
 }
 # What a part that is down means for the event, so the crew knows how urgent it is.
 MEANS = {
@@ -39,8 +40,12 @@ MEANS = {
     "theming": "Screens and pages keep the look they have.",
     "tenants": "Pages may not find their event, and signing in may fail.",
     "bot": "Discord commands and posts wait; screens and pages keep working.",
+    "pizza": "Orders can't be made or changed; the screens keep the food they show.",
 }
 DEVICES = f"{BASE}/screen/devices"
+# The bot's own state (its client, the server, the commands) is on the Discord page's Overview,
+# beyond what Running can say, so its row always leads there (P1 of the step 6 book).
+DISCORD = "/bot/"
 
 
 def _clock(check: Check, zone: str) -> str:
@@ -53,7 +58,9 @@ def _clock(check: Check, zone: str) -> str:
 
 
 def _says(part: Part, zone: str) -> str:
-    """What the part says, with a way on; empty while it runs."""
+    """What the part says, with a way on; empty while it runs, but Discord's way to its page."""
+    if part.key == "bot" and part.status == "ok":
+        return f'<a class="canccu-way" href="{DISCORD}">Open Discord</a>'
     if part.status == "ok":
         return ""
     words = []
@@ -67,6 +74,8 @@ def _says(part: Part, zone: str) -> str:
     way = ""
     if part.key == "screen":
         way = f'<a class="canccu-way" href="{DEVICES}">Open devices</a>'
+    elif part.key == "bot":
+        way = f'<a class="canccu-way" href="{DISCORD}">Open Discord</a>'
     elif part.status == "down":
         way = (
             # Keyed by part, so health.js keeps it open across a check.

@@ -4,6 +4,7 @@ each feature's gaps with their whole fix, and the commands per feature with its 
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 from canccu_kit.page_check import page_problems
@@ -25,7 +26,12 @@ async def test_an_unbound_event_has_no_tabs_to_open(env: Env) -> None:
         assert (r.status_code, r.headers["location"]) == (303, "/bot/")
 
 
-async def test_channels_shows_bound_missing_and_not_on(env: Env) -> None:
+def row(text: str, purpose: str) -> str:
+    return text.split(f'id="p-{purpose}"', 1)[1].split("</li>", 1)[0]
+
+
+async def test_channels_is_one_list_per_section(env: Env) -> None:
+    """Item 9 of #876: a row per purpose with its use, a wide picker and its chip; no Use."""
     guild = await server(env)
     env.contexts["ev-a"]["flags"] = {"pizza.enabled": True}
     news = env.discord.add_channel(guild.id, "announcements")
@@ -33,16 +39,68 @@ async def test_channels_shows_bound_missing_and_not_on(env: Env) -> None:
     r = await page(env, "/channels")
     assert r.status_code == 200
     assert page_problems(r.text) == []
-    cards = {c.split("</h3>", 1)[0]: c for c in r.text.split('<h3 class="canccu-card__title">')[1:]}
-    assert ">Bound<" in cards["Announcements"] and "# announcements" in cards["Announcements"]
-    assert ">Missing<" in cards["Food"]
+    text = html.unescape(r.text)
+    assert "canccu-grid" not in text and "canccu-card" not in text and ">Use<" not in text
+    # Honest counts: the roles are counted, but never called purposes; what is off is apart.
+    assert "<b>5 missing</b> · 1 bound · pick one, or let the bot make them" in text
+    assert "purposes" not in text.split("<main", 1)[1].split("data-bot-api", 1)[0]
+    assert ">Create the 5 missing<" in text
+    news_row = row(text, "announcements")
+    assert ">Bound<" in news_row and "Announcements and the run of show" in news_row
+    assert f'value="{news}" selected>' in news_row
+    food = row(text, "food")
+    assert ">Missing<" in food and "bot-pick--empty" in food
+    assert '<option value="">Pick a channel…</option>' in food
+    # Picking saves at once; the Save button is for a browser without script.
+    assert "data-bot-autosubmit" in food and "bot-save" in food
+    assert 'data-bot-api="/api/bot/guild/purposes/food"' in food
+    assert 'data-bot-done="/bot/channels?saved=food#p-food"' in food
+    assert ">Create # food<" in food
+    assert '<input type="hidden" name="purposes" value="food" data-bot-list>' in food
+    off = text.split('class="bot-offrow"', 1)[1].split("</li>", 1)[0]
+    assert "Not on at this event" in off
     assert (
-        ">Not on<" in cards["Tournaments"] and "Turn on Tournaments first" in cards["Tournaments"]
+        "Photos (pictures for the screen) · Tournaments (match posts) · Match voice (a category)"
+        in off
     )
-    assert 'data-bot-api="/api/bot/guild/purposes/food"' in cards["Food"]
-    assert 'data-bot-api="/api/bot/guild/purposes/create-missing"' in r.text
-    assert "Crew" in cards and "Attendees" in cards
-    assert "Event admins" not in r.text  # role-to-rights copy waits for #763
+    assert 'href="/bot/commands">turn on the photo wall or Tournaments</a>' in off
+    roles = text.split(">Roles</h2>", 1)[1]
+    assert '<option value="">Pick a role…</option>' in row(roles, "crew_role")
+    assert ">Create @Crew<" in row(roles, "crew_role") and "Attendees" in roles
+    assert "Event admins" not in text  # role-to-rights copy waits for #763
+
+
+async def test_a_saved_pick_says_so_by_its_row(env: Env) -> None:
+    guild = await server(env)
+    news = env.discord.add_channel(guild.id, "announcements")
+    assert (await put(env, "announcements", news)).status_code == 200
+    text = html.unescape((await page(env, "/channels?saved=announcements")).text)
+    assert "✓ Saved" in row(text, "announcements") and text.count("✓ Saved") == 1
+    assert "✓ Saved" not in html.unescape((await page(env, "/channels?saved=<b>")).text)
+
+
+async def test_all_bound_says_picking_saves_at_once(env: Env) -> None:
+    guild = await server(env)
+    for purpose in ("announcements", "now_and_next", "crew"):
+        assert (await put(env, purpose, env.discord.add_channel(guild.id, purpose))).is_success
+    for purpose in ("crew_role", "attendee_role"):
+        assert (await put(env, purpose, env.discord.add_role(guild.id, purpose))).is_success
+    text = html.unescape((await page(env, "/channels")).text)
+    assert "<b>All 5 bound</b> · picking another saves at once" in text
+    assert "Create the" not in text and ">Create #" not in text
+
+
+async def test_the_create_notice_says_what_was_made_and_what_is_left(env: Env) -> None:
+    guild = await server(env)
+    async with env.client() as c:
+        made = await c.post("/api/bot/guild/purposes/create-missing", headers=env.admin())
+    names = ",".join(made.json()["created"])
+    text = html.unescape((await page(env, f"/channels?done=made&made={names}")).text)
+    assert "Created 3 channels and 2 roles. Everything is bound." in text
+    news = next(i for i, c in guild.channels.items() if c["name"] == "announcements")
+    del guild.channels[news]
+    text = html.unescape((await page(env, "/channels?done=made&made=crew,nope")).text)
+    assert "Created 1 channel. Still missing: Announcements. The check says why." in text
 
 
 async def test_a_reader_sees_channels_without_the_pick_lists(env: Env) -> None:

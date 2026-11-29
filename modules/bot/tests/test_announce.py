@@ -16,6 +16,8 @@ from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash, submit
 from test_framework import HOST
 
+from canccu_bot import colors
+
 PREVIEW = "/api/moments/announcements/preview"
 SEND = "/api/moments/announcements"
 RIGHT = "moments.announce"
@@ -108,6 +110,16 @@ async def test_send_now_sends_through_moments_once_with_the_level(world: World) 
     assert world.shown["content"] == (
         "Sent to Demo Event: “Match 3 starts at 20:30”. Edit or withdraw it in the composer."
     )
+
+
+async def test_the_preview_takes_the_colour_the_post_will_have(world: World) -> None:
+    """The preview's bar is the level's, from the one table the post uses (D3)."""
+    shown = await write(world, user=CREW)
+    info = shown["embeds"][0].get("color")
+    assert info not in (colors.AMBER, colors.RED)  # Info keeps the event's colour
+    for level, color in (("Important", colors.AMBER), ("Urgent", colors.RED)):
+        await world.run(click(buttons(world.shown)[level]["custom_id"], user=CREW))
+        assert world.shown["embeds"][0]["color"] == color
 
 
 async def test_back_opens_the_form_again_with_the_draft(world: World) -> None:

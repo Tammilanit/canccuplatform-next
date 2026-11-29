@@ -1,10 +1,14 @@
 // The Discord page's changes (#765): each form names the contract's API path and method
 // (data-bot-api, data-bot-method) and the page to show after (data-bot-done). Its fields become
 // the JSON body: an empty text is left out (a credential that stays as stored), data-bot-int is a
-// number, data-bot-null an empty choice as null, data-bot-flag a switch as {flags: {name: on}}.
+// number, data-bot-null an empty choice as null, data-bot-flag a switch as {flags: {name: on}},
+// data-bot-list a value in a list of that name. With data-bot-made, the answer's `created` names
+// go to `done` as `made` (the catalogue's names; the page says what they mean).
 // The page then opens `done`, or itself with ?error=<code>; the server says either in words, so
 // no text from an answer reaches the page. A bind's answer is Discord's install page, opened.
 const FORM = "form[data-bot-api]";
+// With script a pick saves as it is made, so bot.css hides the Save buttons kept for without.
+document.documentElement.dataset.botScript = "";
 
 function bodyOf(form) {
   const body = {};
@@ -15,6 +19,8 @@ function bodyOf(form) {
       continue;
     } else if ("botInt" in el.dataset) {
       body[el.name] = Number.parseInt(el.value, 10);
+    } else if ("botList" in el.dataset) {
+      body[el.name] = [...(body[el.name] ?? []), el.value];
     } else if ("botNull" in el.dataset) {
       body[el.name] = el.value || null;
     } else if (el.value) {
@@ -72,7 +78,11 @@ async function send(form) {
     location.assign(next);
     return;
   }
-  open(form.dataset.botDone);
+  const done = new URL(form.dataset.botDone, location.href);
+  if ("botMade" in form.dataset && Array.isArray(answer?.created)) {
+    done.searchParams.set("made", answer.created.join(","));
+  }
+  open(done.pathname + done.search + done.hash);
 }
 
 document.addEventListener("submit", (event) => {
