@@ -12,6 +12,7 @@ import hashlib
 import logging
 import shutil
 import tempfile
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,12 @@ from jsonschema import Draft202012Validator
 from . import profile as prof
 from .db import Store
 from .declarations import KEY_RE, Declaration, check_values
+from .event_zone import KEY as ZONE_KEY
+from .event_zone import MODULE as ZONE_MODULE
+from .event_zone import with_zone, without_zone
+
+SetZone = Callable[[str], Awaitable[None]]
+"""Sets the event record's time zone as the person who loads a profile (event_zone.py)."""
 
 log = logging.getLogger("canccu.admin")
 
@@ -89,13 +96,13 @@ class Service:
         groups = [g.as_json() for g in self.groups.get(module, [])]
         return {"module": module, "settings_version": version, "values": values, "groups": groups}
 
-    async def get_settings(self, module: str) -> dict[str, Any]:
+    async def get_settings(self, module: str, *, zone: str | None = None) -> dict[str, Any]:
+        """`zone` is the event record's time zone, which admin's answer carries (event_zone.py)."""
         version, values = await self.store.get_settings(module)
-        return self._answer(module, version, values)
+        return self._answer(module, version, with_zone(module, values, zone))
 
-    async def put_settings(
-        self, module: str, expected_version: int, values: dict[str, Any], actor: str
-    ) -> dict[str, Any]:
+    def check_settings(self, module: str, values: dict[str, Any]) -> None:
+        """Refuses what a save would refuse, before any part of it is applied."""
         for key, value in values.items():
             flat = value if isinstance(value, list) else [value]
             if not KEY_RE.match(key) or not all(
@@ -105,7 +112,22 @@ class Service:
         problem = check_values(self.declarations.get(module, []), values)
         if problem:
             raise BadSettings(problem)
+
+    async def put_settings(
+        self,
+        module: str,
+        expected_version: int,
+        values: dict[str, Any],
+        actor: str,
+        *,
+        zone: str | None = None,
+    ) -> dict[str, Any]:
+        """Admin's `timezone` is checked but never stored: the caller has put it in the event
+        record already, and `zone` is that record's zone for the answer."""
+        self.check_settings(module, values)
+        values = without_zone(module, values)
         _, old = await self.store.get_settings(module)
+        old = without_zone(module, old)
         version = await self.store.put_settings(module, expected_version, values)
         keys = sorted(k for k in old.keys() | values.keys() if old.get(k) != values.get(k))
         await self.bus.publish(
@@ -120,7 +142,7 @@ class Service:
                 await self.store.record_change(module, {k: values.get(k) for k in keys}, actor)
             except Exception:
                 log.exception("could not record the settings change of %s", module)
-        return self._answer(module, version, values)
+        return self._answer(module, version, with_zone(module, values, zone))
 
     async def patch_settings(
         self, module: str, expected_version: int, values: dict[str, Any], actor: str
@@ -131,7 +153,7 @@ class Service:
         return await self.put_settings(module, expected_version, {**old, **values}, actor)
 
     # profile
-    async def _document(self) -> dict[str, Any]:
+    async def _document(self, zone: str | None) -> dict[str, Any]:
         record = await self.store.get_profile()
         if record is None:
             raise NoProfile("no profile has been loaded yet")
@@ -139,6 +161,7 @@ class Service:
         settings: dict[str, Any] = {}
         for module in record["modules"]:
             _, values = await self.store.get_settings(module)
+            values = with_zone(module, values, zone)
             if values:
                 settings[module] = values
         if settings:
@@ -156,25 +179,31 @@ class Service:
             version=1,
         )
 
-    async def save_profile(self, actor: str) -> dict[str, Any]:
-        """Write the current profile into the event folder."""
-        document = await self._document()
+    async def save_profile(self, actor: str, zone: str | None = None) -> dict[str, Any]:
+        """Write the current profile into the event folder, with the event record's `zone`."""
+        document = await self._document(zone)
         await asyncio.to_thread(prof.write_profile_dir, self.event_dir, document, None)
         await self._publish_profile("admin.profile.saved", document, actor)
         return _summary(document, None)
 
-    async def load_profile(self, actor: str) -> dict[str, Any]:
+    async def load_profile(self, actor: str, set_zone: SetZone | None = None) -> dict[str, Any]:
         """Read the profile from the event folder and apply it."""
         loaded = await asyncio.to_thread(prof.read_profile_dir, self.event_dir, self.validator)
-        await self._apply(loaded.document, actor)
+        await self._apply(loaded.document, actor, set_zone)
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)
         return {**_summary(loaded.document, loaded.upgraded_from), "warnings": loaded.warnings}
 
-    async def _apply(self, document: dict[str, Any], actor: str) -> None:
+    async def _apply(self, document: dict[str, Any], actor: str, set_zone: SetZone | None) -> None:
+        """The profile's `admin.timezone` goes to the event record through `set_zone`, first, so
+        a refusal changes nothing; without one (the dev seed, which no person runs) it is left
+        to the event record as it is."""
         for module, values in document.get("settings", {}).items():
             problem = check_values(self.declarations.get(module, []), values)
             if problem:
                 raise prof.ProfileInvalid(f"settings/{module}: {problem}")
+        zone = document.get("settings", {}).get(ZONE_MODULE, {}).get(ZONE_KEY)
+        if set_zone is not None and isinstance(zone, str):
+            await set_zone(zone)
         for module, values in document.get("settings", {}).items():
             version, _ = await self.store.get_settings(module)
             await self.put_settings(module, version, values, actor)
@@ -182,10 +211,10 @@ class Service:
         record = {k: v for k, v in document.items() if k != "settings"}
         await self.store.set_profile(record, loaded_by=actor)
 
-    async def export_zip(self, actor: str) -> bytes:
+    async def export_zip(self, actor: str, zone: str | None = None) -> bytes:
         """The current profile as a zip, built aside: the event folder keeps the profile that
         "Load again" loads, so downloading first never changes what a load replaces it with."""
-        document = await self._document()
+        document = await self._document(zone)
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.write_profile_dir, staging, document, self.event_dir)
@@ -204,12 +233,14 @@ class Service:
             return None, exc
         return str(loaded.document["name"]), None
 
-    async def import_zip(self, data: bytes, actor: str) -> dict[str, Any]:
+    async def import_zip(
+        self, data: bytes, actor: str, set_zone: SetZone | None = None
+    ) -> dict[str, Any]:
         """Apply a profile zip; every file it names must be in it (contracts/profile.md)."""
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.unpack_zip, data, staging)
-            return await self._import_staged(staging, actor)
+            return await self._import_staged(staging, actor, set_zone)
 
     async def import_dir(self, source: Path, parts: tuple[str, ...], actor: str) -> dict[str, Any]:
         """Apply the profile in `source` as an import does: only `parts` of it (the profile and
@@ -217,13 +248,15 @@ class Service:
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(_copy_parts, source, parts, staging)
-            return await self._import_staged(staging, actor)
+            return await self._import_staged(staging, actor, None)
 
-    async def _import_staged(self, staging: Path, actor: str) -> dict[str, Any]:
+    async def _import_staged(
+        self, staging: Path, actor: str, set_zone: SetZone | None
+    ) -> dict[str, Any]:
         loaded = await asyncio.to_thread(prof.read_profile_dir, staging, self.validator)
         if loaded.warnings:
             raise prof.ProfileInvalid(loaded.warnings[0])
-        await self._apply(loaded.document, actor)
+        await self._apply(loaded.document, actor, set_zone)
         await asyncio.to_thread(_replace_dir, self.event_dir, staging)
         # Only now: theming re-reads the logo on this event, so the new files must be in place.
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)

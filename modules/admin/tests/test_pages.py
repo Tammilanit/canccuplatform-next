@@ -98,7 +98,9 @@ async def test_settings_rows_glance_and_last_changes(
     r = await world.browser(owner).get("/admin/settings")
     # A short summary and the values at a glance, not every label or a count (sheet 2).
     assert ">Time zone, language</p>" in r.text
-    assert "UTC · Finnish" in r.text and "today " in r.text and "never changed" in r.text
+    assert (
+        "Europe/Helsinki · Finnish" in r.text and "today " in r.text and "never changed" in r.text
+    )
     assert "Last changes" in r.text
     assert "<b>Olli</b> set General → Language to Finnish" in r.text
 

@@ -20,12 +20,14 @@ from canccu_kit import Bus, Health, NoTenant, ServiceIdentity, tenant_scope
 from canccu_kit.rights import Session
 from canccu_kit.testing import MemoryStreamStore, assert_tenant_isolation
 from conftest import SERVICE_KEY, SIGNIN_HOST, StoreProbe, fake_resolver
+from fakes import FakeTenants
 
 from canccu_admin.app import create_app
 from canccu_admin.auth import Auth
 from canccu_admin.auth_memory import MemoryAuthStore
 from canccu_admin.db import MemoryStore
 from canccu_admin.declarations import load_declarations
+from canccu_admin.event_owners import TenantsApi
 from canccu_admin.health import HealthWatch
 from canccu_admin.profile import make_validator
 from canccu_admin.service import Service
@@ -61,6 +63,11 @@ class Env:
             auth,
             fake_resolver({host: tenant for tenant, host in HOSTS.items()}),
             identity=ServiceIdentity("admin", SERVICE_KEY),
+            # A loaded profile's `admin.timezone` goes to the event record (#891).
+            tenants_api=TenantsApi(
+                "http://tenants",
+                httpx.AsyncClient(transport=httpx.MockTransport(FakeTenants().handler)),
+            ),
         )
 
     def client(self, host: str) -> httpx.AsyncClient:

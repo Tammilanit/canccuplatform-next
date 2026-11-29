@@ -15,7 +15,7 @@ modules:
   - cast
 settings:
   admin:
-    timezone: UTC
+    timezone: Europe/Helsinki
     language: en
   screen:
     rotation_seconds: 15

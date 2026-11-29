@@ -158,7 +158,8 @@ async def now(c: Context) -> Reply:
 
 
 async def hub(c: Context) -> Reply:
-    return Reply(say(c, "hub"), buttons=link(c, "open_hub", "/notify/"))
+    # The event's front door is its hub; /notify/ is Notify's admin pages (#893).
+    return Reply(say(c, "hub"), buttons=link(c, "open_hub", "/"))
 
 
 async def privacy(c: Context) -> Reply:
