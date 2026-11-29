@@ -69,6 +69,69 @@ async def test_set_without_a_time_runs_until_stopped(world: World) -> None:
     )
 
 
+# #899: an announcement's line (its card in the rail) stands in the ticker's place on Main.
+HELD: dict[str, Any] = {"zone_key": "main", "zone_name": "Main", "template": "ticker"}
+HELD |= {"level": "important", "until": "2026-11-27T21:21:00Z"}  # 23:21 in the event's zone
+
+
+def held_by(*holds: dict[str, Any], zones: int = 1) -> Any:
+    def answer(request: httpx.Request) -> httpx.Response:
+        line = {**json.loads(request.read()), "source": "bot"}
+        return httpx.Response(200, json={**line, "held": list(holds), "zone_count": zones})
+
+    return answer
+
+
+async def test_set_says_the_line_shows_after_an_announcement_holding_the_ticker(
+    world: World,
+) -> None:
+    world.outside.on("screen", "PUT", TICKER, RIGHT, held_by(HELD))
+    await world.run(ticker("set", {"text": "Doors", "until": "23:30"}))
+    assert world.shown["content"] == (
+        "An important announcement holds the ticker until 23:21; yours, “Doors”, shows after it,"
+        " until 23:30."
+    )
+    assert list(buttons(world.shown)) == ["Stop now", "Keep until …"]
+
+
+async def test_set_names_the_zones_held_and_says_the_others_show_it_now(world: World) -> None:
+    world.outside.on("screen", "PUT", TICKER, RIGHT, held_by(HELD, zones=2))
+    await world.run(ticker("set", {"text": "Doors", "until": "23:30"}))
+    assert world.shown["content"] == (
+        "An important announcement holds the ticker on Main until 23:21; yours, “Doors”, shows"
+        " there after it, until 23:30. On the other screens it shows now, until 23:30."
+    )
+
+
+async def test_set_says_a_line_ending_before_the_hold_does_not_show(world: World) -> None:
+    world.outside.on("screen", "PUT", TICKER, RIGHT, held_by(HELD))
+    await world.run(ticker("set", {"text": "Doors", "until": "23:20"}))
+    assert world.shown["content"] == (
+        "An important announcement holds the ticker until 23:21, past the end of yours, “Doors”,"
+        " so it does not show."
+    )
+
+
+async def test_set_held_by_an_urgent_card_without_an_end(world: World) -> None:
+    urgent = {**HELD, "template": "announcement", "level": "urgent", "until": None}
+    world.outside.on("screen", "PUT", TICKER, RIGHT, held_by(urgent))
+    await world.run(ticker("set", {"text": "Doors"}))
+    assert world.shown["content"] == (
+        "An urgent announcement holds the ticker for now; yours, “Doors”, shows after it,"
+        " until someone stops it."
+    )
+
+
+async def test_status_says_what_holds_the_ticker(world: World) -> None:
+    now = {"text": LINE, "until": None, "source": "bot", "held": [HELD], "zone_count": 1}
+    world.outside.on("screen", "GET", TICKER, RIGHT, now)
+    await world.run(ticker("status"))
+    assert world.shown["content"].startswith(
+        f"**The ticker now**\n“{LINE}”\n"
+        "An important announcement holds the ticker until 23:21; the line shows after it.\n"
+    )
+
+
 async def test_a_bad_time_is_explained_and_sends_nothing(world: World) -> None:
     await world.run(ticker("set", {"text": "Doors", "until": "9pm"}))
     assert world.shown["content"] == "Write the time as HH:MM, like 21:00."
