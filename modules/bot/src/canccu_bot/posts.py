@@ -19,7 +19,7 @@ import httpx
 from canccu_kit import Event
 from canccu_kit.access import TenantContext
 
-from . import store
+from . import colors, store
 from .clock import hhmm
 from .deps import Deps
 from .discord_api import DiscordRefused
@@ -134,7 +134,8 @@ async def _post(
     footer = f"{FROM_CREW} · on the screens until {expires}" if on_screens else FROM_CREW
     role = await _role(d, guild_id, data.get("level") == "urgent")
     title, text = str(data.get("title") or ""), str(data.get("body") or "")
-    post = body(ctx, title, text, footer, await _color(d, ctx), role)
+    color = colors.level(data.get("level"), await _color(d, ctx))
+    post = body(ctx, title, text, footer, color, role)
     response = await _send(d, token, "POST", f"/channels/{channel}/messages", post)
     if response.status_code >= 300:
         log.warning("posting announcement %s failed: %s", data.get("id"), response.status_code)
@@ -178,7 +179,8 @@ async def _edit(d: Deps, ctx: TenantContext, key: str, post: Any, title: str | N
 async def changed(d: Deps, ctx: TenantContext, data: dict[str, Any], at: str) -> None:
     title = str(data.get("title") or "")
     footer = f"Updated {hhmm(at, ctx['time_zone'])} · from the crew"
-    post = body(ctx, title, str(data.get("body") or ""), footer, await _color(d, ctx), None)
+    color = colors.level(data.get("level"), await _color(d, ctx))
+    post = body(ctx, title, str(data.get("body") or ""), footer, color, None)
     await _edit(d, ctx, str(data.get("id") or ""), post, title)
 
 
@@ -194,7 +196,10 @@ async def withdrawn(d: Deps, ctx: TenantContext, data: dict[str, Any], at: str) 
     why = str(data.get("why") or "")
     if data.get("reason") != "withdrawn" and why:
         said = f"{said} {why}"
-    post = body(ctx, f"Withdrawn: {title}", said, FROM_CREW, await _color(d, ctx), None)
+    # Grey, with the old title dimmed (Discord's subtext) under the word: the channel shows at a
+    # glance that it no longer holds (D4).
+    dimmed = " ".join(title.split())
+    post = body(ctx, "Withdrawn", f"-# {dimmed}\n{said}", FROM_CREW, colors.GREY, None)
     await _edit(d, ctx, key, post, None)
 
 

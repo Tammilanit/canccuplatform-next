@@ -14,7 +14,7 @@ from conftest import NOW, Env
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot import posts
+from canccu_bot import colors, posts
 from canccu_bot.deps import Deps
 from canccu_bot.guild import unbind
 
@@ -109,9 +109,28 @@ async def test_the_post_is_edited_and_then_marked_withdrawn(server: Server) -> N
     gone = {"id": "a1", "reason": "withdrawn", "why": "", "actor_user_id": "u_crew"}
     await server.deliver("withdrawn", gone, "2026-11-27T18:18:00Z")
     [post] = server.messages
-    assert post["embeds"][0]["title"] == "Withdrawn: Match 3 starts at 20:40"
-    assert post["embeds"][0]["description"] == "This announcement was withdrawn at 20:18."
+    # Withdrawn reads at a glance: grey, its title dimmed under the word (Discord's subtext).
+    assert post["embeds"][0]["title"] == "Withdrawn"
+    assert post["embeds"][0]["description"] == (
+        "-# Match 3 starts at 20:40\nThis announcement was withdrawn at 20:18."
+    )
     assert post["embeds"][0]["footer"] == {"text": "From the crew"}
+    assert post["embeds"][0]["color"] == colors.GREY
+
+
+@pytest.mark.parametrize(
+    ("level", "color"),
+    [("info", 0x3366FF), ("important", colors.AMBER), ("urgent", colors.RED)],
+)
+async def test_the_post_takes_its_levels_colour_also_when_edited(
+    server: Server, level: str, color: int
+) -> None:
+    """Info keeps the event's colour (FakeLook's), Important is amber and Urgent red (D3, D4)."""
+    await server.deliver("sent", {**SENT, "level": level})
+    assert server.messages[0]["embeds"][0]["color"] == color
+    edited = {**SENT, "level": level, "title": "Match 3 starts at 20:40", "changed": ["title"]}
+    await server.deliver("changed", edited, "2026-11-27T18:16:00Z")
+    assert server.messages[0]["embeds"][0]["color"] == color
 
 
 async def test_an_urgent_one_pings_only_the_picked_role(server: Server) -> None:

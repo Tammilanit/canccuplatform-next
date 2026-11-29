@@ -12,6 +12,7 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
+from . import colors
 from .components import Component
 from .framework import Button, Command, Context, Field, Form, Reply
 from .texts import pick
@@ -133,6 +134,9 @@ async def _preview(c: Context, draft_id: str, draft: dict[str, Any]) -> Reply:
         "description": str(preview.get("body") or ""),
         "footer": {"text": _where(c, preview, level)},
     }
+    color = colors.level(level, None)
+    if color is not None:  # Info: the framework gives it the event's colour, as the post has
+        embed["color"] = color
     levels = [
         Button(
             say(c, name),
