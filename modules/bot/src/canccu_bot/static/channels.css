@@ -26,6 +26,7 @@
 }
 .bot-row {
   display: grid;
+  /* canccu-grid: fixed row — lays out one channel's own parts: its name, its picker and its state */
   grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 21rem) 9.5rem;
   grid-template-areas: "info pick chip" "info pick act";
   align-items: center;
@@ -130,6 +131,7 @@
 
 @media (max-width: 40rem) {
   .bot-row {
+    /* canccu-grid: fixed row — the same channel row on a phone: name and state, then picker and act */
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "info chip" "pick pick" "act act";
     gap: 0.625rem 0.75rem;
