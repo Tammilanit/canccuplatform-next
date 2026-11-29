@@ -52,27 +52,46 @@ const draftQuery = (v: number | undefined): string =>
 function screenFrame(state: StudioState, v: number | undefined): Html {
   const t = state.screenTheme;
   const fallback = `${STUDIO}preview/screen${draftQuery(v)}`;
-  return html`<figure class="canccu-studio-preview canccu-studio-preview--screen"><div class="canccu-studio-preview__head"><figcaption class="canccu-small canccu-muted">Screen <span class="canccu-studio-zone"></span></figcaption><select class="canccu-input canccu-studio-zones" aria-label="Zone" hidden></select><button class="canccu-button canccu-button--secondary canccu-button--sm canccu-studio-full-close" type="button" data-action="preview-close">${icon("close")}Close</button></div><div class="canccu-studio-preview__box"><iframe${attrs({ class: "canccu-studio-preview__frame", title: "Screen preview", "data-preview": true, "data-screen-preview": true, "data-fallback-src": fallback, "data-tokens-css-url": t?.tokens_css_url, "data-css-url": t?.css_url ?? undefined, "data-logo-url": t?.logo_url ?? undefined, "data-templates": t === undefined ? undefined : JSON.stringify(t.templates), "data-layouts": t === undefined ? undefined : JSON.stringify(t.layouts), tabindex: "-1" })}></iframe></div><button class="canccu-studio-tap" type="button" data-action="preview">${icon("monitor")}Tap to open full size</button></figure>`;
+  return html`<figure class="canccu-studio-preview canccu-studio-preview--screen"><div class="canccu-studio-preview__head"><figcaption class="canccu-small canccu-muted">Screen <span class="canccu-studio-zone"></span></figcaption><select class="canccu-input canccu-studio-zones" aria-label="Zone" hidden></select><button class="canccu-button canccu-button--secondary canccu-button--sm canccu-studio-full-close" type="button" data-action="preview-close">${icon("close")}Close</button></div><div class="canccu-studio-preview__box"><iframe${attrs({ class: "canccu-studio-preview__frame", title: "Screen preview", "data-preview": true, "data-screen-preview": true, "data-fallback-src": fallback, "data-tokens-css-url": t?.tokens_css_url, "data-css-url": t?.css_url ?? undefined, "data-logo-url": t?.logo_url ?? undefined, "data-templates": t === undefined ? undefined : JSON.stringify(t.templates), "data-layouts": t === undefined ? undefined : JSON.stringify(t.layouts), "data-backdrop": t === undefined ? undefined : JSON.stringify(t.backdrop), tabindex: "-1" })}></iframe></div><button class="canccu-studio-tap" type="button" data-action="preview">${icon("monitor")}Tap to open full size</button></figure>`;
 }
 
 const hubFrame = ([surface, label]: [string, string], v: number | undefined): Html =>
   html`<figure${attrs({ class: `canccu-studio-preview canccu-studio-preview--${surface}` })}><div class="canccu-studio-preview__box"><iframe${attrs({ class: "canccu-studio-preview__frame", "data-surface": surface, src: `${STUDIO}preview/hub${draftQuery(v)}`, title: `${label} preview`, "data-preview": true, tabindex: "-1" })}></iframe></div><figcaption class="canccu-small canccu-muted">${label}</figcaption></figure>`;
 
-/** The chips the preview tries a moment with: only the frames change, never the draft (D21). */
-const chips = html`<div class="canccu-studio-chips">
-  ${CHIPS.map(
-    ([name, label, options]) =>
-      html`<fieldset class="canccu-studio-chips__row">
-        <legend class="canccu-small canccu-muted">${label}</legend>
-        <span class="canccu-studio-segments"
-          >${options.map(
-            ([value, text]) =>
-              html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name: `canccu-live-${name}`, value })}>${text}</label>`,
-          )}</span
-        >
-      </fieldset>`,
-  )}
-</div>`;
+/**
+ * What a chip row says when the draft's background cannot answer it (#895): a theme may keep the
+ * stage still with the hype (`backdrop.hype: false`) or all day (`backdrop.daylight: false`), and
+ * a chip that changes nothing must not sit there clickable.
+ */
+const STILL: Record<string, string> = {
+  scene: "This look keeps its background the same however busy it is.",
+  daypart: "This look keeps its background the same all day.",
+};
+
+/**
+ * The chips the preview tries a moment with: only the frames change, never the draft (D21). Drawn
+ * again after each save, as the background's switches on Make it yours may change what answers.
+ */
+function chips(state: StudioState): Html {
+  const backdrop = state.screenTheme?.backdrop;
+  const still = (name: string): boolean =>
+    name === "scene" ? backdrop?.hype === false : backdrop?.daylight === false;
+  return html`<div class="canccu-studio-chips" data-refresh="chips">
+    ${CHIPS.map(
+      ([name, label, options]) =>
+        html`<fieldset${attrs({ class: "canccu-studio-chips__row", disabled: still(name) })}>
+          <legend class="canccu-small canccu-muted">${label}</legend>
+          <span class="canccu-studio-segments"
+            >${options.map(
+              ([value, text]) =>
+                html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name: `canccu-live-${name}`, value, disabled: still(name) })}>${text}</label>`,
+            )}</span
+          >
+          ${still(name) ? html`<p class="canccu-small canccu-muted">${STILL[name]}</p>` : ""}
+        </fieldset>`,
+    )}
+  </div>`;
+}
 
 /** On a phone one frame shows at a time (sheet 1, 390 px); studio-previews.css reads the choice. */
 const frameSwitch = html`<span
@@ -97,7 +116,7 @@ export function previewColumn(state: StudioState): Html {
         >${v === undefined ? "What the event shows now" : "Follows your changes live"}</span
       >
     </p>
-    ${frameSwitch}${screenFrame(state, v)}${chips}
+    ${frameSwitch}${screenFrame(state, v)}${chips(state)}
     <div class="canccu-studio-previews__row">${HUBS.map((hub) => hubFrame(hub, v))}</div>
     ${v === undefined ? "" : screenButton}
   </section>`;

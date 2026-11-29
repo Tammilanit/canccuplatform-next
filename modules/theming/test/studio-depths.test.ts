@@ -74,7 +74,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
       { draft_version: applied.draft_version },
       { session: "admin" },
     );
-    expect(published.statusCode).toBe(200);
+    expect(published.statusCode).toBe(201);
     for (const path of ["yours", "advanced"]) {
       const res = await page(`/theming/studio/${path}`);
       expect(res.statusCode, path).toBe(200);

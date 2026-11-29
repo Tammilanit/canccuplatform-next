@@ -27,7 +27,7 @@ describe.skipIf(browser === undefined)("a depth without a draft", { timeout: 40_
     const done = await api("POST", "/api/theming/draft/publish", {
       draft_version: ((await applied.json()) as { draft_version: number }).draft_version,
     });
-    expect(done.status).toBe(200);
+    expect(done.status).toBe(201);
     expect((await api("GET", "/api/theming/draft")).status).toBe(404);
   }
 
@@ -46,7 +46,7 @@ describe.skipIf(browser === undefined)("a depth without a draft", { timeout: 40_
       expect(d.base_revision).toBe(1);
       expect(d.manifest.preset).toEqual({ id: "synthwave", scheme: "sunset" });
       // Nothing to pick again: the tab's own controls, no gallery.
-      expect(await page.locator('[data-action="preset"][data-scheme]').count()).toBe(0);
+      expect(await page.locator('[data-refresh="gallery"]').count()).toBe(0);
       if (tab === "yours") {
         await change(page, () =>
           page.locator('input[name="roundness"][value="square"]').check({ force: true }),

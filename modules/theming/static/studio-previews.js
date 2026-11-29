@@ -161,6 +161,8 @@
         css_url: d.cssUrl ?? null,
         logo_url: logo,
         templates: JSON.parse(d.templates ?? "[]"),
+        // The draft's background, so the stage the chips move is the draft's (#895).
+        ...(d.backdrop === undefined ? {} : { backdrop: JSON.parse(d.backdrop) }),
       },
       regions: drafted.regions.map((r) => ({
         ...r,
@@ -313,6 +315,7 @@
         "logoUrl",
         "templates",
         "layouts",
+        "backdrop",
         "fallbackSrc",
       ]) {
         if (next.dataset[key] === undefined) Reflect.deleteProperty(screenFrame.dataset, key);

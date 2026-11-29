@@ -148,3 +148,30 @@ export function galleryView(state: StudioState, embedsAllowed: boolean): Html {
     ${presets.map((p) => presetSection(state, p, chosen, embedsAllowed))} ${start}
   </div>`;
 }
+
+/**
+ * Make it yours or Advanced without a draft (#895): Publish ends the draft, and a tab that sent the
+ * organiser back to Pick a look made the published look impossible to fine-tune. The page only
+ * reads, so static/studio.js starts the draft from the current theme (the published look, or with
+ * nothing published the look the event shows) and the reload opens the tab on it; the button
+ * stays for a start the API refused, whose reason the page says.
+ */
+export function startView(state: StudioState): Html {
+  const what = state.current > 0 ? "the published look" : "the look the event shows now";
+  return html`<div class="canccu-studio-controls">
+    ${card(
+      `Starting from ${what}…`,
+      html`<p>
+          Your changes go into a draft of ${what}; screens keep it as it is until you publish. To
+          use a different look, pick one in Pick a look.
+        </p>
+        <p class="canccu-studio-row">
+          ${actionButton(
+            `Start from ${what}`,
+            { "data-action": "start", "data-autostart": true },
+            "primary",
+          )}
+        </p>`,
+    )}
+  </div>`;
+}

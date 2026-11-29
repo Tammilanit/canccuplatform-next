@@ -3,6 +3,7 @@
 // busy and Time of day must change the screen preview at once, and the preview must draw the
 // draft's own background, its picture at the Studio's draft address included.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { StageLayer, pictureOf, videoOf } from "../player/src/stage.js";
 import type { BackdropView, StageLife } from "../player/src/stage.js";
@@ -10,7 +11,11 @@ import type { BackdropView, StageLife } from "../player/src/stage.js";
 const NOW = Date.parse("2026-03-14T12:10:30Z");
 const BACKDROP: BackdropView = { looks: ["glows"], game_art: true, daylight: true, hype: true };
 const LIFE: StageLife = { zone: "main", timeZone: "UTC", hype: null };
-const css = readFileSync(new URL("../player/src/stage-looks.css", import.meta.url), "utf8");
+// A path, not a URL: happy-dom puts its own URL class in place of node's.
+const css = readFileSync(
+  fileURLToPath(import.meta.url).replace(/test\/[^/]+$/, "player/src/stage-looks.css"),
+  "utf8",
+);
 
 const stage = (): HTMLElement => document.querySelector(".canccu-stage") as HTMLElement;
 const layers = (): string[] => [...stage().children].map((c) => c.className);

@@ -35,10 +35,12 @@ export interface BackdropView {
 }
 
 // The look first, under all (#787 D10): every look, particles too, draws behind the boxes.
+// The heat over the looks and the picture, under the time of day: the hype's own glow (#895).
 const LAYERS = [
   "look",
   "backdrop",
   "glow",
+  "heat",
   "daylight",
   "game",
   "art",
@@ -52,12 +54,15 @@ const LOOK_PARTS = ["gradient", "particles", "waves", "hearth", "sky"] as const;
 /** The Theme studio's posted scene chip (theming's plan issue-784 D21), as a hype. */
 const POSTED_HYPE: Record<string, number> = { quiet: 0.1, building: 0.6, live: 1 };
 const HYPE_PHASES = new Set(["quiet", "building", "live", "after"]);
-/** A picture the theme serves: a revision's file, or the draft's under its preview key. */
+/**
+ * A picture the theme serves: a revision's file, the draft's under its preview key, or the draft's
+ * at the Theme studio's own address, which only its screen preview posts (#895).
+ */
 const PICTURE_URL =
-  /^\/theming\/(a|preview\/[A-Za-z0-9_-]{1,128})\/[0-9a-f]{64}\.(png|jpg|webp|svg)$/;
+  /^\/theming\/(a|draft|preview\/[A-Za-z0-9_-]{1,128})\/[0-9a-f]{64}\.(png|jpg|webp|svg)$/;
 
 /** A video the theme serves (plan issue-784 D19), as PICTURE_URL. */
-const VIDEO_URL = /^\/theming\/(a|preview\/[A-Za-z0-9_-]{1,128})\/[0-9a-f]{64}\.(mp4|webm)$/;
+const VIDEO_URL = /^\/theming\/(a|draft|preview\/[A-Za-z0-9_-]{1,128})\/[0-9a-f]{64}\.(mp4|webm)$/;
 
 /**
  * The theme's video over its picture, or null. Only at lively and party: at calm (quiet hours

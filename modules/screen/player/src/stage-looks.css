@@ -146,6 +146,29 @@
   }
 
   /*
+   * The hype's heat (#895): a glow rising from the bottom in the primary, the accent beside it,
+   * none while it is quiet and full while it is live (squared, so building stays warm, not hot).
+   * The looks' brightness alone rides their 40 s crossfade and barely shows; the heat fades in
+   * 1.5 s, so a hype that rises, and the Theme studio's How busy chip, show at once. The primary
+   * and the accent only: the box opacity keeps text readable over both.
+   */
+  .canccu-stage__heat {
+    background-image:
+      radial-gradient(
+        ellipse 95% 60% at 50% 100%,
+        color-mix(in srgb, var(--canccu-color-primary) 55%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 45% 50% at 88% 100%,
+        color-mix(in srgb, var(--canccu-color-accent) 45%, transparent),
+        transparent 70%
+      );
+    opacity: calc(var(--canccu-hype, 0) * var(--canccu-hype, 0));
+    transition: opacity 1.5s ease;
+  }
+
+  /*
    * The time of day: morning cool and light, late night deep and dim, the day as the scene has it.
    * The Theme studio's preview chips mark the same classes (stage.ts), so its frame shows them.
    */

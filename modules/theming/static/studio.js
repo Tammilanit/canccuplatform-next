@@ -378,6 +378,11 @@
     if (event.key === "Escape") fullSize(false);
   });
 
+  // Make it yours or Advanced without a draft starts one from the published look and opens on it
+  // (#895). Not after a refusal the reload carried: the page says why and offers the button.
+  const autostart = document.querySelector('button[data-action="start"][data-autostart]');
+  if (autostart !== null && carried === null) void run(autostart, autostart);
+
   // The brand kit has no Save: each finished change saves the brand and reloads its previews.
   document.addEventListener("change", (event) => {
     const file = event.target.closest(".canccu-studio-file");

@@ -67,6 +67,18 @@
   float: left;
   min-width: 6rem;
 }
+/* A row the draft's background cannot answer (#895): greyed, not clickable, with why. */
+.canccu-studio-chips__row:disabled .canccu-studio-segments {
+  opacity: 0.5;
+}
+.canccu-studio-chips__row:disabled .canccu-studio-segment,
+.canccu-studio-chips__row:disabled .canccu-studio-segment input {
+  cursor: not-allowed;
+}
+.canccu-studio-chips__row > p {
+  flex-basis: 100%;
+  margin: 0;
+}
 
 /* Title row: saved, Export, Import, Publish. */
 .canccu-studio-saved {
