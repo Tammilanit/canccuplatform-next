@@ -22,6 +22,7 @@ from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
 from .purposes import stored, views
 
 SETUP_ABOUT = "Connect your event's Discord server. About five minutes."
+ARCHIVED_ABOUT = "No server is bound, and an archived event takes none."
 
 
 async def _connection(d: Deps) -> tuple[dict[str, Any] | None, bool]:
@@ -64,7 +65,7 @@ async def start(request: Request) -> Response:
     unbound = conn is None or conn["guild"] is None
     if unbound and view.archived:  # an ended event takes no new server: nothing to set up
         body = answer_notice(request) + edge(view, None, conn)
-        return render(request, view, body, description=SETUP_ABOUT)
+        return render(request, view, body, description=ARCHIVED_ABOUT)
     if conn is None or conn["guild"] is None or outcome is not None:
         stub = None
         if conn is not None:
@@ -136,7 +137,7 @@ async def channels_tab(request: Request) -> Response:
     body = trouble
     if server is not None:
         purposes = views(view.ctx, server, await stored(deps(request), view.ctx["tenant_id"]))
-        body = page_channels.channels(view, purposes, server, setup_mode)
+        body = page_channels.channels(view, purposes, server, setup_mode, request.query_params)
     return _framed(request, view, conn, "/channels", 3, setup_mode, body)
 
 

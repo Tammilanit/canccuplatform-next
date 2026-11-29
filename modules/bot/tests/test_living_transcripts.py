@@ -16,7 +16,7 @@ from conftest import Env
 from living_world import item, text, world
 from test_run_of_show import DOORS
 
-from canccu_bot import run_of_show
+from canccu_bot import colors, run_of_show
 
 
 def at(hhmm: str) -> datetime:
@@ -80,6 +80,7 @@ async def test_order_2_is_one_message_from_open_to_here(env: Env) -> None:
     w = await world(env)
     two = {"closes_at": utc("20:08"), "target_at": utc("20:08")}
     seen: list[tuple[str, str]] = []
+    colours: list[int | None] = []
 
     async def step(hhmm: str, kind: str, **changes: object) -> None:
         w.clock.at = at(hhmm)
@@ -88,6 +89,7 @@ async def test_order_2_is_one_message_from_open_to_here(env: Env) -> None:
         [message] = w.food()
         buttons = message["components"][0]["components"] if message["components"] else []
         seen.append((text(message), ", ".join(b["label"] for b in buttons)))
+        colours.append(message["embeds"][0].get("color"))
 
     await step("19:41", "opened")
     await step("19:58", "closing", pizza_count=6, revision=2)
@@ -121,6 +123,11 @@ async def test_order_2_is_one_message_from_open_to_here(env: Env) -> None:
         (title + "Done · 9 pizzas handed out\n● open  ● closed  ● called in  ● here", ""),
     ]
     assert all("@" not in t for t, _ in seen)  # nobody is pinged in the channel
+    # The state reads from the bar (D8): amber at Last call, green at It's here, grey at Done,
+    # the event's colour otherwise.
+    event = colours[0]
+    assert colours == [event, colors.AMBER, event, colors.GREEN, colors.GREY]
+    assert event not in (colors.AMBER, colors.GREEN, colors.GREY)
 
 
 async def test_the_run_of_show_post_on_a_phone(env: Env) -> None:

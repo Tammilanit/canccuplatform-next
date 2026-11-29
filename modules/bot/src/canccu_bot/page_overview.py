@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, NamedTuple
 
 from canccu_kit import ui
 from canccu_kit.ui import esc
@@ -32,6 +32,7 @@ STATUS_WORDS = {
     "paused": "Paused",
     "failed": "Stopped",
 }
+CLONE = "/admin/event#series"
 # A card's icon and badge colour by how it stands: fine, needs a look, or not working.
 MARKS = {"ok": ("ok", "check-circle"), "warn": ("degraded", "warn"), "down": ("down", "alert")}
 
@@ -50,19 +51,28 @@ class Overview:
     now: datetime
 
 
-def _card(name: str, state: str, title: str, line: str, href: str = "") -> str:
+class Card(NamedTuple):
+    name: str
+    kind: str
+    """`ok`, `degraded`, `down` or `plain` (off, or nothing to say yet)."""
+    html: str
+
+
+def _card(name: str, state: str, title: str, line: str, href: str = "") -> Card:
     kind, ico = MARKS.get(state, ("plain", "info"))
     mark = f'<span class="bot-mark bot-mark--{kind}">{ui.icon(ico)}</span>' if state else ""
     more = f'<a class="bot-card-link" href="{esc(href)}">Open {esc(name)}</a>' if href else ""
-    return (
+    return Card(
+        name,
+        kind,
         f'<li class="canccu-card bot-card bot-card--{kind}"><div class="bot-card__head">'
         f'<p class="canccu-overline">{esc(name)}</p>{mark}</div>'
         f'<p class="bot-card__title">{esc(title)}</p>'
-        f'<p class="canccu-muted canccu-small">{esc(line)}</p>{more}</li>'
+        f'<p class="canccu-muted canccu-small">{esc(line)}</p>{more}</li>',
     )
 
 
-def _bot_card(view: View, o: Overview) -> str:
+def _bot_card(view: View, o: Overview) -> Card:
     client = o.conn["client"]
     who = "The platform's bot" if o.conn["mode"] == "shared" else "Your own application"
     status = STATUS_WORDS.get(client["status"], "Connecting")
@@ -72,7 +82,7 @@ def _bot_card(view: View, o: Overview) -> str:
     return _card("Bot", state, f"{who} · {status}", line)
 
 
-def _server_card(view: View, o: Overview) -> str:
+def _server_card(view: View, o: Overview) -> Card:
     guild = o.conn["guild"]
     if guild is None:
         return _card("Server", "warn", "Not connected", "No server is bound to the event.")
@@ -86,7 +96,7 @@ def commands_words(commands: tuple[int, int]) -> str:
     return f"{slash} command{'s' if slash != 1 else ''}, {menus} menu{'s' if menus != 1 else ''}"
 
 
-def _commands_card(view: View, o: Overview) -> str:
+def _commands_card(view: View, o: Overview) -> Card:
     guild = o.conn["guild"]
     state, text = guild["commands"]["status"], commands_words(o.commands)
     href = f"{BASE}/commands"
@@ -100,7 +110,7 @@ def _commands_card(view: View, o: Overview) -> str:
     return _card("Commands", "ok", text, f"Registered {when} · English and Finnish", href)
 
 
-def _activity_card(view: View, o: Overview) -> str:
+def _activity_card(view: View, o: Overview) -> Card:
     if view.ctx["flags"].get("bot.presence") is not True:
         return _card("Activity", "", "Who plays what is off", "Nothing is counted.")
     if o.counted is None:
@@ -109,7 +119,7 @@ def _activity_card(view: View, o: Overview) -> str:
     return _card("Activity", "ok", f"Counting · {o.counted['online']} online", f"Last count {when}")
 
 
-def _posts_card(o: Overview) -> str:
+def _posts_card(o: Overview) -> Card:
     """How the event's sends fare, from its client: one event's trouble stays its own."""
     status = o.conn["client"]["status"]
     if status == "rate_limited":
@@ -121,7 +131,7 @@ def _posts_card(o: Overview) -> str:
     return _card("Posts and DMs", "ok", "Sent as they come", "Nothing is waiting.")
 
 
-def _check_card(view: View, o: Overview) -> str:
+def _check_card(view: View, o: Overview) -> Card:
     href = f"{BASE}/check"
     if o.check is None:
         return _card("Check", "warn", "Not run yet", "It lists what the bot lacks.", href)
@@ -136,7 +146,8 @@ def _check_card(view: View, o: Overview) -> str:
 
 
 def cards(view: View, o: Overview) -> str:
-    """The six cards, in the auto-fill grid (design amendment 3)."""
+    """The six cards, in the auto-fill grid (design amendment 3). A phone shows only those that
+    need a look, then the rest in one line (O7 of the step 6 book; bot.css)."""
     parts = (
         _bot_card(view, o),
         _server_card(view, o),
@@ -145,7 +156,15 @@ def cards(view: View, o: Overview) -> str:
         _posts_card(o),
         _check_card(view, o),
     )
-    return f'<ul class="canccu-grid bot-cards">{"".join(parts)}</ul>'
+    fine = [c.name for c in parts if c.kind in ("ok", "plain")]
+    if not fine:
+        folded = ""
+    elif len(fine) == len(parts):
+        folded = f"<b>All {len(fine)} need nothing now:</b> {esc(' · '.join(fine))}"
+    else:
+        folded = f"<b>{len(fine)} more need nothing now:</b> {esc(' · '.join(fine))}"
+    line = f'<p class="bot-fine">{folded}</p>' if folded else ""
+    return f'<ul class="canccu-grid bot-cards">{"".join(c.html for c in parts)}</ul>{line}'
 
 
 def _client_line(client: dict[str, Any]) -> tuple[str, str]:
@@ -219,13 +238,20 @@ def _ended_words(ended: dict[str, Any]) -> str:
 def edge(view: View, o: Overview | None, conn: dict[str, Any] | None) -> str:
     """The one state that needs a look first, in words with its next step (mockup 15)."""
     if view.archived:
-        text = "The bot reads nothing more for it, and an ended event takes no new server."
+        text = (
+            "The bot reads nothing more for it, and an ended event takes no new server. The "
+            "next event of the series takes over its bot when it is cloned from this one."
+        )
         if conn is not None and conn["guild"] is not None:
             text = (
                 "The bot reads nothing more; its commands are gone. The server stays for the "
                 "next event of the series, which takes it over when it is cloned."
             )
-        return ui.notice("info", f"{view.name} is archived", text)
+        text += " Unbinding and clearing the bot still work."
+        # The clone runs on the next event (contracts/tenants.md, Series and clone): the series
+        # card on the event's page is where the series is shown (mockup 15).
+        action = link(CLONE, "Clone into the next event", "primary") if view.admin else ""
+        return ui.notice("info", f"{view.name} is archived", text, action)
     if conn is None:
         return ""
     client = conn["client"]

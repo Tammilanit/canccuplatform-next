@@ -5,6 +5,7 @@ it, and the whole sentence that fixes it."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from canccu_kit import ui
@@ -37,6 +38,13 @@ TITLES = {
     "crew_role": "Crew",
     "attendee_role": "Attendees",
 }
+# What a purpose that is off was for, in the folded row's few words.
+OFF_WORDS = {
+    "food": "food orders",
+    "photos": "pictures for the screen",
+    "tournaments": "match posts",
+    "match_voice": "a category",
+}
 # What turns a purpose on, as the organiser knows it: its feature, not its flag.
 FEATURE_OF = {
     "pizza.enabled": "Food",
@@ -46,8 +54,11 @@ FEATURE_OF = {
 CHIPS = {
     "bound": ("ok", "Bound", "The bot uses this one."),
     "missing": ("degraded", "Missing", "Nothing is picked, or the one picked was deleted."),
-    "not_on": ("plain", "Not on", "Its feature is off at this event."),
 }
+SECTIONS = (
+    ("Channels", "Where the bot posts. Pick an existing channel, or create it."),
+    ("Roles", "Who the bot treats as crew and as attendees."),
+)
 
 
 def _shown(kind: str, name: Any) -> str:
@@ -68,71 +79,148 @@ def _options(server: live.Server, kind: str) -> list[tuple[str, str]]:
     return [(str(c["id"]), _shown(kind, c.get("name"))) for c in found]
 
 
-def _pick(view: View, p: dict[str, Any], server: live.Server) -> str:
-    title = TITLES[p["purpose"]]
-    current = p["target_id"] if p["state"] == "bound" else None
-    options = '<option value="">None picked</option>' + "".join(
+def _pick(p: dict[str, Any], server: live.Server, setup: bool) -> str:
+    """A wide picker that saves as soon as one is picked (discord.js sends the change); the
+    Save button under it is for a browser without script (channels.css hides it with one)."""
+    name, current = p["purpose"], p["target_id"] if p["state"] == "bound" else None
+    empty = "Pick a role…" if p["kind"] == "role" else "Pick a channel…"
+    options = f'<option value="">{empty}</option>' + "".join(
         f'<option value="{esc(v)}"{" selected" if v == current else ""}>{esc(label)}</option>'
         for v, label in _options(server, p["kind"])
     )
+    cls = "canccu-input bot-pick" + ("" if current else " bot-pick--empty")
     body = (
-        '<div class="canccu-inputgroup">'
-        f'<select class="canccu-input" name="target_id" data-bot-null aria-label="{esc(title)}">'
-        f"{options}</select>{button('Use')}</div>"
+        f'<select class="{cls}" name="target_id" data-bot-null data-bot-autosubmit'
+        f' aria-label="{esc(TITLES[name])}">{options}</select>'
+        f"{button('Save', cls='bot-save')}"
     )
-    api = f"/api/bot/guild/purposes/{p['purpose']}"
-    return form(api, "PUT", f"{BASE}/channels?done=picked", body)
+    done = f"{here('/channels', setup)}{'&' if setup else '?'}saved={name}#p-{name}"
+    return form(f"/api/bot/guild/purposes/{name}", "PUT", done, body)
 
 
-def _card(view: View, p: dict[str, Any], server: live.Server) -> str:
+def _create(p: dict[str, Any], setup: bool) -> str:
+    """The row's own Create: the bot makes this one purpose from its template."""
+    name = p["purpose"]
+    field = f'<input type="hidden" name="purposes" value="{esc(name)}" data-bot-list>'
+    label = f"Create {_shown(p['kind'], BY_NAME[name].template_name)}"
+    done = f"{here('/channels', setup)}{'&' if setup else '?'}done=made"
+    return form(
+        "/api/bot/guild/purposes/create-missing",
+        "POST",
+        done,
+        field + button(label, "ghost", cls="bot-create"),
+        made=True,
+    )
+
+
+def _row(view: View, p: dict[str, Any], server: live.Server, setup: bool, saved: str) -> str:
+    name = p["purpose"]
     kind, label, words = CHIPS[p["state"]]
-    head = (
-        f'<div class="bot-card__head"><h3 class="canccu-card__title">{esc(TITLES[p["purpose"]])}'
-        f"</h3>{ui.status_chip(kind, label, words)}</div>"
-        f'<p class="canccu-muted canccu-small">{esc(ABOUT[p["purpose"]])}</p>'
+    info = (
+        f'<div class="bot-row__info"><p class="bot-row__name">{esc(TITLES[name])}</p>'
+        f'<p class="bot-row__what">{esc(ABOUT[name])}</p>'
     )
-    if p["state"] == "not_on":
-        feature = FEATURE_OF.get(p["flag"] or "", "its feature")
-        control = f'<p class="bot-dashed">Turn on {esc(feature)} first</p>'
-    elif view.writes:
-        control = _pick(view, p, server)
-    elif p["state"] == "bound":
-        control = f'<p class="bot-target">{esc(_shown(p["kind"], p["target_name"]))}</p>'
-    else:
-        control = '<p class="bot-target canccu-muted">None picked</p>'
-    gone = ""
     if p["state"] == "missing" and p["target_id"] is not None:
-        gone = '<p class="canccu-small canccu-muted">The one picked was deleted in Discord.</p>'
-    return f'<li class="canccu-card bot-purpose">{head}{gone}{control}</li>'
-
-
-def channels(view: View, purposes: list[dict[str, Any]], server: live.Server, setup: bool) -> str:
-    """Channels (mockup 03): one auto-fill grid of cards per kind; features that are off grey."""
-    count = {s: sum(1 for p in purposes if p["state"] == s) for s in CHIPS}
-    summary = (
-        f"{len(purposes)} purposes · {count['bound']} bound · {count['missing']} missing · "
-        f"{count['not_on']} not on at this event"
+        info += '<p class="bot-row__what">The one picked was deleted in Discord.</p>'
+    if view.writes:
+        pick = _pick(p, server, setup)
+    elif p["state"] == "bound":
+        pick = f'<p class="bot-target">{esc(_shown(p["kind"], p["target_name"]))}</p>'
+    else:
+        pick = '<p class="bot-target canccu-muted">None picked</p>'
+    act = ""
+    if saved == name:
+        act = '<p class="bot-saved" role="status">✓ Saved</p>'
+    elif view.writes and p["state"] == "missing":
+        act = _create(p, setup)
+    return (
+        f'<li class="bot-row" id="p-{esc(name)}">{info}</div>'
+        f'<div class="bot-row__pick">{pick}</div>'
+        f'<div class="bot-row__chip">{ui.status_chip(kind, label, words)}</div>'
+        f'<div class="bot-row__act">{act}</div></li>'
     )
+
+
+def _off_row(off: list[dict[str, Any]]) -> str:
+    """The purposes whose feature is off, folded into one muted last row."""
+    if not off:
+        return ""
+    names = " · ".join(f"{TITLES[p['purpose']]} ({OFF_WORDS[p['purpose']]})" for p in off)
+    features = list(dict.fromkeys(FEATURE_OF.get(p["flag"] or "", "its feature") for p in off))
+    turn_on = f"turn on {' or '.join(features)}"
+    return (
+        '<li class="bot-offrow"><b>Not on at this event</b>'
+        f'<span>{esc(names)} — <a href="{BASE}/commands">{esc(turn_on)}</a></span></li>'
+    )
+
+
+def _listed(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'s' if n != 1 else ''}"
+
+
+def made_notice(made: str, purposes: list[dict[str, Any]]) -> str:
+    """After Create: what it made (the API's `created`, which discord.js brings back as names
+    of the catalogue only), then that everything is bound or what is still missing, named."""
+    kinds = [BY_NAME[n].kind for n in made.split(",") if n in BY_NAME]
+    roles = kinds.count("role")
+    parts = [_plural(len(kinds) - roles, "channel")] if len(kinds) > roles else []
+    parts += [_plural(roles, "role")] if roles else []
+    said = f"Created {' and '.join(parts)}." if parts else "Nothing was created."
+    left = [
+        TITLES[p["purpose"]] + (" (role)" if p["kind"] == "role" else "")
+        for p in purposes
+        if p["state"] == "missing"
+    ]
+    if not left:
+        return ui.notice("ok", f"{said} Everything is bound.")
+    return ui.notice("warn", f"{said} Still missing: {_listed(left)}. The check says why.")
+
+
+def channels(
+    view: View,
+    purposes: list[dict[str, Any]],
+    server: live.Server,
+    setup: bool,
+    query: Mapping[str, str],
+) -> str:
+    """Channels (item 9 of #876, beside mockup 03): one list per section, a row per purpose;
+    the purposes whose feature is off folded into the last row."""
+    on = [p for p in purposes if p["state"] != "not_on"]
+    missing = sum(1 for p in on if p["state"] == "missing")
+    if missing:
+        summary = f"<b>{missing} missing</b> · {len(on) - missing} bound"
+        summary += " · pick one, or let the bot make them" if view.writes else ""
+    else:
+        summary = f"<b>All {len(on)} bound</b>"
+        summary += " · picking another saves at once" if view.writes else ""
     actions = ""
-    if view.writes and count["missing"]:
-        actions += form(
-            "/api/bot/guild/purposes/create-missing",
-            "POST",
-            f"{BASE}/channels?done=created",
-            button("Create what is missing"),
-        )
-    actions += link(here("/check", setup), "Next: run the check", "primary")
+    if view.writes and missing:
+        done = f"{here('/channels', setup)}{'&' if setup else '?'}done=made"
+        create = button(f"Create the {missing} missing", "primary")
+        actions += form("/api/bot/guild/purposes/create-missing", "POST", done, create, made=True)
+    next_step = "secondary" if view.writes and missing else "primary"
+    actions += link(here("/check", setup), "Next: run the check", next_step)
+    notice = made_notice(query.get("made", ""), purposes) if query.get("done") == "made" else ""
     head = (
-        f'<div class="bot-bar"><p class="canccu-muted">{esc(summary)}</p>'
+        f'{notice}<div class="bot-bar"><p class="canccu-muted bot-sum">{summary}</p>'
         f'<div class="canccu-cluster">{actions}</div></div>'
     )
-    places = [p for p in purposes if BY_NAME[p["purpose"]].kind != "role"]
-    roles = [p for p in purposes if BY_NAME[p["purpose"]].kind == "role"]
-
-    def grid(items: list[dict[str, Any]]) -> str:
-        return f'<ul class="canccu-grid">{"".join(_card(view, p, server) for p in items)}</ul>'
-
-    return f'{head}{grid(places)}<h2 class="bot-h2">Roles</h2>{grid(roles)}'
+    saved = query.get("saved", "")
+    out = head
+    for (title, about), roles in zip(SECTIONS, (False, True), strict=True):
+        mine = [p for p in purposes if (BY_NAME[p["purpose"]].kind == "role") == roles]
+        rows = "".join(_row(view, p, server, setup, saved) for p in mine if p["state"] != "not_on")
+        off = _off_row([p for p in mine if p["state"] == "not_on"])
+        out += (
+            f'<div class="bot-sec"><h2 class="bot-h2">{title}</h2>'
+            f'<p class="bot-h2sub">{about}</p></div>'
+            f'<ul class="bot-list">{rows}{off}</ul>'
+        )
+    return out
 
 
 def _where(row: dict[str, Any]) -> str:

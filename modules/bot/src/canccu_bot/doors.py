@@ -5,7 +5,9 @@ is private, short, and links to its page with a button."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+from urllib.parse import urlencode
 
 from .clock import hhmm
 from .framework import Button, Command, Context, Reply
@@ -34,6 +36,7 @@ SAY: dict[str, dict[str, str]] = {
     "now_title": {"en": "Now at {event}", "fi": "Nyt: {event}"},
     "now": {"en": "Now", "fi": "Nyt"},
     "next": {"en": "Next", "fi": "Seuraavaksi"},
+    "then": {"en": "Then", "fi": "Sitten"},
     "nothing_on": {
         "en": "Nothing is on the run of show right now.",
         "fi": "Ohjelmassa ei ole juuri nyt mitään.",
@@ -118,11 +121,36 @@ def _item(c: Context, item: dict[str, Any], with_time: bool) -> str:
     return " · ".join(p for p in parts if p)
 
 
+def _start(item: dict[str, Any]) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(item.get("starts_at")))
+    except ValueError:
+        return None
+
+
+async def _then(c: Context, upcoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What starts after Next (mockup 07's third line): the earliest items to start after it,
+    from the run of show as the person sees it. Now and next has no third list, so the items
+    from Next's start on are read; those still running then and Next itself are no Then."""
+    after = _start(upcoming[0]) if upcoming else None
+    if after is None:
+        return []
+    window = urlencode({"from": upcoming[0]["starts_at"], "include_cancelled": "false"})
+    answer = await c.act("agenda", "GET", f"/api/agenda/items?{window}", None) or {}
+    later = [(at, i) for i in answer.get("items") or [] if (at := _start(i)) and at > after]
+    if not later:
+        return []
+    first = min(at for at, _ in later)
+    return [i for at, i in later if at == first]
+
+
 async def now(c: Context) -> Reply:
     answer = await c.act("agenda", "GET", "/api/agenda/now", None) or {}
+    upcoming = list(answer.get("next") or [])
     lines = [f"{say(c, 'now')} · {_item(c, i, False)}" for i in answer.get("current") or []]
-    lines += [f"{say(c, 'next')} · {_item(c, i, True)}" for i in answer.get("next") or []]
-    buttons = link(c, "run_of_show", "/notify/")
+    lines += [f"{say(c, 'next')} · {_item(c, i, True)}" for i in upcoming]
+    lines += [f"{say(c, 'then')} · {_item(c, i, True)}" for i in await _then(c, upcoming)]
+    buttons = link(c, "run_of_show", "/agenda/")
     if not lines:
         return Reply(say(c, "nothing_on"), buttons=buttons)
     embed = {"title": say(c, "now_title", event=c.event_name), "description": "\n".join(lines)}

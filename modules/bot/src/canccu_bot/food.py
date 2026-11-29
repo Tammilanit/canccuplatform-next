@@ -15,6 +15,7 @@ from typing import Any
 from canccu_kit import Event
 from canccu_kit.access import TenantContext
 
+from . import colors
 from .clock import hhmm
 from .deps import Deps
 from .guard import guarded, strip_foreign_links
@@ -153,8 +154,9 @@ def message(
         "title": strip_foreign_links(title, hosts)[:256],
         "description": strip_foreign_links("\n".join(lines), hosts),
     }
-    if color is not None:
-        embed["color"] = color
+    bar = colors.order(state, color)
+    if bar is not None:
+        embed["color"] = bar
     body: dict[str, Any] = {"content": "", "embeds": [embed], "components": []}
     step = state["state"]
     label, path = (

@@ -47,6 +47,7 @@ PART_NAMES = {
     "games": "Games",
     "tournament": "Tournament",
     "bot": "Discord",
+    "pizza": "Food",
     "hello": "Test module",
 }
 SETTINGS_NAMES = {"admin": "General"}

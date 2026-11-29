@@ -2,7 +2,8 @@
 // mockups 02 to 04, 06, 13 and 15 of the step 6 brief, against the fake Discord: the setup on
 // demo-two, which has no server; the archived event's page; then the demo event's tabs, bound by
 // demo-screenshots-front.sql to the guild the run made, each change made through the page. Each
-// state is shot at both widths (the step 6 screenshot book, #874), but the phone's tab menu.
+// state is shot at both widths (the step 6 screenshot book, #874), but the phone's tab menu. The
+// step 6 gate's polish (#876) takes O1, O3, O4, O7, O8 and P1 of its book again.
 const UNBOUND = "demo-two.localhost";
 const SHARED_BOT = "100000000000000002"; // deploy/compose.ci.yml
 // Add to Discord opens Discord's install page for the shared bot with a fresh state; the page is
@@ -58,26 +59,27 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     PHONE,
     { host: UNBOUND, text: "You need Manage Server there" },
   ],
+  // The archived event leads on to the next one (#876, O8): Clone into the next event.
   ...[DESK, PHONE].map((viewport) => [
     `discord-archived${viewport === PHONE ? "-phone" : ""}`,
     "/bot/",
     viewport,
-    { host: ARCHIVED, text: "is archived" },
+    { host: ARCHIVED, text: "Clone into the next event" },
   ]),
-  // Both before Create what is missing makes them.
+  // The Channels list (#876, item 9), both before Create the N missing makes them.
   ...[DESK, PHONE].map((viewport) => [
     `discord-channels-missing${viewport === PHONE ? "-phone" : ""}`,
     "/bot/channels?setup=1",
     viewport,
-    { text: "Missing" },
+    { text: "pick one, or let the bot make them" },
   ]),
   [
     "discord-channels",
     "/bot/channels",
     DESK,
     {
-      text: "Created what could be made",
-      act: change("Create what is missing", "created"),
+      text: "Everything is bound",
+      act: change("Create the", "made"),
     },
   ],
   ["discord-channels-phone", "/bot/channels", PHONE, { text: "Bound" }],
