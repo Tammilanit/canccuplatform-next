@@ -299,6 +299,11 @@ class Auth:
     async def people(self) -> list[Person]:
         return await self.store.people()
 
+    async def user(self, user_id: str) -> User | None:
+        """Anyone who ever signed in, removed people too, like `users`."""
+        found = await self.store.get_role(user_id)
+        return None if found is None else found[0]
+
     async def remove(self, user_id: str, actor: str) -> Event:
         """Signs them out at once and takes their role; the owner stays. Emits
         admin.rights.changed with no rights, which also drops every module's cached answer."""

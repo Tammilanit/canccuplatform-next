@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: Admin API
-  version: 1.6.0
+  version: 1.7.0
   summary: Settings, health, session and rights, profile save and load.
   description: |
     Machine-readable part of the admin contract. Prose, rules and events: contracts/admin.md.
     Conventions (snake_case, RFC 3339 UTC times, error body): contracts/README.md.
     The `/health` operation and the `Health` schema are shared: every module serves the same shape.
     Paths under /internal/admin are for other modules on the stack's internal network only and name the tenant
-    in `tenant_id`.
+    in `tenant_id`, except the global `/internal/admin/users/{user_id}`.
   license:
     name: AGPL-3.0
     identifier: AGPL-3.0-only
@@ -318,6 +318,49 @@ paths:
           $ref: "#/components/responses/ServiceUnauthenticated"
         "403":
           $ref: "#/components/responses/ServiceForbidden"
+  /internal/admin/users/{user_id}:
+    get:
+      tags: [internal]
+      operationId: getUserForTenantsInternal
+      summary: A user's name and Discord id, for the tenants module
+      description: |
+        For the tenants module's `GET /internal/tenants/users/{user_id}` (contracts/tenants.md, Users, roles
+        and membership): users live in admin until #150 moves them there. Anyone who ever signed in, removed people
+        too; 404 `not_found` for any other id. Only the tenants module may call it, with its service identity
+        (any other module is 403 `service_forbidden`). Users are global: no `tenant_id`. Internal network only.
+      security:
+        - {}
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: Admin's user id, the `user_id` of its sessions.
+          schema:
+            type: string
+            pattern: "^u_[A-Za-z0-9-]{1,64}$"
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, discord_user_id]
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  discord_user_id:
+                    type: string
+                    pattern: "^[0-9]{1,20}$"
+                    description: The Discord account the person signed in with.
+        "401":
+          $ref: "#/components/responses/ServiceUnauthenticated"
+        "403":
+          $ref: "#/components/responses/ServiceForbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /internal/admin/acting-tokens:
     post:
       tags: [internal]
