@@ -3,7 +3,9 @@
 // in the real player, on a desk and a phone; then on the main hall an info card in the rail with its
 // ticker line, the same card edited ("Updated"), an urgent one with its ticker line and a
 // full-screen one. The entrance's rail is hidden for the run, so there the card degrades to the
-// ticker on one line, its title and its ticker line (L4, #668); it is shown again afterwards. A
+// ticker on one line, its title and its ticker line (L4, #668); it is shown again afterwards; Studio's
+// Ticker page says the crew's line shows after them, and an Important card in the hero leaves the
+// ticker to the crew's line (#899). A
 // scheduled one waits in the list with its text filled (#668). Last, a withdrawn one opened from
 // its Edit link: read-only (#603), on a desk and a phone.
 // Every announcement sent here is withdrawn and every screen revoked.
@@ -60,6 +62,42 @@ export const ANNOUNCE_PAGES = [
   screen("announce-screen-info-4k", "main", "Pizza is here", SCREEN_4K),
   screen("announce-screen-both-lines", "entrance", "Pizza is here"),
 ];
+/** The fixture's crew line (fixture.mjs, TICKER), one part of it: the ticker may break the line. */
+const CREW_PART = "Lost and found at the info desk";
+/**
+ * Studio's Ticker page while the info card's line holds main's ticker and the card itself the
+ * entrance's (#899): the crew's line shows after it, never "on every screen".
+ */
+export const HELD_PAGES = [
+  ["announce-studio-ticker-held", "/admin/screen/ticker", DESK, { ready: shows("holds the ticker") }],
+  ["announce-studio-ticker-held-phone", "/admin/screen/ticker", PHONE, { touch: true, ready: shows("holds the ticker") }],
+]; // prettier-ignore
+/**
+ * An Important card in the hero is in no other place (#899): main draws it in the hero and the
+ * crew's line in the ticker, not the card's own line.
+ */
+export const HERO_PAGES = [
+  [
+    "announce-screen-hero-crew-ticker",
+    "/screen/zones/main",
+    SCREEN_VIEW,
+    {
+      fullPage: false,
+      ready: async (page) => {
+        await shows("Finals start")(page);
+        await shows(CREW_PART)(page);
+      },
+    },
+  ],
+];
+const HERO = {
+  title: "Finals start",
+  body: "Team Alpha vs Team Gamma on the main stage",
+  level: "important",
+  placement: "hero",
+  icon: "trophy",
+  channels: { screen: true, ticker: true },
+};
 export const UPDATED_PAGES = [
   screen("announce-screen-updated", "main", "Updated"),
 ];
@@ -134,9 +172,11 @@ export const WITHDRAWN_PAGES = [
 export function announceListed(at) {
   return [
     [ANNOUNCE_PAGES, "an info announcement with its ticker line"],
+    [HELD_PAGES, "Studio's Ticker page while that line holds the ticker"],
     [UPDATED_PAGES, "the same, edited"],
     [URGENT_PAGES, "an urgent announcement with its ticker line"],
     [FULL_PAGES, "a full-screen announcement"],
+    [HERO_PAGES, "an Important card in the hero, the crew's line in the ticker"],
     [LEVEL_PAGES, "the composer with Important picked"],
     [FRONT_PAGES, "the front door with one of each level"],
     [WITHDRAWN_PAGES, "the last one withdrawn, opened read-only"],
@@ -218,6 +258,7 @@ export async function announceShots({ demo, shot, fail }) {
     sent.push(later.body.id);
     const pages = [
       [ANNOUNCE_PAGES, null],
+      [HELD_PAGES, null],
       [
         UPDATED_PAGES,
         {
@@ -264,6 +305,10 @@ export async function announceShots({ demo, shot, fail }) {
       for (const [name, path, viewport, o] of list)
         await shot(name, path, viewport, SESSION, o);
     }
+    for (const id of sent.splice(0)) await withdraw(id);
+    sent.push(await send({ ...HERO, duration_seconds: 900 }));
+    for (const [name, path, viewport, o] of HERO_PAGES)
+      await shot(name, path, viewport, SESSION, o);
     for (const [name, path, viewport, o] of LEVEL_PAGES)
       await shot(name, path, viewport, SESSION, o);
     for (const id of sent.splice(0)) await withdraw(id);

@@ -126,7 +126,10 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     await start(line);
     await start(card("important", { regions: ["rail", "ticker"] }));
     await composed();
-    await call(h, "PUT", "/api/screen/ticker", { ...LINE, body: { text: "Crew line", until: null } });
+    await call(h, "PUT", "/api/screen/ticker", {
+      ...LINE,
+      body: { text: "Crew line", until: null },
+    });
     const body = (await call(h, "GET", "/admin/screen/ticker", LINE)).body;
     expect(body).toContain("Showing: Crew line");
     expect(body).toContain(
