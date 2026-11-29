@@ -23,7 +23,7 @@ def tenants(users: dict[str, str], seen: list[httpx.Request]) -> UsersReader:
         user_id = request.url.path.removeprefix("/internal/tenants/users/")
         if user_id not in users:
             return httpx.Response(404, json={"error": {"code": "not_found", "message": "no"}})
-        privacy = {"presence_opt_out": False, "memories_opt_in": False}
+        privacy = {"name_hidden": False, "memories_opt_in": False}
         body = {"id": user_id, "name": "Organiser", "discord_user_id": users[user_id]}
         return httpx.Response(200, json={**body, "privacy": privacy})
 

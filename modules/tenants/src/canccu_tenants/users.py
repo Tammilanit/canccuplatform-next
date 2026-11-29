@@ -32,7 +32,7 @@ DISCORD_ID = re.compile(r"[0-9]{1,20}")
 
 # The contract's defaults (contracts/tenants.md, Privacy and retention): no path sets the flags
 # before #150, so every user holds them.
-DEFAULT_PRIVACY = {"presence_opt_out": False, "memories_opt_in": False}
+DEFAULT_PRIVACY = {"name_hidden": False, "memories_opt_in": False}
 
 
 @dataclass(frozen=True)
