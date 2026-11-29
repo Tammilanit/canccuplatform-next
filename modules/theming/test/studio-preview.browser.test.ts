@@ -4,78 +4,19 @@
  * show (#551). Screen's API and its virtual screen are stood in for as the screen module answers
  * them; the stand-in player keeps what the Studio posts it, and acknowledges it only when told to.
  */
-import type { Page, Route } from "playwright-core";
+import type { Route } from "playwright-core";
 import { describe, expect, it } from "vitest";
 import { png } from "./drafting.js";
-import { demoZip } from "./packaging.js";
+import { area, openStudio, region, view, zoneState } from "./screen-preview-page.js";
+import type { Posted } from "./screen-preview-page.js";
 import { browser, studioSuite } from "./studio-page.js";
-
-const area = (column: number, row: number, columns: number, rows: number) => ({
-  column,
-  row,
-  columns,
-  rows,
-});
-
-const region = (id: string, at: ReturnType<typeof area>, widgets: unknown[]) => ({
-  id,
-  role: id,
-  area: at,
-  layer: 0,
-  rotation: "sequence",
-  order: widgets.map((_, i) => i),
-  cycle_started_at: "2026-01-01T00:00:00Z",
-  idle: "logo",
-  idle_view: null,
-  widgets,
-  claim: null,
-});
-
-const view = (fields: Record<string, unknown>, empty = false) => ({
-  ...fields,
-  qr: null,
-  stale: false,
-  empty,
-});
-
-/** A zone's state as screen serves it, its theme the published one. */
-function zoneState(name: string, logoUrl: string | null, regions: unknown[]) {
-  return {
-    state_version: 3,
-    time: new Date().toISOString(),
-    tenant: { id: "local", name: "Demo Event", time_zone: "UTC", status: "live" },
-    device: { id: "mirror", name, mirror: true },
-    zone: { key: name.toLowerCase(), name, epoch: "e1" },
-    theme: {
-      revision: 1,
-      tokens_css_url: "/theming/a/tokens.css",
-      css_url: null,
-      logo_url: logoUrl,
-      templates: [],
-      layouts: [],
-    },
-    layout: {
-      id: "pulse",
-      name: "Pulse",
-      aspect: "16:9",
-      grid: { columns: 12, rows: 12 },
-      regions: [
-        { id: "header", area: area(1, 1, 12, 1), widgets: [{ widget: "logo" }] },
-        { id: "hero", area: area(1, 2, 8, 10), widgets: [{ widget: "embed", embed: "drift" }] },
-      ],
-    },
-    regions,
-  };
-}
-
-type Posted = { type: string; id: unknown; state: Record<string, unknown> & { regions: never[] } };
 
 describe.skipIf(browser === undefined)(
   "the screen preview in Chromium",
   { timeout: 30_000 },
   () => {
     const s = studioSuite();
-    const { api, draft, context } = s;
+    const { api, draft } = s;
 
     /** A draft from the defaults, with `images/logo.png` as its brand's logo. */
     async function draftWithLogo(): Promise<void> {
@@ -101,43 +42,10 @@ describe.skipIf(browser === undefined)(
       expect(brand.status).toBe(200);
     }
 
-    /**
-     * The Studio with screen's zones answered by `states` (a zone's key to its state, or a route
-     * handler for it); `ack` makes the stand-in player confirm each state it is posted.
-     */
-    async function studio(
+    const studio = (
       states: Record<string, unknown>,
       o: { ack?: boolean; names?: Record<string, string> } = {},
-    ): Promise<{ page: Page; posted: (zone: string) => Promise<Posted | undefined> }> {
-      const page = await (await context()).newPage();
-      const keys = Object.keys(states);
-      await page.route("**/api/screen/zones", (r) =>
-        r.fulfill({ json: { zones: keys.map((key) => ({ key, name: o.names?.[key] ?? key })) } }),
-      );
-      for (const key of keys) {
-        const answer = states[key];
-        await page.route(`**/api/screen/zones/${key}/state`, (r: Route) =>
-          typeof answer === "function"
-            ? (answer as (r: Route) => Promise<void>)(r)
-            : r.fulfill({ json: answer }),
-        );
-        const ack = o.ack
-          ? `e.source.postMessage({ type: "canccu-screen-preview-drawn", id: e.data.id }, e.origin);`
-          : "";
-        await page.route(`**/screen/zones/${key}`, (r) =>
-          r.fulfill({
-            contentType: "text/html",
-            body: `<body><script>addEventListener("message", (e) => { window.posted = e.data; ${ack} });</script></body>`,
-          }),
-        );
-      }
-      await page.goto(`${s.origin}/theming/studio/yours`);
-      const posted = (zone: string) =>
-        page
-          .frame({ url: new RegExp(`/screen/zones/${zone}$`) })
-          ?.evaluate(() => (window as { posted?: Posted }).posted) ?? Promise.resolve(undefined);
-      return { page, posted };
-    }
+    ) => openStudio(s, states, o);
 
     const widgetsOf = (p: Posted | undefined) =>
       (p?.state.regions ?? []).flatMap(
@@ -300,98 +208,6 @@ describe.skipIf(browser === undefined)(
       expect(await frame.getAttribute("src")).toBe("/screen/zones/cafe");
       expect(await page.textContent(".canccu-studio-zone")).toContain("Café");
       expect((await posted("cafe"))?.state.device).toMatchObject({ name: "Cafe" });
-    });
-
-    /** A draft whose CSS differs from what is published, so Publish waits for its previews. */
-    async function heldDraft(): Promise<void> {
-      const res = await fetch(`${s.origin}/api/theming/draft/package`, {
-        method: "PUT",
-        headers: {
-          cookie: "canccu_session=embedder",
-          origin: s.origin,
-          "content-type": "application/zip",
-        },
-        body: new Uint8Array(await demoZip("terminal")),
-      });
-      expect(res.status).toBe(200);
-    }
-
-    const surfacesShown = (page: Page) =>
-      page.evaluate(() =>
-        [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-preview]")]
-          .filter((f) => !f.hasAttribute("data-screen-preview"))
-          .every((f) => f.contentDocument?.querySelector(".canccu-surface") != null),
-      );
-
-    it("keeps Publish locked while the player has not drawn the draft", async () => {
-      await heldDraft();
-      const { page, posted } = await studio({ main: zoneState("Main", null, []) });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
-      await expect.poll(() => posted("main")).toBeDefined();
-      await expect.poll(() => surfacesShown(page)).toBe(true);
-      await page.waitForTimeout(1000);
-      expect(await publish.isDisabled()).toBe(true);
-      // A player that never answers (one that refused the state, or a pinned bundle from before
-      // the answer) gives way to the Studio's sample screen, so Publish is never held for good.
-      const frame = page.locator("iframe[data-screen-preview]");
-      await expect
-        .poll(() => frame.getAttribute("src"), { timeout: 15_000 })
-        .toMatch(/^\/theming\/studio\/preview\/screen\?canccu_theme=draft/);
-      await expect.poll(() => publish.isDisabled()).toBe(false);
-      expect(await page.textContent(".canccu-studio-zone")).toBe("");
-    });
-
-    it("keeps Publish held after a save the previews do not show, whatever draws next", async () => {
-      await heldDraft();
-      const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
-      const { page, posted } = await studio(
-        { main: zoneState("Main", null, []), cafe: zoneState("Cafe", null, []) },
-        { ack: true },
-      );
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
-      await expect.poll(() => publish.isDisabled()).toBe(false);
-      // The font saves, the refused colour keeps the page: the previews still show the old version.
-      const primary = page.locator('input[name="primary"]');
-      await primary.fill("abc");
-      await primary.blur();
-      await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
-      await page.selectOption('select[name="body"]', family);
-      await expect.poll(() => publish.isDisabled()).toBe(true);
-      // Another zone drawn and confirmed does not release it.
-      await page.selectOption(".canccu-studio-zones", "cafe");
-      await expect.poll(() => posted("cafe")).toBeDefined();
-      await page.waitForTimeout(500);
-      expect(await publish.isDisabled()).toBe(true);
-      expect(await page.textContent(".canccu-studio-publish-hint")).toContain(
-        "Put the colour right",
-      );
-    });
-
-    it("releases Publish once the colour is put right and its save is drawn", async () => {
-      await heldDraft();
-      const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
-      const { page } = await studio({ main: zoneState("Main", null, []) }, { ack: true });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
-      await expect.poll(() => publish.isDisabled()).toBe(false);
-      const primary = page.locator('input[name="primary"]');
-      await primary.fill("abc");
-      await primary.blur();
-      await page.selectOption('select[name="body"]', family);
-      await expect.poll(() => publish.isDisabled()).toBe(true);
-      // Put right, it saves: the page then draws that version, and the frames show it.
-      await primary.fill("#ff7a45");
-      await primary.blur();
-      await expect
-        .poll(async () => ((await draft()).manifest.brand as { primary?: string }).primary)
-        .toBe("#ff7a45");
-      await expect.poll(() => publish.isDisabled(), { timeout: 15_000 }).toBe(false);
-    });
-
-    it("unlocks Publish once the player confirms it drew the draft", async () => {
-      await heldDraft();
-      const { page } = await studio({ main: zoneState("Main", null, []) }, { ack: true });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
-      await expect.poll(() => publish.isDisabled()).toBe(false);
     });
   },
 );

@@ -40,6 +40,8 @@
   let onScreenLoad;
   /** The zone's state the screen frame draws, so a save posts it again without a reload. */
   let zoneState;
+  /** The key of the zone the frame draws, as a path segment. */
+  let zoneKey;
   /** Frames sent to a newer version that have not loaded it yet. */
   const loading = new Set();
 
@@ -200,13 +202,24 @@
     const caption = document.querySelector(".canccu-studio-zone");
     if (caption !== null) caption.textContent = `· ${zone.name}`;
     load(`/screen/zones/${key}`, () => {
+      zoneKey = key;
       zoneState = state;
-      post();
+      void post();
     });
   }
 
-  /** The zone's state with the draft as it is now, for the frame to draw instead of the live zone. */
-  function post() {
+  /*
+   * The zone's state with the draft as it is now, for the frame to draw instead of the live zone.
+   * Read again for each post (#900 C): the player sets its clock from the state's time, so the
+   * state read when the page opened set a saved draft's preview back to then, and its rotation,
+   * countdowns and claims with it; the zone's screens show now.
+   */
+  async function post() {
+    const pick = zonePicks;
+    const fresh = await readJson(`/api/screen/zones/${zoneKey}/state`);
+    // Another zone picked, or the frame sent elsewhere, while the state was read.
+    if (pick !== zonePicks || zoneState === undefined) return;
+    if (fresh !== undefined && Array.isArray(fresh.regions)) zoneState = fresh;
     const draft = withDraft(zoneState);
     // Without a draft nothing is held; a state the player refuses is never answered.
     if (draft === undefined) return;
@@ -318,7 +331,7 @@
         if (next.dataset[key] === undefined) Reflect.deleteProperty(screenFrame.dataset, key);
         else screenFrame.dataset[key] = next.dataset[key];
       }
-      if (zoneState !== undefined) post();
+      if (zoneState !== undefined) void post();
       else if (screenFrame.getAttribute("src") === screenFrame.dataset.fallbackSrc) {
         // Already the newest sample; nothing to load.
       } else if (screenFrame.getAttribute("src")?.startsWith("/theming/")) fallback();
