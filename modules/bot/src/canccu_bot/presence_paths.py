@@ -21,7 +21,7 @@ from starlette.routing import Route
 
 from . import store
 from .access import deps
-from .catalogue import is_hidden, match
+from .catalogue import place
 from .counts import iso
 from .deps import Deps
 from .live import AS_OF, GuildLive, live_key
@@ -76,9 +76,9 @@ def _players(live: GuildLive, games: list[dict[str, Any]]) -> Counter[Any]:
             continue
         played = set()
         for app, name in json.loads(raw):
-            if is_hidden(name, app, games):
+            game = place(name, app, games)
+            if isinstance(game, str):  # HIDDEN: neither listed nor counted
                 continue
-            game = match(name, app, games)
             played.add(None if game is None else game["id"])
         out.update(played)
     return out

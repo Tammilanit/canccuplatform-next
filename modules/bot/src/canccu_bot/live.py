@@ -106,7 +106,9 @@ class GuildLive:
             values, gone = tracked.changes()
             await keys.hash_write(live_key(self.tenant, name), values, gone, LIVE_TTL_MS)
             tracked.written(values, gone)
-        if at is not None:
+        # No `as_of` before the guild is known: until then the paths answer `available: false`,
+        # not an empty list as of now.
+        if at is not None and self.guild_id is not None:
             await keys.put(live_key(self.tenant, AS_OF), at.isoformat(), LIVE_TTL_MS)
 
     async def load(self, keys: KeyStore) -> None:

@@ -236,3 +236,20 @@ async def test_a_deleted_event_loses_its_counts(env: Env, feeds: Feeds) -> None:
     await lifecycle.tenant_deleted(env.deps, "ev-a")
     for table in ("bot_counts_minute", "bot_counts_hour", "bot_activity_hour"):
         assert await env.fetch("ev-a", f"SELECT * FROM {table}") == []
+
+
+async def test_members_is_null_while_neither_the_members_nor_the_presence_feed_is_on(
+    env: Env, feeds: Feeds
+) -> None:
+    """Discord's own member count comes with every snapshot, under no flag: it is counted only
+    while a feed about the members is on (contracts/bot.md, Counts)."""
+    await feed(feeds, "GUILD_CREATE", snapshot())
+    env.contexts["ev-a"]["flags"]["bot.members"] = False
+    env.contexts["ev-a"]["flags"]["bot.presence"] = False
+    await at(env, feeds, T0 + timedelta(seconds=61))
+    [row] = await env.fetch("ev-a", "SELECT members FROM bot_counts_minute")
+    assert row["members"] is None
+    env.contexts["ev-a"]["flags"]["bot.presence"] = True
+    await at(env, feeds, T0 + timedelta(seconds=121))
+    rows = await env.fetch("ev-a", "SELECT members FROM bot_counts_minute ORDER BY minute")
+    assert [r["members"] for r in rows] == [None, 4]  # the guild's five, without its bot
