@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     ].filter((h): h is string => !!h),
     ...(ipMode ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl));
+  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   listener.subscribe(["tenants", "admin"], (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);

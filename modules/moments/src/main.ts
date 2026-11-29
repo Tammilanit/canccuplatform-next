@@ -100,7 +100,7 @@ async function main(): Promise<void> {
     ),
     ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl));
+  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const counters = ValkeyCounters.fromUrl(config.valkeyUrl);

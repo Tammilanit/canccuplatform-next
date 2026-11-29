@@ -1,0 +1,81 @@
+# shellcheck shell=bash
+# The bot acting for a person in each TypeScript module (#892; contracts/admin.md, The acting
+# token), sourced by scripts/demo-stack-test after its helpers and variables. The modules once
+# built their rights checker without their service identity, so every acting token was refused as
+# "not signed in" before admin was asked; their unit tests stub the checker and never saw it. Here
+# the token is real: admin mints it for a person seeded with a role, the module asks admin about
+# it, and a route behind a right answers 200 (the bot holds no right of its own). The same token
+# signed by another module is refused, as the kit takes it beside the bot's identity alone.
+
+ACTING_DISCORD_ID=900000000000000892
+acting_seeded=0
+# shellcheck disable=SC2329
+acting_seed() {
+  [ "$acting_seeded" = 1 ] && return 0
+  "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q -c "BEGIN;
+INSERT INTO admin_users (id, discord_id, name, handle, created_at, last_seen_at)
+  VALUES ('u_demo_acting', '$ACTING_DISCORD_ID', 'Acting Tester', 'acting.tester', now(), now())
+  ON CONFLICT (discord_id) DO UPDATE SET removed_at = NULL;
+INSERT INTO admin_roles (user_id, role, granted_at) VALUES ('u_demo_acting', 'admin', now())
+  ON CONFLICT (user_id) DO UPDATE SET role = 'admin';
+COMMIT;" > "$TMP/body" 2>&1 && acting_seeded=1
+}
+
+# acting MODULE PATH: from the bot's container, as the bot does it (canccu_bot.acting): mint the
+# token for MODULE, GET PATH with it signed as the bot, then signed as another module.
+# shellcheck disable=SC2329
+acting() {
+  # shellcheck disable=SC2034  # $code is the caller's: no HTTP call here, so check names none
+  code=
+  acting_seed || return 1
+  "${COMPOSE[@]}" exec -T bot python -I - "$1" "$2" "$DEMO_HOST" "$ACTING_DISCORD_ID" \
+    > "$TMP/body" 2>&1 <<'PY'
+import sys
+
+import httpx
+from canccu_kit import (
+    ACTING_HEADER,
+    ServiceIdentity,
+    bot_admin_key_from_env,
+    service_key_from_env,
+)
+
+module, path, host, discord_id = sys.argv[1:5]
+key = service_key_from_env()
+bot = ServiceIdentity("bot", key)
+mint = httpx.post(
+    "http://admin:8080/internal/admin/acting-tokens",
+    params={"tenant_id": "demo"},
+    json={"discord_user_id": discord_id, "module": module},
+    headers={**bot.headers("admin"), "x-canccu-bot-admin-key": bot_admin_key_from_env().decode()},
+)
+print("mint", mint.status_code, mint.text[:200])
+assert mint.status_code == 201, "admin minted no token"
+token = mint.json()["token"]
+url = f"http://{module}:8080{path}"
+other = "hello" if module != "hello" else "agenda"
+for caller, want in (("bot", 200), (other, 403)):
+    headers = {**ServiceIdentity(caller, key).headers(module), ACTING_HEADER: token, "host": host}
+    answer = httpx.get(url, headers=headers)
+    print(caller, answer.status_code, answer.text[:200])
+    assert answer.status_code == want, f"as {caller}: {answer.status_code}, want {want}"
+    if want == 403:
+        assert answer.json()["error"]["code"] == "service_forbidden"
+PY
+}
+
+if want moments bot; then
+  check "${TESTS[41]}" acting moments /api/moments/announcements
+fi
+if want pizza bot; then
+  check "${TESTS[42]}" acting pizza /api/pizza/record
+fi
+if want screen bot; then
+  # The ticker's read takes either of two rights, its windows one: both ways read the token.
+  # shellcheck disable=SC2329
+  screen_acting() { acting screen /api/screen/ticker && acting screen /api/screen/ticker/windows; }
+  check "${TESTS[43]}" screen_acting
+fi
+if want theming bot; then
+  check "${TESTS[44]}" acting theming /api/theming/presets
+fi

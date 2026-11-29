@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Any
@@ -41,6 +42,7 @@ class Outside:
     provider_calls: list[httpx.Request] = field(default_factory=list)
     slow: bool = False
     provider_error: tuple[int, str] | None = None
+    module_error: tuple[int, str] | None = None
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.host == "admin":
@@ -55,6 +57,9 @@ class Outside:
             ServiceIdentity("moments", KEY).require(request.headers[SERVICE_HEADER], ["bot"])
             if self.slow:
                 await asyncio.sleep(5)
+            if self.module_error is not None:
+                status, code = self.module_error
+                return httpx.Response(status, json={"error": {"code": code, "message": "x"}})
             if request.headers[ACTING_HEADER] != f"acting-{CREW}":
                 body = {
                     "error": {"code": "missing_right", "message": "needs right moments.announce"}
@@ -296,6 +301,20 @@ async def test_someone_without_an_account_gets_a_sign_in_link(world: World) -> N
     )
     assert buttons(shown)["Sign in"]["url"] == f"https://{HOST}/admin/sign-in"
     assert world.outside.module_calls == []
+
+
+async def test_a_module_refusing_the_token_is_logged_and_no_sign_in_reply(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    # #892: admin minted the token, so the person has an account; the module is at fault.
+    world.outside.module_error = (401, "not_signed_in")
+    with caplog.at_level(logging.ERROR, logger="canccu_bot.acting"):
+        await run(world, command("announce", {"text": "x"}, user=CREW))
+    assert world.shown["content"] == (
+        "Demo Event is not reachable right now. Try again in a moment."
+    )
+    [logged] = [r.getMessage() for r in caplog.records if r.name == "canccu_bot.acting"]
+    assert all(said in logged for said in ("moments", "401", "not_signed_in"))
 
 
 async def test_someone_without_the_right_is_told_which_in_words(world: World) -> None:
