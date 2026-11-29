@@ -201,10 +201,10 @@ Info pages are read-only, public-facing pages and data: the run-of-show, announc
 
 ## Privacy and retention
 - **Privacy flags** are global per user, set by the user anywhere and read by every module (0022, the phone hub's privacy page):
-  - `presence_opt_out` (default `false`): no module records presence data about the user (see the data class below); each deletes what it already holds of that class about them.
+  - `name_hidden` (default `false`): "Don't show my name": no list that names people's activity (who plays what, who is in which voice room, on a page or a screen) shows the user's name; such a list may say "and N more" instead. It never stops presence data being recorded or counted: counts name nobody, so everyone is in them, whatever the flag (the product owner's decision of 2026-11-29). A module checks the flag when it builds a named answer, so it holds from the next read.
   - `memories_opt_in` (default `false`): Moments keeps a user's memories (photos and clips in which they are the subject) past the event only when it is on (the moments contract).
 - `GET` and `PUT /api/tenants/me/privacy` (a signed-in user, any status of the event). Emits `tenants.privacy.changed` on the platform stream. Modules read the flags in `GET /internal/tenants/users/{user_id}` or the kit's cache.
-- **Data class `presence`:** raw records of where or when a person was or what they did live: Discord presence, voice and game-activity samples, check-ins, location hints. Each module's contract names its data in this class.
+- **Data class `presence`:** raw records of where or when a person was or what they did live: Discord presence, voice and game-activity samples, check-ins, location hints. Each module's contract names its data in this class. `name_hidden` deletes nothing of it: counts are kept whatever the flag, and a module that holds a named view of it (a list of names it shows) stops naming the person when the flag is set.
 - **Data class `personal`:** every other record that names or points to a person: user ids, names, Discord ids and other identity subjects in a module's rows, a person's orders, registrations, results, uploads, texts and notification choices, and memories. Each module's contract names its data in this class.
 - **The retention rules:**
   - **Presence:** raw presence data of an event is deleted 30 days after the event is archived (0022). At archiving the tenant gets `presence_delete_at` = `archived_at` + 30 days; at that time the tenants module emits `tenants.retention.reached` with `data_class: "presence"`, and every module deletes its presence data of that tenant.
@@ -264,7 +264,7 @@ On the platform stream `events:tenants`, without `tenant`:
 | `tenants.tenant.deleted` | A tenant was deleted; every module deletes its data | `tenant_id` |
 | `tenants.hostname.changed` | A hostname was added, verified, made primary, held or released | `hostname`, `tenant_id`, `status`, `primary` |
 | `tenants.venue.changed` | A venue was created, edited or deleted | `venue_id`, `changed` (field names), `deleted` |
-| `tenants.privacy.changed` | A user's privacy flags changed | `user_id`, `presence_opt_out`, `memories_opt_in` |
+| `tenants.privacy.changed` | A user's privacy flags changed | `user_id`, `name_hidden`, `memories_opt_in` |
 | `tenants.user.deleted` | A user was deleted; every module deletes their data in every tenant | `user_id` |
 
 ```json

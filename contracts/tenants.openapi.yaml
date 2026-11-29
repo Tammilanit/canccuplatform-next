@@ -870,11 +870,15 @@ components:
           type: string
     Privacy:
       type: object
-      required: [presence_opt_out, memories_opt_in]
+      required: [name_hidden, memories_opt_in]
       properties:
-        presence_opt_out:
+        name_hidden:
           type: boolean
-          description: No module records presence data about the user; held presence data is deleted.
+          default: false
+          description: |
+            "Don't show my name": lists that name people's activity (who plays what, who is in voice) leave out the
+            user's name. Presence data is still recorded and the user is still counted everywhere
+            (contracts/tenants.md, Privacy and retention).
         memories_opt_in:
           type: boolean
           description: Moments keeps the user's memories past the event.

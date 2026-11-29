@@ -126,7 +126,7 @@ On the platform stream `events:tenants`, without `tenant`:
 | `tenants.tenant.deleted` | A tenant was deleted | All modules (delete its data) |
 | `tenants.hostname.changed` | A hostname was added, verified, made primary, held or released | The kit's tenant cache |
 | `tenants.venue.changed` | A venue was created, edited or deleted | screen, the kit's tenant cache |
-| `tenants.privacy.changed` | A user's privacy flags changed. Audience: personal | Every module holding presence data, moments |
+| `tenants.privacy.changed` | A user's privacy flags changed (`user_id`, `name_hidden`, `memories_opt_in`). Audience: personal | Every module that names people's activity, moments |
 | `tenants.user.deleted` | A user was deleted. Audience: personal | All modules (delete their data) |
 
 ## Theming
@@ -166,7 +166,7 @@ At least one of `user_id` and `discord_user_id` is set. The phone hub's people f
 - **The link between a user and their Discord id** is the user's `discord` identity in the tenants module, the one place it is kept ([tenants.md](tenants.md#sign-in-identities)). An emitter fills `discord_user_id` from it when it emits (the kit's user cache or `GET /internal/tenants/users/{user_id}`); an event already emitted is never corrected.
 - A personal event names the users it concerns at the top of `data`: `user_id` (string, or null for a person without a platform account) for one person, or `user_ids` (list of string, users without a platform account left out) for several. Notify's topic triggers read these as their `recipients` ([notify.md](notify.md#topic-types)), and **Notify resolves everything from them alone**: it never reads a Person, a name or a Discord id from a payload, and takes a user's Discord id for a DM from the tenants module at delivery. The Person objects alongside are for the bot (mentions) and for screens (names).
 - An event-wide event may name a person too (the holder of a pizza order); its audience then says who may see that name. User ids and Discord ids are for modules: no consumer shows them to people.
-- Presence data ([tenants.md](tenants.md#privacy-and-retention)): the emitter leaves users with `presence_opt_out` out of every presence payload (counts and voice rosters below), so consumers never see them.
+- Presence data ([tenants.md](tenants.md#privacy-and-retention)): counts carry everyone (bots aside), whatever a user's `name_hidden`; nobody can hide from them. `name_hidden` concerns only lists that show people's names, which the bot's read API builds ([bot.md](bot.md#who-plays-what)), never the bus. `bot.voice_roster.captured` (below) carries everyone too: it answers the tournament's scoring and is not a list shown as who plays what.
 - **Who plays what is never on the bus.** An event-wide event reaches every consumer of the event's stream, also logs and the screens of other zones, so presence goes on the bus as counts only (`bot.activities.counted`, `bot.presence.counted`, `games.surge.started`). The names behind them (who plays which game, who is in which voice channel) are served by the bot's read API to callers allowed to see them ([bot.md](bot.md#who-plays-what)). The one exception is `bot.voice_roster.captured`, a system event that answers the tournament's own scoring request.
 
 ### Pizza
