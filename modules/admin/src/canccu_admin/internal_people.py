@@ -1,8 +1,14 @@
-"""Who holds a role at an event, for notify's crew test only (#782 part C, plan Q7, D16;
-contracts/admin.md, Internal): "Send a test to the crew" reaches organisers and crew, never every
-attendee, and only admin knows who holds a role. The answer is user ids, never names. Admin's
-roles are one list today (admin_roles has no tenant); notify sends only to these users'
-subscriptions at the event it tests, so another event's crew gets nothing."""
+"""Admin's internal paths about people (contracts/admin.md, Settings).
+
+Who holds a role at an event, for notify's crew test only (#782 part C, plan Q7, D16): "Send a
+test to the crew" reaches organisers and crew, never every attendee, and only admin knows who
+holds a role. The answer is user ids, never names. Admin's roles are one list today (admin_roles
+has no tenant); notify sends only to these users' subscriptions at the event it tests, so another
+event's crew gets nothing.
+
+A user's name and Discord id, for the tenants module only (#879): users live here until #150
+moves them to the tenants module, which serves them to every other module under its own contract
+(`GET /internal/tenants/users/{user_id}`), so no other module learns this path."""
 
 from __future__ import annotations
 
@@ -16,8 +22,10 @@ from starlette.routing import Route
 
 from .acting import acting_routes
 from .auth import Auth
+from .auth_db import User
 
 Users = Callable[[], Awaitable[list[tuple[Any, str | None]]]]
+UserById = Callable[[str], Awaitable[User | None]]
 
 
 def people_route(users: Users) -> Route:
@@ -35,8 +43,22 @@ def people_route(users: Users) -> Route:
     return Route("/internal/admin/people/with-role", with_role, methods=["GET"])
 
 
+def user_route(user_by_id: UserById) -> Route:
+    async def user(request: Request) -> Response:
+        if request.state.service != "tenants":
+            raise ServiceForbidden(f"module {request.state.service} may not read users")
+        found = await user_by_id(request.path_params["user_id"])
+        if found is None:
+            raise KitError("no such user", status=404, code="not_found")
+        return JSONResponse(
+            {"id": found.id, "name": found.name, "discord_user_id": found.discord_id}
+        )
+
+    return Route("/internal/admin/users/{user_id}", user, methods=["GET"])
+
+
 def internal_routes(auth: Auth, resolver: TenantResolver) -> list[Route]:
-    """Admin's internal paths about people: the role holders, and the acting tokens when this
-    stack mints them."""
+    """Admin's internal paths about people: the role holders, a user, and the acting tokens when
+    this stack mints them."""
     acting = [] if auth.acting is None else acting_routes(auth.acting, resolver)
-    return [people_route(auth.users), *acting]
+    return [people_route(auth.users), user_route(auth.user), *acting]

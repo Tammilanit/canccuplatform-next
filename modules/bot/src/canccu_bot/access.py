@@ -64,14 +64,17 @@ async def event_admin(request: Request, *, writable: bool = True) -> tuple[Tenan
 
 
 class UsersReader:
-    """Seam: a user's Discord id from `GET /internal/tenants/users/{user_id}`. Until #150 serves
-    it the answer is 404, read as no Discord id, so a bind fails closed with
-    `discord_user_mismatch` rather than trust an id the platform cannot confirm."""
+    """A user's Discord id from `GET /internal/tenants/users/{user_id}`, which the tenants module
+    answers from admin's users until #150 (#879). An unknown user is 404, read as no Discord id,
+    so a bind fails closed with `discord_user_mismatch` rather than trust an id the platform
+    cannot confirm."""
 
-    def __init__(self, base_url: str, identity: ServiceIdentity) -> None:
+    def __init__(
+        self, base_url: str, identity: ServiceIdentity, *, http: httpx.AsyncClient | None = None
+    ) -> None:
         self._base = base_url.rstrip("/") + "/internal/tenants/users/"
         self._identity = identity
-        self._http = httpx.AsyncClient(timeout=5.0)
+        self._http = http or httpx.AsyncClient(timeout=5.0)
 
     async def discord_id(self, user_id: str) -> str | None:
         response = await self._http.get(

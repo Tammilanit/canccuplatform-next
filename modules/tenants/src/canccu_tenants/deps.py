@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from canccu_kit import Bus
@@ -14,6 +14,9 @@ from starlette.requests import Request
 from .caller import Caller
 from .core import Files
 from .db import Db
+
+if TYPE_CHECKING:  # users.py serves a route, which reads `deps` from here
+    from .users import UserSource
 
 TxtLookup = Callable[[str], Awaitable[list[str]]]
 """TXT record values of a DNS name; [] when there is none."""
@@ -30,6 +33,8 @@ class Deps:
     platform_domain: str | None
     reserved_hosts: frozenset[str]
     """The sign-in and superadmin hostnames: never registrable (409 `hostname_reserved`)."""
+    users: UserSource
+    """Where users live until #150: admin's users (users.py)."""
 
 
 def deps(request: Request) -> Deps:

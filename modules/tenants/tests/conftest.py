@@ -25,6 +25,7 @@ from canccu_tenants.caller import Caller
 from canccu_tenants.core import Files
 from canccu_tenants.db import Db
 from canccu_tenants.deps import Deps
+from canccu_tenants.users import AdminUser
 
 URL = os.environ.get("CANCCU_DATABASE_URL")
 SERVICE_KEY = b"tenants-tests-service-key-0123456789"
@@ -54,6 +55,19 @@ class FakeRights:
 
 
 @dataclass
+class FakeAdminUsers:
+    """Admin's `GET /internal/admin/users/{user_id}`, where users live until #150."""
+
+    users: dict[str, AdminUser] = field(default_factory=dict)
+    down: bool = False
+
+    async def get(self, user_id: str) -> AdminUser | None:
+        if self.down:
+            raise httpx.ConnectError("admin does not answer")
+        return self.users.get(user_id)
+
+
+@dataclass
 class Env:
     db: Db
     deps: Deps
@@ -61,6 +75,7 @@ class Env:
     store: MemoryStreamStore
     txt: dict[str, list[str]]
     app: Any
+    users: FakeAdminUsers
 
     def client(self, host: str, app: Any = None) -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -157,6 +172,7 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
         await conn.execute(f"TRUNCATE {TABLES}, platform_audit")
     store = MemoryStreamStore()
     rights = FakeRights()
+    users = FakeAdminUsers()
     txt: dict[str, list[str]] = {}
 
     async def lookup(name: str) -> list[str]:
@@ -171,6 +187,7 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
         txt_lookup=lookup,
         platform_domain="example.test",
         reserved_hosts=frozenset({SUPERADMIN_HOST, "signin.example.test"}),
+        users=users,
     )
     app = create_app(
         deps,
@@ -178,5 +195,5 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
         [SUPERADMIN_HOST, "signin.example.test"],
         service=ServiceIdentity("tenants", SERVICE_KEY),
     )
-    yield Env(db, deps, rights, store, txt, app)
+    yield Env(db, deps, rights, store, txt, app, users)
     await db.close()
