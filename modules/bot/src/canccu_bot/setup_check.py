@@ -1,7 +1,8 @@
 """The check (contracts/bot.md, The setup check): for every feature that is on, what the bot needs
 in the event's guild, whether it has it, and one whole sentence to fix it. A row the bot can fix
 itself names its `fix_action`. The last result is kept in Valkey per event and guild, so the page
-shows it without asking Discord again until someone runs the check."""
+shows it until someone runs the check again; reading it still reads the guild live first (which
+guild is bound), so it too answers 503 while Discord is down."""
 
 from __future__ import annotations
 
@@ -20,8 +21,9 @@ from .access import deps, event_admin
 from .client import iso
 from .deps import Deps
 from .guild import audit
-from .perms import MANAGE_CHANNELS, MANAGE_ROLES, VIEW_CHANNEL, names
+from .perms import MANAGE_ROLES, VIEW_CHANNEL, names
 from .purposes import BY_NAME, Purpose, exists, reader, stored
+from .templates import blocked
 
 KEPT_MS = 7 * 24 * 3600 * 1000
 # Discord's application flags: a privileged intent turned on in the portal, in full or, for an
@@ -74,19 +76,22 @@ LABELS = {
 }
 
 
-def _missing_target(purpose: Purpose, server: live.Server, target: str | None) -> Any:
-    needed = MANAGE_ROLES if purpose.kind == "role" else MANAGE_CHANNELS
-    can = bool(server.base() & needed)
+def _missing_target(
+    purpose: Purpose, server: live.Server, target: str | None, bound: dict[str, str]
+) -> Any:
+    why = blocked(purpose, server, bound)
     if purpose.kind == "role":
         fix = f"No {purpose.template_name} role is picked: pick one on Channels"
     else:
         fix = f"{LABELS[purpose.name]} has no {purpose.kind}: pick one on Channels"
-    if can:
+    if why is None:
         fix += ", or use “Create what is missing”."
+    elif why[0] == "role_order":
+        fix += ", or move the bot's role above the roles picked there in Server settings → Roles."
     else:
-        fix += f", or give the bot's role “{names(needed)[0]}” to create it."
+        fix += f", or give the bot's role “{names(why[1])[0]}” to create it."
     where = {"type": purpose.kind, "id": target, "name": None}
-    return _row("purpose", where, False, fix, fix_action="create_missing" if can else None)
+    return _row("purpose", where, False, fix, fix_action=None if why else "create_missing")
 
 
 def self_fixable(purpose: Purpose, server: live.Server, target: str) -> int:
@@ -152,7 +157,7 @@ async def compute(d: Deps, ctx: TenantContext, server: live.Server) -> dict[str,
             for name in (*feature.purposes, *feature.role_order):
                 purpose, target = BY_NAME[name], bound.get(name)
                 if not exists(purpose, server, target) or target is None:
-                    rows.append(_missing_target(purpose, server, target))
+                    rows.append(_missing_target(purpose, server, target, bound))
                 elif purpose.kind == "role":
                     rows.append(_role_order(server, target))
                 else:

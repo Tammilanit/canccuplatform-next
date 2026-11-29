@@ -100,7 +100,9 @@ def _commands_card(view: View, o: Overview) -> Card:
     guild = o.conn["guild"]
     state, text = guild["commands"]["status"], commands_words(o.commands)
     href = f"{BASE}/commands"
-    if view.archived or state == "removed":
+    if view.archived:  # no link: an archived event's tabs only lead back here
+        return _card("Commands", "", "Removed", "An archived event has no commands.")
+    if state == "removed":
         return _card("Commands", "", "Removed", "An archived event has no commands.", href)
     if state == "failed":
         return _card("Commands", "down", "Not registered", "Sync again on Commands.", href)
@@ -132,7 +134,7 @@ def _posts_card(o: Overview) -> Card:
 
 
 def _check_card(view: View, o: Overview) -> Card:
-    href = f"{BASE}/check"
+    href = "" if view.archived else f"{BASE}/check"
     if o.check is None:
         return _card("Check", "warn", "Not run yet", "It lists what the bot lacks.", href)
     gaps = [f for f in o.check["features"] if f["state"] == "gaps"]

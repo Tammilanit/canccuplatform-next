@@ -184,6 +184,25 @@ async def test_an_archived_event_says_the_bot_reads_nothing_more(env: Env) -> No
     assert "/api/bot/guild/commands/sync" not in r.text
 
 
+async def test_an_archived_event_with_a_server_draws_no_tabs_that_bounce(env: Env) -> None:
+    """Its tabs would all send the browser back to the start (#888)."""
+    await bound(env)
+    env.contexts["ev-a"]["status"] = "archived"
+    text = (await page(env, "/")).text
+    for tab in ("/bot/channels", "/bot/check", "/bot/commands"):
+        assert f'href="{tab}"' not in text
+
+
+async def test_a_tenancy_error_on_a_page_is_a_page(env: Env) -> None:
+    async with env.client("unknown.example.test") as c:
+        r = await c.get("/", headers=env.admin())
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("text/html") and "<main" in r.text
+    async with env.client("unknown.example.test") as c:
+        api = await c.get("/api/bot/connection", headers=env.admin())
+    assert api.json()["error"]["code"] == "not_found"  # the API keeps its JSON
+
+
 async def test_an_archived_event_with_no_server_offers_no_setup(env: Env) -> None:
     env.contexts["ev-a"]["status"] = "archived"
     r = await page(env, "/")
