@@ -60,3 +60,23 @@ async def test_a_client_serving_no_event_emits_nothing() -> None:
     await events.changed("app", FAILED)
     assert store.streams == {}
     await events.close()
+
+
+async def test_a_held_change_never_goes_out_after_a_newer_one() -> None:
+    """A change after the interval goes out at once; the timer of the change it replaced must
+    not send that older status after it."""
+    store = MemoryStreamStore()
+    now = [0.0]
+
+    async def tenants_of(application_id: str) -> list[str]:
+        return ["ev-a"]
+
+    events = ClientEvents(Bus(store, "bot"), tenants_of, interval_s=0.05, clock=lambda: now[0])
+    await events.changed("app", FAILED)
+    now[0] = 0.01
+    await events.changed("app", READY)  # held; its timer fires 0.04 s from now
+    now[0] = 1.0
+    await events.changed("app", LIMITED)  # past the interval: out at once
+    await asyncio.sleep(0.08)
+    assert emitted(store, "ev-a") == [FAILED, LIMITED]
+    await events.close()

@@ -32,6 +32,7 @@ FAILED = {
     "rate_limited": "Discord's daily limit on command writes was reached; it retries by itself.",
     "missing_access": "The bot lacks the commands scope there. Add it to the server again.",
     "discord_unavailable": "Discord did not answer; it retries by itself.",
+    "internal_error": "The platform could not register them. Sync to try again.",
 }
 
 

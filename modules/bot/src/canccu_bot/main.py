@@ -278,6 +278,9 @@ async def serve() -> None:
         await pool.close()  # hands the leases over at once instead of after 30 s
         await asyncio.gather(*closing, return_exceptions=True)  # the feeds' last write behind
         await dms.close()
+        # The tick in flight ends by itself: a client it still opens is closed and its lease
+        # released (pool.py), which a cancel in the middle of opening would skip.
+        await asyncio.wait({running}, timeout=15)
         running.cancel()
         sending.cancel()
         registering.cancel()

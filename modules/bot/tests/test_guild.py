@@ -4,7 +4,9 @@ superadmin's on the superadmin hostname only, and the guild's commands synced on
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
+import pytest
 from canccu_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, SUPERADMIN, Env
 
@@ -26,6 +28,18 @@ async def bound(env: Env, tenant: str = "ev-a", app_id: str = SHARED_ID) -> Fake
         "INSERT INTO bot_guild_routes VALUES ($1, $2, $3)", guild.id, tenant, app_id
     )
     return guild
+
+
+def slow_discord(env: Env) -> None:
+    """Discord answers after a moment, so containers that heard the same event interleave as
+    they do on a stack."""
+    real = env.deps.discord.as_bot
+
+    async def slow(*args: Any, **kw: Any) -> Any:
+        await asyncio.sleep(0.2)
+        return await real(*args, **kw)
+
+    env.deps.discord.as_bot = slow  # type: ignore[method-assign]
 
 
 async def test_unbind_removes_the_route_the_commands_and_the_shared_bot(env: Env) -> None:
@@ -181,3 +195,20 @@ async def test_an_unbind_for_a_guild_ends_only_that_guild(env: Env) -> None:
     assert env.events("ev-a") == []
     assert await guild_paths.unbind(env.deps, "ev-a", "superadmin", "u_super", guild_id=guild.id)
     assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
+
+
+async def test_a_sync_that_breaks_outside_discord_shows_failed_and_is_logged(
+    env: Env, caplog: pytest.LogCaptureFixture
+) -> None:
+    await bound(env)
+
+    async def broken(*args: object, **kw: object) -> object:
+        raise RuntimeError("the database went away")
+
+    env.deps.discord.as_bot = broken  # type: ignore[method-assign,assignment]
+    async with env.client() as c:
+        await c.post("/api/bot/guild/commands/sync", headers=env.admin())
+    await asyncio.gather(*guild_paths._tasks)
+    [row] = await env.fetch("ev-a", "SELECT commands_status, commands_error_code FROM bot_bindings")
+    assert tuple(row) == ("failed", "internal_error")
+    assert "registering the commands of ev-a failed" in caplog.text

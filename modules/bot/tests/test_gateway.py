@@ -11,7 +11,7 @@ import pytest
 from canccu_kit.testing.discord import FakeDiscord, Intents
 from fakes import connector
 
-from canccu_bot.gateway import Connector, GatewayShard, backoff
+from canccu_bot.gateway import Connector, GatewayClosed, GatewayShard, Transport, backoff
 
 
 class Sleeps:
@@ -243,4 +243,89 @@ async def test_members_are_requested_only_with_the_members_intent(fake: FakeDisc
     await run.until(lambda: run.shard.status == "ready", "ready")
     assert await run.shard.request_members(guild.id) is False
     assert [p for p in sent if p["op"] == 8] == []
+    await run.stop()
+
+
+class Scripted:
+    """A connection that plays the given frames (an exception is raised as the frame), then
+    waits for a close."""
+
+    def __init__(self, *frames: dict[str, Any] | Exception) -> None:
+        self.frames = list(frames)
+        self.closed: int | None = None
+        self._ended = asyncio.Event()
+
+    async def send(self, payload: dict[str, Any]) -> None:
+        pass
+
+    async def recv(self) -> dict[str, Any]:
+        if not self.frames:
+            await self._ended.wait()
+            raise GatewayClosed(self.closed)
+        frame = self.frames.pop(0)
+        if isinstance(frame, Exception):
+            raise frame
+        return frame
+
+    async def close(self, code: int = 1000) -> None:
+        self.closed = code
+        self._ended.set()
+
+
+def scripted_first(fake: FakeDiscord, *connections: Scripted) -> Connector:
+    """The scripted connections first, then the fake Discord."""
+    queue = list(connections)
+    real = connector(fake)
+
+    async def connect(url: str) -> Transport:
+        return queue.pop(0) if queue else await real(url)
+
+    return connect
+
+
+HELLO: dict[str, Any] = {"op": 10, "d": {"heartbeat_interval": 60_000}}
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        [ValueError("Expecting value: line 1 column 1")],  # a frame that is not JSON
+        [{"op": 10, "d": {}}],  # a hello without its interval
+        [{"op": 10, "d": None}],
+        [HELLO, {"op": 0, "t": "GUILD_UPDATE", "s": "x", "d": {}}],  # a sequence that is no number
+    ],
+)
+async def test_a_bad_frame_is_a_close_and_the_shard_connects_again(
+    fake: FakeDiscord, first: list[Any]
+) -> None:
+    app = fake.add_application("Demo Bot")
+    bad = Scripted(*first)
+    run = Run(fake, app.token, connector=scripted_first(fake, bad))
+    await run.until(lambda: run.shard.status == "ready", "ready after the bad frame")
+    assert not run.task.done()
+    await run.stop()
+
+
+@pytest.mark.parametrize("op", [{"op": 7, "d": None}, {"op": 9, "d": False}])
+async def test_a_reconnect_or_invalid_session_before_ready_is_no_failure(
+    fake: FakeDiscord, op: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Discord is up and asks for another connection: no `discord_unavailable`, but the back-off
+    still grows over a run of them, so a shard never identifies every second."""
+    monkeypatch.setattr("canccu_bot.gateway.random.uniform", lambda a, b: a)
+    app = fake.add_application("Demo Bot")
+    seen: list[str | None] = []
+    shards: list[GatewayShard] = []
+    run = Run(
+        fake,
+        app.token,
+        connector=scripted_first(
+            fake, Scripted(HELLO, op), Scripted(HELLO, op), Scripted(HELLO, op)
+        ),
+        on_change=lambda: seen.append(shards[0].error_code),
+    )
+    shards.append(run.shard)
+    await run.until(lambda: run.shard.status == "ready", "ready")
+    assert "discord_unavailable" not in seen
+    assert run.sleeps.waits == [backoff(0), backoff(1), backoff(2)]
     await run.stop()

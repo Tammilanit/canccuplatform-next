@@ -287,7 +287,10 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         `/internal/bot/presence/playing?tenant_id=${encodeURIComponent(tenantId)}`,
         service.headers("bot"),
       )) as BotPlaying | null;
-      return body === null || !Array.isArray(body.games) ? null : body;
+      // Every entry checked, as the voice rooms are: one without its count would add up to NaN.
+      return body === null || !Array.isArray(body.games) || !body.games.every(playingEntry)
+        ? null
+        : body;
     },
     botVoice: async (tenantId) => {
       const body = (await read(
@@ -304,6 +307,13 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       return body === null || typeof body.name !== "string" ? null : body;
     },
   };
+}
+
+function playingEntry(entry: unknown): boolean {
+  const { game_id, name, player_count } = (entry ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => v === null || typeof v === "string";
+  const count = typeof player_count === "number" && Number.isInteger(player_count) && player_count >= 0; // prettier-ignore
+  return text(game_id) && text(name) && count;
 }
 
 /** Nothing reachable: what tests and a stack without the other modules get. */

@@ -29,7 +29,7 @@ async def _switch(conn: Any, tenant: str) -> None:
 
 async def _take(
     d: Deps, conn: Any, source: str, target: str
-) -> tuple[Any, Any, dict[str, str], list[Any]]:
+) -> tuple[Any, Any, dict[str, str], list[Any], list[Any]]:
     """The source's own connection (with its credentials sealed again for the target) and its
     binding with its purposes, all removed from the source; the source's events go on its
     stream."""
@@ -48,12 +48,14 @@ async def _take(
             " revision = revision + 1"
         )
     purposes: list[Any] = []
+    boards: list[Any] = []
     if bound is not None:
         purposes = list(await conn.fetch("SELECT purpose, target_id, updated_at FROM bot_purposes"))
+        boards = list(await conn.fetch("SELECT * FROM bot_posts WHERE kind = 'board'"))
         await conn.execute("DELETE FROM bot_purposes")
         await conn.execute("DELETE FROM bot_posts")  # the source's announcements, not the new one's
         await conn.execute("DELETE FROM bot_bindings")
-    return row, bound, sealed, purposes
+    return row, bound, sealed, purposes, boards
 
 
 async def _emit(
@@ -74,7 +76,7 @@ async def move(d: Deps, source: str, target: str, actor: str | None) -> tuple[bo
     """(moved_connection, moved_binding); 409 `already_connected` when the target has its own."""
     with tenant_scope(source):
         async with d.db.tenant(source) as conn:
-            row, bound, sealed, purposes = await _take(d, conn, source, target)
+            row, bound, sealed, purposes, boards = await _take(d, conn, source, target)
             if row is not None:
                 await _emit(d, conn, "shared", None, row["revision"] + 1, actor)
             if bound is not None:
@@ -90,6 +92,22 @@ async def move(d: Deps, source: str, target: str, actor: str | None) -> tuple[bo
                         p["purpose"],
                         p["target_id"],
                         p["updated_at"],
+                    )
+                for b in boards:
+                    # The pinned board stays the channel's one board: the target's editor edits
+                    # it with its own run of show (a version due) rather than pinning a second.
+                    await conn.execute(
+                        "INSERT INTO bot_posts (kind, key, channel_id, message_id, title,"
+                        " updated_at, version, shown_version, shown_hash, verify)"
+                        " VALUES ($1, $2, $3, $4, $5, $6, $7 + 1, $7, $8, true)",
+                        b["kind"],
+                        b["key"],
+                        b["channel_id"],
+                        b["message_id"],
+                        b["title"],
+                        b["updated_at"],
+                        b["shown_version"],
+                        b["shown_hash"],
                     )
     for tenant in (source, target):
         await d.outbox.flush(tenant)

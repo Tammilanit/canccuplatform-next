@@ -259,7 +259,13 @@ class Editor:
         try:
             await self._send(tenant, "PATCH", path, body)
         except RestError as exc:
-            log.info("editing %s %s failed (%s): posting it again", row.kind, row.key, exc.status)
+            if exc.status != 404:
+                # Only a 404 means the message is gone (contracts/bot.md): a refused edit keeps
+                # it, shown as it was, until its next change.
+                log.warning("editing %s %s was refused: %s", row.kind, row.key, exc.status)
+                await self._record(tenant, row, message_id, row.shown_hash, None)
+                return
+            log.info("editing %s %s: the message is gone, posting it again", row.kind, row.key)
             message_id = await self._post(tenant, row, body)
             await self._record(tenant, row, message_id, shown if message_id else None, None)
             return
@@ -270,8 +276,13 @@ class Editor:
         """The message's id while it is there, pinned again if it is the board; else None."""
         try:
             await self._send(tenant, "GET", f"/channels/{row.channel_id}/messages/{message_id}")
-        except RestError:
-            return None
+        except RestError as exc:
+            if exc.status == 404:  # Unknown Message: it is gone
+                return None
+            # Any other refusal (Read Message History taken away) says nothing of the message:
+            # posting again would leave a duplicate after every gap.
+            log.warning("checking %s %s was refused: %s", row.kind, row.key, exc.status)
+            return message_id
         if row.kind == board.KIND:
             pins = await self._send(tenant, "GET", f"/channels/{row.channel_id}/pins")
             if message_id not in {str(m.get("id")) for m in pins or []}:

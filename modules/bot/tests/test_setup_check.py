@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from canccu_kit.testing.discord import Intents
 from conftest import SHARED_ID, Env
 from test_purposes import EVERYDAY, MANAGER, create, put, server
@@ -203,3 +204,24 @@ async def test_the_check_is_503_when_the_bots_member_or_application_cannot_be_re
             r = await c.post("/api/bot/guild/check", headers=env.reader())
         assert r.status_code == 503, path
         assert await env.keys.get(f"bot:check:ev-a:{guild.id}") is None
+
+
+@pytest.mark.parametrize("change", ["unbind", "purpose", "create_missing"])
+async def test_a_change_to_the_setup_drops_the_kept_check(env: Env, change: str) -> None:
+    """A rebind of the same server, a new pick or what create-missing made never shows the
+    check of the setup before it."""
+    guild = await server(env)
+    env.contexts["ev-a"]["flags"] = ON
+    await run(env)
+    kept = f"bot:check:ev-a:{guild.id}"
+    assert await env.keys.get(kept) is not None
+    if change == "unbind":
+        async with env.client() as c:
+            r = await c.delete("/api/bot/guild", headers=env.admin())
+        assert r.status_code == 204
+    elif change == "purpose":
+        news = env.discord.add_channel(guild.id, "news")
+        assert (await put(env, "announcements", news)).status_code == 200
+    else:
+        assert (await create(env)).status_code == 200
+    assert await env.keys.get(kept) is None

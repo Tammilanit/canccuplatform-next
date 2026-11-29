@@ -222,3 +222,16 @@ def test_a_route_key_takes_only_ascii_digits_for_an_id() -> None:
     assert route_key("GET", "/channels/100000000000000001/messages/²") == (
         "GET /channels/100000000000000001/messages/²"
     )
+
+
+async def test_a_global_429_ends_by_itself_when_no_request_follows(fake: FakeDiscord) -> None:
+    seen: list[bool] = []
+    async for rest in make(fake, workers=1, max_tries=1):
+        rest.on_change = lambda r=rest: seen.append(r.rate_limited)  # type: ignore[misc]
+        fake.fail_next(429, global_=True, retry_after=0.05)
+        with pytest.raises(RestError):
+            await rest.request("GET", "/users/@me")
+        assert rest.rate_limited
+        await asyncio.sleep(0.1)
+        assert not rest.rate_limited
+    assert seen == [True, False]

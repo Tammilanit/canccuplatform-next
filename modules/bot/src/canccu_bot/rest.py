@@ -115,6 +115,7 @@ class RestClient:
         self._paused_until = 0.0
         self._token_invalid = False
         self._resume: asyncio.TimerHandle | None = None
+        self._global_over: asyncio.TimerHandle | None = None
 
     @property
     def stopped(self) -> str | None:
@@ -125,6 +126,10 @@ class RestClient:
         if self._clock() < self._paused_until:
             return "invalid_requests"
         return None
+
+    def paused_for(self) -> float:
+        """Seconds until the invalid-request pause ends; 0 when not paused."""
+        return max(0.0, self._paused_until - self._clock())
 
     async def request(
         self, method: str, path: str, *, tenant: str | None = None, json: Any = None
@@ -291,6 +296,12 @@ class RestClient:
         after = float(body.get("retry_after") or response.headers.get("retry-after") or 1)
         if body.get("global") or response.headers.get("x-ratelimit-global") == "true":
             self._global_until = self._clock() + after
+            # Ends at its time even when no request follows to see it end; a later global 429
+            # moves the end.
+            if self._global_over is not None:
+                self._global_over.cancel()
+            loop = asyncio.get_running_loop()
+            self._global_over = loop.call_later(after, self._limit_over)
             if not self.rate_limited:
                 self.rate_limited = True
                 self.on_change()
@@ -298,6 +309,12 @@ class RestClient:
         if job.tries >= self._max_tries:
             raise RestError(429, "rate_limited", "Discord kept refusing")
         raise _Retry(after)
+
+    def _limit_over(self) -> None:
+        self._global_over = None
+        if self.rate_limited:
+            self.rate_limited = False
+            self.on_change()
 
     def _count_invalid(self) -> None:
         now = self._clock()
@@ -328,8 +345,9 @@ class RestClient:
         self._turns.clear()
 
     async def close(self) -> None:
-        if self._resume is not None:
-            self._resume.cancel()
+        for timer in (self._resume, self._global_over):
+            if timer is not None:
+                timer.cancel()
         for task in self._workers:
             task.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
