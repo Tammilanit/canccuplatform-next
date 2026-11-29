@@ -271,12 +271,13 @@ const SHOTS = [
     viewport,
     { cookie: EVENT_ADMIN, text: "Type to search" },
   ]),
-  [
-    "privacy-phone",
+  // With the bot's part (#893), at both widths as every attendee page (0032, amendment 5).
+  ...[DESK, PHONE].map((viewport) => [
+    `privacy${viewport === PHONE ? "-phone" : ""}`,
     "/notify/privacy",
-    PHONE,
-    { cookie: null, text: "Privacy" },
-  ],
+    viewport,
+    { cookie: null, text: "From Discord" },
+  ]),
   ...discordShots({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }),
   // The bind's result page (#761): a state that names no event, so no event to go back to.
   ...[DESK, PHONE].map((viewport) => [

@@ -22,12 +22,37 @@ log = logging.getLogger("canccu_bot.acting")
 BOT_ADMIN_HEADER = "x-canccu-bot-admin-key"
 IDEMPOTENCY_HEADER = "idempotency-key"
 _NEEDS_RIGHT = re.compile(r"needs right ([a-z][a-z0-9_]*\.[a-z0-9_.]+)")
+TOKENS_PATH = "/internal/admin/acting-tokens"
+# The request never reached a live server: a pooled connection the other end closed while idle
+# answers RemoteProtocolError ("disconnected without sending a response") or fails to connect or
+# write. One more try is safe, a write keeping its idempotency key (#893). A timeout is not
+# among them: the module may be working on it.
+_DROPPED = (httpx.ConnectError, httpx.WriteError, httpx.RemoteProtocolError)
 
 
 def module_url(module: str, env: Mapping[str, str] | None = None) -> str:
     """`CANCCU_<MODULE>_URL`, else the module's address on the stack's network."""
     source = os.environ if env is None else env
     return (source.get(f"CANCCU_{module.upper()}_URL") or f"http://{module}:8080").rstrip("/")
+
+
+def unreachable(module: str, path: str, what: str) -> Unreachable:
+    """The warning beside every Unreachable from a call (#893): the module, the path and the
+    error's class or the status, never a header (the token, the keys)."""
+    log.warning("%s unreachable at %s: %s", module, path, what)
+    return Unreachable()
+
+
+async def _send(http: httpx.AsyncClient, module: str, path: str, **request: Any) -> httpx.Response:
+    for attempt in (1, 2):
+        try:
+            return await http.request(**request)
+        except _DROPPED as exc:
+            if attempt == 2:
+                raise unreachable(module, path, type(exc).__name__) from exc
+        except httpx.HTTPError as exc:
+            raise unreachable(module, path, type(exc).__name__) from exc
+    raise AssertionError("not reached")
 
 
 def _code(response: httpx.Response) -> tuple[str, str]:
@@ -58,21 +83,25 @@ class ActingClient:
             log.error("CANCCU_BOT_ADMIN_KEY is not set: a command cannot act for anyone")
             raise Unreachable()
         headers = {**self._identity.headers("admin"), BOT_ADMIN_HEADER: self._key.decode()}
-        try:
-            response = await self._http.post(
-                f"{self._admin}/internal/admin/acting-tokens",
-                params={"tenant_id": tenant},
-                json={"discord_user_id": discord_user_id, "module": module},
-                headers=headers,
-            )
-        except httpx.HTTPError as exc:
-            raise Unreachable() from exc
+        response = await _send(
+            self._http,
+            "admin",
+            TOKENS_PATH,
+            method="POST",
+            url=f"{self._admin}{TOKENS_PATH}",
+            params={"tenant_id": tenant},
+            json={"discord_user_id": discord_user_id, "module": module},
+            headers=headers,
+        )
         if response.status_code == 201:
             return str(response.json()["token"])
         code, _ = _code(response)
         if code in ("no_account", "not_a_member"):
             raise NeedsSignIn()
-        log.error("admin refused an acting token (%s, %s)", response.status_code, code)
+        # An error, not a warning: admin refusing the bot is the platform's setup, not a blip.
+        log.error(
+            "admin refused an acting token at %s (%s, %s)", TOKENS_PATH, response.status_code, code
+        )
         raise Unreachable()
 
     async def call(
@@ -90,7 +119,7 @@ class ActingClient:
         """The module's JSON answer; raises NeedsSignIn, NoRight, Refused or Unreachable. `json`
         may be an `Upload`, sent as a multipart form."""
         if host is None:  # the module finds its event by the hostname alone
-            raise Unreachable()
+            raise unreachable(module, path, "the event has no hostname")
         token = await self._token(tenant, discord_user_id, module)
         headers = {
             **self._identity.headers(module),
@@ -102,14 +131,17 @@ class ActingClient:
         if isinstance(json, Upload):
             file = (json.filename, json.file, json.content_type)
             body = {"data": json.fields, "files": {"file": file}}
-        try:
-            response = await self._http.request(
-                method, self._url_of(module) + path, headers=headers, **body
-            )
-        except httpx.HTTPError as exc:
-            raise Unreachable() from exc
+        response = await _send(
+            self._http,
+            module,
+            path,
+            method=method,
+            url=self._url_of(module) + path,
+            headers=headers,
+            **body,
+        )
         if response.status_code >= 500:
-            raise Unreachable()
+            raise unreachable(module, path, f"HTTP {response.status_code}")
         if response.status_code == 401:
             raise NeedsSignIn()
         if response.status_code >= 400:

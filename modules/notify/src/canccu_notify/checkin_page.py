@@ -210,10 +210,31 @@ async def _check_in(request: Request, purpose: str, code: str, back: str) -> Res
     return await _page(request, "You're already checked in", card)
 
 
+# What the bot does with Discord (#893): each sentence as contracts/bot.md (Counts), tenants.md
+# (Privacy flags: name_hidden, the product owner's decision of 2026-11-29: no opt-out of the
+# counts) and notify.md (Discord DMs) have it. No named list exists before the flag's own path
+# (#150) and #122's link 2b, hence "comes to this page".
+FROM_DISCORD = (
+    '<section class="canccu-privacy__part"><h2>From Discord</h2>'
+    "<p><b>Counts.</b> With the event's bot on its Discord server, the platform counts, as the"
+    " event turns each on, who is online, who is in a voice room and what is being played, and"
+    " how many messages are sent in the channels everyone can read, never what they say. The"
+    " counts are without names. Everyone is counted. The counts per minute are kept 48 hours;"
+    " the counts per hour stay with the event until the event is deleted.</p>"
+    "<p><b>Named lists.</b> Where a list shows names, for example who plays what, “Don't show my"
+    " name” leaves you out of it, at every event. You are still counted. The choice comes to"
+    " this page with the first list that shows names.</p>"
+    "<p><b>Messages.</b> If you choose “Discord message” for a topic in the hub, the platform"
+    " uses your Discord id to send it to you as a direct message from the event's bot. A"
+    " personal notification that reaches none of your phones may come that way too. The bot"
+    " keeps no copy of the message.</p></section>"
+)
+
+
 async def privacy(request: Request) -> Response:
-    """What signing in and checking in keep, until the App track's privacy centre (roadmap,
-    step 11) offers export and delete; the facts are the contracts' (tenants.md, Privacy and
-    retention; notify.md, Check-in)."""
+    """What signing in, checking in and the bot keep, until the App track's privacy centre
+    (roadmap, step 11) offers export and delete; the facts are the contracts' (tenants.md, Privacy
+    and retention; notify.md, Check-in; FROM_DISCORD)."""
     tenant_of(request)
     text = (
         "Signing in keeps your Discord account's id, name and username, and when you were last"
@@ -223,6 +244,7 @@ async def privacy(request: Request) -> Response:
         "<p>Checking in keeps that you arrived and when. It is deleted 30 days after the event"
         " is archived.</p>"
         '<p class="canccu-small canccu-muted">Checking in is optional.</p>'
+        f"{FROM_DISCORD}"
     )
     card = views.card("lock", "Privacy", text, more, foot="")
     return await _page(request, "Privacy", card)

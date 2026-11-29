@@ -195,3 +195,15 @@
   /* ui.css gives .canccu-button display:inline-flex, which beats the browser's [hidden]. */
   .canccu-notify-save[hidden] { display: none; }
 }
+/* The privacy page's Discord part (#893): a section of its own under the centred card's lines,
+   left-aligned for reading, its heading a step below the card's title. */
+@layer canccu-module {
+  .canccu-privacy__part {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+    text-align: left;
+  }
+  .canccu-privacy__part h2 { margin: 0; font-size: var(--canccu-text-lg); font-weight: 700; }
+}

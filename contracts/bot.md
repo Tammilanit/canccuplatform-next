@@ -125,7 +125,7 @@ The event's own commands (additive, #850; U1, U2, U3, U12, U13, D14, D15 of the 
 |---|---|---|---|
 | `/food` | `pizza.enabled` | none: a member's read | The orders not over yet (`GET /api/pizza/orders`), each with its pizzeria, state and time, its count, its holder and the person's own pizzas; "Add a pizza" (the first open order's `/pizza/orders/{id}/add`) and "My order" (`/pizza/orders/{id}`), or the Food page (`/pizza/`) |
 | `/now` | — | none: a member's read | Now and next from `GET /api/agenda/now`, each item's start in the event's time zone and its place; "Run of show" (`/notify/`) |
-| `/hub` | — | — | A line about the hub and "Open the hub" (`/notify/`); calls nothing |
+| `/hub` | — | — | A line about the hub and "Open the hub" (`/`, the event's front door); calls nothing |
 | `/privacy` | — | — | A line about the privacy page and "Privacy page" (`/notify/privacy`); calls nothing |
 | `/announce` | — | `moments.announce` | A form (title, at most 60 characters; text, at most 140), then a preview from `POST /api/moments/announcements/preview` with the level (Info, Important, Urgent) and where it goes, then "Send now" (`POST /api/moments/announcements`, now, every zone, all four channels), "Back" (the form again, filled) and "Open the composer" (`/moments/announce`) for zones, a time, an item or a template. A draft is its writer's only and lasts 15 minutes |
 | `/ticker set` `text` [`until`] | — | `screen.ticker.write` | `PUT /api/screen/ticker`; `until` is `HH:MM` in the event's time zone, the next time the clock shows it; "Stop now" and "Keep until …" (a form for a new time) |

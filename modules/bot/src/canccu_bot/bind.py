@@ -34,14 +34,33 @@ from .deps import Deps
 from .discord_api import DiscordRefused, manages
 from .guild import audit
 from .look import set_nickname
+from .perms import (
+    EMBED_LINKS,
+    MANAGE_CHANNELS,
+    MANAGE_ROLES,
+    PIN_MESSAGES,
+    READ_MESSAGE_HISTORY,
+    SEND_MESSAGES,
+    VIEW_CHANNEL,
+)
 
 log = logging.getLogger("canccu_bot.bind")
 
 STATE_TTL = timedelta(minutes=10)
 SCOPES = "bot applications.commands identify guilds"
-BOT_PERMISSIONS = (1 << 10) | (1 << 11) | (1 << 14) | (1 << 16)
-"""View channels, send messages, embed links, read message history: what posting needs. The
-features that need more ask for it when their setup comes (step 6, link 5)."""
+BOT_PERMISSIONS = (
+    VIEW_CHANNEL
+    | SEND_MESSAGES
+    | EMBED_LINKS
+    | READ_MESSAGE_HISTORY
+    | PIN_MESSAGES
+    | MANAGE_CHANNELS
+    | MANAGE_ROLES
+)
+"""What the purposes of today's features need in their channels (the board and the food orders
+pin), and what "Create what is missing" needs to make them (#893). Discord's authorize page lets
+the admin untick any of it; the setup check's fixes are then the way. Tournaments (step 7) add
+Move members when they come."""
 
 
 def state_key(state: str) -> str:
