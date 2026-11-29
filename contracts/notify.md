@@ -326,7 +326,7 @@ The hub is a static PWA served by Notify under `/notify/`, reached from the Puls
 | Privacy | Members | See below |
 
 **Privacy.** The hub's privacy page:
-- **Presence opt-out:** sets the global per-user privacy flag through the tenants API; every module reads it there.
+- **"Don't show my name":** sets the global per-user privacy flag `name_hidden` through the tenants API ("Don't show my name in who plays what", with "You are still counted"); every module that names people's activity reads it there.
 - **Export:** `GET /api/notify/me/export` returns everything Notify holds on the caller at this event (subscriptions without their keys, preferences, channel choices, follows, personal notifications, check-ins); the page collects every module's export and delete by the shared convention ([README.md](README.md#privacy-export-and-delete)).
 - **Delete:** `DELETE /api/notify/me` (with a session) deletes all of it at this event and ends every push to the caller. A guest deletes its subscription, which is all Notify holds on a guest, with `DELETE /api/notify/subscriptions/{subscription_id}` and its token.
 - `GET`/`PATCH /api/notify/me` reads and sets the caller's own `dm_fallback` (default on) and `channels`.

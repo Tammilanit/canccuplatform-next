@@ -144,7 +144,9 @@
     tags: [internal]
     operationId: getUserInternal
     summary: A user, with Discord id and privacy flags
-    description: For modules that need them (the bot, Notify, presence data). Internal network only.
+    description: |
+      For modules that need them (the bot, Notify, and every list that names people's activity, which leaves out
+      the name of a user with `privacy.name_hidden`). Internal network only.
     security:
       - {}
     responses:
