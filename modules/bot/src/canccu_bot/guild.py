@@ -45,14 +45,23 @@ def not_found(what: str = "no guild is bound") -> KitError:
 
 
 async def unbind(
-    d: Deps, tenant: str, reason: str, actor: str | None, *, why: str | None = None
+    d: Deps,
+    tenant: str,
+    reason: str,
+    actor: str | None,
+    *,
+    why: str | None = None,
+    guild_id: str | None = None,
 ) -> bool:
     """End the event's binding; False when it has none. `bot_removed` touches nothing on Discord:
-    the bot is already out."""
+    the bot is already out. `guild_id`: the guild the caller resolved the event from, so a rebind
+    since that read keeps its new guild."""
     with tenant_scope(tenant):
         async with d.db.tenant(tenant) as conn:
             bound = await conn.fetchrow(
-                "SELECT guild_id, guild_name, application_id FROM bot_bindings FOR UPDATE"
+                "SELECT guild_id, guild_name, application_id FROM bot_bindings"
+                " WHERE $1::text IS NULL OR guild_id = $1 FOR UPDATE",
+                guild_id,
             )
             if bound is None:
                 return False
@@ -138,7 +147,10 @@ async def superadmin_unbind(request: Request) -> Response:
         tenant = await conn.fetchval(
             "SELECT tenant_id FROM bot_guild_routes WHERE guild_id = $1", guild
         )
-    if tenant is None or not await unbind(d, tenant, "superadmin", session.user_id, why=reason):
+    ended = tenant is not None and await unbind(
+        d, tenant, "superadmin", session.user_id, why=reason, guild_id=guild
+    )
+    if not ended:
         raise not_found("no such guild binding")
     return Response(status_code=204)
 

@@ -225,7 +225,7 @@ class Router:
         self._stay(guild_id)
         tenant = await self._ours(guild_id, fresh=True)
         if tenant is not None:
-            await unbind(self._d, tenant, "bot_removed", None)
+            await unbind(self._d, tenant, "bot_removed", None, guild_id=guild_id)
             self._directory.forget()
 
     async def _answer(self, data: dict[str, Any], key: str) -> None:

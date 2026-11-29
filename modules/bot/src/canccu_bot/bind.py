@@ -228,8 +228,13 @@ async def finish(d: Deps, ctx: TenantContext, started: dict[str, Any], query: Qu
     if outcome == "ok":
         changes = {"application_id": started["application_id"]}
         await audit(d, tenant, started["user"], "bot.guild.bound", changes, "guild", guild["id"])
-        await commands.register(d, ctx)
-        await set_nickname(d, ctx)
+        try:
+            await commands.register(d, ctx)
+            await set_nickname(d, ctx)
+        except Exception:
+            # The guild is bound: the commands stay pending for the next start or the admin's
+            # sync, and the browser hears `ok`, not an error for a bind that happened.
+            log.exception("the steps after binding %s failed", tenant)
     return outcome
 
 
@@ -240,10 +245,20 @@ async def install_callback(request: Request) -> Response:
     state = request.query_params.get("state", "")
     raw = await d.keys.take(state_key(state)) if 16 <= len(state) <= 128 else None
     started = json.loads(raw) if raw else None
-    ctx = await d.tenants.by_id(started["tenant"]) if started else None
+    # From here the state is spent: whatever fails ends in words for the person, never a raw
+    # 500 they cannot act on.
+    try:
+        ctx = await d.tenants.by_id(started["tenant"]) if started else None
+    except Exception:
+        log.exception("the event of a bind could not be read")
+        return result_page("discord_unavailable", 503)
     if started is None or ctx is None:
         return result_page("state_invalid", 400)
-    outcome = await finish(d, ctx, started, request.query_params)
+    try:
+        outcome = await finish(d, ctx, started, request.query_params)
+    except Exception:
+        log.exception("a bind of %s failed", ctx["tenant_id"])
+        outcome = "discord_unavailable"
     if outcome != "ok":
         log.info("a bind of %s ended with %s", ctx["tenant_id"], outcome)
     if ctx["primary_hostname"]:
