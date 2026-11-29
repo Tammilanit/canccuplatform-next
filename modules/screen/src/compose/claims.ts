@@ -50,6 +50,8 @@ export interface Override {
   keep_ticker: boolean;
   /** `source.module`: a pizza-sourced announcement shows the food box beside it (#780). */
   source_module: string | null;
+  /** `source.ref`: an announcement's card and its ticker line share it (#899). */
+  source_ref: string | null;
   /** The widget types that would repeat it (#787 D7): left out of the other regions meanwhile. */
   covers: string[];
 }
@@ -213,14 +215,32 @@ export function overrideOf(v: unknown): Override | null {
     hero_min_share: (v.hero_min_share as number | null | undefined) ?? null,
     keep_ticker: v.keep_ticker === true,
     covers: v.covers ?? [],
-    // An event carries `source.module`; a stored override is the parsed shape, with `source_module`.
-    source_module:
-      typeof v.source_module === "string"
-        ? v.source_module
-        : isObject(v.source) && typeof v.source.module === "string"
-          ? v.source.module
-          : null,
+    // An event carries `source`; a stored override is the parsed shape, with `source_module`.
+    source_module: sourceField(v, "module"),
+    source_ref: sourceField(v, "ref"),
   };
+}
+
+function sourceField(v: Json, key: "module" | "ref"): string | null {
+  const own = v[`source_${key}`];
+  if (typeof own === "string") return own;
+  return isObject(v.source) && typeof v.source[key] === "string" ? v.source[key] : null;
+}
+
+/**
+ * An announcement's ticker line whose card holds `hero` or `full` on this zone (#899): the card is
+ * in no other place there. The card walks first: Moments starts it a millisecond after its line,
+ * at the same rank, and the later start wins a tie.
+ */
+function lineOfShownCard(o: Override, placed: readonly { o: Override; role: Role }[]): boolean {
+  if (o.template !== "ticker" || o.source_ref === null) return false;
+  return placed.some(
+    (p) =>
+      (p.role === "hero" || p.role === "full") &&
+      p.o.template === "announcement" &&
+      p.o.source_module === o.source_module &&
+      p.o.source_ref === o.source_ref,
+  );
 }
 
 /** When the claim ends by itself: its expiry or its planned end, whichever is first. */
@@ -275,9 +295,16 @@ export function placeClaims(
   const held = new Set<Role>();
   const placed: { o: Override; role: Role; hidden: boolean }[] = [];
   const unplaced: string[] = [];
+  const hidden: string[] = [];
   let full = false;
   let keepTicker = false;
   for (const o of [...overrides].sort(byRank)) {
+    // `hidden` without a role or a region: the role stays free for the next claim, and the
+    // region draws its own widgets (the zone's ticker).
+    if (lineOfShownCard(o, placed)) {
+      hidden.push(o.id);
+      continue;
+    }
     const chain = (o.regions ?? DEFAULT_CHAIN[o.kind]).filter((r): r is Role => CLAIMABLE.has(r));
     const role = chain.find((r) => {
       if (!regionOf.has(r) || held.has(r)) return false;
@@ -293,7 +320,9 @@ export function placeClaims(
       continue;
     }
     held.add(role);
-    placed.push({ o, role, hidden: full && role !== "full" && !(keepTicker && role === "ticker") });
+    const under = full && role !== "full" && !(keepTicker && role === "ticker");
+    placed.push({ o, role, hidden: under });
+    if (under) hidden.push(o.id);
     if (role === "full") {
       full = true;
       keepTicker = o.keep_ticker;
@@ -324,7 +353,7 @@ export function placeClaims(
     regions: out,
     placed: placed.map(({ o, role }) => ({ override_id: o.id, role })),
     unplaced,
-    hidden: placed.flatMap(({ o, hidden }) => (hidden ? [o.id] : [])),
+    hidden,
   };
 }
 
