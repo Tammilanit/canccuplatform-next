@@ -142,10 +142,15 @@ class ActingClient:
         )
         if response.status_code >= 500:
             raise unreachable(module, path, f"HTTP {response.status_code}")
-        if response.status_code == 401:
-            raise NeedsSignIn()
         if response.status_code >= 400:
             code, message = _code(response)
+            if response.status_code == 401:
+                # Admin minted the token, so the person has an account: a module's 401 is the
+                # module's fault (#892: no service identity in its rights checker), not "sign in".
+                log.error(
+                    "module %s refused the acting token at %s (401, %s)", module, path, code
+                )
+                raise Unreachable()
             right = _NEEDS_RIGHT.search(message) if code == "missing_right" else None
             if right is not None:
                 raise NoRight(right.group(1))

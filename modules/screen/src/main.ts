@@ -134,7 +134,7 @@ async function main(): Promise<void> {
     ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const admin = new AdminClient(config.adminUrl);
-  const rights = new RightsChecker(admin);
+  const rights = new RightsChecker(admin, { service });
   // Set once the app is built: a settings change before then has no stream here to redraw.
   const built: { hub?: PushHub } = {};
   const settings = new SettingsClient(admin, config.module, {

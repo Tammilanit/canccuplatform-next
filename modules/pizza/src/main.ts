@@ -117,7 +117,7 @@ async function main(): Promise<void> {
     ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const admin = new AdminClient(config.adminUrl);
-  const rights = new RightsChecker(admin);
+  const rights = new RightsChecker(admin, { service });
   const settings = new SettingsClient(admin, config.module, { service });
   // Admin's own settings hold the event's language, the one module's settings another may read.
   const adminSettings = new SettingsClient(admin, "admin", { service });

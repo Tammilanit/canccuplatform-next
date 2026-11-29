@@ -63,6 +63,11 @@ export const tenantOf = (request: FastifyRequest): TenantContext => {
 export const notFound = (what = "order"): KitError =>
   new KitError(`No such ${what}.`, { status: 404, code: "not_found" });
 
+function headerOf(request: FastifyRequest, name: string): string | undefined {
+  const value = request.headers[name];
+  return typeof value === "string" ? value : undefined;
+}
+
 export interface Who {
   session: Session | null;
   caller: Caller | null;
@@ -73,7 +78,8 @@ export async function whoIs(deps: AppDeps, request: FastifyRequest): Promise<Who
   const ctx = tenantOf(request);
   let session: Session | null = null;
   try {
-    session = await deps.rights.session(request.headers.cookie);
+    // The bot's acting token too (/food acts as its person, #892), not only the cookie.
+    session = await deps.rights.fromHeaders((name) => headerOf(request, name));
   } catch (err) {
     if (!(err instanceof NotSignedIn)) throw err;
   }

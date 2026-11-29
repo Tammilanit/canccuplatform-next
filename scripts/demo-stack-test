@@ -77,6 +77,10 @@ TESTS=(
   "the bot's shared client is ready on the fake Discord, and the event's connection names it"
   "the Discord page answers under /bot/, its bare prefix redirects and the bot's own paths stay hidden"
   "a pizza and an agenda event reach the fake Discord as a food order's message and an edited board"
+  "moments takes the bot's acting token as its person's, and refuses it from another module"
+  "pizza takes the bot's acting token as its person's, and refuses it from another module"
+  "screen takes the bot's acting token as its person's, and refuses it from another module"
+  "theming takes the bot's acting token as its person's, and refuses it from another module"
 )
 # Whose test each is, in TESTS' order: `platform` always runs; a test of several modules runs
 # for any of them.
@@ -85,6 +89,7 @@ TAGS=(
   platform platform platform notify notify agenda screen "agenda notify" "agenda notify" screen
   platform screen soak admin platform platform "agenda notify" "agenda notify"
   moments moments platform "pizza notify" "pizza screen notify" platform moments bot bot bot
+  "moments bot" "pizza bot" "screen bot" "theming bot"
 )
 # TAGS pairs with TESTS by position: a test added without its tag would run every later one under
 # its neighbour's module.
@@ -374,6 +379,9 @@ check "${TESTS[33]}" health_timing
 
 # shellcheck source=scripts/demo-stack-test-bot
 . scripts/demo-stack-test-bot
+
+# shellcheck source=scripts/demo-stack-test-acting
+. scripts/demo-stack-test-acting
 
 # shellcheck source=scripts/demo-stack-test-stub
 . scripts/demo-stack-test-stub
