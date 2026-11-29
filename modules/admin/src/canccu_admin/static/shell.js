@@ -12,6 +12,21 @@ if (document.querySelector("[data-canccu-offline]")) {
   window.addEventListener("online", () => window.location.reload());
 }
 
+// The side menu scrolls on its own when it is taller than the window (ui.css), and an archived
+// event's banner takes more of the window from it: it opens with the open page's item in view,
+// above its foot (profile and Sign out), which lies over the menu's end (O8 of the step 6 book).
+// On a phone the menu is More's closed sheet, which has no height, so nothing moves.
+const MENU_ROOM_PX = 8;
+function showOpenItem() {
+  const menu = document.querySelector(".canccu-menu");
+  const item = menu?.querySelector('.canccu-menu__item[aria-current="page"]');
+  if (!item || menu.scrollHeight <= menu.clientHeight) return;
+  const foot = menu.querySelector(".canccu-menu__foot")?.offsetHeight ?? 0;
+  const below = item.offsetTop + item.offsetHeight - (menu.scrollTop + menu.clientHeight - foot);
+  if (below > 0) menu.scrollTop += below + MENU_ROOM_PX;
+}
+showOpenItem();
+
 // The watch checks every 10 s (admin's health.py); the note follows at the same pace.
 const NOTE_EVERY_MS = 10000;
 // The shell's one menu is both the desktop menu and the phone's More sheet; the item is there

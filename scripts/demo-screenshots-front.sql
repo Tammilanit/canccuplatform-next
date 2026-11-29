@@ -88,15 +88,18 @@ INSERT INTO agenda_items (tenant_id, id, title, kind, starts_at, ends_at, planne
   ON CONFLICT DO NOTHING;
 -- The Discord page's bound views (#765): the demo event bound to the guild scripts/demo-screenshots
 -- made in the fake Discord, as a finished install binds it; the install's own checks need the
--- person's Discord id, which tenants serves once #150 lands. Bound yesterday, its commands written
--- an hour later. A run again binds the new guild in place of the last.
+-- person's Discord id, which tenants serves once #150 lands. Bound a few minutes before the shots,
+-- its commands written a minute later, so the page's times sit by the event's clock as an install
+-- just made would (O6, O7 of the step 6 book: a day back read as wrong beside it). A run again
+-- binds the new guild in place of the last, at the new times.
 DELETE FROM bot_purposes WHERE tenant_id = 'demo';
 DELETE FROM bot_guild_routes WHERE tenant_id = 'demo';
 INSERT INTO bot_bindings (tenant_id, guild_id, guild_name, application_id, bound_by, bound_at,
                           commands_status, commands_registered_at)
   VALUES ('demo', :'bot_guild', 'Demo Community', '100000000000000002', 'demo-ci',
-          now() - interval '1 day', 'registered', now() - interval '23 hours')
-  ON CONFLICT (tenant_id) DO UPDATE SET guild_id = EXCLUDED.guild_id;
+          now() - interval '3 minutes', 'registered', now() - interval '2 minutes')
+  ON CONFLICT (tenant_id) DO UPDATE SET guild_id = EXCLUDED.guild_id,
+    bound_at = EXCLUDED.bound_at, commands_registered_at = EXCLUDED.commands_registered_at;
 INSERT INTO bot_guild_routes (guild_id, tenant_id, application_id)
   VALUES (:'bot_guild', 'demo', '100000000000000002');
 COMMIT;
