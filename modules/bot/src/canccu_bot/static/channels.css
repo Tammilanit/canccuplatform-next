@@ -2,8 +2,12 @@
    with its use, a wide picker and its chip. On a phone a row stacks: the name with its chip, the
    use, the full-width picker, then Create. One column, no box inside a box. */
 
+/* A section's heading and its line: one block, so the page's gap falls under the line. */
+.bot-sec .bot-h2 {
+  margin: 0.5rem 0 0;
+}
 .bot-h2sub {
-  margin: -0.375rem 0 0.75rem;
+  margin: 0.25rem 0 0;
   color: var(--canccu-ink-muted);
   font-size: var(--canccu-text-sm);
 }

@@ -216,7 +216,8 @@ def channels(
         rows = "".join(_row(view, p, server, setup, saved) for p in mine if p["state"] != "not_on")
         off = _off_row([p for p in mine if p["state"] == "not_on"])
         out += (
-            f'<h2 class="bot-h2">{title}</h2><p class="bot-h2sub">{about}</p>'
+            f'<div class="bot-sec"><h2 class="bot-h2">{title}</h2>'
+            f'<p class="bot-h2sub">{about}</p></div>'
             f'<ul class="bot-list">{rows}{off}</ul>'
         )
     return out
