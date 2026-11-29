@@ -107,3 +107,64 @@ async def test_a_token_dead_on_rest_stops_the_gateway_too() -> None:
     await until(lambda: fake.gateway.sessions_of(app.id) == 0, "closed its gateway session")
     assert (client.status["status"], client.status["error_code"]) == ("failed", "token_invalid")
     await client.stop()
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def paced(fake: FakeDiscord, app: FakeApplication, clock: Clock, **rest: Any) -> DiscordClient:
+    """A client whose back-off and pauses pass on `clock` at once."""
+
+    async def sleep(seconds: float) -> None:
+        clock.now += seconds
+        await asyncio.sleep(0)
+
+    async def on_dispatch(event: str, data: dict[str, Any]) -> None:
+        pass
+
+    return DiscordClient(
+        app.id,
+        app.token,
+        http=fake.http_client(),
+        api_url=API,
+        connector=connector(fake),
+        intents=Intents.GUILDS,
+        on_status=lambda c: None,
+        on_dispatch=on_dispatch,
+        rest_options={"clock": clock, **rest},
+        sleep=sleep,
+    )
+
+
+async def test_a_client_paused_before_its_gateway_opens_it_once_the_pause_ends() -> None:
+    fake = FakeDiscord()
+    app = app_of(fake)
+    clock = Clock()
+    client = paced(fake, app, clock, breaker_threshold=1)
+    fake.fail_next(403, path="/gateway/bot")
+    await client.start()
+    await until(lambda: client.status["status"] == "ready", "ready after the pause")
+    assert clock.now >= 1000.0 + 600
+    await client.stop()
+
+
+async def test_a_gateway_answer_without_its_url_is_asked_again() -> None:
+    fake = FakeDiscord()
+    app = app_of(fake)
+    client = paced(fake, app, Clock())
+    real = client.rest.request
+    answers: list[Any] = [{"shards": 1}, ["not", "an", "object"]]
+
+    async def request(method: str, path: str, **kw: Any) -> Any:
+        found = await real(method, path, **kw)
+        return answers.pop(0) if path == "/gateway/bot" and answers else found
+
+    client.rest.request = request  # type: ignore[method-assign]
+    await client.start()
+    await until(lambda: client.status["status"] == "ready", "ready after the bad answers")
+    await client.stop()

@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from canccu_kit import KitError, tenant_scope
+from canccu_kit.access import TenantContext
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -38,6 +39,12 @@ def ended_key(tenant: str) -> str:
     unbinds itself (`bot_removed`), and the page says so in words rather than just "not
     connected" (mockup 15). No row keeps it: the binding is gone."""
     return f"bot:ended:{tenant}"
+
+
+def check_key(tenant: str, guild_id: str) -> str:
+    """The setup check's last result (setup_check.py); a change to the setup drops it, so a
+    rebind of the same server never shows the check of the setup before."""
+    return f"bot:check:{tenant}:{guild_id}"
 
 
 def not_found(what: str = "no guild is bound") -> KitError:
@@ -77,6 +84,7 @@ async def unbind(
     note = {"reason": reason, "guild_name": bound["guild_name"], "at": d.now().isoformat()}
     try:
         await d.keys.put(ended_key(tenant), json.dumps(note), ENDED_TTL_MS)
+        await d.keys.delete(check_key(tenant, guild))
     except Exception:
         log.warning("the unbind note for %s was not kept", tenant, exc_info=True)
     return True
@@ -149,6 +157,19 @@ def in_background(job: Any) -> None:
     task.add_done_callback(_tasks.discard)
 
 
+async def _sync(d: Deps, ctx: TenantContext) -> None:
+    """The admin's sync after its answer: whatever breaks is logged and shows as `failed`."""
+    tenant = ctx["tenant_id"]
+    try:
+        await commands.register(d, ctx, force=True)
+    except Exception:
+        log.exception("registering the commands of %s failed", tenant)
+        try:
+            await commands.mark_failed(d, tenant, "internal_error")
+        except Exception:
+            log.exception("recording the failed registration of %s failed", tenant)
+
+
 async def sync_commands(request: Request) -> Response:
     d = deps(request)
     ctx, _ = await event_admin(request)
@@ -159,7 +180,7 @@ async def sync_commands(request: Request) -> Response:
         )
     if bound is None:
         raise not_found()
-    in_background(commands.register(d, ctx, force=True))
+    in_background(_sync(d, ctx))
     return JSONResponse(binding_view(bound), status_code=202)
 
 

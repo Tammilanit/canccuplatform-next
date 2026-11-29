@@ -3,11 +3,12 @@ after a restart, cleared per feed when its flag goes off, and gone at archiving.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from fakes import MemoryKeys
 
-from canccu_bot.live import GuildLive, live_keys
+from canccu_bot.live import AS_OF, GuildLive, live_key, live_keys
 
 GUILD = "g"
 
@@ -119,3 +120,16 @@ async def test_a_failed_write_keeps_what_it_did_not_write() -> None:
     await again.load(keys)
     assert counted(again) == counted(live)
     assert counted(again)["dnd"] == 1 and counted(again)["in_voice"] == 0
+
+
+async def test_no_as_of_before_the_guild_is_known() -> None:
+    """While the snapshot or the REST seed is missing, the paths must answer `available:
+    false`, not an empty list as of now."""
+    keys = MemoryKeys()
+    live = GuildLive("ev-a")
+    live.apply("PRESENCE_UPDATE", {"user": {"id": "1"}, "status": "online", "activities": []})
+    await live.flush(keys, datetime(2026, 11, 27, 10, 0, tzinfo=UTC))
+    assert await keys.get(live_key("ev-a", AS_OF)) is None
+    live.apply("GUILD_CREATE", snapshot())
+    await live.flush(keys, datetime(2026, 11, 27, 10, 1, tzinfo=UTC))
+    assert await keys.get(live_key("ev-a", AS_OF)) is not None

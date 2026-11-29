@@ -61,7 +61,11 @@ class ActivityTracker:
         for uid, raw in self.playing.values.items():
             if uid in bots:
                 continue
+            seen: set[str] = set()  # one person is one player of a game, however many times
             for app, name in json.loads(raw):
+                if name.casefold() in seen:
+                    continue
+                seen.add(name.casefold())
                 group = groups.setdefault(name.casefold(), {"apps": [], "names": []})
                 group["names"].append(name)
                 if app is not None:

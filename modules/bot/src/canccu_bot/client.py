@@ -76,18 +76,25 @@ class DiscordClient:
     async def _open(self) -> None:
         waits = 0
         while True:
+            info: Any = None
             try:
                 info = await self.rest.request("GET", "/gateway/bot")
-                break
             except RestError as exc:
-                if exc.code in ("token_invalid", "invalid_requests"):
-                    return  # the REST side's status says it
-                self._unreachable = True
-                self._changed()
-                await self._sleep(backoff(waits))
-                waits += 1
+                if exc.code == "token_invalid":
+                    return  # the REST side's status says it, until new credentials
+                if exc.code == "invalid_requests":
+                    # Paused: the status says so meanwhile, and the client opens once it ends.
+                    await self._sleep(max(self.rest.paused_for(), 1.0))
+                    continue
+            # An answer without its url is Discord's hiccup, asked again like an outage.
+            if isinstance(info, dict) and isinstance(info.get("url"), str) and info["url"]:
+                break
+            self._unreachable = True
+            self._changed()
+            await self._sleep(backoff(waits))
+            waits += 1
         self._unreachable = False
-        self._gateway_url = str(info["url"])
+        self._gateway_url = info["url"]
         count = int(info.get("shards") or 1)
         per_window = int((info.get("session_start_limit") or {}).get("max_concurrency") or 1)
         for index in range(count):

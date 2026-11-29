@@ -19,7 +19,7 @@ from . import server as live
 from .access import client_ip, deps, event_admin, tenant_of
 from .connection import READ
 from .deps import Deps
-from .guild import audit
+from .guild import audit, check_key
 from .perms import (
     EMBED_LINKS,
     MANAGE_CHANNELS,
@@ -122,8 +122,10 @@ def views(ctx: TenantContext, server: live.Server, bound: dict[str, str]) -> lis
 async def save(
     d: Deps, tenant: str, changes: dict[str, str | None], actor: str, action: str
 ) -> None:
-    """The bindings, their event for the posts that follow them (#122) and the audit entry."""
+    """The bindings, their event for the posts that follow them (#122) and the audit entry; the
+    kept setup check goes, since it was made for the picks before."""
     async with d.db.tenant(tenant) as conn:
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
         for name, target in changes.items():
             if target is None:
                 await conn.execute("DELETE FROM bot_purposes WHERE purpose = $1", name)
@@ -139,6 +141,8 @@ async def save(
         data = {"purposes": changes, "actor_user_id": actor}
         await d.outbox.add(conn, "bot.purposes.changed", data, version=1)
     await d.outbox.flush(tenant)
+    if guild is not None:
+        await d.keys.delete(check_key(tenant, guild))
     await audit(d, tenant, actor, action, {"purposes": changes}, "guild")
 
 

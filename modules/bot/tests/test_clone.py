@@ -121,3 +121,23 @@ async def test_the_purposes_move_with_the_binding(env: Env) -> None:
     assert await env.fetch("ev-b", "SELECT 1 FROM bot_purposes") == []
     [row] = await env.fetch("ev-a", "SELECT purpose, target_id FROM bot_purposes")
     assert tuple(row) == ("announcements", "100000000000000777")
+
+
+async def test_the_pinned_board_moves_with_the_binding(env: Env) -> None:
+    """The board stays the one pinned message of its channel: the new event's editor edits it
+    with its own run of show instead of pinning a second board beside a stale one."""
+    env.series.admin_of = {"ev-a", "ev-b"}
+    env.contexts["ev-b"]["status"] = "archived"
+    await bound(env, "ev-b")
+    await env.sql(
+        "ev-b",
+        "INSERT INTO bot_posts (kind, key, channel_id, message_id, updated_at, version,"
+        " shown_version, shown_hash) VALUES ('board', 'board', '100000000000000777',"
+        " '100000000000000888', now(), 3, 3, 'h')",
+    )
+    assert (await clone(env)).status_code == 200
+    assert await env.fetch("ev-b", "SELECT 1 FROM bot_posts") == []
+    [row] = await env.fetch(
+        "ev-a", "SELECT kind, channel_id, message_id, version > shown_version AS due FROM bot_posts"
+    )
+    assert tuple(row) == ("board", "100000000000000777", "100000000000000888", True)

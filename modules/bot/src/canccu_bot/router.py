@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
 from canccu_kit import tenant_scope
@@ -161,6 +161,7 @@ class Router:
         self.rest: Any = None
         """The client's RestClient, set once the client exists."""
         self._leaving: dict[str, asyncio.Task[None]] = {}
+        self._tasks: set[asyncio.Task[None]] = set()
         self.guilds: set[str] = set()
         """The guilds the client is in, from their snapshots: the feeds seed only those, so a
         route to a guild the bot is not in sends Discord no request that it would refuse."""
@@ -170,6 +171,9 @@ class Router:
         return self._d.shared is not None and self.application_id == self._d.shared.application_id
 
     async def dispatch(self, event: str, data: dict[str, Any]) -> None:
+        """Runs inside the gateway's receive loop: what waits on another service (an unbind's
+        database, outbox and audit; an interaction's lookups and Discord answer) runs as its own
+        task, so a slow service never holds the client's other guilds or its heartbeat ACK."""
         if event == "GUILD_CREATE":
             self.guilds.add(str(data.get("id")))
             await self._guild_seen(str(data.get("id")))
@@ -177,9 +181,9 @@ class Router:
         elif event == "GUILD_MEMBERS_CHUNK":
             await self._parts(event, data, data.get("guild_id"))
         elif event == "GUILD_DELETE":
-            await self._guild_gone(str(data.get("id")), data.get("unavailable") is True)
+            self._guild_gone(str(data.get("id")), data.get("unavailable") is True)
         elif event == "INTERACTION_CREATE":
-            await self._interaction(data)
+            self._later(self._interaction(data), event)
         elif event in FEEDS:
             await self._feed(event, data)
         elif event in GUILD_EVENTS:
@@ -218,11 +222,30 @@ class Router:
         except Exception:
             log.warning("leaving unbound guild %s failed", guild_id, exc_info=True)
 
-    async def _guild_gone(self, guild_id: str, unavailable: bool) -> None:
+    def _later(self, job: Coroutine[Any, Any, None], event: str) -> None:
+        async def run() -> None:
+            try:
+                await job
+            except Exception:
+                log.exception("handling %s failed", event)
+
+        task = asyncio.create_task(run())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def idle(self) -> None:
+        """Until the work handed to tasks is done (tests, and a client that stops)."""
+        while self._tasks:
+            await asyncio.gather(*self._tasks, return_exceptions=True)
+
+    def _guild_gone(self, guild_id: str, unavailable: bool) -> None:
         if unavailable:  # a Discord outage: the binding stays
             return
         self.guilds.discard(guild_id)
         self._stay(guild_id)
+        self._later(self._removed(guild_id), "GUILD_DELETE")
+
+    async def _removed(self, guild_id: str) -> None:
         tenant = await self._ours(guild_id, fresh=True)
         if tenant is not None:
             await unbind(self._d, tenant, "bot_removed", None)
