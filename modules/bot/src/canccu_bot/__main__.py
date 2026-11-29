@@ -98,7 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         message = str(exc) if not isinstance(exc, SystemExit) else str(exc.code)
         print(f"error: {message}", file=sys.stderr)
         return 1
-    except (OSError, httpx.HTTPError) as exc:
+    except (OSError, httpx.HTTPError, asyncpg.PostgresError) as exc:
+        # A Postgres error mid-import (a table before its migration, say) is one line too.
         print(f"error: a service did not answer ({type(exc).__name__})", file=sys.stderr)
         return 1
 

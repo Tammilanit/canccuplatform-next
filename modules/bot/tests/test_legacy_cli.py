@@ -6,9 +6,11 @@ from __future__ import annotations
 import base64
 from pathlib import Path
 
+import asyncpg
 import pytest
 from test_legacy_files import scrubbed
 
+from canccu_bot import __main__ as cli
 from canccu_bot.__main__ import main
 
 UNREACHABLE = {
@@ -58,3 +60,18 @@ def test_without_a_command_it_shows_the_usage(capsys: pytest.CaptureFixture[str]
         main([])
     assert stopped.value.code == 2
     assert "import-legacy" in capsys.readouterr().err
+
+
+def test_a_database_error_during_the_import_is_one_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Say a table before its migration: the documented `error:` line, not a traceback (#888)."""
+
+    async def migration_missing(args: object) -> int:
+        raise asyncpg.UndefinedTableError('relation "bot_legacy" does not exist')
+
+    monkeypatch.setattr(cli, "_import", migration_missing)
+    assert main(command(*scrubbed(tmp_path), "--dry-run")) == 1
+    assert capsys.readouterr().err.strip() == (
+        "error: a service did not answer (UndefinedTableError)"
+    )

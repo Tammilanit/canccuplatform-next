@@ -15,7 +15,7 @@ from conftest import SHARED_ID, Env
 from fakes import connector
 from test_legacy_files import scrubbed
 
-from canccu_bot import store
+from canccu_bot import legacy_import, store
 from canccu_bot.legacy_files import read
 from canccu_bot.legacy_import import LegacyImportError, Report, run_import
 from canccu_bot.legacy_report import render
@@ -250,6 +250,22 @@ async def test_without_the_presence_intent_the_check_cannot_run(env: Env, tmp_pa
     assert all(not v for v in (await rows(env)).values())
 
 
+async def test_a_gateway_that_cannot_be_reached_is_a_check_that_cannot_run(
+    env: Env, tmp_path: Path
+) -> None:
+    """A report with the stopped-check ✗, not a run that ends without one (#888)."""
+    w = world(env, tmp_path)
+
+    async def unreachable(url: str) -> Any:
+        raise OSError("connection refused")
+
+    legacy = read(w.env_path, w.state)
+    report = await run_import(env.deps, TENANT, legacy, unreachable, dry_run=False)
+    assert not report.written
+    assert report.refused is not None and "the check cannot run" in report.refused
+    assert all(not v for v in (await rows(env)).values())
+
+
 async def test_a_token_discord_refuses_stores_nothing(env: Env, tmp_path: Path) -> None:
     w = world(env, tmp_path)
     w.env_path.write_text(w.env_path.read_text().replace(w.app.token, "fake.wrong.token-value"))
@@ -347,3 +363,29 @@ async def test_a_channel_gone_from_the_server_is_skipped(env: Env, tmp_path: Pat
     assert report.changes == 8
     assert "tournaments: not a text channel of the server any more" in text
     assert '"Demo Admin": no role of that name in the server' in text
+
+
+async def test_a_pick_made_during_the_probe_is_kept_and_not_announced(
+    env: Env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The event and the audit name only the purposes the import stored (#888)."""
+    w = world(env, tmp_path)
+    chosen = env.discord.add_channel(w.guild_id, "crew")
+    probe = legacy_import._stopped
+
+    async def picked_meanwhile(*args: Any) -> str | None:
+        await env.sql(
+            TENANT,
+            "INSERT INTO bot_purposes (purpose, target_id, updated_at) VALUES ('crew', $1, now())",
+            chosen,
+        )
+        return await probe(*args)
+
+    monkeypatch.setattr(legacy_import, "_stopped", picked_meanwhile)
+    report, _ = await run(env, w, dry_run=False)
+    purposes = env.events(TENANT)[1]["data"]["purposes"]
+    assert purposes == {"tournaments": w.ids["tournaments"]}
+    assert env.audit.entries[0]["changes"]["channels"] == 1
+    assert next(line for line in report.lines if line.kind == "Channels").changes == 1
+    [crew] = await env.fetch(TENANT, "SELECT target_id FROM bot_purposes WHERE purpose = 'crew'")
+    assert crew["target_id"] == chosen

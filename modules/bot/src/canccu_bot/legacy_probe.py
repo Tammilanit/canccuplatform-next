@@ -64,9 +64,12 @@ async def _online(ws: Any, token: str, guild_id: str) -> bool:
 
 async def legacy_online(connect: Connector, gateway_url: str, token: str, guild_id: str) -> bool:
     """True while another session shows the bot user online in the server."""
-    ws = await connect(f"{gateway_url}?v=10&encoding=json")
+    ws = None
     try:
+        # The connect is inside the timeout and the try: a gateway that cannot be reached is a
+        # check that cannot run, shown in the report, not a run that ends without one.
         async with asyncio.timeout(TIMEOUT):
+            ws = await connect(f"{gateway_url}?v=10&encoding=json")
             return await _online(ws, token, guild_id)
     except TimeoutError:
         raise ProbeFailed("Discord's gateway did not answer the probe in time") from None
@@ -80,5 +83,8 @@ async def legacy_online(connect: Connector, gateway_url: str, token: str, guild_
         if closed.code == 4004:
             raise ProbeFailed("the gateway refused the token") from None
         raise ProbeFailed(f"the gateway closed the probe ({closed.code})") from None
+    except OSError as exc:
+        raise ProbeFailed(f"Discord's gateway cannot be reached ({type(exc).__name__})") from None
     finally:
-        await ws.close(1000)  # a normal close ends the probe's session, so it leaves nothing on
+        if ws is not None:
+            await ws.close(1000)  # a normal close ends the probe's session: it leaves nothing on
