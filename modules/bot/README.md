@@ -61,6 +61,37 @@ A trial of the bot on the product owner's own Discord test server, reached over 
    - `/finals` is the Finals track's; the command is not there.
 7. **Ending the trial.** On the Discord page, **Unbind** (the server loses the event's commands) and, for your own application, go back to "The platform's bot", which erases its token and secret. In Discord, remove the bot from the test server (Server Settings → Integrations). In the Developer Portal, delete the test application, or reset its token and secret. With the shared bot, empty the three `CANCCU_BOT_*` lines in `deploy/.env` and restart.
 
+### The trial: one test event, one application, two phases
+The product owner's chosen setup (2026-11-29): one test event and one Discord application throughout, so the same application moves from the test server to the real one.
+
+**Phase 1, the test server: commands and posts.** Steps 1–7 above, in full: bind, **Create what is missing**, **Check**, then every command and living message.
+
+**The move.** Do these in order:
+1. On the Discord page, **Unbind**. In Discord, remove the bot from the test server (Server Settings → Integrations).
+2. Clear the test server's counts, or they stay mixed into the real server's numbers (see below).
+3. On the Discord page, **Add to Discord** and pick the real server (Manage Server there, and the same Discord account as the sign-in), with the same application: no new credentials, the Developer Portal needs no change.
+
+What carries over and what does not:
+- **Does not carry over:** the purposes (they name the test server's channels) and `bot_posts`, the living messages' channel and message ids (the pinned board, the food order messages, the announcement posts' ids). Unbind deletes both. On the real server nothing is posted until purposes are picked, and Phase 2 picks none. The old messages stay in the test server, untouched.
+- **Carries over:** the application and its sealed credentials (the connection is the event's, not the guild's), the event's flags, and the **counts**. Unbind never deletes counts (they stay with the event until it is deleted), and they are keyed by event, not by server. Clear the test server's before the real one starts counting, in the stack's Postgres, as its superuser (`<event id>` is the event's id; with a single event, the `WHERE` can go):
+  ```
+  docker compose -f deploy/compose.yml exec postgres psql -U canccu canccu
+  DELETE FROM bot_counts_minute WHERE tenant_id = '<event id>';
+  DELETE FROM bot_counts_hour   WHERE tenant_id = '<event id>';
+  DELETE FROM bot_activity_hour WHERE tenant_id = '<event id>';
+  ```
+  The live state in Valkey drops by itself at the next minute after the unbind, and the chat counts kept in Valkey expire after 2 hours.
+
+**Phase 2, the real server: a collector only.** The bot sits there and counts presence, voice, chat activity and games for the Dashboard. It posts nothing and answers nobody.
+- **Pick no purposes, and never press Create what is missing:** it makes public channels on the real server. The **Check** lists the missing channels and roles; ignore those rows. The counts do not depend on the check, on purposes or on any channel the bot made: a client counts as soon as the guild is bound and its feed flags are on, and it reads the guild's channels and roles over REST by itself.
+- **Food and Photo wall off** on the event (the bot's food messages and "Send to the screen" go quiet; with no purposes nothing is posted anyway).
+- **Hide the commands.** Binding registers the event's commands on the server. In Discord: Server Settings → Integrations → the application → each command → turn off for everyone, Discord's own per-command override; nothing in the platform does it. Do it right after Add to Discord, and again if the commands are synced anew.
+- **Feed flags on:** `bot.presence`, `bot.members`, `bot.voice` and `bot.messages` (all four are on by default; check they are still on in the event's settings). Presence and Server Members need the two privileged intents of step 2, already on.
+- **What everyone else sees:** one more bot in the member list, with the application's name and avatar. Give it a neutral name and avatar in the Developer Portal first.
+- **What it collects:** counts only, never names: members by status, people in voice, "playing" activities per game, and messages per hour in the channels everyone can read (private channels are never counted, and voice rooms are named only when public). Until #150 nobody can hide their activity: `presence_opt_out` is not served, so the counts include everyone online.
+- **Where to see the counts:** a screen zone with the Dashboard layout (`/screen/zones/<zone>`) over Tailscale, or `GET /api/bot/stats` as a signed-in member of the event.
+- **Ending it:** **Unbind**, remove the bot from the real server (Integrations), then delete the event's counts with the three `DELETE`s above, or delete the event (that removes the binding, the credentials and the counts at once). Then end the application as in step 7.
+
 ## The switch: the legacy bot import
 The one-time move of the legacy bot into one event (D9 to D11 and O5 of the [step 6 plan](../../docs/briefs/step-6-bot.md#the-switch)). The import (`python -m canccu_bot import-legacy`; `legacy_files.py`, `legacy_plan.py`, `legacy_probe.py`, `legacy_import.py`, `legacy_report.py`) reads the legacy `.env` and its `data/` directory and moves, into the event: the token as the event's own application (checked with Discord, sealed as any own token), the tournaments and alert channels as the `tournaments` and `crew` purposes, and the two settings and the finals state (the two state files and the finals channels) as `bot_legacy` rows, which the Finals module takes once it exists. It reads the admin role (`ADMIN_ROLE_NAME`) and shows its id, but stores nothing for it until #763 maps Discord roles to platform rights. It does not bind the server: the admin does that in setup, proving Manage Server (D11). Everything else stays behind, and the report says why for each key, by name only, never a value.
 
