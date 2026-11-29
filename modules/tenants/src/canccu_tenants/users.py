@@ -1,4 +1,5 @@
-"""`GET /internal/tenants/users/{user_id}` (contracts/tenants.md, Users and members) before #150.
+"""`GET /internal/tenants/users/{user_id}` (contracts/tenants.md, Users, roles and
+membership) before #150.
 
 Users live in admin today, which holds the Discord id the sign-in verified; this module has no
 users of its own yet (its `users` table holds only superadmins, under other ids). So the read
