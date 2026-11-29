@@ -30,9 +30,9 @@ export function isWaiting<W extends { widget: string }>(
 }
 
 /**
- * A layout with a box of statistics only, so Studio can say where its statistics come from. Their
- * source is not on main yet (#389), so such a box always waits; the slice that brings it makes
- * Studio's note follow the source.
+ * A layout with a box of statistics only, so Studio can say where its statistics come from: the
+ * bot's counts (#851). The note under the picked layout follows the source itself: it shows only
+ * while such a box waits for data (`waitsWhileEmpty`).
  */
 export const hasStatisticsBoxes = (layout: Layout): boolean =>
   layout.regions.some(

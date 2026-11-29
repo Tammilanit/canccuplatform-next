@@ -218,6 +218,12 @@ async def test_an_unreadable_answer_fails_the_call_and_keeps_the_worker() -> Non
         await http.aclose()
 
 
+def test_a_route_key_takes_only_ascii_digits_for_an_id() -> None:
+    assert route_key("GET", "/channels/100000000000000001/messages/²") == (
+        "GET /channels/100000000000000001/messages/²"
+    )
+
+
 async def test_a_global_429_ends_by_itself_when_no_request_follows(fake: FakeDiscord) -> None:
     seen: list[bool] = []
     async for rest in make(fake, workers=1, max_tries=1):

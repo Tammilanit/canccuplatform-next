@@ -36,6 +36,24 @@ def test_parse_env_takes_quotes_exports_and_comments() -> None:
     assert parse_env(text) == {"A": "1", "B": "two words", "C": "x=y", "D": "4"}
 
 
+def test_parse_env_cuts_inline_comments_as_python_dotenv_does() -> None:
+    """The legacy `.env.example`'s settings carry a comment after the value (#888)."""
+    text = (
+        "BOT_TICKER_TTL_SECONDS=1800 # default /ticker time\n"
+        "A='quoted # kept' # but this goes\n"
+        'B="x" trailing\n'
+        "C=no#comment\n"
+        "D=   # only a comment\n"
+    )
+    assert parse_env(text) == {
+        "BOT_TICKER_TTL_SECONDS": "1800",
+        "A": "quoted # kept",
+        "B": "x",
+        "C": "no#comment",
+        "D": "",
+    }
+
+
 def test_what_moves_is_read(tmp_path: Path) -> None:
     legacy = read(*scrubbed(tmp_path))
     assert legacy.token == IDS["token"]

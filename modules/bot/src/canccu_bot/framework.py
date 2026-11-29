@@ -138,7 +138,7 @@ class Context:
     tenant: str
     event_name: str
     interaction_id: str
-    """The idempotency key of every call this interaction makes (E5)."""
+    """The interaction's Discord id; each call it makes is keyed by it and the call's number."""
     subcommand: str | None
     options: dict[str, Any]
     act: Callable[[str, str, str, Any], Awaitable[Any]]

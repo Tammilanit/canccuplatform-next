@@ -66,6 +66,18 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     viewport,
     { host: ARCHIVED, text: "Clone into the next event" },
   ]),
+  // An address no event holds: the page in words, not the kit's JSON (#888).
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-no-event${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/",
+    viewport,
+    {
+      cookie: null,
+      host: "no-event.localhost",
+      status: 404,
+      text: "nothing at this address",
+    },
+  ]),
   // The Channels list (#876, item 9), both before Create the N missing makes them.
   ...[DESK, PHONE].map((viewport) => [
     `discord-channels-missing${viewport === PHONE ? "-phone" : ""}`,

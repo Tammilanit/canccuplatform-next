@@ -53,12 +53,17 @@ class EventLook:
 
     async def of(self, ctx: TenantContext) -> Look:
         tenant = ctx["tenant_id"]
-        hit = self._kept.get(tenant)
-        if hit is not None and self._clock() - hit[0] < KEEP_S:
-            return hit[1]
+        kept = self.cached(tenant)
+        if kept is not None:
+            return kept
         look = Look(await self._name(ctx), await self._color(tenant))
         self._kept[tenant] = (self._clock(), look)
         return look
+
+    def cached(self, tenant: str) -> Look | None:
+        """The kept look, with no read: for answers that must go before Discord's 3 seconds."""
+        hit = self._kept.get(tenant)
+        return hit[1] if hit is not None and self._clock() - hit[0] < KEEP_S else None
 
     def forget(self, tenant: str) -> None:
         self._kept.pop(tenant, None)

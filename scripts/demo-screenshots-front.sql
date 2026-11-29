@@ -99,7 +99,11 @@ INSERT INTO bot_bindings (tenant_id, guild_id, guild_name, application_id, bound
   VALUES ('demo', :'bot_guild', 'Demo Community', '100000000000000002', 'demo-ci',
           now() - interval '3 minutes', 'registered', now() - interval '2 minutes')
   ON CONFLICT (tenant_id) DO UPDATE SET guild_id = EXCLUDED.guild_id,
-    bound_at = EXCLUDED.bound_at, commands_registered_at = EXCLUDED.commands_registered_at;
+    guild_name = EXCLUDED.guild_name, application_id = EXCLUDED.application_id,
+    bound_by = EXCLUDED.bound_by, bound_at = EXCLUDED.bound_at,
+    commands_status = EXCLUDED.commands_status,
+    commands_registered_at = EXCLUDED.commands_registered_at,
+    commands_flags_version = NULL, commands_error_code = NULL, commands_hash = NULL;
 INSERT INTO bot_guild_routes (guild_id, tenant_id, application_id)
   VALUES (:'bot_guild', 'demo', '100000000000000002');
 COMMIT;

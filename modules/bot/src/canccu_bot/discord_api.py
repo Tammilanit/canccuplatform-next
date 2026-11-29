@@ -70,7 +70,8 @@ class DiscordApi:
             )
         except httpx.HTTPError as exc:
             raise DiscordRefused("discord_unavailable") from exc
-        if response.status_code >= 500:
+        # A rate limit says nothing of the secret or the code: the admin tries again later.
+        if response.status_code >= 500 or response.status_code == 429:
             raise DiscordRefused("discord_unavailable")
         return response
 

@@ -57,7 +57,7 @@ def create_app(
     app.router.redirect_slashes = False
     app.state.deps = d
     install(app, health, error_response=page_web.page_error)
-    install_tenancy(app, resolver, platform_hosts="serve")
+    install_tenancy(app, resolver, platform_hosts="serve", error_response=page_web.page_error)
     # After install(), so it replaces the kit's handler for NotSignedIn on a page.
     app.add_exception_handler(NotSignedIn, page_web.not_signed_in)
 

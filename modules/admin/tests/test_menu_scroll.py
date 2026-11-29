@@ -15,7 +15,9 @@ SHELL = HERE.parent / "src/canccu_admin/static/shell.js"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-@pytest.mark.parametrize(("at", "scrolled"), [("680", "138"), ("100", "0")])
+# 680: as far as the item needs, the heading goes; 570: 4 px are needed, and the room above the
+# heading takes 8 more, so the heading stays (#888); 100: in view already.
+@pytest.mark.parametrize(("at", "scrolled"), [("680", "114"), ("570", "12"), ("100", "0")])
 def test_the_menu_scrolls_its_open_item_into_view(at: str, scrolled: str) -> None:
     run = subprocess.run(
         ["node", HERE / "js/menu_scroll.mjs", SHELL, at],

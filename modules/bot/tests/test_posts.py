@@ -186,10 +186,28 @@ async def test_a_setting_not_read_now_releases_the_post_for_the_next_try(server:
     assert len(server.messages) == 1
 
 
-async def test_a_channel_gone_drops_the_post(server: Server) -> None:
-    server.env.discord.guilds[server.guild_id].channels.pop(server.channel)
+async def test_a_channel_gone_drops_the_post_once(server: Server) -> None:
+    """Dropped, and kept as dropped: a later delivery, or another container's, posts nothing
+    (one post per announcement, #888)."""
+    channels = server.env.discord.guilds[server.guild_id].channels
+    gone = channels.pop(server.channel)
     await server.deliver("sent", SENT)
-    assert await server.env.fetch("ev-a", "SELECT 1 FROM bot_posts") == []
+    channels[server.channel] = gone
+    await server.deliver("sent", SENT)
+    assert server.messages == []
+    [row] = await server.env.fetch("ev-a", "SELECT message_id FROM bot_posts")
+    assert row["message_id"] is None
+
+
+async def test_a_token_that_does_not_open_drops_the_post_and_says_so(
+    server: Server, caplog: pytest.LogCaptureFixture
+) -> None:
+    d = replace(server.d, shared=None)  # the shared bot's token is not there
+    event = Event("e1", "moments.announcement.sent", 1, "x", "moments", SENT, tenant="ev-a")
+    await posts.on_moments(d, event)
+    await server.deliver("sent", SENT)
+    assert server.messages == []
+    assert any("a1" in r.getMessage() for r in caplog.records if r.levelname == "WARNING")
 
 
 async def test_the_posts_go_with_the_binding(server: Server) -> None:

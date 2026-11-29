@@ -67,7 +67,7 @@ Several #831 findings are already fixed at this head, with tests: the stats gues
 - **Interaction tokens reach the logs (blocking).**
   - Each interaction's secret token sits in the path of the Discord REST URL: `interactions.py:111` (`/interactions/{id}/{token}/callback`), `:342` and `:366` (`/webhooks/{app}/{token}/messages/@original`), and `router.py:232`.
   - `rest.py:224` sends these URLs with `httpx`. httpx 0.28 logs every request as `HTTP Request: <method> <full url> ...` at INFO.
-  - The kit's `create_logger` sets the root logger to INFO with a stdout handler (`packages/kit-py/src/canccu_kit/log.py:56`), and nothing in the repo turns the `httpx` logger down.
+  - The kit's `create_logger` sets the root logger to INFO with a stdout handler (`create_logger` in `packages/kit-py/src/canccu_kit/log.py`: its `level` defaults to INFO, and it calls `root.setLevel(level)`), and nothing in the repo turns the `httpx` logger down.
   - So every `/announce`, `/ticker` or "Send to the screen" writes the live interaction token into the container's log. For 15 minutes, anyone who can read the logs can use it without the bot token to post follow-ups as the bot in that channel, with any `allowed_mentions`, `@everyone` included, which gets around the guard.
   - The same line carries Discord's signed attachment CDN URLs (`attachments.py`).
   - The step's own design treats a log as a leak path: the acting token is stored hashed, so that "a token copied out of a log opens nothing".

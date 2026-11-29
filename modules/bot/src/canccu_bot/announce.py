@@ -15,6 +15,7 @@ from typing import Any
 from . import colors
 from .components import Component
 from .framework import Button, Command, Context, Field, Form, Reply
+from .guard import strip_foreign_links
 from .texts import pick
 
 DRAFT_TTL_S = 15 * 60
@@ -63,7 +64,7 @@ def _composer(c: Context) -> list[Button]:
     return [] if url is None else [Button(say(c, "composer"), url=url, style="link")]
 
 
-def _form(c: Context, draft: dict[str, Any] | None) -> Form:
+def _form(c: Context, draft: dict[str, Any] | None, draft_id: str = "") -> Form:
     draft = draft or {}
     fields = (
         Field("title", say(c, "title"), value=draft.get("title", ""), max_length=60),
@@ -77,7 +78,8 @@ def _form(c: Context, draft: dict[str, Any] | None) -> Form:
         ),
     )
     # Discord cuts a form's title at 45 characters.
-    return Form("draft", say(c, "form_title", event=c.event_name)[:45], fields)
+    # Back's form names the draft, so the form sent keeps the level picked before.
+    return Form("draft", say(c, "form_title", event=c.event_name)[:45], fields, args=draft_id)
 
 
 def open_form(c: Context, component: Component | None) -> Form:
@@ -85,7 +87,11 @@ def open_form(c: Context, component: Component | None) -> Form:
 
 
 async def back_form(c: Context, component: Component | None) -> Form:
-    return _form(c, None if component is None else await _draft(c, component.args.split("~")[0]))
+    if component is None:
+        return _form(c, None)
+    draft_id = component.args.split("~")[0]
+    draft = await _draft(c, draft_id)
+    return _form(c, draft, draft_id if draft is not None else "")
 
 
 async def _draft(c: Context, draft_id: str) -> dict[str, Any] | None:
@@ -129,9 +135,10 @@ async def _preview(c: Context, draft_id: str, draft: dict[str, Any]) -> Reply:
         await c.act("moments", "POST", "/api/moments/announcements/preview", _input(draft)) or {}
     )
     level = draft.get("level", "info")
+    # Without the links the post drops (posts.py), so the preview shows what goes out.
     embed: dict[str, Any] = {
-        "title": str(preview.get("title") or draft["title"]),
-        "description": str(preview.get("body") or ""),
+        "title": strip_foreign_links(str(preview.get("title") or draft["title"]), c.hosts),
+        "description": strip_foreign_links(str(preview.get("body") or ""), c.hosts),
         "footer": {"text": _where(c, preview, level)},
     }
     color = colors.level(level, None)
@@ -159,13 +166,15 @@ async def _preview(c: Context, draft_id: str, draft: dict[str, Any]) -> Reply:
 
 async def on_component(c: Context, component: Component, values: dict[str, str]) -> Reply:
     if component.step == "draft":  # the form was sent
+        before = await _draft(c, component.args)
+        level = before.get("level") if before is not None else None
         draft = {
             "title": values.get("title", "").strip(),
             "body": values.get("body", "").strip(),
-            "level": "info",
+            "level": level if level in LEVELS else "info",
             "by": c.caller.user_id,
         }
-        draft_id = secrets.token_urlsafe(9)
+        draft_id = component.args if before is not None else secrets.token_urlsafe(9)
         if c.notes is not None:
             await c.notes.put("draft", draft_id, draft, DRAFT_TTL_S)
         return await _preview(c, draft_id, draft)

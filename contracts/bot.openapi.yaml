@@ -358,8 +358,9 @@ paths:
         The event-admin role itself. Each purpose that is on and `missing` gets a new channel or role from its
         template and is bound to it: roles first, then channels. Roles are made only while the bot holds Manage
         roles and its role is above every bound role (`role_order`, E6); channels only while it holds Manage
-        channels (`missing_permission`); one Discord refuses is `discord_refused`. Audited
-        (`bot.purposes.created`); emits `bot.purposes.changed` when anything was made. 409 `event_archived`;
+        channels (`missing_permission`); one Discord refuses is `discord_refused`. `crew` comes only with the
+        crew role: a run that makes `crew` also makes a missing `crew_role`, and skips `crew` for the role's
+        reason while the role cannot be made. Audited (`bot.purposes.created`); emits `bot.purposes.changed` when anything was made. 409 `event_archived`;
         503 `discord_unavailable`.
       responses:
         "200":

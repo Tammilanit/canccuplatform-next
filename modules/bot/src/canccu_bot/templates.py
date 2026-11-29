@@ -1,7 +1,8 @@
 """Create what is missing (contracts/bot.md, Purposes): every purpose that is on and has no
 channel or role gets one from its template, the roles first so the crew channel can let the crew
-role in. Discord lets the bot manage only roles below its own, so while a bound role sits at or
-above the bot's role no role is made, only channels, and the check names the fix (E6)."""
+role in; the crew channel comes only with the crew role, which is made with it when missing.
+Discord lets the bot manage only roles below its own, so while a bound role sits at or above the
+bot's role no role is made, only channels, and the check names the fix (E6)."""
 
 from __future__ import annotations
 
@@ -32,6 +33,23 @@ def role_order_ok(server: live.Server, bound: dict[str, str]) -> bool:
             if int(server.roles[target].get("position") or 0) >= top:
                 return False
     return True
+
+
+def blocked(purpose: Purpose, server: live.Server, bound: dict[str, str]) -> tuple[str, int] | None:
+    """Why create-missing would not make the purpose, by its rules below: (`missing_permission`,
+    the permission) or (`role_order`, 0); None when it would. The check offers its Create only
+    then."""
+    held = server.base()
+    if purpose.kind == "role":
+        if not held & MANAGE_ROLES:
+            return "missing_permission", MANAGE_ROLES
+        return None if role_order_ok(server, bound) else ("role_order", 0)
+    if not held & MANAGE_CHANNELS:
+        return "missing_permission", MANAGE_CHANNELS
+    crew_role = BY_NAME["crew_role"]
+    if purpose.crew_only and not exists(crew_role, server, bound.get(crew_role.name)):
+        return blocked(crew_role, server, bound)
+    return None
 
 
 def overwrites(purpose: Purpose, server: live.Server, crew_role: str | None) -> list[Any]:
@@ -84,7 +102,7 @@ async def create_missing(
         for p in CATALOGUE
         if is_on(p, ctx)
         and not exists(p, server, bound.get(p.name))
-        and (only is None or p.name in only)
+        and (only is None or p.name in only or (p.name == "crew_role" and "crew" in only))
     ]
     held = server.base()
     roles_ok = role_order_ok(server, bound)
@@ -99,9 +117,13 @@ async def create_missing(
             reason = "role_order"
         elif purpose.kind != "role" and not held & MANAGE_CHANNELS:
             reason = "missing_permission"
+        crew = created.get("crew_role") or bound.get("crew_role")
+        crew = crew if exists(BY_NAME["crew_role"], server, crew) else None
+        if reason is None and purpose.crew_only and crew is None:
+            # Without the role nobody but the bot and admins would see the channel, and nothing
+            # lets the crew in later: it waits for the role, skipped for the role's reason.
+            reason = next(s["reason"] for s in skipped if s["purpose"] == "crew_role")
         if reason is None:
-            crew = created.get("crew_role") or bound.get("crew_role")
-            crew = crew if exists(BY_NAME["crew_role"], server, crew) else None
             made = await _make(d, server, purpose, crew)
             if made is not None:
                 created[purpose.name] = made
@@ -139,7 +161,8 @@ async def post_create_missing(request: Request) -> Response:
     created, skipped = await create_missing(d, ctx, server, bound, only)
     if created:
         changes: dict[str, str | None] = dict(created)
-        await save(d, ctx["tenant_id"], changes, session.user_id, "bot.purposes.created")
+        action = "bot.purposes.created"
+        await save(d, ctx["tenant_id"], changes, session.user_id, action, server.guild_id)
     body = {
         "created": list(created),
         "skipped": skipped,

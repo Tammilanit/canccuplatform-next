@@ -78,6 +78,9 @@ class Outside:
 
 
 class FakeLook:
+    def cached(self, tenant: str) -> Look:
+        return Look("Demo Event", 0x3366FF)
+
     async def of(self, ctx: Any) -> Look:
         return Look("Demo Event", 0x3366FF)
 
@@ -288,7 +291,7 @@ async def test_a_module_call_carries_the_acting_token_and_the_idempotency_key(wo
     [call] = world.outside.module_calls
     assert call.url.path == "/api/moments/announcements"
     assert call.headers[ACTING_HEADER] == f"acting-{CREW}"
-    assert call.headers["idempotency-key"] == data["id"]
+    assert call.headers["idempotency-key"] == f"{data['id']}-1"  # its first call
     assert call.headers["host"] == HOST
     assert world.shown["embeds"] == [{"title": "Sent to Demo Event", "color": 0x3366FF}]
 
