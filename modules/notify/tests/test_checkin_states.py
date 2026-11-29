@@ -140,6 +140,23 @@ async def test_the_privacy_page(env: Env) -> None:
     assert "30 days after the event is archived" in text
 
 
+async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
+    """#893 item 4: the Discord part, each sentence as contracts/bot.md (Counts), tenants.md
+    (name_hidden) and notify.md (Discord DMs) have it."""
+    async with env.client() as c:
+        text = _text(await c.get("/privacy"))
+    part = text.split("<h2>From Discord</h2>", 1)[1]
+    # Counts: no names, everyone in them, how long they are kept.
+    assert "who is online, who is in a voice room and what is being played" in part
+    assert "without names" in part and "Everyone is counted" in part
+    assert "kept 48 hours" in part and "until the event is deleted" in part
+    # Named lists: the choice, where it is, and that it leaves the counts alone.
+    assert "“Don't show my name”" in part and "this page" in part
+    assert "You are still counted" in part
+    # Messages: the hub's channel choice, by Discord id.
+    assert "“Discord message”" in part and "your Discord id" in part
+
+
 async def test_the_hub_reader_reads_as_the_person_and_never_fails_the_page() -> None:
     seen: list[httpx.Request] = []
 

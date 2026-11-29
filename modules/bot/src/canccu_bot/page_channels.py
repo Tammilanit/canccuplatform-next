@@ -14,6 +14,7 @@ from canccu_kit.ui import esc
 from . import server as live
 from .page_overview import FEATURE_LABELS
 from .page_web import BASE, View, button, form, here, link, time_words
+from .perms import MANAGE_CHANNELS, MANAGE_ROLES, names
 from .purposes import BY_NAME, TYPES
 
 ABOUT = {
@@ -98,6 +99,13 @@ def _pick(p: dict[str, Any], server: live.Server, setup: bool) -> str:
     return form(f"/api/bot/guild/purposes/{name}", "PUT", done, body)
 
 
+def _lacks(p: dict[str, Any], server: live.Server) -> str | None:
+    """What the bot's role needs before it can make this purpose, as Discord names it; None when
+    it can (templates.create_missing's own rule)."""
+    needed = MANAGE_ROLES if p["kind"] == "role" else MANAGE_CHANNELS
+    return None if server.base() & needed else names(needed)[0]
+
+
 def _create(p: dict[str, Any], setup: bool) -> str:
     """The row's own Create: the bot makes this one purpose from its template."""
     name = p["purpose"]
@@ -132,7 +140,16 @@ def _row(view: View, p: dict[str, Any], server: live.Server, setup: bool, saved:
     if saved == name:
         act = '<p class="bot-saved" role="status">✓ Saved</p>'
     elif view.writes and p["state"] == "missing":
-        act = _create(p, setup)
+        # A Create the bot cannot use would make nothing: say what to give it instead (#893).
+        lacks = _lacks(p, server)
+        act = (
+            _create(p, setup)
+            if lacks is None
+            else (
+                f'<p class="bot-row__what">Give the bot\'s role “{esc(lacks)}” in Server settings'
+                " → Roles to create it.</p>"
+            )
+        )
     return (
         f'<li class="bot-row" id="p-{esc(name)}">{info}</div>'
         f'<div class="bot-row__pick">{pick}</div>'
@@ -191,18 +208,20 @@ def channels(
     the purposes whose feature is off folded into the last row."""
     on = [p for p in purposes if p["state"] != "not_on"]
     missing = sum(1 for p in on if p["state"] == "missing")
+    makeable = sum(1 for p in on if p["state"] == "missing" and _lacks(p, server) is None)
     if missing:
         summary = f"<b>{missing} missing</b> · {len(on) - missing} bound"
-        summary += " · pick one, or let the bot make them" if view.writes else ""
+        if view.writes:
+            summary += " · pick one, or let the bot make them" if makeable else " · pick one"
     else:
         summary = f"<b>All {len(on)} bound</b>"
         summary += " · picking another saves at once" if view.writes else ""
     actions = ""
-    if view.writes and missing:
+    if view.writes and makeable:
         done = f"{here('/channels', setup)}{'&' if setup else '?'}done=made"
-        create = button(f"Create the {missing} missing", "primary")
+        create = button(f"Create the {makeable} missing", "primary")
         actions += form("/api/bot/guild/purposes/create-missing", "POST", done, create, made=True)
-    next_step = "secondary" if view.writes and missing else "primary"
+    next_step = "secondary" if view.writes and makeable else "primary"
     actions += link(here("/check", setup), "Next: run the check", next_step)
     notice = made_notice(query.get("made", ""), purposes) if query.get("done") == "made" else ""
     head = (
