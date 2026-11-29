@@ -62,7 +62,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
       const res = await page(`/theming/studio/${path}`);
       expect(res.statusCode, path).toBe(200);
       expect(res.body, path).toMatch(/data-action="start"[^>]*data-autostart/);
-      expect(res.body, path).toContain("Starting from the look the event shows now");
+      expect(res.body, path).toContain("A draft of the look the event shows now");
       // The page only reads: the start is the page script's call, not the visit's.
       expect((await get(t.h, "/api/theming/draft", { session: "admin" })).statusCode).toBe(404);
     }
@@ -78,7 +78,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
     for (const path of ["yours", "advanced"]) {
       const res = await page(`/theming/studio/${path}`);
       expect(res.statusCode, path).toBe(200);
-      expect(res.body, path).toContain("Starting from the published look");
+      expect(res.body, path).toContain("A draft of the published look");
       expect(res.body, path).toMatch(/data-action="start"[^>]*data-autostart/);
     }
   });
