@@ -92,6 +92,8 @@ def fake_resolver(
         if tenant is None:
             return httpx.Response(404, json={"error": {"code": "not_found", "message": "x"}})
         context = tenant_context(tenant)
+        if event and "time_zone" in event:  # one event record behind both answers
+            context["time_zone"] = event["time_zone"]
         if tenant in archived:
             context["status"] = "archived"
         return httpx.Response(200, json=context)
