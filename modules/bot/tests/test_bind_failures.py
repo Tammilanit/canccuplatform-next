@@ -14,7 +14,7 @@ from canccu_kit import TenantsUnavailable
 from conftest import SHARED_ID, Env
 from test_bind import bind, callback, organiser, start, state_of
 
-from canccu_bot import bind as bind_module
+from canccu_bot import commands
 
 
 def went_to(r: Any) -> tuple[str, list[str]]:
@@ -46,7 +46,7 @@ async def test_tenants_not_answering_the_callback_is_a_page(env: Env) -> None:
     user, guild = organiser(env)
     state = state_of(await start(env))
     code = env.discord.authorize(SHARED_ID, user.id, guild.id)
-    env.deps.tenants = TenantsDown()  # type: ignore[assignment]
+    env.deps.tenants = TenantsDown()
     r = await callback(env, {"state": state, "code": code})
     assert r.status_code == 503 and "Discord did not answer" in r.text
 
@@ -57,7 +57,7 @@ async def test_a_failure_after_the_bind_keeps_it(env: Env, monkeypatch: pytest.M
     async def broken(*args: Any, **kwargs: Any) -> None:
         raise asyncpg.PostgresConnectionError("the database restarts")
 
-    monkeypatch.setattr(bind_module.commands, "register", broken)
+    monkeypatch.setattr(commands, "register", broken)
     user, guild = organiser(env)
     r = await bind(env, user, guild)
     assert went_to(r) == ("a.example.test/bot/", ["ok"])
