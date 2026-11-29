@@ -3,9 +3,9 @@
 // new page is checked too) and on the screen's first view, signed in with the CI stub's cookie.
 // Serious and critical findings fail; the rest are listed. scripts/a11y-check runs it in the
 // Playwright image, in Caddy's network namespace, as scripts/demo-screenshots does.
-// Usage: node scripts/a11y-check.mjs --base URL --out DIR [--dry-run]
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// Usage: node scripts/a11y-check.mjs --base URL --out DIR [--dry-run] | --imports
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { SESSION, DEMO_HOST } from "../modules/screen/test/stack/client.mjs";
@@ -32,6 +32,31 @@ export function reached(res) {
   return null;
 }
 
+/**
+ * The repo files `entry` loads, itself included, sorted and relative to `root`: its relative
+ * imports, followed through every file they import. scripts/a11y-check copies exactly these into
+ * the Playwright image, so a new import cannot be missed as a hand list missed one (#884).
+ */
+export function localImports(root, entry) {
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    // Comments first, so an import named in one is not followed. Then `from "./x"` (imports and
+    // re-exports), `import "./x"` and `import("./x")`; bare and node: specifiers come from the
+    // image's npm install or node itself.
+    const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+    const specs = code.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.\.?\/[^"']+)["']/g);
+    for (const [, spec] of specs) visit(resolve(dirname(file), spec));
+  };
+  visit(resolve(root, entry));
+  return [...seen].map((f) => relative(root, f)).sort();
+}
+
+// axe goes in as an inline script, which a page's `script-src 'self'` refuses; axe only reads the
+// page, so lifting the policy in this browser changes none of its findings.
+export const contextOptions = (viewport) => ({ viewport, bypassCSP: true });
+
 export const failing = (results) =>
   results.filter((r) => r.error || r.violations.some((v) => FAILS.includes(v.impact)));
 
@@ -56,8 +81,18 @@ export function markdown(results) {
 
 async function main() {
   const { values } = parseArgs({
-    options: { base: { type: "string" }, out: { type: "string" }, "dry-run": { type: "boolean" } },
+    options: {
+      base: { type: "string" },
+      out: { type: "string" },
+      "dry-run": { type: "boolean" },
+      imports: { type: "boolean" },
+    },
   });
+  if (values.imports) {
+    const root = join(dirname(new URL(import.meta.url).pathname), "..");
+    for (const f of localImports(root, "scripts/a11y-check.mjs")) console.log(f);
+    return 0;
+  }
   const base = new URL(values.base ?? "http://127.0.0.1");
   const at = (path) => `http://${DEMO_HOST}${base.port ? `:${base.port}` : ""}${path}`;
   if (values["dry-run"]) {
@@ -69,7 +104,7 @@ async function main() {
   const browser = await chromium.launch();
   const results = [];
   for (const [name, path, viewport] of PAGES_TO_CHECK) {
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext(contextOptions(viewport));
     await context.addCookies([cookieOn(SESSION)]);
     const page = await context.newPage();
     try {

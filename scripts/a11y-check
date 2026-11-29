@@ -4,7 +4,7 @@
 # stack's Caddy container, as scripts/demo-screenshots runs (see there for why).
 # Usage: a11y-check [--dry-run] [BASE_URL] [OUT_DIR]   (defaults http://127.0.0.1, a11y-report)
 # Writes OUT_DIR/a11y.md and a11y.json; exit 1 on a serious or critical finding or a page that
-# could not be checked. Needs Docker (the dry run only node); CANCCU_DEMO_COMPOSE as in
+# could not be checked. Needs Docker and node (the dry run only node); CANCCU_DEMO_COMPOSE as in
 # scripts/demo-screenshots.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
@@ -37,13 +37,19 @@ if [ -z "$caddy" ]; then
   exit 1
 fi
 
-# The script and the modules it imports keep their repo layout, so the imports hold.
+# The script and every file it imports, found from the imports (a hand list missed one, #884),
+# keep their repo layout, so the imports hold.
+command -v node >/dev/null || { echo "error: node not found" >&2; exit 2; }
+if ! files=$(node scripts/a11y-check.mjs --imports) || [ -z "$files" ]; then
+  echo "error: could not list the files scripts/a11y-check.mjs imports" >&2
+  exit 2
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-STACK=modules/screen/test/stack
-mkdir -p "$work/scripts" "$work/$STACK" "$OUT" && out=$(cd "$OUT" && pwd) || exit 2
-cp scripts/a11y-check.mjs scripts/demo-screenshots-pages.mjs scripts/demo-screenshots-shot.mjs "$work/scripts/" \
-  && cp "$STACK/client.mjs" "$work/$STACK/" || exit 2
+mkdir -p "$OUT" && out=$(cd "$OUT" && pwd) || exit 2
+while IFS= read -r f; do
+  mkdir -p "$work/$(dirname "$f")" && cp "$f" "$work/$f" || exit 2
+done <<< "$files"
 user="$(id -u):$(id -g)"
 # On the default network: Caddy's namespace may not reach the registry.
 if ! docker run --rm -u "$user" -e HOME=/tmp -v "$work:/work" -w /work "$IMAGE" \

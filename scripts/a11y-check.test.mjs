@@ -1,8 +1,14 @@
 // Tests of scripts/a11y-check.mjs (docs/ci.md#weekly): which pages it checks and which of axe's
 // findings fail the weekly run. The browser run itself is the weekly run's.
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { PAGES_TO_CHECK, failing, markdown, reached } from "./a11y-check.mjs";
+import { PAGES_TO_CHECK, contextOptions, failing, localImports, markdown, reached } from "./a11y-check.mjs";
+
+const ROOT = new URL("..", import.meta.url).pathname;
 
 test("every page of the screenshots that opens at one URL is checked, plus the screen's own first view", () => {
   const paths = PAGES_TO_CHECK.map(([, path]) => path);
@@ -49,4 +55,62 @@ test("a page counts as reached only when it answered 2xx at its own address", ()
     reached(res(200, {}, "http://demo.example/admin/sign-in")),
     "was sent on to /admin/sign-in",
   );
+});
+
+// #884: scripts/a11y-check copied a hand list of files, and a new import broke the weekly run.
+test("the files the check needs are found from the imports, readability.mjs among them", () => {
+  const files = localImports(ROOT, "scripts/a11y-check.mjs");
+  for (const f of [
+    "scripts/a11y-check.mjs",
+    "scripts/demo-screenshots-pages.mjs",
+    "scripts/demo-screenshots-shot.mjs",
+    "modules/screen/test/stack/client.mjs",
+    "modules/screen/test/stack/readability.mjs",
+  ])
+    assert.ok(files.includes(f), f);
+});
+
+test("a copy of only those files runs the check's dry run", () => {
+  const work = mkdtempSync(join(tmpdir(), "a11y-imports-"));
+  try {
+    for (const f of localImports(ROOT, "scripts/a11y-check.mjs")) {
+      mkdirSync(join(work, dirname(f)), { recursive: true });
+      copyFileSync(join(ROOT, f), join(work, f));
+    }
+    const out = execFileSync(process.execPath, ["scripts/a11y-check.mjs", "--dry-run"], { cwd: work, encoding: "utf8" });
+    assert.match(out, /\/screen\//);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("imports are followed through ../ paths, re-exports, dynamic imports and cycles; packages and comments are not", () => {
+  const root = mkdtempSync(join(tmpdir(), "a11y-imports-"));
+  const put = (f, src) => {
+    mkdirSync(join(root, dirname(f)), { recursive: true });
+    writeFileSync(join(root, f), src);
+  };
+  try {
+    put("a/entry.mjs", 'import { x } from "../b/one.mjs";\nimport "node:fs";\nimport y from "playwright-core";\nconst z = await import("./lazy.mjs");\n');
+    put("b/one.mjs", 'export {\n  w,\n} from \'./two.mjs\';\nexport const x = 1;\n');
+    put("b/two.mjs", 'import { x } from "./one.mjs";\nexport const w = x;\n');
+    put(
+      "a/lazy.mjs",
+      '// Not this: import "./gone.mjs"\n/* nor from "./gone.mjs" */\nexport default "http://x"; // from "./gone.mjs"\n',
+    );
+    assert.deepEqual(localImports(root, "a/entry.mjs"), ["a/entry.mjs", "a/lazy.mjs", "b/one.mjs", "b/two.mjs"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the CLI lists them one per line for scripts/a11y-check to copy", () => {
+  const out = execFileSync(process.execPath, ["scripts/a11y-check.mjs", "--imports"], { cwd: ROOT, encoding: "utf8" });
+  assert.deepEqual(out.trim().split("\n"), localImports(ROOT, "scripts/a11y-check.mjs"));
+});
+
+// #884: axe goes in as an inline script, which a page's `script-src 'self'` refused on 11 pages.
+test("the browser ignores the pages' Content Security Policy, at each page's own size", () => {
+  const viewport = { width: 390, height: 844 };
+  assert.deepEqual(contextOptions(viewport), { viewport, bypassCSP: true });
 });
