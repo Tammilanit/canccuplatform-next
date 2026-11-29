@@ -41,6 +41,12 @@ const T = {
   order: "test_order_2_is_one_message_from_open_to_here",
   reminder: "test_a_reminder_posts_at_the_shortest_lead_once",
   dm: "test_a_dm_is_an_embed_with_a_link_button_to_the_page",
+  // The framework's test command shaped like `/finals` (tests/trial.py): `/finals` is the
+  // Finals track's, so step 6 has none.
+  trial: "test_a_button_and_its_confirm_work_after_a_restart",
+  trialForm: "test_a_form_opens_at_once_and_its_values_reach_the_handler",
+  trialLink: "test_a_provider_link_expires_with_the_providers_time",
+  trialOld: "test_an_old_component_is_refused",
 };
 
 /** Every version of a channel's messages, each as its own message, `label`led. */
@@ -142,6 +148,24 @@ export const SCENES = [
     steps: (d) => [
       ...versions(d[T.reminder], "announcements"),
       ...versions(d[T.dm], "dm"),
+    ],
+  },
+  {
+    name: "d10-trial-like-finals",
+    channel: "general",
+    tests: [T.trial, T.trialForm, T.trialLink, T.trialOld],
+    steps: (d) => [
+      answer(d[T.trial], 0, PLAYER, "/trial"),
+      answer(d[T.trial], 1, PLAYER, null, { time: "after Register" }),
+      answer(d[T.trial], 2, PLAYER, null, { time: "after No" }),
+      { form: d[T.trialForm].form(), typed: { name: "Champion" } },
+      answer(d[T.trialForm], 2, PLAYER, null, {
+        time: "after Another name, then Submit",
+      }),
+      answer(d[T.trialLink], 0, PLAYER, null, {
+        time: "once the link ran out",
+      }),
+      answer(d[T.trialOld], 1, PLAYER, null, { time: "an old button pressed" }),
     ],
   },
 ];
