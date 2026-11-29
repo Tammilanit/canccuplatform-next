@@ -179,7 +179,9 @@ def create_app(
         values = body["values"]
         service.check_settings(module, values)
         wanted = values.get(ZONE_KEY) if module == ZONE_MODULE else None
-        if isinstance(wanted, str):  # first, as the form does: a refusal saves nothing
+        was = body.get("was")  # optional: the values as the caller read them, as the form's was.*
+        unchanged = isinstance(was, dict) and was.get(ZONE_KEY) == wanted
+        if isinstance(wanted, str) and not unchanged:  # first, as the form does
             await zone.save(request, wanted)
         return JSONResponse(
             await service.put_settings(

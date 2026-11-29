@@ -148,8 +148,12 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             values = {**stored, **from_form(declared, form)}
             service.check_settings(module, values)
             # The zone first: tenants refusing it (the person's right) leaves the rest unsaved.
-            if module == ZONE_MODULE and isinstance(values.get(ZONE_KEY), str):
-                await zone.save(request, values[ZONE_KEY])
+            # Only when the person changed it: a stale form posts the zone it was drawn with, and
+            # sending that would put back a zone someone else set since.
+            wanted = values.get(ZONE_KEY)
+            was = form.get(f"was.{ZONE_KEY}")
+            if module == ZONE_MODULE and isinstance(wanted, str) and (was is None or was != wanted):
+                await zone.save(request, wanted)
             await service.put_settings(module, version, values, session.user_id)
         except KitError as exc:
             # The form again with what was typed, so nothing is lost (sheet 4, "Couldn't

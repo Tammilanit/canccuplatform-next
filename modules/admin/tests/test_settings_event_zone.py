@@ -171,3 +171,43 @@ async def test_a_loaded_profiles_zone_becomes_the_events_and_export_carries_it(
     exported = await browser.get("/api/admin/profile")
     profile = yaml.safe_load(zipfile.ZipFile(io.BytesIO(exported.content)).read("profile.yaml"))
     assert profile["settings"]["admin"] == {"timezone": "America/Toronto", "language": "en"}
+
+
+async def test_a_language_only_save_from_a_stale_form_leaves_a_newer_zone(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The form was drawn on Helsinki; someone then set Stockholm on the Event page.
+    world.tenants.event["time_zone"] = "Europe/Stockholm"
+    browser = await owner(world, caplog)
+    r = await browser.post(
+        "/admin/settings/admin",
+        data={
+            "settings_version": "0",
+            "timezone": "Europe/Helsinki",
+            "was.timezone": "Europe/Helsinki",
+            "language": "fi",
+        },
+        headers=ORIGIN,
+    )
+    assert r.status_code == 303, r.text
+    assert patches(world) == []
+    assert world.tenants.event["time_zone"] == "Europe/Stockholm"
+    assert await stored(world) == {"language": "fi"}
+
+
+async def test_a_put_that_names_the_zone_it_read_leaves_a_newer_zone(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    world.tenants.event["time_zone"] = "Europe/Stockholm"
+    browser = await owner(world, caplog)
+    r = await browser.put(
+        "/api/admin/settings/admin",
+        json={
+            "settings_version": 0,
+            "values": {"timezone": "Europe/Helsinki", "language": "fi"},
+            "was": {"timezone": "Europe/Helsinki"},
+        },
+        headers=ORIGIN,
+    )
+    assert r.status_code == 200, r.text
+    assert patches(world) == [] and world.tenants.event["time_zone"] == "Europe/Stockholm"
