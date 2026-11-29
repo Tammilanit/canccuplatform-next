@@ -1,7 +1,10 @@
 """What the bot does on the tenants module's events (contracts/bot.md, Archived events; Deleted
 events and users; Slash commands per guild). Events come at least once and to every container,
-so each handler is idempotent: a second run finds nothing left to do. Until #150 emits the
-deletion events they are handled as delivered (docs/plans/issue-121.md, B11)."""
+so each handler is idempotent: a second run finds nothing left to do. The Discord side (the
+commands' PUT, a rename, leaving the guild) runs only in the container that claims the event
+first: run everywhere, it would race on `commands_status` and spend the rate limit N times.
+Until #150 emits the deletion events they are handled as delivered (docs/plans/issue-121.md,
+B11)."""
 
 from __future__ import annotations
 
@@ -18,11 +21,19 @@ from .router import Directory
 
 log = logging.getLogger("canccu_bot.lifecycle")
 
+ONCE_TTL_MS = 24 * 3600 * 1000
+"""Longer than any redelivery of one event takes."""
 
-async def tenant_deleted(d: Deps, tenant: str) -> None:
+
+async def first(d: Deps, event: Event) -> bool:
+    """Whether this container claimed the event's Discord side (`bot:once:<event id>`)."""
+    return await d.keys.acquire(f"bot:once:{event.id}", "claimed", ONCE_TTL_MS)
+
+
+async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
     """The event's connection, binding, routes, secrets, counts, legacy import and live state go,
     and nothing is emitted: the event's streams go with it. Its own client closes on the pool's
-    next tick, its route gone; the shared bot leaves the guild."""
+    next tick, its route gone; the shared bot leaves the guild (`discord`: in this container)."""
     async with d.db.tenant(tenant) as conn:
         bound = await conn.fetchrow("SELECT guild_id, application_id FROM bot_bindings")
         token = None
@@ -45,7 +56,7 @@ async def tenant_deleted(d: Deps, tenant: str) -> None:
         for table in ("bot_guild_routes", "bot_application_routes", "bot_outbox_tenants"):
             await conn.execute(f"DELETE FROM {table} WHERE tenant_id = $1", tenant)
     await d.keys.delete(*live_keys(tenant), ended_key(tenant))
-    if bound is not None and token is not None:
+    if discord and bound is not None and token is not None:
         await leave(d, token, bound["application_id"], bound["guild_id"])
 
 
@@ -73,7 +84,7 @@ async def on_platform(d: Deps, event: Event) -> None:
     if not isinstance(value, str):
         return
     if event.type == "tenants.tenant.deleted" and is_tenant_id(value):
-        await tenant_deleted(d, value)
+        await tenant_deleted(d, value, discord=await first(d, event))
     elif event.type == "tenants.user.deleted":
         await user_deleted(d, value)
 
@@ -83,6 +94,8 @@ async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
     the guild's commands follow (an archived event's are removed); a new name renames the bot."""
     tenant = event.tenant
     if tenant is not None and event.type == "tenants.tenant.changed":
+        if d.look is not None:
+            d.look.forget(tenant)
         await renamed(d, tenant, event)
         return
     if tenant is None or event.type not in ("tenants.status.changed", "tenants.flags.changed"):
@@ -94,6 +107,8 @@ async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
         # The live state is presence data: it goes at archiving; the counts stay
         # (contracts/bot.md, Counts). The client's feeds drop their copy at the next minute.
         await d.keys.delete(*live_keys(tenant))
+    if not await first(d, event):
+        return
     ctx = await d.tenants.by_id(tenant)
     if ctx is not None:
         await commands.register(d, ctx)
@@ -102,9 +117,8 @@ async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
 async def renamed(d: Deps, tenant: str, event: Event) -> None:
     if d.look is None:
         return
-    d.look.forget(tenant)
     changed = event.data.get("changed")
-    if not isinstance(changed, list) or "name" not in changed:
+    if not isinstance(changed, list) or "name" not in changed or not await first(d, event):
         return
     ctx = await d.tenants.by_id(tenant)
     if ctx is not None:

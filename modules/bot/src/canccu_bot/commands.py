@@ -25,6 +25,9 @@ from .ticker import TICKER_COMMAND
 
 log = logging.getLogger("canccu_bot.commands")
 
+CLAIM_TTL_MS = 5 * 60 * 1000
+"""Long enough for one write through a busy queue; a claimant that died frees it by then."""
+
 COMMANDS: tuple[Command, ...] = (
     FOOD,
     NOW,
@@ -76,15 +79,22 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
     unchanged = (
         not force and bound["commands_hash"] == written and bound["commands_status"] != "failed"
     )
+    # Containers that start together (register_all) all read the old hash: one claims this set
+    # for the guild and writes it; the others leave it to that one.
+    claim = f"bot:commands:{bound['guild_id']}:{written}"
     if token is None:
         error = "token_invalid"
     elif not unchanged:
+        if not force and not await d.keys.acquire(claim, "claimed", CLAIM_TTL_MS):
+            return
         try:
             response = await d.discord.as_bot(token, "PUT", path, commands)
             if response.status_code >= 300:
                 error = _error_code(response.status_code)
         except DiscordRefused as refused:
             error = refused.code
+        if error:
+            await d.keys.release(claim, "claimed")  # the next try writes again
     status = "failed" if error else ("removed" if ctx["status"] == "archived" else "registered")
     if error:
         log.warning("registering the commands of guild %s failed: %s", bound["guild_id"], error)
@@ -108,10 +118,21 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
         )
 
 
+async def mark_failed(d: Deps, tenant: str, code: str) -> None:
+    """A registration that broke before it could record its outcome: never `pending` for good."""
+    async with d.db.tenant(tenant) as conn:
+        await conn.execute(
+            "UPDATE bot_bindings SET commands_status = 'failed', commands_error_code = $1,"
+            " commands_hash = NULL",
+            code,
+        )
+
+
 async def register_all(d: Deps) -> None:
     """Every bound guild's set, at start: a version that changes the commands reaches the guilds
-    bound before it. The hash keeps an unchanged set from being written again, so a restart or a
-    second container costs nothing of Discord's daily limit."""
+    bound before it. The hash keeps an unchanged set from being written again, so a restart costs
+    nothing of Discord's daily limit, and the claim keeps containers starting together from
+    writing a new set more than once."""
     async with d.db.platform() as conn:
         rows = await conn.fetch("SELECT DISTINCT tenant_id FROM bot_guild_routes")
     for row in rows:

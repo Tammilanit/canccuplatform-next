@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from canccu_kit import KitError, tenant_scope
+from canccu_kit.access import TenantContext
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -149,6 +150,19 @@ def in_background(job: Any) -> None:
     task.add_done_callback(_tasks.discard)
 
 
+async def _sync(d: Deps, ctx: TenantContext) -> None:
+    """The admin's sync after its answer: whatever breaks is logged and shows as `failed`."""
+    tenant = ctx["tenant_id"]
+    try:
+        await commands.register(d, ctx, force=True)
+    except Exception:
+        log.exception("registering the commands of %s failed", tenant)
+        try:
+            await commands.mark_failed(d, tenant, "internal_error")
+        except Exception:
+            log.exception("recording the failed registration of %s failed", tenant)
+
+
 async def sync_commands(request: Request) -> Response:
     d = deps(request)
     ctx, _ = await event_admin(request)
@@ -159,7 +173,7 @@ async def sync_commands(request: Request) -> Response:
         )
     if bound is None:
         raise not_found()
-    in_background(commands.register(d, ctx, force=True))
+    in_background(_sync(d, ctx))
     return JSONResponse(binding_view(bound), status_code=202)
 
 

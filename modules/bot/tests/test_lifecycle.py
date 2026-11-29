@@ -4,17 +4,21 @@ commands are removed and a flags change re-registers them."""
 
 from __future__ import annotations
 
-from canccu_kit import Event
+import asyncio
+from dataclasses import replace
+
+from canccu_kit import Event, new_id
 from canccu_kit.testing import tenant_event
 from conftest import SHARED_ID, Env
-from test_guild import bound
+from test_guild import bound, slow_discord
+from test_look import HOST, Outside, look
 
 from canccu_bot.lifecycle import on_platform, on_tenant
 from canccu_bot.router import Directory
 
 
 def platform_event(type: str, **data: str) -> Event:
-    return Event("e1", type, 1, "2026-11-27T10:00:00Z", "tenants", dict(data))
+    return Event(new_id(), type, 1, "2026-11-27T10:00:00Z", "tenants", dict(data))
 
 
 async def own(env: Env, tenant: str) -> str:
@@ -95,3 +99,35 @@ async def test_a_flags_change_registers_the_commands_again(env: Env) -> None:
         "ev-a", "SELECT commands_status, commands_flags_version FROM bot_bindings"
     )
     assert tuple(row) == ("registered", 4)
+
+
+async def test_every_container_hears_a_flags_change_and_one_writes_the_commands(env: Env) -> None:
+    """Tenants events reach every container: the Discord side runs once per event."""
+    guild = await bound(env)
+    env.contexts["ev-a"]["flags_version"] = 4
+    slow_discord(env)
+    event = tenant_event("ev-a", "tenants.flags.changed")
+    await asyncio.gather(*(on_tenant(env.deps, Directory(env.deps), event) for _ in range(3)))
+    path = f"/applications/{SHARED_ID}/guilds/{guild.id}/commands"
+    assert sum(1 for r in env.discord.requests if r.method == "PUT" and r.path == path) == 1
+
+
+async def test_every_container_hears_a_deletion_and_one_leaves_the_guild(env: Env) -> None:
+    guild = await bound(env)
+    slow_discord(env)
+    event = platform_event("tenants.tenant.deleted", tenant_id="ev-a")
+    await asyncio.gather(*(on_platform(env.deps, event) for _ in range(3)))
+    left = [r for r in env.discord.requests if r.method == "DELETE" and guild.id in r.path]
+    assert len(left) == 1
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
+
+
+async def test_a_renamed_event_renames_the_bot_once(env: Env) -> None:
+    guild = await bound(env)
+    slow_discord(env)
+    env.contexts["ev-a"]["primary_hostname"] = HOST
+    d = replace(env.deps, look=look(Outside()))
+    event = tenant_event("ev-a", "tenants.tenant.changed", {"changed": ["name"]})
+    await asyncio.gather(*(on_tenant(d, Directory(d), event) for _ in range(3)))
+    renames = [r for r in env.discord.requests if r.method == "PATCH" and guild.id in r.path]
+    assert len(renames) == 1
