@@ -104,6 +104,12 @@ class Pool:
             log.exception("could not open the client of application %s", app_id)
             await self._keys.release(lease_key(app_id), self._holder)
             return
+        if self._stopped.is_set():
+            # close() ran while this client opened and found nothing to close: shutting down,
+            # it stops here and hands the lease over at once.
+            await client.stop()
+            await self._keys.release(lease_key(app_id), self._holder)
+            return
         self._clients[app_id] = (token, client)
         self._confirmed[app_id] = time.monotonic()
 
