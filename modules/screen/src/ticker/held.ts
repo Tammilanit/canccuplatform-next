@@ -13,6 +13,8 @@ import type { ZoneRecordView, ZoneStore } from "../push/store.js";
 export interface TickerHold {
   zone_key: string;
   zone_name: string;
+  /** The claim's template: `announcement`, `ticker` for an announcement's line, or another. */
+  template: string;
   /** The announcement's `level`; null for a claim that is no announcement or names none. */
   level: string | null;
   until: string | null;
@@ -84,6 +86,7 @@ export async function tickerHeld(
       return {
         zone_key: zone.key,
         zone_name: zone.name,
+        template: claim.template,
         level: levelOf(claim, overrides),
         until: end === null ? null : new Date(end).toISOString(),
       };

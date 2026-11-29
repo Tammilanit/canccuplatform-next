@@ -104,7 +104,15 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     await start(card("important", { regions: ["rail", "ticker"] }));
     await composed();
     expect(await ticker()).toMatchObject({
-      held: [{ zone_key: "main", zone_name: "Main", level: "important", until: ENDS }],
+      held: [
+        {
+          zone_key: "main",
+          zone_name: "Main",
+          template: "ticker",
+          level: "important",
+          until: ENDS,
+        },
+      ],
       zone_count: 1,
     });
     const put = await call(h, "PUT", "/api/screen/ticker", {
@@ -114,11 +122,42 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     expect(put.json()).toMatchObject({ text: "Crew line", held: [{ level: "important" }] });
   });
 
+  it("tells Studio's ticker page that the line shows after the announcement", async () => {
+    await start(line);
+    await start(card("important", { regions: ["rail", "ticker"] }));
+    await composed();
+    await call(h, "PUT", "/api/screen/ticker", { ...LINE, body: { text: "Crew line", until: null } });
+    const body = (await call(h, "GET", "/admin/screen/ticker", LINE)).body;
+    expect(body).toContain("Showing: Crew line");
+    expect(body).toContain(
+      "An important announcement holds the ticker until 12:05; this line shows after it.",
+    );
+  });
+
+  it("names the zones in Studio when the announcement holds only some", async () => {
+    await call(h, "POST", "/api/screen/zones", {
+      session: "admin",
+      body: { key: "cafe", name: "Café" },
+    });
+    await start({ ...line, zones: ["main"] });
+    await composed();
+    const body = (await call(h, "GET", "/admin/screen/ticker", LINE)).body;
+    expect(body).toContain(
+      "An announcement holds the ticker on Main until 12:05; this line shows there after it.",
+    );
+  });
+
   it("names an urgent card that covers the ticker with its band", async () => {
     await start(card("urgent", { kind: "takeover", regions: ["full"], keep_ticker: false }));
     await composed();
     expect((await ticker()).held).toEqual([
-      { zone_key: "main", zone_name: "Main", level: "urgent", until: ENDS },
+      {
+        zone_key: "main",
+        zone_name: "Main",
+        template: "announcement",
+        level: "urgent",
+        until: ENDS,
+      },
     ]);
   });
 

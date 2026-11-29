@@ -18,6 +18,7 @@ import type { BundleStore } from "../pins/bundles.js";
 import { PIN_READ_RIGHTS, inEffect } from "../pins/routes.js";
 import { readPin } from "../pins/store.js";
 import type { ZoneStore } from "../push/store.js";
+import { tickerHeld } from "../ticker/held.js";
 import { tickerNow } from "../ticker/store.js";
 import { readZones } from "../zones.js";
 import type { Bus } from "@canccu/kit";
@@ -288,12 +289,15 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       { preHandler: pageNeeds(deps.rights, [TICKER]) },
       async (request, reply) => {
         const c = await context(request);
-        const ticker = await deps.db.tenant((db) => tickerNow(db, c.timeZone, c.nowMs));
+        const [ticker, held] = await deps.db.tenant(async (db) => [
+          await tickerNow(db, c.timeZone, c.nowMs),
+          await tickerHeld(db, deps.zones, c.nowMs),
+        ]);
         return page(request, reply, c, {
           title: "",
           tab: "ticker",
           description: c.t("ticker.desc"),
-          body: tickerView(c, ticker),
+          body: tickerView(c, ticker, held),
           ...ENDS,
         });
       },
