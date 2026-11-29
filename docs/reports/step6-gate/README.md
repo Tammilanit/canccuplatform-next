@@ -9,4 +9,6 @@ of the book's PR). The page shots (O1, O3, O4, O7, O8, P1) are in the CI artifac
 | [D1](d01-attendee-commands.png) | `/now` has Now, Next and Then, and Run of show opens the run of show |
 | [D3](d03-announce.png) | The `/announce` preview takes the level's colour: Urgent is red |
 | [D4](d04-announcement-post.png) | The post keeps its level's colour; withdrawn it is grey, its title dimmed |
+| [D5](d05-ticker.png) | Unchanged: "Set by" waits for Screen to record who set a line (the lead's follow-up) |
+| [D6](d06-photos.png) | Unchanged: the author's platform name comes with link 2b (#150; D15) |
 | [D8](d08-food-order.png) | The order's bar: amber at Last call, green at It's here, grey at Done |
