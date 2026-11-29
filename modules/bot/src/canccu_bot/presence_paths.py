@@ -4,8 +4,8 @@ container answers: the live state is read back from Valkey, where the client's h
 behind every few seconds (live.py).
 
 Counts only, never who (D9 of docs/plans/issue-122.md: no names until #122's link 2b): no user
-id, name or Discord id leaves here, and everyone `hidden_discord_ids` names is counted nowhere,
-from the next read."""
+id, name or Discord id leaves here. Every person is counted, bots aside (contracts/bot.md, Who is
+left out)."""
 
 from __future__ import annotations
 
@@ -66,13 +66,13 @@ async def _live(d: Deps, ctx: dict[str, Any], flag: str) -> tuple[GuildLive, str
     return live, iso(datetime.fromisoformat(as_of))
 
 
-def _players(live: GuildLive, hidden: frozenset[str], games: list[dict[str, Any]]) -> Counter[Any]:
+def _players(live: GuildLive, games: list[dict[str, Any]]) -> Counter[Any]:
     """Players per game id, `None` for the activities that match no game: each person once per
     game, however many of their activities match it; a hidden game's activities nowhere."""
     out: Counter[Any] = Counter()
-    left_out = hidden | live.presence.bots()
+    bots = live.presence.bots()
     for uid, raw in live.activities.playing.values.items():
-        if uid in left_out:
+        if uid in bots:
             continue
         played = set()
         for app, name in json.loads(raw):
@@ -94,7 +94,7 @@ async def playing(request: Request) -> Response:
     tenant = ctx["tenant_id"]
     games = await d.catalogue(tenant)
     names = {g["id"]: str(g["name"]) for g in games}
-    counted = _players(live, await d.hidden(tenant), games)
+    counted = _players(live, games)
     listed = [
         {"game_id": gid, "name": None if gid is None else names[gid], "player_count": n}
         for gid, n in counted.items()
@@ -111,8 +111,7 @@ async def voice(request: Request) -> Response:
     if found is None:
         return JSONResponse({"available": False, "as_of": None, "channels": []})
     live, as_of = found
-    hidden = await d.hidden(ctx["tenant_id"])
-    _, rooms = live.voice.count(hidden, live.presence.bots(), live.channels.voice_rooms())
+    _, rooms = live.voice.count(live.presence.bots(), live.channels.voice_rooms())
     return JSONResponse({"available": True, "as_of": as_of, "channels": rooms})
 
 

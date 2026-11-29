@@ -128,8 +128,8 @@ async def test_what_happened_names_no_discord_id_and_no_token(env: Env) -> None:
     assert "Demo Community bound" in history
     assert guild.id not in r.text and SHARED_ID not in r.text
     assert env.discord.applications[SHARED_ID].token not in r.text
-    never = words(r).split("Never shown", 1)[1]
-    assert never.startswith(" on this page: names,") and "hid" not in never
+    never = r.text.split("Never shown", 1)[1].split("</p>", 1)[0]
+    assert never == " on this page: names, tokens, Discord ids or who set off a rate limit."
 
 
 async def test_the_activity_card_shows_the_last_count(env: Env) -> None:

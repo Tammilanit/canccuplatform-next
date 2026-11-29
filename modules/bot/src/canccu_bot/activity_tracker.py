@@ -56,10 +56,10 @@ class ActivityTracker:
         else:
             self.playing.drop(uid)
 
-    def count(self, hidden: frozenset[str], bots: frozenset[str]) -> list[dict[str, Any]]:
+    def count(self, bots: frozenset[str]) -> list[dict[str, Any]]:
         groups: dict[str, dict[str, list[Any]]] = {}
         for uid, raw in self.playing.values.items():
-            if uid in hidden or uid in bots:
+            if uid in bots:
                 continue
             for app, name in json.loads(raw):
                 group = groups.setdefault(name.casefold(), {"apps": [], "names": []})

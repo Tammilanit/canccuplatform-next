@@ -38,13 +38,11 @@ class VoiceTracker:
             self.states.set(str(uid), str(channel))
 
     def count(
-        self, hidden: frozenset[str], bots: frozenset[str], rooms: dict[str, str]
+        self, bots: frozenset[str], rooms: dict[str, str]
     ) -> tuple[int, list[dict[str, Any]]]:
         """(people in voice, the public rooms with people in them, busiest first)."""
         per_room = Counter(
-            channel
-            for uid, channel in self.states.values.items()
-            if uid not in hidden and uid not in bots
+            channel for uid, channel in self.states.values.items() if uid not in bots
         )
         listed: list[dict[str, Any]] = [
             {"channel_id": cid, "name": rooms[cid], "member_count": n}

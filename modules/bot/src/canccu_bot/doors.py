@@ -48,10 +48,10 @@ SAY: dict[str, dict[str, str]] = {
     },
     "open_hub": {"en": "Open the hub", "fi": "Avaa hub"},
     "privacy": {
-        "en": "Hide your activity, and see and take back what {event} keeps about you, on the"
-        " privacy page.",
-        "fi": "Piilota toimintasi sekä katso ja poista, mitä {event} säilyttää sinusta,"
-        " tietosuojasivulla.",
+        "en": "Choose whether your name shows in who plays what, and see and take back what"
+        " {event} keeps about you, on the privacy page.",
+        "fi": "Valitse, näkyykö nimesi siinä, kuka pelaa mitä, sekä katso ja poista, mitä {event}"
+        " säilyttää sinusta, tietosuojasivulla.",
     },
     "privacy_page": {"en": "Privacy page", "fi": "Tietosuojasivu"},
 }
@@ -188,6 +188,6 @@ HUB = Command(
 PRIVACY = Command(
     name="privacy",
     flag=None,
-    description={"en": "Hide your activity, see what is kept", "fi": "Piilota toimintasi"},
+    description={"en": "Your name in who plays what, what is kept", "fi": "Nimesi ja tietosi"},
     run=privacy,
 )
