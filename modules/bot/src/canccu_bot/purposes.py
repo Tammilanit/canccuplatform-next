@@ -120,12 +120,17 @@ def views(ctx: TenantContext, server: live.Server, bound: dict[str, str]) -> lis
 
 
 async def save(
-    d: Deps, tenant: str, changes: dict[str, str | None], actor: str, action: str
+    d: Deps, tenant: str, changes: dict[str, str | None], actor: str, action: str, guild_id: str
 ) -> None:
     """The bindings, their event for the posts that follow them (#122) and the audit entry; the
-    kept setup check goes, since it was made for the picks before."""
+    kept setup check goes, since it was made for the picks before. `guild_id` is the guild the
+    caller read: an unbind or a rebind since then (create-missing's Discord calls take a while)
+    stores nothing, so no purpose outlives its binding, and an unbind waits for this save before
+    it forgets the purposes."""
     async with d.db.tenant(tenant) as conn:
-        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings FOR SHARE")
+        if guild != guild_id:
+            raise KitError("no guild is bound", status=404, code="not_found")
         for name, target in changes.items():
             if target is None:
                 await conn.execute("DELETE FROM bot_purposes WHERE purpose = $1", name)
@@ -184,7 +189,10 @@ async def put_purpose(request: Request) -> Response:
             raise invalid("target_id: a channel or role id of the guild, or null")
         if not exists(purpose, server, target):
             raise invalid(f"not a {purpose.kind} of this guild the bot can use for it")
-    await save(d, ctx["tenant_id"], {purpose.name: target}, session.user_id, "bot.purpose.changed")
+    changes = {purpose.name: target}
+    await save(
+        d, ctx["tenant_id"], changes, session.user_id, "bot.purpose.changed", server.guild_id
+    )
     return JSONResponse(view(purpose, ctx, server, target))
 
 

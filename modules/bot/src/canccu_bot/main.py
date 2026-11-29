@@ -124,7 +124,9 @@ async def serve() -> None:
         series=SeriesReader(tenants_url),
         commands=commands.COMMANDS,
         components=ComponentKeys.from_service_key(service_key),
-        # Below the framework's 10 s, so a slow module ends in its sentence, not in a hang.
+        # 8 s a request, and a command's call is two in a row (admin's acting token, then the
+        # module): up to 16 s, past the framework's 10 s, which stops the handler with its "too
+        # slow" sentence; the timeout only keeps a call from hanging on after that.
         acting=ActingClient(config.admin_url, identity, bot_admin_key, outside),
         look=EventLook(tenants_url, module_url("theming"), identity, outside),
         http=outside,

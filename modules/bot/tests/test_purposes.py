@@ -8,10 +8,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from canccu_kit import KitError, tenant_scope
 from canccu_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, Env
 from test_guild import bound
 
+from canccu_bot import purposes
 from canccu_bot.perms import (
     EMBED_LINKS,
     MANAGE_CHANNELS,
@@ -233,8 +235,12 @@ async def test_roles_wait_while_the_bots_role_is_below_a_bound_one(env: Env) -> 
     above = env.discord.add_role(guild.id, "Attendee")  # added last: above the bot's role
     await put(env, "attendee_role", above)
     body = (await create(env)).json()
-    assert body["created"] == ["announcements", "now_and_next", "crew"]
-    assert body["skipped"] == [{"purpose": "crew_role", "reason": "role_order"}]
+    # No crew role, no crew channel: only the bot and admins could see it (#888).
+    assert body["created"] == ["announcements", "now_and_next"]
+    assert body["skipped"] == [
+        {"purpose": "crew", "reason": "role_order"},
+        {"purpose": "crew_role", "reason": "role_order"},
+    ]
     assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot", "Attendee"}
 
 
@@ -252,8 +258,9 @@ async def test_a_refused_create_is_skipped_and_the_rest_go_on(env: Env) -> None:
     env.discord.fail_next(403, path=f"/guilds/{guild.id}/roles", method="POST")
     body = (await create(env)).json()
     assert {"purpose": "crew_role", "reason": "discord_refused"} in body["skipped"]
+    assert {"purpose": "crew", "reason": "discord_refused"} in body["skipped"]
     assert "attendee_role" in body["created"]
-    assert "crew" in body["created"]
+    assert "announcements" in body["created"]
 
 
 async def test_create_missing_can_make_only_the_purposes_named(env: Env) -> None:
@@ -266,9 +273,10 @@ async def test_create_missing_can_make_only_the_purposes_named(env: Env) -> None
             headers=env.admin(),
         )
     assert r.status_code == 200
-    assert r.json()["created"] == ["crew"] and r.json()["skipped"] == []
+    # The crew channel comes with the crew role it lets in, when that is missing (#888).
+    assert r.json()["created"] == ["crew", "crew_role"] and r.json()["skipped"] == []
     assert {c["name"] for c in guild.channels.values()} == {"crew"}
-    assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot"}
+    assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot", "Crew"}
 
 
 @pytest.mark.parametrize("named", [[], ["nope"], "crew", [1]])
@@ -290,3 +298,20 @@ async def test_unbinding_forgets_the_purposes(env: Env) -> None:
     async with env.client() as c:
         assert (await c.delete("/api/bot/guild", headers=env.admin())).status_code == 204
     assert await env.fetch("ev-a", "SELECT 1 FROM bot_purposes") == []
+
+
+async def test_a_save_after_an_unbind_or_rebind_stores_nothing(env: Env) -> None:
+    """The guild read live may be gone by the save (an unbind during create-missing's Discord
+    calls): no purpose row outlives its binding (#888)."""
+    guild = await server(env)
+    channel = env.discord.add_channel(guild.id, "news")
+    with tenant_scope("ev-a"):
+        with pytest.raises(KitError) as gone:
+            await purposes.save(
+                env.deps, "ev-a", {"announcements": channel}, "u_org", "x", "100000000000000099"
+            )
+    assert (gone.value.status, gone.value.code) == (404, "not_found")
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_purposes") == []
+    with tenant_scope("ev-a"):
+        await purposes.save(env.deps, "ev-a", {"announcements": channel}, "u_org", "x", guild.id)
+    assert len(await env.fetch("ev-a", "SELECT 1 FROM bot_purposes")) == 1

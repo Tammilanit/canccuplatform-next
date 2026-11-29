@@ -125,6 +125,23 @@ async def test_a_bound_role_above_the_bots_role_is_a_role_order_gap(env: Env) ->
     assert gap["fix"] == "Move the bot's role above Attendee in Server settings → Roles."
 
 
+async def test_create_missing_is_offered_only_where_it_would_make_something(env: Env) -> None:
+    """While a picked role sits above the bot's, no role is made, and the crew channel waits for
+    the crew role: their rows offer no Create that would do nothing (#888)."""
+    guild = await server(env)
+    env.contexts["ev-a"]["flags"] = ON
+    above = env.discord.add_role(guild.id, "Attendee")
+    await put(env, "attendee_role", above)
+    body = await run(env)
+    [crew_role] = [r for r in feature(body, "roles")["rows"] if r["need"] == "purpose"]
+    [crew] = feature(body, "crew")["rows"]
+    for row in (crew_role, crew):
+        assert row["fix_action"] is None
+        assert "move the bot's role above" in row["fix"]
+    [news] = feature(body, "announcements")["rows"]
+    assert news["fix_action"] == "create_missing"
+
+
 async def test_the_last_check_is_shown_until_it_runs_again(env: Env) -> None:
     guild = await server(env)
     channel = env.discord.add_channel(guild.id, "news")

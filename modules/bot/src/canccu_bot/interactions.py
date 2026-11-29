@@ -4,14 +4,17 @@ The router hands an interaction here only for a guild bound for this client's ap
 event that is not archived, inside the event's tenant. Every answer is private. A command, or a
 component that does not open a form, is deferred at once, so Discord's 3-second limit never
 decides; the handler then has 10 seconds, after which the person reads "did not answer in time.
-Nothing was sent" and the handler is stopped. Every module call carries the interaction id as its
-idempotency key, so a call that did land is not made twice when the person tries again. The flag
+Nothing was sent" and the handler is stopped. Every module call carries the interaction id and
+its number within the interaction as its idempotency key, so two calls of one interaction never
+share a stored answer. An answer that goes before the first callback (a form, "not on here")
+reads only the kept look, never tenants or theming, which could miss Discord's 3 seconds. The flag
 is checked again here: a command registered before its flag went off says it is not on, and does
 nothing."""
 
 from __future__ import annotations
 
 import asyncio
+import itertools
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -115,8 +118,15 @@ class Interactions:
         message = guarded({"content": content, "flags": EPHEMERAL})
         await self._callback(ctx, data, {"type": MESSAGE, "data": message})
 
-    async def _event_name(self, ctx: TenantContext, locale: str | None) -> tuple[str, int | None]:
-        look = None if self._d.look is None else await self._d.look.of(ctx)
+    async def _event_name(
+        self, ctx: TenantContext, locale: str | None, *, kept_only: bool = False
+    ) -> tuple[str, int | None]:
+        if self._d.look is None:
+            look = None
+        elif kept_only:
+            look = self._d.look.cached(ctx["tenant_id"])
+        else:
+            look = await self._d.look.of(ctx)
         name = look.name if look is not None and look.name else text("this_event", locale)
         return name, None if look is None else look.color
 
@@ -131,12 +141,12 @@ class Interactions:
         command = self._usable(ctx, known)
         locale = data.get("locale")
         if command is None:
-            event, _ = await self._event_name(ctx, locale)
+            event, _ = await self._event_name(ctx, locale, kept_only=True)
             shown = known.shown if known is not None else f"/{name}"
             await self._say(ctx, data, text("feature_off", locale, command=shown, event=event))
             return
         if command.form is not None:  # a form opens at once: Discord takes none after a deferral
-            context = await self._context_for(ctx, data, command, None, {})
+            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
             form = await _opened(command.form(context, None))
             await self._callback(ctx, data, self._form(ctx, command, form))
             return
@@ -159,14 +169,14 @@ class Interactions:
             return
         command = self._usable(ctx, known)
         if command is None or command.on_component is None:
-            event, _ = await self._event_name(ctx, locale)
+            event, _ = await self._event_name(ctx, locale, kept_only=True)
             said = text("feature_off", locale, command=known.shown, event=event)
             await self._say(ctx, data, said)
             return
         handle = command.on_component
         opener = command.forms.get(found.step) if data.get("type") == COMPONENT else None
         if opener is not None:  # a form opens at once: Discord takes no modal after a deferral
-            context = await self._context_for(ctx, data, command, None, {})
+            context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
             form = await _opened(opener(context, found))
             await self._callback(ctx, data, self._form(ctx, command, form))
             return
@@ -188,9 +198,12 @@ class Interactions:
         command: Command,
         sub: str | None,
         options: dict[str, Any],
+        *,
+        kept_only: bool = False,
     ) -> Context:
         d, tenant, caller = self._d, ctx["tenant_id"], caller_of(data)
-        event, _ = await self._event_name(ctx, caller.locale)
+        event, _ = await self._event_name(ctx, caller.locale, kept_only=kept_only)
+        calls = itertools.count(1)
 
         async def act(module: str, method: str, path: str, json: Any) -> Any:
             if d.acting is None:
@@ -203,7 +216,7 @@ class Interactions:
                 method=method,
                 path=path,
                 json=json,
-                idempotency_key=str(data["id"]),
+                idempotency_key=f"{data['id']}-{next(calls)}",
             )
 
         async def provider(name: str, method: str, url: str, json: Any) -> Any:
@@ -342,9 +355,13 @@ class Interactions:
         path = f"/webhooks/{self._application_id}/{data['token']}/messages/@original"
         tenant = ctx["tenant_id"]
         try:
-            await self._rest().request(
-                "PATCH", path, tenant=tenant, json=self._message(ctx, command, reply, color)
-            )
+            message = self._message(ctx, command, reply, color)
+        except ValueError:  # a component the reply names cannot be made (components.make)
+            log.exception("the answer of /%s could not be built", command.name)
+            reply = Reply(text("failed", data.get("locale")))
+            message = self._message(ctx, command, reply, color)
+        try:
+            await self._rest().request("PATCH", path, tenant=tenant, json=message)
         except Exception:
             log.warning("answering /%s failed", command.name, exc_info=True)
             return

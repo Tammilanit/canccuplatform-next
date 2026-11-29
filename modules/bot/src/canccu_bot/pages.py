@@ -89,7 +89,9 @@ async def start(request: Request) -> Response:
     )
     body = answer_notice(request) + edge(view, o, conn) + cards(view, o) + history(view, o)
     body += unbind_form(view, conn)
-    return render(request, view, body, description=_about(conn), tab="/")
+    # An archived event's server is read no more: its other tabs would only bounce to here.
+    tab = None if view.archived else "/"
+    return render(request, view, body, description=_about(conn), tab=tab)
 
 
 async def setup(request: Request) -> Response:

@@ -14,6 +14,7 @@ from typing import Any
 
 SNOWFLAKE = re.compile(r"^[0-9]{17,20}$")
 LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
+INLINE_COMMENT = re.compile(r"(?:^|\s)#")
 
 CHANNELS = {"TOURNAMENT_CHANNEL_ID": "tournaments", "MANAGER_ALERT_CHANNEL_ID": "crew"}
 """Legacy channel → purpose (contracts/bot.md, Purposes). The alert channel was the admins' own
@@ -95,7 +96,9 @@ class Legacy:
 
 def parse_env(text: str) -> dict[str, str]:
     """A dotenv file as python-dotenv reads the legacy one: `KEY=value`, an optional `export`,
-    one pair of quotes around a value; blank lines, comments and anything else are ignored."""
+    a quoted value taken as what is inside its quotes, and an unquoted one cut where a `#` after
+    whitespace starts a comment (the legacy `.env.example` comments its settings so); blank lines,
+    comments and anything else are ignored."""
     out: dict[str, str] = {}
     for line in text.splitlines():
         if line.lstrip().startswith("#"):
@@ -104,8 +107,12 @@ def parse_env(text: str) -> dict[str, str]:
         if match is None:
             continue
         key, value = match.groups()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
+        closing = value.find(value[0], 1) if value[:1] in ("'", '"') else -1
+        if closing > 0:
+            value = value[1:closing]
+        else:
+            comment = INLINE_COMMENT.search(value)
+            value = value if comment is None else value[: comment.start()].rstrip()
         out[key] = value
     return out
 

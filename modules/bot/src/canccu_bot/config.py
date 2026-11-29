@@ -41,7 +41,7 @@ def discord_config(env: Mapping[str, str]) -> DiscordConfig:
     shared = None
     if present:
         app_id = env["CANCCU_BOT_APPLICATION_ID"]
-        if not (app_id.isdigit() and 15 <= len(app_id) <= 20):
+        if not (app_id.isascii() and app_id.isdigit() and 15 <= len(app_id) <= 20):
             raise ConfigError("CANCCU_BOT_APPLICATION_ID is not a Discord application id")
         shared = SharedApp(app_id, env["CANCCU_BOT_TOKEN"], env["CANCCU_BOT_CLIENT_SECRET"])
     # The CI stack points it at the fake Discord (deploy/compose.ci.yml).
@@ -70,10 +70,13 @@ class Hosts:
         return None if origin is None else f"{origin}/api/bot/install/callback"
 
     def event_url(self, hostname: str, path: str) -> str:
-        """A page on an event's own hostname: https, or the public origin's scheme on a stack
-        that serves plain http."""
-        scheme = urlsplit(self.public_url).scheme if self.public_url else "https"
-        return f"{scheme}://{hostname}{path}"
+        """A page on an event's own hostname: https, or the public origin's scheme and port on
+        a stack that serves plain http or another port."""
+        if not self.public_url:
+            return f"https://{hostname}{path}"
+        origin = urlsplit(self.public_url)
+        port = f":{origin.port}" if origin.port else ""
+        return f"{origin.scheme}://{hostname}{port}{path}"
 
     def is_callback_host(self, request: Request) -> bool:
         origin = self.callback_origin()

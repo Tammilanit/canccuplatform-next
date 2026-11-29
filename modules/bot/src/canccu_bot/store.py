@@ -31,6 +31,16 @@ async def connection(conn: Any) -> Any:
     )
 
 
+async def locked_connection(conn: Any, columns: str = "mode, application_id, revision") -> Any:
+    """The current tenant's connection row, locked for the caller's transaction. The default row
+    (shared, revision 0, what no row means) is made first: `FOR UPDATE` locks no missing row, so
+    without it two first writes, or a first write and a bind, would not wait for each other
+    (#888). A writer that comes second waits on the row and then reads the first one's
+    revision."""
+    await conn.execute("INSERT INTO bot_connections DEFAULT VALUES ON CONFLICT DO NOTHING")
+    return await conn.fetchrow(f"SELECT {columns} FROM bot_connections FOR UPDATE")
+
+
 async def binding(conn: Any) -> Any:
     return await conn.fetchrow(
         "SELECT guild_id, guild_name, application_id, bound_by, bound_at, commands_status,"

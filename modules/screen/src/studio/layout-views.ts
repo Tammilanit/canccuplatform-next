@@ -56,7 +56,7 @@ const thumb = (layout: Layout): Html =>
 
 /**
  * Thumbnails of the built-ins and the theme's layouts; picking one redraws the editor with it. A
- * layout with statistics boxes says they come with the bot's data, and, once picked, where their
+ * layout with statistics boxes says they come from the Discord bot, and, once picked, where their
  * space goes until then, while the zone's `regions` leave a box waiting (contracts/screen.md,
  * Boxes waiting for their source).
  */

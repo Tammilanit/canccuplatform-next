@@ -178,8 +178,11 @@ async def run_import(
     report.refused = held or taken
     if dry_run or report.refused is not None or report.changes == 0:
         return report
-    await _write(d, tenant, legacy, app_id, event, plan)
+    stored = await _write(d, tenant, legacy, app_id, event, plan)
     report.written = True
+    for line in report.lines:
+        if line.kind == "Channels":
+            line.changes = len(stored)
     await d.outbox.flush(tenant)
     counts = {_AUDITED[line.kind]: line.changes for line in report.lines if line.kind in _AUDITED}
     await audit(
@@ -198,24 +201,28 @@ _AUDITED = {
 
 async def _write(
     d: Deps, tenant: str, legacy: Legacy, app_id: str, event: Event, plan: Plan
-) -> None:
+) -> dict[str, str]:
+    """The purposes stored: an admin's pick made since the plan was read keeps its row."""
     async with d.db.tenant(tenant) as conn:
-        revision = await conn.fetchval("SELECT revision FROM bot_connections FOR UPDATE")
-        if (revision or 0) != event.revision:
+        revision = (await store.locked_connection(conn, "revision"))["revision"]
+        if revision != event.revision:
             raise LegacyImportError("the event's connection changed meanwhile; run again")
         if plan.connection:
             await _connection(d, conn, tenant, legacy.token, app_id, event, plan.connection)
+        stored: dict[str, str] = {}
         for purpose, target in plan.purposes.items():
-            # DO NOTHING: an admin's pick made since the plan wins over the legacy channel.
-            await conn.execute(
+            # DO NOTHING: an admin's pick made since the plan (the probe alone takes seconds)
+            # wins over the legacy channel, and the event and the audit name only what is stored.
+            if await conn.fetchval(
                 "INSERT INTO bot_purposes (purpose, target_id, updated_at) VALUES ($1, $2, $3)"
-                " ON CONFLICT (tenant_id, purpose) DO NOTHING",
+                " ON CONFLICT (tenant_id, purpose) DO NOTHING RETURNING purpose",
                 purpose,
                 target,
                 d.now(),
-            )
-        if plan.purposes:
-            data = {"purposes": plan.purposes, "actor_user_id": None}
+            ):
+                stored[purpose] = target
+        if stored:
+            data = {"purposes": stored, "actor_user_id": None}
             await d.outbox.add(conn, "bot.purposes.changed", data, version=1)
         for (kind, key), value in plan.legacy.items():
             await conn.execute(
@@ -227,6 +234,7 @@ async def _write(
                 json.dumps(value),
                 d.now(),
             )
+    return stored
 
 
 async def _connection(

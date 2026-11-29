@@ -28,6 +28,7 @@ from .guild import audit
 log = logging.getLogger("canccu_bot.credentials")
 
 SNOWFLAKE = re.compile(r"^[0-9]{17,20}$")
+DIGITS = re.compile(r"[0-9]{1,9}")
 FIELDS = {"mode", "application_id", "bot_token", "client_secret", "revision"}
 
 
@@ -138,21 +139,26 @@ async def _store_own(
     d: Deps, conn: Any, tenant: str, session: Session, want: dict[str, Any], changed: list[str]
 ) -> None:
     app_id = want["application_id"]
-    row = await conn.fetchrow("SELECT revision FROM bot_connections FOR UPDATE")
+    row = await store.locked_connection(conn)
     _stale(row, want["revision"])
+    # A bind takes the same row lock but never bumps the revision: the guard runs again here.
+    same = row["mode"] == "own" and row["application_id"] == app_id
+    if not same and await store.binding(conn) is not None:
+        raise conflict("guild_bound", "unbind the guild before changing the application")
     sealed = _sealed(d.secrets, tenant, app_id, want)
     revision = want["revision"] + 1
+    # key_version names the oldest key either credential is sealed under: a re-key sweep or the
+    # retiring of a key trusts it, and a credential the request does not bring keeps its key.
     await conn.execute(
-        "INSERT INTO bot_connections (mode, application_id, bot_token, client_secret, key_version,"
-        " updated_at, updated_by, revision) VALUES ('own', $1, $2, $3, $4, now(), $5, $6)"
-        " ON CONFLICT (tenant_id) DO UPDATE SET mode = 'own', application_id = $1,"
-        " bot_token = COALESCE($2, bot_connections.bot_token),"
-        " client_secret = COALESCE($3, bot_connections.client_secret), key_version = $4,"
+        "UPDATE bot_connections SET mode = 'own', application_id = $1,"
+        " bot_token = COALESCE($2, bot_token), client_secret = COALESCE($3, client_secret),"
+        " key_version = CASE WHEN $2::text IS NOT NULL AND $3::text IS NOT NULL THEN $4"
+        " ELSE LEAST($4, key_version) END,"
         " updated_at = now(), updated_by = $5, revision = $6",
         app_id,
         sealed.get("bot_token"),
         sealed.get("client_secret"),
-        d.secrets.key_version(next(iter(sealed.values()))),
+        min(d.secrets.key_version(value) for value in sealed.values()),
         session.user_id,
         revision,
     )
@@ -201,11 +207,9 @@ async def _changed(
 async def to_shared(d: Deps, conn: Any, revision: int, actor: str | None) -> list[str]:
     """Back to the shared bot in the caller's transaction: the credentials are erased and the
     application is free for another event. Returns what changed (nothing when already shared)."""
-    row = await conn.fetchrow(
-        "SELECT mode, application_id, revision FROM bot_connections FOR UPDATE"
-    )
+    row = await store.locked_connection(conn)
     _stale(row, revision)
-    if row is None or row["mode"] == "shared":
+    if row["mode"] == "shared":
         return []
     if await store.binding(conn) is not None:
         raise conflict("guild_bound", "unbind the guild before going back to the shared bot")
@@ -244,7 +248,7 @@ async def put_connection(request: Request) -> Response:
 async def delete_connection(request: Request) -> Response:
     d = deps(request)
     raw = request.query_params.get("revision", "")
-    if not raw.isdigit():
+    if not DIGITS.fullmatch(raw):  # isdigit() takes digits such as "²" that int() refuses
         raise bad("revision: the connection's revision you read")
     ctx, session = await event_admin(request, writable=False)
     async with d.db.tenant() as conn:

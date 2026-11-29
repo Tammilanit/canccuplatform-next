@@ -1,6 +1,6 @@
 """The days of a ticker window as people type and read them (D14 of the step 6 plan): "Sat",
-"Sat and Sun", "sat-sun", "every day", and the Finnish "la, su"; ISO weekdays, 1 is Monday, as
-Screen keeps them."""
+"Sat and Sun", "sat-sun", "fri to sun", "every day", and the Finnish "la, su"; ISO weekdays,
+1 is Monday, as Screen keeps them."""
 
 from __future__ import annotations
 
@@ -37,11 +37,24 @@ AND = {"en": "and", "fi": "ja"}
 EVERY = {"en": "Every day", "fi": "Joka päivä"}
 
 
+_ENGLISH = {name for names in _NAMES.values() for name in names[:-3]}
+"""The English day words: the last three of each day are Finnish."""
+
+
+def _range(match: re.Match[str]) -> str:
+    first, last = match.group(1), match.group(2)
+    return f"{first}-{last}" if first in _ENGLISH and last in _ENGLISH else match.group(0)
+
+
 def parse(text: str) -> list[int] | None:
     """The days, sorted, or None when a word is no day."""
     said = text.strip().lower()
     if said in _EVERY:
         return list(range(1, 8))
+    said = re.sub(r"\s*[-\N{EN DASH}]\s*", "-", said)  # "sat - sun"
+    # "fri to sun" is a range, but "to" is also the Finnish Thursday ("pe, to ja su"): a range
+    # only between two English day words.
+    said = re.sub(r"(\w+)\s+to\s+(\w+)", _range, said)
     days: set[int] = set()
     for word in re.split(r"\s*(?:,|\band\b|\bja\b|\s)\s*", said):
         if not word:

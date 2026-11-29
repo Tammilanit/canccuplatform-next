@@ -183,6 +183,20 @@ async def test_a_failing_key_store_neither_skips_the_audit_nor_keeps_the_bot_in(
     assert SHARED_ID not in guild.bots
 
 
+async def test_an_unbind_for_a_guild_ends_only_that_guild(env: Env) -> None:
+    """The superadmin and a removed bot name the guild they read: a rebind meanwhile keeps its
+    new guild (#888)."""
+    guild = await bound(env)
+    assert not await guild_paths.unbind(
+        env.deps, "ev-a", "superadmin", "u_super", guild_id="100000000000000099"
+    )
+    [row] = await env.fetch("ev-a", "SELECT guild_id FROM bot_bindings")
+    assert row["guild_id"] == guild.id
+    assert env.events("ev-a") == []
+    assert await guild_paths.unbind(env.deps, "ev-a", "superadmin", "u_super", guild_id=guild.id)
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
+
+
 async def test_a_sync_that_breaks_outside_discord_shows_failed_and_is_logged(
     env: Env, caplog: pytest.LogCaptureFixture
 ) -> None:

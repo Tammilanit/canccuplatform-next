@@ -18,7 +18,7 @@
 <text x="406" y="156" font-size="16" fill="#111827" font-weight="700" text-anchor="start" data-box="406 738">Dropped first, before anything</text>
 <text x="406" y="182" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· a server bound to no event</text>
 <text x="406" y="203" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· the event&#x27;s feed flag off</text>
-<text x="406" y="224" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· anyone with “hide my activity”</text>
+<text x="406" y="224" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· names under “Don&#x27;t show my name”</text>
 <text x="406" y="245" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· names of people with no platform</text>
 <text x="406" y="266" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">  account (counted, never listed)</text>
 <text x="406" y="287" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="406 738">· private voice channels</text>
@@ -72,10 +72,10 @@
 <rect x="178.8" y="742" width="34" height="16" rx="3" fill="#5865f2"/>
 <text x="195.8" y="754" font-size="10" fill="#fff" font-weight="700" text-anchor="middle" data-box="178.8 212.8">APP</text>
 <text x="220.8" y="754" font-size="12" fill="#949ba4" font-weight="400" text-anchor="start" data-box="44 1270">20:30</text>
-<text x="102" y="778" font-size="14.5" fill="#dbdee1" font-weight="400" text-anchor="start" data-box="44 1270">Your activity is shown: the hub lists you under the game you play and the voice room you are in.</text>
-<text x="102" y="800" font-size="14.5" fill="#dbdee1" font-weight="400" text-anchor="start" data-box="44 1270">Hide it and you are left out of every list and count, at every event, from now on.</text>
+<text x="102" y="778" font-size="14.5" fill="#dbdee1" font-weight="400" text-anchor="start" data-box="44 1270">Your name is shown: the hub lists you under the game you play and the voice room you are in.</text>
+<text x="102" y="800" font-size="14.5" fill="#dbdee1" font-weight="400" text-anchor="start" data-box="44 1270">Choose not to and your name leaves every list, at every event, from now on; you still count.</text>
 <rect x="102" y="824" width="170" height="32" rx="4" fill="#5865f2"/>
-<text x="187" y="845" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" data-box="106 268">Hide my activity</text>
+<text x="187" y="845" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" data-box="106 268">Don&#x27;t show my name</text>
 <rect x="280" y="824" width="140" height="32" rx="4" fill="#4e5058"/>
 <text x="350" y="845" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" data-box="284 416">Privacy page ↗</text>
 <text x="102" y="878" font-size="12" fill="#949ba4" font-weight="400" text-anchor="start" data-box="102 802">◉ Only you can see this · Dismiss message</text>
@@ -168,7 +168,7 @@
 <text x="1482" y="1326" font-size="15" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="1482 1812">Space Racer</text>
 <text x="1812" y="1326" font-size="15" fill="#3ddcff" font-weight="700" text-anchor="end" data-box="1482 1812">9</text>
 <text x="1482" y="1348" font-size="12.5" fill="#c5cae3" font-weight="400" text-anchor="start" data-box="1482 1812">Player Five + 7</text>
-<text x="1468" y="1390" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1468 1826">You are hidden, so you are not listed.</text>
+<text x="1468" y="1390" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1468 1826">Your name is not shown, so you are not listed.</text>
 </g>
 <text x="1647" y="1544" font-size="16" fill="#374151" font-weight="600" text-anchor="middle" data-box="1442 1852">The hub: Me › Privacy (App track)</text>
 </svg>
