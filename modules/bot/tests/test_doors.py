@@ -85,11 +85,30 @@ async def test_now_shows_now_and_next_and_the_run_of_show(world: World) -> None:
     later = {"title": "Pizza last call", "starts_at": "2026-11-27T19:00:00Z", "location": None}
     answer = {"time": "x", "agenda_version": 4, "current": [current], "next": [later]}
     world.outside.on("agenda", "GET", "/api/agenda/now", None, answer)
+    quiet = {"title": "Quiet hours in the hall", "starts_at": "2026-11-27T20:00:00Z"}
+    breakfast = {"title": "Breakfast", "starts_at": "2026-11-28T07:00:00Z"}
+    # The items from Next on, as the person sees them: those still running and Next itself are
+    # no Then; the first to start after Next is.
+    items = {"agenda_version": 4, "items": [current, later, breakfast, quiet]}
+    world.outside.on("agenda", "GET", "/api/agenda/items", None, items)
     await world.run(slash("now"))
     assert world.text == (
-        "Now at Demo Event\nNow · Match 3 · on the stage\nNext · 21:00 · Pizza last call"
+        "Now at Demo Event\nNow · Match 3 · on the stage\nNext · 21:00 · Pizza last call\n"
+        "Then · 22:00 · Quiet hours in the hall"
     )
-    assert buttons(world.shown)["Run of show"]["url"] == f"https://{HOST}/notify/"
+    [asked] = [c for c in world.outside.calls if c.url.path == "/api/agenda/items"]
+    assert asked.url.params["from"] == "2026-11-27T19:00:00Z"
+    assert asked.url.params["include_cancelled"] == "false"
+    assert buttons(world.shown)["Run of show"]["url"] == f"https://{HOST}/agenda/"
+
+
+async def test_now_without_a_then_shows_two_lines(world: World) -> None:
+    later = {"title": "Pizza last call", "starts_at": "2026-11-27T19:00:00Z", "location": None}
+    answer = {"time": "x", "agenda_version": 4, "current": [], "next": [later]}
+    world.outside.on("agenda", "GET", "/api/agenda/now", None, answer)
+    world.outside.on("agenda", "GET", "/api/agenda/items", None, {"items": [later]})
+    await world.run(slash("now"))
+    assert world.text == "Now at Demo Event\nNext · 21:00 · Pizza last call"
 
 
 async def test_now_with_nothing_on_says_so(world: World) -> None:
