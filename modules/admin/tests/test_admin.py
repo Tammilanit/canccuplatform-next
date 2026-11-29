@@ -16,12 +16,14 @@ from canccu_kit import Bus, Health, MissingRight, NotSignedIn, ServiceIdentity, 
 from canccu_kit.rights import Session
 from canccu_kit.testing import MemoryStreamStore
 from conftest import SERVICE_KEY, fake_resolver
+from fakes import FakeTenants
 
 from canccu_admin.app import create_app
 from canccu_admin.auth import Auth
 from canccu_admin.auth_memory import MemoryAuthStore
 from canccu_admin.db import MemoryStore, PgStore
 from canccu_admin.declarations import load_declarations
+from canccu_admin.event_owners import TenantsApi
 from canccu_admin.health import HealthWatch
 from canccu_admin.profile import make_validator
 from canccu_admin.service import Service
@@ -60,7 +62,13 @@ Parts = tuple[httpx.AsyncClient, Service, MemoryStreamStore, Path]
 
 
 @pytest.fixture
-def parts(tmp_path: Path) -> Parts:
+def tenants() -> FakeTenants:
+    """The event record, whose time zone is admin's `timezone` (#891)."""
+    return FakeTenants()
+
+
+@pytest.fixture
+def parts(tmp_path: Path, tenants: FakeTenants) -> Parts:
     # The kit's per-tenant files tree: /files/<tenant>/admin/event
     event = tmp_path / "demo/admin/event"
     shutil.copytree(ROOT / "events/demo", event)
@@ -86,6 +94,9 @@ def parts(tmp_path: Path) -> Parts:
         auth,
         fake_resolver({"t": "demo"}),
         identity=ServiceIdentity("admin", SERVICE_KEY),
+        tenants_api=TenantsApi(
+            "http://tenants", httpx.AsyncClient(transport=httpx.MockTransport(tenants.handler))
+        ),
     )
     client = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://t", cookies={"canccu_session": "s"}
@@ -107,7 +118,7 @@ async def test_settings_roundtrip_and_conflict(parts: Parts) -> None:
     assert r.json() == {
         "module": "admin",
         "settings_version": 0,
-        "values": {},
+        "values": {"timezone": "Europe/Helsinki"},  # the event record's (#891)
         "groups": [
             {
                 "id": "time_and_language",
@@ -158,22 +169,21 @@ async def test_rights_required(parts: Parts) -> None:
     assert r.status_code == 401
 
 
-async def test_settings_form_generated_and_saved(parts: Parts) -> None:
+async def test_settings_form_generated_and_saved(parts: Parts, tenants: FakeTenants) -> None:
     client, service, _, _ = parts
     page = await client.get("/settings/admin")
     assert "name=timezone" in page.text
     assert '<option value="en" selected>English</option>' in page.text
     r = await client.post(
         "/settings/admin",
-        data={"settings_version": "0", "timezone": "Europe/Helsinki", "language": "fi"},
+        data={"settings_version": "0", "timezone": "Europe/Stockholm", "language": "fi"},
     )
     assert r.status_code == 303
     with tenant_scope("demo"):
         stored = await service.get_settings("admin")
-    assert stored["values"] == {
-        "timezone": "Europe/Helsinki",
-        "language": "fi",
-    }
+    # The zone went to the event record (#891); admin stores the rest.
+    assert stored["values"] == {"language": "fi"}
+    assert tenants.event["time_zone"] == "Europe/Stockholm"
 
 
 async def test_health_view_lists_hello(parts: Parts) -> None:
@@ -189,7 +199,7 @@ async def test_demo_round_trip(parts: Parts, tmp_path: Path, demo: None) -> None
     assert result["warnings"] == [] and result["name"] == "Demo Event"
     assert (await service.get_settings("screen"))["values"] == {"rotation_seconds": 15}
     (event / "profile.yaml").unlink()
-    await service.save_profile("u_1")
+    await service.save_profile("u_1", "Europe/Helsinki")  # the event record's zone (#891)
     assert yaml.safe_load((event / "profile.yaml").read_text()) == original
     assert (event / "assets/logo.svg").is_file()
     types = [c.fields["event"] for c in streams.calls]
@@ -261,16 +271,17 @@ async def test_zip_export_import(parts: Parts, demo: None) -> None:
     assert r.status_code == 400 and r.json()["error"]["code"] == "profile_invalid"
 
 
-async def test_export_leaves_the_event_folder_as_it_is(parts: Parts, demo: None) -> None:
+async def test_export_leaves_the_event_folder_as_it_is(
+    parts: Parts, tenants: FakeTenants, demo: None
+) -> None:
     # "Download current profile" before "Load again" must not overwrite what Load would load.
     client, service, _, event = parts
     await service.load_profile("u_1")
     before = (event / "profile.yaml").read_text()
-    version, _ = await service.store.get_settings("admin")
-    await service.put_settings("admin", version, {"timezone": "Europe/Helsinki"}, "u_1")
+    tenants.event["time_zone"] = "Asia/Tokyo"
     r = await client.get("/api/admin/profile")
     exported = yaml.safe_load(zipfile.ZipFile(io.BytesIO(r.content)).read("profile.yaml"))
-    assert exported["settings"]["admin"] == {"timezone": "Europe/Helsinki"}
+    assert exported["settings"]["admin"] == {"timezone": "Asia/Tokyo", "language": "en"}
     assert "assets/logo.svg" in zipfile.ZipFile(io.BytesIO(r.content)).namelist()
     assert (event / "profile.yaml").read_text() == before
 

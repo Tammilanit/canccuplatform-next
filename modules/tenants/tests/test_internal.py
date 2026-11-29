@@ -99,3 +99,21 @@ async def test_a_tenant_context_by_id_needs_a_service_identity(env: Env) -> None
         public_host = await c.get("/internal/tenants/tenants/alpha")
     assert unsigned.status_code == 401
     assert public_host.status_code == 401
+
+
+async def test_the_settings_time_zone_save_moves_every_modules_tenant_context(env: Env) -> None:
+    # #891: admin's Settings saves the time zone as this PATCH, as the event admin; every
+    # module's TenantContext (resolve, and by id) then answers the new zone.
+    await make_tenant(env.db, "alpha", "alpha.example.org", admins=("u_admin",))
+    async with env.client("alpha.example.org") as c:
+        saved = await c.patch(
+            "/api/tenants/current",
+            json={"time_zone": "Europe/Helsinki", "revision": 1},
+            headers=env.rights.sign_in("u_admin"),
+        )
+    assert saved.status_code == 200, saved.text
+    async with env.module("bot") as c:
+        by_host = await c.get("/internal/tenants/resolve", params={"host": "alpha.example.org"})
+        by_id = await c.get("/internal/tenants/tenants/alpha")
+    assert by_host.json()["time_zone"] == by_id.json()["time_zone"] == "Europe/Helsinki"
+    assert ("t:alpha:events:tenants", "tenants.tenant.changed") in env.events()

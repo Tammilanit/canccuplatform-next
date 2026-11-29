@@ -11,14 +11,20 @@ import { placeDay } from "./day.mjs";
 export const TICKER =
   "Pizza orders close at 20:00 · Lost and found at the info desk · Grand final on stage tonight";
 
+/** The event's time zone, which its run of show and the screens count days in (#891). */
+export async function eventZone(demo) {
+  return expect(await demo.call("GET", "/api/tenants/current"), 200, "the event").body.time_zone;
+}
+
 /** The run of show, the ticker and the zones; answers the zones' keys. */
 export async function seedScreens(demo, now = Date.now()) {
+  const zone = await eventZone(demo);
   const { items } = expect(
     await demo.call("GET", "/api/agenda/items"),
     200,
     "the run of show",
   ).body;
-  for (const { delay, ...placed } of placeDay(now)) {
+  for (const { delay, ...placed } of placeDay(now, zone)) {
     const { title } = placed;
     let item = items.find((i) => i.title === title);
     // Delayed once, when added: a rerun on the same stack would move it again.

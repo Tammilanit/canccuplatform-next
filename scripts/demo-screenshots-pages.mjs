@@ -253,10 +253,8 @@ export async function pageShots({ demo, at, shot, fail, admin }) {
       await changeSettings(demo, "screen", (v) => ({
         offline_after_seconds: v.offline_after_seconds === 60 ? 45 : 60,
       }));
-      await changeSettings(demo, "admin", () => ({
-        timezone: "UTC",
-        language: "en",
-      }));
+      // The time zone stays the event's own (#891): another one would move the demo's times.
+      await changeSettings(demo, "admin", () => ({ language: "en" }));
     } catch (err) {
       fail(`settings changes: ${firstLine(err)}`);
     }

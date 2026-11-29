@@ -68,6 +68,8 @@ def failure(settings: list[Setting], exc: KitError) -> str:
             "Someone else saved these settings while you were editing. Your changes are still "
             "in the form: check them and save again."
         )
+    if exc.code == "missing_right":  # tenants', for the event's time zone (#891)
+        return "Only the event's admins can change this. Your change is still in the form."
     message = exc.message
     for s in settings:
         if message.startswith(f"{s.key} "):

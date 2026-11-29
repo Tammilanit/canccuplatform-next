@@ -14,6 +14,8 @@ from . import audit, core
 from .db import Db
 
 DEMO_VENUE = "demo-venue"
+# The demo profile's `admin.timezone` too (events/demo/profile.yaml): one zone for the demo.
+DEMO_ZONE = "Europe/Helsinki"
 SEED_LOCK = 0x7E7A_5EED  # any constant, distinct from the migration lock
 # Loopback serves the local stack; the rest are documentation prefixes (RFC 5737, RFC 3849).
 DEMO_ADDRESSES = ["127.0.0.0/8", "::1/128", "192.0.2.0/24", "2001:db8::/32"]
@@ -44,14 +46,16 @@ async def seed_demo(db: Db, files: core.Files, profile: Path, platform_domain: s
             DEMO_VENUE,
             DEMO_ADDRESSES,
         )
-        # Two days from the day it is made, so the shell shows the event's dates and clock.
+        # Two days from the day it is made, in its own zone, so the shell shows the event's
+        # dates and clock and the demo run of show sits at its local times (#891).
         await conn.execute(
             "INSERT INTO tenants (id, name, time_zone, venue_id, status, starts_at, ends_at)"
-            " VALUES ($1, $2, 'UTC', $3, 'live', date_trunc('day', now(), 'UTC'),"
-            " date_trunc('day', now(), 'UTC') + interval '1 day 18 hours')",
+            " VALUES ($1, $2, $4, $3, 'live', date_trunc('day', now(), $4),"
+            " date_trunc('day', now(), $4) + interval '1 day 18 hours')",
             DEMO_TENANT,
             demo_name(profile),
             DEMO_VENUE,
+            DEMO_ZONE,
         )
         await core.copy_venue_in(conn, DEMO_TENANT, DEMO_VENUE, files, audit.SYSTEM, outbox)
         if platform_domain:

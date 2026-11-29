@@ -387,3 +387,20 @@ async def test_the_demo_event_has_dates_so_the_shell_shows_them(env: Env) -> Non
     async with env.db.tenant("demo") as conn:
         row = await conn.fetchrow("SELECT starts_at, ends_at FROM tenants WHERE id = 'demo'")
     assert row["starts_at"] is not None and row["ends_at"] > row["starts_at"]
+
+
+async def test_the_demo_event_runs_on_helsinki_time_from_its_first_day_there(env: Env) -> None:
+    # #891: the demo's run of show (16:00 local) must sit at 16:00 Finnish time, and its days
+    # are Helsinki's days, so the event starts at the local midnight of the day it is made.
+    from pathlib import Path
+
+    from canccu_tenants import seed
+
+    await seed.seed_demo(env.db, env.deps.files, Path("/nonexistent/profile.yaml"), None)
+    async with env.db.tenant("demo") as conn:
+        row = await conn.fetchrow(
+            "SELECT time_zone, starts_at AT TIME ZONE 'Europe/Helsinki' AS local"
+            " FROM tenants WHERE id = 'demo'"
+        )
+    assert row["time_zone"] == "Europe/Helsinki"
+    assert (row["local"].hour, row["local"].minute) == (0, 0)

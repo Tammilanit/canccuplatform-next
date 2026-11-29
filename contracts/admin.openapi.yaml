@@ -958,6 +958,14 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/SettingValue"
+        was:
+          type: object
+          description: >-
+            Optional: the values as the caller read them. Admin's `timezone` (the event record's
+            zone) is sent to tenants only when it differs from `was.timezone`; without `was`, a
+            differing zone is always sent.
+          additionalProperties:
+            $ref: "#/components/schemas/SettingValue"
     SettingsPatch:
       type: object
       required: [settings_version, values, actor_user_id]

@@ -1,7 +1,7 @@
 // Where the demo fixture's run of show sits (#400): a day around now with one item running and one
 // delayed, on the event's date whatever the hour the run starts, and two items the next day, so the
 // day view's switch has two days. The day view sorts an item by the date of its start in the
-// event's zone, which for the demo event is UTC (events/demo/profile.yaml).
+// event's zone, which for the demo event is Europe/Helsinki (#891), so the day is placed in it.
 
 const MIN = 60_000;
 const DAY = 24 * 60;
@@ -36,14 +36,17 @@ const AHEAD = 180;
  * its end, so it still runs while the screenshots are taken. At midnight itself the items over by
  * now go to the day before, and in the last quarter hour of a day those ahead go to the next.
  */
-export function placeDay(now) {
-  const quarter = Math.floor(now / (15 * MIN)) * 15 * MIN;
+export function placeDay(now, zone = "UTC") {
+  // Placed on the event's wall clock, then moved back by its offset; zones' offsets are whole
+  // quarter hours, so the quarter hour is the same on either clock.
+  const offset = offsetOf(zone, now);
+  const quarter = Math.floor((now + offset) / (15 * MIN)) * 15 * MIN;
   const midnight = Math.floor(quarter / (DAY * MIN)) * DAY * MIN;
   const before = (quarter - midnight) / MIN;
   const room = Math.max(0, DAY - before - 16);
   const past = before === 0 ? 1 : Math.min(1, before / BEFORE);
   const ahead = room >= AHEAD ? 1 : room / AHEAD;
-  const at = (minutes) => new Date(quarter + minutes * MIN).toISOString();
+  const at = (minutes) => new Date(quarter - offset + minutes * MIN).toISOString();
   const today = TODAY.map(([title, kind, start, end, location, delay]) => {
     let from, to, by;
     if (end <= 0) [from, to, by] = [Math.round(start * past), Math.round(end * past), delay];
@@ -56,7 +59,7 @@ export function placeDay(now) {
     }
     return { title, kind, starts_at: at(from), ends_at: at(to), location, delay: by };
   });
-  const next = (minutes) => new Date(midnight + (DAY + minutes) * MIN).toISOString();
+  const next = (minutes) => new Date(midnight - offset + (DAY + minutes) * MIN).toISOString();
   const tomorrow = TOMORROW.map(([title, kind, start, end, location, delay]) => ({
     title,
     kind,
@@ -66,6 +69,22 @@ export function placeDay(now) {
     delay,
   }));
   return [...today, ...tomorrow];
+}
+
+/** How far `zone`'s wall clock is ahead of UTC at `at` (ms), in ms. */
+export function offsetOf(zone, at) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(new Date(at));
+  const part = (type) => Number(parts.find((p) => p.type === type).value);
+  const wall = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"));
+  return wall - Math.floor(at / MIN) * MIN;
 }
 
 /**
