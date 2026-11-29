@@ -5,10 +5,11 @@ on command writes."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 
 from conftest import SHARED_ID, Env
-from test_guild import bound
+from test_guild import bound, slow_discord
 from trial import FLAG, TRIAL
 
 from canccu_bot import commands
@@ -97,3 +98,39 @@ async def test_at_start_every_bound_guild_gets_the_current_set(env: Env) -> None
     assert [c["name"] for c in guild.commands[SHARED_ID]] == ["trial"]
     await commands.register_all(d)  # a second container, or a restart: nothing changed
     assert writes(env, guild.id) == 1
+
+
+async def test_containers_starting_together_write_a_new_set_once(env: Env) -> None:
+    """Every container runs register_all at start and reads the old hash before any of them
+    wrote: one of them writes the new version's set, the others leave it."""
+    guild = await bound(env)
+    env.contexts["ev-a"]["flags"] = {FLAG: True}
+    slow_discord(env)
+    d = replace(env.deps, commands=(TRIAL,))
+    await asyncio.gather(*(commands.register_all(d) for _ in range(3)))
+    assert writes(env, guild.id) == 1
+    assert await state(env) == ("registered", 0, True)
+
+
+async def test_a_failed_write_is_not_held_back_by_its_own_claim(env: Env) -> None:
+    guild = await bound(env)
+    env.discord.fail_next(503, path=f"/applications/{SHARED_ID}/guilds/{guild.id}/commands")
+    ctx = env.contexts["ev-a"]
+    await commands.register(env.deps, ctx)
+    await commands.register(env.deps, ctx)
+    assert writes(env, guild.id) == 2
+    assert (await state(env))[0] == "registered"
+
+
+async def test_a_set_that_changes_away_and_back_is_written_each_time(env: Env) -> None:
+    """The claim ends with the recorded outcome: an admin trying a flag off, on, off within the
+    claim's lifetime must not find the guild left on the old set."""
+    guild = await bound(env)
+    d = replace(env.deps, commands=(TRIAL,))
+    ctx = env.contexts["ev-a"]
+    for version, on in enumerate((False, True, False), start=1):
+        ctx["flags"] = {FLAG: on}
+        ctx["flags_version"] = version
+        await commands.register(d, ctx)
+    assert writes(env, guild.id) == 3
+    assert guild.commands[SHARED_ID] == []

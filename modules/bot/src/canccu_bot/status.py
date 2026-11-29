@@ -66,6 +66,8 @@ class ClientEvents:
         held = self._held.get(tenant)
         now = self._clock()
         if held is None or now - held.last_sent >= self._interval:
+            if held is not None and held.timer is not None:
+                held.timer.cancel()  # a late timer would send its older status after this one
             self._held[tenant] = _Held(last_sent=now)
             await self._send(tenant, data)
             return

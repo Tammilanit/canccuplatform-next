@@ -9,7 +9,9 @@ player-minutes are kept meanwhile, and match once the catalogue is read."""
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Final, Literal
+
+HIDDEN: Final = "hidden"
 
 
 async def games_catalogue(tenant: str) -> list[dict[str, Any]]:
@@ -39,9 +41,32 @@ def match(
     return None
 
 
-def is_hidden(name: str, application_id: str | None, games: Iterable[dict[str, Any]]) -> bool:
-    """Whether the activity's identifiers belong to a game a moderator hid: such an activity is
-    left out entirely, never counted as unmatched, so the game never comes back by its name
-    (contracts/bot.md, Who plays what)."""
-    hidden = [{**g, "status": "active"} for g in games if g.get("status") == "hidden"]
-    return match(name, application_id, hidden) is not None
+def _by_id(application_id: str | None, games: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if application_id is None:
+        return None
+    owners = (g for g in games if application_id in _discord(g, "application_ids"))
+    return next(owners, None)
+
+
+def _by_name(name: str, games: list[dict[str, Any]]) -> dict[str, Any] | None:
+    owners = (g for g in games if _key(name) in {_key(a) for a in _discord(g, "name_aliases")})
+    return next(owners, None)
+
+
+def _discord(game: dict[str, Any], field: str) -> list[str]:
+    return list((game.get("discord") or {}).get(field) or [])
+
+
+def place(
+    name: str, application_id: str | None, games: Iterable[dict[str, Any]]
+) -> dict[str, Any] | Literal["hidden"] | None:
+    """Where an activity counts: its active game, HIDDEN (left out entirely), or None (no game).
+    The application id decides first across active and hidden games, then the names (games.md):
+    a hidden game's alias never hides an activity whose id is an active game's. Where an active
+    and a hidden game claim the same identifier, hidden wins: a moderator's hide holds."""
+    known = [g for g in games if g.get("status") in ("active", HIDDEN)]
+    hidden_first = sorted(known, key=lambda g: g.get("status") != HIDDEN)
+    for found in (_by_id(application_id, hidden_first), _by_name(name, hidden_first)):
+        if found is not None:
+            return HIDDEN if found.get("status") == HIDDEN else found
+    return None

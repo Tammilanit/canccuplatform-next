@@ -19,7 +19,7 @@ from . import server as live
 from .access import deps, event_admin
 from .client import iso
 from .deps import Deps
-from .guild import audit
+from .guild import audit, check_key
 from .perms import MANAGE_CHANNELS, MANAGE_ROLES, VIEW_CHANNEL, names
 from .purposes import BY_NAME, Purpose, exists, reader, stored
 
@@ -54,8 +54,7 @@ FEATURES = (
 BY_FEATURE = {f.name: f for f in FEATURES}
 
 
-def key(tenant: str, guild_id: str) -> str:
-    return f"bot:check:{tenant}:{guild_id}"
+key = check_key
 
 
 def _row(need: str, where: dict[str, Any], ok: bool, fix: str | None = None, **more: Any) -> Any:

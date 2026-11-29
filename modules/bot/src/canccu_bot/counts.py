@@ -71,6 +71,9 @@ async def record(
             missed.append((moment, found))
         moment += MINUTE
     messages = ((await _messages(d, tenant, minute)) or 0) if chat else None
+    # Discord's member count comes with every snapshot under no flag: it counts only while a
+    # feed about the members is on.
+    members = snap["members"] if presence or flags.get("bot.members", False) else None
     on = {"presence": presence, "voice": voice}
     with tenant_scope(tenant):
         async with d.db.tenant(tenant) as conn:
@@ -86,7 +89,7 @@ async def record(
                 " messages, activities) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
                 " ON CONFLICT DO NOTHING RETURNING minute",
                 minute,
-                snap["members"],
+                members,
                 snap["online"] if presence else None,
                 snap["idle"] if presence else None,
                 snap["dnd"] if presence else None,

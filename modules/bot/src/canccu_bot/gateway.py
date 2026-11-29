@@ -83,6 +83,7 @@ class GatewayShard:
         self._ws: Transport | None = None
         self._stopped = False
         self._reached = False
+        self._asked = False
         self.intents_missing = False
 
     def _set(self, status: ShardStatus, error_code: str | None) -> None:
@@ -94,7 +95,7 @@ class GatewayShard:
         """Connect and keep connected until stopped or the token fails."""
         waits = 0  # since the last READY or RESUMED, so the back-off starts again at 1 s
         while not self._stopped:
-            self._reached = False
+            self._reached = self._asked = False
             code: int | None = None
             try:
                 await self._connection()
@@ -106,12 +107,19 @@ class GatewayShard:
                 self._ws = None
             if self._stopped or not self._after_close(code):
                 return
+            # Discord answered: it reached READY, or asked for another connection (op 7 or 9).
+            # Only READY or RESUMED restarts the back-off: a shard that gets op 9 again and again
+            # must slow down, or it burns the day's session starts (and the token with them).
+            answered = self._reached or self._asked
             if self._reached:
                 waits = 0
             # A refused intent is the application's setting, not Discord being away.
-            away = not self._reached and code != 4014
+            away = not answered and code != 4014
             self._set("connecting", "discord_unavailable" if away else self.error_code_kept())
-            await self._sleep(backoff(waits))
+            wait = backoff(waits)
+            if self._asked:
+                wait = max(wait, random.uniform(1, 5))  # as Discord asks after an op 9
+            await self._sleep(wait)
             waits += 1
 
     def error_code_kept(self) -> str | None:
@@ -143,6 +151,17 @@ class GatewayShard:
             self._resume_url if self.session_id and self._resume_url else await self._gateway_url()
         )
         ws = self._ws = await self._connector(f"{url}?v=10&encoding=json")
+        try:
+            await self._session(ws)
+        except (ValueError, KeyError, TypeError) as exc:
+            # A frame that is not JSON, a hello without its interval, a payload of the wrong
+            # shape: the connection is broken, not the shard. Closed as with no code, it
+            # connects again (resuming where it can) instead of ending the shard for good.
+            log.info("gateway sent a bad frame: %r", exc)
+            await ws.close(ZOMBIE)
+            raise GatewayClosed(None) from exc
+
+    async def _session(self, ws: Transport) -> None:
         hello = await ws.recv()
         interval = float(hello["d"]["heartbeat_interval"]) / 1000
         acked = asyncio.Event()
@@ -158,6 +177,7 @@ class GatewayShard:
                 elif op == 1:
                     await ws.send({"op": 1, "d": self._seq})
                 elif op in (7, 9):  # reconnect; invalid session, resumable or not
+                    self._asked = True
                     if op == 9 and not message.get("d"):
                         self.session_id = None
                     await ws.close(ZOMBIE)

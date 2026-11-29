@@ -70,3 +70,12 @@ def test_a_guild_snapshot_replaces_everyone() -> None:
     t.presence(playing("1", game("Demo Quest")))
     t.guild({"presences": [playing("2", game("Block Builder"))]})
     assert t.count(frozenset()) == [{"application_id": None, "name": "Block Builder", "players": 1}]
+
+
+def test_one_person_with_one_game_twice_is_one_player() -> None:
+    t = ActivityTracker()
+    t.presence(playing("1", game("Demo Quest", "700"), game("demo  QUEST ")))
+    t.presence(playing("2", game("Demo Quest", "700")))
+    assert t.count(frozenset()) == [
+        {"application_id": "700", "name": "Demo Quest", "players": 2},
+    ]

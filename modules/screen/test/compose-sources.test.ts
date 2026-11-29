@@ -67,6 +67,8 @@ describe("the sources' reads", () => {
           valid_until: "2026-01-01T12:01:00Z",
           rotates_at: "2026-01-01T12:00:30Z",
         });
+      } else if (request.url?.startsWith("/internal/bot/presence/playing?tenant_id=broken")) {
+        json(200, { available: true, as_of: null, games: [{ game_id: "g1", name: "Demo Arena" }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/playing")) {
         json(200, { available: true, as_of: null, games: [{ game_id: null, name: null, player_count: 4 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/voice")) {
@@ -180,6 +182,10 @@ describe("the sources' reads", () => {
     });
     expect(await sources().botVoice("alpha")).toEqual({ available: false, as_of: null, channels: [] }); // prettier-ignore
     expect(seen.at(-1)).toMatchObject({ path: "/internal/bot/presence/voice?tenant_id=alpha", caller: "screen" }); // prettier-ignore
+  });
+
+  it("refuses a playing answer with an entry that is no count", async () => {
+    expect(await sources().botPlaying("broken")).toBeNull();
   });
 
   it("answers null on a refusal and says so in the log", async () => {

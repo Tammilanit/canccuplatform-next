@@ -194,6 +194,7 @@ async def test_an_interaction_in_an_unbound_guild_gets_a_private_answer(env: Env
     await r.dispatch(
         "INTERACTION_CREATE", {"id": "100000000000000801", "token": "t1", "guild_id": GUILD}
     )
+    await r.idle()
     [(interaction, body)] = env.discord.interaction_answers
     assert interaction == "100000000000000801"
     # The product owner's final wording (mockup 07): what to do, and who can do it.
@@ -213,6 +214,7 @@ async def test_the_no_answers_speak_the_persons_language(env: Env) -> None:
         "INTERACTION_CREATE",
         {"id": "100000000000000805", "token": "t1", "guild_id": GUILD, "locale": "fi"},
     )
+    await r.idle()
     said = env.discord.interaction_answers[-1][1]["data"]["content"]
     assert said.startswith("Tätä palvelinta ei ole vielä yhdistetty tapahtumaan.")
 
@@ -222,12 +224,14 @@ async def test_a_dm_to_the_shared_bot_gets_a_note_and_an_own_bots_goes_to_its_ev
 ) -> None:
     r, _ = router(env)
     await r.dispatch("INTERACTION_CREATE", {"id": "100000000000000802", "token": "t"})
+    await r.idle()
     assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("outside", None)
     app = env.discord.add_application("Own Bot")
     await env.platform_sql("INSERT INTO bot_application_routes VALUES ($1, 'ev-b')", app.id)
     seen = Recorder()
     own, _ = router(env, app.id, handlers={"interaction": seen})
     await own.dispatch("INTERACTION_CREATE", {"id": "100000000000000803", "token": "t"})
+    await own.idle()
     assert [t for t, _, _ in seen.seen] == ["ev-b"]
 
 
@@ -238,6 +242,7 @@ async def test_an_interaction_of_an_archived_event_says_it_ended(env: Env) -> No
     await r.dispatch(
         "INTERACTION_CREATE", {"id": "100000000000000804", "token": "t", "guild_id": GUILD}
     )
+    await r.idle()
     assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("ended", "en-GB")
 
 
@@ -274,8 +279,10 @@ async def test_a_guild_that_removes_the_bot_ends_its_binding(env: Env) -> None:
     await bind(env)
     r, _ = router(env)
     await r.dispatch("GUILD_DELETE", {"id": GUILD, "unavailable": True})
+    await r.idle()
     assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") != []
     await r.dispatch("GUILD_DELETE", {"id": GUILD})
+    await r.idle()
     assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
     assert env.events("ev-a")[-1]["data"] == {
         "guild_id": GUILD,
@@ -283,3 +290,33 @@ async def test_a_guild_that_removes_the_bot_ends_its_binding(env: Env) -> None:
         "actor_user_id": None,
     }
     assert env.audit.entries[-1]["actor_user_id"] is None
+
+
+async def test_the_receive_loop_never_waits_on_an_unbind_or_an_answer(env: Env) -> None:
+    """The gateway awaits dispatch before its next frame: a slow tenants audit, database or
+    Discord queue must not hold every other guild of the client, nor its heartbeat ACK."""
+    await bind(env)
+    gate = asyncio.Event()
+    audit, request = env.audit.append, None
+
+    async def slow_audit(*args: Any, **kw: Any) -> None:
+        await gate.wait()
+        await audit(*args, **kw)
+
+    env.audit.append = slow_audit  # type: ignore[method-assign]
+    r, _ = router(env)
+    request = r.rest.request
+
+    async def slow_request(*args: Any, **kw: Any) -> Any:
+        await gate.wait()
+        return await request(*args, **kw)
+
+    r.rest.request = slow_request
+    await asyncio.wait_for(r.dispatch("GUILD_DELETE", {"id": GUILD}), 0.5)
+    other = {"id": "100000000000000806", "token": "t", "guild_id": "100000000000000502"}
+    await asyncio.wait_for(r.dispatch("INTERACTION_CREATE", other), 0.5)
+    assert env.discord.interaction_answers == []
+    gate.set()
+    await r.idle()
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
+    assert [i for i, _ in env.discord.interaction_answers] == ["100000000000000806"]

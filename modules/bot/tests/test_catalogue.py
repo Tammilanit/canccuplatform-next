@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.catalogue import games_catalogue, match
+from canccu_bot.catalogue import HIDDEN, games_catalogue, match, place
 
 
 def entry(gid: str, name: str, apps: list[str], aliases: list[str], status: str = "active") -> Any:
@@ -49,3 +49,16 @@ def test_nothing_matches_an_unknown_activity() -> None:
 
 async def test_the_seam_answers_the_empty_catalogue_until_the_games_module_serves_it() -> None:
     assert await games_catalogue("ev-a") == []
+
+
+def test_an_active_games_application_id_outranks_a_hidden_games_name() -> None:
+    """games.md checks the application id first: a hidden game's alias that happens to match
+    the activity's name never hides an activity whose id is an active game's."""
+    games = [
+        entry("g1", "Demo Quest", ["700"], ["Demo Quest"]),
+        entry("g3", "Hidden Game", [], ["Demo Quest Beta"], status="hidden"),
+    ]
+    assert place("Demo Quest Beta", "700", games) == games[0]
+    assert place("Demo Quest Beta", None, games) is HIDDEN
+    assert place("Demo Quest", "900", [entry("g3", "H", ["900"], [], "hidden"), *games]) is HIDDEN
+    assert place("Nothing known", None, games) is None
