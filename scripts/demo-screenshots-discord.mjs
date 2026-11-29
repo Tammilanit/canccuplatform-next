@@ -1,7 +1,8 @@
 // The Discord page's shots of the front pass (#765; scripts/demo-screenshots-front.mjs), beside
 // mockups 02 to 04, 06, 13 and 15 of the step 6 brief, against the fake Discord: the setup on
 // demo-two, which has no server; the archived event's page; then the demo event's tabs, bound by
-// demo-screenshots-front.sql to the guild the run made, each change made through the page. The
+// demo-screenshots-front.sql to the guild the run made, each change made through the page. Each
+// state is shot at both widths (the step 6 screenshot book, #874), but the phone's tab menu. The
 // step 6 gate's polish (#876) takes O1, O3, O4, O7, O8 and P1 of its book again.
 const UNBOUND = "demo-two.localhost";
 const SHARED_BOT = "100000000000000002"; // deploy/compose.ci.yml
@@ -45,6 +46,12 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     "/bot/",
     PHONE,
     { host: UNBOUND, text: "Add it to your server" },
+  ],
+  [
+    "discord-bind-refused",
+    "/bot/?bind=manage_server_required",
+    DESK,
+    { host: UNBOUND, text: "You need Manage Server there" },
   ],
   [
     "discord-bind-refused-phone",
@@ -111,5 +118,11 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
       text: "The server is unbound",
       act: change("Unbind Demo Community", "unbound"),
     },
+  ],
+  [
+    "discord-unbound-phone",
+    "/bot/?done=unbound",
+    PHONE,
+    { text: "The server is unbound" },
   ],
 ];
