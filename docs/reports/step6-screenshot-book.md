@@ -215,3 +215,42 @@ Not fixed here (out of scope); for the lead to sort into issues.
 
 ## Lead's evaluation
 
+**Verdict.** Step 6 works, and it looks like the product. The Discord page is the best setup flow we have. It has four plain steps, cards that name what is missing, and a check that gives each fix in one sentence. The bot's answers in Discord are short, private and kind, and each one links to the page that does the job. The living messages edit in place and name nobody beyond an order's holder. The venue Dashboard is the liveliest screen so far. What falls short is small: announcements look the same at every level, one layout bug, a few dead ends and wording slips, and times that disagree. In my view step 6 needs one small polish package before `checkpoint-ok`. It is listed at the end.
+
+### The organiser on the Discord page: good, with a few rough edges
+- **Good:** The setup (O1) makes the choice plain: the platform's bot is recommended and in use, and your own application is beside it with where to find each value. Channels and roles (O3, O4) are one card per purpose, each with what it is for, and the ones that are off say what turns them on. The check (O5) frames only the two problems in amber and gives each a one-line fix. On a phone it folds the five ready items into one card, which is exactly amendment 3. Commands (O6) shows one row per feature with its switch and its rights. The refused bind (O2) and unbound (O9) say what happened and the one thing to do. All of it sits cleanly in the shell at both widths.
+- **Falls short:**
+  - **O1 at 1280 px:** the shell's menu starts a third of the way down the sidebar, with an empty area above Run the event. O2, on the same event and width, is right. This is a layout bug, seen after coming back from Discord's install page.
+  - **O7, the Overview:** six equal boxes. On a phone that is a long scroll of mostly-green cards to find the one amber one. What happened is also a box per line. Amendment 3 asks for cards only where they help. The phone could lead with what needs doing (as O5 does) and fold the healthy parts into one line, and What happened could be a plain timed list.
+  - **O8, archived:** a dead end. Under the archived band the page still says "Connect your event's Discord server. About five minutes.", then one note, then nothing. Mockup 15 offers Clone into the next event. The archived menu has no Discord item, so nothing in the menu is highlighted.
+  - **O4, wording:** "Created what could be made. The cards show what is still missing." shows with 0 missing, so it reads as if something were left. "9 purposes" (O3, O4) counts the two roles, which sit under their own Roles heading.
+  - **O6, O7, times:** "Registered 00:53" and "Bound Fri 23:53" sit beside a 23:54 clock on a Saturday–Sunday event, and What happened lists 23:54, 23:44, 00:53, Fri 23:53. Either the demo clock or the bot's times are wrong. Find out which, and fix whichever it is.
+
+### The operator: good, with one gap
+- **Good:** Health (P1) gives Discord its own row in the same table as every other part, with its answer time and log name.
+- **Falls short:** Food is missing from the 9 parts (admin's health targets name no `pizza`). Discord's row says only Running. It could link to the Discord page's Overview, where the bot's real state is.
+
+### People in Discord: good, except levels look alike
+- **Good:** Every answer is private, short and ends in a link button (D1). The refusals (D2) are the best writing in the step: each says why and what to do, with no error codes. `/announce` (D3) opens its form at once, previews exactly what goes out and where, and confirms in one line. The board (D7) and the food order (D8) are one message each, edited in place through the evening. The ticker (D5), the photo wall (D6) and the DM (D9) follow their mockups.
+- **Falls short:**
+  - **Every embed has the same blue bar (D3, D4).** An Urgent announcement looks like an Info one, and a withdrawn one looks live. Urgent should be red, Important amber, and Withdrawn grey (with the title struck or dimmed), so the channel reads at a glance. The same colour language fits the food order's states (D8).
+  - **`/now` (D1):** it has two lines where mockup 07 has three (Then is missing), and its Run of show button opens the hub, not the run of show.
+  - **Names:** `/ticker status` (D5) does not say who set the line ("Set by Crew One"), and the photo answer (D6) quotes the caption without its author, which the wall itself shows.
+
+### The room: good
+- **Good:** The Dashboard (R1) is what the screen-energy bar asked for. It has a chat-per-hour bar chart with its peak, busy voice rooms, games with trend arrows, and online, in voice and checked in with their peaks. It shows counts only, and no names anywhere.
+
+### For the Finals track
+D10 is the framework's `/trial`, not `/finals`. It asks "Register for this season?" before registering. The legacy `/finals` registers at once and asks Yes/No only on Withdraw. So that `/finals` works exactly like the legacy one (the product owner's rule, #161), it must not copy that confirm.
+
+### The polish before `checkpoint-ok` (proposed)
+1. Announcement and order embeds coloured by level and state: Urgent red, Important amber, Withdrawn grey (D3, D4, D8).
+2. O1's sidebar menu starting low at 1280 px.
+3. Health: add Food, and link Discord's row to the Discord page (P1).
+4. `/now`: add Then, and point Run of show at the run of show (D1).
+5. Archived event: Clone into the next event, no "Connect…" subtitle, and a Discord menu item (O8).
+6. The Overview on a phone: what needs doing first, the healthy parts folded, What happened as a plain list (O7).
+7. Wording: the Create notice at 0 missing, the purposes count leaving out roles, "Set by" on `/ticker status`, and the photo's author (O3, O4, D5, D6).
+8. Times: make the bot's registered and bound times agree with the event's clock (O6, O7).
+
+**Later, not for this gate:** the Roles and rights tab and the replies that list your roles (#763, Go public), shots of the remaining edge states (mockup 15), and `/announce`'s Template and Where (mockup 08), which belong with the composer.
