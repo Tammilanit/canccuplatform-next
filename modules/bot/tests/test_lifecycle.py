@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+from typing import Any
 
+import pytest
 from canccu_kit import Event, new_id
 from canccu_kit.testing import tenant_event
 from conftest import SHARED_ID, Env
@@ -131,3 +133,27 @@ async def test_a_renamed_event_renames_the_bot_once(env: Env) -> None:
     await asyncio.gather(*(on_tenant(d, Directory(d), event) for _ in range(3)))
     renames = [r for r in env.discord.requests if r.method == "PATCH" and guild.id in r.path]
     assert len(renames) == 1
+
+
+async def test_a_handler_that_fails_after_the_claim_is_run_again_by_the_retry(env: Env) -> None:
+    """The bus retries a failing handler: the claim of a failed run must not stop that retry."""
+    guild = await bound(env)
+    env.contexts["ev-a"]["flags_version"] = 4
+    event = tenant_event("ev-a", "tenants.flags.changed")
+    real = env.deps.tenants.by_id
+    calls = 0
+
+    async def flaky(tenant: str) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise ConnectionError("tenants is away")
+        return await real(tenant)
+
+    d = replace(env.deps, tenants=env.deps.tenants)
+    d.tenants.by_id = flaky
+    with pytest.raises(ConnectionError):
+        await on_tenant(d, Directory(d), event)
+    await on_tenant(d, Directory(d), event)
+    path = f"/applications/{SHARED_ID}/guilds/{guild.id}/commands"
+    assert sum(1 for r in env.discord.requests if r.method == "PUT" and r.path == path) == 1

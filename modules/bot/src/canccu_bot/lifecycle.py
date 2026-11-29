@@ -9,6 +9,8 @@ B11)."""
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from canccu_kit import Event, is_tenant_id
 
@@ -25,9 +27,19 @@ ONCE_TTL_MS = 24 * 3600 * 1000
 """Longer than any redelivery of one event takes."""
 
 
-async def first(d: Deps, event: Event) -> bool:
-    """Whether this container claimed the event's Discord side (`bot:once:<event id>`)."""
-    return await d.keys.acquire(f"bot:once:{event.id}", "claimed", ONCE_TTL_MS)
+@asynccontextmanager
+async def first(d: Deps, event: Event) -> AsyncIterator[bool]:
+    """Whether this container claimed the event's Discord side (`bot:once:<event id>`). Work that
+    raises under the claim gives it back, so the bus's retry (here or in another container) runs
+    it again instead of finding the claim of a run that failed."""
+    key = f"bot:once:{event.id}"
+    claimed = await d.keys.acquire(key, "claimed", ONCE_TTL_MS)
+    try:
+        yield claimed
+    except BaseException:
+        if claimed:
+            await d.keys.release(key, "claimed")
+        raise
 
 
 async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
@@ -85,7 +97,8 @@ async def on_platform(d: Deps, event: Event) -> None:
     if not isinstance(value, str):
         return
     if event.type == "tenants.tenant.deleted" and is_tenant_id(value):
-        await tenant_deleted(d, value, discord=await first(d, event))
+        async with first(d, event) as claimed:
+            await tenant_deleted(d, value, discord=claimed)
     elif event.type == "tenants.user.deleted":
         await user_deleted(d, value)
 
@@ -108,19 +121,23 @@ async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
         # The live state is presence data: it goes at archiving; the counts stay
         # (contracts/bot.md, Counts). The client's feeds drop their copy at the next minute.
         await d.keys.delete(*live_keys(tenant))
-    if not await first(d, event):
-        return
-    ctx = await d.tenants.by_id(tenant)
-    if ctx is not None:
-        await commands.register(d, ctx)
+    async with first(d, event) as claimed:
+        if not claimed:
+            return
+        ctx = await d.tenants.by_id(tenant)
+        if ctx is not None:
+            await commands.register(d, ctx)
 
 
 async def renamed(d: Deps, tenant: str, event: Event) -> None:
     if d.look is None:
         return
     changed = event.data.get("changed")
-    if not isinstance(changed, list) or "name" not in changed or not await first(d, event):
+    if not isinstance(changed, list) or "name" not in changed:
         return
-    ctx = await d.tenants.by_id(tenant)
-    if ctx is not None:
-        await set_nickname(d, ctx)
+    async with first(d, event) as claimed:
+        if not claimed:
+            return
+        ctx = await d.tenants.by_id(tenant)
+        if ctx is not None:
+            await set_nickname(d, ctx)

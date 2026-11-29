@@ -308,21 +308,24 @@ async def test_a_bad_frame_is_a_close_and_the_shard_connects_again(
 
 @pytest.mark.parametrize("op", [{"op": 7, "d": None}, {"op": 9, "d": False}])
 async def test_a_reconnect_or_invalid_session_before_ready_is_no_failure(
-    fake: FakeDiscord, op: dict[str, Any]
+    fake: FakeDiscord, op: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Discord is up and asks for another connection: no `discord_unavailable`, and the back-off
-    does not grow."""
+    """Discord is up and asks for another connection: no `discord_unavailable`, but the back-off
+    still grows over a run of them, so a shard never identifies every second."""
+    monkeypatch.setattr("canccu_bot.gateway.random.uniform", lambda a, b: a)
     app = fake.add_application("Demo Bot")
     seen: list[str | None] = []
     shards: list[GatewayShard] = []
     run = Run(
         fake,
         app.token,
-        connector=scripted_first(fake, Scripted(HELLO, op), Scripted(HELLO, op)),
+        connector=scripted_first(
+            fake, Scripted(HELLO, op), Scripted(HELLO, op), Scripted(HELLO, op)
+        ),
         on_change=lambda: seen.append(shards[0].error_code),
     )
     shards.append(run.shard)
     await run.until(lambda: run.shard.status == "ready", "ready")
     assert "discord_unavailable" not in seen
-    assert run.sleeps.waits == [backoff(0), backoff(0)]
+    assert run.sleeps.waits == [backoff(0), backoff(1), backoff(2)]
     await run.stop()

@@ -75,47 +75,64 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
     written = digest(commands)
     path = f"/applications/{bound['application_id']}/guilds/{bound['guild_id']}/commands"
     error: str | None = None
+    claimed = False
     # `force`: the admin's sync, for a guild whose commands someone removed by hand.
     unchanged = (
         not force and bound["commands_hash"] == written and bound["commands_status"] != "failed"
     )
     # Containers that start together (register_all) all read the old hash: one claims this set
-    # for the guild and writes it; the others leave it to that one.
+    # for the guild and writes it; the others leave it to that one. The claim is held only until
+    # the outcome is recorded: a set that comes back after another one must be written again.
     claim = f"bot:commands:{bound['guild_id']}:{written}"
-    if token is None:
-        error = "token_invalid"
-    elif not unchanged:
-        if not force and not await d.keys.acquire(claim, "claimed", CLAIM_TTL_MS):
-            return
-        try:
-            response = await d.discord.as_bot(token, "PUT", path, commands)
-            if response.status_code >= 300:
-                error = _error_code(response.status_code)
-        except DiscordRefused as refused:
-            error = refused.code
+    try:
+        if token is None:
+            error = "token_invalid"
+        elif not unchanged:
+            if not force:
+                if not await d.keys.acquire(claim, "claimed", CLAIM_TTL_MS):
+                    return
+                claimed = True
+                # The claimer before us may have written this very set since we read the hash.
+                async with d.db.tenant(tenant) as conn:
+                    now = await conn.fetchrow(
+                        "SELECT commands_hash, commands_status FROM bot_bindings"
+                    )
+                if (
+                    now is not None
+                    and now["commands_hash"] == written
+                    and now["commands_status"] != "failed"
+                ):
+                    return
+            try:
+                response = await d.discord.as_bot(token, "PUT", path, commands)
+                if response.status_code >= 300:
+                    error = _error_code(response.status_code)
+            except DiscordRefused as refused:
+                error = refused.code
+        status = "failed" if error else ("removed" if ctx["status"] == "archived" else "registered")
         if error:
-            await d.keys.release(claim, "claimed")  # the next try writes again
-    status = "failed" if error else ("removed" if ctx["status"] == "archived" else "registered")
-    if error:
-        log.warning("registering the commands of guild %s failed: %s", bound["guild_id"], error)
-    async with d.db.tenant(tenant) as conn:
-        # A failed write forgets the hash, so the next one writes again whatever the set.
-        await conn.execute(
-            "UPDATE bot_bindings SET commands_status = $1, commands_error_code = $2,"
-            " commands_flags_version = CASE WHEN $2::text IS NULL THEN $3"
-            "   ELSE commands_flags_version END,"
-            " commands_registered_at = CASE WHEN $2::text IS NULL AND NOT $6 THEN $4"
-            "   ELSE commands_registered_at END,"
-            " commands_hash = CASE WHEN $2::text IS NULL THEN $7 END"
-            " WHERE guild_id = $5",
-            status,
-            error,
-            ctx["flags_version"],
-            d.now(),
-            bound["guild_id"],
-            unchanged,
-            written,
-        )
+            log.warning("registering the commands of guild %s failed: %s", bound["guild_id"], error)
+        async with d.db.tenant(tenant) as conn:
+            # A failed write forgets the hash, so the next one writes again whatever the set.
+            await conn.execute(
+                "UPDATE bot_bindings SET commands_status = $1, commands_error_code = $2,"
+                " commands_flags_version = CASE WHEN $2::text IS NULL THEN $3"
+                "   ELSE commands_flags_version END,"
+                " commands_registered_at = CASE WHEN $2::text IS NULL AND NOT $6 THEN $4"
+                "   ELSE commands_registered_at END,"
+                " commands_hash = CASE WHEN $2::text IS NULL THEN $7 END"
+                " WHERE guild_id = $5",
+                status,
+                error,
+                ctx["flags_version"],
+                d.now(),
+                bound["guild_id"],
+                unchanged,
+                written,
+            )
+    finally:
+        if claimed:
+            await d.keys.release(claim, "claimed")
 
 
 async def mark_failed(d: Deps, tenant: str, code: str) -> None:

@@ -120,3 +120,17 @@ async def test_a_failed_write_is_not_held_back_by_its_own_claim(env: Env) -> Non
     await commands.register(env.deps, ctx)
     assert writes(env, guild.id) == 2
     assert (await state(env))[0] == "registered"
+
+
+async def test_a_set_that_changes_away_and_back_is_written_each_time(env: Env) -> None:
+    """The claim ends with the recorded outcome: an admin trying a flag off, on, off within the
+    claim's lifetime must not find the guild left on the old set."""
+    guild = await bound(env)
+    d = replace(env.deps, commands=(TRIAL,))
+    ctx = env.contexts["ev-a"]
+    for version, on in enumerate((False, True, False), start=1):
+        ctx["flags"] = {FLAG: on}
+        ctx["flags_version"] = version
+        await commands.register(d, ctx)
+    assert writes(env, guild.id) == 3
+    assert guild.commands[SHARED_ID] == []

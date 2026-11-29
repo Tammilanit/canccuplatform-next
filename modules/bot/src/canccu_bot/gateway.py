@@ -108,13 +108,18 @@ class GatewayShard:
             if self._stopped or not self._after_close(code):
                 return
             # Discord answered: it reached READY, or asked for another connection (op 7 or 9).
+            # Only READY or RESUMED restarts the back-off: a shard that gets op 9 again and again
+            # must slow down, or it burns the day's session starts (and the token with them).
             answered = self._reached or self._asked
-            if answered:
+            if self._reached:
                 waits = 0
             # A refused intent is the application's setting, not Discord being away.
             away = not answered and code != 4014
             self._set("connecting", "discord_unavailable" if away else self.error_code_kept())
-            await self._sleep(backoff(waits))
+            wait = backoff(waits)
+            if self._asked:
+                wait = max(wait, random.uniform(1, 5))  # as Discord asks after an op 9
+            await self._sleep(wait)
             waits += 1
 
     def error_code_kept(self) -> str | None:
