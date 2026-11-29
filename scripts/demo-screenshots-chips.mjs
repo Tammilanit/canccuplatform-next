@@ -36,13 +36,42 @@ export const CHIP_SHOTS = LOOKS.flatMap(([preset, scheme]) =>
     { preset, scheme, chips },
   ]),
 );
+/** The last look with its background kept still: both chip rows greyed, each saying why. */
+export const STILL_SHOTS = [["theming-chips-still", HD]];
 
 /** The dry run's lines. */
-export const chipsListed = (at) =>
-  CHIP_SHOTS.map(
+export const chipsListed = (at) => [
+  ...CHIP_SHOTS.map(
     ([name, { width, height }, o]) =>
       `  ${name}.png  ${at(YOURS)}  (${width}×${height}, ${o.preset} · ${o.scheme}, ${o.chips.scene} · ${o.chips.daypart})`,
+  ),
+  ...STILL_SHOTS.map(
+    ([name, { width, height }]) =>
+      `  ${name}.png  ${at(YOURS)}  (${width}×${height}, hype and daylight off)`,
+  ),
+];
+
+/** Both rows greyed and saying why, once the preview has drawn the draft. */
+const still = async (page) => {
+  await page.waitForFunction(
+    (sel) => {
+      const frame = document.querySelector(sel);
+      return (
+        frame?.getAttribute("src")?.startsWith("/screen/zones/") &&
+        frame.contentDocument?.querySelector(".canccu-stage") != null
+      );
+    },
+    SCREEN_PREVIEW,
+    { timeout: 15000 },
   );
+  for (const name of ["scene", "daypart"]) {
+    await page
+      .locator(`fieldset:disabled input[name="canccu-live-${name}"]`)
+      .first()
+      .waitFor({ state: "attached", timeout: 15000 });
+  }
+  await page.waitForTimeout(2500);
+};
 
 /** Clicks the chips, then waits until the preview's stage wears them over one of `looks`. */
 const reached = (looks, chips) => async (page) => {
@@ -107,6 +136,31 @@ export async function chipShots({ demo, shot }, from) {
         ready: reached(looks, o.chips),
       });
     }
+  }
+  if (STILL_SHOTS.length === 0) return version;
+  // On Default · Night, whose brand the save takes: Terminal, the last look, is advanced.
+  const simple = await demo.call("PUT", "/api/theming/draft/preset", {
+    body: { preset: "default", scheme: "night", draft_version: version },
+  });
+  const plain = expect(simple, 200, "Default · Night").body;
+  version = plain.draft_version;
+  const brand = plain.manifest.brand ?? {};
+  const kept = await demo.call("PUT", "/api/theming/draft/brand", {
+    body: {
+      draft_version: version,
+      primary: brand.primary,
+      accent: brand.accent,
+      scheme: brand.scheme ?? "dark",
+      backdrop: { ...brand.backdrop, hype: false, daylight: false },
+    },
+  });
+  version = expect(kept, 200, "a background kept still").body.draft
+    .draft_version;
+  for (const [name, viewport] of STILL_SHOTS) {
+    await shot(name, YOURS, viewport, SESSION, {
+      fullPage: false,
+      ready: still,
+    });
   }
   return version;
 }
