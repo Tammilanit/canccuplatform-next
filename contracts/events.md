@@ -38,16 +38,16 @@ Emitter: `agenda`. Audience: event-wide, by the item's `visibility`. Payloads: [
 
 | Type | Meaning | Consumers |
 |---|---|---|
-| `agenda.item.added` | An item was added | screen, notify (quiet hours), moments (scenes) |, bot (the now-and-next board, #852)
-| `agenda.item.changed` | An item was edited or moved | screen, notify (quiet hours), moments (scenes) |, bot (the now-and-next board, #852)
-| `agenda.item.delayed` | An item was delayed or brought forward | screen, notify, tournament (moves the session of a delayed session item, [agenda.md](agenda.md#tournament-sessions)), moments (scenes) |, bot (the now-and-next board, #852)
-| `agenda.item.cancelled` | An item was cancelled | screen, notify, moments (scenes) |, bot (the now-and-next board, #852)
-| `agenda.item.removed` | An item was removed | screen, notify (quiet hours), moments (scenes) |, bot (the now-and-next board, #852)
+| `agenda.item.added` | An item was added | screen, notify (quiet hours), moments (scenes), bot (the now-and-next board, #852) |
+| `agenda.item.changed` | An item was edited or moved | screen, notify (quiet hours), moments (scenes), bot (the now-and-next board, #852) |
+| `agenda.item.delayed` | An item was delayed or brought forward | screen, notify, tournament (moves the session of a delayed session item, [agenda.md](agenda.md#tournament-sessions)), moments (scenes), bot (the now-and-next board, #852) |
+| `agenda.item.cancelled` | An item was cancelled | screen, notify, moments (scenes), bot (the now-and-next board, #852) |
+| `agenda.item.removed` | An item was removed | screen, notify (quiet hours), moments (scenes), bot (the now-and-next board, #852) |
 | `agenda.item.announced` | An organiser announced an item now, with an optional message | notify (`schedule`), bot (a post in the event's channel, on `discord_channel`) |
-| `agenda.item.started` | An item's start was reached | screen, moments |, bot (the now-and-next board, #852)
-| `agenda.item.ended` | An item's end was reached | screen |, bot (the now-and-next board, #852)
+| `agenda.item.started` | An item's start was reached | screen, moments, bot (the now-and-next board, #852) |
+| `agenda.item.ended` | An item's end was reached | screen, bot (the now-and-next board, #852) |
 | `agenda.reminder.triggered` | A lead time before an item's start was reached | bot, screen, notify |
-| `agenda.items.cloned` | The agenda was cloned from another event | screen, notify (quiet hours), moments (scenes) |, bot (the now-and-next board, #852)
+| `agenda.items.cloned` | The agenda was cloned from another event | screen, notify (quiet hours), moments (scenes), bot (the now-and-next board, #852) |
 | `agenda.kind.saved` | A kind of the event's kind list was added or changed. Audience: event-wide, `public` | screen, bot, notify (re-read items whose defaults changed) |
 | `agenda.kind.removed` | A kind was removed. Audience: event-wide, `public` | screen, bot |
 

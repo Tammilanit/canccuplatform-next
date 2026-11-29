@@ -80,12 +80,16 @@ def test_json_log_line_fields_and_correlation_id() -> None:
 
 
 @pytest.fixture
-def restored_logging() -> Iterator[None]:
-    """`create_logger` sets up the process-wide root logger; give the other tests theirs back."""
+def restored_logging(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """`create_logger` sets up the process-wide root logger; give the other tests theirs back,
+    pytest's session-wide handlers (`--log-file`, `log_cli`) included. Not caplog's per-phase
+    ones: pytest adds and removes those itself, and one put back would stay stale."""
     root = logging.getLogger()
     held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
+    session = [h for h in root.handlers if not isinstance(h, type(caplog.handler))]
     yield
     root.handlers[:] = [h for h in root.handlers if not isinstance(h.formatter, JsonFormatter)]
+    root.handlers.extend(h for h in session if h not in root.handlers)
     for name, level in held.items():
         logging.getLogger(name).setLevel(level)
 

@@ -283,3 +283,12 @@ async def test_a_guild_that_removes_the_bot_ends_its_binding(env: Env) -> None:
         "actor_user_id": None,
     }
     assert env.audit.entries[-1]["actor_user_id"] is None
+
+
+def test_the_intents_are_the_five_the_contract_fixes() -> None:
+    """contracts/bot.md, Intents: GUILDS, GUILD_MEMBERS, GUILD_PRESENCES, GUILD_VOICE_STATES and
+    GUILD_MESSAGES, by Discord's bit numbers, and never MESSAGE_CONTENT (1 << 15) (#888)."""
+    from canccu_bot.router import INTENTS
+
+    assert INTENTS == (1 << 0) | (1 << 1) | (1 << 8) | (1 << 7) | (1 << 9)
+    assert not INTENTS & (1 << 15)

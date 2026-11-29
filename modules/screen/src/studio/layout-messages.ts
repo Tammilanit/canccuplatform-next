@@ -12,9 +12,9 @@ export const LAYOUT_EN = {
   "zone.layout_missing": "This zone's layout {layout} is gone",
   "zone.layout_missing_text":
     "Its screens show {layout}, and so does this editor, without the old layout's box sizes and hidden boxes. Pick a layout to choose another.",
-  "layout.statistics": "Statistics come with the bot's data",
+  "layout.statistics": "Statistics come from the Discord bot",
   "layout.statistics_waiting":
-    "{layout}'s statistics come with the bot's data. Until it arrives, its statistics boxes give their space to the boxes beside them on the screens.",
+    "{layout}'s statistics come from the Discord bot. While it has nothing to show, its statistics boxes give their space to the boxes beside them on the screens.",
   "boxes.title": "Boxes",
   "boxes.desc": "Click a box to change what it shows; drag a handle to resize it.",
   "boxes.desc_phone": "Tap a box to change what it shows or its size.",

@@ -286,9 +286,9 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(dash).toContain("Which box is the hero?");
     expect(dash).toMatch(/data-hero="hero"[^>]*aria-pressed="true"/);
     expect(dash).toContain('name="grow_for_showcase"');
-    // Its statistics have no source yet (#389): the gallery says where they come from (#416).
+    // The gallery says where its statistics come from (#416), the bot's counts (#851).
     expect(dash).toMatch(
-      /data-layout-pick="dashboard"(?:(?!<\/a)[\s\S])*Statistics come with the bot&#39;s data/,
+      /data-layout-pick="dashboard"(?:(?!<\/a)[\s\S])*Statistics come from the Discord bot/,
     );
     expect(dash).toContain("data-statistics-note");
     expect(body).not.toContain("data-statistics-note");

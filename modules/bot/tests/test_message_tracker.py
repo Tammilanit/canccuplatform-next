@@ -1,6 +1,7 @@
 """Chat activity (D6 B, D4): which messages count. Only people's posts in channels everyone in the
-guild can read; never a bot, a webhook, a system message or someone who hid. The public channels
-follow the guild's channels, threads and the @everyone role."""
+guild can read; never a bot, a webhook or a system message. Someone who chose "Don't show my name"
+still counts: nobody hides from the counts (#880). The public channels follow the guild's
+channels, threads and the @everyone role."""
 
 from __future__ import annotations
 
