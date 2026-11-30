@@ -13,6 +13,7 @@ from .components import Component
 from .framework import Button, Command, Context, Field, Form, Option, Reply, Subcommand
 from .guard import strip_foreign_links
 from .texts import language, pick
+from .ticker_held import set_reply, status_line
 
 TICKER = "/api/screen/ticker"
 WINDOWS = "/api/screen/ticker/windows"
@@ -81,8 +82,9 @@ def _quoted(c: Context, text: Any) -> str:
 def _set_reply(c: Context, ticker: dict[str, Any]) -> Reply:
     until = ticker.get("until")
     when = say(c, "until", time=hhmm(until, c.time_zone)) if until else say(c, "for_now")
+    text = _quoted(c, ticker.get("text"))
     return Reply(
-        say(c, "set", text=_quoted(c, ticker.get("text")), until=when),
+        set_reply(c, ticker, text, when) or say(c, "set", text=text, until=when),
         buttons=[
             Button(say(c, "stop_now"), step="stop", style="danger"),
             Button(say(c, "keep"), step="keep", style="secondary"),
@@ -132,6 +134,9 @@ async def _status(c: Context) -> Reply:
         facts += [say(c, "until", time=hhmm(until, c.time_zone))] if until else []
         if facts:
             lines.append(" · ".join(facts))
+        held = status_line(c, ticker)
+        if held:
+            lines.append(held)
     else:
         lines.append(say(c, "empty"))
     windows = await _windows(c)

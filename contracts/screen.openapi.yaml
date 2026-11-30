@@ -1127,6 +1127,26 @@ components:
             Additive (#779): how fast a line too long for the screen crawls, in pixels a second of a
             1080p screen; the player scales it to its own short side. `ticker_pixels_per_second`
             when it is set, else `ticker_speed`: slow 120, normal 180, fast 270.
+        held:
+          type: array
+          description: >-
+            Additive (#899), in the answers of `/api/screen/ticker`: each zone whose landscape
+            screens draw a claim in the ticker's place now (screen.md, Ticker, What holds it).
+            `template` is `ticker` for an announcement's line; `level` its card's, null for no
+            announcement; `until` the claim's end or null.
+          items:
+            type: object
+            required: [zone_key, zone_name, template, level, until]
+            properties:
+              zone_key: {type: string}
+              zone_name: {type: string}
+              template: {type: string}
+              level: {type: [string, "null"]}
+              until: {type: [string, "null"], format: date-time}
+        zone_count:
+          type: integer
+          minimum: 0
+          description: "Additive (#899), with `held`: the event's zones."
     TickerSet:
       type: object
       required: [text, until]

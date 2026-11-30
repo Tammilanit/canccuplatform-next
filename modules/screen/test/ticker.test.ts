@@ -52,6 +52,8 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       source: null,
       appearance: "broadcast",
       speed: 180,
+      held: [],
+      zone_count: 1,
     });
     delete h.settings.alpha;
   });
@@ -98,6 +100,8 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       source: "admin",
       appearance: "default",
       speed: 180,
+      held: [],
+      zone_count: 1,
     });
     expect(changes()).toEqual([
       { text: "Pizza is here", until, source: "admin", actor_user_id: "u_ticker" },

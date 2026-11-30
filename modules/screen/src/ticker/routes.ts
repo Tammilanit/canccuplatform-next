@@ -24,6 +24,8 @@ import {
 import { onlyKeys } from "../zone-input.js";
 import { publishAll } from "../zones.js";
 import type { Emit } from "../zones.js";
+import type { ZoneStore } from "../push/store.js";
+import { tickerHeld } from "./held.js";
 import { tickerLook } from "./look.js";
 import type { TickerNow } from "./resolve.js";
 import { announce, listWindows, lockTicker, tickerNow } from "./store.js";
@@ -36,6 +38,8 @@ export interface TickerDeps {
   rights: RightsChecker;
   audit: Audit;
   settings: Settings;
+  /** The zones' composed states: where a claim holds the ticker's place (held.ts). */
+  zones: Pick<ZoneStore, "read">;
   now?: () => number;
 }
 
@@ -82,9 +86,11 @@ async function changeTicker(
   return ticker;
 }
 
-async function withAppearance(settings: Settings, ticker: TickerNow) {
-  await settings.ensure();
-  return { ...ticker, ...tickerLook(settings) };
+/** The contract's `Ticker` as the API answers it: with the appearance, the speed and `held`. */
+async function answer(deps: TickerDeps, ticker: TickerNow) {
+  await deps.settings.ensure();
+  const held = await deps.db.tenant((c) => tickerHeld(c, deps.zones, (deps.now ?? Date.now)()));
+  return { ...ticker, ...tickerLook(deps.settings), ...held };
 }
 
 /** The tick's part: announces a window starting or ending, or a line running out. */
@@ -103,7 +109,7 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
   app.get("/api/screen/ticker", read, async (request) => {
     const ctx = tenantOf(request);
     const ticker = await deps.db.tenant((c) => tickerNow(c, ctx.time_zone, now()));
-    return withAppearance(deps.settings, ticker);
+    return answer(deps, ticker);
   });
 
   app.put("/api/screen/ticker", write, async (request) => {
@@ -134,7 +140,7 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
         },
       });
     });
-    return withAppearance(deps.settings, ticker);
+    return answer(deps, ticker);
   });
 
   app.delete("/api/screen/ticker", write, async (request, reply) => {
