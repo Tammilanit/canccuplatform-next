@@ -240,7 +240,7 @@
    */
   .canccu-region--_full
     > .canccu-widget.canccu-is-claim:where(:not(:has(.canccu-widget__level--emergency))) {
-    inset: calc(-1 * var(--canccu-safe-inset));
+    inset: calc(-1 * var(--canccu-screen-inset));
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -320,7 +320,7 @@
    * burst and a scatter of confetti from its centre.
    */
   .canccu-region--_full > .canccu-widget--sting {
-    inset: calc(-1 * var(--canccu-safe-inset));
+    inset: calc(-1 * var(--canccu-screen-inset));
     border: 0;
     border-radius: 0;
   }
@@ -381,7 +381,7 @@
    */
   .canccu-region--_full > .canccu-widget--video,
   .canccu-region--_full > .canccu-widget--video.canccu-is-claim {
-    inset: calc(-1 * var(--canccu-safe-inset));
+    inset: calc(-1 * var(--canccu-screen-inset));
     background: #000;
     padding: 0;
     border: 0;

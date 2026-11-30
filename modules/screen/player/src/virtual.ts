@@ -15,6 +15,7 @@ import { mountBehindStage } from "./stage.js";
 import { isState } from "./state.js";
 import type { ScreenState } from "./state.js";
 import { backoffMs } from "./stream.js";
+import { fontsSettled } from "./theme-sheets.js";
 
 /** What a framing Studio page posts to draw a preview instead of the live zone. */
 export const PREVIEW_MESSAGE = "canccu-screen-preview";
@@ -126,10 +127,19 @@ export class VirtualScreen {
     this.live.stop();
     const stateMs = Date.parse(data.state.time);
     if (!Number.isNaN(stateMs)) this.live.heartbeat.offsetMs = stateMs - this.now();
-    this.live.setTheme(data.state.theme);
+    const look = this.live.setTheme(data.state.theme);
     this.mount(this.screen.draw(data.state));
     this.screen.start();
-    (event.source as Window).postMessage({ type: PREVIEW_DRAWN, id: data.id ?? null }, origin);
+    // Answered once the look's sheets and fonts are in and the boxes measured under them (#900
+    // C): the Studio lets Publish go on this answer, so it must mean the frame shows the draft.
+    const id = data.id ?? null;
+    const source = event.source as Window;
+    void look
+      .then(() => fontsSettled(this.env.root.ownerDocument))
+      .then(() => {
+        this.screen.tick();
+        source.postMessage({ type: PREVIEW_DRAWN, id }, origin);
+      });
   }
 
   /** Only the platform's custom properties, as strings or null to take one back. */

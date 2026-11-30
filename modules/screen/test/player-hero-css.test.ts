@@ -107,7 +107,8 @@ describe("hero.css, the hero rule", () => {
 
   it("plays Premiere's film edge to edge: no card, no border, no padding", () => {
     const body = ruleOf(".canccu-region--_full > .canccu-widget--video");
-    expect(body).toContain("inset: calc(-1 * var(--canccu-safe-inset));");
+    // Over the layout's padding, the safe inset as the screen scales it (#900 A, screen.css).
+    expect(body).toContain("inset: calc(-1 * var(--canccu-screen-inset));");
     expect(body).toContain("padding: 0;");
     expect(body).toContain("border: 0;");
     expect(body).toContain("border-radius: 0;");

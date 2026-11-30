@@ -119,6 +119,7 @@ import {
   themingListed,
 } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
+import { LOOK_SHOTS, lookShots, looksListed } from "./demo-screenshots-looks.mjs";
 import { CHIP_SHOTS, STILL_SHOTS, chipsListed } from "./demo-screenshots-chips.mjs";
 
 const { values: opts } = parseArgs({
@@ -168,12 +169,12 @@ only(AGENDA_DOWN, ([, path]) => groupOf(path));
 only(PAGES, ([, path]) => groupOf(path === CHECK_IN ? "/notify/" : path));
 only(SETTINGS_STATES, () => "admin");
 only(OTHERS, ([, path]) => groupOf(path));
-for (const list of [STUDIO, DRAFT, LIGHT, PLATES, PRESET_LOOKS, CHIP_SHOTS, STILL_SHOTS])
+for (const list of [STUDIO, DRAFT, LIGHT, PLATES, PRESET_LOOKS, LOOK_SHOTS, CHIP_SHOTS, STILL_SHOTS])
   only(list, () => "theming");
 for (const list of [DAY_VIEW, ITEM_PAGES, CANCELLED])
   only(list, () => "agenda");
 // The pages' screens at 4K and in portrait are the book's (#835), as the screens' own sizes are.
-const BOOK_ONLY = [MOMENTS_PAGES, ANNOUNCE_PAGES, URGENT_PAGES, PHOTO_PAGES, SEQUENCES];
+const BOOK_ONLY = [MOMENTS_PAGES, ANNOUNCE_PAGES, URGENT_PAGES, PHOTO_PAGES, SEQUENCES, LOOK_SHOTS];
 if (!opts.book)
   for (const entries of BOOK_ONLY)
     entries.splice(0, entries.length, ...entries.filter(([, , size]) => !bookOnly(size)));
@@ -190,6 +191,7 @@ if (opts["dry-run"]) {
     ...pagesListed(at),
     ...themingListed(at),
     ...presetsListed(at),
+    ...looksListed(at),
     ...chipsListed(at),
     ...agendaListed(at),
     ...(want("moments")
@@ -333,6 +335,12 @@ try {
       await draftShots(run);
     } catch (err) {
       fail(`studio draft: ${firstLine(err)}`);
+    }
+    // The main zone in three looks beside the Studio's preview of each (#900).
+    try {
+      await lookShots({ ...run, out: opts.check ? null : opts.out });
+    } catch (err) {
+      fail(`the looks: ${firstLine(err)}`);
     }
   }
   if (want("screen-studio")) {

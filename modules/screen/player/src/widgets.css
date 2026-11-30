@@ -8,11 +8,13 @@
   /*
    * The header: logo, event and zone on the left, date and clock on the right; no card. A widget's
    * own rules name the region too, to outweigh `.canccu-region > .canccu-widget` (screen.css).
+   * Its sides keep the other boxes' inner padding (#900 B), in the screen's unit, not the band's:
+   * a theme draws the header as boxes, and the logo and the clock sat on their edges.
    */
   .canccu-region[data-role="header"] > .canccu-widget {
     border: 0;
     background: none;
-    padding: 0;
+    padding: 0 calc(2.8 * var(--canccu-band-u));
   }
 
   /* A wrapping row, so its one line of date and time centres in the band (`align-content`). */
@@ -39,7 +41,7 @@
    */
   @media (orientation: landscape) {
     body.canccu-is-offline .canccu-region > .canccu-widget--clock {
-      margin-right: calc(40vmin - var(--canccu-safe-inset));
+      margin-right: calc(40vmin - var(--canccu-screen-inset));
     }
 
     body.canccu-is-offline .canccu-widget--clock .canccu-widget__meta {
