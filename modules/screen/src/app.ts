@@ -272,7 +272,7 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
   playlistRoutes(app, deps);
   scheduleRoutes(app, deps);
   pushRoutes(app, deps);
-  tickerRoutes(app, deps);
+  tickerRoutes(app, compose);
   composeRoutes(app, compose);
   playerRoutes(app, compose);
   pinRoutes(app, compose);

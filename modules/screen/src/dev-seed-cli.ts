@@ -40,6 +40,7 @@ import { Refused, seedDemoScreen } from "./dev-seed.js";
 import { injectApi } from "./dev-seed-api.js";
 import { photoRoutes } from "./photos.js";
 import { ValkeyRenderQueue } from "./render/queue.js";
+import { ValkeyZoneStore } from "./push/store.js";
 import { tickerRoutes } from "./ticker/routes.js";
 import { seedMainZone } from "./zones.js";
 
@@ -122,7 +123,7 @@ async function run(force: boolean): Promise<string[]> {
   photoRoutes(app, assets);
   playlistRoutes(app, content);
   scheduleRoutes(app, content);
-  tickerRoutes(app, content);
+  tickerRoutes(app, { ...content, zones: new ValkeyZoneStore(queueClient) });
   try {
     await app.ready();
     // The zone a new event starts with, which the demo loop is scheduled in.
