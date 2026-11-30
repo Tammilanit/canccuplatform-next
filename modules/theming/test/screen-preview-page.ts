@@ -100,10 +100,12 @@ export async function openStudio(
     const ack = o.ack
       ? `e.source.postMessage({ type: "canccu-screen-preview-drawn", id: e.data.id }, e.origin);`
       : "";
+    // Only a state to draw, as the player takes it: the live preview's token posts reach this
+    // frame too, and one landing last would stand in for the state (#911).
     await page.route(`**/screen/zones/${key}`, (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: `<body><script>addEventListener("message", (e) => { window.posted = e.data; ${ack} });</script></body>`,
+        body: `<body><script>addEventListener("message", (e) => { if (e.data?.type !== "canccu-screen-preview") return; window.posted = e.data; ${ack} });</script></body>`,
       }),
     );
   }
