@@ -109,6 +109,33 @@ describe.skipIf(browser === undefined)(
       );
     });
 
+    // The state is read again before each post, so a save's hold must start before that read
+    // returns: the hub frames load the new version meanwhile, and the screen's earlier drawn
+    // answer must not unlock Publish for a version the screen has not drawn.
+    it("keeps Publish locked after a save while the zone's state is still being read", async () => {
+      await heldDraft();
+      const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
+      let reads = 0;
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const slow = async (r: Route) => {
+        reads += 1;
+        // The first two reads (the zone's pick and its first post) answer at once.
+        if (reads > 2) await gate;
+        await r.fulfill({ json: zoneState("Main", null, []) });
+      };
+      const { page } = await studio({ main: slow }, { ack: true });
+      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      await expect.poll(() => publish.isDisabled()).toBe(false);
+      await page.selectOption('select[name="body"]', family);
+      await expect.poll(() => reads).toBeGreaterThan(2);
+      // The redraw has put its disabled Publish and the hub frames have had time to load.
+      await page.waitForTimeout(1500);
+      expect(await publish.isDisabled()).toBe(true);
+      release();
+      await expect.poll(() => publish.isDisabled(), { timeout: 15_000 }).toBe(false);
+    });
+
     it("unlocks Publish once the player confirms it drew the draft", async () => {
       await heldDraft();
       const { page } = await studio({ main: zoneState("Main", null, []) }, { ack: true });

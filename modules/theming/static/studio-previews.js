@@ -218,15 +218,21 @@
    */
   async function post() {
     const pick = zonePicks;
+    // Before the await: the previous version's drawn answer must not hold Publish open while the
+    // state is read, or the hub frames' loads would unlock it for a version the screen has not drawn.
+    screenShown = false;
+    clearTimeout(unanswered);
+    awaited = undefined;
     const fresh = await readJson(`/api/screen/zones/${zoneKey}/state`);
     // Another zone picked, or the frame sent elsewhere, while the state was read.
     if (pick !== zonePicks || zoneState === undefined) return;
     if (fresh !== undefined && Array.isArray(fresh.regions)) zoneState = fresh;
     const draft = withDraft(zoneState);
     // Without a draft nothing is held; a state the player refuses is never answered.
-    if (draft === undefined) return;
-    screenShown = false;
-    clearTimeout(unanswered);
+    if (draft === undefined) {
+      screenShown = isSurface(screenFrame);
+      return check();
+    }
     awaited = ++posts;
     screenFrame.contentWindow.postMessage(
       { type: PREVIEW_MESSAGE, state: draft, id: awaited },
