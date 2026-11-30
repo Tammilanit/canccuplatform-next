@@ -13,7 +13,8 @@
   const dialog = document.getElementById("canccu-studio-screen");
   const notice = document.querySelector("[data-screen-preview-notice]");
   if (root === null || dialog === null || notice === null) return;
-  let version = Number(root.dataset.draftVersion) || 0;
+  const draftVersion = () => window.canccuStudioDraft?.version() ?? 0;
+  let version = draftVersion();
   const list = dialog.querySelector("[data-screen-preview-list]");
   const error = dialog.querySelector("[data-screen-preview-error]");
   const title = notice.querySelector("[data-screen-preview-title]");
@@ -187,7 +188,7 @@
   void follow().then(refresh);
   // A save no longer reloads the page (plan issue-784 D3): the preview follows each saved version.
   document.addEventListener("canccu-studio-redraw", () => {
-    version = Number(root.dataset.draftVersion) || 0;
+    version = draftVersion();
     void follow();
   });
 })();

@@ -90,6 +90,18 @@ export function manifestCss(manifest: Manifest, tokens: ThemeTokens): string {
   );
 }
 
+/**
+ * Every custom property the token CSS of a manifest sets, with its value: what the Studio's live
+ * preview holds as the draft's saved values (static/studio-live.js), one source with the CSS.
+ */
+export function manifestVars(manifest: Manifest): Record<string, string> {
+  return tokenVars(
+    manifestTokens(manifest),
+    plateVars(plateOf(manifest)),
+    brandOf(manifest).box_opacity,
+  );
+}
+
 const GENERIC_FAMILIES = new Set(["system-ui", "ui-monospace", "sans-serif", "serif", "monospace"]);
 
 /**
@@ -123,20 +135,32 @@ export function fontValue(token: string, family: string): string {
 export function tokensCss(
   tokens: Tokens & { motion_style?: unknown },
   fontFaces: readonly string[] = [],
-  extraVars: readonly string[] = [],
+  extraVars: Readonly<Record<string, string>> = {},
   boxOpacity?: number,
 ): string {
-  const style = motionStyleOf(tokens.motion_style);
-  const lines = [
-    ...Object.entries(tokens.colors).map(([n, v]) => `  ${cssVar("color", n)}: ${v};`),
-    ...Object.entries(tokens.fonts).map(([n, v]) => `  ${cssVar("font", n)}: ${fontValue(n, v)};`),
-    ...Object.entries(tokens.sizes).map(([n, v]) => `  ${cssVar("size", n)}: ${v};`),
-    `  --canccu-motion-speed: ${SPEED_FACTOR[style.speed]};`,
-    `  --canccu-motion-intensity: ${INTENSITY_FACTOR[style.intensity]};`,
-    `  --canccu-box-opacity: ${boxOpacityFor(tokens.colors, boxOpacity)};`,
-    ...extraVars,
-  ];
+  const lines = Object.entries(tokenVars(tokens, extraVars, boxOpacity)).map(
+    ([name, value]) => `  ${name}: ${value};`,
+  );
   return [`:root {\n${lines.join("\n")}\n}\n`, ...fontFaces].join("\n");
+}
+
+function tokenVars(
+  tokens: Tokens & { motion_style?: unknown },
+  extraVars: Readonly<Record<string, string>>,
+  boxOpacity: number | undefined,
+): Record<string, string> {
+  const style = motionStyleOf(tokens.motion_style);
+  return {
+    ...Object.fromEntries(Object.entries(tokens.colors).map(([n, v]) => [cssVar("color", n), v])),
+    ...Object.fromEntries(
+      Object.entries(tokens.fonts).map(([n, v]) => [cssVar("font", n), fontValue(n, v)]),
+    ),
+    ...Object.fromEntries(Object.entries(tokens.sizes).map(([n, v]) => [cssVar("size", n), v])),
+    "--canccu-motion-speed": String(SPEED_FACTOR[style.speed]),
+    "--canccu-motion-intensity": String(INTENSITY_FACTOR[style.intensity]),
+    "--canccu-box-opacity": String(boxOpacityFor(tokens.colors, boxOpacity)),
+    ...extraVars,
+  };
 }
 
 /**

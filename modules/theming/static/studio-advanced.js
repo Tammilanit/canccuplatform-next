@@ -17,7 +17,7 @@
   const VIDEO_EXTS = { mp4: "mp4", webm: "webm" };
 
   const setVersion = (draft) => {
-    root.dataset.draftVersion = String(draft.draft_version);
+    window.canccuStudioDraft?.answered(draft.draft_version);
     return draft;
   };
 

@@ -14,7 +14,10 @@
   const notice = document.querySelector(".canccu-studio-notice");
   const IMAGE_EXTS = { png: "png", jpg: "jpg", jpeg: "jpg", webp: "webp", svg: "svg" };
 
-  const draftVersion = () => Number(root?.dataset.draftVersion) || undefined;
+  /** The page's one idea of the draft (studio-live.js): every answer goes there, and is read there. */
+  const draft = () => window.canccuStudioDraft;
+  const draftVersion = () => draft()?.version();
+  const answered = (version) => draft()?.answered(version);
 
   function show(message) {
     if (notice === null) return;
@@ -87,7 +90,7 @@
       const back = query({ path, draft_version: draft.draft_version });
       const after = await call("DELETE", `/api/theming/draft/file?${back}`);
       // The page is not read again, so the next save must name the version this one left.
-      root.dataset.draftVersion = String(after.draft_version);
+      answered(after.draft_version);
       throw new Error(`${path}: ${problem.message}`);
     }
     return { path, version: draft.draft_version };
@@ -111,7 +114,7 @@
       fileInput.value = "";
       ({ path: logo, version } = await uploadLogo(file, version));
       keepLogo(form, logo);
-      root.dataset.draftVersion = String(version);
+      answered(version);
     }
     const icon = f.namedItem("icon")?.value;
     const embed = f.namedItem("embed_color").value.trim();
@@ -127,7 +130,7 @@
       ...choices,
     });
     // A save queued behind this one sends the version this one made.
-    root.dataset.draftVersion = String(saved.draft.draft_version);
+    answered(saved.draft.draft_version);
   }
 
   /** The text font: a family the theme holds, or none for the system font. */
@@ -137,7 +140,7 @@
       draft_version: draftVersion(),
       tokens: { fonts: { body: family || null } },
     });
-    root.dataset.draftVersion = String(saved.draft_version);
+    answered(saved.draft_version);
   }
 
   function keepLogo(form, path) {
@@ -149,28 +152,24 @@
     field.value = path;
   }
 
-  /** The frames take a look as its apply is sent, and the draft's colours again if refused. */
-  const look = (json) =>
-    document.dispatchEvent(new CustomEvent("canccu-studio-look", { detail: JSON.parse(json) }));
-
   /** A look from the gallery, or Reset to the draft's own (plan issue-784 D11). */
   async function applyPreset(el) {
     const version = draftVersion();
-    // Without a draft the reload below draws the frames.
-    const live = version !== undefined && el.dataset.vars !== undefined;
-    if (live) look(el.dataset.vars);
-    const draft = await call("PUT", "/api/theming/draft/preset", {
+    // Tried as its apply is sent, never on a click a dialog may stop; without a draft, the reload.
+    const vars = version !== undefined && el.dataset.vars ? JSON.parse(el.dataset.vars) : undefined;
+    if (vars !== undefined) draft()?.tryVars(vars);
+    const applied = await call("PUT", "/api/theming/draft/preset", {
       preset: el.dataset.preset,
       scheme: el.dataset.scheme,
       ...(version === undefined ? {} : { draft_version: version }),
     }).catch((err) => {
-      if (live && root.dataset.vars !== undefined) look(root.dataset.vars);
+      if (vars !== undefined) draft()?.drop(Object.keys(vars));
       throw err;
     });
     el.closest("dialog")?.close();
     for (const b of document.querySelectorAll('[data-action="preset"][aria-pressed]'))
       b.setAttribute("aria-pressed", String(b === el));
-    root.dataset.draftVersion = String(draft.draft_version);
+    answered(applied.draft_version);
     // Without a draft before, the page has none of a draft's parts yet; and Make it yours's form
     // still holds the old choices, which its next save would send back over the preset's.
     if (
@@ -237,6 +236,7 @@
   async function attempt(action, el) {
     const before = sent.get(el);
     if (autosaves(action)) sent.set(el, valuesOf(el));
+    draft()?.sending();
     try {
       await action(el);
       return true;
