@@ -248,7 +248,8 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
       ".t-flare {\n  color: var(--canccu-color-accent);\n  background: url(https://example.org/flare.png);\n}\n",
     );
     const mark = ".canccu-studio-editor__gutter li:nth-child(3).canccu-studio-editor__line--error";
-    await page.waitForSelector(mark, { timeout: 1_000 });
+    // Checked 500 ms after the last keystroke, then by the server: 1 s left no room on a busy runner.
+    await page.waitForSelector(mark, { timeout: 5_000 });
     expect(await page.locator(".canccu-studio-editor__problems").textContent()).toContain("Line 3");
     // Only a check: nothing was stored.
     expect((await draft()).files?.map((f) => f.path)).not.toContain("css/theme.css");
