@@ -153,4 +153,32 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     await page.waitForTimeout(800);
     expect(await draft()).toEqual(theirs);
   });
+
+  it("runs a Reset clicked while a save is read back, once it is read", async () => {
+    const applied = await api("PUT", "/api/theming/draft/preset", {
+      preset: "level-up",
+      scheme: "sunset",
+    });
+    expect(applied.status).toBe(200);
+    const page = await open("/theming/studio/advanced");
+    const refreshes: Route[] = [];
+    await page.route("**/theming/studio/advanced", (r) =>
+      refreshes.length === 0 ? void refreshes.push(r) : r.continue(),
+    );
+    const input = 'input[name="colors.primary"]';
+    const first = await page.locator(input).inputValue();
+    await page.locator(input).evaluate(
+      (el: HTMLInputElement, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      first === "#ff0000" ? "#00ff00" : "#ff0000",
+    );
+    await expect.poll(() => refreshes.length).toBe(1);
+    await page.locator('[data-action="reset-ask"]').click();
+    await page.locator('#canccu-studio-reset [data-action="preset"]').click();
+    await Promise.all([page.waitForEvent("load"), refreshes[0]?.continue()]);
+    expect(await page.locator(input).inputValue()).toBe(first);
+  });
 });

@@ -54,6 +54,19 @@
     for (const name of names) trying.delete(name);
     drawAll();
   }
+  /**
+   * studio.js says a colour was refused after a save: the previews show the version the page drew,
+   * so Publish waits for the next save's refresh, which clears the hold. The hold is kept on the
+   * page, so a preview drawn meanwhile (studio-previews.js) cannot release it.
+   */
+  function holdPublish() {
+    root.dataset.previewStale = "1";
+    for (const b of document.querySelectorAll('[data-action="publish"], [data-action="light-ask"]'))
+      b.disabled = true;
+    const hint = document.querySelector(".canccu-studio-publish-hint");
+    if (hint !== null) hint.textContent = "Put the colour right to update the previews.";
+  }
+
   // studio.js and studio-advanced.js hand every save's answer here, and read the version from here.
   window.canccuStudioDraft = {
     version: () => draft.version,
@@ -68,6 +81,7 @@
     tryVars,
     drop,
     refresh,
+    holdPublish,
   };
 
   // A frame that loads (or loads again) gets what was posted before it was ready.

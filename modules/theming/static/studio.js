@@ -235,6 +235,8 @@
   const sent = new Map(autoSaved().map((form) => [form, valuesOf(form)]));
   /** Forms whose own save came while another ran: saved after it, whatever a refresh drew. */
   const queued = new Set();
+  /** The last other action clicked while a save ran (Reset, Publish): run once all is saved. */
+  let pending;
   const unsaved = (form) =>
     queued.has(form) ||
     valuesOf(form) !== sent.get(form) ||
@@ -257,19 +259,6 @@
   }
 
   /**
-   * The previews show the version the page drew, so Publish waits for the next save's refresh
-   * (studio-live.js clears the hold). The hold is kept on the page, so a preview drawn meanwhile
-   * (studio-previews.js) cannot release it.
-   */
-  function holdPublish() {
-    root.dataset.previewStale = "1";
-    for (const b of document.querySelectorAll('[data-action="publish"], [data-action="light-ask"]'))
-      b.disabled = true;
-    const hint = document.querySelector(".canccu-studio-publish-hint");
-    if (hint !== null) hint.textContent = "Put the colour right to update the previews.";
-  }
-
-  /**
    * One save in flight (#911): a change made meanwhile is saved after it, and each save that went
    * through is read back (studio-live.js) before the next is sent, so the page never reads a
    * version of its own it has not had the answer for.
@@ -277,7 +266,11 @@
   async function run(el, control) {
     const action = actionOf(el.dataset.action);
     if (action === undefined || conflicted) return;
-    if (busy) return void (autosaves(action) && queued.add(el));
+    if (busy) {
+      if (autosaves(action)) queued.add(el);
+      else pending = [el, control];
+      return;
+    }
     busy = true;
     control.disabled = true;
     const live = LIVE.has(action) || action.live === true;
@@ -304,16 +297,23 @@
     }
     busy = false;
     control.disabled = false;
+    const after = pending;
+    pending = undefined;
     if (stopped) return;
     if (outcome instanceof Invalid) {
       // A reload would drop the browser's message and the value it is about.
       show(outcome.message);
-      if (saved) holdPublish();
+      if (saved) draft()?.holdPublish();
       if (live) root.dataset.saveState = saved ? "saved" : "failed";
       return;
     }
     if (live && !(outcome instanceof Reload)) {
-      if (outcome === true) return void (root.dataset.saveState = "saved");
+      if (outcome === true) {
+        root.dataset.saveState = "saved";
+        // After a failure the click is dropped: the message says what was not saved first.
+        if (after !== undefined) void run(...after);
+        return;
+      }
       // Another organiser's change: say so, and save nothing over it (Review focus 2).
       if (outcome.status === 409) {
         conflicted = true;
