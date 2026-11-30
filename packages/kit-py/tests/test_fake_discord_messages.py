@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import httpx
 
-from canccu_kit.testing.discord import FakeDiscord
+from canccu_kit.testing.discord import FakeDiscord, Intents
 
 API = "https://discord.test/api/v10"
 
@@ -102,3 +102,58 @@ async def test_a_direct_message_to_nobody_known_is_refused() -> None:
             f"{API}/users/@me/channels", headers=bot(app.token), json={"recipient_id": "1234"}
         )
     assert r.status_code == 400
+
+
+def a_persons_picture(fake: FakeDiscord, channel: str) -> str:
+    mid = fake.snowflake()
+    attachment = {"id": "1", "filename": "a.jpg", "content_type": "image/jpeg", "url": "x"}
+    message = {"id": mid, "channel_id": channel, "content": "hi", "attachments": [attachment]}
+    fake.messages.setdefault(channel, []).append({**message, "author": {"id": "5"}})
+    return mid
+
+
+async def test_a_persons_message_reads_back_empty_without_the_message_content_intent() -> None:
+    fake = FakeDiscord()
+    app = fake.add_application("Demo Bot", privileged=Intents.GUILD_MEMBERS)
+    guild = fake.add_guild("Demo Community", bots=[app.id])
+    channel = fake.add_channel(guild.id, "photos")
+    mid = a_persons_picture(fake, channel)
+    async with fake.http_client() as http:
+        own = await posted(http, app.token, channel)
+        url = f"{API}/channels/{channel}/messages"
+        theirs = (await http.get(f"{url}/{mid}", headers=bot(app.token))).json()
+        mine = (await http.get(f"{url}/{own}", headers=bot(app.token))).json()
+        flags = (await http.get(f"{API}/applications/@me", headers=bot(app.token))).json()
+    assert (theirs["content"], theirs["attachments"]) == ("", [])
+    assert mine["content"] == "x"  # the bot's own message keeps its content
+    assert flags["flags"] & (1 << 18) == 0
+
+
+async def test_with_the_intent_the_picture_reads_back_and_the_flag_says_so() -> None:
+    fake = FakeDiscord()
+    app = fake.add_application("Demo Bot")
+    guild = fake.add_guild("Demo Community", bots=[app.id])
+    channel = fake.add_channel(guild.id, "photos")
+    mid = a_persons_picture(fake, channel)
+    async with fake.http_client() as http:
+        theirs = await http.get(f"{API}/channels/{channel}/messages/{mid}", headers=bot(app.token))
+        flags = (await http.get(f"{API}/applications/@me", headers=bot(app.token))).json()
+    assert theirs.json()["attachments"][0]["filename"] == "a.jpg"
+    assert flags["flags"] & (1 << 18)
+
+
+async def test_the_bots_own_reaction_comes_and_goes() -> None:
+    fake = FakeDiscord()
+    app = fake.add_application("Demo Bot")
+    guild = fake.add_guild("Demo Community", bots=[app.id])
+    channel = fake.add_channel(guild.id, "photos")
+    mid = a_persons_picture(fake, channel)
+    url = f"{API}/channels/{channel}/messages/{mid}/reactions/%E2%9C%85/@me"
+    async with fake.http_client() as http:
+        assert (await http.put(url, headers=bot(app.token))).status_code == 204
+        assert (await http.put(url, headers=bot(app.token))).status_code == 204
+        assert fake.reactions[(channel, mid)] == ["✅"]
+        assert (await http.delete(url, headers=bot(app.token))).status_code == 204
+        assert fake.reactions[(channel, mid)] == []
+        gone = url.replace(mid, "1234")
+        assert (await http.put(gone, headers=bot(app.token))).status_code == 404

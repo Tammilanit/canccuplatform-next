@@ -292,13 +292,37 @@ async def test_a_guild_that_removes_the_bot_ends_its_binding(env: Env) -> None:
     assert env.audit.entries[-1]["actor_user_id"] is None
 
 
-def test_the_intents_are_the_five_the_contract_fixes() -> None:
-    """contracts/bot.md, Intents: GUILDS, GUILD_MEMBERS, GUILD_PRESENCES, GUILD_VOICE_STATES and
-    GUILD_MESSAGES, by Discord's bit numbers, and never MESSAGE_CONTENT (1 << 15) (#888)."""
+def test_the_intents_are_the_six_the_contract_fixes() -> None:
+    """contracts/bot.md, Intents: GUILDS, GUILD_MEMBERS, GUILD_PRESENCES, GUILD_VOICE_STATES,
+    GUILD_MESSAGES and GUILD_MESSAGE_REACTIONS (#912), by Discord's bit numbers, and never
+    MESSAGE_CONTENT (1 << 15) on the gateway (#888): the one read it allows is by REST (#912)."""
     from canccu_bot.router import INTENTS
 
-    assert INTENTS == (1 << 0) | (1 << 1) | (1 << 8) | (1 << 7) | (1 << 9)
+    assert INTENTS == (1 << 0) | (1 << 1) | (1 << 8) | (1 << 7) | (1 << 9) | (1 << 10)
     assert not INTENTS & (1 << 15)
+
+
+async def test_a_reaction_reaches_the_photos_handler_only_with_the_photo_wall_on(env: Env) -> None:
+    """#912: reactions go to the photos handler as their own task, and only for a bound guild
+    whose event has `screen.photos` on."""
+    await bind(env)
+    seen = Recorder()
+    r, _ = router(env, handlers={"photos": seen})
+    reaction = {"guild_id": GUILD, "channel_id": "c", "message_id": "m", "user_id": "1"}
+    env.contexts["ev-a"]["flags"] = {}
+    await r.dispatch("MESSAGE_REACTION_ADD", reaction)
+    await r.dispatch("MESSAGE_REACTION_ADD", {**reaction, "guild_id": "100000000000000502"})
+    await r.idle()
+    assert seen.seen == []
+    env.contexts["ev-a"]["flags"] = {"screen.photos": True}
+    r, _ = router(env, handlers={"photos": seen})
+    await r.dispatch("MESSAGE_REACTION_ADD", reaction)
+    await r.dispatch("MESSAGE_REACTION_REMOVE", reaction)
+    await r.idle()
+    assert [(t, e) for t, e, _ in seen.seen] == [
+        ("ev-a", "MESSAGE_REACTION_ADD"),
+        ("ev-a", "MESSAGE_REACTION_REMOVE"),
+    ]
 
 
 async def test_the_receive_loop_never_waits_on_an_unbind_or_an_answer(env: Env) -> None:

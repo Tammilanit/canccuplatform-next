@@ -1,16 +1,20 @@
-"""The fake's message routes: posting, editing and reading a message, pins, and direct messages
-(#852). A direct message reaches only someone who shares a guild with the bot (Discord's 50007
-otherwise). What people do in a guild (delete or unpin a message) is the fake's own
-`delete_message` and `unpin`, since no bot request does it."""
+"""The fake's message routes: posting, editing and reading a message, pins, the bot's own
+reactions (#912) and direct messages (#852). A direct message reaches only someone who shares a
+guild with the bot (Discord's 50007 otherwise). What people do in a guild (delete or unpin a
+message) is the fake's own `delete_message` and `unpin`, since no bot request does it. A message
+read back by an application without the Message Content intent in its portal has its content,
+embeds, attachments and components empty, as Discord's REST answers them, unless the bot wrote
+it."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote
 
 from starlette.responses import JSONResponse, Response
 
-from .model import FakeApplication
+from .model import FakeApplication, Intents
 
 if TYPE_CHECKING:
     from .fake import FakeDiscord
@@ -78,7 +82,41 @@ async def get_message(
     if refused is not None:
         return refused
     message = _own(fake, p["channel_id"], p["message_id"])
-    return _unknown_message() if message is None else JSONResponse(message)
+    if message is None:
+        return _unknown_message()
+    mine = (message.get("author") or {}).get("id") == app.bot_user_id
+    if not app.privileged & Intents.MESSAGE_CONTENT and not mine:
+        blank = {"content": "", "embeds": [], "attachments": [], "components": []}
+        message = {**message, **blank}
+    return JSONResponse(message)
+
+
+async def react(fake: FakeDiscord, app: FakeApplication, p: dict[str, str], body: Any) -> Response:
+    refused = _reachable(fake, app, p["channel_id"])
+    if refused is not None:
+        return refused
+    if _own(fake, p["channel_id"], p["message_id"]) is None:
+        return _unknown_message()
+    mine = fake.reactions.setdefault((p["channel_id"], p["message_id"]), [])
+    emoji = unquote(p["emoji"])
+    if emoji not in mine:
+        mine.append(emoji)
+    return Response(status_code=204)
+
+
+async def unreact(
+    fake: FakeDiscord, app: FakeApplication, p: dict[str, str], body: Any
+) -> Response:
+    refused = _reachable(fake, app, p["channel_id"])
+    if refused is not None:
+        return refused
+    if _own(fake, p["channel_id"], p["message_id"]) is None:
+        return _unknown_message()
+    mine = fake.reactions.get((p["channel_id"], p["message_id"]), [])
+    emoji = unquote(p["emoji"])
+    if emoji in mine:
+        mine.remove(emoji)
+    return Response(status_code=204)
 
 
 async def get_pins(
@@ -124,5 +162,7 @@ ROUTES = [
     ("PATCH", "/channels/{channel_id}/messages/{message_id}", edit_message),
     ("GET", "/channels/{channel_id}/pins", get_pins),
     ("PUT", "/channels/{channel_id}/pins/{message_id}", pin),
+    ("PUT", "/channels/{channel_id}/messages/{message_id}/reactions/{emoji}/@me", react),
+    ("DELETE", "/channels/{channel_id}/messages/{message_id}/reactions/{emoji}/@me", unreact),
     ("POST", "/users/@me/channels", open_dm),
 ]

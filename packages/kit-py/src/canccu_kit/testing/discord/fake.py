@@ -50,6 +50,8 @@ class FakeDiscord:
         self.messages: dict[str, list[dict[str, Any]]] = {}
         self.pins: dict[str, list[str]] = {}
         """Per channel, the pinned messages' ids."""
+        self.reactions: dict[tuple[str, str], list[str]] = {}
+        """(channel, message) → the emoji the bot itself reacted with, in order."""
         self.dm_channels: dict[str, str] = {}
         """A direct-message channel's id → the person it reaches."""
         self.requests: list[FakeRequest] = []

@@ -11,7 +11,7 @@ from canccu_kit.testing.discord import Intents
 from conftest import SHARED_ID, Env
 from test_purposes import EVERYDAY, MANAGER, create, put, server
 
-from canccu_bot.perms import PIN_MESSAGES, VIEW_CHANNEL
+from canccu_bot.perms import ADD_REACTIONS, PIN_MESSAGES, VIEW_CHANNEL
 
 ON = {"bot.presence": True, "bot.members": True, "pizza.enabled": True}
 
@@ -112,6 +112,36 @@ async def test_an_intent_the_application_lacks_is_named(env: Env) -> None:
     [row] = feature(body, "presence")["rows"]
     assert (row["need"], row["ok"], row["where"]["name"]) == ("intent", False, "Presence intent")
     assert "platform" in row["fix"]  # the shared bot: its operator turns it on
+
+
+async def test_the_photo_wall_needs_add_reactions_and_the_message_content_intent(
+    env: Env,
+) -> None:
+    """#912: a crew reaction in #photos reads the picture with the Message Content intent and
+    marks it ✅; without the intent the Apps menu still works, and the row says so."""
+    await server(env, MANAGER | ADD_REACTIONS)
+    env.contexts["ev-a"]["flags"] = {"screen.photos": True}
+    await create(env)
+    rows = feature(await run(env), "photos")["rows"]
+    assert {(r["need"], r["ok"]) for r in rows} == {("permission", True), ("intent", True)}
+    env.discord.applications[SHARED_ID].privileged = Intents.GUILD_MEMBERS
+    [intent] = [r for r in feature(await run(env), "photos")["rows"] if r["need"] == "intent"]
+    assert (intent["ok"], intent["where"]["name"]) == (False, "Message Content intent")
+    assert intent["fix"] == (
+        "The platform's bot has no Message Content intent. Ask the platform's operator to turn"
+        " it on. Until then a crew reaction in #photos puts nothing on the screen; “Send to the"
+        " screen” in a message's Apps menu still does."
+    )
+
+
+async def test_without_add_reactions_in_photos_the_check_names_it(env: Env) -> None:
+    """The bot marks a picture on the wall with its own ✅ (#912)."""
+    await server(env)
+    env.contexts["ev-a"]["flags"] = {"screen.photos": True}
+    await create(env)
+    [row] = [r for r in feature(await run(env), "photos")["rows"] if r["need"] == "permission"]
+    assert (row["ok"], row["missing"]) == (False, ["Add reactions"])
+    assert row["fix"] == "Give the bot's role “Add reactions” in Server settings → Roles."
 
 
 async def test_a_bound_role_above_the_bots_role_is_a_role_order_gap(env: Env) -> None:

@@ -155,6 +155,11 @@ async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     assert "You are still counted" in part
     # Messages: the hub's channel choice, by Discord id.
     assert "“Discord message”" in part and "your Discord id" in part
+    # Photos (#912): the one read of a message, and only the picture.
+    assert (
+        "The bot sees a picture posted in #photos only when the crew picks it for the screen;"
+        " it never reads messages."
+    ) in part
 
 
 async def test_the_hub_reader_reads_as_the_person_and_never_fails_the_page() -> None:
