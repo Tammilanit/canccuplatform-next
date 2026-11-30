@@ -90,18 +90,6 @@ export function manifestCss(manifest: Manifest, tokens: ThemeTokens): string {
   );
 }
 
-/**
- * Every custom property the token CSS of a manifest sets, with its value: what the Studio's live
- * preview holds as the draft's saved values (static/studio-live.js), one source with the CSS.
- */
-export function manifestVars(manifest: Manifest): Record<string, string> {
-  return tokenVars(
-    manifestTokens(manifest),
-    plateVars(plateOf(manifest)),
-    brandOf(manifest).box_opacity,
-  );
-}
-
 const GENERIC_FAMILIES = new Set(["system-ui", "ui-monospace", "sans-serif", "serif", "monospace"]);
 
 /**

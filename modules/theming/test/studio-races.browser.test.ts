@@ -2,7 +2,7 @@
 /**
  * The races of the Studio's live preview in Chromium (#905): the page keeps one idea of the draft
  * (its version, its saved values, whether it exists), taken only from the server's answers. One
- * test for each way it drifted from the server's before: a refresh that lands after a newer one,
+ * test for each way it drifted from the server's before: a save sent while an earlier one is re-read,
  * a save the server changed, another organiser's newer version, a draft gone between a save and its
  * re-read, a look whose apply fails, a value typed while an earlier save is re-read, and the Fonts
  * and Corners of every preset reaching the saved theme.
@@ -55,26 +55,28 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       .toBe(seeThrough(min));
   });
 
-  it("never names an older version than the last save, whatever refresh lands late", async () => {
+  it("never names an older version than the last save, and sends none while one is re-read", async () => {
     await eventDraft();
     const page = await open("/theming/studio/yours");
-    // The first refresh is answered as the page was then, and only after the next save's.
-    let late: (() => Promise<void>) | undefined;
-    await page.route("**/theming/studio/yours", async (r) => {
-      if (late !== undefined) return r.continue();
-      const answer = await r.fetch();
-      late = () => r.fulfill({ response: answer });
+    // The first refresh is held: one save in flight, read back before the next is sent (#911).
+    const refreshes: Route[] = [];
+    await page.route("**/theming/studio/yours", (r) =>
+      refreshes.length === 0 ? void refreshes.push(r) : r.continue(),
+    );
+    let puts = 0;
+    await page.route("**/api/theming/draft/brand", (r) => {
+      puts += 1;
+      return r.continue();
     });
     let before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
-    // Its refresh is the one held, so the page is not yet "saved": the draft says it is.
-    await expect.poll(async () => (await draft()).draft_version).toBeGreaterThan(before);
-    await expect.poll(() => late !== undefined).toBe(true);
-    before = (await draft()).draft_version;
+    await expect.poll(() => refreshes.length).toBe(1);
     await page.click('input[name="roundness"][value="square"]', { force: true });
-    await savedAfter(page, before);
-    await late?.();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(800);
+    expect(puts).toBe(1);
+    await refreshes[0]?.continue();
+    await savedAfter(page, before + 1);
+    expect(puts).toBe(2);
     before = (await draft()).draft_version;
     await page.click('input[name="font_pair"][value="space-inter"]', { force: true });
     await savedAfter(page, before);
@@ -212,15 +214,19 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
     await expect.poll(() => refreshes.length).toBe(1);
-    // The colour's own save is held too, so the first save's re-read lands before it answers.
+    // The colour's own save waits for the first save's re-read, and is then held too, so the frames
+    // are read after the re-read and before the colour is saved.
     const saves: Route[] = [];
     await page.route("**/api/theming/draft/brand", (r) => void saves.push(r));
     await page.locator('input[data-hex-for="primary"]').fill("#ff7a45");
-    await expect.poll(() => saves.length).toBe(1);
+    await page.waitForTimeout(600);
+    expect(saves).toHaveLength(0);
     await refreshes[0]?.continue();
-    await page.waitForTimeout(500);
+    await expect.poll(() => saves.length).toBe(1);
     for (const selector of [SCREEN, PHONE, HUB]) {
-      expect(await cssVar(await frame(page, selector), "--canccu-color-primary")).toBe("#ff7a45");
+      await expect
+        .poll(async () => cssVar(await frame(page, selector), "--canccu-color-primary"))
+        .toBe("#ff7a45");
     }
     await page.unroute("**/api/theming/draft/brand");
     await saves[0]?.continue();
