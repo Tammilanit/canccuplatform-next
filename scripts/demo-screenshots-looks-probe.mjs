@@ -72,6 +72,9 @@ export function lookProbe() {
       const r = t.getBoundingClientRect();
       if (r.width === 0 || getComputedStyle(t).visibility === "hidden")
         continue;
+      // A stepping ticker line (reduced motion) wraps its text taller than its one-line box on
+      // purpose and shows one line at a time (ticker.ts), so its clip is not a cut-off.
+      if (t.closest('.canccu-widget__line[data-fit="step"]') !== null) continue;
       if (r.top < w.top - 1 || r.bottom > w.bottom + 1) {
         cut.push(`${b.id}: "${t.textContent.trim().slice(0, 24)}"`);
       }
