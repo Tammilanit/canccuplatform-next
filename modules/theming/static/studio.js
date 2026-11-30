@@ -224,36 +224,31 @@
   let conflicted = false;
   const AUTO = 'form[data-action="brand"], form[data-action="font"], form[data-autosave]';
   const autoSaved = () => [...document.querySelectorAll(AUTO)];
-  // What the person set, not the stored logo's name a save puts in a hidden field.
-  const valuesOf = (form) =>
-    JSON.stringify(
-      [...form.elements]
-        .filter((el) => el.name !== "" && el.type !== "hidden" && el.type !== "file")
-        .map((el) => (el.type === "radio" ? el.checked : el.value)),
-    );
-  /** Each form as last sent (or drawn): one that differs holds a change not saved yet. */
-  const sent = new Map(autoSaved().map((form) => [form, valuesOf(form)]));
-  /** Forms whose own save came while another ran: saved after it, whatever a refresh drew. */
-  const queued = new Set();
+  /**
+   * Forms the person changed since their last send. Only their own input counts: a part a refresh
+   * draws again (a logo's plate choices, the box opacity raised) is no change to save (#911).
+   */
+  const touched = new Set();
+  for (const type of ["input", "change"]) {
+    document.addEventListener(type, (event) => {
+      if (event.target.form?.matches(AUTO)) touched.add(event.target.form);
+    });
+  }
+  const unsaved = (form) =>
+    touched.has(form) || [...form.elements].some((el) => el.type === "file" && el.files.length > 0);
   /** The last other action clicked while a save ran (Reset, Publish): run once all is saved. */
   let pending;
-  const unsaved = (form) =>
-    queued.has(form) ||
-    valuesOf(form) !== sent.get(form) ||
-    [...form.elements].some((el) => el.type === "file" && el.files.length > 0);
 
   /** `true` when the action went through, else what stopped it. */
   async function attempt(action, el) {
-    const before = sent.get(el);
-    queued.delete(el);
-    if (autosaves(action)) sent.set(el, valuesOf(el));
+    touched.delete(el);
     draft()?.sending();
     try {
       await action(el);
       return true;
     } catch (err) {
       // Nothing was sent, so the form still holds its change: a later save's flush tries it again.
-      if (err instanceof Invalid && autosaves(action)) sent.set(el, before);
+      if (err instanceof Invalid && autosaves(action)) touched.add(el);
       return err instanceof Error ? err : new Error(String(err));
     }
   }
@@ -266,9 +261,9 @@
   async function run(el, control) {
     const action = actionOf(el.dataset.action);
     if (action === undefined || conflicted) return;
+    // A form changed meanwhile is saved after the save that runs, below.
     if (busy) {
-      if (autosaves(action)) queued.add(el);
-      else pending = [el, control];
+      if (!autosaves(action)) pending = [el, control];
       return;
     }
     busy = true;
@@ -282,15 +277,11 @@
     // after a failure the rest wait, so the first failure is the one said.
     while (live && outcome === true) {
       saved = true;
-      const clean = autoSaved().filter((form) => !unsaved(form));
       // A reload or another organiser's version: nothing more is saved from this page.
       if (!((await draft()?.refresh()) ?? true)) {
         stopped = true;
         break;
       }
-      // What the refresh drew in them (a logo's plate choices, the box opacity raised) is no
-      // change of the person's: saving it again would be a save of nothing.
-      for (const form of clean) sent.set(form, valuesOf(form));
       const form = autosaves(action) ? autoSaved().find(unsaved) : undefined;
       if (form === undefined) break;
       outcome = await attempt(actionOf(form.dataset.action), form);
