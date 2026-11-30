@@ -16,7 +16,7 @@ import {
   world,
 } from "./helpers.js";
 import type { World } from "./helpers.js";
-import { must } from "./fixtures.js";
+import { people, sent, statuses, waitForLockWaiter } from "./races-support.js";
 
 let pool: pg.Pool;
 let w: World;
@@ -40,28 +40,6 @@ beforeEach(async () => {
   margherita = await itemId(w, pz, "1");
 });
 
-/**
- * Until another session waits on the holder's lock (bounded: a request that never blocks fails the
- * test). Polled outside the holder's transaction, which would keep its first pg_stat_activity
- * snapshot to the end.
- */
-async function waitForLockWaiter(holder: pg.PoolClient): Promise<void> {
-  const pid = ((await holder.query("SELECT pg_backend_pid() AS pid")).rows[0] as { pid: number })
-    .pid;
-  for (let i = 0; i < 160; i++) {
-    const { rows } = await pool.query(
-      `SELECT count(*)::int AS n FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))`,
-      [pid],
-    );
-    if ((rows[0] as { n: number }).n > 0) return;
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  throw new Error("no request waited on the order's row");
-}
-
-const people = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
-const statuses = (rs: { statusCode: number }[]) => rs.map((r) => r.statusCode).sort();
-
 describe.skipIf(!DATABASE_URL)("races", () => {
   it("takes 70 people joining at once, each pizza counted once, revisions in order", async () => {
     const id = json(await open(w, "pena", pz)).id as string;
@@ -76,7 +54,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
     expect(rs.every((r) => r.statusCode === 201)).toBe(true);
     const d = json(await w.call("pena", "GET", `/api/pizza/orders/${id}`));
     expect(d).toMatchObject({ pizza_count: 70, people_count: 70, revision: 71 });
-    const added = w.events().filter((e) => e.type === "pizza.item.added");
+    const added = (await sent(w)).filter((e) => e.type === "pizza.item.added");
     expect(added).toHaveLength(70);
     expect(added.map((e) => e.data.order_revision).sort((a, b) => Number(a) - Number(b))).toEqual(
       Array.from({ length: 70 }, (_, i) => i + 2),
@@ -92,77 +70,6 @@ describe.skipIf(!DATABASE_URL)("races", () => {
       ),
     );
     expect(statuses(rs)).toEqual([201, 201, 201, 201, 201, 409, 409, 409, 409, 409]);
-  });
-
-  it("lets one of twenty claims win; the rest get 409 claimed with the holder (E1)", async () => {
-    const id = json(await open(w, "pena", pz)).id as string;
-    await w.call("pena", "POST", `/api/pizza/orders/${id}/release`, {});
-    const rs = await Promise.all(
-      people(20).map((p) => w.call(p, "POST", `/api/pizza/orders/${id}/claim`, {})),
-    );
-    expect(rs.filter((r) => r.statusCode === 200)).toHaveLength(1);
-    const winner = json(must(rs.find((r) => r.statusCode === 200))).holder as { name: string };
-    for (const r of rs.filter((x) => x.statusCode !== 200)) {
-      expect(r.statusCode).toBe(409);
-      expect(errorOf(r)).toMatchObject({ code: "claimed", holder: winner.name });
-    }
-    expect(types(w.events()).filter((t) => t === "pizza.order.claimed")).toHaveLength(1);
-  });
-
-  it("lets one of two crews' take-overs win, one event each", async () => {
-    const id = json(await open(w, "pena", pz)).id as string;
-    const rs = await Promise.all(
-      ["crew", "admin"].map((c) => w.call(c, "POST", `/api/pizza/orders/${id}/take-over`, {})),
-    );
-    // Both may win in turn (a take-over takes a held order), but never lose an event.
-    const ok = rs.filter((r) => r.statusCode === 200).length;
-    expect(types(w.events()).filter((t) => t === "pizza.order.claimed")).toHaveLength(ok);
-  });
-
-  it("keeps both take-overs' events when another request is sending the outbox (#907)", async () => {
-    const id = json(await open(w, "pena", pz)).id as string;
-    // CI's interleaving, made certain: another request's flush holds the sender lock (its last,
-    // empty pass) while both take-overs commit, so their own flushes find it taken and return.
-    const sender = await pool.connect();
-    let rs: { statusCode: number }[];
-    try {
-      await sender.query("BEGIN");
-      await sender.query("SELECT pg_advisory_xact_lock(hashtextextended('pizza_outbox:demo', 0))");
-      rs = await Promise.all(
-        ["crew", "admin"].map((c) => w.call(c, "POST", `/api/pizza/orders/${id}/take-over`, {})),
-      );
-      await sender.query("COMMIT");
-    } finally {
-      sender.release();
-    }
-    expect(statuses(rs)).toEqual([200, 200]);
-    expect(types(w.events()).filter((t) => t === "pizza.order.claimed")).toHaveLength(2);
-  });
-
-  it("refuses the holder's release once the crew's take-over has committed", async () => {
-    const id = json(await open(w, "pena", pz)).id as string;
-    // The take-over commits while the release is under way: a transaction holds the order's row,
-    // the release starts, and the order passes to the crew before the row is let go.
-    const takeOver = await pool.connect();
-    try {
-      await takeOver.query("BEGIN");
-      await takeOver.query("SELECT 1 FROM pizza_orders WHERE id = $1 FOR UPDATE", [id]);
-      const releasing = w.call("pena", "POST", `/api/pizza/orders/${id}/release`, {});
-      await waitForLockWaiter(takeOver);
-      await takeOver.query(
-        `UPDATE pizza_orders SET holder_user_id = 'u_crew', holder_name = 'Crew', revision = revision + 1
-          WHERE id = $1`,
-        [id],
-      );
-      await takeOver.query("COMMIT");
-      const r = await releasing;
-      expect(r.statusCode).toBe(403);
-    } finally {
-      takeOver.release();
-    }
-    const d = json(await w.call("crew", "GET", `/api/pizza/orders/${id}`));
-    expect(d.holder).toMatchObject({ user_id: "u_crew" });
-    expect(types(w.events())).not.toContain("pizza.order.released");
   });
 
   /**
@@ -181,7 +88,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
         [pizza],
       );
       const waiting = write();
-      await waitForLockWaiter(other);
+      await waitForLockWaiter(pool, other);
       await other.query("DELETE FROM pizza_items WHERE id = $1", [pizza]);
       await other.query("COMMIT");
       return await waiting;
@@ -251,7 +158,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
       w.call("pena", "DELETE", `/api/pizza/items/${pizza}`),
     ]);
     expect(statuses(rs)).toEqual([204, 404]);
-    expect(types(w.events()).filter((t) => t === "pizza.item.removed")).toHaveLength(1);
+    expect(types(await sent(w)).filter((t) => t === "pizza.item.removed")).toHaveLength(1);
   });
 
   it("opens one order per pizzeria when ten open at once", async () => {
@@ -296,7 +203,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
       menu_item_id: margherita,
     });
     for (const b of before) await w.call("pena", "POST", `/api/pizza/orders/${id}/${b}`, {});
-    const sent = w.events().length;
+    const already = (await sent(w)).length;
     const rs = await Promise.all(
       ["pena", "crew", "pena", "crew"].map((who) =>
         w.call(who, "POST", `/api/pizza/orders/${id}/${step}`, {}),
@@ -305,7 +212,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
     expect(rs.filter((r) => r.statusCode === 200).length).toBeGreaterThanOrEqual(1);
     // The loser is told why: 409 for a step already taken, 403 once the release left it unheld.
     expect(rs.every((r) => [200, 403, 409].includes(r.statusCode))).toBe(true);
-    expect(types(w.events().slice(sent)).filter((t) => t === type)).toHaveLength(1);
+    expect(types((await sent(w)).slice(already)).filter((t) => t === type)).toHaveLength(1);
   });
 
   it("never leaves a pizza from another pizzeria's menu when the pizzeria changes during an add (E6)", async () => {
@@ -362,7 +269,7 @@ describe.skipIf(!DATABASE_URL)("races", () => {
       await other.query("BEGIN");
       await other.query("SELECT 1 FROM pizza_orders WHERE id = $1 FOR UPDATE", [id]);
       const waiting = write(id, pizza);
-      await waitForLockWaiter(other);
+      await waitForLockWaiter(pool, other);
       const { rows } = await other.query(
         `UPDATE pizza_orders SET state = 'done', done_at = now(), done_reason = 'timer', revision = revision + 1
          WHERE id = $1 RETURNING revision`,
