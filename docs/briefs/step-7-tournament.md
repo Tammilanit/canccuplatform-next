@@ -50,8 +50,9 @@ The research pack for the product owner's brainstorming session on [step 7, Tour
 
 **In this pack**
 - This file: goal, what was read, what earlier steps already built, how others solve it, three directions and the recommended one, the key flows, port / drop / invent, the lead's notes, what the built contracts get wrong, proposed issue changes and exit criteria.
+- [step-7-tournament/decisions.md](step-7-tournament/decisions.md): the product owner's answers and the 2026-11-30 design, the record behind the [Plan](#plan).
 - [step-7-tournament/questions.md](step-7-tournament/questions.md): the question bank, 92 questions asked now in seven themes (76 in six themes before the 0030 revision), each with options and a recommendation, and 17 more kept under Later, not asked now. IDs (U3, D1, …) are used throughout.
-- [step-7-tournament/](step-7-tournament/): 27 SVG mockups (15, with 16–17 kept for later, 18 added for 0030, 19–21 for the lead round and 22–26 for its fourth round and 27 for the seventh; fourteen of them redrawn for the sixth and 03, 04, 05, 09, 10 and 25 for the seventh), drawn new, with the demo event only. GitHub shows them inline below. Organiser pages are drawn in the dark organiser shell of `packages/ui` with the Demo night tokens (as the step 4 polish and grids sheets); attendee pages in the hub's frame; the venue screen in the screen look. Each sheet states its use case. Every sheet was rendered in headless Chromium at its drawn size, and no text overlaps another or leaves its box (see [Every mockup](#every-mockup)).
+- [step-7-tournament/](step-7-tournament/): five `plan-*` sheets for the [Plan](#plan), and 27 SVG mockups (15, with 16–17 kept for later, 18 added for 0030, 19–21 for the lead round and 22–26 for its fourth round and 27 for the seventh; fourteen of them redrawn for the sixth and 03, 04, 05, 09, 10 and 25 for the seventh), drawn new, with the demo event only. GitHub shows them inline below. Organiser pages are drawn in the dark organiser shell of `packages/ui` with the Demo night tokens (as the step 4 polish and grids sheets); attendee pages in the hub's frame; the venue screen in the screen look. Each sheet states its use case. Every sheet was rendered in headless Chromium at its drawn size, and no text overlaps another or leaves its box (see [Every mockup](#every-mockup)).
 
 ## Goal
 Players register, play and follow a tournament on the platform ([roadmap](../roadmap.md#7-tournament)). The roadmap's "In it": the tournament system ported and polished ([0022](../decisions/0022-product-vision.md)): check-in, no-shows, result corrections with an audit trail, seeding; scoring, leaderboard and final, built on the signup site's code; registration inside the module; the bot's voice-channel handshake through events; concurrency with row locks (`SELECT … FOR UPDATE`). The mini tourney is not part of it: it is the `finals` module of the Finals track ([0025](../decisions/0025-finals-and-games-modules.md)). Exit: a test tournament runs end to end.
@@ -59,6 +60,210 @@ Players register, play and follow a tournament on the platform ([roadmap](../roa
 **Since [0030](../decisions/0030-finals-integrated-one-tourney-core.md) and the lead round (decision 0031)** step 7 holds the official tournament as above, on the one tourney core: finals-core generalised, with THE FINALS as one preset, taken as a pinned dependency and still built fully general in step 7, so the cup runs on it. The Finals app stays the Finals track's, integrated as it is from day 1, and adds no Tournament points. Mini tournaments for any game, and with them Games' per-game competition rules and the rosters and rounds for casual play, wait until after version 1; the roadmap's step 7 text is updated by the lead with decision 0031. Exit: a test tournament runs end to end, with one session played as a bracket from the core.
 
 The step's three build issues: #127 (the contract, sessions and registration), #128 (scoring, leaderboard and the final), #129 (check-in, no-shows, result corrections and seeding). This pack treats them as input ([P2](step-7-tournament/questions.md#p2-the-issue-set)).
+
+## Plan
+The product owner answered the [question bank](step-7-tournament/questions.md) on the decisions page on 2026-11-30 (round 1, 83 answers, with new questions added there: U21–U23, D26–D33, O14, O15, P10, P11), and designed the session system with the lead the same day; the product owner approved the design. The record is [step-7-tournament/decisions.md](step-7-tournament/decisions.md): the design, with every answer in its appendix. Where the design and an answer disagree, the design wins. This plan turns the record into the step's design and issue set. The product owner accepts it by accepting this PR. It bounds the step's build: each issue's Room to design is measured against it ([0026](../decisions/0026-briefs-are-research-packs.md)), not against the pack's recommendations below. The research below this section stays as it was, with short pointers where the design overrode it.
+
+### Direction
+**C, the cup, live** (P1), with one change of engine room: **one event-long tournament** (several sessions in different games, season points, standings, a solo grand final, an award ceremony), and **every session is a run of a new `matches` module** (design decision C, [section 4](step-7-tournament/decisions.md#4-approaches-considered-the-po-picked-c)). A one-match session is a run with one match; a bracket is a run with rounds. The tournament keeps the season; `matches` runs the night of each session; the Games track's mini tournaments later become another purpose of run. Inside the tournament a bracket is lean: **at most 8 teams**, single or double elimination, or **one heat** (one match of 3..N teams or players); a heat never advances over several rounds in the tournament. The grand final is a **solo game**, no bracket and no teams.
+
+It is a fun LAN competition, not an esport: no disputes machinery, and the crew has the last word ([design, section 1](step-7-tournament/decisions.md#1-intent)).
+
+### What the answers and the design changed
+Against the pack's recommendations and flows:
+- **Solo sign-up only; teams are made per session** (U2 A, not C; U3 and U23 A with the product owner's note): nobody forms a team or invites by link or code. The game master makes the teams at random or by hand, with a balance suggestion and keep-apart pairs ([design, section 8](step-7-tournament/decisions.md#8-teams)). The pack's team leader, team invites and "Create or join a team" go ([mockup 03](step-7-tournament/03-teams.svg) is superseded by [plan-team-maker](step-7-tournament/plan-team-maker.svg)). Self-made teams are later, maybe with mini tournaments.
+- **Members only** (U12 B, not A): to play you are a member of the event's Discord server, signed in with Discord. The crew's "mark present" for guests without an account goes; spectators still read without signing in (U15).
+- **Names always visible** (L7 B, not A; L13): competing is not private. `name_hidden` (#880) does not apply to tournament lists, on the screens, the hub or Discord. Pack principle 9's "names on the screen follow a setting" goes.
+- **The game master advances the session** (O12, U21 B, U22 C): the schedule prepares (sign-up opens and closes, nudges, the lobby opens at about T−15); everything that moves people or locks something is a **button on the game master's timeline** ([design, section 5](step-7-tournament/decisions.md#5-the-session-flow-and-the-game-master)). This replaces pack principle 1's "the schedule runs it" for the session itself: nobody is moved without the game master's button, and every step can be stepped back until Lock.
+- **Check-in is presence** (U9, U10 with the product owner's notes, D6): being in the lobby, or being in the game's score screenshot. There is no check-in window and no check-in button. A no-show is registered, not in the lobby and not in the screenshots, **decided at scoring**, not at a close.
+- **Walk-ins are "possible" rows** (U17 changed by the design): someone in the lobby who did not register is shown as "possible: in the lobby, not registered" and becomes registered only when the game master scores them.
+- **Brackets in v1, wave 1** (P4, P11 superseded): the pack's "no elimination engine, no double elimination" and P11's "after v1" go. Single elimination (optional third-place match), **double elimination** with a losers bracket (no reset final by default, a per-session setting), and one heat; best of 1 by default per bracket match, 1, 3 or 5 per session and for the final separately ([design, section 6](step-7-tournament/decisions.md#6-modes-and-brackets)).
+- **Three session modes** (D1 note): one match; team best of N (1, 3, 5: map wins decide, it stops once decided); solo over several rounds (summed or averaged, ties share the place).
+- **Scoring** (U8 note, D26 B, D27, D28): players may upload score screenshots, which land as drafts and count only on the game master's save; several screenshots of one match merge and the most complete leads (most players, latest score); the AI reader suggests an MVP and fun stats with their grounds; the crew has the last word and may give any extra points and awards.
+- **Several tournaments per event** (P8 note): one by default; a player may enter several.
+- **The tourney core lives in this repo** as `packages/tourney-core` (the issue for this plan, after the design's note that it moves to the organisation as its own repo): one place to build, test and pin it. The finals mini tourney keeps pinning `finals-core` v1.0.1 and migrates later (product owner, 2026-11-30). Plan #681's "each release waits for the author's OK" no longer applies (the author agreed, design section 3); its licence (ISC) and attribution stay.
+- **Footage** (D22, D25, D30, D31 note, D32): wave 1 has only the score screenshots. Clips and photos are wave 2: the hub upload and the `#tournaments` pickup into one crew queue shared with #photos (#912) and the photo wall, the score overlay, muted by default, the codec (D30 C). Per-event storage (D25) is a platform issue for every module's files (D31 note), not the tournament's.
+- **Obsolete** (U18, P6, D5, E11): the bot's tournament side is step 7's own issue (P10 B); `presence_opt_out` is gone (#880); Notify check-ins are not used by the cup.
+
+Every other answer took the pack's recommendation, as recorded in the appendix; where an answer's note adds to it (U16: champion photos any time; L3, L4, O15: the tournament owns the hero, "constant hype"; O2: brackets or several tournaments for a large event), the issue below carries the note.
+
+### Design principles
+The pack's [principles](#recommended-direction-the-cup-live) hold, with these changes:
+- **1 · The schedule prepares, the game master advances** (replaces "the tournament runs itself" for the session): the timeline shows every step with its instructions, what it will do and its button; steps a mode does not need show "not needed".
+- **4 · Every session is a run; brackets come from the core** (replaces "no bracket engine").
+- **9 · Competing is public** (replaces "names follow a setting"): names are visible in every tournament list.
+- **New · The buttons do the Discord work:** moving people to the lobby or the team rooms, messaging the missing ones, making and removing rooms. A manual move stays possible; a down bot never blocks (principle 7).
+- **New · Nothing the game master cannot step back from:** undo until Lock; after Lock only Cancel, Delay or Restart. Two crew members never press one session's buttons unknowingly: "Run by Mika", one-tap take-over.
+
+### The split
+| Module | Owns |
+|---|---|
+| **`matches`** (new) | Runs: purpose (`tournament_session` now; `mini_tournament` later), mode, format, rounds, matches, teams (`formed_by`: `crew` or `random`), keep-apart pairs, the timeline's steps and their undo until Lock, roster snapshots, screenshot drafts and settled match results, the bracket preview with an estimated length. Calls the core in-process. Sends `matches.run.*`, `matches.round.*`, `matches.match.*`. |
+| **`tournament`** | Tournaments (several per event), sessions, sign-up and registrations, season points and standings, awards, the grand final, the champions page, the crew page and rights, `/tournament`'s data. A session creates its run in `matches` and turns the run's final placements into season points. It keeps sending the catalogue's `tournament.*` events, derived from the run's `matches.*` events, so Moments, Screen, Notify, the agenda and the bot change nothing ([design, section 12](step-7-tournament/decisions.md#12-calls-the-lead-made-after-the-builder-check-for-the-po-to-check)). |
+| **bot** | `/tournament`; the lobby and team voice rooms in `match_voice`; the moves the buttons ask for; roster snapshots; urgent DMs; cleanup. |
+| **screen, moments, notify, hub** | Feeds per run and session; the hero during tournament time through the hype phases (#787). A run's purpose decides which flows it triggers: a tournament session never triggers mini-tournament screens. |
+
+### Mockups
+Minimal, by the product owner's ask (usage is tight this week): five new sheets in [step-7-tournament/](step-7-tournament/), drawn in the pack's look and the [mockup rules](README.md#outline-of-a-research-pack), demo content only, phone views no wider than 390 px. Each was rendered in headless Chromium at its drawn size and checked for text outside its box and overlapping text. The pack's sheets stay as drawn; where they differ (team invites on 03, the check-in window on 04, 09 and 11, "the schedule runs it" on 06 and 09, a bracket "without an engine" on 10), these sheets and this plan win.
+
+| File | What it shows | For whom |
+|---|---|---|
+| [plan-timeline.svg](step-7-tournament/plan-timeline.svg) | The game master's timeline for one session, at 1280 px and on a phone: "Run by", take-over, every step with what it does and its button, "not needed" steps, undo until Lock, the knobs | crew (game master) |
+| [plan-team-maker.svg](step-7-tournament/plan-team-maker.svg) | The team maker: random or by hand, the balance hint, keep-apart pairs, leftovers to place | crew (game master) |
+| [plan-bracket-preview.svg](step-7-tournament/plan-bracket-preview.svg) | The bracket set-up preview for 20 sign-ups: team size, three formats with match counts and estimated length, best of | tournament lead, crew |
+| [plan-scoring.svg](step-7-tournament/plan-scoring.svg) | The scoring page: three sources per person, "possible" and "suspicious" rows, merged screenshots, a player's draft, the AI's MVP and stat suggestions, Score ready | crew (game master) |
+| [plan-screen-phases.svg](step-7-tournament/plan-screen-phases.svg) | The hall screen through a bracket session's phases, as one strip of full frames: lobby, teams, live bracket, scoring, reveal | attendees in the hall |
+
+### The final issue set
+Big tickets, one full review each (as step 6). Each issue below is the text the lead copies into the tracker after this merges: its title, goal, criteria, out of scope, risk and mockups. Every issue keeps the standard Room to design: the criteria are the floor, the bound is this plan. Contract parts are additive and ship with the code that uses them ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)); `contracts/matches.md` and `contracts/tournament.md` are new, so neither is a break.
+
+| Issue | Wave | Status |
+|---|---|---|
+| New · the tourney core, generalised | 1 | new |
+| New · the `matches` module | 1 | new |
+| [#127](https://github.com/Tammilanit/canccuplatform-next/issues/127) the tournament module | 1 | kept, rewritten; takes in the pack's "player's pages" issue |
+| [#128](https://github.com/Tammilanit/canccuplatform-next/issues/128) scoring | 1 | kept, rewritten; takes in #129's corrections and no-shows |
+| [#129](https://github.com/Tammilanit/canccuplatform-next/issues/129) the bot's tournament side | 1 | kept, retitled and rewritten (P10 B); its check-in, seeding and corrections move to `matches`, #127 and #128 |
+| New · the tournament on the screens and in the hub | 1 | new (the pack's "screens and Notify" issue) |
+| New · the show | 2 | new |
+| New · clips and photos | 2 | new |
+| New · per-event storage | 2 | new (platform) |
+
+#### New · feat(tourney-core): the general tourney core in this repo
+- **Goal:** the pure engine every run uses: any team size, 2..N teams per match, formats as data, the templates step 7 needs, team building, and the list of fitting formats behind the bracket preview. From `finals-core` v1.0.1 by plan #681's C2–C5 ([docs/plans/tourney-core.md](../plans/tourney-core.md)), with the changes below.
+- **Criteria:**
+  - [ ] `packages/tourney-core` in this repo, with its own `LICENSE` (ISC) and the attribution to THE FINALS mini tourney's author in its README ([0030](../decisions/0030-finals-integrated-one-tourney-core.md)); no I/O and no clock; a seeded random source whose seed is stored with each draw (D18).
+  - [ ] The general engine (C2): formats as data, `draw`, `next`, `validate_result`, `champion`, `points`, `standings` (D3's tie-break chain), `build_teams` at any size with strengths and **keep-apart pairs** (most even total strength; a pair is never in one team when a split exists, and the answer says when none does).
+  - [ ] Templates (C4, step 7's set): **single elimination** (seeding, byes, best of N per round and for the final, an optional third-place match); **double elimination** (a losers bracket; the losers-bracket winner can still win; no reset final by default, a setting); **one heat** (one match of 3..N teams or players, best of N). Unit tests for 2–8 teams at team sizes 1, 2, 4 and 5, byes included.
+  - [ ] **The preview list:** beside `formatForTeams(n)`, a function that lists every fitting format for *n* entrants at a team size with its match count and its number of rounds (the input for the estimated length), and says when *n* is over a limit given by the caller (the tournament's 8 teams).
+  - [ ] THE FINALS preset and the compat subpaths (C3); the equivalence tests Q1–Q3 and Q5 green in CI; the module's check command in its README.
+- **Out of scope:** multi-round heats, `groups_knockout` and `open_heats` (the Games track's mini tournaments, later); moving the finals mini tourney to it (it keeps pinning `finals-core`, PO 2026-11-30); a separate repo or a release workflow.
+- **Risk:** high: the engine every result goes through, and a licensed import.
+- **Mockups:** none (the preview's numbers feed [plan-bracket-preview](step-7-tournament/plan-bracket-preview.svg)).
+
+#### New · feat(matches): the matches module: runs, rounds, teams and the timeline
+- **Goal:** one code path for every session: a run with a purpose, a mode and a format, its rounds, matches and teams, the game master's timeline steps with their undo until Lock, roster snapshots, screenshot drafts and settled match results, and the bracket preview. The tournament is its first user; the Games track's mini tournaments later add a purpose, not a module.
+- **Criteria:**
+  - [ ] `modules/matches` on the kit (TypeScript, so it calls the core in-process), per tenant under RLS, with `contracts/matches.md` and its OpenAPI (new): runs with `purpose` (`tournament_session`), mode (one match, team best of N, solo over several rounds), format and its frozen core data and seed (D18); rounds; matches; teams with `formed_by` (`crew` or `random`); keep-apart pairs; results. What later purposes may need comes as additive values then, not hooks now (design section 12).
+  - [ ] **The timeline's steps** as data, each with its state, who took it and when: move to lobby, take the roster, make the teams, announce, lock and start, start scoring, score ready; "not needed" per mode; **undo until Lock**, and after Lock only cancel, delay or restart (teams stay). One transaction per step under a row lock with an idempotency key; a race test where two crew members press one step at once.
+  - [ ] **Who runs it:** a run (and each bracket match) has a runner; "Run this session" and take-over are one call each and say who held it.
+  - [ ] **Teams:** random or by hand, the core's balance suggestion from each player's earlier results in the same game (someone new counts as average), keep-apart pairs, leftovers listed; re-roll, swap, pin, place; the next session of the same game offers last time's pairs as a suggestion, never applied by itself (design section 8).
+  - [ ] **Brackets:** rounds of simultaneous matches, each with its own teams, rooms, screenshots and runner; "Next round" opens when every match of the round is scored and fills itself from the results through the core; seeding from earlier results in the same game, else random (D13), the crew may reorder; at most the caller's limit of teams (8 for the tournament).
+  - [ ] **The preview:** for the current entrants and each team size, every fitting format with its match count and an estimated length from the game's match length, the best of and a changeover; it updates as people sign up.
+  - [ ] **Rosters and results:** roster snapshots (the lobby at "take the roster", the team rooms or the lobby at Lock) from the bot's roster events; screenshot drafts kept as drafts until the runner saves; settled match results and the run's final placements.
+  - [ ] **The Discord work as events:** each button that needs the bot sends what it asks for (rooms to make, people to move, urgent messages) as `matches.*` events, and reads the bot's answers; tested against the kit's fake bot, so nothing waits for #129. A down bot leaves a manual path on every step (E3).
+  - [ ] Its own rights, joined to the `tournament_lead` and `tournament_crew` presets by #127; `matches.run.*`, `matches.round.*` and `matches.match.*` through the outbox, applied by `revision` (E12).
+- **Out of scope:** tournaments, sign-up, season points and standings (#127); the scoring page and the reader (#128); the bot's side (#129); pages (the crew page is #127's, the scoring page #128's); mini tournaments.
+- **Risk:** high: a new contract every session runs through, and roster snapshots of people.
+- **Mockups:** [plan-timeline](step-7-tournament/plan-timeline.svg), [plan-team-maker](step-7-tournament/plan-team-maker.svg), [plan-bracket-preview](step-7-tournament/plan-bracket-preview.svg) (the data behind them; the pages are #127's).
+
+#### #127 · feat(tournament): the tournament module: tournaments, sessions, sign-up and the game master's crew page
+- **Goal:** the season around the runs: tournaments (several per event), sessions and their settings, solo sign-up with nudges, the crew page with the game master's timeline and knobs, season points and standings, the solo grand final, the champions page, rights and `contracts/tournament.md`.
+- **Criteria:**
+  - [ ] `modules/tournament` on the kit, per tenant under RLS, with `contracts/tournament.md` and its OpenAPI: written from the catalogue's outlines (`contracts/events.md`, Tournament) with the pack's additive gaps that still apply ([What the built contracts get wrong](#what-the-built-contracts-get-wrong): 1–6, 10–13, 15, 16, 19), the catalogue's `tournament.*` events emitted as its consumers expect, derived from the run's `matches.*` events (design section 12).
+  - [ ] **Tournaments:** one by default, several allowed, each with its own standings (P8); a player may enter several; clone (D14).
+  - [ ] **Sessions:** game (from the catalogue when it has it, else a name and the art chain; D15, D33, L6), time, mode, team size, bracket settings (format, best of 1/3/5 per match and for the final, third place, reset final, the game's match length), the show preset; creating a session creates its run in `matches`. The set-up shows [the preview](step-7-tournament/plan-bracket-preview.svg) live.
+  - [ ] **Sign-up, solo only and members only:** the hub's "My sessions" by day with one tap per session (U4, U20: closing chip, Remind me, last call, Ask to join, overlap warning), reopen for a while and delay (U19, E2), "I can't make it" (U7); latecomers added by the crew until Lock; nudges on the screens and in Discord when closing soon. Someone who is not a member of the event's server gets a sign-in link, not a place (U12 B).
+  - [ ] **The crew page:** each session as the game master's timeline (design section 5): every step with its instructions, what it will do and its button; "Run this session", "Run by …" and take-over; undo until Lock; the knobs (session, people, teams, during play, scoring); bracket matches side by side, each with its own steps; the team maker; the bot's health and a manual path (E3). At 1280 px and on a phone (U14).
+  - [ ] **Season points:** from the run's final placements through the lead's mapping per tournament (default for a bracket: the winners 3, the losing finalists 2, everyone else who played 1; the legacy table for placements; D2 editable, recalculated with a reason); standings with D3's tie-break chain; names always visible (L7 B, L13).
+  - [ ] **The grand final:** a solo session, no bracket and no teams, possibly several rounds; the finalists (default 4, a setting) from the standings, confirmed by the lead (E5); the champions page with photos added any time (U16, D9).
+  - [ ] **Rights** (D12): `tournament_lead` (settings, award types, sessions, corrections after publishing) and `tournament_crew` (run any session, all its buttons, scoring), with `matches`' rights joined; `me/export` and `DELETE me` (D16).
+  - [ ] Demo data in `events/demo/`: a Demo Game Cup with a one-match session, a bracket session and a final (O7); a race test for the last place and for two take-overs at once.
+- **Out of scope:** the scoring page and the reader (#128); Discord (#129); the screens and the hub's Play tab (the screens and hub issue); self-made teams; mini tournaments.
+- **Risk:** high: sign-in, rights and personal data.
+- **Mockups:** [plan-timeline](step-7-tournament/plan-timeline.svg), [plan-team-maker](step-7-tournament/plan-team-maker.svg), [plan-bracket-preview](step-7-tournament/plan-bracket-preview.svg); the pack's [05](step-7-tournament/05-sessions.svg), [08](step-7-tournament/08-standings-and-final.svg), [13](step-7-tournament/13-settings-and-rights.svg), [14](step-7-tournament/14-follow-and-champions.svg), [15](step-7-tournament/15-day-schedule.svg), [19](step-7-tournament/19-crew-scoring-awards.svg)–[22](step-7-tournament/22-signup-nudges.svg) and [26](step-7-tournament/26-pc-layout.svg) where this plan does not change them.
+
+#### #128 · feat(tournament): scoring: three sources, the screenshot reader, awards and the reveal
+- **Goal:** the game master settles a match fast and fairly: three sources side by side, an AI draft from screenshots, tap to place, awards, Score ready with the reveal, and corrections after publishing.
+- **Criteria:**
+  - [ ] **The scoring page** per match: per person the registration, the voice roster (the Lock snapshot) and the screenshots side by side; agreement fills in; a missing source shows a warning; **"possible" rows** for people in the lobby who did not register (registered only when scored); **"suspicious" rows** where the sources disagree or the reader is unsure (marked, never filled in silently); a no-show is registered, not in the lobby and not in the screenshots, and is set only by the game master (U10).
+  - [ ] **The screenshot reader:** score screens uploaded by the game master; the AI reader (Anthropic, Claude Haiku 5.5) with the same provider setting and pattern as pizza's reader (on per event, a write-only key, a daily limit, a person confirms; `contracts/pizza.md`, The AI reader) drafts placements, names and per-player stats; several screenshots of one match merge and the most complete leads (D27), the crew can override. Whether the tournament holds its own key or shares one reader key is this issue's call, said in its PR (a shared key is an additive admin.md change).
+  - [ ] **Players' screenshots** (D26 B): uploaded from the hub, they land as drafts in the game master's queue and count only on the game master's save.
+  - [ ] **In-game names** remembered per person per game after the first link.
+  - [ ] **Tap to place**, ⭐ awards on the player row with a live standings preview; the AI's MVP and fun-stat suggestions (most kills, deaths, dominating) with their grounds; any extra points and awards by the crew (D28). Modes: placements, best of N map wins, solo rounds summed or averaged with shared places.
+  - [ ] **Score ready** publishes: the match's result to `matches`, the reveal event, the standings, the hub. **Corrections** after publishing by the lead, with a reason, versioned, emitting `tournament.result.corrected` and shown on the leaderboard (D7).
+  - [ ] Contract parts in `contracts/tournament.md` (the pack's gap 17: score screens, the read, in-game names, `game_stats` and `sources`, the preview), additive.
+  - [ ] Regression tests for the legacy's own bugs (E13): the first room pre-picked as the winner, dates compared as strings, name-keyed identity merging two players, no tie-break.
+- **Out of scope:** asking people for photos and clips at Start scoring, and every clip and photo (wave 2); the screen's reveal frames (the screens and hub issue).
+- **Risk:** high: a provider key (a secret) and personal data from screenshots.
+- **Mockups:** [plan-scoring](step-7-tournament/plan-scoring.svg); the pack's [23](step-7-tournament/23-scoring-screenshot.svg) and [07](step-7-tournament/07-results-and-corrections.svg) where this plan does not change them.
+
+#### #129 · feat(bot): the bot's tournament side: /tournament, the lobby, team rooms and moves
+Retitled from "check-in, no-shows, result corrections and seeding" (P10 B).
+- **Goal:** the Discord work the game master's buttons ask for, and `/tournament` as a quick way in, on step 6's framework.
+- **Criteria:**
+  - [ ] `/tournament` (the legacy set): `register` as a sign-up button (the `/finals` pattern), `schedule`, `my-registrations`, `leaderboard`, and for the crew a link to the crew page; private answers with link buttons; under the tournament flag.
+  - [ ] **The lobby** opens by itself at about T−15 (a setting) in the `match_voice` category with a ping in `#tournaments`; **team rooms per match**, made at Announce and removed after the session (a backstop at T+3 h).
+  - [ ] **The moves on the buttons:** move to lobby (the registered people who are in voice; "a merciful move", U21 B); move to team rooms at Announce; one person to a room (a knob); never a move without a button. Each move reports who moved and who could not be moved.
+  - [ ] **Roster snapshots** of the lobby and the team rooms on request (`bot.voice_roster.captured`, D4; D29's lobby roster).
+  - [ ] **Urgent DMs:** to a registered player not in voice, their team and room (U22 C); re-send on the knob; through Notify's rules (D11).
+  - [ ] Additive bot.md parts; tested against the fake Discord with a bracket session's two rounds; the bot down leaves every step's manual path (E3).
+- **Out of scope:** the decisions (`matches` and the tournament decide; the bot only does); `/finals` (the Finals track).
+- **Risk:** high: moving members and DMs.
+- **Mockups:** [plan-timeline](step-7-tournament/plan-timeline.svg) (what each button does); the pack's [04](step-7-tournament/04-session-evening.svg) for the player's side.
+
+#### New · feat(screen,hub): the tournament on the screens and in the hub
+- **Goal:** during tournament time the tournament owns the hero, alive and pulsing (L3, L4, O15 notes), its phases following the timeline; the hub's Play tab tells each player where to go.
+- **Criteria:**
+  - [ ] **The hero through the hype phases** (#787: quiet, building, live, after): the timeline's phases on the screen: lobby open (who is in, who is missing, the room to join), teams revealed, live (the match or the bracket), scoring, the reveal; the race to the final, last call, match called, the finalist intro (`finalist_cards`, with the player card) and the champion. A run's purpose decides the flows: a tournament session never triggers mini-tournament screens.
+  - [ ] **Widgets fed:** `bracket` and `leaderboard` (fed for the first time), and **`tournament_progress`** ("round 3 of 5, matches done", [widgets.md](../design/widgets.md)) from the bracket runs.
+  - [ ] **Not in voice** after Announce: the names and the room to join on the big screen (U22).
+  - [ ] **The hub's Play tab** (L1): cards for my next sessions (opening #127's My sessions), my team and my room, the urgent "where to go" (`me/matches`, `me/summary`, D10); Notify's `tournament` topic with the reopening and last call triggers (D11).
+  - [ ] CI screenshots of every phase at 1920 × 1080 and of the Play tab at 390 and 1280 px, beside [plan-screen-phases](step-7-tournament/plan-screen-phases.svg).
+- **Out of scope:** `top_games` (#917 builds it); spotlights, highlights, rivalries, recaps and footage (wave 2).
+- **Risk:** normal.
+- **Mockups:** [plan-screen-phases](step-7-tournament/plan-screen-phases.svg); the pack's [10](step-7-tournament/10-venue-screen.svg), [24](step-7-tournament/24-screens-around-tournament.svg) and [27](step-7-tournament/27-show-phases.svg) where this plan does not change them.
+
+#### New, wave 2 · feat(screen,moments): the show
+- **Goal:** the evening's stories on the screens: player spotlights, game-stat highlights, rivalries, the biggest climber, session recaps and best moments.
+- **Criteria:** **`player_spotlight`** (the player card, [widgets.md](../design/widgets.md)), `stat_highlight`, `rivalry`, `climber`, `session_recap` and `best_moments` fed from the tournament's results and the reader's stats, in the rotation by the hype curve (sheet 24's table); CI screenshots of each.
+- **Out of scope:** footage intake (the clips and photos issue).
+- **Risk:** normal. **Mockups:** the pack's [24](step-7-tournament/24-screens-around-tournament.svg) and [27](step-7-tournament/27-show-phases.svg).
+
+#### New, wave 2 · feat(tournament,bot): clips and photos
+- **Goal:** footage from the people taking part into one crew queue, and onto the screens.
+- **Criteria:** the ask for photos and clips at Start scoring; the hub upload (tagged to the session) and posts in `#tournaments` picked up by the bot, into **one crew queue** shared with the #photos reaction path (#912) and the photo wall (D32 A); clips muted by default, low sound per item by the crew; the codec (D30 C); the session's scores as an overlay in the scoring phase; every item kept for the export (D22); on per-event storage.
+- **Out of scope:** the storage itself (its own issue).
+- **Risk:** normal. **Mockups:** the pack's [25](step-7-tournament/25-clips-and-photos.svg).
+
+#### New, wave 2 · feat(platform): per-event storage
+- **Goal:** D25 for every module's files (D31 note): the platform volume within quota by default, or the event's own S3-compatible storage; when it is unreachable, the item stays on the platform and is retried, so nothing is lost.
+- **Risk:** high: a storage secret per event, and every module's files.
+
+### Out of step 7
+- Self-made teams (a leader's link or code), two-sided reporting and disputes, skill ratings carried between events (design section 2).
+- Mini tournaments for any game: they reuse `matches` with their own purpose and screens later, with multi-round heats and the core's other templates.
+- Moving the finals mini tourney to `tourney-core`; `/finals` keeps its exact legacy behaviour.
+- `top_games` (#917).
+
+### Order: packages by dependency chain
+| # | Package | Issues | Risk | Starts after |
+|---|---|---|---|---|
+| 1 | `pkg-7-core` | the tourney core | high | — |
+| 2 | `pkg-7-matches` | `matches` | high | 1 merged |
+| 3 | `pkg-7-tournament` | #127 | high | 2 merged |
+| 4 | `pkg-7-bot` | #129 | high | 2 merged; parallel with 3 |
+| 5 | `pkg-7-scoring` | #128 | high | 3 merged |
+| 6 | `pkg-7-screens` | the screens and hub | normal | 3 and 4 merged |
+| 7 | wave 2 | storage, then clips and photos; the show | high; normal | wave 1's gate check |
+
+Each high package is its own accept. The planner may split a ticket at a link when its package passes the size limit; the order stays.
+
+### The step 7 gate
+The brief's exit criteria ([P3](step-7-tournament/questions.md#p3-the-exit-criterion) B, [proposed](#proposed-issue-changes)), with the design's changes, run end to end on the demo stack with the fake bot:
+- A Demo Game Cup: players sign up solo for several sessions; a closed session reopened for a few minutes.
+- A **bracket session, double elimination, 4 teams**: the lobby opens by itself, move to lobby, take the roster (one "possible" row), make and announce the teams (the moves and an urgent DM to someone not in voice), lock and start, each round scored from screenshots with a "suspicious" row settled by hand, "Next round" filling itself, Score ready with the reveal; every step stepped back once before Lock; a take-over mid-session.
+- A **solo grand final** of the top 4 from the standings, several rounds, a crowned champion on the screen.
+- The standings live on the screen and in the hub; a correction after publishing with its trail; every write race-tested.
+- **Wave 2's show** on the same run: a spotlight, a stat highlight, a recap with an approved clip.
+
+### Roadmap notes
+- **The Games track's mini tournaments reuse `matches`** with their own purpose and screens, and bring the core's multi-round heats then (#66).
+- **#61's goal and exit lose "a mini tournament for a catalogue game".**
+- **OC8:** the bot's tournament side is step 7's own (#129), built after `matches` against its events, not in step 6.
+- `contracts/notify.md`'s match check-in codes are not used by the cup (D6); a later cleanup, not a break now.
+- #788's demo: a bracket session is now in scope (O7).
+- From the pack: the score-screen reader is the second user of pizza's reader pattern; a third moves it to the kit.
 
 ## What was read
 - **Decisions:** [0022](../decisions/0022-product-vision.md) (the tournament "ported and polished"; one standings table is backlog), [0020](../decisions/0020-best-of-old-freely-new.md) (the best of the old, freely new), [0027](../decisions/0027-product-decisions-2026-11-07-08.md) (check-in never mandatory: optional, off by default, per tournament with a per-session switch; matches inside a session optional; joining by venue, link or QR; every account a Discord account; 12-month anonymisation), [0025](../decisions/0025-finals-and-games-modules.md) (the tournament builds on the signup site's code, not the tourney core), [0005](../decisions/0005-signup-site-stays-outside.md) (tournament registration moves into the module), [0004](../decisions/0004-nothing-migrated.md) (no tournament history is migrated), [0013](../decisions/0013-multi-tenant-core.md), [0010](../decisions/0010-scope.md) (no tokens in URLs), [0003](../decisions/0003-event-content-scrubbed.md), [0026](../decisions/0026-briefs-are-research-packs.md), [0029](../decisions/0029-additive-contracts-ship-with-consumers.md) and [0024](../decisions/0024-additive-contract-docs-normal-risk.md).
@@ -166,6 +371,9 @@ B is tempting because the screen design already draws a bracket, but a bracket i
 C also costs less than it looks, because the platform has done the far end already: the agenda mirror, Moments' rules, presets and cues, Screen's templates, Notify's topic and check-in all exist and wait for `tournament.*` events. Step 7 builds the module that emits them, and the venue lights up.
 
 **Design principles**
+
+> **Plan (2026-11-30):** principles 1, 4 and 9 changed and two were added ([Design principles](#design-principles)).
+
 1. **The tournament runs itself (lead round 6).** The crew defines the sessions in advance, preferably before the LAN. On its own schedule, without a button, the module opens and closes registration, sends the reminders and last calls, opens a lobby voice channel about 10 minutes before the start and pings everyone signed up, makes the team channels and moves the players when the teams are set, calls the matches, starts each phase of the show from the session's preset and cleans up. The crew acts only to change something (reopen, delay, rename a team, an exception) and to score. The desk and the crew phone show what happens next and when ("The lobby opens automatically at 19:40"), with an override, and the next action is usually "Nothing to do". No button exists only to start a step the schedule already starts ([O12](step-7-tournament/questions.md#o12-the-tournament-runs-itself)).
 2. **Where and when, always.** Every registered player knows their next time, place and room; a called match reaches the phone and the screen at once.
 3. **The season is the spine.** Points across sessions, the legacy table as the default, a final for the top of the standings; any game fits because placements are coarse. **The season is individual:** the standings, the final cut and the champions are always per person, as the legacy's `collapseLeaderboardRows` does ("one person once"). A team lives for one session only: each member gets the team's placement points plus any awards of their own, and nothing carries from one session to the next. Team names belong to a session's matches and results, never to the season standings.
@@ -202,11 +410,15 @@ The Tournament page in the hub with the For you card; a session; registered with
 ![Sign-up nudges](step-7-tournament/22-signup-nudges.svg)
 
 ### Teams (team leader, player)
+> **Plan (2026-11-30):** solo sign-up only; the game master makes the teams per session ([What the answers and the design changed](#what-the-answers-and-the-design-changed), [plan-team-maker](step-7-tournament/plan-team-maker.svg)).
+
 Name a team, invite by link or code, join, the full team, short at the close, a solo player placed by the crew ([U3](step-7-tournament/questions.md#u3-how-teams-form), [U6](step-7-tournament/questions.md#u6-solo-players-in-a-team-session)).
 
 ![Teams](step-7-tournament/03-teams.svg)
 
 ### The evening of a session (player)
+> **Plan (2026-11-30):** the lobby opens by itself at about T−15; moves happen on the game master's buttons; check-in is presence in the lobby or the screenshots, decided at scoring ([Plan](#what-the-answers-and-the-design-changed)).
+
 The lobby opens (a ping to join it), in the lobby (being there is the check-in), the match is called, in play in the team channel the bot made, the result and the move back to the lobby, not in the lobby ([U9](step-7-tournament/questions.md#u9-the-check-in-window), [U10](step-7-tournament/questions.md#u10-no-shows), [U13](step-7-tournament/questions.md#u13-the-match-page)).
 
 ![The evening of a session](step-7-tournament/04-session-evening.svg)
@@ -217,6 +429,8 @@ The Tournament page as a day schedule, one day at a time with times down the sid
 ![Sessions](step-7-tournament/05-sessions.svg)
 
 ### The session desk (organiser, crew)
+> **Plan (2026-11-30):** the desk is the game master's timeline: the schedule prepares, the game master advances ([plan-timeline](step-7-tournament/plan-timeline.svg)).
+
 The scheduler's timeline of what runs by itself, one card that says "Nothing to do" and what happens next and when (with a small override), one band of changes (Reopen registration, Delay by…, End early), live counts, the matches as a list in time order with the called and the live match framed, the players as a table ([O12](step-7-tournament/questions.md#o12-the-tournament-runs-itself), [U13](step-7-tournament/questions.md#u13-the-match-page), [O1](step-7-tournament/questions.md#o1-the-scheduler)).
 
 ![The session desk](step-7-tournament/06-session-desk.svg)
@@ -389,6 +603,11 @@ The Pulse with a cup session and a THE FINALS card; two champions with two owner
 | [25-clips-and-photos.svg](step-7-tournament/25-clips-and-photos.svg) | Send a file or a link from the phone and a PC browser, the crew queue with delete, where each clip stands, the links and files accepted, when and how often things are shown, the one export per event (lead round 4, 6, 7) | players, crew |
 | [26-pc-layout.svg](step-7-tournament/26-pc-layout.svg) | The player pages at 1280 px: the tick list for the whole weekend, session, check-in and match, standings and champions; the upload's desktop view is sheet 25, panel 2 (lead round 4, redrawn in round 6) | attendees on a PC |
 | [27-show-phases.svg](step-7-tournament/27-show-phases.svg) | The phases of a session on a timeline (what starts each and what it shows), the hype curve, three frames of one screen layout (small box, larger panel, hero), the preset dropdown and the desk (lead round 7) | the hall, the crew |
+| [plan-timeline.svg](step-7-tournament/plan-timeline.svg) | **Plan:** the game master's timeline for one session, at 1280 px and on a phone | crew |
+| [plan-team-maker.svg](step-7-tournament/plan-team-maker.svg) | **Plan:** the team maker with the balance hint, keep apart and leftovers | crew |
+| [plan-bracket-preview.svg](step-7-tournament/plan-bracket-preview.svg) | **Plan:** the bracket set-up preview for 20 sign-ups: three formats with match counts and estimated length | tournament lead, crew |
+| [plan-scoring.svg](step-7-tournament/plan-scoring.svg) | **Plan:** the scoring page with "possible" and "suspicious" rows | crew |
+| [plan-screen-phases.svg](step-7-tournament/plan-screen-phases.svg) | **Plan:** the hall screen's phases as one strip: lobby, teams, live bracket, scoring, reveal | attendees in the hall |
 
 The sheets were drawn by a throwaway script kept out of the repo, as in step 5. Sheets 02, 05, 06, 14, 15 and 18 were redrawn for the first lead round, 02–09 and 13–15 edited and 19–20 drawn for the second, 22–26 drawn for the fourth, for the seventh lead round sheets 03, 04, 05, 09, 10 and 25 were drawn again and 27 new, and for the sixth lead round sheets 03, 05, 06, 08, 09, 14, 19, 20, 21, 22, 23, 24, 25 and 26 were drawn again (16–17 are kept as drawn at the 0030 revision, marked later). On sheet 18 the THE FINALS cards are placeholders that only mark where the app's own card sits: they keep the app's graphics and theming and are not redrawn (0030 point 1). Each text that sits in a box carries `data-box` (its box's left and right edge). After drawing, every sheet was rendered in headless Chromium (the playwright image's fonts) at its drawn size, and the check found no text that overlaps other text and none outside its box or the sheet; the PR body lists each sheet checked. **Timed items are a day schedule** (principle 11): the sessions and a session's matches are one day at a time, times down the side, in time order, with a day picker. Card grids ([amendment 3](../design/README.md#3--grids-scale-with-their-content-2026-11-19)) stay only for like items with no time order, such as the final's photo slots; players, the history and the standings stay tables.
 
@@ -511,6 +730,8 @@ No name or field is removed or renamed, so none is a breaking change.
 19. The finals' size: `final_size` in the tournament's settings (the number of finalists, **default 4 everywhere**), replacing "the top N" wherever the contract assumes a single winner and a podium. Additive ([L10](step-7-tournament/questions.md#l10-the-screens-around-the-tournament)).
 
 ## Proposed issue changes
+> **Plan (2026-11-30):** superseded by [the final issue set](#the-final-issue-set) and [its order](#order-packages-by-dependency-chain).
+
 The step's issues are input ([P2](step-7-tournament/questions.md#p2-the-issue-set)). Proposed, not applied: the lead applies them after the session.
 - **#127 · rewrite: the tournament contract, model, registration and rights.** `contracts/tournament.md` and OpenAPI written from the real legacy API and the catalog outlines, with the additive fixes above; tournaments, sessions, teams and registrations per tenant under RLS (places optional, no waiting list); the scheduler (due rows, `FOR UPDATE SKIP LOCKED`) with the timeline of [mockup 11](step-7-tournament/11-lifecycle.svg); following `agenda.item.delayed`; rights and the `tournament_lead` and `tournament_crew` presets; the organiser's Sessions pages and settings; `me/export` and `DELETE me`; race tests (the last place, the last team member). Risk: high (sign-in, rights, personal data), as today.
 - **#128 · rewrite: matches, results, standings and the final.** Matches and rounds with "winners advance"; calling a match; the voice handshake through events (`scoring.started` → `voice_roster.captured`), results from the roster with nothing pre-picked; the standings with the tie-break chain; the final, its cut, photos and the champions page; `tournament.leaderboard.changed`; the session desk and the crew phone; an end-to-end test with a fake bot. The Moments criterion shrinks to "emit what the built rules and presets wait for" (built in step 4). Risk: normal.
@@ -555,6 +776,8 @@ The step's issues are input ([P2](step-7-tournament/questions.md#p2-the-issue-se
 
 **Proposed exit criteria** ([P3](step-7-tournament/questions.md#p3-the-exit-criterion)): on the demo event, a Demo Game Cup runs end to end with a fake bot: sessions scheduled, players and a team registered, a closed session with a place left reopened for a few minutes, the lobby opened by the bot and the players in it counted as present, a match called on a phone and on a screen, results from the roster with an award, a correction with its trail, the standings live on the screen, a final crowned with its winner card; every write race-tested.
 
+> **Plan (2026-11-30):** the gate is [The step 7 gate](#the-step-7-gate).
+
 **Proposed exit criteria since 0030** ([P3](step-7-tournament/questions.md#p3-the-exit-criterion), changed): the run above, with one session played as a bracket from the core. The exit has no mini tournament line: decision 0031 moved it to after version 1.
 
 ## Roadmap notes found
@@ -571,6 +794,8 @@ The step's issues are input ([P2](step-7-tournament/questions.md#p2-the-issue-se
 - **Since the fourth lead round:** the score-screen reader repeats pizza's receipt reader (#644) for a second feature; if a third arrives, the reader's provider setting and consent notice belong in the kit. Not asked now.
 
 ## Later: mini tournaments (after version 1)
+> **Plan (2026-11-30):** mini tournaments will be another purpose of run in the `matches` module ([The split](#the-split)).
+
 The product owner decided on 2026-11-21 (decision 0031, recorded in #695) that mini tournaments for any game wait until after version 1. This section keeps what the 0030 revision found, so it need not be redone then; none of it is part of step 7's plan, issues or exit, and its questions are not asked now ([the Later section of the question bank](step-7-tournament/questions.md#later-mini-tournaments-after-version-1)). THE FINALS mini tourney is not part of it: it is integrated from day 1 as the Finals track's, unchanged. The core is built fully general in step 7, so they run on it later.
 
 ### A mini tournament for any game (player) · later
