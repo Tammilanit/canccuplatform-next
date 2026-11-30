@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 # Discord's application flags for privileged intents turned on in the developer portal.
 GATEWAY_PRESENCE = 1 << 12
 GATEWAY_GUILD_MEMBERS = 1 << 14
+GATEWAY_MESSAGE_CONTENT = 1 << 18
 
 
 def _error(status: int, message: str, code: int) -> JSONResponse:
@@ -40,6 +41,8 @@ async def application(
         flags |= GATEWAY_PRESENCE
     if app.privileged & Intents.GUILD_MEMBERS:
         flags |= GATEWAY_GUILD_MEMBERS
+    if app.privileged & Intents.MESSAGE_CONTENT:
+        flags |= GATEWAY_MESSAGE_CONTENT
     return JSONResponse({"id": app.id, "name": app.name, "flags": flags})
 
 

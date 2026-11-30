@@ -28,9 +28,15 @@ from .texts import text
 log = logging.getLogger("canccu_bot.router")
 
 GUILDS, MEMBERS, VOICE, PRESENCES, MESSAGES = 1 << 0, 1 << 1, 1 << 7, 1 << 8, 1 << 9
-INTENTS = GUILDS | MEMBERS | VOICE | PRESENCES | MESSAGES
-"""Presence and members are privileged; guild messages is not; message content never is asked
-for (D5): nothing the platform does reads message text."""
+REACTIONS = 1 << 10
+INTENTS = GUILDS | MEMBERS | VOICE | PRESENCES | MESSAGES | REACTIONS
+"""Presence and members are privileged; guild messages and reactions are not. Message content is
+never asked for on the gateway (D5), so no gateway event carries a message's text: its one use,
+a #photos picture after a crew reaction (#912, D5 amended), is a REST read the application's
+portal switch alone allows (photo_reactions.py)."""
+
+PHOTO_REACTIONS = frozenset({"MESSAGE_REACTION_ADD", "MESSAGE_REACTION_REMOVE"})
+"""A crew reaction in #photos (#912), under the photo wall's flag; the handler is `photos`."""
 
 FEEDS = {
     "PRESENCE_UPDATE": "bot.presence",
@@ -162,6 +168,8 @@ class Router:
         """The client's RestClient, set once the client exists."""
         self._leaving: dict[str, asyncio.Task[None]] = {}
         self._tasks: set[asyncio.Task[None]] = set()
+        self._reacting: dict[str, asyncio.Task[None]] = {}
+        """Per message, its last reaction's task: the next one waits for it (`_in_order`)."""
         self.guilds: set[str] = set()
         """The guilds the client is in, from their snapshots: the feeds seed only those, so a
         route to a guild the bot is not in sends Discord no request that it would refuse."""
@@ -184,6 +192,8 @@ class Router:
             self._guild_gone(str(data.get("id")), data.get("unavailable") is True)
         elif event == "INTERACTION_CREATE":
             self._later(self._interaction(data), event)
+        elif event in PHOTO_REACTIONS:
+            self._in_order(str(data.get("message_id")), self._reaction(event, data), event)
         elif event in FEEDS:
             await self._feed(event, data)
         elif event in GUILD_EVENTS:
@@ -222,7 +232,7 @@ class Router:
         except Exception:
             log.warning("leaving unbound guild %s failed", guild_id, exc_info=True)
 
-    def _later(self, job: Coroutine[Any, Any, None], event: str) -> None:
+    def _later(self, job: Coroutine[Any, Any, None], event: str) -> asyncio.Task[None]:
         async def run() -> None:
             try:
                 await job
@@ -232,6 +242,25 @@ class Router:
         task = asyncio.create_task(run())
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
+        return task
+
+    def _in_order(self, key: str, job: Coroutine[Any, Any, None], event: str) -> None:
+        """As `_later`, but after the task before it of the same key: one message's reactions
+        are handled one at a time, in the order Discord sent them (#912)."""
+        before = self._reacting.get(key)
+
+        async def after() -> None:
+            if before is not None:
+                await asyncio.wait({before})
+            await job
+
+        task = self._reacting[key] = self._later(after(), event)
+
+        def done(_: asyncio.Task[None]) -> None:
+            if self._reacting.get(key) is task:
+                del self._reacting[key]
+
+        task.add_done_callback(done)
 
     async def idle(self) -> None:
         """Until the work handed to tasks is done (tests, and a client that stops)."""
@@ -296,6 +325,13 @@ class Router:
             await self._run(flag, tenant, event, data)
         elif event != "GUILD_MEMBER_REMOVE" and (bots := named_bots(data)):
             await self._run("guild", tenant, BOTS_SEEN, {"bots": bots})
+
+    async def _reaction(self, event: str, data: dict[str, Any]) -> None:
+        guild_id = data.get("guild_id")
+        tenant = None if guild_id is None else await self._ours(str(guild_id))
+        ctx = None if tenant is None else await self._live(tenant)
+        if tenant is not None and ctx is not None and ctx["flags"].get("screen.photos", False):
+            await self._run("photos", tenant, event, data)
 
     async def _parts(self, event: str, data: dict[str, Any], guild_id: Any) -> None:
         """The guild's snapshot or a members chunk, each feed's part dropped before the handler

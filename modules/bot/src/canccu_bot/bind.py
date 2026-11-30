@@ -35,6 +35,7 @@ from .discord_api import DiscordRefused, manages
 from .guild import audit
 from .look import set_nickname
 from .perms import (
+    ADD_REACTIONS,
     EMBED_LINKS,
     MANAGE_CHANNELS,
     MANAGE_ROLES,
@@ -54,13 +55,14 @@ BOT_PERMISSIONS = (
     | EMBED_LINKS
     | READ_MESSAGE_HISTORY
     | PIN_MESSAGES
+    | ADD_REACTIONS
     | MANAGE_CHANNELS
     | MANAGE_ROLES
 )
 """What the purposes of today's features need in their channels (the board and the food orders
-pin), and what "Create what is missing" needs to make them (#893). Discord's authorize page lets
-the admin untick any of it; the setup check's fixes are then the way. Tournaments (step 7) add
-Move members when they come."""
+pin, a picture on the photo wall gets the bot's ✅), and what "Create what is missing" needs to
+make them (#893). Discord's authorize page lets the admin untick any of it; the setup check's
+fixes are then the way. Tournaments (step 7) add Move members when they come."""
 
 
 def state_key(state: str) -> str:

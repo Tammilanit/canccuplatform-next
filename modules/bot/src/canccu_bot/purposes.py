@@ -21,6 +21,7 @@ from .connection import READ
 from .deps import Deps
 from .guild import audit, check_key
 from .perms import (
+    ADD_REACTIONS,
     EMBED_LINKS,
     MANAGE_CHANNELS,
     MOVE_MEMBERS,
@@ -57,7 +58,14 @@ CATALOGUE = (
     Purpose("announcements", "channel", None, "announcements", POST, SEND_MESSAGES),
     Purpose("now_and_next", "channel", None, "now-and-next", POST | PIN_MESSAGES, SEND_MESSAGES),
     Purpose("food", "channel", "pizza.enabled", "food", POST | PIN_MESSAGES, SEND_MESSAGES),
-    Purpose("photos", "channel", "screen.photos", "photos", VIEW_CHANNEL | READ_MESSAGE_HISTORY),
+    # Add reactions: the bot's ✅ on a picture a crew reaction put on the wall (#912).
+    Purpose(
+        "photos",
+        "channel",
+        "screen.photos",
+        "photos",
+        VIEW_CHANNEL | READ_MESSAGE_HISTORY | ADD_REACTIONS,
+    ),
     Purpose("crew", "channel", None, "crew", POST, VIEW_CHANNEL, crew_only=True),
     Purpose("tournaments", "channel", "tournament.enabled", "tournaments", POST, SEND_MESSAGES),
     Purpose(

@@ -9,6 +9,7 @@ from typing import Any
 
 ADMINISTRATOR = 1 << 3
 MANAGE_CHANNELS = 1 << 4
+ADD_REACTIONS = 1 << 6
 VIEW_CHANNEL = 1 << 10
 SEND_MESSAGES = 1 << 11
 EMBED_LINKS = 1 << 14
@@ -22,6 +23,7 @@ ALL = (1 << 53) - 1
 _NAMES = {
     ADMINISTRATOR: "Administrator",
     MANAGE_CHANNELS: "Manage channels",
+    ADD_REACTIONS: "Add reactions",
     VIEW_CHANNEL: "View channel",
     SEND_MESSAGES: "Send messages",
     EMBED_LINKS: "Embed links",

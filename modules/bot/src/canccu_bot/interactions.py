@@ -22,7 +22,7 @@ from typing import Any
 from canccu_kit import current_tenant
 from canccu_kit.access import TenantContext
 
-from . import attachments, providers
+from . import attachments, photos, providers
 from .deps import Deps
 from .framework import (
     BUTTON_STYLES,
@@ -255,6 +255,7 @@ class Interactions:
             target=target_of(data) if command.menu else None,
             notes=Notes(d.keys, tenant),
             download=download,
+            unmark=lambda channel, message: photos.mark(self._rest(), tenant, channel, message),
             now=d.now,
         )
 
