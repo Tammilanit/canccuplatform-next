@@ -26,7 +26,11 @@ const endMs = (h: TickerHold) =>
   h.until === null ? Number.POSITIVE_INFINITY : Date.parse(h.until);
 
 /** What stands in the ticker's place (#899): the line shows after it, never "on every screen". */
-function heldNote(c: ViewContext, { held, zone_count }: TickerHeld): Html | "" {
+function heldNote(
+  c: ViewContext,
+  lineUntil: string | null,
+  { held, zone_count }: TickerHeld,
+): Html | "" {
   // The hold that ends last: the line shows everywhere once it ends.
   const last = held.reduce<TickerHold | undefined>(
     (a, b) => (a === undefined || endMs(b) > endMs(a) ? b : a),
@@ -42,10 +46,18 @@ function heldNote(c: ViewContext, { held, zone_count }: TickerHeld): Html | "" {
     last.until === null
       ? t("ticker.held_for_now")
       : t("ticker.until", { time: clockTime(last.until, c.timeZone) });
-  const text =
-    held.length >= zone_count
-      ? t("ticker.held", { who, until })
-      : t("ticker.held_on", { who, until, zones: held.map((h) => h.zone_name).join(", ") });
+  // A line that ends before the hold does never shows (the bot's `held_past`).
+  const past = lineUntil !== null && Date.parse(lineUntil) <= endMs(last);
+  const all = held.length >= zone_count;
+  const zones = held.map((h) => h.zone_name).join(", ");
+  const key: MessageKey = past
+    ? all
+      ? "ticker.held_past"
+      : "ticker.held_past_on"
+    : all
+      ? "ticker.held"
+      : "ticker.held_on";
+  const text = t(key, { who, until, zones });
   return html`<p class="canccu-small">${text}</p>`;
 }
 
@@ -59,7 +71,7 @@ export function tickerView(c: ViewContext, now: TickerNow, held: TickerHeld): Ht
           <p class="canccu-small canccu-muted">
             ${[source ? t(source) : "", now.until ? t("ticker.until", { time: clockTime(now.until, c.timeZone) }) : t("ticker.no_end")].filter(Boolean).join(" · ")}
           </p>
-          ${heldNote(c, held)}`;
+          ${heldNote(c, now.until ?? null, held)}`;
   const choice = (value: string, key: MessageKey, checked = false) =>
     html`<label class="canccu-studio-choice"
       ><input type="radio" name="for" value="${value}" ${attrs({ checked })} /> ${t(key)}</label

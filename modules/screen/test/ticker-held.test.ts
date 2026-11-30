@@ -150,6 +150,21 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     );
   });
 
+  it("tells Studio's ticker page that a line ending before the announcement does not show", async () => {
+    await start(line);
+    await start(card("important", { regions: ["rail", "ticker"] }));
+    await composed();
+    await call(h, "PUT", "/api/screen/ticker", {
+      ...LINE,
+      body: { text: "Crew line", until: "2026-01-01T12:03:00.000Z" },
+    });
+    const body = (await call(h, "GET", "/admin/screen/ticker", LINE)).body;
+    expect(body).toContain(
+      "An important announcement holds the ticker on Main until 12:05, past the end of this line, so it does not show there.",
+    );
+    expect(body).not.toContain("this line shows after it");
+  });
+
   it("names an urgent card that covers the ticker with its band", async () => {
     await start(card("urgent", { kind: "takeover", regions: ["full"], keep_ticker: false }));
     await composed();

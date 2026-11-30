@@ -132,6 +132,16 @@ async def test_status_says_what_holds_the_ticker(world: World) -> None:
     )
 
 
+async def test_status_says_a_line_ending_before_the_hold_does_not_show(world: World) -> None:
+    now = {"text": LINE, "until": "2026-11-27T21:20:00Z", "source": "bot", "held": [HELD]}
+    world.outside.on("screen", "GET", TICKER, RIGHT, now | {"zone_count": 2})
+    await world.run(ticker("status"))
+    assert (
+        "An important announcement holds the ticker on Main until 23:21, past the end of the"
+        " line, so it does not show there.\n"
+    ) in world.shown["content"]
+
+
 async def test_a_bad_time_is_explained_and_sends_nothing(world: World) -> None:
     await world.run(ticker("set", {"text": "Doors", "until": "9pm"}))
     assert world.shown["content"] == "Write the time as HH:MM, like 21:00."

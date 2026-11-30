@@ -30,6 +30,11 @@ SAY: dict[str, dict[str, str]] = {
         "en": "{who} holds the ticker{on} {hold}; the line shows {there}after it.",
         "fi": "{who} pitää tickeriä{on} {hold}; rivi näkyy {there}sen jälkeen.",
     },
+    "status_past": {
+        "en": "{who} holds the ticker{on} {hold}, past the end of the line, so it does not"
+        " show{there_end}.",
+        "fi": "{who} pitää tickeriä{on} {hold}, yli rivin lopun, joten se ei näy{there_end}.",
+    },
     "on": {"en": " on {zones}", "fi": " alueilla {zones}"},
     "there": {"en": "there ", "fi": "siellä "},
     "there_end": {"en": " there", "fi": " siellä"},
@@ -95,4 +100,8 @@ def set_reply(c: Context, ticker: dict[str, Any], text: str, until: str) -> str 
 
 def status_line(c: Context, ticker: dict[str, Any]) -> str | None:
     hold = _hold(c, ticker)
-    return None if hold is None else _say(c, "status", **hold.values)
+    if hold is None:
+        return None
+    ends = ticker.get("until")
+    past = ends is not None and _end(ends) <= hold.ends
+    return _say(c, "status_past" if past else "status", **hold.values)

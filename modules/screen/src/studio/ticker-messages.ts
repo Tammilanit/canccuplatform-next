@@ -26,6 +26,10 @@ export const TICKER_EN = {
   "ticker.clear_done": "The ticker line is cleared.",
   "ticker.held": "{who} holds the ticker {until}; this line shows after it.",
   "ticker.held_on": "{who} holds the ticker on {zones} {until}; this line shows there after it.",
+  "ticker.held_past":
+    "{who} holds the ticker {until}, past the end of this line, so it does not show.",
+  "ticker.held_past_on":
+    "{who} holds the ticker on {zones} {until}, past the end of this line, so it does not show there.",
   "ticker.held_for_now": "for now",
   "ticker.held.emergency": "The emergency notice",
   "ticker.held.urgent": "An urgent announcement",
