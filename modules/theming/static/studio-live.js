@@ -1,10 +1,13 @@
 /*
- * The live preview (plan issue-784 D3): a change is posted to every preview frame as token values
- * before its save answers, so the frames follow at once; a save no longer reloads the page. After a
- * save (studio.js says so) the page reads itself again and swaps only its `data-refresh` parts (the
- * title row, the publish check, the plate advice), posts the colours as saved (the server may have
- * shaded one), and asks studio-previews.js to show the saved version in the frames. The chips try
- * how busy the screen is and the time of day in the screen frame only (D21); nothing is saved.
+ * The live preview (plan issue-784 D3) and the page's one idea of the draft (#905): its version,
+ * its saved token values and whether it exists, changed only from the server's answers (a save's,
+ * a refresh's), never from what was typed. What is typed is tried on top of the saved values until
+ * a save that sent it is read back; the frames always show the saved values with what is being
+ * tried over them, so a frame that loads later gets the same. After a save (studio.js says so) the
+ * page reads itself again, swaps only its `data-refresh` parts (the title row, the publish check,
+ * the plate advice) and takes the saved values (the server may have shaded a colour or raised the
+ * box opacity); studio-previews.js then shows the saved version in the frames. The chips try how
+ * busy the screen is and the time of day in the screen frame only (D21); nothing is saved.
  */
 "use strict";
 
@@ -15,8 +18,24 @@
   const RADIUS = { square: "0", soft: "0.5rem", round: "1rem", pill: "2.5rem" };
   const PLATES = { light: "#f7f7f8", dark: "#121317", surface: "var(--canccu-color-surface)" };
   const PADDING = { small: "0.08", medium: "0.15", large: "0.25" };
-  /** Every value posted, so a frame that loads later gets them too (Review focus 5). */
-  const pending = {};
+  /** The draft as the server last answered; `version` undefined: there is none. */
+  const draft = { version: Number(root.dataset.draftVersion) || undefined, saved: {} };
+  try {
+    draft.saved = JSON.parse(root.dataset.vars ?? "{}");
+  } catch {
+    // An unreadable copy is no saved value: the frames keep their own CSS.
+  }
+  // Read once: the page's copy would go stale with the first save.
+  Reflect.deleteProperty(root.dataset, "vars");
+  /** Typed values not yet read back from a save, each with the edit that set it. */
+  const trying = new Map();
+  /** Counts the edits; a save covers those made before it was sent. */
+  let edits = 0;
+  /** The edit count when the save running now was sent, and when each answered version was. */
+  let sending = 0;
+  const covered = new Map();
+  /** Every property ever posted, so one no longer set is taken back. */
+  const posted = new Set();
   const moment = {};
 
   const frames = () => [...document.querySelectorAll("iframe[data-preview]")];
@@ -24,17 +43,49 @@
   function postTo(frame, message) {
     frame.contentWindow?.postMessage(message, location.origin);
   }
-  function post(vars) {
-    Object.assign(pending, vars);
-    for (const frame of frames()) postTo(frame, { type: LIVE, vars });
+  /** The saved values with what is being tried over them; null takes a property back. */
+  function shown() {
+    const vars = Object.fromEntries([...posted].map((name) => [name, null]));
+    Object.assign(vars, draft.saved);
+    for (const [name, { value }] of trying) vars[name] = value;
+    for (const name of Object.keys(vars)) posted.add(name);
+    return vars;
   }
+  const draw = (frame) => postTo(frame, { type: LIVE, vars: shown() });
+  const drawAll = () => frames().forEach(draw);
+  function tryVars(vars) {
+    edits += 1;
+    for (const [name, value] of Object.entries(vars)) trying.set(name, { value, edit: edits });
+    drawAll();
+  }
+  /** A tried look that will not be saved (its apply failed): the saved values come back. */
+  function drop(names) {
+    for (const name of names) trying.delete(name);
+    drawAll();
+  }
+  // studio.js and studio-advanced.js hand every save's answer here, and read the version from here.
+  window.canccuStudioDraft = {
+    version: () => draft.version,
+    /** A save is sent now: it carries every edit made so far. */
+    sending: () => void (sending = edits),
+    /** A save's answer: the version the next save names. */
+    answered(version) {
+      covered.set(version, sending);
+      draft.version = version;
+      // Drawn on the root as the server drew it there, never read back from it.
+      root.dataset.draftVersion = String(version);
+    },
+    tryVars,
+    drop,
+  };
+
   // A frame that loads (or loads again) gets what was posted before it was ready.
   document.addEventListener(
     "load",
     (event) => {
       const frame = event.target;
       if (!(frame instanceof HTMLIFrameElement) || !frame.matches("[data-preview]")) return;
-      postTo(frame, { type: LIVE, vars: pending });
+      draw(frame);
       if (isScreen(frame)) postTo(frame, { type: LIVE, state: moment });
     },
     true,
@@ -85,7 +136,7 @@
 
   function onEdit(event) {
     const vars = varsOf(event.target);
-    if (vars !== undefined) post(vars);
+    if (vars !== undefined) tryVars(vars);
   }
   document.addEventListener("input", onEdit);
   document.addEventListener("change", (event) => {
@@ -106,9 +157,8 @@
       if (chip !== null && !chip.disabled) chip.checked = true;
     }
   });
-  // A look from the gallery as its apply is sent, and the saved colours again if it fails
-  // (studio.js): never on a click alone, which a dialog or a busy save may stop.
-  document.addEventListener("canccu-studio-look", (event) => post(event.detail));
+  // Advanced's controls as they change (studio-advanced.js).
+  document.addEventListener("canccu-studio-look", (event) => tryVars(event.detail));
 
   const savedLabel = (text) => {
     for (const el of document.querySelectorAll(".canccu-studio-saved"))
@@ -129,16 +179,19 @@
     const seq = ++latest;
     const res = await fetch(location.href, { credentials: "same-origin" }).catch(() => undefined);
     if (seq !== latest) return;
-    // The draft went (discarded meanwhile) or the page cannot be read: the page is the one to read.
-    if (res === undefined || !res.ok || res.redirected) return location.reload();
+    // The page cannot be read: the page is the one to read.
+    if (res === undefined || !res.ok) return location.reload();
     const text = await res.text();
     if (seq !== latest) return;
     const doc = new DOMParser().parseFromString(text, "text/html");
     const next = doc.querySelector(".canccu-studio");
+    // The draft went meanwhile (discarded, published): the tab draws its start, with no version
+    // (#898), and this page's controls belong to a draft that is no more.
+    if (next?.dataset.draftVersion === undefined) return location.reload();
     // A save made after this page was read: its own refresh draws the page, and the version the
     // next save names never goes back (a 409 would stop every save after it).
-    const read = Number(next?.dataset.draftVersion);
-    const mine = Number(root.dataset.draftVersion);
+    const read = Number(next.dataset.draftVersion);
+    const mine = draft.version;
     if (read < mine) return;
     // Newer than this page's own last save: another organiser wrote it. The form still holds the
     // old values, so taking the version would let the next save undo theirs without a 409.
@@ -153,11 +206,17 @@
     }
     // The page now draws the saved version, so Publish no longer waits for a colour put right.
     Reflect.deleteProperty(root.dataset, "previewStale");
-    for (const key of ["draftVersion", "ownWork", "vars"]) {
-      if (next?.dataset[key] === undefined) Reflect.deleteProperty(root.dataset, key);
-      else root.dataset[key] = next.dataset[key];
+    if (next.dataset.ownWork === undefined) Reflect.deleteProperty(root.dataset, "ownWork");
+    else root.dataset.ownWork = next.dataset.ownWork;
+    try {
+      draft.saved = JSON.parse(next.dataset.vars ?? "{}");
+    } catch {
+      draft.saved = {};
     }
-    if (root.dataset.vars !== undefined) post(JSON.parse(root.dataset.vars));
+    // What the save sent is now among the saved values; an edit made after it is still tried.
+    const sent = covered.get(mine) ?? edits;
+    for (const [name, { edit }] of trying) if (edit <= sent) trying.delete(name);
+    drawAll();
     document.dispatchEvent(new CustomEvent("canccu-studio-redraw", { detail: doc }));
     root.dataset.saveState = "saved";
   }

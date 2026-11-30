@@ -45,16 +45,16 @@ export const plateColor = (plate: Plate, surface: string): string =>
  * The custom properties of contracts/theming.md (Stable classes and custom properties): each
  * surface's logo rule works its padding out from its own logo height and this factor.
  */
-export function plateVars(plate: LogoPlate | undefined): string[] {
-  if (plate === undefined || plate.kind === "none") return [];
+export function plateVars(plate: LogoPlate | undefined): Record<string, string> {
+  if (plate === undefined || plate.kind === "none") return {};
   const color = plate.kind === "surface" ? "var(--canccu-color-surface)" : PLATE_COLORS[plate.kind];
-  return [
-    `  --canccu-logo-plate: ${color};`,
-    `  --canccu-logo-plate-radius: ${plate.shape === "circle" ? "50%" : "var(--canccu-radius)"};`,
-    `  --canccu-logo-plate-padding: ${PLATE_PADDING[plate.padding]};`,
+  return {
+    "--canccu-logo-plate": color,
+    "--canccu-logo-plate-radius": plate.shape === "circle" ? "50%" : "var(--canccu-radius)",
+    "--canccu-logo-plate-padding": String(PLATE_PADDING[plate.padding]),
     // A circle is square around the logo, which keeps its proportions inside (object-fit).
-    ...(plate.shape === "circle" ? ["  --canccu-logo-plate-aspect: 1;"] : []),
-  ];
+    ...(plate.shape === "circle" ? { "--canccu-logo-plate-aspect": "1" } : {}),
+  };
 }
 
 export interface Rgba {
