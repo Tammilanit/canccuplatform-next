@@ -22,7 +22,7 @@ from test_photos import form
 from canccu_bot.acting import ActingClient
 from canccu_bot.commands import COMMANDS
 from canccu_bot.components import ComponentKeys
-from canccu_bot.photo_reactions import PhotoReactions
+from canccu_bot.photo_reactions import NO_PHOTO, PhotoReactions
 from canccu_bot.rest import RestClient
 
 PHOTOS = "/api/screen/photos"
@@ -115,7 +115,8 @@ class Room:
         return self.env.discord.reactions.get((self.channel, mid), [])
 
     def calls(self, method: str) -> list[httpx.Request]:
-        return [c for c in self.outside.calls if c.method == method]
+        """Without the right-proof probe, which every first send makes."""
+        return [c for c in self.outside.calls if c.method == method and c.url.path != NO_PHOTO]
 
 
 @pytest.fixture
@@ -134,6 +135,13 @@ async def room(env: Env) -> Room:
         "screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(201, json={"id": "ph1"})
     )
     world.outside.on("screen", "DELETE", f"{PHOTOS}/ph1", RIGHT, None)
+    world.outside.on(
+        "screen",
+        "DELETE",
+        NO_PHOTO,
+        RIGHT,
+        lambda r: httpx.Response(404, json={"error": {"code": "not_found", "message": "x"}}),
+    )
     return Room(env, world, channel)
 
 
@@ -160,9 +168,9 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     await room.react(mid, emoji="👍")  # the same person again: no second send
     await room.react(mid, user=SECOND)  # another crew member
     await room.react(mid, user=PLAYER)  # an attendee: not crew
-    # Screen refuses the attendee's send: their reaction holds nothing.
+    # The attendee is refused at the right check: no send, their reaction holds nothing.
     sent = [c.headers["x-canccu-acting"] for c in room.calls("POST")]
-    assert sent == [f"acting-{CREW}", f"acting-{SECOND}", f"acting-{PLAYER}"]
+    assert sent == [f"acting-{CREW}", f"acting-{SECOND}"]
     await room.unreact(mid, emoji="🔥")
     await room.unreact(mid, user=SECOND)
     await room.unreact(mid, user=PLAYER)
@@ -203,6 +211,20 @@ async def test_a_reaction_without_the_right_does_nothing_and_says_nothing(
     assert len(refusals) == 2
     assert "no_right" in refusals[0] and "not_signed_in" in refusals[1]
     assert not any("Our team" in m or "team.jpg" in m for m in refusals)
+
+
+async def test_a_reaction_without_the_right_reads_and_downloads_nothing(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def forbidden(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the bot touched the message before the right was proved")
+
+    monkeypatch.setattr(room.rest, "request", forbidden)
+    monkeypatch.setattr("canccu_bot.photo_reactions.attachments.download", forbidden)
+    mid = room.post()
+    await room.react(mid, user=PLAYER)  # signed in, without the right
+    await room.react(mid, user=STRANGER)  # no account on the platform
+    assert room.calls("POST") == []
 
 
 async def test_a_reaction_in_another_channel_does_nothing(room: Room) -> None:
@@ -248,7 +270,7 @@ async def test_a_message_without_a_picture_or_too_big_is_logged_not_answered(
     mid = room.post(attachments)
     with caplog.at_level(logging.INFO, logger="canccu_bot.photo_reactions"):
         await room.react(mid)
-    assert room.outside.calls == []
+    assert room.calls("POST") == []
     assert room.marks(mid) == []
     assert any(logged in r.getMessage() for r in caplog.records)
 
@@ -262,7 +284,7 @@ async def test_without_the_message_content_intent_nothing_reaches_the_wall(
     mid = room.post()
     with caplog.at_level(logging.INFO, logger="canccu_bot.photo_reactions"):
         await room.react(mid)
-    assert room.outside.calls == []
+    assert room.calls("POST") == []
     assert any("no_picture" in r.getMessage() for r in caplog.records)
 
 

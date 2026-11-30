@@ -35,6 +35,9 @@ from .photos import CREW, KEEP_S, PHOTOS, mark, picture_of, upload
 log = logging.getLogger("canccu_bot.photo_reactions")
 
 ADDED = "MESSAGE_REACTION_ADD"
+# Screen has no read behind `screen.photos.write`, so the right is proved by taking down a photo
+# that cannot exist: a holder gets 404 `not_found`, anyone else 403 or no token at all.
+NO_PHOTO = f"{PHOTOS}/00000000-0000-0000-0000-000000000000"
 
 
 async def photos_channel(d: Deps, tenant: str) -> str | None:
@@ -89,8 +92,18 @@ class PhotoReactions:
             idempotency_key=f"reaction-{secrets.token_hex(12)}",
         )
 
+    async def _prove_right(self, ctx: TenantContext, user: str) -> None:
+        """Before the bot reads or downloads anything of the message (contracts/bot.md): a person
+        without the right, or without an account, costs one refused call and no picture."""
+        try:
+            await self._act(ctx, user, "DELETE", NO_PHOTO, None)
+        except Refused as refused:
+            if refused.code != "not_found":
+                raise
+
     async def _send(self, ctx: TenantContext, channel: str, message: str, user: str) -> Any:
         """The new photo's answer; raises as `act` does, or Refused("no_picture")."""
+        await self._prove_right(ctx, user)
         path = f"/channels/{channel}/messages/{message}"
         found = await self._rest().request("GET", path, tenant=ctx["tenant_id"])
         picture = picture_of(found if isinstance(found, dict) else {})
