@@ -8,7 +8,6 @@ import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, MissingRight, NotSignedIn, eventPageCsp, newNonce } from "@canccu/kit";
 import { attrs, errorView, errorTitle, html, shellPage } from "@canccu/ui";
-import { manifestVars } from "./tokens.js";
 import type { Slot } from "@canccu/ui";
 import { EMBEDS, WRITE, pageNeeds, positiveInt } from "./http.js";
 import { revisionList } from "./revision-routes.js";
@@ -83,6 +82,7 @@ async function studioPage(
     body: html`<p class="canccu-studio-notice" role="alert" hidden></p>
       ${o.body}
       <script src="${STUDIO}static/studio.js" defer></script>
+      <script src="${STUDIO}static/studio-local.js" defer></script>
       <script src="${STUDIO}static/studio-form.js" defer></script>
       <script src="${STUDIO}static/studio-live.js" defer></script>
       <script src="${STUDIO}static/studio-previews.js" defer></script>
@@ -106,11 +106,7 @@ function depthBody(
   frame: { where: Html; extra: Html },
   own: boolean,
 ): Html {
-  // Every token value as saved, the one copy of them the live preview starts from and takes
-  // again from each refresh (static/studio-live.js): the box opacity raised as the screens draw it.
-  const m = state.draft?.manifest;
-  const vars = m === undefined ? undefined : JSON.stringify(manifestVars(m));
-  return html`<div${attrs({ class: "canccu-studio", "data-draft-version": state.draft?.draft_version, "data-save-state": "saved", "data-own-work": own ? "1" : undefined, "data-vars": vars })}>
+  return html`<div${attrs({ class: "canccu-studio", "data-draft-version": state.draft?.draft_version, "data-save-state": "saved", "data-own-work": own ? "1" : undefined })}>
     ${frame.where}${frame.extra}
     <div class="canccu-studio-depth">${controls}${previewColumn(state)}</div>
     ${state.draft === undefined ? "" : discardView(state)}${replaceDialog}
@@ -153,6 +149,7 @@ const STATIC_TYPES: Record<string, string> = {
   "studio-mine.js": "text/javascript; charset=utf-8",
   "preview.css": "text/css; charset=utf-8",
   "studio.js": "text/javascript; charset=utf-8",
+  "studio-local.js": "text/javascript; charset=utf-8",
   "studio-previews.js": "text/javascript; charset=utf-8",
   "studio-screen.js": "text/javascript; charset=utf-8",
   "studio-live.js": "text/javascript; charset=utf-8",

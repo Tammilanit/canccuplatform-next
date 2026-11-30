@@ -1,10 +1,11 @@
 /*
  * The Studio pages' controls (plan issue-185 D8, D10; issue-784 D3). Each `data-action` control
  * calls the JSON API, which checks every right itself. Make it yours and the gallery's looks save
- * without a reload: studio-live.js draws the page's parts again and the frames follow; a stale save
- * (409) says another organiser changed the draft and saves nothing over it. The other actions
- * reload, so the page shows the draft as stored, and a refusal is carried over the reload and said
- * in words, with no native dialog (brief N1).
+ * without a reload, one save at a time (#911): after each answer, and before the next save,
+ * studio-live.js draws the page's parts again and the frames follow; a stale save (409) says
+ * another organiser changed the draft and saves nothing over it. The other actions reload, so the
+ * page shows the draft as stored, and a refusal is carried over the reload and said in words,
+ * with no native dialog (brief N1).
  */
 "use strict";
 
@@ -157,7 +158,11 @@
     const version = draftVersion();
     // Tried as its apply is sent, never on a click a dialog may stop; without a draft, the reload.
     const vars = version !== undefined && el.dataset.vars ? JSON.parse(el.dataset.vars) : undefined;
-    if (vars !== undefined) draft()?.tryVars(vars);
+    if (vars !== undefined) {
+      draft()?.tryVars(vars);
+      // The apply carries the look: its re-read takes it out of the tried values (#911).
+      draft()?.sending();
+    }
     const applied = await call("PUT", "/api/theming/draft/preset", {
       preset: el.dataset.preset,
       scheme: el.dataset.scheme,
@@ -228,13 +233,17 @@
     );
   /** Each form as last sent (or drawn): one that differs holds a change not saved yet. */
   const sent = new Map(autoSaved().map((form) => [form, valuesOf(form)]));
+  /** Forms whose own save came while another ran: saved after it, whatever a refresh drew. */
+  const queued = new Set();
   const unsaved = (form) =>
+    queued.has(form) ||
     valuesOf(form) !== sent.get(form) ||
     [...form.elements].some((el) => el.type === "file" && el.files.length > 0);
 
   /** `true` when the action went through, else what stopped it. */
   async function attempt(action, el) {
     const before = sent.get(el);
+    queued.delete(el);
     if (autosaves(action)) sent.set(el, valuesOf(el));
     draft()?.sending();
     try {
@@ -260,26 +269,42 @@
     if (hint !== null) hint.textContent = "Put the colour right to update the previews.";
   }
 
+  /**
+   * One save in flight (#911): a change made meanwhile is saved after it, and each save that went
+   * through is read back (studio-live.js) before the next is sent, so the page never reads a
+   * version of its own it has not had the answer for.
+   */
   async function run(el, control) {
     const action = actionOf(el.dataset.action);
-    // A form changed while a save runs is saved after it, below.
-    if (action === undefined || busy || conflicted) return;
+    if (action === undefined || conflicted) return;
+    if (busy) return void (autosaves(action) && queued.add(el));
     busy = true;
     control.disabled = true;
     const live = LIVE.has(action) || action.live === true;
     if (live) root.dataset.saveState = "saving";
     let outcome = await attempt(action, el);
-    let saved = outcome === true;
+    let saved = false;
+    let stopped = false;
     // Each form changed meanwhile or still being typed in is saved too, so nothing typed is lost;
     // after a failure the rest wait, so the first failure is the one said.
-    while (outcome === true && autosaves(action)) {
-      const form = autoSaved().find(unsaved);
+    while (live && outcome === true) {
+      saved = true;
+      const clean = autoSaved().filter((form) => !unsaved(form));
+      // A reload or another organiser's version: nothing more is saved from this page.
+      if (!((await draft()?.refresh()) ?? true)) {
+        stopped = true;
+        break;
+      }
+      // What the refresh drew in them (a logo's plate choices, the box opacity raised) is no
+      // change of the person's: saving it again would be a save of nothing.
+      for (const form of clean) sent.set(form, valuesOf(form));
+      const form = autosaves(action) ? autoSaved().find(unsaved) : undefined;
       if (form === undefined) break;
       outcome = await attempt(actionOf(form.dataset.action), form);
-      saved ||= outcome === true;
     }
     busy = false;
     control.disabled = false;
+    if (stopped) return;
     if (outcome instanceof Invalid) {
       // A reload would drop the browser's message and the value it is about.
       show(outcome.message);
@@ -288,7 +313,7 @@
       return;
     }
     if (live && !(outcome instanceof Reload)) {
-      if (outcome === true) return void document.dispatchEvent(new Event("canccu-studio-saved"));
+      if (outcome === true) return void (root.dataset.saveState = "saved");
       // Another organiser's change: say so, and save nothing over it (Review focus 2).
       if (outcome.status === 409) {
         conflicted = true;
@@ -298,7 +323,6 @@
         );
       }
       root.dataset.saveState = "failed";
-      if (saved) document.dispatchEvent(new Event("canccu-studio-saved"));
       return show(outcome.message);
     }
     if (outcome !== true && !(outcome instanceof Reload))
@@ -321,49 +345,17 @@
     event.preventDefault();
     void run(form, event.submitter ?? form);
   });
-  /** Controls that change only the page: they call no API and never reload. */
-  const screenFigure = document.querySelector(".canccu-studio-preview--screen");
-  const fullSize = (on) => screenFigure?.classList.toggle("canccu-studio-preview--full", on);
-  const LOCAL = {
-    "discard-ask": () => document.getElementById("canccu-studio-discard")?.showModal(),
-    "light-ask": () => document.getElementById("canccu-studio-light")?.showModal(),
-    "dialog-close": (el) => el.closest("dialog")?.close(),
-    preview: () => fullSize(true),
-    "reset-ask": () => document.getElementById("canccu-studio-reset")?.showModal(),
-    // The plate check's one click (sheet 2): that plate, saved as any choice is.
-    "plate-suggest": (el) => {
-      const radio = document.querySelector(
-        `input[name="plate_kind"][value="${CSS.escape(el.dataset.plate)}"]`,
-      );
-      if (radio === null) return;
-      radio.checked = true;
-      radio.dispatchEvent(new Event("change", { bubbles: true }));
-    },
-    swatch: (el) => {
-      const hex = document.querySelector(`input[name="${CSS.escape(el.dataset.swatchFor)}"]`);
-      const swatch = document.querySelector(
-        `input[data-hex-for="${CSS.escape(el.dataset.swatchFor)}"]`,
-      );
-      if (hex === null || swatch === null) return;
-      hex.value = el.dataset.colour;
-      swatch.value = el.dataset.colour;
-      swatch.dispatchEvent(new Event("input", { bubbles: true }));
-      hex.dispatchEvent(new Event("change", { bubbles: true }));
-    },
-    replace: () => {
-      document.getElementById("canccu-studio-replace")?.close();
-      if (pendingLook !== undefined) void run(pendingLook, pendingLook);
-    },
-    "preview-close": () => fullSize(false),
-  };
-
   /** A look picked over the organiser's own CSS, fonts, templates or embeds waits for a yes (D11). */
   let pendingLook;
   document.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]");
     if (button === null) return;
-    const local = LOCAL[button.dataset.action];
-    if (local !== undefined) return local(button);
+    // The yes to a look waiting for it; studio-local.js's controls are no action, so `run` skips them.
+    if (button.dataset.action === "replace") {
+      document.getElementById("canccu-studio-replace")?.close();
+      if (pendingLook !== undefined) void run(pendingLook, pendingLook);
+      return;
+    }
     if (
       button.dataset.action === "preset" &&
       root?.dataset.ownWork === "1" &&
@@ -373,9 +365,6 @@
       return document.getElementById("canccu-studio-replace")?.showModal();
     }
     void run(button, button);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") fullSize(false);
   });
 
   // Opening a draftless Make it yours or Advanced starts a draft (#895); a reload never does.
