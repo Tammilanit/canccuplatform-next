@@ -133,10 +133,11 @@ The event's own commands (additive, #850; U1, U2, U3, U12, U13, D14, D15 of the 
 | `/ticker schedule add` `days` `start` `end` `text`, `list`, `remove` `number` | — | `screen.ticker.write` | Screen's weekly windows (`POST`, `GET`, `DELETE /api/screen/ticker/windows`): days as people write them ("Sat and Sun", "fri-sun", "every day", "la ja su"), times `HH:MM` (`24:00` the day's end); `remove` takes the number `list` shows |
 | “Send to the screen” (a message's menu) | `screen.photos` | `screen.photos.write` | The message's first picture, fetched only from Discord's file hosts (`cdn.discordapp.com`, `media.discordapp.net`) and at most 20 MB, to `POST /api/screen/photos` with the message id as `source_ref`, its time as `posted_at` and its words (without mention ids or links off the event's hosts) as `caption`; no `author_name`: never a Discord name, and the platform name waits for the bot to know whose account it is (#122's link 2b). "Remove" takes it off again |
 | “Remove from the screen” (a message's menu) | `screen.photos` | `screen.photos.write` | `DELETE /api/screen/photos/{id}` of the photo that message became (kept 30 days) |
+| A reaction in the `photos` channel (additive, #912) | `screen.photos` | `screen.photos.write` | Any emoji by a person (never a bot) on a message there sends its first picture as “Send to the screen” does, as that person, but without `caption`: the message's text is never read. The bot then adds its own ✅ to the message. A second emoji or a second crew member's reaction keeps it on the wall (Screen's 409 `photo_exists` tells the bot the person holds the right); when the last crew reaction is removed, `DELETE` as the person who removed it, and the ✅ goes. “Remove from the screen” also takes the ✅ off. Anyone else's reaction does nothing and gets no answer; a refusal (no right, no picture, too large) is logged, never posted. Other channels keep only the menus |
 
 - **Not before the right:** a person without an account or membership gets the sign-in answer, a person without the right "You need the <right> right for <command>", named Announce, Ticker or Photos.
 - **The guard:** every reply pings nobody, and text built from other people's words (a holder's or pizzeria's name, a run-of-show item, the ticker's line, a message's words) keeps no link off the event's hosts.
-- **Nothing to the wall by itself** (U13): a picture reaches the photo wall only through “Send to the screen”.
+- **Nothing to the wall by itself** (U13): a picture reaches the photo wall only through “Send to the screen” or a crew member's reaction in the `photos` channel: a person always chooses.
 
 ## Purposes
 What the bot uses a channel or a role of the event's guild for (step 6, link 5; mockup 03 of the [step 6 brief](../docs/briefs/step-6-bot.md)). A fixed catalogue, each purpose a channel, a category or a role, under its feature's flag, with a template to create it from:
@@ -146,7 +147,7 @@ What the bot uses a channel or a role of the event's guild for (step 6, link 5; 
 | `announcements` | channel | — | `announcements`; @everyone may not send | View channel, Send messages, Embed links |
 | `now_and_next` | channel | — | `now-and-next`; @everyone may not send | as above, and Pin messages |
 | `food` | channel | `pizza.enabled` | `food`; @everyone may not send | as above, and Pin messages |
-| `photos` | channel | `screen.photos` | `photos` | View channel, Read message history |
+| `photos` | channel | `screen.photos` | `photos` | View channel, Read message history, Add reactions (its ✅, #912) |
 | `crew` | channel | — | `crew`; only the crew role sees it | View channel, Send messages, Embed links |
 | `tournaments` | channel | `tournament.enabled` | `tournaments`; @everyone may not send | View channel, Send messages, Embed links |
 | `match_voice` | category | `tournament.enabled` | `Match voice` | View channel, Manage channels, Move members |
@@ -167,6 +168,7 @@ What the bot uses a channel or a role of the event's guild for (step 6, link 5; 
 |---|---|---|
 | `announcements`, `now_and_next`, `food`, `photos`, `crew` | as their purpose | the purpose has a channel; the bot's permissions in it |
 | `tournaments` | `tournament.enabled` | the same for `tournaments` and `match_voice` |
+| `photos` | `screen.photos` | also the application's Message Content intent (#912): without it a crew reaction puts nothing on the screen, and the fix adds that the Apps menu's “Send to the screen” still does |
 | `presence` (who plays what) | `bot.presence` | the application's Presence intent |
 | `roles` (rights from roles) | `bot.members` | the application's Server members intent; the bot's role above `crew_role` and `attendee_role` |
 
@@ -176,7 +178,8 @@ What the bot uses a channel or a role of the event's guild for (step 6, link 5; 
 - **Fixes the bot makes itself** carry `fix_action`: `create_missing` (above), or `allow_in_channel`, when a channel takes from the bot's role what the role holds on the server and the bot holds Manage roles. `POST /api/bot/guild/check/fix` with `{"feature"}` (the event-admin role itself) then gives the bot that permission in its own overwrite in the channel, which outranks its role's, audits it (`bot.check.fixed`) and answers the check run again. A permission the role lacks on the server is a fix in words only: Discord refuses an overwrite granting more than the bot holds.
 
 ## Privileged intents and data per event
-- Privileged intents (members, presence, message content) are set per application, not per guild (0013 item 16). The shared application holds the union the platform's features need: **presence and members**, never message content (step 6, D5). Every client asks for the intents `GUILDS`, `GUILD_MEMBERS` and `GUILD_PRESENCES` (privileged), `GUILD_VOICE_STATES` and `GUILD_MESSAGES` (not privileged), and never `MESSAGE_CONTENT`: nothing the platform does reads message text. An own application without the two privileged ones in its portal connects without them (Missing intents, above).
+- Privileged intents (members, presence, message content) are set per application, not per guild (0013 item 16). The shared application holds the union the platform's features need: **presence and members**, and **message content** for one use only (step 6, D5, amended by the product owner on 2026-11-30 for #912). Every client asks for the intents `GUILDS`, `GUILD_MEMBERS` and `GUILD_PRESENCES` (privileged), `GUILD_VOICE_STATES`, `GUILD_MESSAGES` and `GUILD_MESSAGE_REACTIONS` (not privileged), and never asks the gateway for `MESSAGE_CONTENT`, so no gateway event carries a message's text or attachments. An own application without the two privileged ones in its portal connects without them (Missing intents, above).
+- **Message content, scoped** (D5 amended): the application's Message Content intent, switched on in its portal (Bot → Privileged Gateway Intents → Message Content), lets Discord's REST answer a message with its attachments. The bot uses it only to read the attachments of a message in the `photos` channel, only after a reaction by a person with `screen.photos.write` (Commands, above), and only for the picture: it never reads, stores or logs a message's text or attachments anywhere else, and no other feature depends on it. Without it a crew reaction puts nothing on the screen, the Apps menu's “Send to the screen” still works (its interaction carries the message), and the setup check names the intent for `photos`.
 - Each feed of gateway data belongs to a feature flag of the event, declared in [flags.yaml](flags.yaml), each on by default:
 
   | Feed | Gateway events | Flag |

@@ -12,7 +12,6 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_bot.photo_reactions import PhotoReactions
 from canccu_kit import ServiceIdentity, tenant_scope
 from canccu_kit.testing.discord import Intents
 from conftest import API, SHARED_ID, Env
@@ -23,6 +22,7 @@ from test_photos import form
 from canccu_bot.acting import ActingClient
 from canccu_bot.commands import COMMANDS
 from canccu_bot.components import ComponentKeys
+from canccu_bot.photo_reactions import PhotoReactions
 from canccu_bot.rest import RestClient
 
 PHOTOS = "/api/screen/photos"
@@ -160,7 +160,9 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     await room.react(mid, emoji="👍")  # the same person again: no second send
     await room.react(mid, user=SECOND)  # another crew member
     await room.react(mid, user=PLAYER)  # an attendee: not crew
-    assert [form(c)["source_ref"] for c in room.calls("POST")] == [mid, mid]
+    # Screen refuses the attendee's send: their reaction holds nothing.
+    sent = [c.headers["x-canccu-acting"] for c in room.calls("POST")]
+    assert sent == [f"acting-{CREW}", f"acting-{SECOND}", f"acting-{PLAYER}"]
     await room.unreact(mid, emoji="🔥")
     await room.unreact(mid, user=SECOND)
     await room.unreact(mid, user=PLAYER)

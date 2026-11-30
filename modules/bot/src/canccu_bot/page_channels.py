@@ -21,7 +21,7 @@ ABOUT = {
     "announcements": "Announcements and the run of show",
     "now_and_next": "The living board, pinned",
     "food": "Orders, edited in place",
-    "photos": "Pictures here can go to the screen",
+    "photos": "A crew member's reaction on a picture here puts it on the screen",
     "crew": "Crew-only posts and alerts",
     "tournaments": "Match posts, once tournaments are on",
     "match_voice": "A category for match channels",

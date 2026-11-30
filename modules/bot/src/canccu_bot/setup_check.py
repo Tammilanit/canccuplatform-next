@@ -30,6 +30,8 @@ KEPT_MS = 7 * 24 * 3600 * 1000
 # application in fewer than 100 servers, limited; either lets the gateway deliver it.
 PRESENCE = ("Presence intent", "Presence Intent", (1 << 12) | (1 << 13))
 MEMBERS = ("Server members intent", "Server Members Intent", (1 << 14) | (1 << 15))
+# Read only by a crew reaction in #photos, for the picture (#912; D5 amended 2026-11-30).
+CONTENT = ("Message Content intent", "Message Content Intent", (1 << 18) | (1 << 19))
 
 
 @dataclass(frozen=True)
@@ -39,13 +41,22 @@ class Feature:
     purposes: tuple[str, ...] = ()
     intent: tuple[str, str, int] | None = None
     role_order: tuple[str, ...] = ()
+    without: str = ""
+    """What still works while the intent is off, after the fix."""
 
 
 FEATURES = (
     Feature("announcements", None, ("announcements",)),
     Feature("now_and_next", None, ("now_and_next",)),
     Feature("food", "pizza.enabled", ("food",)),
-    Feature("photos", "screen.photos", ("photos",)),
+    Feature(
+        "photos",
+        "screen.photos",
+        ("photos",),
+        intent=CONTENT,
+        without=" Until then a crew reaction in #photos puts nothing on the screen; “Send to the"
+        " screen” in a message's Apps menu still does.",
+    ),
     Feature("crew", None, ("crew",)),
     Feature("tournaments", "tournament.enabled", ("tournaments", "match_voice")),
     Feature("presence", "bot.presence", intent=PRESENCE),
@@ -123,14 +134,15 @@ def _in_channel(purpose: Purpose, server: live.Server, target: str) -> Any:
     return row
 
 
-def _intent(server: live.Server, flags: int, intent: tuple[str, str, int], shared: bool) -> Any:
-    name, portal, bits = intent
+def _intent(server: live.Server, flags: int, feature: Feature, shared: bool) -> Any:
+    assert feature.intent is not None
+    name, portal, bits = feature.intent
     where = {"type": "application", "id": server.application_id, "name": name}
     if shared:
         fix = f"The platform's bot has no {name}. Ask the platform's operator to turn it on."
     else:
         fix = f"Turn on {portal} under Bot in the Discord Developer Portal."
-    return _row("intent", where, bool(flags & bits), fix)
+    return _row("intent", where, bool(flags & bits), fix + feature.without)
 
 
 def _role_order(server: live.Server, target: str) -> Any:
@@ -162,7 +174,7 @@ async def compute(d: Deps, ctx: TenantContext, server: live.Server) -> dict[str,
                 else:
                     rows.append(_in_channel(purpose, server, target))
             if feature.intent is not None:
-                rows.append(_intent(server, flags, feature.intent, shared))
+                rows.append(_intent(server, flags, feature, shared))
         state = "not_on" if not on else ("ok" if all(r["ok"] for r in rows) else "gaps")
         features.append(
             {"feature": feature.name, "flag": feature.flag, "state": state, "rows": rows}

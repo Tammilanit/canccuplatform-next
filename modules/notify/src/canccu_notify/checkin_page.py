@@ -212,8 +212,8 @@ async def _check_in(request: Request, purpose: str, code: str, back: str) -> Res
 
 # What the bot does with Discord (#893): each sentence as contracts/bot.md (Counts), tenants.md
 # (Privacy flags: name_hidden, the product owner's decision of 2026-11-29: no opt-out of the
-# counts) and notify.md (Discord DMs) have it. No named list exists before the flag's own path
-# (#150) and #122's link 2b, hence "comes to this page".
+# counts), notify.md (Discord DMs) and bot.md (Message content, scoped: #912) have it. No named
+# list exists before the flag's own path (#150) and #122's link 2b, hence "comes to this page".
 FROM_DISCORD = (
     '<section class="canccu-privacy__part"><h2>From Discord</h2>'
     "<p><b>Counts.</b> With the event's bot on its Discord server, the platform counts, as the"
@@ -227,7 +227,9 @@ FROM_DISCORD = (
     "<p><b>Messages.</b> If you choose “Discord message” for a topic in the hub, the platform"
     " uses your Discord id to send it to you as a direct message from the event's bot. A"
     " personal notification that reaches none of your phones may come that way too. The bot"
-    " keeps no copy of the message.</p></section>"
+    " keeps no copy of the message.</p>"
+    "<p><b>Photos.</b> The bot sees a picture posted in #photos only when the crew picks it for"
+    " the screen; it never reads messages.</p></section>"
 )
 
 

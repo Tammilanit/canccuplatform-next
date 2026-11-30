@@ -325,6 +325,30 @@ async def test_a_reaction_reaches_the_photos_handler_only_with_the_photo_wall_on
     ]
 
 
+async def test_one_messages_reactions_reach_the_handler_in_the_order_they_came(env: Env) -> None:
+    """A reaction taken away at once must not overtake its own add, or the picture would stay
+    on the wall with no reaction left; another message's reactions do not wait."""
+    await bind(env)
+    env.contexts["ev-a"]["flags"] = {"screen.photos": True}
+    gate, order = asyncio.Event(), []
+
+    async def slow(event: str, data: dict[str, Any]) -> None:
+        if (event, data["message_id"]) == ("MESSAGE_REACTION_ADD", "m"):
+            await gate.wait()
+        order.append((event, data["message_id"]))
+
+    r, _ = router(env, handlers={"photos": slow})
+    reaction = {"guild_id": GUILD, "channel_id": "c", "message_id": "m", "user_id": "1"}
+    await r.dispatch("MESSAGE_REACTION_ADD", reaction)
+    await r.dispatch("MESSAGE_REACTION_REMOVE", reaction)
+    await r.dispatch("MESSAGE_REACTION_ADD", {**reaction, "message_id": "other"})
+    await asyncio.sleep(0.05)
+    assert order == [("MESSAGE_REACTION_ADD", "other")]
+    gate.set()
+    await r.idle()
+    assert order[1:] == [("MESSAGE_REACTION_ADD", "m"), ("MESSAGE_REACTION_REMOVE", "m")]
+
+
 async def test_the_receive_loop_never_waits_on_an_unbind_or_an_answer(env: Env) -> None:
     """The gateway awaits dispatch before its next frame: a slow tenants audit, database or
     Discord queue must not hold every other guild of the client, nor its heartbeat ACK."""

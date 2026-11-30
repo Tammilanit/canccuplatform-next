@@ -1,0 +1,163 @@
+"""A crew reaction in #photos (#912; contracts/bot.md, The event's commands, U13): any emoji by
+someone with `screen.photos.write` on a message with a picture sends it to the photo wall as
+"Send to the screen" does, as that person through the acting token, and the bot marks it ✅. When
+the last crew reaction on it goes, it comes off, as the person whose reaction that was.
+
+Only the `photos` purpose's channel, only a person (never a bot, so never the bot's own ✅).
+Anyone else's reaction does nothing and gets no answer: a refusal is logged with its reason,
+never posted. The picture is read by REST, which gives a message's attachments only to an
+application with the Message Content intent on in its portal (D5 amended 2026-11-30): this is its
+one use. Only the attachments are read, never the text, and nothing of the message is logged or
+kept but its id; without the intent the message reads back bare and the Apps menu remains.
+
+Who holds a picture on the wall waits in Valkey (`photos.CREW`): [user, emoji] per crew reaction,
+so a second emoji of one person or a second crew member keeps it there. A second person's send is
+Screen's 409 `photo_exists`, which also proves they hold the right. The router hands one
+message's reactions over one at a time, in the order they came (router.py, `_in_order`), in the
+one container that holds the application's lease (pool.py)."""
+
+from __future__ import annotations
+
+import logging
+import secrets
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from canccu_kit import current_tenant
+from canccu_kit.access import TenantContext
+
+from . import attachments
+from .deps import Deps
+from .framework import NeedsSignIn, NoRight, Refused, Unreachable
+from .notes import Notes
+from .photos import CREW, KEEP_S, PHOTOS, mark, picture_of, upload
+
+log = logging.getLogger("canccu_bot.photo_reactions")
+
+ADDED = "MESSAGE_REACTION_ADD"
+
+
+async def photos_channel(d: Deps, tenant: str) -> str | None:
+    async with d.db.tenant(tenant) as conn:
+        found = await conn.fetchval("SELECT target_id FROM bot_purposes WHERE purpose = 'photos'")
+    return None if found is None else str(found)
+
+
+class PhotoReactions:
+    def __init__(
+        self,
+        d: Deps,
+        context: Callable[[str], Awaitable[TenantContext | None]],
+        rest: Callable[[], Any],
+    ) -> None:
+        self._d = d
+        self._context = context
+        self._rest = rest
+
+    async def __call__(self, event: str, data: dict[str, Any]) -> None:
+        """A router handler: runs inside the event's tenant, as its own task."""
+        tenant = current_tenant()
+        user, channel = str(data.get("user_id") or ""), str(data.get("channel_id") or "")
+        message = str(data.get("message_id") or "")
+        person = ((data.get("member") or {}).get("user") or {}).get("bot") is not True
+        if tenant is None or not (user and channel and message and person):
+            return
+        if channel != await photos_channel(self._d, tenant):
+            return
+        ctx = await self._context(tenant)
+        if ctx is None:
+            return
+        emoji = data.get("emoji") or {}
+        reaction = [user, str(emoji.get("id") or emoji.get("name") or "")]
+        if event == ADDED:
+            await self._added(ctx, channel, message, reaction)
+        else:
+            await self._removed(ctx, message, reaction)
+
+    async def _act(self, ctx: TenantContext, user: str, method: str, path: str, body: Any) -> Any:
+        if self._d.acting is None:
+            raise Unreachable()
+        return await self._d.acting.call(
+            tenant=ctx["tenant_id"],
+            host=ctx["primary_hostname"],
+            discord_user_id=user,
+            module="screen",
+            method=method,
+            path=path,
+            json=body,
+            # No interaction to key it by: one key per call, kept by its own retry (acting.py).
+            idempotency_key=f"reaction-{secrets.token_hex(12)}",
+        )
+
+    async def _send(self, ctx: TenantContext, channel: str, message: str, user: str) -> Any:
+        """The new photo's answer; raises as `act` does, or Refused("no_picture")."""
+        path = f"/channels/{channel}/messages/{message}"
+        found = await self._rest().request("GET", path, tenant=ctx["tenant_id"])
+        picture = picture_of(found if isinstance(found, dict) else {})
+        if picture is None or self._d.http is None:
+            raise Refused("no_picture")
+        data = await attachments.download(self._d.http, picture)
+        # Never the text: the Message Content intent is read for the picture alone.
+        form = upload({"id": message, "timestamp": found.get("timestamp")}, picture, data, "")
+        return await self._act(ctx, user, "POST", PHOTOS, form)
+
+    async def _added(
+        self, ctx: TenantContext, channel: str, message: str, reaction: list[str]
+    ) -> None:
+        notes = Notes(self._d.keys, ctx["tenant_id"])
+        held = await notes.get(CREW, message) or {"photo": None, "channel": channel, "crew": []}
+        if reaction in held["crew"]:
+            return
+        if not any(u == reaction[0] for u, _ in held["crew"]):
+            try:
+                photo = await self._send(ctx, channel, message, reaction[0]) or {}
+                held["photo"] = photo.get("id")
+            except Refused as refused:
+                if refused.code != "photo_exists":
+                    return _refused(message, refused.code)
+                held["photo"] = held["photo"] or await notes.get("photo", message)
+            except NoRight:
+                return _refused(message, "no_right")
+            except NeedsSignIn:
+                return _refused(message, "not_signed_in")
+            except Unreachable:
+                log.warning("a crew reaction on message %s reached no photo wall", message)
+                return
+            if not held["photo"]:  # on the wall, but not through this bot: nothing to hold
+                return
+        held["crew"].append(reaction)
+        await notes.put("photo", message, held["photo"], KEEP_S)
+        await notes.put(CREW, message, held, KEEP_S)
+        if len(held["crew"]) == 1:
+            await mark(self._rest(), ctx["tenant_id"], channel, message, on=True)
+
+    async def _removed(self, ctx: TenantContext, message: str, reaction: list[str]) -> None:
+        notes = Notes(self._d.keys, ctx["tenant_id"])
+        held = await notes.get(CREW, message)
+        if not held or reaction not in held["crew"]:
+            return
+        held["crew"].remove(reaction)
+        if not held["crew"]:
+            try:
+                await self._act(ctx, reaction[0], "DELETE", f"{PHOTOS}/{held['photo']}", None)
+            except Refused as refused:
+                if refused.code != "not_found":  # removed in Screen studio: the same outcome
+                    return await _kept(notes, message, held, refused.code)
+            except (NoRight, NeedsSignIn, Unreachable) as exc:
+                return await _kept(notes, message, held, type(exc).__name__)
+            await notes.drop("photo", message)
+            await notes.drop(CREW, message)
+            await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)
+            return
+        await notes.put(CREW, message, held, KEEP_S)
+
+
+def _refused(message: str, why: str) -> None:
+    log.info("a reaction on message %s in #photos sent nothing: %s", message, why)
+
+
+async def _kept(notes: Notes, message: str, held: dict[str, Any], why: str) -> None:
+    """The last crew reaction went but the photo stayed: the next crew reaction holds it again,
+    and "Remove from the screen" still takes it off."""
+    log.warning("the photo of message %s stayed on the wall: %s", message, why)
+    await notes.put(CREW, message, held, KEEP_S)

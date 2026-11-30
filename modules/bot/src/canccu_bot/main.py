@@ -52,6 +52,7 @@ from .interactions import Interactions
 from .lease import ValkeyKeys
 from .living import Editor
 from .look import EventLook
+from .photo_reactions import PhotoReactions
 from .pool import Pool
 from .router import FEEDS, INTENTS, Directory, Router
 from .status import ClientEvents, StatusBoard
@@ -190,10 +191,10 @@ async def serve() -> None:
         # The feeds and the guild's channels, routed and gated by their flags (router.py).
         feeds = Feeds(d, application_id, directory)
         editor = Editor(d, application_id, directory)
-        handlers = {key: feeds.on for key in (*set(FEEDS.values()), "guild")}
-        router = Router(
-            d, application_id, directory, handlers={**handlers, "interaction": interactions}
-        )
+        handlers: dict[str, Any] = {key: feeds.on for key in (*set(FEEDS.values()), "guild")}
+        handlers["interaction"] = interactions
+        handlers["photos"] = PhotoReactions(d, directory.context, lambda: holder[0].rest)
+        router = Router(d, application_id, directory, handlers=handlers)
 
         def stop() -> None:
             router.close()

@@ -158,6 +158,8 @@ class Context:
     """What the command keeps between its steps (notes.py)."""
     download: Callable[[dict[str, Any]], Awaitable[bytes]] | None = None
     """A message's attachment from Discord's file host (attachments.py)."""
+    unmark: Callable[[str, str], Awaitable[None]] | None = None
+    """(channel, message): the bot's own ✅ off the message (photos.py, #912)."""
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
 
 
