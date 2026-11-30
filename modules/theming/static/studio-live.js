@@ -43,12 +43,16 @@
   function postTo(frame, message) {
     frame.contentWindow?.postMessage(message, location.origin);
   }
-  /** The saved values with what is being tried over them; null takes a property back. */
+  /**
+   * Only a property that is or was tried gets an inline value: its saved value, or the tried one
+   * over it, or null once nothing sets it. Every other property is the frame's own token and theme
+   * CSS, which an inline value would override (an Advanced `:root { --canccu-radius: 0 }`).
+   */
   function shown() {
-    const vars = Object.fromEntries([...posted].map((name) => [name, null]));
-    Object.assign(vars, draft.saved);
+    for (const name of trying.keys()) posted.add(name);
+    const vars = {};
+    for (const name of posted) vars[name] = draft.saved[name] ?? null;
     for (const [name, { value }] of trying) vars[name] = value;
-    for (const name of Object.keys(vars)) posted.add(name);
     return vars;
   }
   const draw = (frame) => postTo(frame, { type: LIVE, vars: shown() });

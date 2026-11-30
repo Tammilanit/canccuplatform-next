@@ -7,7 +7,7 @@
  * re-read, a look whose apply fails, a value typed while an earlier save is re-read, and the Fonts
  * and Corners of every preset reaching the saved theme.
  */
-import type { Route } from "playwright-core";
+import type { Frame, Route } from "playwright-core";
 import { describe, expect, it } from "vitest";
 import { generateColors } from "../src/brand.js";
 import { minBoxOpacity } from "../src/contrast.js";
@@ -23,6 +23,9 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
   const { open, api, draft, savedAfter } = s;
   const eventDraft = () => startDraft(s);
   const root = ".canccu-studio";
+  /** What the preview posted on the frame's root; a token nobody tried has none, so the CSS rules. */
+  const inline = (f: Frame, name: string) =>
+    f.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
 
   it("shows the raised box transparency the screens draw, in the frame and on the slider", async () => {
     await eventDraft();
@@ -255,4 +258,36 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       await page.close();
     }
   }, 120_000);
+
+  it("leaves a token the draft's own CSS sets to that CSS, on load and after a save", async () => {
+    await eventDraft();
+    const css = await fetch(
+      `${s.origin}/api/theming/draft/file?path=css%2Ftheme.css&draft_version=${(await draft()).draft_version}`,
+      {
+        method: "PUT",
+        headers: { cookie: "canccu_session=embedder", origin: s.origin },
+        body: ":root { --canccu-radius: 0 !important; }",
+      },
+    );
+    expect(css.status).toBe(200);
+    // The theme lists the file, as Advanced's editor does after the first save.
+    const listed = await api("PATCH", "/api/theming/draft/parts", {
+      draft_version: ((await css.json()) as { draft_version: number }).draft_version,
+      css: ["css/theme.css"],
+    });
+    expect(listed.status).toBe(200);
+    const page = await open("/theming/studio/yours");
+    const hub = await frame(page, HUB);
+    // Nothing edited: the saved values are not posted over what the theme's CSS sets.
+    await page.waitForTimeout(300);
+    expect(await cssVar(hub, "--canccu-radius")).toBe("0");
+    expect(await inline(hub, "--canccu-radius")).toBe("");
+    const before = (await draft()).draft_version;
+    await page.click('input[name="font_pair"][value="space-inter"]', { force: true });
+    await savedAfter(page, before);
+    // The frame loads the saved version again; poll through its navigation.
+    await expect.poll(() => cssVar(hub, "--canccu-font-heading")).toContain("Space Grotesk");
+    await expect.poll(() => cssVar(hub, "--canccu-radius")).toBe("0");
+    await expect.poll(() => inline(hub, "--canccu-radius")).toBe("");
+  });
 });
