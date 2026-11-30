@@ -378,6 +378,11 @@
     if (event.key === "Escape") fullSize(false);
   });
 
+  // Opening a draftless Make it yours or Advanced starts a draft (#895); a reload never does.
+  const autostart = document.querySelector('button[data-action="start"][data-autostart]');
+  const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
+  if (autostart !== null && !reloaded) void run(autostart, autostart);
+
   // The brand kit has no Save: each finished change saves the brand and reloads its previews.
   document.addEventListener("change", (event) => {
     const file = event.target.closest(".canccu-studio-file");

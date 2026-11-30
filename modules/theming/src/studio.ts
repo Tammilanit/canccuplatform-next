@@ -20,7 +20,7 @@ import { historyView } from "./studio-history.js";
 import { editingOf } from "./studio-widgets.js";
 import { backdropImage } from "./backdrop.js";
 import { depthFrame, discardView, previewColumn } from "./studio-column.js";
-import { galleryView } from "./studio-gallery.js";
+import { galleryView, startView } from "./studio-gallery.js";
 import { ownWork } from "./own-work.js";
 import { yoursView } from "./studio-yours.js";
 import { logoInfo } from "./logo-info.js";
@@ -238,8 +238,6 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
     const reader = { preHandler: pageNeeds(deps.rights, WRITE) };
     previewRoutes(studio, deps);
 
-    const toGallery = (reply: FastifyReply): FastifyReply => reply.redirect(STUDIO, 303);
-
     studio.get(STUDIO, reader, async (request, reply) => {
       // With the organiser's own work that a look would drop, so the page asks first (D11).
       const { state, own } = await deps.db.tenant(async (c) => {
@@ -258,6 +256,19 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       });
     });
 
+    /** Make it yours or Advanced with no draft: the page that starts one (#895), never a redirect. */
+    const starting = async (request: FastifyRequest, reply: FastifyReply, tab: string) => {
+      const state = await deps.db.tenant((c) => studioState(c, deps.files));
+      const frame = depthFrame(state, request.session?.userId);
+      return studioPage(request, reply, deps, {
+        title: "Theme studio",
+        tab,
+        description: "A draft of the event's look, to make its own.",
+        actions: frame.actions,
+        body: depthBody(state, startView(state), frame, false),
+      });
+    };
+
     studio.get(`${STUDIO}yours`, reader, async (request, reply) => {
       const page = await deps.db.tenant(async (c) => {
         const state = await studioState(c, deps.files);
@@ -269,7 +280,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           own: await ownWork(c, state.draft.manifest),
         };
       });
-      if (page === undefined) return toGallery(reply);
+      if (page === undefined) return starting(request, reply, "yours");
       const frame = depthFrame(page.state, request.session?.userId);
       return studioPage(request, reply, deps, {
         title: "Theme studio",
@@ -295,7 +306,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
             pictureUrl: await draftFileUrl(c, backdropImage(state.draft.manifest)),
           };
         });
-        if (page === undefined) return toGallery(reply);
+        if (page === undefined) return starting(request, reply, "advanced");
         const frame = depthFrame(page.state, request.session?.userId);
         return studioPage(request, reply, deps, {
           title: "Theme studio",

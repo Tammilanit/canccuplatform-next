@@ -7,6 +7,8 @@
 import type { SqlClient } from "@canccu/kit";
 import { attrs, COLOR_TOKENS, html, icon, notice, statusChip } from "@canccu/ui";
 import type { Html, Slot } from "@canccu/ui";
+import { backdropImage, backdropView } from "./backdrop.js";
+import type { BackdropView } from "./backdrop.js";
 import { generateColors } from "./brand.js";
 import type { Brand } from "./brand.js";
 import type { Problem } from "./checks.js";
@@ -20,6 +22,7 @@ import { FILE_NAME, fileName } from "./files.js";
 import type { FileStore } from "./files.js";
 import { SERVED } from "./theme.js";
 import { PRESET_IDS } from "./presets.js";
+import { manifestTokens } from "./tokens.js";
 import { listMine } from "./my-presets.js";
 import type { MyPreset } from "./my-presets.js";
 
@@ -68,6 +71,11 @@ export interface ScreenTheme {
   templates: unknown[];
   /** The draft's layouts, which screen's state names as `theme.layouts`. */
   layouts: unknown[];
+  /**
+   * The draft's background, its picture and video at their draft addresses: without it the
+   * preview's stage would draw the published look's, and the chips would move that (#895).
+   */
+  backdrop: BackdropView;
 }
 
 /** A page's body and what goes in the shell's title row. */
@@ -142,6 +150,10 @@ async function screenTheme(
     logo_url: logoUrl ?? null,
     templates,
     layouts: Array.isArray(draft.manifest.layouts) ? draft.manifest.layouts : [],
+    backdrop: backdropView(draft.manifest, manifestTokens(draft.manifest).colors, {
+      image: await draftFileUrl(c, backdropImage(draft.manifest)),
+      video: await draftFileUrl(c, backdropImage(draft.manifest, "video")),
+    }),
   };
 }
 

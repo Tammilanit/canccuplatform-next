@@ -7,6 +7,7 @@ const BROWSER = Object.fromEntries(
     "document",
     "location",
     "sessionStorage",
+    "performance",
     "fetch",
     "Blob",
     "HTMLSelectElement",

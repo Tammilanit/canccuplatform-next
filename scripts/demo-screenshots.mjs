@@ -120,6 +120,7 @@ import {
 } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
 import { LOOK_SHOTS, lookShots, looksListed } from "./demo-screenshots-looks.mjs";
+import { CHIP_SHOTS, STILL_SHOTS, chipsListed } from "./demo-screenshots-chips.mjs";
 
 const { values: opts } = parseArgs({
   options: {
@@ -168,7 +169,7 @@ only(AGENDA_DOWN, ([, path]) => groupOf(path));
 only(PAGES, ([, path]) => groupOf(path === CHECK_IN ? "/notify/" : path));
 only(SETTINGS_STATES, () => "admin");
 only(OTHERS, ([, path]) => groupOf(path));
-for (const list of [STUDIO, DRAFT, LIGHT, PLATES, PRESET_LOOKS, LOOK_SHOTS])
+for (const list of [STUDIO, DRAFT, LIGHT, PLATES, PRESET_LOOKS, LOOK_SHOTS, CHIP_SHOTS, STILL_SHOTS])
   only(list, () => "theming");
 for (const list of [DAY_VIEW, ITEM_PAGES, CANCELLED])
   only(list, () => "agenda");
@@ -191,6 +192,7 @@ if (opts["dry-run"]) {
     ...themingListed(at),
     ...presetsListed(at),
     ...looksListed(at),
+    ...chipsListed(at),
     ...agendaListed(at),
     ...(want("moments")
       ? [
