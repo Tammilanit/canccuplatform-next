@@ -98,6 +98,14 @@
     }
     if (el.type === "radio" || el.type === "checkbox") onEdit(event);
   });
+  // A save draws the chips again (the background's switches change what answers): the moment
+  // being tried stays chosen.
+  document.addEventListener("canccu-studio-redraw", () => {
+    for (const [key, value] of Object.entries(moment)) {
+      const chip = document.querySelector(`input[name="canccu-live-${key}"][value="${value}"]`);
+      if (chip !== null && !chip.disabled) chip.checked = true;
+    }
+  });
   // A look from the gallery as its apply is sent, and the saved colours again if it fails
   // (studio.js): never on a click alone, which a dialog or a busy save may stop.
   document.addEventListener("canccu-studio-look", (event) => post(event.detail));

@@ -148,3 +148,27 @@ export function galleryView(state: StudioState, embedsAllowed: boolean): Html {
     ${presets.map((p) => presetSection(state, p, chosen, embedsAllowed))} ${start}
   </div>`;
 }
+
+/**
+ * Make it yours or Advanced without a draft (#895): Publish ends the draft, and a tab that sent the
+ * organiser back to Pick a look made the published look impossible to fine-tune. The page only
+ * reads, so static/studio.js starts the draft from the current theme (the published look, or with
+ * nothing published the look the event shows) when the tab is opened, and the reload opens the tab
+ * on it. A reload (after Publish, Discard or a refused start) starts nothing: the page says where
+ * it stands, with the button.
+ */
+export function startView(state: StudioState): Html {
+  const what = state.current > 0 ? "the published look" : "the look the event shows now";
+  return html`<div class="canccu-studio-controls">
+    ${card(
+      `A draft of ${what}`,
+      html`<p>
+          Opening this tab starts a draft of ${what}: your changes go into it, and screens keep the
+          look as it is until you publish. To use a different look, pick one in Pick a look.
+        </p>
+        <p class="canccu-studio-row">
+          ${actionButton("Start the draft", { "data-action": "start", "data-autostart": true }, "primary")}
+        </p>`,
+    )}
+  </div>`;
+}

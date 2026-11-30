@@ -56,11 +56,30 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
     }
   });
 
-  it("sends a visit to Make it yours or Advanced without a draft to the gallery", async () => {
+  it("starts a draft on Make it yours or Advanced without one, never sending to the gallery", async () => {
+    for (const path of ["yours", "advanced"]) {
+      // Before anything is published: the look the event shows.
+      const res = await page(`/theming/studio/${path}`);
+      expect(res.statusCode, path).toBe(200);
+      expect(res.body, path).toMatch(/data-action="start"[^>]*data-autostart/);
+      expect(res.body, path).toContain("A draft of the look the event shows now");
+      // The page only reads: the start is the page script's call, not the visit's.
+      expect((await get(t.h, "/api/theming/draft", { session: "admin" })).statusCode).toBe(404);
+    }
+    const applied = await apply("default", "night");
+    const published = await send(
+      t.h,
+      "POST",
+      "/api/theming/draft/publish",
+      { draft_version: applied.draft_version },
+      { session: "admin" },
+    );
+    expect(published.statusCode).toBe(201);
     for (const path of ["yours", "advanced"]) {
       const res = await page(`/theming/studio/${path}`);
-      expect(res.statusCode, path).toBe(303);
-      expect(res.headers.location).toBe("/theming/studio/");
+      expect(res.statusCode, path).toBe(200);
+      expect(res.body, path).toContain("A draft of the published look");
+      expect(res.body, path).toMatch(/data-action="start"[^>]*data-autostart/);
     }
   });
 
