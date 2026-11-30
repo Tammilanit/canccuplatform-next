@@ -278,7 +278,7 @@
     while (live && outcome === true) {
       saved = true;
       // A reload or another organiser's version: nothing more is saved from this page.
-      if (!((await draft()?.refresh()) ?? true)) {
+      if (!((await draft()?.refresh(unsaved)) ?? true)) {
         stopped = true;
         break;
       }

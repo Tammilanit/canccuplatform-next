@@ -117,6 +117,31 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     });
   });
 
+  it("keeps a box transparency moved while a save is in flight, and saves it next", async () => {
+    await eventDraft();
+    const page = await open("/theming/studio/yours");
+    const held: Route[] = [];
+    let holding = true;
+    await page.route("**/api/theming/draft/brand", (r) =>
+      holding ? void held.push(r) : r.continue(),
+    );
+    const before = (await draft()).draft_version;
+    await page.click('input[name="roundness"][value="round"]', { force: true });
+    await expect.poll(() => held.length).toBe(1);
+    // Moved with the keys, so no slider is `:active` when the save's refresh comes.
+    const range = page.locator('input[name="box_opacity"]');
+    await range.focus();
+    await page.keyboard.press("ArrowLeft");
+    const moved = await range.inputValue();
+    holding = false;
+    await held[0]?.continue();
+    await savedAfter(page, before + 1);
+    await expect
+      .poll(async () => (await draft()).manifest.brand)
+      .toMatchObject({ box_opacity: Number(moved) });
+    expect(await page.locator('input[name="box_opacity"]').inputValue()).toBe(moved);
+  });
+
   it("takes a look from the gallery out of the tried values once it is applied", async () => {
     await eventDraft();
     const page = await open("/theming/studio/");

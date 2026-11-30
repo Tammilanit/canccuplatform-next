@@ -180,9 +180,10 @@
   /**
    * After a save's answer, before the next save: the page's parts as the server draws them now, and
    * the frames on the saved version. False when the page went on (a reload) or must stop (another
-   * organiser's version), so nothing more is saved from it.
+   * organiser's version), so nothing more is saved from it. `keep(form)` is true for a form with
+   * a change not yet sent; its parts are not redrawn.
    */
-  async function refresh() {
+  async function refresh(keep = () => false) {
     const res = await fetch(location.href, { credentials: "same-origin" }).catch(() => undefined);
     // The page cannot be read: the page is the one to read.
     if (res === undefined || !res.ok) {
@@ -210,6 +211,13 @@
       if (el.querySelector("input[type=range]:active") !== null) continue;
       // A dialog being answered (Reset to…) stays open; a new copy would close it under the hand.
       if (el.querySelector("dialog[open]") !== null) continue;
+      // A control the person changed since the last send keeps its value: the next save sends it.
+      if (
+        [...el.querySelectorAll("input,select,textarea")].some(
+          (i) => i.form !== null && keep(i.form),
+        )
+      )
+        continue;
       const part = doc.querySelector(`[data-refresh="${CSS.escape(el.dataset.refresh)}"]`);
       if (part !== null) el.replaceWith(document.importNode(part, true));
     }
