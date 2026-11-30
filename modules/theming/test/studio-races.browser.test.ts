@@ -229,8 +229,11 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       primary: "#ff7a45",
       roundness: "round",
     });
-    const screen = await frame(page, SCREEN);
-    expect(await cssVar(screen, "--canccu-color-primary")).toBe("#ff7a45");
+    // The save's answer comes before the page's re-read and the screen frame's reload to the new
+    // version, so the frame is read once it has settled, not in between.
+    await expect
+      .poll(async () => cssVar(await frame(page, SCREEN), "--canccu-color-primary"))
+      .toBe("#ff7a45");
   });
 
   it("saves Fonts and Corners on every preset, and the frames show the saved theme", async () => {
