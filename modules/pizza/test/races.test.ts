@@ -119,6 +119,26 @@ describe.skipIf(!DATABASE_URL)("races", () => {
     expect(types(w.events()).filter((t) => t === "pizza.order.claimed")).toHaveLength(ok);
   });
 
+  it("keeps both take-overs' events when another request is sending the outbox (#907)", async () => {
+    const id = json(await open(w, "pena", pz)).id as string;
+    // CI's interleaving, made certain: another request's flush holds the sender lock (its last,
+    // empty pass) while both take-overs commit, so their own flushes find it taken and return.
+    const sender = await pool.connect();
+    let rs: { statusCode: number }[];
+    try {
+      await sender.query("BEGIN");
+      await sender.query("SELECT pg_advisory_xact_lock(hashtextextended('pizza_outbox:demo', 0))");
+      rs = await Promise.all(
+        ["crew", "admin"].map((c) => w.call(c, "POST", `/api/pizza/orders/${id}/take-over`, {})),
+      );
+      await sender.query("COMMIT");
+    } finally {
+      sender.release();
+    }
+    expect(statuses(rs)).toEqual([200, 200]);
+    expect(types(w.events()).filter((t) => t === "pizza.order.claimed")).toHaveLength(2);
+  });
+
   it("refuses the holder's release once the crew's take-over has committed", async () => {
     const id = json(await open(w, "pena", pz)).id as string;
     // The take-over commits while the release is under way: a transaction holds the order's row,
