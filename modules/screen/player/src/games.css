@@ -16,7 +16,7 @@
    */
   .canccu-widget--top_games .canccu-widget__subtitle {
     margin: 0;
-    font-size: calc(2.6 * var(--canccu-u));
+    font-size: calc(2.8 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
@@ -68,7 +68,7 @@
     border-radius: calc(99 * var(--canccu-u));
     background: var(--canccu-color-accent);
     color: var(--canccu-color-background);
-    font-size: calc(2.6 * var(--canccu-u));
+    font-size: calc(2.8 * var(--canccu-u));
     font-weight: 800;
     white-space: nowrap;
   }
