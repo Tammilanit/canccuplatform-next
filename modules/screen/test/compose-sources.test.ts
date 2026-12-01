@@ -69,6 +69,8 @@ describe("the sources' reads", () => {
         });
       } else if (request.url?.startsWith("/internal/bot/presence/playing?tenant_id=broken")) {
         json(200, { available: true, as_of: null, games: [{ game_id: "g1", name: "Demo Arena" }] }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/presence/playing?tenant_id=bad-app")) {
+        json(200, { available: true, as_of: null, games: [{ game_id: null, application_id: 700, name: "Demo Arena", player_count: 2 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/playing")) {
         json(200, { available: true, as_of: null, games: [{ game_id: null, name: null, player_count: 4 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/voice")) {
@@ -186,6 +188,8 @@ describe("the sources' reads", () => {
 
   it("refuses a playing answer with an entry that is no count", async () => {
     expect(await sources().botPlaying("broken")).toBeNull();
+    // A Discord-detected game is keyed by its application id (#916): one that is no id is refused.
+    expect(await sources().botPlaying("bad-app")).toBeNull();
   });
 
   it("answers null on a refusal and says so in the log", async () => {
