@@ -324,6 +324,9 @@ export class Screen {
       if (drawn.slot !== null) {
         const fading = drawn.slot.classList.contains("canccu-slot--in");
         drawn.slot.className = `${fresh.className} canccu-is-active`;
+        // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
+        delete drawn.slot.dataset.rowsFit;
+        delete drawn.slot.dataset.others;
         if (fading) drawn.slot.classList.add("canccu-slot--in");
       }
       return;

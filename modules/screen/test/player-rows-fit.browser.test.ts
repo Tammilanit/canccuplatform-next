@@ -46,7 +46,11 @@ const top = (n: number) => ({
 });
 
 /** The box drawn in a Dashboard-sized region (4×5 cells): its rows, shown or not, and their text. */
-async function rowsOf(widget: string, view: Record<string, unknown>) {
+async function rowsOf(
+  widget: string,
+  view: Record<string, unknown>,
+  later?: Record<string, unknown>,
+) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const hero = state.regions.find((r) => r.id === "hero");
@@ -67,6 +71,16 @@ async function rowsOf(widget: string, view: Record<string, unknown>) {
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
+  if (later !== undefined) {
+    // New data for the same box: it is redrawn in place and must be folded again.
+    const next = structuredClone(state);
+    const box = next.regions.find((r) => r.id === "hero");
+    const first = box?.widgets[0] as { view: Record<string, unknown> };
+    first.view = { ...first.view, ...later };
+    await draw(page, next);
+    await page.waitForTimeout(500);
+    await tick(page, 0);
+  }
   const drawn = await page.$eval(`.canccu-widget--${widget}`, (box) => ({
     fits: box.scrollHeight <= box.clientHeight,
     rows: [...box.querySelectorAll(".canccu-widget__row")].map((row) => ({
@@ -105,6 +119,14 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
       .games.slice(shown.length)
       .reduce((sum, g) => sum + g.hours, 0);
     expect(others[0]?.text).toBe(`${String(folded)} h`);
+  });
+
+  it("folds again when new data is redrawn into the same box", async () => {
+    const drawn = await rowsOf("top_games", top(12), { ...top(12), window_hours: 95 });
+    const shown = drawn.rows.filter((r) => !r.others && r.shown);
+    expect(drawn.fits).toBe(true);
+    expect(shown.length).toBeLessThan(12);
+    expect(drawn.rows.filter((r) => r.others && r.shown)).toHaveLength(1);
   });
 
   it("leaves a list that fits whole", async () => {

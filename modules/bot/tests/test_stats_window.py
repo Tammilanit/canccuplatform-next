@@ -14,6 +14,8 @@ from fakes import FakeSettings
 from test_presence_paths import screen
 from test_stats import catalogue, hour, played
 
+from canccu_bot.play_time import tally
+
 HOUR = NOW.replace(minute=0)
 
 
@@ -107,7 +109,24 @@ async def test_an_empty_or_broken_reset_counts_everything(env: Env) -> None:
         assert hours_of(body) == {"Rocket Game": 1.0} and body["since"] is None
 
 
-async def test_discord_detected_games_are_named_free_text_never(env: Env) -> None:
+async def test_detected_games_are_named_only_while_there_is_no_catalogue(env: Env) -> None:
+    at = HOUR - timedelta(hours=1)
+    await played(env, at, "Rocket Game", "900", 100)
+    await played(env, at, "rocket game ", "900", 20)
+    await played(env, at, "Someone's Free Text", None, 600)  # free text is never named
+    body = await stats(env)
+    assert body["top_games"] == [
+        {
+            "game_id": None,
+            "application_id": "900",
+            "name": "Rocket Game",
+            "player_hours": 2.0,
+            "previous_rank": None,
+        }
+    ]
+
+
+async def test_with_a_catalogue_an_unknown_application_id_counts_in_others(env: Env) -> None:
     env.deps.catalogue = catalogue(
         [
             {
@@ -120,19 +139,14 @@ async def test_discord_detected_games_are_named_free_text_never(env: Env) -> Non
     )
     at = HOUR - timedelta(hours=1)
     await played(env, at, "Rocket Game", "900", 100)
-    await played(env, at, "rocket game ", "900", 20)
     await played(env, at, "Hidden Game", "901", 500)  # a moderator hid it: left out entirely
-    await played(env, at, "Someone's Free Text", None, 600)
     body = await stats(env)
-    assert body["top_games"] == [
-        {
-            "game_id": None,
-            "application_id": "900",
-            "name": "Rocket Game",
-            "player_hours": 2.0,
-            "previous_rank": None,
-        }
-    ]
+    assert body["top_games"] == []
+    out = tally(
+        [{"name": "Rocket Game", "application_id": "900", "minutes": 100}],
+        [{"id": "g9", "name": "Hidden Game", "status": "hidden"}],
+    )
+    assert out.games == [] and out.others == 100
 
 
 async def test_the_rank_an_hour_ago_is_kept(env: Env) -> None:

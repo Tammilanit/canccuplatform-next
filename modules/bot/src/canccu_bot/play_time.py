@@ -108,7 +108,7 @@ def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
                 key, {"key": key, "game_id": game["id"], "application_id": None, "minutes": 0}
             )
             entry["name"] = str(game["name"])
-        elif app_id:
+        elif app_id and not games:
             key = f"app:{app_id}"
             entry = named.setdefault(
                 key, {"key": key, "game_id": None, "application_id": app_id, "minutes": 0}
