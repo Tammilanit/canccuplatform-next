@@ -112,6 +112,10 @@ describe("peakOf", () => {
     });
     expect(peakOf([], online, "UTC")).toBeUndefined();
   });
+
+  it('is absent while the count was never above 0: no "peak 0" (#918)', () => {
+    expect(peakOf([at(30, 0), at(10, 0)], online, "UTC")).toBeUndefined();
+  });
 });
 
 describe("presenceFacts", () => {
@@ -170,6 +174,21 @@ describe("statsView", () => {
       in_voice_peak: { count: 10, time_text: "21:45" },
     });
     expect(statsView(counts, null, "UTC", T0)).toMatchObject({ online_peak: { count: 300 } });
+  });
+
+  it("says nothing of a peak in voice while nobody has been in voice (#918)", () => {
+    const view = statsView([at(2, 12, 0), at(1, 12, 0)], null, "UTC", T0);
+    expect(view).toMatchObject({ online: 12, in_voice: 0, online_peak: { count: 12 } });
+    expect(view).not.toHaveProperty("in_voice_peak");
+  });
+
+  it("draws the graph's highest bar at the peak, so its scale always holds it (#918)", () => {
+    // 14 online for one minute of an hour that is 5 the rest of the time.
+    const counts = series(40, (m) => (m === 12 ? 14 : 5));
+    const facts = presenceFacts(counts, "UTC", T0);
+    const highest = Math.max(...facts.online.map((h) => h.value));
+    expect(facts.online_peak).toMatchObject({ count: 14 });
+    expect(highest).toBe(14);
   });
 
   it("leaves the counts out once the bot has gone quiet for three intervals", () => {

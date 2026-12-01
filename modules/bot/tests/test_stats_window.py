@@ -14,6 +14,7 @@ from fakes import FakeSettings
 from test_presence_paths import screen
 from test_stats import catalogue, hour, played
 
+from canccu_bot.counts import iso
 from canccu_bot.play_time import tally
 
 HOUR = NOW.replace(minute=0)
@@ -193,6 +194,7 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
             }
         ],
         "others_hours": 0.5,
+        "counts_from": None,
     }
 
 
@@ -239,3 +241,15 @@ async def test_only_the_event_admin_resets_and_never_an_archived_event(env: Env)
     r = await reset(env, "POST")
     assert r.status_code == 409 and r.json()["error"]["code"] == "event_archived"
     assert kept.writes == []
+
+
+async def test_the_screens_count_only_from_the_oldest_count_the_bot_keeps(env: Env) -> None:
+    """#918: a screen keeps the counts it heard for a day; once the event's counts are gone here
+    (deleted by hand), they leave the screens' graphs and peaks too."""
+    await hour(env, HOUR - timedelta(hours=5), 4.0, 10)
+    await minutes(env, HOUR - timedelta(minutes=30), 2)
+    assert (await internal(env)).json()["counts_from"] == iso(HOUR - timedelta(hours=5))
+    await env.sql("ev-a", "DELETE FROM bot_counts_hour")
+    assert (await internal(env)).json()["counts_from"] == iso(HOUR - timedelta(minutes=30))
+    await env.sql("ev-a", "DELETE FROM bot_counts_minute")
+    assert (await internal(env)).json()["counts_from"] is None

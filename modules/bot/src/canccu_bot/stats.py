@@ -5,7 +5,8 @@
   member of the event reads it, and a guest as the info-page mode allows (contracts/tenants.md,
   Info pages): Screen's `stats` widget follows that mode, and this is the same data.
 - `GET /internal/bot/stats/games?tenant_id=`: the same top games for the screens' `top_games`,
-  with the minutes never named, and the reset, which Screen's peaks and graphs follow too.
+  with the minutes never named, and the reset and the oldest count kept, which Screen's peaks and
+  graphs follow too.
 - `POST` and `DELETE /api/bot/stats/since`: "Start the statistics from now" and its undo, the
   event admin's, kept as the bot's setting `stats_since` in admin's settings (play_time.py)."""
 
@@ -101,11 +102,19 @@ async def screen_games(request: Request) -> Response:
     with tenant_scope(tenant):
         w = await window(d)
     top, others = await top_games(d, tenant, w, d.now())
+    # The screens keep the counts they heard for a day: they count only from the oldest count kept
+    # here, so counts deleted with the event's data leave their graphs and peaks too (#918).
+    async with d.db.tenant(tenant) as conn:
+        first = await conn.fetchval(
+            "SELECT least((SELECT min(hour) FROM bot_counts_hour),"
+            " (SELECT min(minute) FROM bot_counts_minute))"
+        )
     body = {
         "since": _since(w),
         "window_hours": w.hours,
         "games": top,
         "others_hours": hours_of(others),
+        "counts_from": None if first is None else iso(first),
     }
     return JSONResponse(body)
 

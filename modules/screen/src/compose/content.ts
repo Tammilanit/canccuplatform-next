@@ -21,7 +21,7 @@ import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
 import { presenceFacts, readCounts, readStats } from "./stats.js";
-import { countedSince, readGameHours, topGamesView } from "./top-games.js";
+import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
 import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -152,12 +152,13 @@ export async function contentFacts(
     }
   }
   const graphs = used.has("activity_graph") || used.has("today_numbers");
-  // The bot's top games carry its statistics reset, from which the peaks and graphs count too.
+  // The bot's top games carry its statistics reset and its oldest kept count, from which the
+  // peaks and graphs count too.
   const hours =
     used.has("stats") || graphs || used.has("top_games")
       ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs)
       : null;
-  const since = hours?.answer?.since ?? null;
+  const fromMs = countsFromMs(hours?.answer ?? null);
   if (used.has("top_games") && hours !== null) {
     facts.topGames = hours.answer === null ? null : topGamesView(hours.answer);
     if (hours.changesAt !== null) changes.push(hours.changesAt);
@@ -167,13 +168,12 @@ export async function contentFacts(
     // Chat only for the activity graph: "Today in numbers" draws the online hours alone.
     const chat = used.has("activity_graph") ? await readMessages(deps.kv, nowMs) : [];
     if (graphs) {
-      const [kept, talk] = [countedSince(counts, since), countedSince(chat, since)];
+      const [kept, talk] = [countedSince(counts, fromMs), countedSince(chat, fromMs)];
       facts.presence = presenceFacts(kept, ctx.time_zone, nowMs, talk);
     }
     if (used.has("stats")) {
       const { kv, sources } = deps;
-      const sinceMs = since === null ? undefined : Date.parse(since);
-      const stats = await readStats(kv, sources, ctx.tenant_id, ctx.time_zone, nowMs, counts, sinceMs); // prettier-ignore
+      const stats = await readStats(kv, sources, ctx.tenant_id, ctx.time_zone, nowMs, counts, fromMs); // prettier-ignore
       facts.stats = stats.view;
       if (stats.changesAt !== null) changes.push(stats.changesAt);
     }
