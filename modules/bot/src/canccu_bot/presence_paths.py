@@ -4,13 +4,13 @@ container answers: the live state is read back from Valkey, where the client's h
 behind every few seconds (live.py).
 
 Counts only, never who (D9 of docs/plans/issue-122.md: no names until #122's link 2b): no user
-id, name or Discord id leaves here. Every person is counted, bots aside (contracts/bot.md, Who is
-left out)."""
+id, name or person's Discord id leaves here (a detected game's application id names a game).
+Every person is counted, bots aside (contracts/bot.md, Who is left out)."""
 
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Any
 
@@ -66,22 +66,51 @@ async def _live(d: Deps, ctx: dict[str, Any], flag: str) -> tuple[GuildLive, str
     return live, iso(datetime.fromisoformat(as_of))
 
 
-def _players(live: GuildLive, games: list[dict[str, Any]]) -> Counter[Any]:
-    """Players per game id, `None` for the activities that match no game: each person once per
-    game, however many of their activities match it; a hidden game's activities nowhere."""
+Detected = tuple[str, str]
+"""("discord", application id): a game Discord detected, while the event has no catalogue."""
+
+
+def _players(
+    live: GuildLive, games: list[dict[str, Any]]
+) -> tuple[Counter[Any], dict[str, Counter[str]]]:
+    """Players per game id, per `Detected` game, and `None` for the activities that match no game:
+    each person once per game, however many of their activities match it; a hidden game's
+    activities nowhere. Also each detected game's spellings, each person once per spelling."""
     out: Counter[Any] = Counter()
+    spellings: dict[str, Counter[str]] = defaultdict(Counter)
     bots = live.presence.bots()
     for uid, raw in live.activities.playing.values.items():
         if uid in bots:
             continue
-        played = set()
+        played: set[Any] = set()
+        spelt: set[tuple[str, str]] = set()
         for app, name in json.loads(raw):
+            # #916's interim rule, while the Games track serves no catalogue: an activity Discord
+            # detected as a game (it carries an application id, its name the application's) is
+            # named by Discord. Free text never is (contracts/bot.md, For the screens). Once the
+            # event has a catalogue, its moderation (hiding, merging) alone decides.
+            shown = " ".join(str(name).split())
+            if not games and app is not None and shown:
+                played.add(("discord", app))
+                spelt.add((app, shown))
+                continue
             game = place(name, app, games)
             if isinstance(game, str):  # HIDDEN: neither listed nor counted
                 continue
             played.add(None if game is None else game["id"])
         out.update(played)
-    return out
+        for app, shown in spelt:
+            spellings[app][shown] += 1
+    return out, spellings
+
+
+def _entry(key: Any, count: int, names: dict[str, str], spellings: dict[str, Counter[str]]) -> Any:
+    if isinstance(key, tuple):
+        app = key[1]
+        # The spelling most players carry; among equals the first in order, so every read agrees.
+        name = max(sorted(spellings[app]), key=spellings[app].__getitem__)
+        return {"game_id": None, "application_id": app, "name": name, "player_count": count}
+    return {"game_id": key, "name": None if key is None else names[key], "player_count": count}
 
 
 async def playing(request: Request) -> Response:
@@ -94,13 +123,10 @@ async def playing(request: Request) -> Response:
     tenant = ctx["tenant_id"]
     games = await d.catalogue(tenant)
     names = {g["id"]: str(g["name"]) for g in games}
-    counted = _players(live, games)
-    listed = [
-        {"game_id": gid, "name": None if gid is None else names[gid], "player_count": n}
-        for gid, n in counted.items()
-    ]
+    counted, spellings = _players(live, games)
+    listed = [_entry(key, n, names, spellings) for key, n in counted.items()]
     # Most players first; among equals the unmatched entry last, then by name.
-    listed.sort(key=lambda g: (-g["player_count"], g["game_id"] is None, g["name"] or ""))
+    listed.sort(key=lambda g: (-g["player_count"], g["name"] is None, g["name"] or ""))
     return JSONResponse({"available": True, "as_of": as_of, "games": listed})
 
 

@@ -125,6 +125,13 @@ const game = (game_id: string | null, name: string | null, player_count: number)
   name,
   player_count,
 });
+/** A game Discord detected while the event has no catalogue (#916): keyed by its application id. */
+const detected = (application_id: string, name: string, player_count: number) => ({
+  game_id: null,
+  application_id,
+  name,
+  player_count,
+});
 
 describe("now playing", () => {
   it("lists up to twelve busiest games, the player drawing those that fit, and adds up the rest", () => {
@@ -158,6 +165,38 @@ describe("now playing", () => {
       others: { players: 5 },
     });
     expect(playingView([], [], T0)).toBeNull();
+  });
+
+  it("names the games Discord detected while the event has no catalogue, free text aside", () => {
+    const games = [game(null, null, 7), detected("700", "Demo Arena", 5), detected("800", "Space Racer", 2)]; // prettier-ignore
+    expect(playingView(games, [], T0)).toEqual({
+      available: true,
+      games: [
+        { game_id: null, application_id: "700", name: "Demo Arena", players: 5 },
+        { game_id: null, application_id: "800", name: "Space Racer", players: 2 },
+      ],
+      others: { players: 7 },
+    });
+  });
+
+  it("gives a detected game the trend of its own application id", async () => {
+    const kv = new MemoryKv(() => clock.now);
+    let n = 10;
+    const sources: Sources = {
+      ...noSources,
+      botPlaying: () =>
+        Promise.resolve({ available: true, as_of: "", games: [detected("700", "Demo Arena", n), detected("800", "Space Racer", 9)] }), // prettier-ignore
+    };
+    let view: Record<string, unknown> | null = null;
+    for (let i = 0; i <= 20; i += 1) {
+      n = i < 10 ? 10 : 20;
+      await playingMoved(kv, "alpha");
+      view = (await inTenant(() => readNowPlaying(kv, sources, "alpha", T0 + i * MIN))).view;
+    }
+    expect(view?.games).toEqual([
+      { game_id: null, application_id: "700", name: "Demo Arena", players: 20, trend: "up" },
+      { game_id: null, application_id: "800", name: "Space Racer", players: 9, trend: "flat" },
+    ]);
   });
 
   it("gives each game its trend once 20 minutes of counts are read", () => {

@@ -41,7 +41,13 @@ export interface EventPublic {
 export interface BotPlaying {
   available: boolean;
   as_of: string | null;
-  games: { game_id: string | null; name: string | null; player_count: number }[];
+  /** `application_id`: a game Discord detected while the event has no catalogue (#916). */
+  games: {
+    game_id: string | null;
+    application_id?: string;
+    name: string | null;
+    player_count: number;
+  }[];
 }
 
 /** The bot's public voice rooms with people in them, counts only. */
@@ -344,10 +350,11 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
 }
 
 function playingEntry(entry: unknown): boolean {
-  const { game_id, name, player_count } = (entry ?? {}) as Record<string, unknown>;
+  const { game_id, application_id, name, player_count } = (entry ?? {}) as Record<string, unknown>;
   const text = (v: unknown) => v === null || typeof v === "string";
+  const app = application_id === undefined || (typeof application_id === "string" && application_id !== ""); // prettier-ignore
   const count = typeof player_count === "number" && Number.isInteger(player_count) && player_count >= 0; // prettier-ignore
-  return text(game_id) && text(name) && count;
+  return text(game_id) && app && text(name) && count;
 }
 
 const hoursOf = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v) && v >= 0;

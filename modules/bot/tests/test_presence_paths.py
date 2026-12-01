@@ -139,10 +139,56 @@ async def test_playing_counts_players_per_game_and_names_nobody(env: Env, catalo
     assert not any(uid in text for uid in ('"1"', '"2"', '"9"'))
 
 
-async def test_without_the_catalogue_every_activity_is_unmatched(env: Env) -> None:
+async def test_without_a_catalogue_discord_detected_games_are_named(env: Env) -> None:
+    # #916: until the Games track serves a catalogue, an activity Discord detected as a game (it
+    # carries an application id) is listed by its name, keyed by that id; free text stays unnamed.
     await serving(env)
     body = (await get(env, "playing")).json()
-    assert body["games"] == [{"game_id": None, "name": None, "player_count": 5}]
+    assert body["games"] == [
+        {"game_id": None, "name": None, "player_count": 4},
+        {"game_id": None, "application_id": "700", "name": "Demo Arena", "player_count": 2},
+        {"game_id": None, "application_id": "800", "name": "Hidden Thing", "player_count": 1},
+    ]
+    text = json.dumps(body)
+    assert "free text" not in text and "Space Racer" not in text
+
+
+async def test_a_detected_game_takes_the_spelling_most_players_carry(env: Env) -> None:
+    await serving(env)
+    live = GuildLive("ev-a")
+    await live.load(env.keys)
+    for uid, acts in (
+        ("1", [["700", " Demo  Arena "]]),
+        ("2", [["700", "Demo Arena"]]),
+        ("3", [["700", "Demo Arena"]]),
+        ("4", [["800", "   "]]),
+        ("5", [[None, "Another free text"]]),
+    ):
+        live.activities.playing.set(uid, json.dumps(acts))
+    await live.flush(env.keys, NOW)
+    body = (await get(env, "playing")).json()
+    assert body["games"] == [
+        {"game_id": None, "application_id": "700", "name": "Demo Arena", "player_count": 3},
+        # A detected game with no name to show is counted, never named.
+        {"game_id": None, "name": None, "player_count": 2},
+    ]
+
+
+async def test_with_a_catalogue_its_names_win_and_unmatched_ids_stay_unnamed(env: Env) -> None:
+    renamed = [{**CATALOGUE[0], "name": "Arena of the Catalogue"}]
+
+    async def games(tenant: str) -> list[dict[str, Any]]:
+        return renamed
+
+    env.deps.catalogue = games
+    await serving(env)
+    body = (await get(env, "playing")).json()
+    # The catalogue is there, so an id it does not know ("800") is unmatched, never named.
+    assert body["games"] == [
+        {"game_id": None, "name": None, "player_count": 3},
+        {"game_id": "g_arena", "name": "Arena of the Catalogue", "player_count": 2},
+    ]
+    assert "Hidden Thing" not in json.dumps(body)
 
 
 async def test_voice_lists_the_public_rooms_busiest_first(env: Env) -> None:
