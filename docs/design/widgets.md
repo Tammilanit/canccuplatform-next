@@ -64,4 +64,4 @@ One entry per widget a screen can show. A widget is drawn by a theme template fr
 
 ## Data note
 
-`stats_history`, `top_games` and `milestone` need the bot's history (presence, voice and play time) in the platform's database, and `activity_graph`'s `messages` metric needs the hourly `bot.messages.counted` events. The widgets are designed now and show "Collecting…" until that data exists.
+`top_games` reads the bot's player-hours over the event's window (#917; no banners until the games catalogue's covers). `stats_history` and `milestone` need the bot's history (presence, voice and play time) in the platform's database, and `activity_graph`'s `messages` metric needs the hourly `bot.messages.counted` events. The widgets are designed now and show "Collecting…" until that data exists.
