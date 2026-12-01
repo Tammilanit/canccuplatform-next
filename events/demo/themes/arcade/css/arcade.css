@@ -165,3 +165,11 @@
   font-size: 2.425rem;
   color: var(--canccu-color-text-muted);
 }
+/* The Dashboard's small hero (#918): the countdown's "Starts in" on one line beside a smaller
+   count, so the count stays above the rotation bar instead of wrapping under it. */
+.canccu-surface--screen .canccu-layout--dashboard .canccu-region[data-role="hero"] .canccu-widget__count {
+  white-space: nowrap;
+}
+.canccu-surface--screen .canccu-layout--dashboard .canccu-region[data-role="hero"] .canccu-widget__count .canccu-widget__big {
+  font-size: calc(5.4 * var(--canccu-u));
+}

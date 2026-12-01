@@ -73,9 +73,10 @@ export const NEW_VIEWS = {
   "photo-pop": ".canccu-widget__pop img",
   "ambient-online": ".canccu-region--online .canccu-widget__still",
   "portrait-right-now": ".canccu-region--right_now .canccu-widget__peak",
-  // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph with its busiest hour.
+  // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph, its busiest hour under
+  // the scale's top (the peak itself is Right now's, #918).
   dashboard: ".canccu-region--voice .canccu-widget__row",
-  "dashboard-chat": ".canccu-region--online .canccu-widget--activity_graph .canccu-widget__peak",
+  "dashboard-chat": ".canccu-region--online .canccu-widget--activity_graph .canccu-widget__point",
 };
 
 /** The surge's strip (sheet 15): before the tint, while it holds with its art, after it ended. */

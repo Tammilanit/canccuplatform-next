@@ -281,7 +281,11 @@ function fields(
     case "agenda_now": {
       const items = agendaRows(facts);
       const later = rows(facts.agenda?.later ?? [], "next", facts);
-      return items.length === 0 ? null : { title: "Now and next", items, later };
+      if (items.length === 0) return null;
+      // The box's own title while nothing runs now (#918): "Coming next", and its rows drop their
+      // NEXT label (dashboard.css). A now row labels the rows itself, so there is none then.
+      const heading = items.some((i) => i.state === "now") ? {} : { heading: "Coming next" };
+      return { title: "Now and next", ...heading, items, later };
     }
     case "countdown": {
       if (props.highlight !== true)

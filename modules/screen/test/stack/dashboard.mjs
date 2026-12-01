@@ -157,6 +157,9 @@ export async function graphsScaled(page) {
       };
     }),
   ); // prettier-ignore
+  // One peak on the Dashboard, Right now's (#918): the graph shows its scale instead.
+  if ((await page.$(".canccu-widget--activity_graph .canccu-widget__peak")) !== null)
+    throw new Error("the activity graph draws a peak of its own beside Right now's");
   const bare = graphs.filter((g) => g.lines < 3 || g.hours < 1);
   if (bare.length > 0)
     throw new Error(`a graph without its scale or hours: ${JSON.stringify(bare)}`);
@@ -164,4 +167,24 @@ export async function graphsScaled(page) {
   if (off.length > 0)
     throw new Error(`a graph whose gridlines miss their values (px): ${JSON.stringify(off)}`);
   return graphs.length;
+}
+
+/**
+ * The hero's turn inside its box (#918): nothing above the box's padding, as the art band once ran
+ * past the top edge, cut off, and nothing under the rotation bar at its foot.
+ */
+export async function heroInItsBox(page) {
+  const out = await page.evaluate(() => {
+    const hero = document.querySelector(".canccu-region--hero");
+    const card = hero?.querySelector(":scope > .canccu-widget.canccu-is-active:not(.canccu-is-claim)");
+    if (!hero || !card) return [];
+    const box = card.getBoundingClientRect();
+    const top = box.top + parseFloat(getComputedStyle(card).paddingTop) - 1;
+    const bar = hero.querySelector(":scope > .canccu-rotation")?.getBoundingClientRect().top ?? Infinity;
+    return [...card.children]
+      .map((el) => [el.className, el.getBoundingClientRect()])
+      .filter(([, r]) => r.height > 0 && (r.top < top || r.bottom > bar + 1))
+      .map(([name, r]) => `${name}: ${Math.round(r.top)}–${Math.round(r.bottom)} px, box from ${Math.round(top)}, bar at ${Math.round(bar)}`);
+  }); // prettier-ignore
+  if (out.length > 0) throw new Error(`the Dashboard's hero leaves its box: ${out.join("; ")}`);
 }

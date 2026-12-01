@@ -13,6 +13,11 @@
     justify-content: safe center;
   }
 
+  /* Each row says what it is: the heading waits for a box that drops the labels (dashboard.css). */
+  .canccu-widget--agenda_now > .canccu-widget__title {
+    display: none;
+  }
+
   /* The list in full colour: `__body` alone is a muted paragraph's (screen.css). */
   .canccu-widget--agenda_now .canccu-widget__body,
   .canccu-widget--venue_info .canccu-widget__body {

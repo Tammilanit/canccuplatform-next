@@ -205,7 +205,8 @@ describe("the hero's features", () => {
     ]);
   });
 
-  it("draws the activity graph with its label, its peak and a bar per hour", () => {
+  // The day's peak is Right now's alone (#918): the graph's own peak line said it twice.
+  it("draws the activity graph with its label and a bar per hour, the peak left to Right now", () => {
     const box = draw("activity_graph", {
       metric: "online",
       label: "Online · 24 h",
@@ -213,7 +214,7 @@ describe("the hero's features", () => {
       points: [{ time_text: "19:00", value: 120, level: 5 }],
     });
     expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("Online · 24 h");
-    expect(box.querySelector(".canccu-widget__peak")?.textContent).toBe("peak 231 · 01:30");
+    expect(box.querySelector(".canccu-widget__peak")).toBeNull();
     expect(box.querySelectorAll(".canccu-widget__point--5")).toHaveLength(1);
   });
 

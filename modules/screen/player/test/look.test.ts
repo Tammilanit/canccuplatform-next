@@ -50,6 +50,14 @@ describe("the built-in templates", () => {
     expect(textOf(box, "state")).toBe("now");
   });
 
+  // #918, the PO: while nothing runs now the box says what it holds (dashboard.css drops NEXT).
+  it("heads the run of show Coming next when the view has a heading", () => {
+    const items = [{ name: "Semis", state: "next", starts_text: "19:30", ends_text: null }];
+    const box = draw("agenda_now", { title: "Now and next", heading: "Coming next", items });
+    expect(textOf(box, "title")).toBe("Coming next");
+    expect(textOf(box, "state")).toBe("next");
+  });
+
   it("gives a now row its end and a next row its start", () => {
     const items = [
       { name: "Dinner", state: "delayed", starts_text: "18:00", ends_text: "19:15", location: "Café", delay_minutes: 15 },

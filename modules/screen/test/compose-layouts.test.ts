@@ -303,4 +303,11 @@ describe("agenda_now's later", () => {
     const view = viewOf("agenda_now", {}, { ...facts, agenda: { current: [], next: [item("semis", "19:30")] } }); // prettier-ignore
     expect(view.later).toEqual([]);
   });
+
+  it("is headed Coming next while no row runs now, and has no heading while one does (#918)", () => {
+    const next = { current: [], next: [item("semis", "19:30")] };
+    expect(viewOf("agenda_now", {}, { ...facts, agenda: next }).heading).toBe("Coming next");
+    const now = { current: [item("dinner", "18:00")], next: [item("semis", "19:30")] };
+    expect(viewOf("agenda_now", {}, { ...facts, agenda: now })).not.toHaveProperty("heading");
+  });
 });

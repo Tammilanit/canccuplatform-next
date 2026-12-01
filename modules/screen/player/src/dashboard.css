@@ -28,6 +28,84 @@
   }
 
   /*
+   * The hero's content sits inside the box's padding and above its rotation bar (#918). The bar's
+   * room is a spacer at the card's foot, not its padding: the padding above drops the base's room
+   * (widgets.css), and so does a theme that sets every card's padding. The art band, the game's or
+   * the theme's, stays inside the padding too: pulled into it as on the Pulse (stage.css), it ran
+   * past this smaller padding and was cut off at the box's top edge. The bar keeps to the same
+   * padding. A countdown's own last-hour bar stays out: in a box this small it ran under the
+   * rotation bar, two lines read as one, and the count above it says the time. A spotlight's
+   * trace takes the ::after meanwhile (motion.css).
+   */
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]:has(> .canccu-rotation)
+    > .canccu-widget:not(.canccu-is-claim, .canccu-spotlight--trace)::after {
+    content: "";
+    flex: none;
+    order: 99;
+    height: calc(3.2 * var(--canccu-u));
+  }
+
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > .canccu-widget__bar {
+    display: none;
+  }
+
+  .canccu-layout--dashboard .canccu-region[data-role="hero"] > .canccu-rotation {
+    inset: auto calc(2.8 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
+  }
+
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]
+    > .canccu-widget:not(.canccu-is-claim)
+    > .canccu-widget__band {
+    margin: 0 0 calc(1.6 * var(--canccu-u));
+    border-radius: var(--canccu-radius);
+  }
+
+  /*
+   * A box lists from its title down, as every Dashboard box does (#918): Playing now, and the run
+   * of show while nothing on it runs now, headed "Coming next" (the PO's, 2026-11-30), so a next
+   * row drops its NEXT label and reads its time and place, then its name. A row that runs now
+   * labels the rows itself (NOW, NEXT), so the view has no heading then; a showcase strip's one
+   * line keeps its label. Elsewhere the heading stays out (rail.css).
+   */
+  @container (aspect-ratio <= 2) {
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing,
+    .canccu-layout--dashboard
+      .canccu-region
+      > .canccu-widget--agenda_now:has(> .canccu-widget__title) {
+      justify-content: flex-start;
+    }
+
+    .canccu-layout--dashboard
+      .canccu-region
+      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
+      > .canccu-widget__title {
+      display: block;
+    }
+
+    .canccu-layout--dashboard
+      .canccu-region
+      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
+      .canccu-widget__row--next {
+      grid-template-areas: "until where" "name name";
+      /* canccu-grid: fixed screen — the player's or a layout's own grid: a next row, unlabelled */
+      grid-template-columns: auto 1fr;
+    }
+
+    .canccu-layout--dashboard
+      .canccu-region
+      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
+      .canccu-widget__row--next
+      .canccu-widget__state {
+      display: none;
+    }
+  }
+
+  /*
    * While a showcase grows the hero (contracts/screen.md, The hero role and the showcase), the
    * other boxes stack beside it, each a wide strip of two rows: one line of what it shows. The
    * header and the ticker are wide strips anyway and keep their own look.

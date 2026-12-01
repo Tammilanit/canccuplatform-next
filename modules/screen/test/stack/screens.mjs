@@ -14,7 +14,13 @@
 import { cleanUp } from "./cleanup.mjs";
 import { CLEAR_CHECKS, panelFilled, venueOnOneLine } from "./clear.mjs";
 import { expect } from "./client.mjs";
-import { boxesGivenAway, graphsScaled, statsApart, stripNamesCountdown } from "./dashboard.mjs";
+import {
+  boxesGivenAway,
+  graphsScaled,
+  heroInItsBox,
+  statsApart,
+  stripNamesCountdown,
+} from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
@@ -338,6 +344,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       // A showcase pauses Right now, the Dashboard's one `stats` box (#447): no numbers to keep apart.
       if (view.startsWith("dashboard") && view !== "dashboard-showcase") await statsApart(page);
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
+      if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
       const drawn = NEW_VIEWS[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
