@@ -180,7 +180,10 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
     h.sources.event = null;
     const body = (await state(token)).json<State>();
     const rail = body.regions.find((r) => r.id === "rail");
-    expect(rail?.widgets.every((w) => w.view.empty === true && w.view.stale === true)).toBe(true);
+    // The agenda's widgets say they are stale; the milestone card (#919) has nothing to cheer.
+    const [agenda, card] = [rail?.widgets.slice(0, 2), rail?.widgets[2]];
+    expect(agenda?.every((w) => w.view.empty === true && w.view.stale === true)).toBe(true);
+    expect(card).toMatchObject({ widget: "milestone", view: { empty: true } });
     expect(body.regions.find((r) => r.id === "hero")?.idle_view).toBeNull();
   });
 

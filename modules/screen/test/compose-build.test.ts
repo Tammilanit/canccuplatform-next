@@ -146,8 +146,9 @@ describe("the builder", () => {
     const rail = buildRegions(input({ facts: facts({ agenda }) })).regions.find(
       (r) => r.id === "rail",
     );
+    // The milestone card (#919) has nothing to cheer: skipped, out of the cycle.
     expect(rail?.order).toEqual([0, 1]);
-    expect(rail?.widgets.map((w) => w.dwell_seconds)).toEqual([15, 15]);
+    expect(rail?.widgets.map((w) => w.dwell_seconds)).toEqual([15, 15, 15]);
     // A 30-second cycle, anchored on the epoch, so every screen of the zone agrees.
     expect(rail?.cycle_started_at).toBe("2026-01-01T12:00:00.000Z");
     const hero = buildRegions(input()).regions.find((r) => r.id === "hero");

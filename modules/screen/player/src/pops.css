@@ -125,13 +125,13 @@
   }
 
   /*
-   * The chip inside its box, at its foot and clear of the rotation marks' band, so it never
-   * covers the box's own content; the label gives way (an ellipsis) before the time does.
+   * The chip inside its box, in its top corner: the foot is the rotation marks' and the photo
+   * wall's captions. The label gives way (an ellipsis) before the time does.
    */
   .canccu-region__chip {
     position: absolute;
+    top: calc(2 * var(--canccu-u));
     right: calc(2 * var(--canccu-u));
-    bottom: calc(2 * var(--canccu-u));
     z-index: 2;
     max-width: calc(100% - 4 * var(--canccu-u));
     pointer-events: none;
