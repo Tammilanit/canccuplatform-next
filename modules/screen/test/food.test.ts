@@ -10,7 +10,7 @@ import { newId, withTenant } from "@canccu/kit";
 import type { Event } from "@canccu/kit";
 import { applyFoodEvent } from "../src/compose/food.js";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
-import { DATABASE_URL, call, harness } from "./helpers.js";
+import { DATABASE_URL, TENANTS, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 const NOW = "2026-01-01T17:00:00Z";
@@ -245,6 +245,78 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
     const v = await box();
     expect(v).toMatchObject({ seq: 1, state: "arrived", holder_name: null });
     expect(JSON.stringify(v)).not.toContain("Demo Player");
+  });
+
+  it('says an order on the way is late once its estimate has passed, never "about" it (#918)', async () => {
+    await apply("pizza.order.placed", {
+      order: order("po_1", {
+        state: "placed",
+        placed_at: "2026-01-01T16:31:00Z",
+        estimate_at: "2026-01-01T17:31:00Z",
+        revision: 4,
+      }),
+    });
+    h.clock.now = Date.parse("2026-01-01T17:32:00Z");
+    expect(await box()).toMatchObject({
+      big_label: null,
+      big_text: null,
+      countdown_at: null,
+      orders: [expect.objectContaining({ status_text: "On the way · running late" })],
+    });
+  });
+
+  it("shows nothing of Food while Food is off: no box, no claim, no ticker line (#918)", async () => {
+    await apply("pizza.order.placed", {
+      order: order("po_1", {
+        state: "placed",
+        placed_at: "2026-01-01T16:31:00Z",
+        estimate_at: "2026-01-01T17:31:00Z",
+        revision: 4,
+      }),
+    });
+    const claim = {
+      id: "ov_here",
+      kind: "block",
+      zones: [],
+      rank: 80,
+      source: { module: "pizza", event_id: null, ref: "po_1" },
+      template: "announcement",
+      content: { title: "Pizza is here", body: "Order 1", level: "important" },
+      regions: ["hero", "ticker"],
+      ttl_seconds: 300,
+      sound: null,
+      steps: null,
+      on_end: "resume",
+      starts_at: NOW,
+      ends_at: null,
+    };
+    await withTenant("alpha", () =>
+      applyOverrideEvent(h.db, {
+        id: newId(),
+        type: "moments.override.started",
+        version: 1,
+        time: NOW,
+        source: "moments",
+        tenant: "alpha",
+        data: { actor_user_id: null, override: claim },
+      }),
+    );
+    const claims = async () => {
+      const res = await call(h, "GET", "/api/screen/now?zone=main", { host: "alpha.test" });
+      return res.json<{ regions: { claim: unknown }[] }>().regions.filter((r) => r.claim !== null);
+    };
+    expect(await claims()).not.toHaveLength(0);
+    const on = TENANTS["alpha.test"];
+    TENANTS["alpha.test"] = context("alpha", { flags: { "pizza.enabled": false } });
+    h.tenants.handleEvent({ source: "tenants", tenant: "alpha" } as Event);
+    try {
+      expect(await box()).toMatchObject({ empty: true });
+      expect(await claims()).toHaveLength(0);
+    } finally {
+      if (on !== undefined) TENANTS["alpha.test"] = on;
+      h.tenants.handleEvent({ source: "tenants", tenant: "alpha" } as Event);
+      await withTenant("alpha", () => h.db.tenant((c) => c.query("DELETE FROM screen_claims")));
+    }
   });
 
   it("is empty when nothing is open or on the way (L3)", async () => {

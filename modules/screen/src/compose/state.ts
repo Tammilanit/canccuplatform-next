@@ -13,7 +13,7 @@ import type { Settings } from "../health.js";
 import type { Kv } from "../kv.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
-import { loadFood } from "./food.js";
+import { isFood, loadFood } from "./food.js";
 import { resolveWinner } from "../schedule/winner.js";
 import { loadWindows } from "../tick/content.js";
 import { tickerNow } from "../ticker/store.js";
@@ -187,6 +187,7 @@ export async function composeZone(
   preview: PreviewLook = {},
 ): Promise<ZoneComposed | null> {
   const real = new Date((deps.now ?? Date.now)());
+  const foodOn = ctx.flags["pizza.enabled"] !== false;
   // Claims, pushes, the ticker and the live sources stay as they are now: nobody knows them ahead.
   const at = preview.at == null ? real : new Date(preview.at);
   const read = await deps.db.tenant(async (c) => {
@@ -249,9 +250,14 @@ export async function composeZone(
     highlight: highlightOf(items, at.getTime()),
     timeline: items,
     zoneKey,
-    food: { orders: read.food, names: deps.settings.get("food_holder_names", true) !== false },
+    // Food off (`pizza.enabled`, on by default): nothing from Food anywhere, neither its box, the
+    // coming hours' marks, nor a claim Moments made of an order, which may still run (#918).
+    food: {
+      orders: foodOn ? read.food : [],
+      names: deps.settings.get("food_holder_names", true) !== false,
+    },
   };
-  const claims = read.claims.map((o) => foodClaim(o, facts));
+  const claims = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
   const build = (portrait: boolean): ZoneView =>
     placeZone(
       {

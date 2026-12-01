@@ -182,3 +182,28 @@ run("ends what an order shows when it is cancelled", async () => {
   await deliver(cancelled());
   expect(await running()).toBe(0);
 });
+
+run(
+  "starts no Food moment while Food is off, and still ends the one that runs (#918)",
+  async () => {
+    let food = true;
+    const deps = {
+      db: w.db,
+      engine: w.engine,
+      flush: () => w.outbox.flush(),
+      now: () => w.now,
+      foodOn: () => Promise.resolve(food),
+    };
+    const send = (e: Event) => w.tx("demo", () => handleTenantEvent(deps, e));
+    await send(placed());
+    expect(titled("On the way")).toHaveLength(1);
+    food = false;
+    await send(arrived());
+    // The order's on the way ended with its arrival; Pizza is here never started.
+    expect(titled("Pizza is here")).toHaveLength(0);
+    expect(await running()).toBe(0);
+    await send(opened());
+    expect(titled("Pizza order open")).toHaveLength(0);
+    expect(await running()).toBe(0);
+  },
+);
