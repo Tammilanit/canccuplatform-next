@@ -23,7 +23,8 @@ const KEPT_TTL_MS = 10 * 60_000;
 /** The arrows' 20 minutes, with room for the reads' own spacing. */
 const HISTORY_MS = 25 * 60_000;
 const MAX_ROOMS = 6;
-const MAX_GAMES = 3;
+/** As many as the largest box holds; the player draws the rows that fit (player/src/rows-fit.ts). */
+const MAX_GAMES = 12;
 
 export interface VoiceRoom {
   name: string;
@@ -87,7 +88,7 @@ interface Kept<T> {
  * most 5 minutes past its own read, so a bot that stays unreachable leaves the box empty.
  * `fresh`: this call read the bot.
  */
-async function keptRead<T>(
+export async function keptRead<T>(
   kv: Kv,
   key: string,
   read: () => Promise<T | null>,
@@ -116,7 +117,7 @@ async function keptRead<T>(
  * Zones rebuild only on events and these times, so without it a stopped feed or a down bot would
  * leave the last answer drawn.
  */
-function keptChangesAt(
+export function keptChangesAt(
   kept: Kept<unknown> | null,
   drawn: boolean,
   nowMs: number,
@@ -185,8 +186,8 @@ function keyOf(g: Game): string {
 }
 
 /**
- * The `now_playing` view-model: the three busiest games, each with its trend once 20 minutes of
- * reads are kept, and the players of every other game, unmatched activities among them, as
+ * The `now_playing` view-model: up to twelve busiest games, each with its trend once 20 minutes
+ * of reads are kept, and the players of every other game, unmatched activities among them, as
  * `others`. The games are the catalogue's, or Discord's detected ones while the event has none;
  * free text never reaches a screen (contracts/bot.md, Who plays what); null while nobody plays.
  */

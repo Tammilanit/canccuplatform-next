@@ -1,42 +1,51 @@
-"""`GET /api/bot/stats?hours=` (contracts/bot.md, Counts; D7): the event's hourly series and its
-top games by player-hours over the last `hours` hours (24 by default, at most 72), from the
-folded hours. Counts only, so a member of the event reads it, and a guest as the info-page mode
-allows (contracts/tenants.md, Info pages): Screen's `stats` widget follows that mode, and this is
-the same data. A game is named only when its activity matches the event's catalogue
-(catalogue.py)."""
+"""The event's statistics (contracts/bot.md, Counts; D7, #917):
+
+- `GET /api/bot/stats?hours=`: the hourly series and the top games by player-hours over the last
+  `hours` hours (the event's `stats_window_hours` by default, at most a week). Counts only, so a
+  member of the event reads it, and a guest as the info-page mode allows (contracts/tenants.md,
+  Info pages): Screen's `stats` widget follows that mode, and this is the same data.
+- `GET /internal/bot/stats/games?tenant_id=`: the same top games for the screens' `top_games`,
+  with the minutes never named, and the reset, which Screen's peaks and graphs follow too.
+- `POST` and `DELETE /api/bot/stats/since`: "Start the statistics from now" and its undo, the
+  event admin's, kept as the bot's setting `stats_since` in admin's settings (play_time.py)."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime
 from typing import Any
 
-from canccu_kit import KitError, NotSignedIn, check_info_access
+from canccu_kit import AdminError, KitError, NotSignedIn, check_info_access, tenant_scope
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from .access import client_ip, deps, is_member, tenant_of
-from .catalogue import match
+from .access import client_ip, deps, event_admin, is_member, tenant_of
 from .counts import iso
+from .deps import Deps
+from .play_time import MAX_WINDOW_HOURS, Window, hours_of, top_games, window
+from .presence_paths import screen_event
 
-DEFAULT_HOURS, MAX_HOURS = 24, 72
-TOP_GAMES = 10
 
-
-def _hours(request: Request) -> int:
+def _hours(request: Request, default: int) -> int:
     raw = request.query_params.get("hours")
     if raw is None:
-        return DEFAULT_HOURS
+        return default
     # isdigit() alone takes digits such as "²" that int() refuses.
-    if not (raw.isascii() and raw.isdigit()) or not 1 <= int(raw) <= MAX_HOURS:
+    if not (raw.isascii() and raw.isdigit()) or not 1 <= int(raw) <= MAX_WINDOW_HOURS:
         raise KitError(
-            f"hours is a whole number from 1 to {MAX_HOURS}", status=400, code="invalid_request"
+            f"hours is a whole number from 1 to {MAX_WINDOW_HOURS}",
+            status=400,
+            code="invalid_request",
         )
     return int(raw)
 
 
 def _number(value: Any) -> float | None:
     return None if value is None else round(float(value), 2)
+
+
+def _since(w: Window) -> str | None:
+    return None if w.since is None else iso(w.since)
 
 
 async def _guest_check(request: Request) -> None:
@@ -54,27 +63,19 @@ async def get_stats(request: Request) -> Response:
     d = deps(request)
     tenant = tenant_of(request)["tenant_id"]
     await _guest_check(request)
-    since = d.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=_hours(request))
+    with tenant_scope(tenant):
+        w = await window(d)
+    hours = _hours(request, w.hours)
+    now = d.now()
+    # The series holds whole hours: one the reset cuts through is left out.
+    start = w.start(now.replace(minute=0, second=0, microsecond=0), hours)
     async with d.db.tenant(tenant) as conn:
-        hours = await conn.fetch(
+        series = await conn.fetch(
             "SELECT hour, online, online_max, in_voice, messages FROM bot_counts_hour"
             " WHERE hour >= $1 ORDER BY hour",
-            since,
+            start,
         )
-        played = await conn.fetch(
-            "SELECT name, application_id, sum(player_minutes) AS minutes FROM bot_activity_hour"
-            " WHERE hour >= $1 GROUP BY name, application_id",
-            since,
-        )
-    games = await d.catalogue(tenant) if played else []
-    minutes: dict[str, int] = {}
-    names: dict[str, str] = {}
-    for row in played:
-        game = match(row["name"], row["application_id"], games)
-        if game is not None:
-            minutes[game["id"]] = minutes.get(game["id"], 0) + int(row["minutes"])
-            names[game["id"]] = str(game["name"])
-    top = sorted(minutes.items(), key=lambda g: (-g[1], names[g[0]]))[:TOP_GAMES]
+    top, _ = await top_games(d, tenant, w, now, hours)
     body = {
         "hours": [
             {
@@ -84,13 +85,59 @@ async def get_stats(request: Request) -> Response:
                 "in_voice": _number(h["in_voice"]),
                 "messages": h["messages"],
             }
-            for h in hours
+            for h in series
         ],
-        "top_games": [
-            {"game_id": gid, "name": names[gid], "player_hours": round(m / 60, 2)} for gid, m in top
-        ],
+        "top_games": top,
+        "window_hours": hours,
+        "since": _since(w),
     }
     return JSONResponse(body)
 
 
-ROUTES = [Route("/api/bot/stats", get_stats, methods=["GET"])]
+async def screen_games(request: Request) -> Response:
+    """The screens' top games over the event's own window (contracts/bot.md, For the screens)."""
+    d = deps(request)
+    tenant = (await screen_event(request))["tenant_id"]
+    with tenant_scope(tenant):
+        w = await window(d)
+    top, others = await top_games(d, tenant, w, d.now())
+    body = {
+        "since": _since(w),
+        "window_hours": w.hours,
+        "games": top,
+        "others_hours": hours_of(others),
+    }
+    return JSONResponse(body)
+
+
+async def _write_since(d: Deps, value: str, actor: str) -> None:
+    """Write `stats_since`; an organiser's change to another bot setting meanwhile makes the
+    version stale, and the reset does not depend on it, so it is read again and written once
+    more."""
+    for attempt in (1, 2):
+        try:
+            await d.settings.write({"stats_since": value}, actor_user_id=actor)
+            return
+        except AdminError as exc:
+            if exc.code != "version_conflict" or attempt == 2:
+                raise
+            await d.settings.load()
+
+
+async def set_since(request: Request) -> Response:
+    """Start the statistics from this minute (POST), or count everything again (DELETE)."""
+    ctx, session = await event_admin(request)
+    d = deps(request)
+    since: datetime | None = None
+    if request.method == "POST":
+        since = d.now().replace(second=0, microsecond=0)
+    with tenant_scope(ctx["tenant_id"]):
+        await _write_since(d, "" if since is None else iso(since), session.user_id)
+    return JSONResponse({"since": None if since is None else iso(since)})
+
+
+ROUTES = [
+    Route("/api/bot/stats", get_stats, methods=["GET"]),
+    Route("/api/bot/stats/since", set_since, methods=["POST", "DELETE"]),
+]
+INTERNAL = [Route("/internal/bot/stats/games", screen_games, methods=["GET"])]

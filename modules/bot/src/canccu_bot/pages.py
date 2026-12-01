@@ -5,6 +5,7 @@ reads read, in this process; each change is the contract's API, sent by discord.
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from canccu_kit import KitError, ui
@@ -12,14 +13,17 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route
 
-from . import commands, connection, page_channels, page_commands, page_setup, setup_check
+from . import commands, connection, page_channels, page_commands, page_setup, play_time, setup_check
 from . import server as live
 from .access import deps
 from .deps import Deps
 from .guild import ended_key
 from .page_overview import Overview, cards, edge, history, unbind_form
+from .page_stats import statistics
 from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
 from .purposes import stored, views
+
+log = logging.getLogger(__name__)
 
 SETUP_ABOUT = "Connect your event's Discord server. About five minutes."
 ARCHIVED_ABOUT = "No server is bound, and an archived event takes none."
@@ -87,11 +91,22 @@ async def start(request: Request) -> Response:
     o = Overview(
         conn, counted, json.loads(kept) if kept else None, _counts(d, view), ended, d.now()
     )
-    body = answer_notice(request) + edge(view, o, conn) + cards(view, o) + history(view, o)
-    body += unbind_form(view, conn)
+    body = answer_notice(request) + edge(view, o, conn) + cards(view, o)
+    body += await _statistics(d, view) + history(view, o) + unbind_form(view, conn)
     # An archived event's server is read no more: its other tabs would only bounce to here.
     tab = None if view.archived else "/"
     return render(request, view, body, description=_about(conn), tab=tab)
+
+
+async def _statistics(d: Deps, view: View) -> str:
+    """The statistics section; left out while admin's settings cannot be read, so the
+    Overview never waits on them."""
+    try:
+        w = await play_time.window(d)
+    except Exception:
+        log.warning("the bot's settings could not be read for the Overview", exc_info=True)
+        return ""
+    return statistics(view, w)
 
 
 async def setup(request: Request) -> Response:

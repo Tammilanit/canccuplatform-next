@@ -5,12 +5,13 @@ picked role pinged."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
 from canccu_kit import Event
 from conftest import NOW, Env
+from fakes import FakeSettings
 from test_framework import FakeLook
 from test_guild import bound
 
@@ -33,19 +34,6 @@ SENT: dict[str, Any] = {
     "expires_at": "2026-11-27T18:19:00Z",
     "actor_user_id": "u_crew",
 }
-
-
-@dataclass
-class FakeSettings:
-    values: dict[str, Any] = field(default_factory=dict)
-    down: bool = False
-
-    async def ensure(self) -> None:
-        if self.down:
-            raise RuntimeError("admin is not answering")
-
-    def get(self, key: str, default: Any = None) -> Any:
-        return self.values.get(key, default)
 
 
 @dataclass

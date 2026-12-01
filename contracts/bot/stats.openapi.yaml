@@ -1,0 +1,111 @@
+# Part of bot.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components).
+/api/bot/stats:
+  get:
+    tags: [counts]
+    operationId: getStats
+    summary: The event's hourly counts and top games
+    description: |
+      A member of the event, and a guest as the info-page mode allows (contracts/tenants.md: nothing in a draft
+      event or in `sign_in` mode, only from the venue in `venue_only`): counts only, never who. The hours already folded
+      (an hour is folded in the minute after it ends) from the last `hours` hours, oldest first, and none that starts
+      before the statistics' reset (`stats_since`); an hour with no count is left out. `top_games` adds up player-minutes
+      per game over the last `hours` hours to the minute, never from before the reset (contracts/bot.md, Counts): a
+      game of the event's catalogue, matched as in contracts/games.md (The catalogue), or a game Discord detected (an
+      activity with an `application_id` no catalogue game claims, #916); at most 12, most player-hours first. A hidden
+      game's activities and free text are never named. Only bots were never counted (contracts/bot.md, Counts).
+    security: []
+    parameters:
+      - name: hours
+        in: query
+        required: false
+        description: How many hours back from now; the event's `stats_window_hours` (96 by default) when left out.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 168
+    responses:
+      "200":
+        description: The series and the top games.
+        content:
+          application/json:
+            schema:
+              $ref: "../bot.openapi.yaml#/components/schemas/Stats"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "403":
+        description: "`info_pages_closed`: a guest the event's info-page mode keeps out."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "404":
+        $ref: "../common.openapi.yaml#/components/responses/NotFound"
+/api/bot/stats/since:
+  post:
+    tags: [counts]
+    operationId: startStatsNow
+    summary: Start the statistics from this minute
+    description: |
+      Sets the bot's setting `stats_since` to the current minute (contracts/bot.md, Counts: the statistics' reset):
+      every statistic, the screens' too, counts only from it. Nothing is deleted. The event-admin role itself
+      (403 `missing_right`); 409 `event_archived`.
+    responses:
+      "200":
+        description: The reset as set.
+        content:
+          application/json:
+            schema:
+              $ref: "../bot.openapi.yaml#/components/schemas/StatsSince"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"
+  delete:
+    tags: [counts]
+    operationId: clearStatsSince
+    summary: Count the statistics from the first count again
+    description: Clears `stats_since`; the answer's `since` is `null`. The same rights and refusals as `POST`.
+    responses:
+      "200":
+        description: The reset cleared.
+        content:
+          application/json:
+            schema:
+              $ref: "../bot.openapi.yaml#/components/schemas/StatsSince"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"
+/internal/bot/stats/games:
+  get:
+    tags: [internal]
+    operationId: getGameHoursInternal
+    summary: The top games by player-hours, for the screens
+    description: |
+      The top games of `getStats` over the event's own window (`stats_window_hours`), never from before the reset,
+      with the player-hours of every other game (past the twelve, or never named) as `others_hours`, and the reset
+      itself, from which Screen's peaks and graphs count too (contracts/bot.md, For the screens). Counts only. No
+      session: the kit's service identity (`x-canccu-service`, contracts/README.md, Conventions); only the screen
+      module may call it (403 `service_forbidden`). Internal network only.
+    security:
+      - {}
+    parameters:
+      - $ref: "../bot.openapi.yaml#/components/parameters/InternalTenant"
+    responses:
+      "200":
+        description: The top games now.
+        content:
+          application/json:
+            schema:
+              $ref: "../bot.openapi.yaml#/components/schemas/GameHours"
+      "401":
+        $ref: "../bot.openapi.yaml#/components/responses/ServiceUnauthenticated"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/ServiceForbidden"
+      "404":
+        $ref: "../common.openapi.yaml#/components/responses/NotFound"

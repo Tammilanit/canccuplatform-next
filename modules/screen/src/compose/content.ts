@@ -1,7 +1,7 @@
 /**
  * The reads behind the content widgets (`playlist`, `photo`, `checkin_qr`), the statistics and the
  * graphs: the zone's stored playback state with the event's content, the photos, notify's code, the
- * counts and the bot's live counts (`voice_rooms`, `now_playing`). The
+ * counts, the bot's live counts (`voice_rooms`, `now_playing`) and its top games (`top_games`). The
  * choices themselves are the pure `playlistNow`, `photoWall` and `statsView`.
  */
 import type { SqlClient, TenantContext } from "@canccu/kit";
@@ -21,6 +21,7 @@ import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
 import { presenceFacts, readCounts, readStats } from "./stats.js";
+import { countedSince, readGameHours, topGamesView } from "./top-games.js";
 import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -151,14 +152,28 @@ export async function contentFacts(
     }
   }
   const graphs = used.has("activity_graph") || used.has("today_numbers");
+  // The bot's top games carry its statistics reset, from which the peaks and graphs count too.
+  const hours =
+    used.has("stats") || graphs || used.has("top_games")
+      ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs)
+      : null;
+  const since = hours?.answer?.since ?? null;
+  if (used.has("top_games") && hours !== null) {
+    facts.topGames = hours.answer === null ? null : topGamesView(hours.answer);
+    if (hours.changesAt !== null) changes.push(hours.changesAt);
+  }
   if (used.has("stats") || graphs) {
     const counts = await readCounts(deps.kv, nowMs);
     // Chat only for the activity graph: "Today in numbers" draws the online hours alone.
     const chat = used.has("activity_graph") ? await readMessages(deps.kv, nowMs) : [];
-    if (graphs) facts.presence = presenceFacts(counts, ctx.time_zone, nowMs, chat);
+    if (graphs) {
+      const [kept, talk] = [countedSince(counts, since), countedSince(chat, since)];
+      facts.presence = presenceFacts(kept, ctx.time_zone, nowMs, talk);
+    }
     if (used.has("stats")) {
       const { kv, sources } = deps;
-      const stats = await readStats(kv, sources, ctx.tenant_id, ctx.time_zone, nowMs, counts);
+      const sinceMs = since === null ? undefined : Date.parse(since);
+      const stats = await readStats(kv, sources, ctx.tenant_id, ctx.time_zone, nowMs, counts, sinceMs); // prettier-ignore
       facts.stats = stats.view;
       if (stats.changesAt !== null) changes.push(stats.changesAt);
     }

@@ -50,6 +50,8 @@ describe("a box waiting for its source", () => {
     const playing = { widget: "now_playing", empty: true };
     const empty = (w: { empty: boolean }) => w.empty;
     expect(isWaiting([stats, playing], "logo", empty)).toBe(true);
+    // The top games (#917) are statistics too.
+    expect(isWaiting([{ widget: "top_games", empty: true }], "logo", empty)).toBe(true);
     expect(isWaiting([stats, { widget: "stats", empty: false }], "logo", empty)).toBe(false);
     expect(isWaiting([stats, { widget: "clock", empty: true }], "logo", empty)).toBe(false);
     expect(isWaiting([], "logo", empty)).toBe(false);

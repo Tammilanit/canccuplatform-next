@@ -7,6 +7,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
+from canccu_kit import AdminError
 from canccu_kit.testing import discord as fake_discord
 
 from canccu_bot.gateway import Connector, GatewayClosed
@@ -152,3 +153,32 @@ class FakeSeries:
 
     async def admin_of_both(self, host: str, cookie: str | None, source: str, target: str) -> bool:
         return {source, target} <= self.admin_of
+
+
+@dataclass
+class FakeSettings:
+    """The kit's SettingsClient for one event: `write` keeps what it set, as admin would, and
+    `conflicts` answers that many writes 409 `version_conflict` first."""
+
+    values: dict[str, Any] = field(default_factory=dict)
+    down: bool = False
+    conflicts: int = 0
+    writes: list[tuple[dict[str, Any], str]] = field(default_factory=list)
+    loads: int = 0
+
+    async def ensure(self) -> None:
+        if self.down:
+            raise RuntimeError("admin is not answering")
+
+    async def load(self, tenant: str | None = None) -> None:
+        self.loads += 1
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self.values.get(key, default)
+
+    async def write(self, values: dict[str, Any], *, actor_user_id: str) -> None:
+        if self.conflicts:
+            self.conflicts -= 1
+            raise AdminError("stale", status=409, code="version_conflict")
+        self.writes.append((dict(values), actor_user_id))
+        self.values.update(values)

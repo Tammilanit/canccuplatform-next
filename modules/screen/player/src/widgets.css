@@ -238,6 +238,8 @@
 
     .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__kicker,
     .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing .canccu-widget__title,
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__title,
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__subtitle,
     .canccu-layout--dashboard .canccu-region > .canccu-widget--voice_rooms .canccu-widget__title {
       display: none;
     }

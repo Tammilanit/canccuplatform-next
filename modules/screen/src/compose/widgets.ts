@@ -45,6 +45,8 @@ export interface ZoneFacts {
   /** The `voice_rooms` and `now_playing` view-models' fields (bot-live.ts); null: none to show. */
   voice?: Record<string, unknown> | null;
   playing?: Record<string, unknown> | null;
+  /** The `top_games` view-model's fields (top-games.ts); null: nothing played in the window. */
+  topGames?: Record<string, unknown> | null;
   /** The theme's embeds (contracts/theming.md, Embeds). */
   embeds?: { name: string; frame_url: string }[];
   /** The zone's day phase (Motion and burn-in drift): "Today in numbers" plays at wind-down. */
@@ -327,6 +329,8 @@ function fields(
       return facts.voice ?? null;
     case "now_playing":
       return facts.playing ?? null;
+    case "top_games":
+      return facts.topGames ?? null;
     case "food_status":
       return facts.food === undefined ? null : foodView(facts.food.orders, facts, facts.food.names);
     case "checkin_qr":

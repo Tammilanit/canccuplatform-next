@@ -11,6 +11,7 @@ from typing import Any
 
 from canccu_kit.page_check import page_problems
 from conftest import SHARED_ID, Env
+from fakes import FakeSettings
 from test_guild import bound
 
 from canccu_bot.guild import unbind
@@ -298,3 +299,39 @@ async def test_credentials_changed_on_another_day_name_the_day(env: Env) -> None
         box.seal("s", f"bot:secret:ev-a:{OWN}"),
     )
     assert "changed Thu 15:11" in (await page(env, "/setup")).text
+
+
+async def test_the_overview_starts_the_statistics_from_now(env: Env) -> None:
+    """#917: the event admin's reset, with a confirm, and what the screens count from."""
+    await bound(env)
+    await ready(env)
+    env.deps.settings = FakeSettings({"stats_window_hours": 72})
+    r = await page(env, "/")
+    assert page_problems(r.text) == []
+    stats = words(r).split("Statistics on the screens", 1)[1]
+    assert "player-hours over the last 72 hours, from the bot's first count" in stats
+    form = r.text.split('data-bot-api="/api/bot/stats/since"', 1)[1].split("</form>", 1)[0]
+    assert 'data-bot-method="POST"' in form and "data-bot-confirm=" in form
+    assert "Start the statistics from now" in form
+    assert "Count from the first count again" not in r.text
+    env.deps.settings.values["stats_since"] = "2026-11-27T08:30:00Z"
+    r = await page(env, "/")
+    assert "counted from 08:30" in words(r)
+    assert 'data-bot-method="DELETE"' in r.text and "Count from the first count again" in r.text
+
+
+async def test_a_reader_sees_where_the_statistics_count_from_but_no_reset(env: Env) -> None:
+    await bound(env)
+    await ready(env)
+    env.deps.settings = FakeSettings({"stats_since": "2026-11-27T08:30:00Z"})
+    r = await page(env, "/", env.reader())
+    assert "counted from 08:30" in words(r)
+    assert "/api/bot/stats/since" not in r.text
+
+
+async def test_the_overview_stands_while_admin_does_not_answer(env: Env) -> None:
+    await bound(env)
+    await ready(env)
+    env.deps.settings = FakeSettings(down=True)
+    r = await page(env, "/")
+    assert r.status_code == 200 and "Statistics on the screens" not in r.text

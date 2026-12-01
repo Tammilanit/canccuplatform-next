@@ -33,6 +33,7 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
   it("gives the voice and games boxes away while the bot has nothing to show", async () => {
     h.sources.voice = { available: false, as_of: null, channels: [] };
     h.sources.playing = { available: false, as_of: null, games: [] };
+    h.sources.gameHours = { since: null, window_hours: 96, games: [], others_hours: 0 };
     const ids = (await regions()).map((r) => r.id);
     expect(ids).not.toContain("voice");
     expect(ids).not.toContain("top_games");
@@ -64,10 +65,27 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
         ],
       },
     });
-    const games = (await box("top_games"))?.widgets[0]?.view;
-    expect(games).toMatchObject({ empty: false, games: [], others: { players: 11 } });
     // Counts only: no Discord id or channel reaches a screen.
     expect(JSON.stringify(await regions())).not.toContain("30000000000000001");
+  });
+
+  it("ranks the top games by player-hours over the event's window", async () => {
+    h.clock.now += 61_000;
+    h.sources.gameHours = {
+      since: null,
+      window_hours: 96,
+      games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 12.5, previous_rank: null }], // prettier-ignore
+      others_hours: 1,
+    };
+    expect((await box("top_games"))?.widgets[0]).toMatchObject({
+      widget: "top_games",
+      view: {
+        empty: false,
+        window_hours: 96,
+        games: [{ game_id: null, name: "Rocket Game", rank: 1, hours: 13, level: 10, tag: "new" }],
+        others: { hours: 1 },
+      },
+    });
   });
 
   it("gives the hub's view of the zone the same players per game", async () => {

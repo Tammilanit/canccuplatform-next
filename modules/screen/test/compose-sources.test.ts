@@ -73,6 +73,10 @@ describe("the sources' reads", () => {
         json(200, { available: true, as_of: null, games: [{ game_id: null, application_id: 700, name: "Demo Arena", player_count: 2 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/playing")) {
         json(200, { available: true, as_of: null, games: [{ game_id: null, name: null, player_count: 4 }] }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=broken")) {
+        json(200, { since: null, window_hours: 96, games: [{ game_id: "g1", name: "Demo Arena" }], others_hours: 0 }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games")) {
+        json(200, { since: "2026-01-01T10:00:00Z", window_hours: 96, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 2.5, previous_rank: 1 }], others_hours: 0.5 }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/voice")) {
         json(200, { available: false, as_of: null, channels: [] });
       } else if (request.url?.startsWith("/internal/theming/current")) {
@@ -184,6 +188,14 @@ describe("the sources' reads", () => {
     });
     expect(await sources().botVoice("alpha")).toEqual({ available: false, as_of: null, channels: [] }); // prettier-ignore
     expect(seen.at(-1)).toMatchObject({ path: "/internal/bot/presence/voice?tenant_id=alpha", caller: "screen" }); // prettier-ignore
+  });
+
+  it("reads the top games as a module and refuses a game with no hours", async () => {
+    const hours = await sources().botGameHours("alpha");
+    expect(hours).toMatchObject({ since: "2026-01-01T10:00:00Z", window_hours: 96, others_hours: 0.5 }); // prettier-ignore
+    expect(hours?.games[0]).toMatchObject({ name: "Rocket Game", player_hours: 2.5, previous_rank: 1 }); // prettier-ignore
+    expect(seen.at(-1)).toMatchObject({ path: "/internal/bot/stats/games?tenant_id=alpha", caller: "screen" }); // prettier-ignore
+    expect(await sources().botGameHours("broken")).toBeNull();
   });
 
   it("refuses a playing answer with an entry that is no count", async () => {

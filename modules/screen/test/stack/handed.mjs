@@ -191,15 +191,23 @@ const SAMPLE = {
     online_peak: { count: 231, at: "2026-03-14T23:30:00Z", time_text: "01:30" },
     in_voice_peak: { count: 64, at: "2026-03-14T21:00:00Z", time_text: "23:00" },
   },
-  now_playing: {
-    available: true,
+  // The most played games by player-hours over the event's window (#917, stage.html's Top games):
+  // twelve, as the bot sends them, of which the box draws those that fit and folds the rest into
+  // "Other games" with the hours never named.
+  top_games: {
+    window_hours: 96,
     games: [
-      { game_id: "g_1", name: "Demo Game", players: 41, trend: "flat" },
-      { game_id: "g_2", name: "Demo Racer", players: 23, trend: "up" },
-      { game_id: "g_3", name: "Demo Quest", players: 17, trend: "down" },
-    ],
-    // The games not listed and the activities no game of the catalogue matches (mockup 12).
-    others: { players: 11 },
+      ["Demo Game", 412, "flat"], ["Demo Racer", 236, "up", 1], ["Demo Quest", 233, "down", 1],
+      ["Demo Arena", 121, "up", 2], ["Demo Kart", 98, null], ["Demo Tactics", 64, "flat"],
+      ["Demo Puzzle", 41, "down", 2], ["Demo Rally", 30, "flat"], ["Demo Siege", 22, "flat"],
+      ["Demo Golf", 14, "up", 1], ["Demo Chess", 9.5, "flat"], ["Demo Pinball", 4, null],
+    ].map(([name, hours, move, moved], i) => ({
+      game_id: `g_${i + 1}`, name, rank: i + 1, hours,
+      level: Math.max(1, Math.round((10 * hours) / 412)),
+      ...(move === null ? { tag: "new" } : { move, ...(moved ? { moved } : {}) }),
+      ...(moved >= 2 && move === "up" ? { tag: "rising" } : {}),
+    })),
+    others: { hours: 17 },
   },
   // The busy public voice rooms (mockup 12's Voice rooms), from `bot.voice.counted`.
   voice_rooms: {

@@ -703,45 +703,11 @@ paths:
         "404":
           $ref: "common.openapi.yaml#/components/responses/NotFound"
   /api/bot/stats:
-    get:
-      tags: [counts]
-      operationId: getStats
-      summary: The event's hourly counts and top games
-      description: |
-        A member of the event, and a guest as the info-page mode allows (contracts/tenants.md: nothing in a draft
-        event or in `sign_in` mode, only from the venue in `venue_only`): counts only, never who. The hours already folded
-        (an hour is folded in the minute after it ends) from the last `hours` hours, oldest first; an hour with no
-        count is left out. `top_games` adds up player-minutes per game of the event's catalogue, matched as in
-        contracts/games.md (The catalogue), at most 10, most player-hours first; an activity that matches no active
-        game is never named. Only bots were never counted (contracts/bot.md, Counts).
-      security: []
-      parameters:
-        - name: hours
-          in: query
-          required: false
-          description: How many hours back from the start of the current hour.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 72
-            default: 24
-      responses:
-        "200":
-          description: The series and the top games.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Stats"
-        "400":
-          $ref: "common.openapi.yaml#/components/responses/BadRequest"
-        "403":
-          description: "`info_pages_closed`: a guest the event's info-page mode keeps out."
-          content:
-            application/json:
-              schema:
-                $ref: "common.openapi.yaml#/components/schemas/Error"
-        "404":
-          $ref: "common.openapi.yaml#/components/responses/NotFound"
+    $ref: "bot/stats.openapi.yaml#/~1api~1bot~1stats"
+  /api/bot/stats/since:
+    $ref: "bot/stats.openapi.yaml#/~1api~1bot~1stats~1since"
+  /internal/bot/stats/games:
+    $ref: "bot/stats.openapi.yaml#/~1internal~1bot~1stats~1games"
   /api/bot/clone:
     post:
       tags: [clone]
@@ -1202,9 +1168,16 @@ components:
                 description: The people in it, without bots.
     Stats:
       type: object
-      required: [hours, top_games]
+      required: [hours, top_games, window_hours, since]
       additionalProperties: false
       properties:
+        window_hours:
+          type: integer
+          minimum: 1
+          maximum: 168
+          description: The hours counted back from now (`hours`, or the event's `stats_window_hours`).
+        since:
+          $ref: "#/components/schemas/Since"
         hours:
           type: array
           items:
@@ -1234,21 +1207,62 @@ components:
                 description: Messages in the hour, in channels everyone can read; `null` while the messages feed was off.
         top_games:
           type: array
-          maxItems: 10
+          maxItems: 12
           items:
-            type: object
-            required: [game_id, name, player_hours]
-            additionalProperties: false
-            properties:
-              game_id:
-                type: string
-              name:
-                type: string
-                description: The game's name in the catalogue, never an activity's.
-              player_hours:
-                type: number
-                minimum: 0
-                description: Player-minutes over the hours asked for, divided by 60 and rounded to two decimals.
+            $ref: "#/components/schemas/GameHoursEntry"
+    Since:
+      type: [string, "null"]
+      format: date-time
+      description: The statistics' reset (`stats_since`, contracts/bot.md, Counts); `null` when there is none.
+    StatsSince:
+      type: object
+      required: [since]
+      additionalProperties: false
+      properties:
+        since:
+          $ref: "#/components/schemas/Since"
+    GameHoursEntry:
+      type: object
+      required: [game_id, name, player_hours, previous_rank]
+      additionalProperties: false
+      properties:
+        game_id:
+          type: [string, "null"]
+          description: The game in the event's catalogue; `null` for a game Discord detected that no catalogue game claims.
+        application_id:
+          type: string
+          description: Only with `game_id` `null`, the Discord application the game is keyed by (#916).
+        name:
+          type: string
+          description: The catalogue's name, or a detected game's as most of its minutes spell it; never free text.
+        player_hours:
+          type: number
+          minimum: 0
+          description: Player-minutes over the window, divided by 60 and rounded to two decimals.
+        previous_rank:
+          type: [integer, "null"]
+          minimum: 1
+          description: Its place in the same window ending an hour earlier; `null` when it had no minutes then.
+    GameHours:
+      type: object
+      required: [since, window_hours, games, others_hours]
+      additionalProperties: false
+      properties:
+        since:
+          $ref: "#/components/schemas/Since"
+        window_hours:
+          type: integer
+          minimum: 1
+          maximum: 168
+        games:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/GameHoursEntry"
+        others_hours:
+          type: number
+          minimum: 0
+          description: The player-hours of every game past `games` and of the activities never named.
     Reason:
       type: object
       required: [reason]

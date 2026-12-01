@@ -159,6 +159,19 @@ describe("statsView", () => {
     });
   });
 
+  it("takes the peaks only from the statistics' reset on, the live counts and trends as ever", () => {
+    // 300 online 20 minutes ago, before the organiser's reset 15 minutes ago (#917).
+    const counts = series(25, (m) => (m === 20 ? 300 : m < 10 ? 218 : 190));
+    const view = statsView(counts, null, "UTC", T0, T0 - 15 * MIN);
+    expect(view).toMatchObject({
+      online: 218,
+      online_trend: "up",
+      online_peak: { count: 218, time_text: "21:51" },
+      in_voice_peak: { count: 10, time_text: "21:45" },
+    });
+    expect(statsView(counts, null, "UTC", T0)).toMatchObject({ online_peak: { count: 300 } });
+  });
+
   it("leaves the counts out once the bot has gone quiet for three intervals", () => {
     expect(statsView([at(4, 200)], null, "UTC", T0)).toBeNull();
   });
