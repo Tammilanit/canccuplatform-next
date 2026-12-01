@@ -162,8 +162,9 @@ async def test_a_detected_game_takes_the_spelling_most_players_carry(env: Env) -
         ("2", [["700", "Demo Arena"]]),
         ("3", [["700", "Demo Arena"]]),
         ("4", [["800", "   "]]),
+        ("5", [[None, "Another free text"]]),
     ):
-        live.activities.playing.values[uid] = json.dumps(acts)
+        live.activities.playing.set(uid, json.dumps(acts))
     await live.flush(env.keys, NOW)
     body = (await get(env, "playing")).json()
     assert body["games"] == [

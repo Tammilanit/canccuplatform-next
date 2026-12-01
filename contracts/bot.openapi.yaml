@@ -651,7 +651,9 @@ paths:
       description: |
         The live state of `getPlaying` as counts: per game of the event's catalogue its `player_count`, never who
         (contracts/bot.md, For the screens). Activities of a hidden game are left out entirely; unmatched activities
-        form one entry with `game_id: null` and `name: null`. Bots are counted nowhere; every person
+        form one entry with `game_id: null` and `name: null`. While the event has no catalogue, each game Discord
+        detected (an activity with an application id) is its own entry, with `game_id: null`, its `application_id`
+        and its Discord name (additive, #916). Bots are counted nowhere; every person
         is counted. `available: false` with an empty list when no guild is bound, the client is not ready, the presence
         feed's flag is off or the event is archived. No session: the kit's service identity (`x-canccu-service`,
         contracts/README.md, Conventions); only the screen module may call it (403 `service_forbidden`). Internal
@@ -1157,10 +1159,15 @@ components:
             properties:
               game_id:
                 type: [string, "null"]
-                description: The game in the event's catalogue; `null` for the one entry grouping every unmatched activity.
+                description: The game in the event's catalogue; `null` for a Discord-detected game and for the one entry grouping every unmatched activity.
+              application_id:
+                type: string
+                description: |
+                  Only on a game Discord detected while the event has no catalogue (additive, #916): its Discord application id,
+                  the entry's key. Absent on catalogue games and on the unmatched entry.
               name:
                 type: [string, "null"]
-                description: The game's name; `null` for the unmatched entry (activity names are never shown).
+                description: The game's name (the catalogue's, or for a Discord-detected game the name most of its players carry); `null` for the unmatched entry (free text is never shown).
               player_count:
                 type: integer
                 minimum: 1

@@ -175,10 +175,20 @@ export interface PlayingCount {
 type Game = BotPlaying["games"][number];
 
 /**
- * The `now_playing` view-model: the three busiest games of the catalogue, each with its trend
- * once 20 minutes of reads are kept, and the players of every other game, unmatched activities
- * among them, as `others`. An activity name never reaches a screen (contracts/bot.md, Who plays
- * what); null while nobody plays.
+ * A game's key in the kept counts: its catalogue id, or for a game Discord detected while the
+ * event has no catalogue (#916) its application id, which cannot meet a catalogue id; "" for the
+ * unmatched activities.
+ */
+function keyOf(g: Game): string {
+  if (g.game_id !== null) return g.game_id;
+  return g.application_id === undefined ? "" : `discord:${g.application_id}`;
+}
+
+/**
+ * The `now_playing` view-model: the three busiest games, each with its trend once 20 minutes of
+ * reads are kept, and the players of every other game, unmatched activities among them, as
+ * `others`. The games are the catalogue's, or Discord's detected ones while the event has none;
+ * free text never reaches a screen (contracts/bot.md, Who plays what); null while nobody plays.
  */
 export function playingView(
   games: readonly Game[],
@@ -187,17 +197,18 @@ export function playingView(
 ): Record<string, unknown> | null {
   const sorted = [...history].sort((a, b) => a.at - b.at);
   const named = games
-    .filter((g) => g.game_id !== null && g.name !== null && g.player_count > 0)
+    .filter((g) => keyOf(g) !== "" && g.name !== null && g.player_count > 0)
     .sort((a, b) => b.player_count - a.player_count);
   const shown = named.slice(0, MAX_GAMES);
   const all = games.reduce((sum, g) => sum + g.player_count, 0);
   if (all === 0) return null;
   const others = all - shown.reduce((sum, g) => sum + g.player_count, 0);
   const listed = shown.map((g) => {
-    const id = g.game_id as string;
-    const trend = trendOf(sorted, (c) => c.games[id] ?? 0, nowMs);
+    const key = keyOf(g);
+    const trend = trendOf(sorted, (c) => c.games[key] ?? 0, nowMs);
+    const id = g.application_id === undefined ? {} : { application_id: g.application_id };
     // An absent trend, never an undefined one: the fingerprint and the player read the same JSON.
-    return { game_id: id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }) }; // prettier-ignore
+    return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }) }; // prettier-ignore
   });
   return { available: true, games: listed, ...(others > 0 ? { others: { players: others } } : {}) };
 }
@@ -228,7 +239,7 @@ export async function readNowPlaying(
   const changesAt = keptChangesAt(kept, answer !== null, nowMs, BOT_KEEP_MS);
   if (answer === null || !answer.available) return { view: null, changesAt };
   if (fresh) {
-    const games = Object.fromEntries(answer.games.map((g) => [g.game_id ?? "", g.player_count]));
+    const games = Object.fromEntries(answer.games.map((g) => [keyOf(g), g.player_count]));
     await kv.addExpiring(playingHistoryKey(), JSON.stringify({ at: nowMs, games }), nowMs + HISTORY_MS); // prettier-ignore
   }
   const history = (await kv.live(playingHistoryKey(), nowMs)).map((m) => JSON.parse(m) as PlayingCount); // prettier-ignore
