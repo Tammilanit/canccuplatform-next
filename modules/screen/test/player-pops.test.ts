@@ -60,7 +60,7 @@ function stateWith(widgets: ReturnType<typeof widget>[], order: number[]): Scree
     ],
     ticker: null,
     display: { motion: "calm", drift: false },
-  } as unknown as ScreenState;
+  };
 }
 
 function draw(state: ScreenState) {

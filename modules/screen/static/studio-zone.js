@@ -31,6 +31,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     });
   }
 
+  // A chip is drawn inside its box and takes no turn (src/compose/build.ts, CHIPS): no seconds.
+  const CHIPS = ["next_chip"];
   // Each widget's seconds: its own, else the region's field, else the layout's default.
   const dwellOf = (r) => r.querySelector("[name=dwell_seconds]").value || r.dataset.layoutDwell;
   function refreshRegion(r) {
@@ -41,6 +43,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     );
     for (const li of r.querySelectorAll("[data-widgets] li")) {
       if (li.dataset.ownDwell !== undefined) continue;
+      if (CHIPS.includes(JSON.parse(li.dataset.entry).widget)) {
+        li.querySelector(".canccu-studio-widget__meta").textContent = say("zone.widget_chip");
+        continue;
+      }
       li.querySelector(".canccu-studio-widget__meta").textContent = say("zone.widget_dwell", {
         seconds: dwellOf(r),
       });

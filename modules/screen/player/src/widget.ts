@@ -128,7 +128,9 @@ function cardArt(view: View): HTMLElement | null {
  * thing, so it fades in; other new data redraws in place.
  */
 export function identity(type: string, view: View): string {
-  if (type === "photo") return JSON.stringify(view.url);
+  // A new photo, or a new milestone, is a new thing: it pops in rather than redraws in place.
+  if (type === "photo" || type === "photo_pop") return JSON.stringify(view.url);
+  if (type === "milestone") return JSON.stringify([view.kind, view.value]);
   if (type === "playlist") {
     const item = view.item as { url?: unknown; started_at?: unknown } | null | undefined;
     return JSON.stringify([item?.url, item?.started_at]);

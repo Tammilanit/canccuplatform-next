@@ -26,6 +26,7 @@ import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitGameRows } from "./rows-fit.js";
+import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { whenReady } from "./media.js";
 import { heldShown, joinedShown, turnIndexOf, turnShown } from "./turns.js";
@@ -217,6 +218,7 @@ export class Screen {
       const zone = state.zone?.key ?? "";
       const turn = turnIndexOf(next);
       drawn.marks = syncMarks(drawn.marks, drawn.el, drawn.state, turn, zone, now);
+      syncChip(drawn.el, drawn.state, state.theme.templates, now);
       if (drawn.state.role === "hero") {
         this.heroTurn = turn === null ? null : String(turn);
         syncLowerThird(drawn.el, takeover ? null : lowerThirdAt(drawn.state, state, now, turn));

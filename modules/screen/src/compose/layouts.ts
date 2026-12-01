@@ -84,7 +84,8 @@ const HERO: WidgetEntry[] = w(
  * with it, so with `hub_qr: rotate` its three items give the hub QR a turn every 2:15 (D14).
  */
 const HERO_SECONDS = 45;
-const RAIL = w("agenda_now", "countdown");
+// A milestone's card holds the rail for its 5 minutes when one is reached (#919), else is skipped.
+const RAIL = w("agenda_now", "countdown", "milestone");
 
 const HEADER = (): LayoutRegion => ({
   id: "header",

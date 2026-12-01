@@ -9,6 +9,7 @@ const SHEETS = [
   "screen.css",
   "widgets.css",
   "games.css",
+  "pops.css",
   "logo.css",
   "rail.css",
   "food.css",
