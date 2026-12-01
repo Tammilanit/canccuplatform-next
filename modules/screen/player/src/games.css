@@ -25,6 +25,7 @@
   }
 
   .canccu-widget--top_games .canccu-widget__row {
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: rank, game and hours */
     grid-template-columns: calc(4 * var(--canccu-u)) minmax(0, 1fr) auto;
     align-items: center;
     min-height: calc(4 * var(--canccu-u));
