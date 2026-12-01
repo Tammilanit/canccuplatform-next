@@ -33,7 +33,7 @@ from .deps import Deps
 def create_app(
     d: Deps, health: Health, resolver: TenantResolver, service: ServiceIdentity
 ) -> ASGIApp:
-    private = Starlette(routes=presence_paths.ROUTES)
+    private = Starlette(routes=[*presence_paths.ROUTES, *stats.INTERNAL])
     private.state.deps = d
     private.state.tenants = resolver
     install(private)

@@ -157,6 +157,14 @@
   margin-top: 1.5rem;
 }
 
+/* Statistics on the screens (#917): the reset and its undo in one row, wrapping on a phone. */
+.bot-stats__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 /* Channels: what is picked, for someone who may not pick (channels.css has the rest). */
 .bot-target {
   margin: 0;

@@ -6,8 +6,28 @@ settings:
     help: "The id of one role of the event's Discord server (copy it in Discord). Empty: nobody is pinged. Never @everyone."
     example: "100000000000000701"
     default: ""
+  - key: stats_window_hours
+    type: integer
+    min: 1
+    max: 168
+    label: Top games count the last (hours)
+    short: Top games window
+    help: "The screens' top games add up player-hours over this many hours. 96 fits a four-day event."
+    default: 96
+  # The Discord page's "Start the statistics from now" writes it (contracts/bot.md, Counts).
+  - key: stats_since
+    type: string
+    label: Statistics count from
+    short: Counting from
+    help: "Set by Start the statistics from now on the Discord page. Empty: from the bot's first count."
+    example: "2026-03-14T18:00:00Z"
+    default: ""
 groups:
   - id: announcements
     label: Announcements in Discord
     description: The bot posts each announcement sent to Discord in the announcements channel.
     keys: [announce_role]
+  - id: statistics
+    label: Statistics on the screens
+    description: What the screens' top games, peaks and graphs count.
+    keys: [stats_window_hours, stats_since]

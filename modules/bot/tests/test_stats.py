@@ -60,7 +60,7 @@ GAMES = [
 async def test_the_hourly_series_for_a_guest(env: Env) -> None:
     await hour(env, HOUR - timedelta(hours=2), 2.25, 40)
     await hour(env, HOUR - timedelta(hours=1), None, 7)
-    await hour(env, HOUR - timedelta(hours=30), 9, 9)  # outside the default 24 hours
+    await hour(env, HOUR - timedelta(hours=100), 9, 9)  # outside the default 96 hours
     async with env.client() as c:
         r = await c.get("/api/bot/stats")
     assert r.status_code == 200
@@ -84,12 +84,15 @@ async def test_the_hourly_series_for_a_guest(env: Env) -> None:
     assert body["top_games"] == []
 
 
-async def test_hours_reach_back_at_most_72(env: Env) -> None:
+async def test_hours_reach_back_at_most_a_week(env: Env) -> None:
     await hour(env, HOUR - timedelta(hours=30), 9, 9)
+    await hour(env, HOUR - timedelta(hours=150), 9, 9)
     async with env.client() as c:
         r = await c.get("/api/bot/stats", params={"hours": 48})
         assert [h["hour"] for h in r.json()["hours"]] == ["2026-11-26T04:00:00Z"]
-        for bad in ("0", "73", "x", "\u00b2"):  # "²" is a digit to isdigit(), not to int()
+        r = await c.get("/api/bot/stats", params={"hours": 168})
+        assert len(r.json()["hours"]) == 2
+        for bad in ("0", "169", "x", "\u00b2"):  # "²" is a digit to isdigit(), not to int()
             r = await c.get("/api/bot/stats", params={"hours": bad})
             assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_request"
 
@@ -104,9 +107,11 @@ async def test_top_games_by_player_hours_from_the_catalogue_only(env: Env) -> No
     async with env.client() as c:
         body = (await c.get("/api/bot/stats")).json()
     assert body["top_games"] == [
-        {"game_id": "g2", "name": "Block Builder", "player_hours": 2.5},
-        {"game_id": "g1", "name": "Demo Quest", "player_hours": 2.0},
+        {"game_id": "g2", "name": "Block Builder", "player_hours": 2.5, "previous_rank": None},
+        # An hour ago only its 08:00 hour was in: first then.
+        {"game_id": "g1", "name": "Demo Quest", "player_hours": 2.0, "previous_rank": 1},
     ]
+    assert body["since"] is None
 
 
 async def test_a_platform_hostname_names_no_event(env: Env) -> None:

@@ -1,0 +1,158 @@
+"""Player-hours per game over the event's statistics window (contracts/bot.md, Counts: the
+window and the reset; #917, legacy D2 and D16): each player's minutes on a game add up (one plays
+1 h, another 2 h: 3 h), over the last `stats_window_hours` hours, and never from before
+`stats_since`, the organiser's "Start the statistics from now".
+
+The folded hours (`bot_activity_hour`) carry everything older than the current hour; the minute
+rows (`bot_counts_minute`, kept 48 hours) carry the hour not folded yet and the minutes of an hour
+the window or the reset cuts through, so the window moves by the minute and the reset holds to the
+minute. Nothing is deleted: the reset only moves where counting starts.
+
+Names follow #916: a game of the event's catalogue by its name; while no catalogue game claims it,
+an activity Discord detected as a game (it carries an `application_id`) by its own name, keyed by
+that id; a hidden game's activities are left out entirely; free text (no application id) is never
+named and counts in `others`."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from .catalogue import HIDDEN, place
+from .counts import HOUR
+from .deps import Deps
+
+log = logging.getLogger(__name__)
+
+DEFAULT_WINDOW_HOURS, MAX_WINDOW_HOURS = 96, 168
+"""96: a four-day event (legacy D2); 168: a week, the longest event the setting allows."""
+TOP_GAMES = 12
+"""As many as the largest box holds; the screen draws the rows that fit (contracts/screen.md)."""
+
+# The folded hours wholly inside [$1, $2) (a fold writes both hour tables at once), plus every
+# minute row of [$1, $2) whose hour is not among them: the hour still running, and an hour the
+# window's start cuts through.
+_PLAYED = """
+WITH folded AS (
+  SELECT hour FROM bot_counts_hour WHERE hour >= $1 AND hour + interval '1 hour' <= $2
+  UNION SELECT hour FROM bot_activity_hour WHERE hour >= $1 AND hour + interval '1 hour' <= $2
+)
+SELECT name, application_id, sum(minutes)::bigint AS minutes FROM (
+  SELECT name, application_id, player_minutes AS minutes FROM bot_activity_hour
+  WHERE hour IN (SELECT hour FROM folded)
+  UNION ALL
+  SELECT a->>'name', a->>'application_id', (a->>'players')::int
+  FROM bot_counts_minute m, jsonb_array_elements(m.activities) AS a
+  WHERE m.minute >= $1 AND m.minute < $2
+    AND date_trunc('hour', m.minute) NOT IN (SELECT hour FROM folded)
+) played GROUP BY name, application_id
+"""
+
+
+@dataclass(frozen=True)
+class Window:
+    hours: int
+    since: datetime | None
+    """The reset (`stats_since`): nothing before it counts. None: never reset."""
+
+    def start(self, end: datetime, hours: int | None = None) -> datetime:
+        start = end - timedelta(hours=self.hours if hours is None else hours)
+        return start if self.since is None or self.since < start else self.since
+
+
+def parse_since(raw: Any) -> datetime | None:
+    """`stats_since` as an aware instant; empty, or anything that is not one, is no reset."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        moment = datetime.fromisoformat(raw.strip())
+    except ValueError:
+        log.warning("stats_since %r is not an instant: counting from the start", raw)
+        return None
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+async def window(d: Deps) -> Window:
+    """The current tenant's window from the bot's settings (admin's `declarations/bot.yaml`)."""
+    if d.settings is None:
+        return Window(DEFAULT_WINDOW_HOURS, None)
+    await d.settings.ensure()
+    hours = d.settings.get("stats_window_hours", DEFAULT_WINDOW_HOURS)
+    if isinstance(hours, bool) or not isinstance(hours, int):
+        hours = DEFAULT_WINDOW_HOURS
+    return Window(min(max(hours, 1), MAX_WINDOW_HOURS), parse_since(d.settings.get("stats_since")))
+
+
+@dataclass
+class Tally:
+    games: list[dict[str, Any]] = field(default_factory=list)
+    """Most player-minutes first: `key`, `game_id`, `application_id`, `name`, `minutes`."""
+    others: int = 0
+    """Player-minutes of activities never named (free text)."""
+
+
+def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
+    named: dict[str, dict[str, Any]] = {}
+    spelled: dict[str, dict[str, int]] = {}
+    out = Tally()
+    for row in rows:
+        name, app_id, minutes = str(row["name"]), row["application_id"], int(row["minutes"])
+        game = place(name, app_id, games)
+        if game == HIDDEN:
+            continue
+        if isinstance(game, dict):
+            key = f"game:{game['id']}"
+            entry = named.setdefault(
+                key, {"key": key, "game_id": game["id"], "application_id": None, "minutes": 0}
+            )
+            entry["name"] = str(game["name"])
+        elif app_id:
+            key = f"app:{app_id}"
+            entry = named.setdefault(
+                key, {"key": key, "game_id": None, "application_id": app_id, "minutes": 0}
+            )
+            # A detected game is named as most of its minutes spell it.
+            spelling = spelled.setdefault(key, {})
+            spelling[name.strip()] = spelling.get(name.strip(), 0) + minutes
+        else:
+            out.others += minutes
+            continue
+        entry["minutes"] += minutes
+    for key, spelling in spelled.items():
+        named[key]["name"] = max(spelling.items(), key=lambda s: (s[1], s[0]))[0]
+    out.games = sorted(named.values(), key=lambda g: (-g["minutes"], g["name"].casefold()))
+    return out
+
+
+async def played(d: Deps, tenant: str, start: datetime, end: datetime) -> Tally:
+    """Player-minutes per game in [start, end), named as the module docstring says."""
+    if start >= end:
+        return Tally()
+    async with d.db.tenant(tenant) as conn:
+        rows = list(await conn.fetch(_PLAYED, start, end))
+    return tally(rows, await d.catalogue(tenant) if rows else [])
+
+
+def hours_of(minutes: int) -> float:
+    return round(minutes / 60, 2)
+
+
+async def top_games(
+    d: Deps, tenant: str, w: Window, end: datetime, hours: int | None = None
+) -> tuple[list[dict[str, Any]], int]:
+    """The top games of the window ending at `end`, each with its rank an hour earlier
+    (`previous_rank`, None when it had no minutes then), and the player-minutes never named."""
+    now = await played(d, tenant, w.start(end, hours), end)
+    before = await played(d, tenant, w.start(end - HOUR, hours), end - HOUR)
+    ranks = {g["key"]: i for i, g in enumerate(before.games, start=1)}
+    top = []
+    for g in now.games[:TOP_GAMES]:
+        entry: dict[str, Any] = {"game_id": g["game_id"], "name": g["name"]}
+        if g["game_id"] is None:
+            entry["application_id"] = g["application_id"]
+        entry["player_hours"] = hours_of(g["minutes"])
+        entry["previous_rank"] = ranks.get(g["key"])
+        top.append(entry)
+    return top, now.others

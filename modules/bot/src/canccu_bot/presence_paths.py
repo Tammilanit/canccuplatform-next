@@ -31,7 +31,7 @@ SERVING = ("ready", "rate_limited")
 calls back, not the gateway's events."""
 
 
-async def _event(request: Request) -> dict[str, Any]:
+async def screen_event(request: Request) -> dict[str, Any]:
     caller = request.state.service
     if caller != "screen":
         raise ServiceForbidden(f"module {caller} may not read the screens' presence counts")
@@ -86,7 +86,7 @@ def _players(live: GuildLive, games: list[dict[str, Any]]) -> Counter[Any]:
 
 async def playing(request: Request) -> Response:
     d = deps(request)
-    ctx = await _event(request)
+    ctx = await screen_event(request)
     found = await _live(d, ctx, "bot.presence")
     if found is None:
         return JSONResponse({"available": False, "as_of": None, "games": []})
@@ -106,7 +106,7 @@ async def playing(request: Request) -> Response:
 
 async def voice(request: Request) -> Response:
     d = deps(request)
-    ctx = await _event(request)
+    ctx = await screen_event(request)
     found = await _live(d, ctx, "bot.voice")
     if found is None:
         return JSONResponse({"available": False, "as_of": None, "channels": []})
