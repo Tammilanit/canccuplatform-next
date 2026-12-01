@@ -100,7 +100,7 @@ describe("the built-in layouts", () => {
     expect(types(regions)).toMatchObject({
       online: ["activity_graph"],
       voice: ["voice_rooms"],
-      top_games: ["now_playing"],
+      top_games: ["top_games"],
       right_now: ["stats"],
       rail: ["agenda_now", "countdown"],
     });

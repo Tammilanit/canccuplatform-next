@@ -1,0 +1,94 @@
+/**
+ * The boxes of games and voice in the player's default templates (templates.ts): now playing, the
+ * top games (#917) and the voice rooms. The server sends up to twelve games; rows-fit.ts draws the
+ * rows the box holds and folds the rest into "Other games".
+ */
+import type { TreeNode } from "./tree.js";
+import { el, f, img, sec, t, trend } from "./tree-build.js";
+
+/** The QR handoff any widget may carry (contracts/screen.md, QR handoff). */
+const QR: TreeNode = sec(
+  "qr",
+  el("figure", "qr", [img("image_url", "code"), el("figcaption", "caption", [f("label")])]),
+);
+
+export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
+  now_playing: [
+    el("p", "title", [t("Playing now")]),
+    el("ul", "body", [
+      sec(
+        "games",
+        el("li", "row", [
+          el("strong", "name", [f("name")]),
+          el("span", "meta", [f("players"), trend("trend")]),
+        ]),
+      ),
+      // The games not listed and the activities that match no game: counted, never named.
+      sec(
+        "others",
+        el(
+          "li",
+          null,
+          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("players")])],
+          { class: [t("canccu-widget__row canccu-widget__row--others")] },
+        ),
+      ),
+    ]),
+    QR,
+  ],
+  // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with
+  // its "new" or "rising" tag, a bar against the leader, the hours with the move against an hour
+  // ago. No banner yet: the catalogue's covers come with the games module.
+  top_games: [
+    el("p", "title", [t("Top games")]),
+    el("p", "subtitle", [t("Player-hours · last "), f("window_hours"), t(" h")]),
+    el("ol", "body", [
+      sec(
+        "games",
+        el("li", "row", [
+          el("span", "rank", [f("rank")]),
+          el("span", "game", [
+            el("strong", "name", [f("name"), sec("tag", el("span", "tag", [f("tag")]))]),
+            el("span", null, [], {
+              class: [t("canccu-widget__bar canccu-widget__bar--"), f("level")],
+              "aria-hidden": [t("true")],
+            }),
+          ]),
+          el("span", "meta", [
+            f("hours"),
+            t(" h"),
+            sec(
+              "move",
+              el("span", null, [f("moved")], {
+                class: [t("canccu-widget__move canccu-widget__move--"), f("move")],
+              }),
+            ),
+          ]),
+        ]),
+      ),
+      // Hours of games that do not fit and of activities never named (player/src/rows-fit.ts).
+      sec(
+        "others",
+        el(
+          "li",
+          null,
+          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("hours"), t(" h")])],
+          { class: [t("canccu-widget__row canccu-widget__row--others")] },
+        ),
+      ),
+    ]),
+  ],
+  // Mockup 12's Voice rooms: the busy public rooms, by name with their count.
+  voice_rooms: [
+    el("p", "title", [t("Voice rooms")]),
+    el("ul", "body", [
+      sec(
+        "rooms",
+        el("li", "row", [
+          el("strong", "name", [f("name")]),
+          el("span", "meta", [f("member_count")]),
+        ]),
+      ),
+    ]),
+  ],
+};

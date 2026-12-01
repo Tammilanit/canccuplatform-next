@@ -1,6 +1,12 @@
 // What the fake agenda, tenants, theming and notify answer the composed state (helpers.ts,
 // `h.sources`), and which reads were made of them.
-import type { BotPlaying, BotVoice, DraftTheme, ThemeNow } from "../src/compose/sources.js";
+import type {
+  BotGameHours,
+  BotPlaying,
+  BotVoice,
+  DraftTheme,
+  ThemeNow,
+} from "../src/compose/sources.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "../src/compose/widgets.js";
 
 export interface FakeSources {
@@ -34,6 +40,8 @@ export interface FakeSources {
   /** The bot's players per game and voice rooms (its module paths); null is "down". */
   playing: BotPlaying | null;
   voice: BotVoice | null;
+  /** The bot's top games over the event's window; null is "down". */
+  gameHours: BotGameHours | null;
 }
 
 /** Every source down or empty, and nothing read yet. */
@@ -57,5 +65,6 @@ export function emptySources(): FakeSources {
     countReads: [],
     playing: null,
     voice: null,
+    gameHours: null,
   };
 }

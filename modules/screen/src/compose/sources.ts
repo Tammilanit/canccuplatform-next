@@ -51,6 +51,24 @@ export interface BotVoice {
   channels: { channel_id: string; name: string; member_count: number }[];
 }
 
+/**
+ * The bot's top games by player-hours over the event's window, and its statistics' reset
+ * (contracts/bot.md, For the screens): counts only. A game Discord detected and the catalogue does
+ * not hold has no `game_id` and carries its `application_id` (#916).
+ */
+export interface BotGameHours {
+  since: string | null;
+  window_hours: number;
+  games: {
+    game_id: string | null;
+    application_id?: string;
+    name: string;
+    player_hours: number;
+    previous_rank: number | null;
+  }[];
+  others_hours: number;
+}
+
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
 export interface Sources {
   agendaNow(tenantId: string, zoneKey: string): Promise<AgendaNow | null>;
@@ -79,6 +97,7 @@ export interface Sources {
   checkinCount(tenantId: string, purpose: string): Promise<number | null>;
   botPlaying(tenantId: string): Promise<BotPlaying | null>;
   botVoice(tenantId: string): Promise<BotVoice | null>;
+  botGameHours(tenantId: string): Promise<BotGameHours | null>;
 }
 
 export interface SourceUrls {
@@ -300,6 +319,21 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       )) as BotVoice | null;
       return body === null || !Array.isArray(body.channels) ? null : body;
     },
+    botGameHours: async (tenantId) => {
+      const body = (await read(
+        urls.bot,
+        `/internal/bot/stats/games?tenant_id=${encodeURIComponent(tenantId)}`,
+        service.headers("bot"),
+      )) as BotGameHours | null;
+      // Every game checked: one without its hours would draw a bar of NaN.
+      const ok =
+        body !== null &&
+        Array.isArray(body.games) &&
+        body.games.every(gameHours) &&
+        hoursOf(body.others_hours) &&
+        (body.since === null || typeof body.since === "string");
+      return ok ? body : null;
+    },
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {
         host,
@@ -316,6 +350,14 @@ function playingEntry(entry: unknown): boolean {
   return text(game_id) && text(name) && count;
 }
 
+const hoursOf = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+function gameHours(entry: unknown): boolean {
+  const { game_id, name, player_hours, previous_rank } = (entry ?? {}) as Record<string, unknown>;
+  const rank = previous_rank === null || (typeof previous_rank === "number" && previous_rank >= 1);
+  return (game_id === null || typeof game_id === "string") && typeof name === "string" && hoursOf(player_hours) && rank; // prettier-ignore
+}
+
 /** Nothing reachable: what tests and a stack without the other modules get. */
 export const noSources: Sources = {
   agendaNow: () => Promise.resolve(null),
@@ -329,4 +371,5 @@ export const noSources: Sources = {
   checkinCount: () => Promise.resolve(null),
   botPlaying: () => Promise.resolve(null),
   botVoice: () => Promise.resolve(null),
+  botGameHours: () => Promise.resolve(null),
 };

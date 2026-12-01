@@ -151,6 +151,8 @@ async def test_at_most_twelve_games(env: Env) -> None:
         await played(env, HOUR - timedelta(hours=1), f"Game {i:02}", str(100 + i), 10 + i)
     names = [g["name"] for g in (await stats(env))["top_games"]]
     assert names == [f"Game {i:02}" for i in range(13, 1, -1)]
+    # The two left out (10 and 11 minutes) are among the screens' other games.
+    assert (await internal(env)).json()["others_hours"] == 0.35
 
 
 async def internal(env: Env, tenant: str = "ev-a", module: str = "screen") -> Any:

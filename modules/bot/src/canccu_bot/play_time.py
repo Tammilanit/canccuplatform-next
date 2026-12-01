@@ -143,7 +143,8 @@ async def top_games(
     d: Deps, tenant: str, w: Window, end: datetime, hours: int | None = None
 ) -> tuple[list[dict[str, Any]], int]:
     """The top games of the window ending at `end`, each with its rank an hour earlier
-    (`previous_rank`, None when it had no minutes then), and the player-minutes never named."""
+    (`previous_rank`, None when it had no minutes then), and the player-minutes of every other
+    game, those past the top and those never named, which a screen shows as "Other games"."""
     now = await played(d, tenant, w.start(end, hours), end)
     before = await played(d, tenant, w.start(end - HOUR, hours), end - HOUR)
     ranks = {g["key"]: i for i, g in enumerate(before.games, start=1)}
@@ -155,4 +156,5 @@ async def top_games(
         entry["player_hours"] = hours_of(g["minutes"])
         entry["previous_rank"] = ranks.get(g["key"])
         top.append(entry)
-    return top, now.others
+    rest = sum(g["minutes"] for g in now.games[TOP_GAMES:])
+    return top, now.others + rest

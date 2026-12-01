@@ -127,7 +127,7 @@ const game = (game_id: string | null, name: string | null, player_count: number)
 });
 
 describe("now playing", () => {
-  it("lists the three busiest games of the catalogue and adds up the rest", () => {
+  it("lists up to twelve busiest games, the player drawing those that fit, and adds up the rest", () => {
     const games = [
       game("g_1", "Demo Arena", 18),
       game(null, null, 7),
@@ -141,9 +141,14 @@ describe("now playing", () => {
         { game_id: "g_1", name: "Demo Arena", players: 18 },
         { game_id: "g_2", name: "Space Racer", players: 9 },
         { game_id: "g_3", name: "Block Builder", players: 6 },
+        { game_id: "g_4", name: "Demo Quest", players: 4 },
       ],
-      others: { players: 11 },
+      others: { players: 7 },
     });
+    const many = Array.from({ length: 14 }, (_, i) => game(`g_${String(i)}`, `Game ${String(i)}`, 20 - i)); // prettier-ignore
+    const view = playingView(many, [], T0) as { games: { players: number }[]; others: unknown };
+    expect(view.games).toHaveLength(12);
+    expect(view.others).toEqual({ players: 7 + 8 });
   });
 
   it("never names an activity: without the catalogue it is only the others", () => {

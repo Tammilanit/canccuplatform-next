@@ -38,3 +38,14 @@ export const THEME_BAND: TreeNode = el("div", null, [], {
   class: [t("canccu-widget__band canccu-widget__band--theme")],
   "aria-hidden": [t("true")],
 });
+
+/**
+ * A statistic's trend arrow (contracts/screen.md, Trend arrows): `up`, `down` or `flat` in the
+ * class, the glyph drawn by the look (widgets.css), since a template cannot branch on a value. An
+ * absent field (under 20 minutes of counts) draws no arrow.
+ */
+export const trend = (field: string): TreeNode =>
+  sec(
+    field,
+    el("span", null, [], { class: [t("canccu-widget__trend canccu-widget__trend--"), f(field)] }),
+  );

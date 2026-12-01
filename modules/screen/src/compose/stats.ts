@@ -183,12 +183,17 @@ function latest(counts: readonly PresenceCount[], nowMs: number): PresenceCount 
   return live ? last : undefined;
 }
 
-/** The view-model's fields from the kept counts and the check-ins; null with neither. */
+/**
+ * The view-model's fields from the kept counts and the check-ins; null with neither. The peaks
+ * count from `sinceMs`, the bot's statistics reset (#917); the live counts and their trends say
+ * what is happening now, so they read every kept count.
+ */
 export function statsView(
   counts: readonly PresenceCount[],
   checkedIn: number | null,
   timeZone: string,
   nowMs: number,
+  sinceMs = -Infinity,
 ): Record<string, unknown> | null {
   const sorted = counts.filter((c) => c.at > nowMs - DAY_MS).sort((a, b) => a.at - b.at);
   const last = latest(sorted, nowMs);
@@ -203,8 +208,9 @@ export function statsView(
       view[name] = pick(last);
       view[`${name}_trend`] = trendOf(sorted, pick, nowMs);
     }
-    view.online_peak = peakOf(sorted, fields.online, timeZone);
-    view.in_voice_peak = peakOf(sorted, fields.in_voice, timeZone);
+    const counted = sorted.filter((c) => c.at >= sinceMs);
+    view.online_peak = peakOf(counted, fields.online, timeZone);
+    view.in_voice_peak = peakOf(counted, fields.in_voice, timeZone);
   }
   if (checkedIn !== null) view.checked_in = checkedIn;
   // An absent field, never an undefined one: the fingerprint and the player read the same JSON.
@@ -304,12 +310,14 @@ export async function readStats(
   nowMs: number,
   /** The counts when the caller has read them already. */
   counts?: readonly PresenceCount[],
+  /** The bot's statistics reset: the peaks count from it. */
+  sinceMs?: number,
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
   const kept = counts ?? (await readCounts(kv, nowMs));
   const arrivals = await checkedIn(kv, sources, tenant, nowMs);
   const changes = [liveUntil(kept, nowMs), arrivals.retryAt].filter((t) => t !== null);
   return {
-    view: statsView(kept, arrivals.count, timeZone, nowMs),
+    view: statsView(kept, arrivals.count, timeZone, nowMs, sinceMs),
     changesAt: changes.length === 0 ? null : Math.min(...changes),
   };
 }

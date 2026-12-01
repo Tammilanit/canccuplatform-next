@@ -32,6 +32,7 @@ const WIDGETS = new Set([
   "countdown",
   "hot_game",
   "now_playing",
+  "top_games",
   "bracket",
   "leaderboard",
   "photo",

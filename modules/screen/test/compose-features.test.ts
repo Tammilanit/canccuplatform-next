@@ -261,7 +261,7 @@ describe("the Dashboard", () => {
       "countdown",
       "activity_graph",
       "voice_rooms",
-      "now_playing",
+      "top_games",
       "stats",
       "agenda_now",
     ]);
@@ -273,6 +273,7 @@ describe("the Dashboard", () => {
     expect(isWaiting([{ widget: "activity_graph" }], "logo", empty)).toBe(true);
     expect(isWaiting([{ widget: "voice_rooms" }], "logo", empty)).toBe(true);
     expect(viewOf("voice_rooms", {}, facts()).empty).toBe(true);
+    expect(viewOf("top_games", {}, facts()).empty).toBe(true);
     const zone = { key: "main", layoutId: "dashboard", regions: {} };
     const { regions } = buildRegions({
       zone,

@@ -5,8 +5,9 @@
  */
 import type { TreeNode } from "./tree.js";
 import { ANNOUNCEMENT } from "./announce-template.js";
+import { GAMES_TEMPLATES } from "./templates-games.js";
 import { LIVING_TEMPLATES } from "./templates-living.js";
-import { THEME_BAND, el, f, img, not, sec, t, title } from "./tree-build.js";
+import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
 
 /** A QR widget's own code: the view-model is the QR itself. */
 const OWN_QR: TreeNode[] = [
@@ -35,16 +36,6 @@ const AGENDA_ROW = el(
   { class: [t("canccu-widget__row canccu-widget__row--"), f("state")] },
 );
 
-/**
- * A statistic's trend arrow (contracts/screen.md, Trend arrows): `up`, `down` or `flat` in the
- * class, the glyph drawn by the look (widgets.css), since a template cannot branch on a value. An
- * absent field (under 20 minutes of counts) draws no arrow.
- */
-const trend = (field: string): TreeNode =>
-  sec(
-    field,
-    el("span", null, [], { class: [t("canccu-widget__trend canccu-widget__trend--"), f(field)] }),
-  );
 /**
  * A number with its trend, its label under it and, where it has one, the day's peak under that,
  * as sheet 10's Right now draws it. An absent number draws nothing, not an empty label.
@@ -180,42 +171,6 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     sec("since_text", el("p", "since", [t("surging since "), f("since_text")])),
     QR,
   ],
-  now_playing: [
-    el("p", "title", [t("Playing now")]),
-    el("ul", "body", [
-      sec(
-        "games",
-        el("li", "row", [
-          el("strong", "name", [f("name")]),
-          el("span", "meta", [f("players"), trend("trend")]),
-        ]),
-      ),
-      // The games not listed and the activities that match no game: counted, never named.
-      sec(
-        "others",
-        el(
-          "li",
-          null,
-          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("players")])],
-          { class: [t("canccu-widget__row canccu-widget__row--others")] },
-        ),
-      ),
-    ]),
-    QR,
-  ],
-  // Mockup 12's Voice rooms: the busy public rooms, by name with their count.
-  voice_rooms: [
-    el("p", "title", [t("Voice rooms")]),
-    el("ul", "body", [
-      sec(
-        "rooms",
-        el("li", "row", [
-          el("strong", "name", [f("name")]),
-          el("span", "meta", [f("member_count")]),
-        ]),
-      ),
-    ]),
-  ],
   bracket: [
     FROM_CREW,
     title("title"),
@@ -339,6 +294,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("p", "name", [f("name")]),
     sec("zone_name", el("p", "zone", [f("zone_name")])),
   ],
+  ...GAMES_TEMPLATES,
   ...LIVING_TEMPLATES,
 };
 

@@ -8,6 +8,7 @@ const css = read("screen.css");
 const SHEETS = [
   "screen.css",
   "widgets.css",
+  "games.css",
   "logo.css",
   "rail.css",
   "food.css",

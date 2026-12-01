@@ -121,7 +121,7 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
     { id: "hero", area: at(1, 2, 4, 5), rotate_seconds: HERO_SECONDS, widgets: HERO },
     { id: "online", area: at(5, 2, 4, 5), widgets: w("activity_graph") },
     { id: "voice", area: at(9, 2, 4, 5), widgets: w("voice_rooms") },
-    { id: "top_games", area: at(1, 7, 4, 5), widgets: w("now_playing") },
+    { id: "top_games", area: at(1, 7, 4, 5), widgets: w("top_games") },
     { id: "right_now", area: at(5, 7, 4, 5), widgets: w("stats") },
     { id: "rail", area: at(9, 7, 4, 5), widgets: RAIL },
     TICKER(),

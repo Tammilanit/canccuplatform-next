@@ -235,6 +235,7 @@ const EN = {
   "widget.voice_rooms": "Voice rooms",
   "widget.stats": "Right now",
   "widget.now_playing": "Now playing",
+  "widget.top_games": "Top games",
   "region.header": "Header",
   "region.hero": "Hero",
   "region.rail": "Side rail",

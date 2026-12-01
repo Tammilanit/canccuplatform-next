@@ -1,0 +1,163 @@
+/*
+ * The boxes of games (#917): a row the box has no room for, folded into "Other games"
+ * (rows-fit.ts), and the Top games widget (docs/design/stage.html's Top games). On screen.css's
+ * frame and unit, and in `canccu-base` like widgets.css, so a theme restyles any of it.
+ */
+@layer canccu-base {
+  /* A row the box has no room for, folded into "Other games" (rows-fit.ts). */
+  .canccu-widget__row.canccu-widget__row--off {
+    display: none;
+  }
+
+  /*
+   * Top games (stage.html's Top games, #917): the rank, the name over its bar, the hours with the
+   * move against an hour ago. The bar's width is its level, a tenth of the leader's hours each,
+   * since a template sets no style; it grows in once, as the hours bars of the design do.
+   */
+  .canccu-widget--top_games .canccu-widget__subtitle {
+    margin: 0;
+    font-size: calc(2.6 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--top_games .canccu-widget__body {
+    gap: calc(1.2 * var(--canccu-u));
+  }
+
+  .canccu-widget--top_games .canccu-widget__row {
+    grid-template-columns: calc(4 * var(--canccu-u)) minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: calc(4 * var(--canccu-u));
+  }
+
+  .canccu-widget--top_games .canccu-widget__rank {
+    font-size: calc(3.8 * var(--canccu-u));
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .canccu-widget--top_games .canccu-widget__game {
+    display: grid;
+    gap: calc(0.5 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-widget--top_games .canccu-widget__name {
+    display: flex;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-u));
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(3.6 * var(--canccu-u));
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__rank,
+  .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__name {
+    color: var(--canccu-color-primary);
+  }
+
+  .canccu-widget--top_games .canccu-widget__row--others .canccu-widget__name {
+    grid-column: 2;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__tag {
+    padding: 0 calc(0.8 * var(--canccu-u));
+    border-radius: calc(99 * var(--canccu-u));
+    background: var(--canccu-color-accent);
+    color: var(--canccu-color-background);
+    font-size: calc(2.6 * var(--canccu-u));
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .canccu-widget__bar {
+    display: block;
+    width: 10%;
+    height: calc(0.7 * var(--canccu-u));
+    border-radius: calc(1 * var(--canccu-u));
+    background: var(--canccu-color-primary);
+    transform-origin: left;
+    animation: canccu-bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .canccu-layout[data-motion="none"] .canccu-widget__bar {
+    animation: none;
+  }
+
+  .canccu-widget__bar--2 {
+    width: 20%;
+  }
+  .canccu-widget__bar--3 {
+    width: 30%;
+  }
+  .canccu-widget__bar--4 {
+    width: 40%;
+  }
+  .canccu-widget__bar--5 {
+    width: 50%;
+  }
+  .canccu-widget__bar--6 {
+    width: 60%;
+  }
+  .canccu-widget__bar--7 {
+    width: 70%;
+  }
+  .canccu-widget__bar--8 {
+    width: 80%;
+  }
+  .canccu-widget__bar--9 {
+    width: 90%;
+  }
+  .canccu-widget__bar--10 {
+    width: 100%;
+  }
+
+  .canccu-widget--top_games .canccu-widget__meta {
+    display: flex;
+    align-items: baseline;
+    gap: calc(0.8 * var(--canccu-u));
+    font-size: calc(3.6 * var(--canccu-u));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .canccu-widget__move {
+    font-size: calc(2.8 * var(--canccu-u));
+    font-weight: 800;
+  }
+
+  .canccu-widget__move--up {
+    color: var(--canccu-color-status-ok);
+  }
+
+  .canccu-widget__move--up::before {
+    content: "▲";
+  }
+
+  .canccu-widget__move--down {
+    color: var(--canccu-color-status-down);
+  }
+
+  .canccu-widget__move--down::before {
+    content: "▼";
+  }
+
+  .canccu-widget__move--flat::before {
+    content: "–";
+    color: var(--canccu-color-text-muted);
+  }
+
+  @keyframes canccu-bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+}

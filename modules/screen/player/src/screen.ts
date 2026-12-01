@@ -25,6 +25,7 @@ import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
+import { fitGameRows } from "./rows-fit.js";
 import type { Region, ScreenState } from "./state.js";
 import { whenReady } from "./media.js";
 import { heldShown, joinedShown, turnIndexOf, turnShown } from "./turns.js";
@@ -231,6 +232,7 @@ export class Screen {
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     fitAnnouncements(this.root);
     fitTimelineAxis(this.root);
+    fitGameRows(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
       const { x, y } = driftAt(now);
