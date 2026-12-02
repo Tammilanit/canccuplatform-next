@@ -9,8 +9,8 @@ import { markNews, milestoneOf, notableKey } from "../src/compose/news.js";
 function memoryKv(): Kv {
   const m = new Map<string, string>();
   return {
-    get: (k) => Promise.resolve(m.get(k) ?? null),
-    set: (k, v) => {
+    get: (k: string) => Promise.resolve(m.get(k) ?? null),
+    set: (k: string, v: string) => {
       m.set(k, v);
       return Promise.resolve();
     },
