@@ -2,7 +2,8 @@
  * The Director (contracts/screen.md, The Director; design guideline sheet 13): what the hero
  * plays next. Its rotation is `sequence`'s, epoch-anchored, over the features in the sheet's
  * order, so taking turns already plays the one shown longest ago first; a surge's first minute and
- * a new photo's pop jump the queue. Every input is in the composed state, so the player repeats
+ * a new photo's pop jump the queue. A `photo_pop` and a `milestone` (#919) jump the queue of any
+ * rotation: they hold a box only while they have something to cheer. Every input is in the composed state, so the player repeats
  * the rule (player/src/director.ts) and all screens of a zone agree, also offline.
  */
 
@@ -17,8 +18,10 @@ const FEATURES = [
   "leaderboard",
   "now_playing",
   "photo",
+  "photo_pop",
   "playlist",
   "stats",
+  "milestone",
   "bracket",
   "hot_game",
   "today_numbers",
@@ -54,8 +57,24 @@ export interface Jump {
 
 const timeOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 
-/** The jump `widget` holds at `nowMs`, if any: the surge's first minute, the photo's pop. */
-function jumpOf(widget: string, view: Record<string, unknown>, nowMs: number): number | null {
+/** The types whose jump holds a box of any rotation, not only the Director's (#919). */
+const ANY_ROTATION = new Set(["photo_pop", "milestone"]);
+
+/**
+ * The jump `widget` holds at `nowMs`, if any: the surge's first minute, the photo's pop, the
+ * milestone's card. In another rotation than the Director's, only the types of ANY_ROTATION jump.
+ */
+function jumpOf(
+  widget: string,
+  view: Record<string, unknown>,
+  nowMs: number,
+  director: boolean,
+): number | null {
+  if (ANY_ROTATION.has(widget)) {
+    const until = timeOf(view.until);
+    return nowMs < until ? until : null;
+  }
+  if (!director) return null;
   if (widget === "hot_game") {
     const until = timeOf(view.since) + SURGE_JUMP_MS;
     return until - SURGE_JUMP_MS <= nowMs && nowMs < until ? until : null;
@@ -67,17 +86,21 @@ function jumpOf(widget: string, view: Record<string, unknown>, nowMs: number): n
   return null;
 }
 
-/** The feature that jumps the queue at `nowMs` among those in `order`, the surge first. */
+/**
+ * The feature that jumps the queue at `nowMs` among those in `order`, the surge first; `director`:
+ * the region turns by the Director, where every jump holds.
+ */
 export function jumpAt(
   widgets: readonly { widget: string; view: Record<string, unknown> }[],
   order: readonly number[],
   nowMs: number,
+  director = true,
 ): Jump | null {
   let best: (Jump & { rank: number }) | null = null;
   for (const index of order) {
     const w = widgets[index];
     if (w === undefined) continue;
-    const until = jumpOf(w.widget, w.view, nowMs);
+    const until = jumpOf(w.widget, w.view, nowMs, director);
     const rank = w.widget === "hot_game" ? 0 : 1;
     if (until !== null && (best === null || rank < best.rank)) best = { index, until, rank };
   }

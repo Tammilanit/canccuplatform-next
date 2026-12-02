@@ -102,7 +102,7 @@ describe("the built-in layouts", () => {
       voice: ["voice_rooms"],
       top_games: ["top_games"],
       right_now: ["stats"],
-      rail: ["agenda_now", "countdown"],
+      rail: ["agenda_now", "countdown", "milestone"],
     });
     expect(regions.find((r) => r.id === "hero")?.role).toBe("hero");
     // Boxes whose source is not on main yet (#389) are empty, so they follow their idle rule.
@@ -302,5 +302,12 @@ describe("agenda_now's later", () => {
   it("is an empty list when nothing comes after next", () => {
     const view = viewOf("agenda_now", {}, { ...facts, agenda: { current: [], next: [item("semis", "19:30")] } }); // prettier-ignore
     expect(view.later).toEqual([]);
+  });
+
+  it("is headed Coming next while no row runs now, and has no heading while one does (#918)", () => {
+    const next = { current: [], next: [item("semis", "19:30")] };
+    expect(viewOf("agenda_now", {}, { ...facts, agenda: next }).heading).toBe("Coming next");
+    const now = { current: [item("dinner", "18:00")], next: [item("semis", "19:30")] };
+    expect(viewOf("agenda_now", {}, { ...facts, agenda: now })).not.toHaveProperty("heading");
   });
 });

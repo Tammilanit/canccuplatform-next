@@ -89,6 +89,7 @@ async function studioPage(
       <script src="${STUDIO}static/studio-screen.js" defer></script>
       <script src="${STUDIO}static/studio-advanced.js" defer></script>
       <script src="${STUDIO}static/studio-editor.js" defer></script>
+      <script src="${STUDIO}static/studio-brand.js" defer></script>
       <script src="${STUDIO}static/studio-mine.js" defer></script>`,
   });
   return htmlHeaders(reply, eventPageCsp(nonce, request.hostname, { page: "admin" }))
@@ -147,6 +148,7 @@ const STATIC_TYPES: Record<string, string> = {
   "studio-advanced.js": "text/javascript; charset=utf-8",
   "studio-editor.js": "text/javascript; charset=utf-8",
   "studio-mine.js": "text/javascript; charset=utf-8",
+  "studio-brand.js": "text/javascript; charset=utf-8",
   "preview.css": "text/css; charset=utf-8",
   "studio.js": "text/javascript; charset=utf-8",
   "studio-local.js": "text/javascript; charset=utf-8",

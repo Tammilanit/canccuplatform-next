@@ -4,7 +4,8 @@
  * itself, on the server's clock: cycles are anchored on the epoch and a shuffle is seeded by zone,
  * region and cycle exactly as src/compose/build.ts does, so every screen of a zone agrees, also
  * offline and across reloads. test/player-rotation.test.ts holds the two to one answer. The
- * Director (`director`) turns as `sequence` does through its order, after any queue jump.
+ * Director (`director`) turns as `sequence` does through its order, after any queue jump; a photo
+ * pop and a milestone jump the queue of any rotation (director.ts).
  */
 import { jumpAt } from "./director.js";
 
@@ -46,7 +47,7 @@ export function shownAt(
   zoneKey: string,
   nowMs: number,
 ): { index: number | null; until: number; from?: number } {
-  const jump = region.rotation === "director" ? jumpAt(region.widgets, region.order, nowMs) : null;
+  const jump = jumpAt(region.widgets, region.order, nowMs, region.rotation === "director");
   if (jump !== null) return jump;
   const dwellMs = (i: number): number => (region.widgets[i]?.dwell_seconds ?? 0) * 1000;
   // A shuffled order is a permutation of the plain one, which lists the widgets in place order.

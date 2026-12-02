@@ -35,8 +35,16 @@ never asked for on the gateway (D5), so no gateway event carries a message's tex
 a #photos picture after a crew reaction (#912, D5 amended), is a REST read the application's
 portal switch alone allows (photo_reactions.py)."""
 
-PHOTO_REACTIONS = frozenset({"MESSAGE_REACTION_ADD", "MESSAGE_REACTION_REMOVE"})
-"""A crew reaction in #photos (#912), under the photo wall's flag; the handler is `photos`."""
+PHOTO_REACTIONS = frozenset(
+    {
+        "MESSAGE_REACTION_ADD",
+        "MESSAGE_REACTION_REMOVE",
+        "MESSAGE_REACTION_REMOVE_ALL",
+        "MESSAGE_REACTION_REMOVE_EMOJI",
+    }
+)
+"""A crew reaction in #photos (#912), and a moderator clearing a message's reactions, all or one
+emoji's (#928), under the photo wall's flag; the handler is `photos`."""
 
 FEEDS = {
     "PRESENCE_UPDATE": "bot.presence",

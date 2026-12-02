@@ -4,7 +4,7 @@
  * rows the box holds and folds the rest into "Other games".
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, sec, t, trend } from "./tree-build.js";
+import { el, f, img, not, sec, t, trend } from "./tree-build.js";
 
 /** The QR handoff any widget may carry (contracts/screen.md, QR handoff). */
 const QR: TreeNode = sec(
@@ -34,6 +34,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         ),
       ),
     ]),
+    // A box drawn while nobody plays says so under its title, never a title alone (#918).
+    not("games", not("others", el("p", "empty", [t("Nobody is playing right now")]))),
     QR,
   ],
   // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with

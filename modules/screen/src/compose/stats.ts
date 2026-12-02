@@ -101,7 +101,10 @@ export function trendOf<T extends Counted>(
   return change > 0 ? "up" : "down";
 }
 
-/** The highest count of the last 24 hours and when it was first reached. */
+/**
+ * The highest count of the last 24 hours and when it was first reached; none while it was never
+ * above 0, since "peak 0 · 19:35" names a moment nothing happened (#918).
+ */
 export function peakOf<T extends Counted>(
   counts: readonly T[],
   pick: (c: T) => number,
@@ -109,7 +112,7 @@ export function peakOf<T extends Counted>(
 ): { count: number; at: string; time_text: string } | undefined {
   let best: T | undefined;
   for (const c of counts) if (best === undefined || pick(c) > pick(best)) best = c;
-  if (best === undefined) return;
+  if (best === undefined || pick(best) <= 0) return;
   const time_text = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
@@ -129,10 +132,11 @@ function offsetAt(parts: Intl.DateTimeFormat, ms: number): number {
 }
 
 /**
- * The last 24 hours by the event's hour, oldest first: each hour that holds counts, at their
- * average. By the wall clock's hour, not UTC's: in a zone a half or three quarters of an hour off
- * UTC, a UTC hour would start at :30 or :45 there. Each graph sizes its bars against its own scale
- * (graph.ts).
+ * The last 24 hours by the event's hour, oldest first: each hour that holds counts, at its highest
+ * (#918), so the day's peak is a bar's top and the scale always holds it, and the hour going on
+ * grows as its counts come. By the wall clock's hour, not UTC's: in a zone a half or three
+ * quarters of an hour off UTC, a UTC hour would start at :30 or :45 there. Each graph sizes its
+ * bars against its own scale (graph.ts).
  */
 export function hourlyOf<T extends Counted>(
   counts: readonly T[],
@@ -169,7 +173,7 @@ export function hourlyOf<T extends Counted>(
     .sort(([a], [b]) => a - b)
     .map(([start, values]) => ({
       time_text: text.format(start),
-      value: Math.round(values.reduce((sum, v) => sum + v, 0) / values.length),
+      value: Math.round(Math.max(...values)),
     }));
 }
 
@@ -310,7 +314,7 @@ export async function readStats(
   nowMs: number,
   /** The counts when the caller has read them already. */
   counts?: readonly PresenceCount[],
-  /** The bot's statistics reset: the peaks count from it. */
+  /** From when the peaks count: the bot's reset or its oldest kept count (countsFromMs). */
   sinceMs?: number,
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
   const kept = counts ?? (await readCounts(kv, nowMs));
@@ -334,7 +338,8 @@ function liveUntil(counts: readonly PresenceCount[], nowMs: number): number | nu
  * counts only at wind-down; the phase's change rebuilds the zone anyway.
  */
 export function countsOf(used: ReadonlySet<string>): CountSource[] {
-  const presence = ["stats", "activity_graph", "today_numbers"].some((t) => used.has(t));
+  // A milestone (#919) reads the online count too, so a mark is cheered at the count that reached it.
+  const presence = ["stats", "activity_graph", "today_numbers", "milestone"].some((t) => used.has(t)); // prettier-ignore
   const reads: [boolean, CountSource][] = [
     [presence, "presence"],
     [used.has("stats"), "checkins"],

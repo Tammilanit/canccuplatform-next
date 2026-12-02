@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FADE_MS } from "../src/display.js";
+import { fadeMs } from "../src/smoothness.js";
 import { Screen } from "../src/screen.js";
 import { applyPatch } from "../src/state.js";
 import type { Region, ScreenState } from "../src/state.js";
@@ -172,7 +172,7 @@ describe("what a region shows", () => {
     expect(shownIn(screen, "rail")).toEqual(["one", "two"]);
     const [out] = screen.root.querySelectorAll(".canccu-region--rail > *");
     expect(out?.classList.contains("canccu-slot--out")).toBe(true);
-    await advance(FADE_MS.moderate);
+    await advance(fadeMs("moderate", undefined));
     expect(shownIn(screen, "rail")).toEqual(["two"]);
     reduced = true;
     await advance(5000);
@@ -190,7 +190,7 @@ describe("what a region shows", () => {
     );
     await vi.advanceTimersByTimeAsync(0);
     expect(shownIn(screen, "ticker")).toEqual(["Hello", "Seats open 20:30."]);
-    await advance(FADE_MS.calm);
+    await advance(fadeMs("calm", undefined));
     expect(shownIn(screen, "ticker")).toEqual(["Seats open 20:30."]);
   });
 
@@ -295,7 +295,7 @@ describe("what a region shows", () => {
       );
     screen.draw(hero("Semis start in"));
     screen.start();
-    await advance(FADE_MS.calm);
+    await advance(fadeMs("calm", undefined));
     const box = screen.root.querySelector(".canccu-region--hero .canccu-widget");
     const spotlit = () =>
       [...(box?.classList ?? [])].filter((c) => c.startsWith("canccu-spotlight")).sort();

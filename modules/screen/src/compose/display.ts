@@ -15,6 +15,7 @@ import {
 import type { LegacyMotion, MotionLevel, MotionPhase, ZoneMotion } from "./motion.js";
 import type { ZoneHype, ZoneScene } from "./scenes.js";
 import type { Stage } from "./stage.js";
+import type { Smoothness } from "../zone-input.js";
 import type { AgendaItem, AgendaNow } from "./widgets.js";
 
 export type Motion = LegacyMotion;
@@ -30,6 +31,8 @@ export interface Display {
   scene?: SceneLook;
   /** The zone's hype as Moments sent it (#787 D12); absent while none is known. */
   hype?: ZoneHype;
+  /** The zone's `smoothness` (#922), set with the zone's views as the stage is. */
+  smoothness?: Smoothness;
 }
 
 /** What of a scene the player draws itself: its palette, the heartbeat and the blend. */

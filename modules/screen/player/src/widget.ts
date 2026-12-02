@@ -11,6 +11,7 @@ import type { MediaOptions } from "./media.js";
 import { ASIDE_QR, CARD_URL, announceView } from "./announce-template.js";
 import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
+import { setGlide } from "./glide.js";
 
 export type View = Record<string, unknown>;
 
@@ -128,7 +129,9 @@ function cardArt(view: View): HTMLElement | null {
  * thing, so it fades in; other new data redraws in place.
  */
 export function identity(type: string, view: View): string {
-  if (type === "photo") return JSON.stringify(view.url);
+  // A new photo, or a new milestone, is a new thing: it pops in rather than redraws in place.
+  if (type === "photo" || type === "photo_pop") return JSON.stringify(view.url);
+  if (type === "milestone") return JSON.stringify([view.kind, view.value]);
   if (type === "playlist") {
     const item = view.item as { url?: unknown; started_at?: unknown } | null | undefined;
     return JSON.stringify([item?.url, item?.started_at]);
@@ -256,9 +259,8 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
     const span = barSpan(el, target);
     if (span === null) continue;
     if (span !== undefined) {
-      // Empty before its last `span`, full at its time.
-      const progress = Math.min(1, Math.max(0, 1 - (target - nowMs) / span));
-      el.style.setProperty("--canccu-progress", String(Math.round(progress * 1000) / 1000));
+      // Empty before its last `span`, full at its time, gliding between (glide.ts, #922).
+      setGlide(el, "--canccu-progress", target - span, target, nowMs);
       continue;
     }
     if (el.textContent !== "" && el.dataset.canccuCountdown === undefined) continue;

@@ -63,6 +63,11 @@ describe("the hub's rebuilds", () => {
     expect(await built()).toEqual(["foyer", "lobby", "stage"]);
   });
 
+  it("composes every zone again once the event's flags changed: Food off leaves at once (#918)", async () => {
+    hub.handleEvent(event("tenants", "tenants.flags.changed", { changed: ["pizza.enabled"] }));
+    expect(await built()).toEqual(["foyer", "lobby", "stage"]);
+  });
+
   it("composes every zone again once the event's screen settings changed", async () => {
     hub.settingsChanged(TENANT);
     expect(await built()).toEqual(["foyer", "lobby", "stage"]);

@@ -7,6 +7,7 @@ import type { TreeNode } from "./tree.js";
 import { ANNOUNCEMENT } from "./announce-template.js";
 import { GAMES_TEMPLATES } from "./templates-games.js";
 import { LIVING_TEMPLATES } from "./templates-living.js";
+import { POP_TEMPLATES } from "./templates-pops.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
 
 /** A QR widget's own code: the view-model is the QR itself. */
@@ -118,8 +119,20 @@ const FROM_CREW: TreeNode = sec("from_crew", el("p", "kicker", [t("From the crew
 
 export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   clock: [el("p", "meta", [f("date")]), el("time", "big", [f("time")], { datetime: [f("iso")] })],
-  // No title: each row is labelled (NOW, NEXT), so "Now and next" above them says it twice.
-  agenda_now: [el("ul", "body", [sec("items", AGENDA_ROW)]), QR],
+  // Each row is labelled (NOW, NEXT), so "Now and next" above them would say it twice. While no
+  // row runs now, the box's heading says what it holds ("Coming next", the PO's of #918) and the
+  // Dashboard's look drops each row's NEXT (dashboard.css); elsewhere the heading stays out.
+  agenda_now: [
+    // `__heading` is this template's own: a theme's template keeps its `__title` (rail.css).
+    sec(
+      "heading",
+      el("p", "title", [f("heading")], {
+        class: [t("canccu-widget__title canccu-widget__heading")],
+      }),
+    ),
+    el("ul", "body", [sec("items", AGENDA_ROW)]),
+    QR,
+  ],
   // `starts_text`, `location` and `delay_minutes` are the player's (hero-rail.ts): the countdown's
   // view-model has only the target, so the player adds what the rail's row of the same item says.
   // `next_up` is the player's too (screen.ts, idleOf): only the idle `next` countdown is surely the
@@ -254,11 +267,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     ]),
     GRAPH,
   ],
-  activity_graph: [
-    el("p", "kicker", [f("label")]),
-    sec("peak", el("p", "peak", [t("peak "), f("count"), t(" · "), f("time_text")])),
-    GRAPH,
-  ],
+  // The day's peak is Right now's (#918): the graph shows its scale, which always holds it.
+  activity_graph: [el("p", "kicker", [f("label")]), GRAPH],
   // Right now (sheet 10); `still` is Ambient's one line, "N still online" (wall.css).
   stats: [
     el("p", "kicker", [t("Right now")]),
@@ -296,6 +306,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   ],
   ...GAMES_TEMPLATES,
   ...LIVING_TEMPLATES,
+  ...POP_TEMPLATES,
 };
 
 interface ThemeTemplate {

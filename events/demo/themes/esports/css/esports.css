@@ -169,3 +169,10 @@
     opacity: 0;
   }
 }
+/* The Dashboard's small hero (#918): the sheen above takes the countdown's ::after, where the
+   screen keeps the rotation bar's room, so the room is the card's padding here. Stable classes
+   only (contracts/theming.md): the rotation bar and a claim have none, so a countdown without the
+   bar keeps the same room at its foot. */
+.canccu-surface--screen .canccu-layout--dashboard .canccu-region[data-role="hero"] > .canccu-widget--countdown {
+  padding-bottom: calc(5.6 * var(--canccu-u));
+}

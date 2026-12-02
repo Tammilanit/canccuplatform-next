@@ -39,11 +39,12 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       "canccu-studio-widgets--layout",
       layoutWidgets,
     );
-    for (const li of r.querySelectorAll("[data-widgets] li")) {
-      if (li.dataset.ownDwell !== undefined) continue;
-      li.querySelector(".canccu-studio-widget__meta").textContent = say("zone.widget_dwell", {
-        seconds: dwellOf(r),
-      });
+    for (const li of r.querySelectorAll("[data-widgets] li:not([data-own-dwell])")) {
+      // A chip takes no turn (src/compose/build.ts, CHIPS): it has no seconds.
+      const chip = JSON.parse(li.dataset.entry).widget === "next_chip";
+      li.querySelector(".canccu-studio-widget__meta").textContent = chip
+        ? say("zone.widget_chip")
+        : say("zone.widget_dwell", { seconds: dwellOf(r) });
     }
     // The photo wall's settings show while the box lists a photo (src/studio/widget-settings.ts).
     const wall = r.querySelector("[data-photo-wall]");
@@ -202,8 +203,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     const z = structuredClone(original);
     delete z.revision;
     z.name = f.name.value.trim();
-    z.header = f.header.value || null;
-    z.hub_qr = f.hub_qr.value;
+    for (const name of ["header", "ticker_speed"]) z[name] = f[name].value || null;
+    for (const name of ["hub_qr", "smoothness"]) z[name] = f[name].value;
     const screenName = form.querySelector("[name=screen_name]");
     if (screenName) z.screen_name = screenName.value;
     z.sound = { enabled: f.sound_enabled.checked, device_id: f.sound_device.value || null };

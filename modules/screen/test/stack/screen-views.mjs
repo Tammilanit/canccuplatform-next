@@ -4,6 +4,7 @@ import { DIRECTOR_STRIPS, stripNames } from "./director.mjs";
 import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS } from "./announce-levels.mjs";
 import { MOTION_VIEWS, STAGE_VIEWS } from "./handed-stage.mjs";
 import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
+import { POP_VIEWS } from "./handed-pops.mjs";
 
 export const THEMES = [
   "terminal",
@@ -73,9 +74,10 @@ export const NEW_VIEWS = {
   "photo-pop": ".canccu-widget__pop img",
   "ambient-online": ".canccu-region--online .canccu-widget__still",
   "portrait-right-now": ".canccu-region--right_now .canccu-widget__peak",
-  // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph with its busiest hour.
+  // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph, its busiest hour under
+  // the scale's top (the peak itself is Right now's, #918).
   dashboard: ".canccu-region--voice .canccu-widget__row",
-  "dashboard-chat": ".canccu-region--online .canccu-widget--activity_graph .canccu-widget__peak",
+  "dashboard-chat": ".canccu-region--online .canccu-widget--activity_graph .canccu-widget__point",
 };
 
 /** The surge's strip (sheet 15): before the tint, while it holds with its art, after it ended. */
@@ -125,6 +127,7 @@ export function planned() {
   out.push(nameOf("default", "pulse-hero-art", HD[0]));
   for (const { view, frames } of DIRECTOR_STRIPS)
     out.push(...stripNames(nameOf("default", view, HD[0]), frames));
+  for (const view of POP_VIEWS) out.push(nameOf("default", view, HD[0]));
   return out;
 }
 

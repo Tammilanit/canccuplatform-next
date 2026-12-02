@@ -51,7 +51,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       until: null,
       source: null,
       appearance: "broadcast",
-      speed: 180,
+      speed: 120,
       held: [],
       zone_count: 1,
     });
@@ -99,7 +99,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       until,
       source: "admin",
       appearance: "default",
-      speed: 180,
+      speed: 120,
       held: [],
       zone_count: 1,
     });

@@ -10,6 +10,8 @@ import { MOTION_LEVELS } from "./compose/motion.js";
 import type { MotionLevel } from "./compose/motion.js";
 import type { Sources } from "./compose/sources.js";
 import { invalidRequest } from "./http.js";
+import { TICKER_SPEEDS } from "./ticker/look.js";
+import type { TickerSpeed } from "./ticker/look.js";
 
 export const ZONE_KEY_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
 
@@ -30,6 +32,8 @@ const IDLES = ["logo", "blank", "collapse", "next"];
 const HEADERS = ["separate", "shared"];
 const HUB_QRS = ["always", "rotate"];
 const SCREEN_NAMES = ["auto", "always", "never"];
+export const SMOOTHNESS = ["quick", "smooth", "very_smooth"] as const;
+export type Smoothness = (typeof SMOOTHNESS)[number];
 const MAX_REGIONS = 32;
 const MAX_WIDGETS = 12;
 const MAX_PROPS = 32;
@@ -54,6 +58,10 @@ export interface ZoneInput {
   grow_for_showcase: boolean;
   /** Null: the event's level, moved by the day (src/compose/motion.ts). */
   motion_level: MotionLevel | null;
+  /** Null: the event's pace (src/ticker/look.ts). */
+  ticker_speed: TickerSpeed | null;
+  /** How long and soft every transition is; the player scales them (#922). */
+  smoothness: Smoothness;
   sound: ZoneSound;
   /** Required on PUT; ignored on POST, where it is read-only. */
   revision?: number;
@@ -195,6 +203,8 @@ export function zoneInput(value: unknown): ZoneInput {
       "hero_region",
       "grow_for_showcase",
       "motion_level",
+      "ticker_speed",
+      "smoothness",
       "sound",
       "revision",
     ],
@@ -240,6 +250,11 @@ export function zoneInput(value: unknown): ZoneInput {
   if (typeof grow !== "boolean") throw invalidRequest("`grow_for_showcase` must be true or false.");
   const motionLevel = value.motion_level ?? null;
   if (motionLevel !== null) oneOf(motionLevel, [...MOTION_LEVELS], "`motion_level`");
+  const tickerSpeed = value.ticker_speed ?? null;
+  if (tickerSpeed !== null) oneOf(tickerSpeed, [...TICKER_SPEEDS], "`ticker_speed`");
+  // Like `hub_qr`, no null: the contract gives it a plain default.
+  const smoothness = value.smoothness === undefined ? "smooth" : value.smoothness;
+  oneOf(smoothness, [...SMOOTHNESS], "`smoothness`");
   const sound = value.sound ?? {};
   if (!isObject(sound)) throw invalidRequest("`sound` must be an object.");
   onlyKeys(sound, ["enabled", "device_id"], "sound");
@@ -264,6 +279,8 @@ export function zoneInput(value: unknown): ZoneInput {
     hero_region: heroRegion,
     grow_for_showcase: grow,
     motion_level: motionLevel as MotionLevel | null,
+    ticker_speed: tickerSpeed as TickerSpeed | null,
+    smoothness: smoothness as Smoothness,
     sound: { enabled, device_id: deviceId },
     ...(revision === undefined ? {} : { revision: revision as number }),
   };
