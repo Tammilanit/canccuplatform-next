@@ -14,7 +14,7 @@ function memoryKv(): Kv {
       m.set(k, v);
       return Promise.resolve();
     },
-  } as Kv;
+  } as unknown as Kv;
 }
 
 const board = (rows: [number, string, number][]) => ({
