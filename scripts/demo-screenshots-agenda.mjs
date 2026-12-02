@@ -12,8 +12,9 @@ const MINI = ".canccu-agenda-mini iframe";
 const miniDrawn = async (page) => {
   await page
     .frameLocator(MINI)
+    // The rail picks from the zone's pool by the clock (#923): any widget but its idle logo.
     .locator(
-      ".canccu-region--rail > .canccu-widget--agenda_now.canccu-is-active",
+      ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
     )
     .waitFor({ timeout: 40000 });
   await page.waitForTimeout(1500);
