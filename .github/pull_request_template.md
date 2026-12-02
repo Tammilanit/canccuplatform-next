@@ -1,6 +1,6 @@
 Closes #
 
-<!-- What changed and why. AGENTS.md (A package run, step 7) has the rules for this body. -->
+<!-- What changed and why. AGENTS.md (PR body) has the rules for this body. -->
 
 ## Screenshots
 
@@ -20,5 +20,8 @@ Otherwise write: None — nothing users see changes.
 Package:
 Risk: low|normal|high — <reason>
 Tier: fix|feature|plan
+Decisions made:
 Next action:
 Verification run:
+Testing:
+Revert:
