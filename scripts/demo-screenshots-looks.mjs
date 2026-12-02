@@ -6,7 +6,7 @@
 // 1.2 % of the short side, a header text on its box's edge, a box showing what the hero shows,
 // and the screens' readability check; the preview shot fails unless the preview frame, drawn 1:1,
 // lays out and draws as the zone at 1920 × 1080 does (previewMatches). The 2K and 4K shots are the
-// book's (BOOK_ONLY). Afterwards the theme and the zone are put back as they were.
+// book's (BOOK_ONLY), except the Dashboard look's (#918), which this PR's tier takes too. Afterwards the theme and the zone are put back as they were.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { lookProbe } from "./demo-screenshots-looks-probe.mjs";
 
@@ -303,6 +303,7 @@ export async function lookShots({ demo, shot, out }) {
           fullPage: false,
           readable,
           ready: zoneReady,
+          inTier: layout === "dashboard",
         });
       }
       const version = await apply();
