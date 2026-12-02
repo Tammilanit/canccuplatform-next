@@ -68,12 +68,12 @@
   }
 
   /*
-   * Tonight's highlight, which the zone's pool gives these boxes too (#923), says so on the Pulse's
-   * larger hero only: here its "Tonight on stage" line put the count under the rotation bar. The
-   * showcase strips below leave it out for the same lack of room.
+   * Tonight's highlight, which the zone's pool gives every box here (#923), says so on the
+   * Pulse's larger hero only: in these boxes its "Tonight on stage" line put the count under the
+   * hero's rotation bar and ran out of the rail. The showcase strips below leave it out too.
    */
   .canccu-layout--dashboard
-    .canccu-region:is([data-role="hero"], :not([data-role]))
+    .canccu-region:not([data-role="header"], [data-role="ticker"])
     > .canccu-widget--countdown:not(.canccu-is-claim)
     > .canccu-widget__kicker {
     display: none;
