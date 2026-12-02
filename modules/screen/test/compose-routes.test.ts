@@ -20,7 +20,7 @@ interface State {
   regions: Region[];
   sound: { enabled: boolean; sounded_claims: string[]; play: unknown };
   offline: { marker_after_seconds: number };
-  display: { motion: string; drift: boolean };
+  display: { motion: string; drift: boolean; smoothness?: string };
   ticker: { speed: number };
 }
 
@@ -165,10 +165,10 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
     const { id, token } = await pairDevice(h, "alpha.test", "Ticker");
     await assignMain(id);
     const before = (await state(token)).json<State>();
-    expect(before.ticker.speed).toBe(180);
+    expect(before.ticker.speed).toBe(120);
     h.settings.alpha = { ...h.settings.alpha, ticker_speed: "fast" };
     const after = (await state(token)).json<State>();
-    expect(after.ticker.speed).toBe(270);
+    expect(after.ticker.speed).toBe(180);
     expect(after.state_version).toBe(before.state_version + 1);
     h.settings.alpha = {};
   });
@@ -282,6 +282,42 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
     });
     expect(saved.statusCode).toBe(200);
     expect(await version(screen.token)).toBe(before + 1);
+  });
+
+  it("sends the zone's ticker pace and smoothness, and moves the version with each (#922)", async () => {
+    const screen = await pairDevice(h, host, "Smooth");
+    await placeIn(screen.id);
+    const read = async () =>
+      (
+        await call(h, "GET", "/api/screen/device/state", {
+          host,
+          cookies: { canccu_device: screen.token },
+        })
+      ).json<State>();
+    const before = await read();
+    expect(before.ticker.speed).toBe(120);
+    expect(before.display.smoothness).toBe("smooth");
+    const zone = (await call(h, "GET", "/api/screen/zones/main", { host, session: "admin" })).json<
+      Record<string, unknown>
+    >();
+    const saved = await call(h, "PUT", "/api/screen/zones/main", {
+      host,
+      session: "admin",
+      body: { ...zone, ticker_speed: "slow", smoothness: "very_smooth" },
+    });
+    expect(saved.statusCode).toBe(200);
+    const after = await read();
+    expect(after.ticker.speed).toBe(80);
+    expect(after.display.smoothness).toBe("very_smooth");
+    expect(after.state_version).toBe(before.state_version + 1);
+    const back = (await call(h, "GET", "/api/screen/zones/main", { host, session: "admin" })).json<
+      Record<string, unknown>
+    >();
+    await call(h, "PUT", "/api/screen/zones/main", {
+      host,
+      session: "admin",
+      body: { ...back, ticker_speed: null, smoothness: "smooth" },
+    });
   });
 
   it("draws `header` and `hub_qr` as the zone sets them, and moves the version with each", async () => {

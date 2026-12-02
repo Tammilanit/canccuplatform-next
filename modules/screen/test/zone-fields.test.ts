@@ -19,6 +19,8 @@ describe("a zone's preview fields", () => {
       hero_region: "online",
       grow_for_showcase: false,
       motion_level: "calm",
+      ticker_speed: "slow",
+      smoothness: "very_smooth",
       sound: { enabled: false, device_id: "dv_1" },
       revision: 4,
     });

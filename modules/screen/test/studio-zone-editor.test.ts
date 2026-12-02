@@ -40,6 +40,8 @@ const zone = (extra: Partial<Zone> = {}): Zone => ({
   hero_region: null,
   grow_for_showcase: false,
   motion_level: null,
+  ticker_speed: null,
+  smoothness: "smooth",
   sound: { enabled: false, device_id: null },
   revision: 3,
   ...extra,
@@ -136,6 +138,43 @@ describe("the region map", () => {
     for (const remove of region("rail").querySelectorAll('[data-widget-move="remove"]'))
       (remove as HTMLElement).click();
     expect(shows()).toBe(t("zone.region_empty"));
+  });
+});
+
+describe("the ticker's pace and the smoothness (#922)", () => {
+  const pick = (form: HTMLElement, name: string, value: string) => {
+    const field = form.querySelector(`[name=${name}]`) as unknown as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new win.Event("change", { bubbles: true }));
+  };
+
+  it("shows the zone's own, the event's pace and `smooth` by default", async () => {
+    const { form } = await open(zone({ ticker_speed: "fast" }));
+    const value = (name: string) =>
+      (form.querySelector(`[name=${name}]`) as unknown as HTMLInputElement).value;
+    expect(value("ticker_speed")).toBe("fast");
+    expect(value("smoothness")).toBe("smooth");
+    const options = [...form.querySelectorAll("[name=ticker_speed] option")].map((o) =>
+      o.getAttribute("value"),
+    );
+    expect(options).toEqual(["", "slow", "normal", "fast"]);
+  });
+
+  it("lists a change in Changes, previews it and saves it", async () => {
+    const { form, calls, submit, changes } = await open(zone());
+    pick(form, "ticker_speed", "slow");
+    pick(form, "smoothness", "very_smooth");
+    expect(changes().join(" ")).toContain(t("zone.ticker_speed"));
+    expect(changes().join(" ")).toContain(t("zone.smoothness"));
+    (form.querySelector("[data-zone-preview]") as HTMLElement).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls[0]?.url).toMatch(/\/preview$/);
+    expect(calls[0]?.body).toMatchObject({ ticker_speed: "slow", smoothness: "very_smooth" });
+    await submit();
+    expect(calls.at(-1)?.body).toMatchObject({ ticker_speed: "slow", smoothness: "very_smooth" });
+    pick(form, "ticker_speed", "");
+    await submit();
+    expect(calls.at(-1)?.body).toMatchObject({ ticker_speed: null });
   });
 });
 
