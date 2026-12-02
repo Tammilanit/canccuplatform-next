@@ -47,7 +47,11 @@ const feature = (widget: string, view: Record<string, unknown> = {}, dwell = 10)
 describe("the Director's settings", () => {
   it("rotates the hero by the Director unless the zone says otherwise; other regions in order", () => {
     expect(regionOf({}, "hero").rotation).toBe("director");
-    expect(regionOf({}, "rail").rotation).toBe("sequence");
+    // A pool box is the Director's too (#923 D12); a box with its own list rotates in order.
+    expect(regionOf({}, "rail").rotation).toBe("director");
+    expect(regionOf({ rail: { widgets: [{ widget: "agenda_now" }] } }, "rail").rotation).toBe(
+      "sequence",
+    );
     expect(regionOf({ hero: { rotation: "sequence" } }, "hero").rotation).toBe("sequence");
     expect(regionOf({ rail: { rotation: "director" } }, "rail").rotation).toBe("director");
   });

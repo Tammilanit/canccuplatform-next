@@ -5,17 +5,25 @@
  */
 import { boxSettingsFor } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
-import type { Claim } from "./claims.js";
-import { directorOrder, jumpAt } from "./director.js";
+import { jumpAt } from "./director.js";
 import { chooseLayout, roleOf, unitsWide } from "./layouts.js";
-import type { Area, Layout, LayoutRegion, Props, Role } from "./layouts.js";
+import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 import { partsOf } from "./parts.js";
+import { poolKey } from "./pool.js";
+import { poolPlan } from "./pool-box.js";
+import type { PoolPlan } from "./pool-box.js";
 import { shuffled } from "./seeded.js";
-import type { HeaderMode, HubQrMode, Part } from "./parts.js";
+import type { HeaderMode, HubQrMode } from "./parts.js";
 import { grown, traded } from "./showcase.js";
 import { handedOver, isWaiting } from "./waiting.js";
-import { countdownFields, viewOf } from "./widgets.js";
-import type { View, ZoneFacts } from "./widgets.js";
+import { viewOf } from "./widgets.js";
+import type { ZoneFacts } from "./widgets.js";
+
+import { idleOf, region } from "./region.js";
+import type { RegionView, WidgetView } from "./region.js";
+
+export { CHIPS, DEFAULT_DWELL_S } from "./region.js";
+export type { Idle, Indicator, RegionView, Rotation, WidgetView } from "./region.js";
 
 export interface ZoneSetup {
   key: string;
@@ -48,51 +56,9 @@ export interface BuildInput {
   sceneLayoutId?: string | null;
   /** The hero's features the zone's scene switched off: the hero skips them. */
   heroOff?: readonly string[];
+  /** The zone's hype phase (`display.hype.phase`), which weighs in on the pool (#923 D7). */
+  hypePhase?: string | null;
 }
-
-export interface WidgetView {
-  widget: string;
-  template: string | null;
-  embed: string | null;
-  dwell_seconds: number;
-  stale_after_seconds: number | null;
-  view: View;
-  /** Present only as `false`: the organiser switched it off (#787 D3). */
-  enabled?: false;
-}
-
-export type Idle = "logo" | "blank" | "collapse" | "next";
-export type Rotation = "sequence" | "shuffle" | "director";
-export type Indicator = "line" | "ring" | "off";
-
-export interface RegionView {
-  id: string;
-  role: Role | null;
-  area: Area;
-  layer: number;
-  rotation: Rotation;
-  order: number[];
-  cycle_started_at: string;
-  /** How the screen shows the hero's turn (The Director). */
-  indicator: Indicator;
-  idle: Idle;
-  idle_view: { widget: "countdown"; view: View } | null;
-  widgets: WidgetView[];
-  /** Placed afterwards, from the zone's active overrides (claims.ts). */
-  claim: Claim | null;
-}
-
-export const DEFAULT_DWELL_S = 15;
-/** The types drawn inside a box over its turns rather than taking one (#919, widgets.md). */
-export const CHIPS: ReadonlySet<string> = new Set(["next_chip"]);
-const IDLES: readonly Idle[] = ["logo", "blank", "collapse", "next"];
-const ROTATIONS: readonly Rotation[] = ["sequence", "shuffle", "director"];
-const INDICATORS: readonly Indicator[] = ["line", "ring", "off"];
-
-const clampDwell = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isInteger(value)
-    ? Math.min(3600, Math.max(5, value))
-    : undefined;
 
 /**
  * The widget a region shows at `nowMs`, or null when none takes part. A state's `order` is only
@@ -126,18 +92,6 @@ export function shownAt(
   return null;
 }
 
-/** The longest run of the slideshow the hero plays in one turn (#787 D6a). */
-const RUN_MAX_S = 300;
-
-/** The slideshow's turn in the hero: one run, at most 5 minutes; undefined while unknown. */
-const runDwell = (widget: string, facts: BuildInput["facts"]): number | undefined => {
-  const run = widget === "playlist" ? facts.playlist?.run_seconds : null;
-  return typeof run === "number" ? Math.min(RUN_MAX_S, Math.max(5, Math.ceil(run))) : undefined;
-};
-
-const idleOf = (setting: Record<string, unknown>): Idle =>
-  IDLES.includes(setting.idle as Idle) ? (setting.idle as Idle) : "logo";
-
 /**
  * A box the zone, as set, leaves waiting while its statistics are empty, as they all are until
  * their source comes (#389): Studio's gallery note follows this, not the layout alone.
@@ -152,19 +106,65 @@ export function waitsWhileEmpty(
   );
 }
 
-/** A box of statistics still waiting for its source (waiting.ts). */
-function waits(source: LayoutRegion, input: BuildInput): boolean {
-  return isWaiting(
-    boxWidgets(source, input.zone.regions),
-    idleOf(input.zone.regions[source.id] ?? {}),
-    (e) => viewOf(e.widget, e.props ?? {}, input.facts, e.embed ?? null).empty,
-  );
+const emptyIn =
+  (input: BuildInput) =>
+  (e: WidgetEntry): boolean =>
+    viewOf(e.widget, e.props ?? {}, input.facts, e.embed ?? null).empty;
+
+/** The pool's plan for a box (pool-box.ts), or null when it plays its layout's list. */
+function planOf(source: LayoutRegion, layout: Layout, input: BuildInput): PoolPlan | null {
+  const setting = input.zone.regions[source.id] ?? {};
+  return poolPlan(source, roleOf(source.id, setting.role), setting, layout, {
+    facts: input.facts,
+    hypePhase: input.hypePhase ?? null,
+    exclude: input.zone.poolExclude ?? [],
+    isEmpty: emptyIn(input),
+  });
+}
+
+/**
+ * The boxes still waiting for their source (waiting.ts). A box of statistics whose own picks are
+ * empty takes the pool only while the screen has a live pool widget to spare for it, beyond the
+ * other pool boxes' share (#923 D9): one widget once a screen (D11) would otherwise leave three
+ * boxes of a new event's Dashboard on the logo. They wait in the layout's order, the last first.
+ */
+function waitingIds(
+  boxes: readonly LayoutRegion[],
+  layout: Layout,
+  input: BuildInput,
+): Set<string> {
+  const empty = emptyIn(input);
+  const out = new Set<string>();
+  const live = new Set<string>();
+  const candidates: string[] = [];
+  let drawing = 0;
+  for (const r of boxes) {
+    const idle = idleOf(input.zone.regions[r.id] ?? {});
+    const list = boxWidgets(r, input.zone.regions);
+    const plan = planOf(r, layout, input);
+    if (plan === null) {
+      if (isWaiting(list, idle, empty)) out.add(r.id);
+      continue;
+    }
+    plan.entries.forEach((e, i) => {
+      if (!plan.pinned && plan.weights[i] !== 0 && !empty(e)) live.add(poolKey(e.widget, e.props));
+    });
+    if (!plan.pinned && isWaiting(list, idle, empty)) candidates.push(r.id);
+    else drawing++;
+  }
+  let spare = live.size - drawing;
+  for (const id of candidates) {
+    if (spare > 0) spare--;
+    else out.add(id);
+  }
+  return out;
 }
 
 /** A region as the zone sets it, drawn whole or as its parts. */
 function regionsOf(source: LayoutRegion, layout: Layout, input: BuildInput): RegionView[] {
   const setting = input.zone.regions[source.id] ?? {};
-  const entries = boxWidgets(source, input.zone.regions);
+  const plan = planOf(source, layout, input);
+  const entries = plan?.entries ?? boxWidgets(source, input.zone.regions);
   const role = roleOf(source.id, setting.role);
   const modes = {
     header: input.zone.header ?? layout.header ?? "separate",
@@ -172,78 +172,16 @@ function regionsOf(source: LayoutRegion, layout: Layout, input: BuildInput): Reg
   };
   const ids = new Set(layout.regions.map((r) => r.id));
   return partsOf(source, entries, role, modes, ids).map((part) =>
-    region(part, source, setting, part.hubQr ? null : role, input, unitsWide(part.area, layout)),
+    region(
+      part,
+      source,
+      setting,
+      part.hubQr ? null : role,
+      input,
+      unitsWide(part.area, layout),
+      plan,
+    ),
   );
-}
-
-function region(
-  part: Part,
-  source: LayoutRegion,
-  setting: Record<string, unknown>,
-  role: Role | null,
-  input: BuildInput,
-  wide: number,
-): RegionView {
-  const entries = part.entries;
-  const zoneDwell = clampDwell(setting.dwell_seconds);
-  const widgets = entries.map((entry): WidgetView => {
-    const props: Props = entry.props ?? {};
-    return {
-      widget: entry.widget,
-      template: entry.template ?? null,
-      embed: entry.embed ?? null,
-      dwell_seconds:
-        clampDwell(props.dwell_seconds) ??
-        (role === "hero" ? runDwell(entry.widget, input.facts) : undefined) ??
-        zoneDwell ??
-        clampDwell(source.rotate_seconds) ??
-        DEFAULT_DWELL_S,
-      stale_after_seconds: null,
-      view: viewOf(entry.widget, props, input.facts, entry.embed ?? null, wide),
-      ...(entry.enabled === false ? { enabled: false as const } : {}),
-    };
-  });
-  const skipEmpty = setting.skip_empty !== false;
-  const off = new Set(role === "hero" ? (input.heroOff ?? []) : []);
-  // A chip is drawn inside the box over its turns (#919), never a turn of its own.
-  const sequence = widgets.flatMap((w, i) =>
-    (skipEmpty && w.view.empty) || off.has(w.widget) || w.enabled === false || CHIPS.has(w.widget)
-      ? []
-      : [i],
-  );
-  // Cycles are anchored on the epoch, not on a save or a boot, so all screens of a zone show the
-  // same widget at the same moment, also after a reload and offline.
-  const cycleMs =
-    sequence.reduce((sum, i) => sum + (widgets[i] as WidgetView).dwell_seconds, 0) * 1000;
-  const nowMs = input.facts.now.getTime();
-  const cycle = cycleMs === 0 ? 0 : Math.floor(nowMs / cycleMs);
-  // The hero's features are the Director's to pick (sheet 13), unless the zone says otherwise.
-  const rotation =
-    ROTATIONS.find((r) => r === setting.rotation) ?? (role === "hero" ? "director" : "sequence");
-  const idle = idleOf(setting);
-  const next = idle === "next" ? countdownFields(input.facts) : null;
-  return {
-    id: part.id,
-    role,
-    area: part.area,
-    layer: source.layer ?? 0,
-    rotation,
-    order:
-      rotation === "shuffle"
-        ? shuffled(sequence, `${input.zone.key}:${part.id}:${cycle}`)
-        : rotation === "director"
-          ? directorOrder(widgets, sequence, Array.isArray(setting.widgets))
-          : sequence,
-    cycle_started_at: new Date(cycle * cycleMs).toISOString(),
-    indicator: INDICATORS.find((i) => i === setting.indicator) ?? "line",
-    idle,
-    idle_view:
-      next === null
-        ? null
-        : { widget: "countdown", view: { ...next, qr: null, stale: false, empty: false } },
-    widgets,
-    claim: null,
-  };
 }
 
 /** `_full` and `_overlay` cover the whole grid so a claim always has its place (layers 10, 11). */
@@ -346,7 +284,7 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
   const boxes = placedBoxes(layout, input.zone.regions);
   const swapped = traded(boxes, input.zone.regions, input.zone.heroRegion ?? null);
-  const waiting = new Set(swapped.filter((r) => waits(r, input)).map((r) => r.id));
+  const waiting = waitingIds(swapped, layout, input);
   const kept = swapped.filter((r) => !waiting.has(r.id));
   const growth = roomFor(
     kept,

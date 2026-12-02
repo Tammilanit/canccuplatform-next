@@ -14,6 +14,8 @@ import type { Kv } from "../kv.js";
 import { loadContent } from "../tick/content.js";
 import { loadZoneState } from "../tick/run.js";
 import { boxSettingsFor } from "./box-settings.js";
+import { roleOf } from "./layouts.js";
+import { POOL, poolBox } from "./pool.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
@@ -99,7 +101,16 @@ export function entriesOf(
       },
       view.layout,
     );
-    return placedBoxes(view.layout, settings).flatMap((r) => boxWidgets(r, settings));
+    // A pool box may play any pool widget and its pin, so their sources are read too (#923 D14).
+    return placedBoxes(view.layout, settings).flatMap((r) => {
+      const setting = settings[r.id] ?? {};
+      if (!poolBox(r, roleOf(r.id, setting.role), setting)) return boxWidgets(r, settings);
+      const pin = setting.pin as WidgetEntry | undefined;
+      return [
+        ...POOL.map(({ widget, props }) => ({ widget, ...(props ? { props } : {}) })),
+        ...(pin ? [pin] : []),
+      ];
+    });
   });
 }
 

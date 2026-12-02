@@ -143,7 +143,14 @@ describe("the builder", () => {
       current: [item("a", "2026-01-01T11:00:00Z")],
       next: [item("b", "2026-01-01T13:00:00Z")],
     };
-    const rail = buildRegions(input({ facts: facts({ agenda }) })).regions.find(
+    // The rail's own list (#923: without one it would take the pool).
+    const own = {
+      rail: {
+        widgets: [{ widget: "agenda_now" }, { widget: "countdown" }, { widget: "milestone" }],
+      },
+    };
+    const zone = { key: "main", layoutId: null, regions: own };
+    const rail = buildRegions(input({ zone, facts: facts({ agenda }) })).regions.find(
       (r) => r.id === "rail",
     );
     // The milestone card (#919) has nothing to cheer: skipped, out of the cycle.
@@ -162,8 +169,8 @@ describe("the builder", () => {
       regions: { hero: { skip_empty: false, dwell_seconds: 20 } },
     };
     const hero = buildRegions(input({ zone })).regions.find((r) => r.id === "hero");
-    // The idle rotation's items in the PO's order (#787 D1), as the built-in lists them.
-    expect(hero?.order).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Every pool widget the hero fits takes part, empty or not (#923 D4).
+    expect(new Set(hero?.order)).toEqual(new Set(hero?.widgets.map((_, i) => i)));
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 

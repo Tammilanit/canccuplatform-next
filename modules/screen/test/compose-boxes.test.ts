@@ -187,7 +187,16 @@ describe("entriesOf", () => {
     expect(shown.some((e) => e.widget === "photo")).toBe(true);
     const hidden = entriesOf([{ layout: dashboard }], {
       layout_id: "dashboard",
-      regions: { hero: { hidden: true, widgets: [photo] } },
+      // The other boxes keep lists of their own, else the pool would read photos (#923 D14).
+      regions: {
+        hero: { hidden: true, widgets: [photo] },
+        ...Object.fromEntries(
+          ["online", "voice", "top_games", "right_now", "rail"].map((id) => [
+            id,
+            { widgets: [{ widget: "stats" }] },
+          ]),
+        ),
+      },
     });
     expect(hidden.some((e) => e.widget === "photo")).toBe(false);
     expect(hidden.length).toBeGreaterThan(0);

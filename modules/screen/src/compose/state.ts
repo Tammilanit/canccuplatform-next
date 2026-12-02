@@ -283,6 +283,7 @@ export async function composeZone(
         windowLayoutId: read.windowLayout,
         sceneLayoutId: read.told.scene?.layout ?? null,
         heroOff: read.told.scene?.hero_off ?? [],
+        hypePhase: read.told.hype?.phase ?? null,
         themeLayouts: themeLayouts(theme?.layouts),
         portrait,
         facts,
