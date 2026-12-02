@@ -102,7 +102,7 @@ async def _statistics(d: Deps, view: View) -> str:
     """The statistics section; left out while admin's settings cannot be read, so the
     Overview never waits on them."""
     try:
-        w = await play_time.window(d)
+        w = await play_time.window(d, fall_back=False)
     except Exception:
         log.warning("the bot's settings could not be read for the Overview", exc_info=True)
         return ""

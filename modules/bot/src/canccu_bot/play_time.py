@@ -81,17 +81,21 @@ _DEFAULTED: set[str] = set()
 once per tenant, not on every read (only the log depends on it)."""
 
 
-async def window(d: Deps) -> Window:
+async def window(d: Deps, *, fall_back: bool = True) -> Window:
     """The current tenant's window from the bot's settings (admin's `declarations/bot.yaml`).
     While admin does not answer a tenant's first read, the defaults (#932): the stats and the
     screens' top games never fail, nor go empty, because admin was slow; the next read asks
-    again, since the kit caches only a read that worked."""
+    again, since the kit caches only a read that worked. The Overview passes `fall_back=False`:
+    it shows the reset and the start of the count, which defaults would misstate, so it leaves
+    the section out instead."""
     if d.settings is None:
         return Window(DEFAULT_WINDOW_HOURS, None)
     tenant = require_tenant()
     try:
         await d.settings.ensure()
     except Exception as exc:  # admin down, slow (the kit's 5 s timeout) or answering an error
+        if not fall_back:
+            raise
         if tenant not in _DEFAULTED:
             _DEFAULTED.add(tenant)
             log.warning(
