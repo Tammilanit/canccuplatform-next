@@ -7,6 +7,7 @@
 import type { Page, Route } from "playwright-core";
 import { describe, expect, it } from "vitest";
 import { eventDraft as startDraft } from "./live-frames.js";
+import { heldDraft, openStudio, zoneState } from "./screen-preview-page.js";
 import { browser, studioSuite } from "./studio-page.js";
 
 describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 40_000 }, () => {
@@ -48,23 +49,25 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
   });
 
   it("runs a Publish clicked during a save once, after the previews show the saved version", async () => {
-    await eventDraft();
-    const page = await open("/theming/studio/yours");
+    // A draft with its own CSS: Publish waits for the previews to show each saved version (D10).
+    await heldDraft(s);
+    const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
+    const { page } = await openStudio(s, { main: zoneState("Main", null, []) }, { ack: true });
     const publish = page.locator('.canccu-pagehead [data-action="publish"]');
     await expect.poll(() => publish.isDisabled(), { timeout: 15_000 }).toBe(false);
     const saves: Route[] = [];
     let holding = true;
-    await page.route("**/api/theming/draft/brand", (r) =>
+    await page.route("**/api/theming/draft/tokens", (r) =>
       holding ? void saves.push(r) : r.continue(),
     );
-    // The hub frames' loads of the saved version wait: until they show it, Publish is held (D10).
+    // The hub frames' loads of the saved version wait, and Publish with them.
     const loads: Route[] = [];
     await page.route("**/theming/studio/preview/hub**", (r) => void loads.push(r));
     let publishes = 0;
     page.on("request", (r) => {
       if (r.method() === "POST" && r.url().endsWith("/api/theming/draft/publish")) publishes += 1;
     });
-    await page.click('input[name="roundness"][value="round"]', { force: true });
+    await page.selectOption('select[name="body"]', family);
     await expect.poll(() => saves.length).toBe(1);
     await publish.click();
     holding = false;

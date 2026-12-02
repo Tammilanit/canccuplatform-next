@@ -1,7 +1,7 @@
 /*
  * The Studio pages' controls (plan issue-185 D8, D10; issue-784 D3). Each `data-action` control
- * calls the JSON API, which checks every right itself. Make it yours and the gallery's looks save
- * without a reload, one save at a time (#911): after each answer, and before the next save,
+ * calls the JSON API, which checks every right itself. Make it yours (its saves in studio-brand.js)
+ * and the gallery's looks save without a reload, one save at a time (#911): after each answer, and before the next save,
  * studio-live.js draws the page's parts again and the frames follow; a stale save (409) says
  * another organiser changed the draft and saves nothing over it. The other actions reload, so the
  * page shows the draft as stored, and a refusal is carried over the reload and said in words,
@@ -13,7 +13,6 @@
   const NOTICE_KEY = "canccu-studio-notice";
   const root = document.querySelector(".canccu-studio");
   const notice = document.querySelector(".canccu-studio-notice");
-  const IMAGE_EXTS = { png: "png", jpg: "jpg", jpeg: "jpg", webp: "webp", svg: "svg" };
 
   /** The page's one idea of the draft (studio-live.js): every answer goes there, and is read there. */
   const draft = () => window.canccuStudioDraft;
@@ -78,80 +77,10 @@
     return call("PUT", `/api/theming/draft/package${q ? `?${q}` : ""}`, zip, "application/zip");
   }
 
-  /** The logo goes in first, at `images/logo.<ext>`, so the brand can name it. */
-  async function uploadLogo(file, version) {
-    const ext = IMAGE_EXTS[file.name.split(".").pop().toLowerCase()];
-    if (ext === undefined) throw new Error("The logo must be a PNG, JPEG, WebP or SVG file.");
-    const path = `images/logo.${ext}`;
-    const q = query({ path, draft_version: version });
-    const draft = await call("PUT", `/api/theming/draft/file?${q}`, file);
-    const problem = draft.problems.find((p) => p.path === path && p.severity === "error");
-    if (problem !== undefined) {
-      // Take the refused file out again, or its error would block Publish with no page to remove it.
-      const back = query({ path, draft_version: draft.draft_version });
-      const after = await call("DELETE", `/api/theming/draft/file?${back}`);
-      // The page is not read again, so the next save must name the version this one left.
-      answered(after.draft_version);
-      throw new Error(`${path}: ${problem.message}`);
-    }
-    return { path, version: draft.draft_version };
-  }
-
   /** The form's own check failed: nothing was sent, so the page stays with what was typed. */
   class Invalid extends Error {}
   /** The call went through, but the page must be read again whole. */
   class Reload extends Error {}
-
-  async function saveBrand(form) {
-    if (!form.reportValidity()) throw new Invalid("A colour is a # and six or eight hex digits.");
-    const f = form.elements;
-    let version = draftVersion();
-    let logo = f.namedItem("logo")?.value;
-    const fileInput = f.namedItem("logo_file");
-    const file = fileInput.files[0];
-    if (file !== undefined) {
-      // Taken now: a save behind this one names the stored logo, and a refused file is never
-      // uploaded again by the next change (the page no longer reloads).
-      fileInput.value = "";
-      ({ path: logo, version } = await uploadLogo(file, version));
-      keepLogo(form, logo);
-      answered(version);
-    }
-    const icon = f.namedItem("icon")?.value;
-    const embed = f.namedItem("embed_color").value.trim();
-    const choices = window.canccuStudioChoices?.(form) ?? {};
-    const saved = await call("PUT", "/api/theming/draft/brand", {
-      draft_version: version,
-      primary: f.namedItem("primary").value,
-      accent: f.namedItem("accent").value,
-      scheme: form.querySelector('input[name="scheme"]:checked')?.value ?? "dark",
-      ...(logo ? { logo } : {}),
-      ...(icon ? { icon } : {}),
-      ...(embed ? { embed_color: embed } : {}),
-      ...choices,
-    });
-    // A save queued behind this one sends the version this one made.
-    answered(saved.draft.draft_version);
-  }
-
-  /** The text font: a family the theme holds, or none for the system font. */
-  async function saveFont(form) {
-    const family = form.elements.namedItem("body").value;
-    const saved = await call("PATCH", "/api/theming/draft/tokens", {
-      draft_version: draftVersion(),
-      tokens: { fonts: { body: family || null } },
-    });
-    answered(saved.draft_version);
-  }
-
-  function keepLogo(form, path) {
-    let field = form.elements.namedItem("logo");
-    if (field === null) {
-      field = Object.assign(document.createElement("input"), { type: "hidden", name: "logo" });
-      form.prepend(field);
-    }
-    field.value = path;
-  }
 
   /** A look from the gallery, or Reset to the draft's own (plan issue-784 D11). */
   async function applyPreset(el) {
@@ -199,8 +128,6 @@
       call("POST", `/api/theming/revisions/${el.dataset.revision}/restore`, {
         current_revision: Number(root.dataset.currentRevision),
       }),
-    brand: saveBrand,
-    font: saveFont,
     simple: () =>
       call("POST", "/api/theming/draft/mode", {
         draft_version: draftVersion(),
@@ -216,10 +143,9 @@
 
   let busy = false;
   /** The forms that save as they change: the brand kit has no Save (UX audit C2). */
-  const SAVES_AS_CHANGED = new Set([saveBrand, saveFont]);
-  const autosaves = (action) => SAVES_AS_CHANGED.has(action) || action?.autosave === true;
+  const autosaves = (action) => action?.autosave === true;
   /** What saves without reloading the page: the frames follow it live (studio-live.js, D3). */
-  const LIVE = new Set([saveBrand, saveFont, applyPreset]);
+  const isLive = (action) => action === applyPreset || action.live === true;
   /** Set once another organiser's change refused a save: nothing more is saved over it. */
   let conflicted = false;
   const AUTO = 'form[data-action="brand"], form[data-action="font"], form[data-autosave]';
@@ -236,8 +162,35 @@
   }
   const unsaved = (form) =>
     touched.has(form) || [...form.elements].some((el) => el.type === "file" && el.files.length > 0);
-  /** The last other action clicked while a save ran (Reset, Publish): run once all is saved. */
+  /**
+   * The last other action clicked while a save ran (Reset, Publish): it runs once, when the page is
+   * idle, so a Publish waits until the previews show the saved version (D10, #924).
+   */
   let pending;
+  /** The clicked control, or the copy of it a refresh drew in its place. */
+  function current(el) {
+    if (el.isConnected) return el;
+    const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-"));
+    const at = attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    return document.querySelector(`${el.localName}${at}`);
+  }
+  function replay() {
+    if (pending === undefined || busy || conflicted) return;
+    const el = current(pending[0]);
+    const control = pending[1] === pending[0] ? el : pending[1];
+    if (el === null) pending = undefined;
+    else if (!control.disabled) {
+      pending = undefined;
+      void run(el, control);
+    }
+  }
+  // Whatever the page draws (a Publish its previews release) may let the waiting click run.
+  new MutationObserver(() => pending !== undefined && replay()).observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["disabled"],
+  });
 
   /** `true` when the action went through, else what stopped it. */
   async function attempt(action, el) {
@@ -254,6 +207,28 @@
   }
 
   /**
+   * The action, then each form changed meanwhile or still being typed in, whatever the action was
+   * (an Advanced token changed while the editor's file saves, #924), so nothing typed is lost;
+   * after a failure the rest wait, so the first failure is the one said. `stopped`: the page went
+   * on or must stop; `unread`: a save went through but the page could not be read again.
+   */
+  async function saveAll(action, el, live) {
+    let outcome = await attempt(action, el);
+    let saved = false;
+    while (live && outcome === true) {
+      saved = true;
+      const read = await Promise.resolve(draft()?.refresh(unsaved) ?? true).catch(() => undefined);
+      if (read === undefined) return { outcome, saved, unread: true };
+      // A reload or another organiser's version: nothing more is saved from this page.
+      if (!read) return { outcome, saved, stopped: true };
+      const form = autoSaved().find(unsaved);
+      if (form === undefined) break;
+      outcome = await attempt(actionOf(form.dataset.action), form);
+    }
+    return { outcome, saved };
+  }
+
+  /**
    * One save in flight (#911): a change made meanwhile is saved after it, and each save that went
    * through is read back (studio-live.js) before the next is sent, so the page never reads a
    * version of its own it has not had the answer for.
@@ -261,36 +236,36 @@
   async function run(el, control) {
     const action = actionOf(el.dataset.action);
     if (action === undefined || conflicted) return;
-    // A form changed meanwhile is saved after the save that runs, below.
+    // A form changed meanwhile is saved after the save that runs, in `saveAll`.
     if (busy) {
       if (!autosaves(action)) pending = [el, control];
       return;
     }
     busy = true;
     control.disabled = true;
-    const live = LIVE.has(action) || action.live === true;
+    const live = isLive(action);
     if (live) root.dataset.saveState = "saving";
-    let outcome = await attempt(action, el);
-    let saved = false;
-    let stopped = false;
-    // Each form changed meanwhile or still being typed in is saved too, so nothing typed is lost;
-    // after a failure the rest wait, so the first failure is the one said.
-    while (live && outcome === true) {
-      saved = true;
-      // A reload or another organiser's version: nothing more is saved from this page.
-      if (!((await draft()?.refresh(unsaved)) ?? true)) {
-        stopped = true;
-        break;
-      }
-      const form = autosaves(action) ? autoSaved().find(unsaved) : undefined;
-      if (form === undefined) break;
-      outcome = await attempt(actionOf(form.dataset.action), form);
+    let result;
+    try {
+      result = await saveAll(action, el, live);
+    } finally {
+      // Whatever went wrong, the page takes the next change (a refresh's body that never came).
+      busy = false;
+      control.disabled = false;
     }
-    busy = false;
-    control.disabled = false;
+    const { outcome, saved, stopped, unread } = result;
+    // Only a run that saved everything lets the waiting click go; else the message says why not.
     const after = pending;
     pending = undefined;
     if (stopped) return;
+    if (unread) {
+      root.dataset.saveState = "saved";
+      // The previews still show the version before: Publish waits for a refresh that is read.
+      draft()?.holdPublish("Change something again, or reload the page, to update the previews.");
+      return show(
+        "Saved, but the page could not be read again, so it may not show the change yet. Your next change reads it again.",
+      );
+    }
     if (outcome instanceof Invalid) {
       // A reload would drop the browser's message and the value it is about.
       show(outcome.message);
@@ -301,9 +276,8 @@
     if (live && !(outcome instanceof Reload)) {
       if (outcome === true) {
         root.dataset.saveState = "saved";
-        // After a failure the click is dropped: the message says what was not saved first.
-        if (after !== undefined) void run(...after);
-        return;
+        pending = after;
+        return replay();
       }
       // Another organiser's change: say so, and save nothing over it (Review focus 2).
       if (outcome.status === 409) {
