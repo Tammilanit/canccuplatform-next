@@ -9,7 +9,6 @@ import { jumpAt } from "./director.js";
 import { chooseLayout, roleOf, unitsWide } from "./layouts.js";
 import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 import { partsOf } from "./parts.js";
-import { poolKey } from "./pool.js";
 import { poolPlan } from "./pool-box.js";
 import type { PoolPlan } from "./pool-box.js";
 import { shuffled } from "./seeded.js";
@@ -127,6 +126,8 @@ function planOf(source: LayoutRegion, layout: Layout, input: BuildInput): PoolPl
  * empty takes the pool only while the screen has a live pool widget to spare for it, beyond the
  * other pool boxes' share (#923 D9): one widget once a screen (D11) would otherwise leave three
  * boxes of a new event's Dashboard on the logo. They wait in the layout's order, the last first.
+ * A live widget counts by its type, as the screen tells two apart (player/src/pool-place.ts): it
+ * shows one countdown at a time, tonight's highlight or the next item's.
  */
 function waitingIds(
   boxes: readonly LayoutRegion[],
@@ -147,7 +148,7 @@ function waitingIds(
       continue;
     }
     plan.entries.forEach((e, i) => {
-      if (!plan.pinned && plan.weights[i] !== 0 && !empty(e)) live.add(poolKey(e.widget, e.props));
+      if (!plan.pinned && plan.weights[i] !== 0 && !empty(e)) live.add(e.widget);
     });
     if (!plan.pinned && isWaiting(list, idle, empty)) candidates.push(r.id);
     else drawing++;

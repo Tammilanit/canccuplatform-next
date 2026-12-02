@@ -199,4 +199,15 @@ describe("which boxes take the pool", () => {
     // Right now: none to spare, so the other statistics boxes still wait.
     expect(build({ layoutId: "dashboard" }).map((r) => r.id)).not.toContain("online");
   });
+
+  it("counts tonight's highlight and the next countdown as one widget to spare", () => {
+    // A screen shows one countdown at a time (player/src/pool-place.ts, D11), so a second
+    // countdown spares no widget: Online taking it would leave the rail on its logo.
+    const next = facts().agenda?.next[0] ?? null;
+    const ids = build({ layoutId: "dashboard" }, { facts: facts({ highlight: next }) }).map(
+      (r) => r.id,
+    );
+    expect(ids).toContain("rail");
+    expect(ids).not.toContain("online");
+  });
 });
