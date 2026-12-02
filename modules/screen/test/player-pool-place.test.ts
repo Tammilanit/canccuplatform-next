@@ -23,20 +23,19 @@ const region = (
   widgets: ReturnType<typeof w>[],
   columns = 4,
   rotation = "director",
-): Region =>
-  ({
-    id,
-    role,
-    area: { column: 1, row: 1, columns, rows: 5 },
-    layer: 0,
-    rotation,
-    order: widgets.map((_, i) => i),
-    cycle_started_at: "2026-03-14T18:00:00Z",
-    idle: "logo",
-    idle_view: null,
-    widgets,
-    claim: null,
-  });
+): Region => ({
+  id,
+  role,
+  area: { column: 1, row: 1, columns, rows: 5 },
+  layer: 0,
+  rotation,
+  order: widgets.map((_, i) => i),
+  cycle_started_at: "2026-03-14T18:00:00Z",
+  idle: "logo",
+  idle_view: null,
+  widgets,
+  claim: null,
+});
 const state = {
   tenant: { time_zone: "UTC" },
   zone: { key: "main" },
