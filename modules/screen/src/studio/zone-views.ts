@@ -9,7 +9,9 @@ import type { Html } from "@canccu/ui";
 import { DEFAULT_DWELL_S } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
 import type { Layout } from "../compose/layouts.js";
+import { SMOOTHNESS } from "../zone-input.js";
 import type { ZoneInput } from "../zone-input.js";
+import { TICKER_SPEEDS } from "../ticker/look.js";
 import type { SeenDevice } from "./help.js";
 import { shownZone } from "./help.js";
 import { boxesCard, heroCard, layoutGallery, zoneTabs } from "./layout-views.js";
@@ -91,6 +93,27 @@ function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]
           ["always", t("zone.hub_qr.always")],
           ["rotate", t("zone.hub_qr.rotate")],
         ]),
+      )}
+    </div>
+    <div class="canccu-studio-row">
+      ${labelled(
+        `${f}-ticker-speed`,
+        t("zone.ticker_speed"),
+        select(`${f}-ticker-speed`, "ticker_speed", zone.ticker_speed ?? "", [
+          ["", t("zone.ticker_speed_event")],
+          ...TICKER_SPEEDS.map((s): [string, string] => [s, t(`zone.ticker_speed.${s}`)]),
+        ]),
+        t("zone.ticker_speed_hint"),
+      )}${labelled(
+        `${f}-smoothness`,
+        t("zone.smoothness"),
+        select(
+          `${f}-smoothness`,
+          "smoothness",
+          zone.smoothness,
+          SMOOTHNESS.map((s): [string, string] => [s, t(`zone.smoothness.${s}`)]),
+        ),
+        t("zone.smoothness_hint"),
       )}
     </div>
     <div class="canccu-studio-row canccu-studio-row--end">

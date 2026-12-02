@@ -831,6 +831,20 @@ components:
           description: |
             A level the zone keeps all day; null takes the event's `motion_level`, moved by the day's phase while
             `follow_the_day` is on (contracts/screen.md, Motion and burn-in drift).
+        ticker_speed:
+          type: [string, "null"]
+          enum: [slow, normal, fast, null]
+          default: null
+          description: |
+            Additive (#922): the pace of the zone's ticker crawl, over the event's; null takes the event's
+            (contracts/screen.md, Ticker).
+        smoothness:
+          type: string
+          enum: [quick, smooth, very_smooth]
+          default: smooth
+          description: |
+            Additive (#922): how long and soft the zone's screen transitions are; `quick` is the 1.2 s cross-fade the
+            screens had before (contracts/screen.md, Motion and burn-in drift).
         sound:
           type: object
           properties:
@@ -1126,7 +1140,8 @@ components:
           description: >-
             Additive (#779): how fast a line too long for the screen crawls, in pixels a second of a
             1080p screen; the player scales it to its own short side. `ticker_pixels_per_second`
-            when it is set, else `ticker_speed`: slow 120, normal 180, fast 270.
+            when it is set, else `ticker_speed`: slow 80, normal 120, fast 180 (#922). In a screen's
+            state and stream, the zone's own `ticker_speed` wins.
         held:
           type: array
           description: >-
@@ -1369,6 +1384,13 @@ components:
             drift:
               type: boolean
               description: The event's `burn_in_drift` setting; the player then shifts the layout by at most `safe_inset` / 4.
+            smoothness:
+              type: string
+              enum: [quick, smooth, very_smooth]
+              description: |
+                Additive (#922): the zone's `smoothness`, which scales every screen transition's duration and sets its
+                easing; the 400 ms fade of `none` and reduced motion is never stretched (contracts/screen.md, Motion and
+                burn-in drift).
             stage:
               $ref: "#/components/schemas/Stage"
             hype:

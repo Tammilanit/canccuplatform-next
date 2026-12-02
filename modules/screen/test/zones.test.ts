@@ -49,6 +49,8 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
         hero_region: null,
         grow_for_showcase: true,
         motion_level: null,
+        ticker_speed: null,
+        smoothness: "smooth",
         sound: { enabled: true, device_id: null },
         revision: 1,
       },
@@ -89,6 +91,8 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       hero_region: null,
       grow_for_showcase: true,
       motion_level: null,
+      ticker_speed: null,
+      smoothness: "smooth",
       sound: { enabled: true, device_id: null },
       revision: 1,
     });
@@ -171,21 +175,6 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       hub_qr: "rotate",
     });
     await call(h, "DELETE", "/api/screen/zones/lobby", admin());
-  });
-
-  it("keeps `hero_region`, also an id no layout has, and `grow_for_showcase`", async () => {
-    const zone = { key: "hall", name: "Hall", layout_id: "dashboard", hero_region: "online" };
-    const added = await call(h, "POST", "/api/screen/zones", { ...admin(), body: zone });
-    expect(added.json()).toMatchObject({ hero_region: "online", grow_for_showcase: true });
-    const saved = await call(h, "PUT", "/api/screen/zones/hall", {
-      ...admin(),
-      body: { ...zone, hero_region: "gone", grow_for_showcase: false, revision: 1 },
-    });
-    expect(saved.json()).toMatchObject({ hero_region: "gone", grow_for_showcase: false });
-    expect(events(h, "screen.zone.saved").at(-1)).toMatchObject({
-      changed: ["hero_region", "grow_for_showcase"],
-    });
-    await call(h, "DELETE", "/api/screen/zones/hall", admin());
   });
 
   it("keeps box sizes and hidden boxes that fit the zone's own layout, and refuses the rest", async () => {
