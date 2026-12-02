@@ -14,7 +14,7 @@
   }
 
   /* Each row says what it is: the heading waits for a box that drops the labels (dashboard.css). */
-  .canccu-widget--agenda_now > .canccu-widget__title {
+  .canccu-widget--agenda_now > .canccu-widget__heading {
     display: none;
   }
 

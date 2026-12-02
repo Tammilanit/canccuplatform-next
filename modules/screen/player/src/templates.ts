@@ -122,7 +122,13 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   // row runs now, the box's heading says what it holds ("Coming next", the PO's of #918) and the
   // Dashboard's look drops each row's NEXT (dashboard.css); elsewhere the heading stays out.
   agenda_now: [
-    sec("heading", el("p", "title", [f("heading")])),
+    // `__heading` is this template's own: a theme's template keeps its `__title` (rail.css).
+    sec(
+      "heading",
+      el("p", "title", [f("heading")], {
+        class: [t("canccu-widget__title"), t("canccu-widget__heading")],
+      }),
+    ),
     el("ul", "body", [sec("items", AGENDA_ROW)]),
     QR,
   ],

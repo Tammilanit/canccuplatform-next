@@ -96,20 +96,20 @@
     .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing,
     .canccu-layout--dashboard
       .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__title) {
+      > .canccu-widget--agenda_now:has(> .canccu-widget__heading) {
       justify-content: flex-start;
     }
 
     .canccu-layout--dashboard
       .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
-      > .canccu-widget__title {
+      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
+      > .canccu-widget__heading {
       display: block;
     }
 
     .canccu-layout--dashboard
       .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
+      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
       .canccu-widget__row--next {
       grid-template-areas: "until where" "name name";
       /* canccu-grid: fixed screen — the player's or a layout's own grid: a next row, unlabelled */
@@ -118,7 +118,7 @@
 
     .canccu-layout--dashboard
       .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__title)
+      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
       .canccu-widget__row--next
       .canccu-widget__state {
       display: none;
