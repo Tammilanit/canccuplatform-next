@@ -109,25 +109,31 @@ function drag(target: Element, type: string): void {
 }
 const layoutWidgets = (region: HTMLElement) =>
   (region.querySelector("[name=layout_widgets]") as HTMLInputElement).checked;
+/** Gives a box that offers the pool its own list, as a tap on the Own list card does. */
+const ownList = (region: HTMLElement) => {
+  const own = region.querySelector('[data-mode="own"]') as HTMLInputElement;
+  own.checked = true;
+  own.dispatchEvent(new win.Event("change", { bubbles: true }));
+};
 
 describe("a drag of a widget row", () => {
   it("that moved nothing keeps the box on the layout's widgets", async () => {
     const { region, form } = await open(zone());
-    const row = region("rail").querySelector("[data-widgets] li") as HTMLElement;
+    const row = region("venue_rail").querySelector("[data-widgets] li") as HTMLElement;
     drag(row, "dragstart");
     drag(row, "dragend");
-    expect(layoutWidgets(region("rail"))).toBe(true);
+    expect(layoutWidgets(region("venue_rail"))).toBe(true);
     expect((form.querySelector("[data-save]") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("that changed the order makes the widgets the box's own", async () => {
     const { region, changes } = await open(zone());
-    const [first, second] = [...region("rail").querySelectorAll("[data-widgets] li")];
+    const [first, second] = [...region("venue_rail").querySelectorAll("[data-widgets] li")];
     drag(first as HTMLElement, "dragstart");
     drag(second as HTMLElement, "dragover");
     drag(first as HTMLElement, "dragend");
-    expect(layoutWidgets(region("rail"))).toBe(false);
-    expect(changes()).toContain(t("change.order", { region: "Side rail" }));
+    expect(layoutWidgets(region("venue_rail"))).toBe(false);
+    expect(changes()).toContain(t("change.order", { region: "Venue card" }));
   });
 });
 
@@ -135,9 +141,9 @@ describe("the region map", () => {
   it("says Nothing once the last widget of a box is removed", async () => {
     const { form, region } = await open(zone());
     const shows = () =>
-      form.querySelector('[data-pick="rail"] [data-shows]')?.textContent.trim() ?? "";
+      form.querySelector('[data-pick="venue_rail"] [data-shows]')?.textContent.trim() ?? "";
     expect(shows()).not.toBe(t("zone.region_empty"));
-    for (const remove of region("rail").querySelectorAll('[data-widget-move="remove"]'))
+    for (const remove of region("venue_rail").querySelectorAll('[data-widget-move="remove"]'))
       (remove as HTMLElement).click();
     expect(shows()).toBe(t("zone.region_empty"));
   });
@@ -191,6 +197,7 @@ describe("the photo wall's seconds", () => {
   for (const bad of ["7.5", "4", "61"]) {
     it(`refuses ${bad}: nothing is saved or previewed, and the notice says why`, async () => {
       const { region, calls, submit, notice, form } = await open(zone());
+      ownList(region("hero"));
       seconds(region("hero"), bad);
       await submit();
       (form.querySelector("[data-zone-preview]") as HTMLElement).click();
@@ -202,6 +209,7 @@ describe("the photo wall's seconds", () => {
 
   it("saves a whole number from 5 to 60 on the box's photo entry", async () => {
     const { region, calls, submit } = await open(zone());
+    ownList(region("hero"));
     seconds(region("hero"), "12");
     await submit();
     expect(calls).toHaveLength(1);
@@ -319,10 +327,10 @@ describe("the hero's rotation in Studio", () => {
 
   it("switches an item off in its place, says so in Changes, and saves `enabled: false`", async () => {
     const { region, changes, submit, calls } = await open(zone());
+    ownList(region("hero"));
     const rows = [...region("hero").querySelectorAll("[data-widgets] li")];
     expect(rows.every((r) => switchOf(r).checked)).toBe(true);
     toggle(switchOf(rows[2] as Element));
-    expect(layoutWidgets(region("hero"))).toBe(false);
     expect(changes()).toContain(
       t("change.switched_off", { region: "Hero", widget: "Food status" }),
     );
@@ -350,19 +358,19 @@ describe("the hero's rotation in Studio", () => {
     expect(saved?.widgets).toEqual([{ widget: "stats" }, { widget: "clock" }]);
   });
 
-  it("leaves a switched-off item out of the box's summary on the map, as drawn and as switched", async () => {
+  it("counts only the items switched on in the box's summary on the map, as drawn and as switched", async () => {
     const z = zone({
       regions: { hero: { widgets: [{ widget: "stats", enabled: false }, { widget: "clock" }] } },
     });
     const { form, region } = await open(z);
     const shows = () =>
       form.querySelector('[data-pick="hero"] [data-shows]')?.textContent.trim() ?? "";
-    expect(shows()).toBe(t("widget.clock"));
+    expect(shows()).toBe(t("mode.own_short", { count: 1 }));
     const [stats, clock] = [...region("hero").querySelectorAll("[data-widgets] li")];
     toggle(switchOf(stats as Element));
-    expect(shows()).toBe(`${t("widget.stats")} → ${t("widget.clock")}`);
+    expect(shows()).toBe(t("mode.own_short", { count: 2 }));
     toggle(switchOf(clock as Element));
-    expect(shows()).toBe(t("widget.stats"));
+    expect(shows()).toBe(t("mode.own_short", { count: 1 }));
   });
 
   it("offers 30, 45 and 60 s as chips for the hero, the layout's 45 s pressed", async () => {

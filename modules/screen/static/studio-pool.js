@@ -39,11 +39,39 @@ export function perLayout(form, original) {
   };
 }
 
-/** A box's pin from its select: one widget entry, or none. */
+/** A box's way (sheet 01): `auto`, `pin` or `own`; null for a box that keeps its own list. */
+export function modeOf(region) {
+  return [...region.querySelectorAll("[data-mode]")].find((el) => el.checked)?.value ?? null;
+}
+
+/**
+ * The three ways' controls: picking a widget picks the pin's way, the pin's way picks a widget
+ * when none is, and a box that takes its own list starts on a list's default turns (the hero's
+ * stay the Director's) unless its settings name others.
+ */
+export function wireModes(form, before) {
+  form.addEventListener("change", (event) => {
+    const region = event.target.closest?.("[data-region]");
+    if (!region) return;
+    const pin = region.querySelector("[name=pin]");
+    if (event.target === pin) region.querySelector('[data-mode="pin"]').checked = true;
+    if (event.target.dataset?.mode === "pin" && pin && !pin.value)
+      pin.value = pin.options[0]?.value ?? "";
+    const rotation = region.querySelector("[name=rotation]");
+    const stored = "rotation" in (before[region.dataset.region] || {});
+    if (event.target.dataset?.mode === "own" && !stored)
+      rotation.value = region.dataset.rotation === "director" ? "director" : "sequence";
+  });
+}
+
+/** A box's pin from its way: one widget entry; none when automatic; as stored with its own list. */
 export function pinOf(region, settings) {
+  const mode = modeOf(region);
+  if (mode === null) return;
   const pin = region.querySelector("[name=pin]");
-  if (!pin) return;
   const stored = pin.dataset.stored ? JSON.parse(pin.dataset.stored) : null;
-  if (pin.value) settings.pin = stored?.widget === pin.value ? stored : { widget: pin.value };
-  else Reflect.deleteProperty(settings, "pin");
+  if (mode === "pin" && pin.value)
+    settings.pin = stored?.widget === pin.value ? stored : { widget: pin.value };
+  else if (mode !== "own") Reflect.deleteProperty(settings, "pin");
+  // Own list: the list wins (contracts/screen.md, The pool), so a stored pin is left as it is.
 }

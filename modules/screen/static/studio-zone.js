@@ -5,7 +5,7 @@
  * read, the real player previews it, and Go live saves it with the revision read.
  */
 import { boxEditor } from "./studio-layout.js";
-import { perLayout, pinOf } from "./studio-pool.js";
+import { modeOf, perLayout, pinOf, wireModes } from "./studio-pool.js";
 import { withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
@@ -26,6 +26,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   // The boxes, the gallery and the hero role (studio-layout.js); a tap on a box opens its region.
   const layouts = perLayout(form, original);
   const boxes = boxEditor(form, { say, counted, tell: show, changed: () => changed() });
+  // First of the change handlers, so the others see a box's way already set.
+  wireModes(form, layouts.before());
   for (const pick of form.querySelectorAll("[data-pick]")) {
     pick.addEventListener("click", () => {
       for (const p of form.querySelectorAll("[data-pick]"))
@@ -34,14 +36,29 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     });
   }
 
+  // A box that offers the pool has its own list only in its Own list way (sheet 01); a box that
+  // keeps its list has one once the crew unticks the layout's widgets.
+  const hasOwnList = (r) => {
+    const mode = modeOf(r);
+    return mode === null ? !r.querySelector("[name=layout_widgets]").checked : mode === "own";
+  };
+  const pinName = (r) => {
+    const pin = r.querySelector("[name=pin]");
+    return [...pin.options].find((o) => o.value === pin.value)?.textContent.trim() ?? "";
+  };
+  const makeOwn = (r) => {
+    const box = r.querySelector("[name=layout_widgets]");
+    if (box) box.checked = false;
+  };
   // Each widget's seconds: its own, else the region's field, else the layout's default.
   const dwellOf = (r) => r.querySelector("[name=dwell_seconds]").value || r.dataset.layoutDwell;
   function refreshRegion(r) {
-    const layoutWidgets = r.querySelector("[name=layout_widgets]").checked;
+    const mode = modeOf(r);
     r.querySelector("[data-widgets]").classList.toggle(
       "canccu-studio-widgets--layout",
-      layoutWidgets,
+      mode === null && !hasOwnList(r),
     );
+    r.querySelector("[data-own-list]").hidden = mode !== null && mode !== "own";
     for (const li of r.querySelectorAll("[data-widgets] li:not([data-own-dwell])")) {
       // A chip takes no turn (src/compose/build.ts, CHIPS): it has no seconds.
       const chip = JSON.parse(li.dataset.entry).widget === "next_chip";
@@ -57,7 +74,19 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       ...r.querySelectorAll("li:not(.canccu-studio-widget--off) .canccu-studio-widget__name"),
     ].map((n) => n.textContent);
     const shows = form.querySelector(`[data-pick="${CSS.escape(r.dataset.region)}"] [data-shows]`);
-    if (shows) shows.textContent = names.length ? names.join(" → ") : say("zone.region_empty");
+    if (!shows) return;
+    shows.textContent =
+      mode === "auto"
+        ? say("mode.auto")
+        : mode === "pin"
+          ? say("mode.pinned_short", { widget: pinName(r) })
+          : mode === "own"
+            ? say("mode.own_short", { count: names.length })
+            : names.length
+              ? names.join(" → ")
+              : say("zone.region_empty");
+    for (const way of ["auto", "pin", "own"])
+      shows.classList.toggle(`canccu-studio-map__shows--${way}`, mode === way);
   }
 
   form.addEventListener("click", (event) => {
@@ -81,7 +110,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
         choice.selectedOptions[0].textContent.trim();
       region.querySelector("[data-widgets]").append(row);
     }
-    region.querySelector("[name=layout_widgets]").checked = false;
+    makeOwn(region);
     changed(region);
   });
 
@@ -96,7 +125,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     else entry.enabled = false;
     row.dataset.entry = JSON.stringify(entry);
     row.classList.toggle("canccu-studio-widget--off", !on.checked);
-    row.closest("[data-region]").querySelector("[name=layout_widgets]").checked = false;
+    makeOwn(row.closest("[data-region]"));
   });
 
   // The hero's turn as chips (#787 D4): the layout's own seconds leave the field empty.
@@ -139,7 +168,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     dragged = null;
     // A drop back in place leaves the box on the layout's widgets, so it keeps following them.
     if (!moved) return;
-    region.querySelector("[name=layout_widgets]").checked = false;
+    makeOwn(region);
     changed(region);
   });
 
@@ -158,6 +187,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
    */
   function badWallSeconds() {
     for (const r of regions()) {
+      // An automatic or pinned box saves no list, so no wall either.
+      if (r.querySelector("[data-own-list]").hidden) continue;
       const field = r.querySelector("[data-photo-wall] [name=photo_seconds]");
       if (!field || field.value === "" || !entriesOf(r).some((e) => e.widget === "photo")) continue;
       const n = Number(field.value);
@@ -197,17 +228,24 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       const entries = withWall(r, listed);
       // A wall setting on the layout's widgets makes them the box's own, so the setting is kept.
       const changedWall = canonical(entries) !== canonical(listed);
-      if (r.querySelector("[name=layout_widgets]").checked && !changedWall) delete s.widgets;
+      // Automatic or pinned, a pool box has no list: the wall's fields are out of sight then.
+      if (!hasOwnList(r) && (modeOf(r) !== null || !changedWall)) delete s.widgets;
       else s.widgets = entries;
       const set = (name, value, fallback) => {
         if (value === fallback && !(name in (before[id] || {}))) Reflect.deleteProperty(s, name);
         else s[name] = value;
       };
       // The hero's default is the Director's (contracts/screen.md, The Director).
-      // A pool box is the Director's only while it has no list of its own (it is set above).
-      const director =
-        r.dataset.rotation === "director" || (r.dataset.pooled === "true" && !s.widgets);
-      set("rotation", r.querySelector("[name=rotation]").value, director ? "director" : "sequence");
+      // A pool box is the Director's while it has no list of its own (contracts/screen.md, The
+      // pool); with one, a list's turns are the default, the hero's the Director's.
+      // Automatic or pinned, its turns are out of sight: they stay as stored.
+      const director = r.dataset.rotation === "director";
+      if (modeOf(r) === null || s.widgets)
+        set(
+          "rotation",
+          r.querySelector("[name=rotation]").value,
+          director ? "director" : "sequence",
+        );
       const indicator = r.querySelector("[name=indicator]");
       if (indicator) set("indicator", indicator.value, "line");
       set("idle", r.querySelector("[name=idle]").value || "logo", "logo");
@@ -237,6 +275,25 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     (el) => el.name && el.name !== "add" && el.type !== "submit",
   );
   const before = new Map(controls.map((el) => [el, valueOf(el)]));
+  // A box's way and its pin, and the pool's switches, say their change in words of their own.
+  const own = (el) => el.type === "radio" || el.name === "pin" || el.name === "pool_widget";
+  const wayOf = (r) => [modeOf(r), r.querySelector("[name=pin]")?.value ?? ""];
+  const waysBefore = new Map(regions().map((r) => [r, wayOf(r)]));
+  function wayLines() {
+    const lines = [];
+    for (const [r, [mode, pin]] of waysBefore) {
+      const [now, pinNow] = wayOf(r);
+      if (now === mode && (now !== "pin" || pinNow === pin)) continue;
+      const region = r.dataset.label;
+      lines.push(say(`change.mode_${now}`, { region, widget: now === "pin" ? pinName(r) : "" }));
+    }
+    for (const el of form.querySelectorAll("[name=pool_widget]")) {
+      if (el.checked === before.get(el)) continue;
+      const widget = form.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent.trim();
+      lines.push(say(el.checked ? "change.pool_on" : "change.pool_off", { widget }));
+    }
+    return lines;
+  }
   const widgetsBefore = new Map(regions().map((r) => [r, entriesOf(r)]));
   const nameOfWidget = (r, entry) =>
     r
@@ -246,7 +303,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     const lines = [];
     for (const [el, was] of before) {
       const now = valueOf(el);
-      if (now === was) continue;
+      if (now === was || own(el)) continue;
       const label =
         form.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent.trim() ?? el.name;
       const region = el.closest("[data-region]");
@@ -282,9 +339,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
           .join();
       if (kept(now, was) !== kept(was, now)) lines.push(say("change.order", { region }));
     }
-    return [...boxes.changes(), ...lines];
+    return [...boxes.changes(), ...wayLines(), ...lines];
   }
   const list = form.querySelector("[data-changes]");
+  const unsaved = form.querySelector("[data-unsaved]");
   const save = form.querySelector("[data-save]");
   const discard = form.querySelector("[data-discard]");
   // A gap is a warning, not a change: it never enables Go live, and saving with it is allowed.
@@ -300,6 +358,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       }),
       ...boxes.gapLines(),
     );
+    unsaved.hidden = lines.length === 0;
     save.disabled = lines.length === 0;
     discard.disabled = lines.length === 0;
   }

@@ -18,7 +18,9 @@ import { boxesCard, heroCard, layoutGallery, zoneTabs } from "./layout-views.js"
 import { counted } from "./messages.js";
 import { regionPart, regionsOf, widgetRow } from "./region-views.js";
 import { ownLayoutId } from "../compose/box-settings.js";
-import { layoutTabs, poolCard } from "./pool-views.js";
+import { layoutTabs, poolCard, summaryLine } from "./pool-views.js";
+import { NO_LIVE } from "./zone-live.js";
+import type { EditorLive } from "./zone-live.js";
 import { STUDIO, zoneFrame } from "./views.js";
 import { labelled, select } from "./widget-settings.js";
 import type { ViewContext } from "./views.js";
@@ -72,6 +74,15 @@ export function zonesView(
   </section>`;
   return html`${list}${c.rights.has(ZONES_WRITE) ? add : ""}`;
 }
+
+/** The line under the zone's name in the editor (sheet 01): its screens, layout and switches. */
+export const zoneSummary = (
+  c: ViewContext,
+  zone: Zone,
+  layouts: readonly Layout[],
+  devices: readonly SeenDevice[],
+  live: EditorLive,
+): string => summaryLine(c, zone, layouts, screensOf(zone.key, devices), live);
 
 function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]): Html {
   const { t } = c;
@@ -148,6 +159,7 @@ export function zoneEditorView(
   zones: readonly Zone[],
   layoutId: string | null = zone.layout_id,
   edit: string | null = null,
+  live: EditorLive = NO_LIVE,
 ): Html {
   const { t } = c;
   if (!c.rights.has(ZONES_WRITE)) {
@@ -197,6 +209,7 @@ export function zoneEditorView(
   const header = regions.find((r) => roleOf(r.id, r.settings.role) === "header")?.id;
   const screens = screensOf(zone.key, devices);
   const save = screens === 0 ? t("zone.save_none") : counted(t, "zone.save_on", screens);
+  // The preview stays beside the editor; saving is the bar under the pool (sheet 01).
   const side = html`<aside class="canccu-studio-side">
     <section class="canccu-card">
       <h2 class="canccu-card__title">${t("zone.preview_title")}</h2>
@@ -204,22 +217,29 @@ export function zoneEditorView(
       ${previewTimeField(c)}
       <div class="canccu-studio-preview-row">
         <button class="canccu-button canccu-button--secondary" type="button" data-zone-preview>${t("zone.preview")}</button>
-        ${previewOnScreenButton(c)}
         <p class="canccu-small canccu-muted">${t("zone.preview_hint")}</p>
       </div>
     </section>
-    <section class="canccu-card">
-      <h2 class="canccu-card__title">${t("zone.changes")}</h2>
-      <ul class="canccu-studio-changes canccu-small" data-changes>
+  </aside>`;
+  const bar = html`<section class="canccu-studio-savebar" aria-label="${t("zone.changes")}">
+    ${previewOnScreenButton(c)}
+    <div class="canccu-studio-unsaved canccu-small">
+      <span class="canccu-studio-unsaved__label" data-unsaved hidden
+        >${t("change.unsaved", { layout: layout.name })}</span
+      >
+      <ul class="canccu-studio-changes" data-changes>
         <li class="canccu-muted">${t("change.none")}</li>
       </ul>
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--secondary" type="button" data-discard disabled>${t("zone.discard")}</button
-        ><button class="canccu-button canccu-button--primary" type="submit" data-save disabled>${save}</button>
-      </div>
-      <p class="canccu-small canccu-muted">${t("zone.undo_hint")}</p>
-    </section>
-  </aside>`;
+    </div>
+    <div class="canccu-cluster canccu-studio-savebar__actions">
+      <button class="canccu-button canccu-button--secondary" type="button" data-discard disabled>
+        ${t("zone.discard")}</button
+      ><button class="canccu-button canccu-button--primary" type="submit" data-save disabled>
+        ${save}
+      </button>
+    </div>
+    <p class="canccu-small canccu-muted canccu-studio-savebar__hint">${t("zone.undo_hint")}</p>
+  </section>`;
   const remove = html`<div class="canccu-studio-remove"><button${attrs({ class: "canccu-button canccu-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
   const row = html`<template data-widget-row
     >${widgetRow(c, { widget: "" }, DEFAULT_DWELL_S)}</template
@@ -243,8 +263,20 @@ export function zoneEditorView(
       });
   return html`${zoneTabs(c, zones, zone.key)}${previewNotice(c)}${missing}
     <form class="canccu-studio-editor" ${attrs(form)}>
+      ${layoutTabs(c, zone, layouts, ownLayoutId(layoutId), layout, live)}
       <div class="canccu-studio-editor__main">
-        ${layoutTabs(c, zone, layouts, ownLayoutId(layoutId), layout.id)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions) : ""}${boxesCard(c, regions, layout, first?.id)}${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}${layout.id === "dashboard" && edit === null ? heroCard(c, regions, layout, zone) : ""}${poolCard(c, zone)}${settingsCard(c, zone, devices)}${remove}
+        <div class="canccu-studio-work">
+          ${boxesCard(c, regions, layout, first?.id)}
+          <div class="canccu-studio-work__box">
+            ${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}
+          </div>
+        </div>
+        ${layout.id === "dashboard" && edit === null ? heroCard(c, regions, layout, zone) : ""}${poolCard(c, zone, layouts, live)}${bar}
+        <section class="canccu-studio-zone-own">
+          <h2 class="canccu-card__title">${t("zone.settings_title")}</h2>
+          <p class="canccu-small canccu-muted">${t("zone.settings_desc")}</p>
+          ${settingsCard(c, zone, devices)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions) : ""}${remove}
+        </section>
       </div>
       ${side}${row}
     </form>

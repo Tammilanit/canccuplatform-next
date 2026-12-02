@@ -97,7 +97,11 @@ const pickHeader = async (page) => {
   await page.selectOption('section[data-region="header"] [name=screen_name]', "always");
   await studioReady(page);
 };
+/** The hero's list, turns and timing show in its Own list way only (#923, sheet 01). */
+const heroOwnList = (page) =>
+  page.click('section[data-region="hero"] label[for="canccu-studio-r-hero-own"]');
 const editWall = async (page) => {
+  await heroOwnList(page);
   await page.fill('section[data-region="hero"] [name=photo_seconds]', "12");
   await page.selectOption('section[data-region="hero"] [name=photo_order]', "shuffle");
   await studioReady(page);
@@ -105,6 +109,7 @@ const editWall = async (page) => {
 /** Sheet 06 (#787 D3, D4): the hero's items with one switched off, and its turn set to 60 s. */
 const editRotation = async (page) => {
   await page.click('[data-pick="hero"]');
+  await heroOwnList(page);
   await page.click('section[data-region="hero"] [data-widgets] li:nth-child(3) [data-widget-on]');
   await page.click('section[data-region="hero"] [data-dwell-chip="60"]');
   await page.locator('section[data-region="hero"] [data-widgets]').scrollIntoViewIfNeeded();

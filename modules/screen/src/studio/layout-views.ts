@@ -114,7 +114,7 @@ function box(c: ViewContext, b: BoxInfo, picked: string | undefined): Html {
   return html`<button
     type="button"
     class="canccu-studio-map__region"
-    ${attrs({ "data-pick": b.id, "aria-pressed": b.id === picked ? "true" : "false", hidden: b.hidden, ...data })}
+    ${attrs({ "data-pick": b.id, "aria-pressed": b.id === picked ? "true" : "false", hidden: b.hidden, "data-frame": b.frame, ...data })}
   >
     <span class="canccu-studio-map__name">${b.label}</span
     ><span class="canccu-studio-map__shows" data-shows>${b.shows}</span>${
