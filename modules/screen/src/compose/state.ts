@@ -4,7 +4,8 @@
  * is put together from the stored zone part in src/push/device-state.ts.
  */
 import { tickerLook } from "../ticker/look.js";
-import type { TickerLook } from "../ticker/look.js";
+import type { TickerLook, TickerSpeed } from "../ticker/look.js";
+import type { Smoothness } from "../zone-input.js";
 import type { Bus, Logger, SqlClient, TenantContext } from "@canccu/kit";
 import type { Db } from "../db.js";
 import { loadAgendaItems } from "../content/agenda.js";
@@ -81,6 +82,10 @@ export interface ZoneRow {
   grow_for_showcase: boolean;
   /** Absent in a preview stored before the setting: no pin. */
   motion_level?: MotionLevel | null;
+  /** Absent in a preview stored before the setting: the event's pace. */
+  ticker_speed?: TickerSpeed | null;
+  /** Absent in a preview stored before the setting: `smooth`. */
+  smoothness?: Smoothness;
   sound: { enabled: boolean; device_id: string | null };
   epoch: string;
 }
@@ -98,7 +103,7 @@ export const NO_THEME: ThemeNow = {
 async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
   const { rows } = await c.query(
     `SELECT key, name, layout_id, regions, header, hub_qr, screen_name, hero_region, grow_for_showcase,
-       motion_level, sound, epoch
+       motion_level, ticker_speed, smoothness, sound, epoch
      FROM screen_zones WHERE key = $1`,
     [key],
   );
@@ -292,7 +297,7 @@ export async function composeZone(
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
   }
-  const look = tickerLook(deps.settings);
+  const look = tickerLook(deps.settings, read.zone.ticker_speed ?? null);
   const { stage, covers } = withContent
     ? await stageOf({
         views,
@@ -306,6 +311,7 @@ export async function composeZone(
       })
     : { stage: null, covers: [] };
   if (stage !== null) display.stage = stage;
+  display.smoothness = read.zone.smoothness ?? "smooth";
   // The level's and the phase's next change, the highlight's and a tint's end rebuild the zone
   // then, as a content widget's does: a pinned level never names the phase's.
   const tintEnds = stage?.tint == null ? null : Date.parse(stage.tint.until);

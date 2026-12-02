@@ -4,6 +4,7 @@
  * active; as a ring, a ring filling over that time; or nothing (widgets.css draws them). A queue
  * jump's turn fills over the jump's own time.
  */
+import { holdGlide, setGlide } from "./glide.js";
 import { shownAt } from "./rotation.js";
 import type { Region } from "./state.js";
 
@@ -58,8 +59,10 @@ export function syncMarks(
   const turnMs = at.from === undefined ? dwellMs : at.until - at.from;
   // A widget still shown after the rotation moved on (the choreographer holds its change back,
   // pacing.ts) has had its turn: its line stays full until it goes, never ahead of the screen.
-  const progress = at.index !== shown ? 1 : turnMs > 0 ? 1 - (at.until - now) / turnMs : 0;
-  marks.style.setProperty("--canccu-progress", String(Math.round(progress * 1000) / 1000));
+  // Within its turn the line glides from the turn's start to its end (glide.ts, #922).
+  if (at.index !== shown) holdGlide(marks, "--canccu-progress", 1);
+  else if (turnMs > 0) setGlide(marks, "--canccu-progress", at.until - turnMs, at.until, now);
+  else holdGlide(marks, "--canccu-progress", 0);
   // The dots follow the place order, so a shuffled cycle still lights the widget it shows.
   const plain = [...region.order].sort((x, y) => x - y);
   marks.querySelectorAll(".canccu-rotation__dot").forEach((dot, i) => {
