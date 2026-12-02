@@ -6,9 +6,11 @@ module read of the top games with their rank an hour earlier."""
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from conftest import NOW, Env
 from fakes import FakeSettings
 from test_presence_paths import screen
@@ -241,6 +243,52 @@ async def test_only_the_event_admin_resets_and_never_an_archived_event(env: Env)
     r = await reset(env, "POST")
     assert r.status_code == 409 and r.json()["error"]["code"] == "event_archived"
     assert kept.writes == []
+
+
+async def test_admin_not_answering_falls_back_to_the_default_window_and_logs_once(
+    env: Env, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#932: the stats and the screens' top games never fail, nor go empty, because admin was
+    slow on the event's first read of the bot's settings: 96 hours, never reset."""
+    kept = settings(env, stats_window_hours=3, stats_since="2026-11-27T05:00:00Z")
+    await internal(env)  # a read that works first, so nothing is left from another test
+    kept.down = True
+    await played(env, HOUR - timedelta(hours=50), "Rocket Game", "900", 60)
+    with caplog.at_level(logging.WARNING, "canccu_bot.play_time"):
+        body = await stats(env)
+        r = await internal(env)
+    assert body["window_hours"] == 96 and body["since"] is None
+    assert hours_of(body) == {"Rocket Game": 1.0}
+    assert r.status_code == 200, r.text
+    assert r.json()["window_hours"] == 96 and r.json()["since"] is None
+    assert [g["name"] for g in r.json()["games"]] == ["Rocket Game"]
+    warned = [rec for rec in caplog.records if rec.levelno == logging.WARNING]
+    assert len(warned) == 1 and "ev-a" in warned[0].getMessage()
+    # Admin answers again: its settings hold, and a later outage is logged once more.
+    kept.down = False
+    assert (await stats(env))["window_hours"] == 3
+    kept.down = True
+    with caplog.at_level(logging.WARNING, "canccu_bot.play_time"):
+        await stats(env)
+    assert len([rec for rec in caplog.records if rec.levelno == logging.WARNING]) == 2
+
+
+async def test_a_name_an_active_and_a_hidden_game_share_is_hidden_as_on_the_live_paths(
+    env: Env,
+) -> None:
+    """#932 (from #889): the stats follow the live paths' rule (catalogue.place): where an active
+    and a hidden game claim the same name, the moderator's hide holds, in the top games and in
+    the screens' other games alike."""
+
+    def game(gid: str, status: str) -> dict[str, Any]:
+        found = {"application_ids": [], "name_aliases": ["Demo Quest"]}
+        return {"id": gid, "name": f"Game {gid}", "status": status, "discord": found}
+
+    env.deps.catalogue = catalogue([game("g1", "active"), game("g2", "hidden")])
+    await played(env, HOUR - timedelta(hours=1), "demo quest", None, 120)
+    assert (await stats(env))["top_games"] == []
+    r = await internal(env)
+    assert r.json()["games"] == [] and r.json()["others_hours"] == 0
 
 
 async def test_the_screens_count_only_from_the_oldest_count_the_bot_keeps(env: Env) -> None:
