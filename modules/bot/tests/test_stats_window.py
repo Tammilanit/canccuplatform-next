@@ -290,6 +290,7 @@ async def test_a_name_an_active_and_a_hidden_game_share_is_hidden_as_on_the_live
     r = await internal(env)
     assert r.json()["games"] == [] and r.json()["others_hours"] == 0
 
+
 async def test_the_screens_count_only_from_the_oldest_count_the_bot_keeps(env: Env) -> None:
     """#918: a screen keeps the counts it heard for a day; once the event's counts are gone here
     (deleted by hand), they leave the screens' graphs and peaks too."""
