@@ -126,7 +126,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     sec(
       "heading",
       el("p", "title", [f("heading")], {
-        class: [t("canccu-widget__title"), t("canccu-widget__heading")],
+        class: [t("canccu-widget__title canccu-widget__heading")],
       }),
     ),
     el("ul", "body", [sec("items", AGENDA_ROW)]),
