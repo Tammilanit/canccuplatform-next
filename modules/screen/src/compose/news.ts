@@ -7,7 +7,6 @@
  * no news, as nothing changed that anyone saw.
  */
 import type { Kv } from "../kv.js";
-import type { View } from "./widgets.js";
 
 /** How long a mark is news: the player looks at it for 90 s (player/src/news.ts). */
 export const NEWS_MS = 90_000;
@@ -24,7 +23,7 @@ const list = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? (v as Record<string, unknown>[]) : [];
 
 /** What counts as news in a view: null for a type that has none, or an empty view. */
-export function notableKey(widget: string, view: View): string | null {
+export function notableKey(widget: string, view: Record<string, unknown>): string | null {
   if (view.empty) return null;
   switch (widget) {
     case "leaderboard":
@@ -55,7 +54,7 @@ interface Mark {
 }
 
 interface Composed {
-  regions: { widgets: { widget: string; view: View; news_at?: string }[] }[];
+  regions: { widgets: { widget: string; view: Record<string, unknown>; news_at?: string }[] }[];
 }
 
 /** Whether `next` is news after `prev`: a milestone only going up, anything else changing. */
