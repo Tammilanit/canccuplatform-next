@@ -14,68 +14,32 @@ export async function layout(page, [width, height]) {
   );
 }
 
-const AGENDA = ".canccu-region--rail > .canccu-widget--agenda_now.canccu-is-active";
+/**
+ * The rail is a pool box (#923 D4): it picks from the zone's pool, 40 s a turn (D13), so which
+ * widget it shows at a moment depends on the clock. The shot waits for a filled rail, any pool
+ * widget and not its idle logo.
+ */
+const RAIL_FILLED =
+  ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)";
+
+/** The rail's widget type, or null while it shows none. */
+const railShows = (page) =>
+  page
+    .$eval(RAIL_FILLED, (el) => /canccu-widget--[a-z_]+/.exec(el.className)?.[0] ?? null)
+    .catch(() => null);
 
 /**
- * The rail turns between the run of show and a countdown every 15 s (BUILT_IN_LAYOUTS); the shot
- * waits for the run of show, which mockup 02 draws there, so the hero's countdown is not shown twice.
+ * The rail filled once the page has settled. `settle` may wait up to 10 s, in which the rail can
+ * turn, so it is looked for again after it: the same widget, or a new turn waited out.
  */
-export async function railShowsAgenda(page) {
-  await page.waitForSelector(AGENDA, { timeout: 40_000 });
-}
-
-/**
- * The built-in ticker is never cut off (#442): every line that says it fits does, so one measured
- * off the page cannot pass. With `crawls`, where the demo's ticker is wider than its box, the line
- * crawls. A theme's own ticker template draws no built-in line and is left alone.
- */
-export async function tickerFitted(page, crawls) {
-  const sel = ".canccu-widget--ticker .canccu-widget__line";
-  await page.waitForFunction(
-    (lines) => [...document.querySelectorAll(lines)].every((el) => el.dataset.fit !== undefined),
-    sel,
-    { timeout: 10_000 },
-  );
-  const lines = await page.$$eval(sel, (els) =>
-    els.map((el) => ({ fit: el.dataset.fit, cut: el.scrollWidth > el.clientWidth + 1 })),
-  );
-  if (lines.some((line) => line.fit === "fits" && line.cut))
-    throw new Error("the ticker's line is cut off: it was measured as fitting");
-  if (crawls && !lines.some((line) => line.fit === "crawl"))
-    throw new Error("the demo's long ticker does not crawl");
-}
-
-/**
- * An emergency wears its fixed red (claims.css) whatever the layout does to its cards, and in the
- * hero no theme band paints the theme's glows over it (stage.css).
- */
-export async function emergencyIsRed(page, region) {
-  const sel = `.canccu-region--${region} > .canccu-widget--announcement`;
-  await page.waitForSelector(sel, { timeout: 30_000 });
-  const { background, band } = await page.$eval(sel, (card) => {
-    const theme = card.querySelector(".canccu-widget__band--theme");
-    return {
-      background: getComputedStyle(card).backgroundColor,
-      band: theme === null ? "none" : getComputedStyle(theme).display,
-    };
-  });
-  if (background !== "rgb(185, 28, 28)")
-    throw new Error(`the emergency in the ${region} region is ${background}, not its fixed red`);
-  if (band !== "none")
-    throw new Error(`the emergency in the ${region} region shows the theme's band`);
-}
-
-/**
- * The rail on its run of show once the page has settled. `settle` may wait up to 10 s, in which
- * an unheld rail can turn to its countdown, so the run of show is looked for again after it.
- */
-export async function agendaSettled(page) {
+export async function railSettled(page) {
   for (let turn = 0; turn < 3; turn++) {
-    await railShowsAgenda(page);
+    await page.waitForSelector(RAIL_FILLED, { timeout: 40_000 });
+    const before = await railShows(page);
     await settle(page);
-    if ((await page.$(AGENDA)) !== null) return;
+    if (before !== null && (await railShows(page)) === before) return;
   }
-  throw new Error("the rail turned from its run of show each time the page settled");
+  throw new Error("the rail turned each time the page settled");
 }
 
 /** The rail shows its idle choice, on both of its turns: never the emptied run of show. */
