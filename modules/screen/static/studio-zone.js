@@ -204,7 +204,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
         else s[name] = value;
       };
       // The hero's default is the Director's (contracts/screen.md, The Director).
-      set("rotation", r.querySelector("[name=rotation]").value, r.dataset.rotation);
+      // A pool box is the Director's only while it has no list of its own (it is set above).
+      const director =
+        r.dataset.rotation === "director" || (r.dataset.pooled === "true" && !s.widgets);
+      set("rotation", r.querySelector("[name=rotation]").value, director ? "director" : "sequence");
       const indicator = r.querySelector("[name=indicator]");
       if (indicator) set("indicator", indicator.value, "line");
       set("idle", r.querySelector("[name=idle]").value || "logo", "logo");

@@ -80,4 +80,35 @@ describe("news", () => {
     await markNews(kv, "t1", [up], at(20));
     expect(up.regions[0]?.widgets[0]).toHaveProperty("news_at", at(20).toISOString());
   });
+
+  const stats = (online: number) => ({
+    regions: [
+      { widgets: [{ widget: "stats", view: { empty: false, online } as Record<string, unknown> }] },
+    ],
+  });
+
+  it("is no news again when online dips below a mark and comes back", async () => {
+    const kv = memoryKv();
+    await markNews(kv, "t1", [stats(101)], at(0));
+    await markNews(kv, "t1", [stats(120)], at(1));
+    await markNews(kv, "t1", [stats(60)], at(100));
+    const back = stats(120);
+    await markNews(kv, "t1", [back], at(200));
+    expect(back.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    const dipped = stats(101);
+    await markNews(kv, "t1", [dipped], at(300));
+    await markNews(kv, "t1", [stats(99)], at(310));
+    const again = stats(101);
+    await markNews(kv, "t1", [again], at(320));
+    expect(again.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+  });
+
+  it("only reads the marks for a preview", async () => {
+    const kv = memoryKv();
+    await markNews(kv, "t1", [stats(60)], at(0));
+    await markNews(kv, "t1", [stats(160)], at(10), false);
+    const live = stats(60);
+    await markNews(kv, "t1", [live], at(20));
+    expect(live.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+  });
 });

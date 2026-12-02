@@ -43,6 +43,7 @@ export function perLayout(form, original) {
 export function pinOf(region, settings) {
   const pin = region.querySelector("[name=pin]");
   if (!pin) return;
-  if (pin.value) settings.pin = { widget: pin.value };
+  const stored = pin.dataset.stored ? JSON.parse(pin.dataset.stored) : null;
+  if (pin.value) settings.pin = stored?.widget === pin.value ? stored : { widget: pin.value };
   else Reflect.deleteProperty(settings, "pin");
 }

@@ -5,7 +5,7 @@
  * pool widget, as Hero's one-row rail).
  */
 import type { Layout, LayoutRegion, Role, WidgetEntry } from "./layouts.js";
-import { POOL, boxPixels, fits, poolBox, poolKey } from "./pool.js";
+import { JUMP_ONLY, POOL, boxPixels, fits, poolBox, poolKey } from "./pool.js";
 import { weightOf } from "./pool-weights.js";
 import type { WeightInputs } from "./pool-weights.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -61,10 +61,14 @@ export function poolPlan(
     widget: p.widget,
     ...(p.props ? { props: { ...p.props } } : {}),
   }));
+  const jumps = source.widgets.filter((e) => JUMP_ONLY.has(e.widget));
   return {
-    entries,
-    weights: fitting.map((p) => weightOf(poolKey(p.widget, p.props), p.widget, inputs)),
-    kinds: fitting.map((p) => p.kind),
+    entries: [...entries, ...jumps],
+    weights: [
+      ...fitting.map((p) => weightOf(poolKey(p.widget, p.props), p.widget, inputs)),
+      ...jumps.map(() => 1),
+    ],
+    kinds: [...fitting.map((p) => p.kind), ...jumps.map(() => "jump")],
     pinned: false,
   };
 }

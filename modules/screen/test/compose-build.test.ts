@@ -6,6 +6,7 @@ import { windowChangeAt, windowFrom } from "../src/compose/timeline.js";
 import { zoneFingerprint } from "../src/compose/fingerprint.js";
 import type { FingerprintInput } from "../src/compose/fingerprint.js";
 import type { Layout } from "../src/compose/layouts.js";
+import { jumpAt } from "../src/compose/director.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 
@@ -160,6 +161,18 @@ describe("the builder", () => {
     expect(rail?.cycle_started_at).toBe("2026-01-01T12:00:00.000Z");
     const hero = buildRegions(input()).regions.find((r) => r.id === "hero");
     expect(hero?.order).toEqual([]);
+  });
+
+  it("plays a reached milestone on the default rail, a pool box, and jumps to it", () => {
+    const until = new Date(NOW.getTime() + 60_000).toISOString();
+    const milestone = { kind: "online", value: 100, value_text: "100", until };
+    const rail = buildRegions(input({ facts: facts({ milestone }) })).regions.find(
+      (r) => r.id === "rail",
+    );
+    const at = rail?.widgets.findIndex((w) => w.widget === "milestone") ?? -1;
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rail?.order).toContain(at);
+    expect(jumpAt(rail?.widgets ?? [], rail?.order ?? [], NOW.getTime())?.index).toBe(at);
   });
 
   it("keeps empty widgets when the zone says so, and takes the zone's dwell", () => {

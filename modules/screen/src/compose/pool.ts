@@ -61,6 +61,12 @@ export function boxPixels(area: Area, layout: Layout): { width: number; height: 
 export const fits = (p: PoolWidget, box: { width: number; height: number }): boolean =>
   box.width >= p.min.width && box.height >= p.min.height;
 
+/**
+ * The layout-list entries a pool box keeps (#919): they play only when they have something and
+ * jump the queue then (director.ts ANY_ROTATION), so the pool never replaces them.
+ */
+export const JUMP_ONLY: ReadonlySet<string> = new Set(["milestone", "photo_pop"]);
+
 /** Roles whose boxes keep their own lists and turns (D5): the venue rail's hub QR cadence too. */
 const OWN_LIST_ROLES: ReadonlySet<Role> = new Set(["header", "ticker", "venue_rail", "backdrop"]);
 

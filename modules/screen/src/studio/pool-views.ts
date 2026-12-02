@@ -57,7 +57,10 @@ export function pinPart(
   const current =
     typeof pin === "object" && pin !== null ? String((pin as { widget?: unknown }).widget) : "";
   const f = `canccu-studio-r-${id}-pin`;
-  const options = ["", ...types].map(
+  // A pin set through the API may be a type that does not fit the box: it stays an option, so a
+  // save never drops it; its stored entry (props too) is kept as is while it stays selected.
+  const stored = typeof pin === "object" && pin !== null && current !== "" ? pin : null;
+  const options = ["", ...new Set([...types, ...(stored ? [current] : [])])].map(
     (type) =>
       html`<option ${attrs({ value: type, selected: type === current })}>
         ${type === "" ? t("zone.pin_none") : nameOf(t, "widget", type)}
@@ -65,7 +68,13 @@ export function pinPart(
   );
   return html`<div class="canccu-field">
     <label class="canccu-field__label" for="${f}">${t("zone.pin")}</label>
-    <select class="canccu-input" id="${f}" name="pin" data-pin>
+    <select
+      class="canccu-input"
+      id="${f}"
+      name="pin"
+      data-pin
+      ${attrs({ "data-stored": stored ? JSON.stringify(stored) : undefined })}
+    >
       ${options}
     </select>
     <p class="canccu-field__hint">${t("zone.pin_hint")}</p>

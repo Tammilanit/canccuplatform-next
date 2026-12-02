@@ -312,7 +312,9 @@ export async function composeZone(
     views = { landscape: build(false), portrait: build(true) };
   }
   // Both orientations from one mark, so a zone's screens agree (#923 D10).
-  await markNews(deps.kv, ctx.tenant_id, [views.landscape, views.portrait], at);
+  // A preview (another time, a draft) only reads the marks: its views must not move the live ones.
+  const writes = preview.at == null && preview.themeKey == null && proposed?.epoch !== "preview";
+  await markNews(deps.kv, ctx.tenant_id, [views.landscape, views.portrait], at, writes);
   const look = tickerLook(deps.settings, read.zone.ticker_speed ?? null);
   const { stage, covers } = withContent
     ? await stageOf({

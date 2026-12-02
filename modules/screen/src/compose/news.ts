@@ -68,6 +68,8 @@ export async function markNews(
   tenantId: string,
   views: readonly Composed[],
   now: Date,
+  /** False for a preview (another time, a draft): it reads the marks, never moves them. */
+  write = true,
 ): Promise<void> {
   const widgets = views.flatMap((v) => v.regions.flatMap((r) => r.widgets));
   const seen = new Map<string, string>();
@@ -83,13 +85,15 @@ export async function markNews(
   for (const [widget, key] of seen) {
     const prev = marks[widget];
     if (prev?.key === key) continue;
+    // A milestone's key only goes up, so a dip and a return is not news again.
+    const kept = widget === "stats" && prev ? String(Math.max(Number(prev.key), Number(key))) : key;
     marks[widget] = {
-      key,
+      key: kept,
       at: prev !== undefined && isNews(widget, prev.key, key) ? now.getTime() : (prev?.at ?? null),
     };
     changed = true;
   }
-  if (changed) await kv.set(store, JSON.stringify(marks), KEEP_MS);
+  if (changed && write) await kv.set(store, JSON.stringify(marks), KEEP_MS);
   for (const w of widgets) {
     const at = marks[w.widget]?.at;
     if (typeof at === "number" && now.getTime() - at < NEWS_MS) {

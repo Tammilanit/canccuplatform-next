@@ -15,7 +15,7 @@ import { loadContent } from "../tick/content.js";
 import { loadZoneState } from "../tick/run.js";
 import { boxSettingsFor } from "./box-settings.js";
 import { roleOf } from "./layouts.js";
-import { POOL, poolBox } from "./pool.js";
+import { JUMP_ONLY, POOL, poolBox } from "./pool.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
@@ -108,6 +108,7 @@ export function entriesOf(
       const pin = setting.pin as WidgetEntry | undefined;
       return [
         ...POOL.map(({ widget, props }) => ({ widget, ...(props ? { props } : {}) })),
+        ...r.widgets.filter((e) => JUMP_ONLY.has(e.widget)),
         ...(pin ? [pin] : []),
       ];
     });

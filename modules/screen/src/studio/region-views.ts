@@ -202,7 +202,7 @@ export function regionPart(
   const pooled = pin !== null;
   return html`<section
     class="canccu-card canccu-studio-region"
-    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero || pooled ? "director" : "sequence", hidden: !shown })}
+    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero || (pooled && !r.own) ? "director" : "sequence", "data-pooled": pooled, hidden: !shown })}
   >
     <p class="canccu-overline">${t("box.selected")}</p>
     <h2 class="canccu-card__title">${t("zone.region", { region: r.label })}</h2>
@@ -240,7 +240,7 @@ export function regionPart(
       </button>
     </div>
     <div class="canccu-studio-row">
-      ${rotationPart(c, f, r.settings, hero || pooled)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
+      ${rotationPart(c, f, r.settings, hero || (pooled && !r.own))}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
         `${f}-idle`,
         t("zone.idle"),
         select(`${f}-idle`, "idle", str(r.settings.idle), [

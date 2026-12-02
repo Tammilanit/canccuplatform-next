@@ -50,14 +50,14 @@ describe("one widget once a screen", () => {
   it("sends the smaller box on to its next turn that no larger box shows", () => {
     const big = region("online", null, [w("stats"), w("photo")], 8);
     const small = region("voice", null, [w("stats"), w("top_games")], 4);
-    const out = placedOnce([small, big], [turn(small, 0), turn(big, 0)], state, turn);
+    const out = placedOnce([small, big], [turn(small, 0), turn(big, 0)], state, turn, 0);
     expect(types(out)).toEqual(["top_games", "stats"]);
   });
 
   it("avoids the kind of its own previous turn when another is free", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = region("voice", null, [w("now_playing"), w("stats"), w("top_games"), w("photo")]);
-    const out = placedOnce([big, small], [turn(big, 0), turn(small, 1)], state, turn);
+    const out = placedOnce([big, small], [turn(big, 0), turn(small, 1)], state, turn, 0);
     // After now_playing (games), not top_games (games): the photo.
     expect(types(out)).toEqual(["stats", "photo"]);
   });
@@ -65,8 +65,19 @@ describe("one widget once a screen", () => {
   it("falls back to the box's idle choice when nothing is left, and leaves claims alone", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = region("voice", null, [w("stats")]);
-    const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn);
+    const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn, 0);
     expect(typeof out[1] === "object" && out[1]?.key.startsWith("idle:")).toBe(true);
+  });
+
+  it("takes the box's place in a cycle that repeats a widget from the clock", () => {
+    const big = region("online", null, [w("stats")], 8);
+    const small = region("voice", null, [w("stats"), w("photo"), w("top_games")]);
+    small.order = [0, 1, 0, 2];
+    // 160 s a cycle: at 90 s the box is on its second turn of stats, whose previous turn is the photo.
+    const now = Date.parse("2026-03-14T18:00:00Z") + 90_000 + 160_000 * 3;
+    const at = (r: Region, i: number) => turnShown(r, i, state, now) ?? null;
+    const out = placedOnce([big, small], [at(big, 0), at(small, 0)], state, at, now);
+    expect(types(out)).toEqual(["stats", "top_games"]);
   });
 
   it("keeps its kinds in step with the server's pool", () => {

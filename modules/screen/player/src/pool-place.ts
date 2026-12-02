@@ -6,6 +6,7 @@
  * screen's clock from the state alone, so every screen of a zone agrees.
  */
 import { idleOf } from "./idle.js";
+import { positionOf } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
 import { identity } from "./widget.js";
@@ -54,6 +55,7 @@ export function placedOnce(
   choices: readonly Choice[],
   state: ScreenState,
   turn: (r: Region, index: number) => Choice,
+  now: number,
 ): Choice[] {
   const out = [...choices];
   // A pool widget by its content: two photos of the wall differ, two of one source do not.
@@ -69,8 +71,8 @@ export function placedOnce(
       shown.add(same(c.type, c.view));
       continue;
     }
-    const pos = r.order.indexOf(at);
-    const cycle = [...r.order.slice(pos + 1), ...r.order.slice(0, pos)];
+    const pos = positionOf(r, at, now);
+    const cycle = pos === -1 ? [...r.order] : [...r.order.slice(pos + 1), ...r.order.slice(0, pos)];
     const before = r.order[(pos - 1 + r.order.length) % r.order.length];
     const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
     const free = cycle.filter((j) => {
@@ -82,8 +84,8 @@ export function placedOnce(
       free[0];
     const picked = next === undefined ? null : turn(r, next);
     out[i] = picked ?? idleOf(r, state);
-    const now = out[i];
-    if (typeof now === "object" && now !== null) shown.add(same(now.type, now.view));
+    const placed = out[i];
+    if (typeof placed === "object" && placed !== null) shown.add(same(placed.type, placed.view));
   }
   return out;
 }
