@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from canccu_kit import require_tenant
+
 from .catalogue import HIDDEN, place
 from .counts import HOUR
 from .deps import Deps
@@ -74,11 +76,32 @@ def parse_since(raw: Any) -> datetime | None:
     return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
+_DEFAULTED: set[str] = set()
+"""Tenants whose window fell back since their settings were last read, so an outage is logged
+once per tenant, not on every read (only the log depends on it)."""
+
+
 async def window(d: Deps) -> Window:
-    """The current tenant's window from the bot's settings (admin's `declarations/bot.yaml`)."""
+    """The current tenant's window from the bot's settings (admin's `declarations/bot.yaml`).
+    While admin does not answer a tenant's first read, the defaults (#932): the stats and the
+    screens' top games never fail, nor go empty, because admin was slow; the next read asks
+    again, since the kit caches only a read that worked."""
     if d.settings is None:
         return Window(DEFAULT_WINDOW_HOURS, None)
-    await d.settings.ensure()
+    tenant = require_tenant()
+    try:
+        await d.settings.ensure()
+    except Exception as exc:  # admin down, slow (the kit's 5 s timeout) or answering an error
+        if tenant not in _DEFAULTED:
+            _DEFAULTED.add(tenant)
+            log.warning(
+                "bot settings of %s not read (%s): stats use the default %d hours, no reset",
+                tenant,
+                type(exc).__name__,
+                DEFAULT_WINDOW_HOURS,
+            )
+        return Window(DEFAULT_WINDOW_HOURS, None)
+    _DEFAULTED.discard(tenant)
     hours = d.settings.get("stats_window_hours", DEFAULT_WINDOW_HOURS)
     if isinstance(hours, bool) or not isinstance(hours, int):
         hours = DEFAULT_WINDOW_HOURS
