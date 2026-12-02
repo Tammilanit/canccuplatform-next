@@ -3,6 +3,7 @@
  * Full boxes (#917; player/src/rows-fit.ts): `now_playing` and `top_games` get up to twelve games
  * and draw as many rows as the box holds, in Chromium, where the heights are real. The rows that
  * do not fit fold into "Other games" with their count added, and a list that fits is left whole.
+ * `agenda_now`, which the pool may give any box (#923), shows the rows its box holds.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -45,17 +46,22 @@ const top = (n: number) => ({
   })),
 });
 
-/** The box drawn in a Dashboard-sized region (4×5 cells): its rows, shown or not, and their text. */
+const DASHBOARD_BOX = { column: 1, row: 7, columns: 4, rows: 5 };
+/** The Pulse hero's area in the fixture. */
+const PULSE_HERO = { column: 1, row: 2, columns: 8, rows: 10 };
+
+/** The box drawn in a region (a Dashboard-sized one unless said): its rows, shown or not. */
 async function rowsOf(
   widget: string,
   view: Record<string, unknown>,
   later?: Record<string, unknown>,
+  area: Record<string, number> = DASHBOARD_BOX,
 ) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const hero = state.regions.find((r) => r.id === "hero");
   if (hero === undefined) throw new Error("the fixture has no hero");
-  hero.area = { column: 1, row: 7, columns: 4, rows: 5 };
+  hero.area = area;
   hero.order = [0];
   hero.widgets = [
     {
@@ -87,6 +93,7 @@ async function rowsOf(
       shown: getComputedStyle(row).display !== "none",
       others: row.classList.contains("canccu-widget__row--others"),
       text: (row.querySelector(".canccu-widget__meta")?.textContent ?? "").trim(),
+      name: (row.querySelector(".canccu-widget__name")?.textContent ?? "").trim(),
     })),
   }));
   await page.close();
@@ -132,5 +139,45 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
   it("leaves a list that fits whole", async () => {
     const drawn = await rowsOf("now_playing", playing(2));
     expect(drawn.rows.map((r) => r.shown)).toEqual([true, true]);
+  });
+});
+
+const agenda = (n: number) => ({
+  title: "Now and next",
+  items: Array.from({ length: n }, (_, i) => ({
+    id: `it_${String(i)}`,
+    name: `Demo session ${String(i + 1)}`,
+    state: "next",
+    starts_text: `${String(15 + i)}:00`,
+    ends_text: null,
+    starts_at: `2026-11-25T${String(15 + i)}:00:00Z`,
+    ends_at: null,
+    delay_minutes: 0,
+    location: "Café",
+  })),
+  later: [],
+});
+
+describe.skipIf(browser === undefined)("a run of show in any box", { timeout: 60_000 }, () => {
+  for (const [where, area] of [
+    ["the Pulse hero", PULSE_HERO],
+    ["a Dashboard box", DASHBOARD_BOX],
+  ] as const) {
+    it(`shows the first rows ${where} holds and folds the rest`, async () => {
+      const drawn = await rowsOf("agenda_now", agenda(7), undefined, area);
+      const shown = drawn.rows.filter((r) => r.shown);
+      expect(drawn.fits).toBe(true);
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.length).toBeLessThan(7);
+      // The next ones first: never a later row shown in place of an earlier one.
+      expect(shown.map((r) => r.name)).toEqual(
+        drawn.rows.slice(0, shown.length).map((r) => r.name),
+      );
+    });
+  }
+
+  it("leaves a run of show that fits whole", async () => {
+    const drawn = await rowsOf("agenda_now", agenda(1), undefined, PULSE_HERO);
+    expect(drawn.rows.map((r) => r.shown)).toEqual([true]);
   });
 });

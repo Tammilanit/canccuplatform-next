@@ -4,7 +4,8 @@
  * frame and unit, and in `canccu-base` like widgets.css, so a theme restyles any of it.
  */
 @layer canccu-base {
-  /* A row the box has no room for, folded into "Other games" (rows-fit.ts). */
+  /* A row the box has no room for (rows-fit.ts): a game folded into "Other games", or a run of
+     show's later item. */
   .canccu-widget__row.canccu-widget__row--off {
     display: none;
   }

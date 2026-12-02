@@ -4,7 +4,9 @@
  * type. So, last row first, the rows that do not fit are folded away and their counts added to
  * "Other games", the row the server sends for what is never named; with none sent, it is added
  * here, in the default template's shape. A theme's own template is folded the same way, reading a
- * row's count from the number its `canccu-widget__meta` starts with.
+ * row's count from the number its `canccu-widget__meta` starts with. The run of show
+ * (`agenda_now`), which the pool may give a box of any size (#923 D8), keeps its first rows the
+ * same way; the rest wait for the hub, as in the rail (rail.css).
  */
 const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const ROW = "canccu-widget__row";
@@ -66,6 +68,20 @@ export function fitGameRows(root: ParentNode): void {
       const text = others.querySelector(".canccu-widget__meta")?.firstChild;
       if (text) text.textContent = shown(parseFloat(own) + folded);
     }
+    box.dataset.rowsFit = key;
+  }
+}
+
+export function fitAgendaRows(root: ParentNode): void {
+  for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--agenda_now")) {
+    if (box.clientHeight === 0) continue;
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
+    if (box.dataset.rowsFit === key) continue;
+    const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
+    for (const row of rows) row.classList.remove(OFF);
+    // One row always stays: the next item, even in a box too small for it, says the most.
+    while (box.scrollHeight > box.clientHeight && rows.length > 1)
+      (rows.pop() as HTMLElement).classList.add(OFF);
     box.dataset.rowsFit = key;
   }
 }
