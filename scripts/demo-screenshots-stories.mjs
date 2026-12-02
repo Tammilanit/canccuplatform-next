@@ -38,10 +38,15 @@ const drawn =
     await page.locator(selector).first().waitFor({ timeout });
     await page.waitForTimeout(1500);
   };
+// The round's step drawn in the preview, as a claim: a step that is no sting or countdown (A match
+// is called) otherwise waited on the Pulse's own countdown, which the zone's pool (#923) shows only
+// on its turns.
 const previewed = async (page) => {
   await page
     .frameLocator("iframe[data-story-preview]")
-    .locator(".canccu-widget--sting, .canccu-widget--countdown")
+    .locator(
+      ".canccu-widget--sting, .canccu-widget--countdown, .canccu-widget.canccu-is-claim",
+    )
     .first()
     .waitFor({ timeout: 20_000 });
   await page.waitForTimeout(1500);
