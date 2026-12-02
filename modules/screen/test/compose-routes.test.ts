@@ -181,7 +181,11 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
     const body = (await state(token)).json<State>();
     const rail = body.regions.find((r) => r.id === "rail");
     // The agenda's widgets say they are stale; the milestone card (#919) has nothing to cheer.
-    const [agenda, card] = [rail?.widgets.slice(0, 2), rail?.widgets[2]];
+    // The rail is a pool box (#923): its entries are found by type, not by place.
+    const agenda = rail?.widgets.filter((w) => ["agenda_now", "countdown"].includes(w.widget));
+    const card = rail?.widgets.find((w) => w.widget === "milestone");
+    // Its own picks of before (agenda_now, countdown and tonight's highlight) are all in its pool.
+    expect(agenda).toHaveLength(3);
     expect(agenda?.every((w) => w.view.empty === true && w.view.stale === true)).toBe(true);
     expect(card).toMatchObject({ widget: "milestone", view: { empty: true } });
     expect(body.regions.find((r) => r.id === "hero")?.idle_view).toBeNull();

@@ -9,6 +9,7 @@ import type { Harness } from "./helpers.js";
 interface Region {
   id: string;
   widgets: { widget: string; view: Record<string, unknown> }[];
+  order: number[];
 }
 
 describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
@@ -29,6 +30,12 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
       regions: Region[];
     }>().regions;
   const box = async (id: string) => (await regions()).find((r) => r.id === id);
+  // A pool box lists the whole fitting pool (#923); what it plays is its `order`, from which an
+  // empty widget is left out, so a box with the bot's counts never shows an empty countdown.
+  const played = async (id: string) => {
+    const r = await box(id);
+    return (r?.order ?? []).map((i) => r?.widgets[i]);
+  };
 
   it("gives the voice and games boxes away while the bot has nothing to show", async () => {
     h.sources.voice = { available: false, as_of: null, channels: [] };
@@ -55,7 +62,14 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
       as_of: new Date(h.clock.now).toISOString(),
       games: [{ game_id: null, name: null, player_count: 11 }],
     };
-    expect((await box("voice"))?.widgets[0]).toMatchObject({
+    const voice = await played("voice");
+    expect(voice.map((w) => w?.widget)).not.toContain("countdown");
+    // The box's own pick (#923 D7, Q5): it comes at least as often as anything else there.
+    const turns = (type: string) => voice.filter((w) => w?.widget === type).length;
+    expect(turns("voice_rooms")).toBeGreaterThanOrEqual(
+      Math.max(...voice.map((w) => turns(w?.widget ?? ""))),
+    );
+    expect(voice.find((w) => w?.widget === "voice_rooms")).toMatchObject({
       widget: "voice_rooms",
       view: {
         empty: false,
@@ -77,7 +91,13 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
       games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 12.5, previous_rank: null }], // prettier-ignore
       others_hours: 1,
     };
-    expect((await box("top_games"))?.widgets[0]).toMatchObject({
+    const games = await played("top_games");
+    expect(games.map((w) => w?.widget)).not.toContain("countdown");
+    const turns = (type: string) => games.filter((w) => w?.widget === type).length;
+    expect(turns("top_games")).toBeGreaterThanOrEqual(
+      Math.max(...games.map((w) => turns(w?.widget ?? ""))),
+    );
+    expect(games.find((w) => w?.widget === "top_games")).toMatchObject({
       widget: "top_games",
       view: {
         empty: false,
