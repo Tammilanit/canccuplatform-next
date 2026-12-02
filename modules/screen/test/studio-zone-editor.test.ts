@@ -336,3 +336,20 @@ describe("the hero's rotation in Studio", () => {
     expect(saved?.dwell_seconds).toBe(60);
   });
 });
+
+describe("a chip in a box (#919)", () => {
+  const meta = (row: Element) =>
+    row.querySelector(".canccu-studio-widget__meta")?.textContent.trim() ?? "";
+
+  it("says it is drawn in the box, not its seconds, as drawn and once added", async () => {
+    const z = zone({ regions: { rail: { widgets: [{ widget: "agenda_now" }, { widget: "next_chip" }] } } }); // prettier-ignore
+    const { region } = await open(z);
+    const rows = () => [...region("rail").querySelectorAll("[data-widgets] li")];
+    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+    (rows()[1]?.querySelector('[data-widget-move="remove"]') as HTMLElement).click();
+    const add = region("rail").querySelector("[name=add]") as HTMLInputElement;
+    add.value = "next_chip";
+    (region("rail").querySelector("[data-widget-add]") as HTMLElement).click();
+    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+  });
+});

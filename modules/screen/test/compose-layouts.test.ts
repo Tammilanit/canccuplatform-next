@@ -102,7 +102,7 @@ describe("the built-in layouts", () => {
       voice: ["voice_rooms"],
       top_games: ["top_games"],
       right_now: ["stats"],
-      rail: ["agenda_now", "countdown"],
+      rail: ["agenda_now", "countdown", "milestone"],
     });
     expect(regions.find((r) => r.id === "hero")?.role).toBe("hero");
     // Boxes whose source is not on main yet (#389) are empty, so they follow their idle rule.

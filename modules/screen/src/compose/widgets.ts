@@ -47,6 +47,9 @@ export interface ZoneFacts {
   playing?: Record<string, unknown> | null;
   /** The `top_games` view-model's fields (top-games.ts); null: nothing played in the window. */
   topGames?: Record<string, unknown> | null;
+  /** The photo in its pop slot (photos.ts, photoPop) and the milestone card (milestones.ts). */
+  photoPop?: Record<string, unknown> | null;
+  milestone?: Record<string, unknown> | null;
   /** The theme's embeds (contracts/theming.md, Embeds). */
   embeds?: { name: string; frame_url: string }[];
   /** The zone's day phase (Motion and burn-in drift): "Today in numbers" plays at wind-down. */
@@ -241,6 +244,14 @@ export function countdownFields(
   };
 }
 
+/** "Next starts in": the zone's next public item, as a chip inside another box (#919). */
+function nextChipFields(facts: ZoneFacts): Record<string, unknown> | null {
+  const next = facts.agenda === null ? undefined : publicOnly(facts.agenda.next)[0];
+  if (next === undefined) return null;
+  const { title, starts_at, location } = next;
+  return { label: title, target_at: starts_at, starts_text: textOf(starts_at, facts), location };
+}
+
 /** The code's URL is the path alone while the event has no primary hostname: made whole here. */
 function checkinFields(code: CheckinCode, facts: ZoneFacts): Record<string, unknown> {
   const url = code.url.startsWith("/") ? facts.origin + code.url : code.url;
@@ -335,6 +346,12 @@ function fields(
       return facts.playing ?? null;
     case "top_games":
       return facts.topGames ?? null;
+    case "photo_pop":
+      return facts.photoPop ?? null;
+    case "milestone":
+      return facts.milestone ?? null;
+    case "next_chip":
+      return nextChipFields(facts);
     case "food_status":
       return facts.food === undefined ? null : foodView(facts.food.orders, facts, facts.food.names);
     case "checkin_qr":
@@ -351,7 +368,8 @@ function fields(
 
 /** Sources whose read failed: their widgets are empty and marked stale, never an error. */
 function isStale(type: string, facts: ZoneFacts): boolean {
-  if (type === "agenda_now" || type === "countdown") return facts.agenda === null;
+  if (type === "agenda_now" || type === "countdown" || type === "next_chip")
+    return facts.agenda === null;
   if (type === "venue_info") return facts.venue === null;
   if (type === "checkin_qr") return facts.checkin === null;
   return false;

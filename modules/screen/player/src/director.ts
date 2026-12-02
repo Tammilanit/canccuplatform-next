@@ -18,7 +18,22 @@ export interface Jump {
   until: number;
 }
 
-function jumpOf(widget: string, view: Record<string, unknown>, nowMs: number): number | null {
+/** A milestone's card (src/compose/milestones.ts, MILESTONE_HOLD_MS). */
+const HOLD_MS = 5 * 60_000;
+/** The types whose jump holds a box of any rotation, and how long it holds (#919). */
+const ANY_ROTATION: Record<string, number> = { photo_pop: POP_MS, milestone: HOLD_MS };
+
+function jumpOf(
+  widget: string,
+  view: Record<string, unknown>,
+  nowMs: number,
+  director: boolean,
+): number | null {
+  if (widget in ANY_ROTATION) {
+    const until = timeOf(view.until);
+    return nowMs < until ? until : null;
+  }
+  if (!director) return null;
   if (widget === "hot_game") {
     const until = timeOf(view.since) + SURGE_JUMP_MS;
     return until - SURGE_JUMP_MS <= nowMs && nowMs < until ? until : null;
@@ -32,19 +47,24 @@ function jumpOf(widget: string, view: Record<string, unknown>, nowMs: number): n
   return null;
 }
 
-/** The feature that jumps the queue at `nowMs` among those in `order`, the surge first. */
+/**
+ * The feature that jumps the queue at `nowMs` among those in `order`, the surge first; `director`:
+ * the region turns by the Director, where every jump holds.
+ */
 export function jumpAt(
   widgets: readonly { widget?: string; view?: Record<string, unknown> }[],
   order: readonly number[],
   nowMs: number,
+  director = true,
 ): Jump | null {
   let best: (Jump & { rank: number }) | null = null;
   for (const index of order) {
     const w = widgets[index];
     if (w?.widget === undefined || w.view === undefined) continue;
-    const until = jumpOf(w.widget, w.view, nowMs);
+    const until = jumpOf(w.widget, w.view, nowMs, director);
     const surge = w.widget === "hot_game";
-    const from = until === null ? 0 : until - (surge ? SURGE_JUMP_MS : POP_MS);
+    const span = surge ? SURGE_JUMP_MS : (ANY_ROTATION[w.widget] ?? POP_MS);
+    const from = until === null ? 0 : until - span;
     if (until !== null && (best === null || Number(!surge) < best.rank))
       best = { index, from, until, rank: Number(!surge) };
   }

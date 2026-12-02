@@ -1,8 +1,9 @@
 /**
  * The reads behind the content widgets (`playlist`, `photo`, `checkin_qr`), the statistics and the
  * graphs: the zone's stored playback state with the event's content, the photos, notify's code, the
- * counts, the bot's live counts (`voice_rooms`, `now_playing`) and its top games (`top_games`). The
- * choices themselves are the pure `playlistNow`, `photoWall` and `statsView`.
+ * counts, the bot's live counts (`voice_rooms`, `now_playing`), its top games (`top_games`) and the
+ * milestones the counts reach (`milestone`). The choices themselves are the pure `playlistNow`,
+ * `photoWall`, `photoPop`, `statsView` and `milestoneView`.
  */
 import type { SqlClient, TenantContext } from "@canccu/kit";
 import { playbackOf, readAssetRows } from "../assets/reader.js";
@@ -15,12 +16,13 @@ import { loadZoneState } from "../tick/run.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
-import { photoWall, wallKey, wallSettings } from "./photos.js";
+import { photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
+import { milestoneView, recordMilestones } from "./milestones.js";
 import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
-import { presenceFacts, readCounts, readStats } from "./stats.js";
+import { presenceFacts, readCounts, readStats, statsView } from "./stats.js";
 import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
 import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -119,14 +121,20 @@ export async function contentFacts(
   // The wall is off unless the event turns it on (flag `screen.photos`).
   const wall = ctx.flags["screen.photos"] === true;
   const counted = wall && used.has("today_numbers");
-  if (used.has("playlist") || used.has("photo") || counted) {
+  const pops = used.has("photo_pop");
+  if (used.has("playlist") || used.has("photo") || counted || pops) {
     await deps.db.tenant(async (c) => {
       if (used.has("playlist")) {
         const now = playlistNow(await readPlaying(c, zoneKey, nowMs), nowMs);
         facts.playlist = now?.view ?? null;
         if (now !== null) changes.push(now.changesAt);
       }
-      const rows = wall && (used.has("photo") || counted) ? await readPhotos(c) : [];
+      const rows = wall && (used.has("photo") || counted || pops) ? await readPhotos(c) : [];
+      if (pops) {
+        const pop = photoPop(rows, nowMs);
+        facts.photoPop = pop.view;
+        if (pop.changesAt !== null) changes.push(pop.changesAt);
+      }
       if (counted) facts.photosToday = rows.filter((r) => r.created_at > nowMs - DAY_MS).length;
       if (used.has("photo")) {
         const walls: Record<string, Record<string, unknown> | null> = {};
@@ -154,8 +162,9 @@ export async function contentFacts(
   const graphs = used.has("activity_graph") || used.has("today_numbers");
   // The bot's top games carry its statistics reset and its oldest kept count, from which the
   // peaks and graphs count too.
+  const marks = used.has("milestone");
   const hours =
-    used.has("stats") || graphs || used.has("top_games")
+    used.has("stats") || graphs || used.has("top_games") || marks
       ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs)
       : null;
   const fromMs = countsFromMs(hours?.answer ?? null);
@@ -177,6 +186,18 @@ export async function contentFacts(
       facts.stats = stats.view;
       if (stats.changesAt !== null) changes.push(stats.changesAt);
     }
+  }
+  if (marks) {
+    const answer = hours?.answer ?? null;
+    const played = answer === null ? null : answer.games.reduce((sum, g) => sum + g.player_hours, answer.others_hours); // prettier-ignore
+    // The live `online` count, as the Right now box draws it; none once the bot's counts stopped.
+    const live = statsView(await readCounts(deps.kv, nowMs), null, ctx.time_zone, nowMs)?.online;
+    const online = typeof live === "number" ? live : null;
+    const reached = await deps.db.tenant((c) => recordMilestones(c, { online, hours: played }, nowMs)); // prettier-ignore
+    const card = milestoneView(reached, nowMs);
+    facts.milestone = card.view;
+    if (card.changesAt !== null) changes.push(card.changesAt);
+    if (hours?.changesAt != null) changes.push(hours.changesAt);
   }
   if (used.has("voice_rooms")) {
     const voice = await readVoice(deps.kv, deps.sources, ctx.tenant_id, nowMs);

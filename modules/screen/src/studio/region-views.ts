@@ -5,7 +5,7 @@
 import { attrs, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { boxProblem } from "../compose/boxes.js";
-import { DEFAULT_DWELL_S } from "../compose/build.js";
+import { CHIPS, DEFAULT_DWELL_S } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
 import type { Area, Layout } from "../compose/layouts.js";
 import { boxPart } from "./layout-views.js";
@@ -27,13 +27,16 @@ type Entry = Record<string, unknown>;
 export const WIDGETS = [
   "playlist",
   "photo",
+  "photo_pop",
   "agenda_timeline",
   "food_status",
   "leaderboard",
   "now_playing",
   "stats",
+  "milestone",
   "agenda_now",
   "countdown",
+  "next_chip",
   "clock",
   "logo",
   "qr",
@@ -76,7 +79,11 @@ export function widgetRow(c: ViewContext, entry: Entry, regionDwell: number): Ht
     <span class="canccu-studio-widget__handle" title="${t("zone.handle")}" aria-hidden="true"></span
     ><span class="canccu-studio-widget__name">${nameOf(t, "widget", name)}</span
     ><span class="canccu-studio-widget__meta canccu-small canccu-muted"
-      >${t("zone.widget_dwell", { seconds: ownDwell(entry) ?? regionDwell })}</span
+      >${
+        CHIPS.has(name)
+          ? t("zone.widget_chip")
+          : t("zone.widget_dwell", { seconds: ownDwell(entry) ?? regionDwell })
+      }</span
     ><input
       class="canccu-switch"
       type="checkbox"

@@ -1,0 +1,82 @@
+// #919's widgets (docs/design/widgets.md), handed to the main zone's Pulse as screens.mjs hands its
+// other views: a milestone's card holding the rail at the party level and at the quiet calm one, a
+// new photo popping over the hero, and the "starts in" chip inside the hero in its last minutes.
+// Their empty state is the frame without them: a box with nothing to cheer skips the card, and a
+// chip with nothing ahead is not drawn (test/player-pops.test.ts).
+import { TILES } from "./handed.mjs";
+
+const inMs = (ms) => new Date(Date.now() + ms).toISOString();
+const entry = (widget, view) => ({
+  widget,
+  template: null,
+  embed: null,
+  dwell_seconds: 3600,
+  stale_after_seconds: null,
+  view: { qr: null, stale: false, empty: false, ...view },
+});
+
+export const POP_VIEWS = ["milestone-party", "milestone-calm", "photo-pop-over-hero", "next-chip"];
+
+/** The views whose rail a milestone holds: no run of show to wait for there. */
+export const RAIL_HELD = ["milestone-party", "milestone-calm"];
+
+/** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
+export const POP_DRAWN = {
+  "milestone-party": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
+  "milestone-calm": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
+  "photo-pop-over-hero": ".canccu-region--hero > .canccu-widget--photo_pop img",
+  "next-chip":
+    ".canccu-region--hero > .canccu-region__chip:not([hidden]) .canccu-widget__chip-time",
+};
+
+// The card as the server composes it (src/compose/milestones.ts), reached a moment ago.
+const MILESTONE = {
+  kind: "hours",
+  value: 1000,
+  value_text: "1,000",
+  label: "hours played",
+  text: "1,000 hours played",
+  reached_at: inMs(-2000),
+};
+
+/** A region with `extra` added; `turn`: it takes part, so its queue jump holds the box. */
+function adding(r, extra, turn) {
+  const widgets = [...r.widgets, extra];
+  return {
+    ...r,
+    claim: null,
+    widgets,
+    ...(turn ? { order: [...r.order, widgets.length - 1] } : {}),
+  };
+}
+
+export function withPops(view) {
+  return (s) => {
+    const hero = s.regions.find((r) => r.role === "hero");
+    const next = hero?.idle_view?.view;
+    if (next === undefined) throw new Error("the demo zone's hero has no next item");
+    const level =
+      view === "milestone-calm" ? "calm" : view === "milestone-party" ? "party" : "lively";
+    const regions = s.regions.map((r) => {
+      if (view.startsWith("milestone") && r.role === "rail")
+        return adding(r, entry("milestone", { ...MILESTONE, until: inMs(300_000) }), true);
+      if (view === "photo-pop-over-hero" && r.role === "hero") {
+        const pop = { ...TILES[3], until: inMs(600_000) };
+        return adding(r, entry("photo_pop", pop), true);
+      }
+      if (view === "next-chip" && r.role === "hero") {
+        // The hero on the photo wall, the chip over it counting the next item's last minutes.
+        const wall = entry("photo", {
+          ...TILES[0],
+          featured: false,
+          featured_until: null,
+          tiles: TILES,
+        });
+        const chip = entry("next_chip", { label: next.label, target_at: inMs(240_000), starts_text: null, location: null }); // prettier-ignore
+        return { ...r, claim: null, widgets: [wall, chip], order: [0] };
+      }
+      return r;
+    });
+    return { ...s, display: { ...s.display, motion_level: level }, regions };
+  };
+}

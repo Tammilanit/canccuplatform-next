@@ -22,6 +22,7 @@ import {
   stripNamesCountdown,
 } from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
+import { POP_DRAWN, POP_VIEWS, RAIL_HELD, withPops } from "./handed-pops.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -224,6 +225,10 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await attempt(nameOf("default", view, HD[0]), () =>
         handed("default", view, HD[0], withDirector(view)),
       );
+    for (const view of POP_VIEWS)
+      await attempt(nameOf("default", view, HD[0]), () =>
+        handed("default", view, HD[0], withPops(view)),
+      );
 
     /** The Pulse, then identify over it, then the offline marker. */
     async function pulse(theme, size) {
@@ -346,7 +351,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
       if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
-      const drawn = NEW_VIEWS[view];
+      const drawn = NEW_VIEWS[view] ?? POP_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
       // A showcase's checks measure its hero once the claim has faded in and its fonts are in.
       const showcase = view.includes("showcase");
@@ -382,7 +387,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
             p,
             ANNOUNCE_VIEWS.find((v) => v.view === view),
           );
-      } else if (!["archived", "claim-rail", "claim-takeover"].includes(view))
+      } else if (!["archived", "claim-rail", "claim-takeover", ...RAIL_HELD].includes(view))
         settled = agendaSettled;
       await settled(page);
       if (showcase) await CLEAR_CHECKS[view]?.(page);

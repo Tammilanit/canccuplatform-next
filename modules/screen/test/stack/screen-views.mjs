@@ -4,6 +4,7 @@ import { DIRECTOR_STRIPS, stripNames } from "./director.mjs";
 import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS } from "./announce-levels.mjs";
 import { MOTION_VIEWS, STAGE_VIEWS } from "./handed-stage.mjs";
 import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
+import { POP_VIEWS } from "./handed-pops.mjs";
 
 export const THEMES = [
   "terminal",
@@ -126,6 +127,7 @@ export function planned() {
   out.push(nameOf("default", "pulse-hero-art", HD[0]));
   for (const { view, frames } of DIRECTOR_STRIPS)
     out.push(...stripNames(nameOf("default", view, HD[0]), frames));
+  for (const view of POP_VIEWS) out.push(nameOf("default", view, HD[0]));
   return out;
 }
 

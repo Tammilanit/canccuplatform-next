@@ -338,7 +338,8 @@ function liveUntil(counts: readonly PresenceCount[], nowMs: number): number | nu
  * counts only at wind-down; the phase's change rebuilds the zone anyway.
  */
 export function countsOf(used: ReadonlySet<string>): CountSource[] {
-  const presence = ["stats", "activity_graph", "today_numbers"].some((t) => used.has(t));
+  // A milestone (#919) reads the online count too, so a mark is cheered at the count that reached it.
+  const presence = ["stats", "activity_graph", "today_numbers", "milestone"].some((t) => used.has(t)); // prettier-ignore
   const reads: [boolean, CountSource][] = [
     [presence, "presence"],
     [used.has("stats"), "checkins"],
