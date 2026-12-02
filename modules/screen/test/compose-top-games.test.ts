@@ -6,7 +6,12 @@
  */
 import { withTenant } from "@canccu/kit";
 import { describe, expect, it } from "vitest";
-import { countedSince, readGameHours, topGamesView } from "../src/compose/top-games.js";
+import {
+  countedSince,
+  countsFromMs,
+  readGameHours,
+  topGamesView,
+} from "../src/compose/top-games.js";
 import type { BotGameHours } from "../src/compose/sources.js";
 import { noSources } from "../src/compose/sources.js";
 import { MemoryKv } from "../src/kv.js";
@@ -119,8 +124,23 @@ describe("the bot's top games read", () => {
 describe("the statistics' reset", () => {
   it("leaves out every count from before it", () => {
     const counts = [{ at: T0 - 120_000 }, { at: T0 - 60_000 }, { at: T0 }];
-    expect(countedSince(counts, "2026-03-14T17:59:00Z")).toEqual(counts.slice(1));
-    expect(countedSince(counts, null)).toBe(counts);
-    expect(countedSince(counts, "soon")).toBe(counts);
+    expect(countedSince(counts, Date.parse("2026-03-14T17:59:00Z"))).toEqual(counts.slice(1));
+    expect(countedSince(counts, -Infinity)).toBe(counts);
+    expect(countedSince(counts, Infinity)).toEqual([]);
+  });
+
+  it("counts from the reset, or from the bot's oldest kept count when that is later (#918)", () => {
+    const at = (iso: string) => Date.parse(iso);
+    // The bot down, or a bot that says neither: every count kept, as before.
+    expect(countsFromMs(null)).toBe(-Infinity);
+    expect(countsFromMs(answer([]))).toBe(-Infinity);
+    expect(countsFromMs({ ...answer([]), since: "soon" })).toBe(-Infinity);
+    const since = "2026-03-14T17:00:00Z";
+    expect(countsFromMs({ ...answer([]), since })).toBe(at(since));
+    expect(countsFromMs({ ...answer([]), since, counts_from: "2026-03-14T12:00:00Z" })).toBe(at(since)); // prettier-ignore
+    // The event's counts deleted by hand: what the screen heard before them goes too.
+    const first = "2026-03-14T17:32:00Z";
+    expect(countsFromMs({ ...answer([]), since, counts_from: first })).toBe(at(first));
+    expect(countsFromMs({ ...answer([]), counts_from: null })).toBe(Infinity);
   });
 });

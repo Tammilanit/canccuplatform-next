@@ -47,7 +47,18 @@ describe("the built-in templates", () => {
     const items = [{ name: "Dinner", state: "now", starts_text: "18:00", ends_text: "19:15" }];
     const box = draw("agenda_now", { title: "Now and next", items });
     expect(box.textContent).not.toContain("Now and next");
+    expect(box.querySelector(".canccu-widget__heading")).toBeNull();
     expect(textOf(box, "state")).toBe("now");
+  });
+
+  // #918, the PO: while nothing runs now the box says what it holds (dashboard.css drops NEXT).
+  it("heads the run of show Coming next when the view has a heading", () => {
+    const items = [{ name: "Semis", state: "next", starts_text: "19:30", ends_text: null }];
+    const box = draw("agenda_now", { title: "Now and next", heading: "Coming next", items });
+    expect(textOf(box, "title")).toBe("Coming next");
+    // Its own class: rail.css hides this one, never a theme template's `__title`.
+    expect(textOf(box, "heading")).toBe("Coming next");
+    expect(textOf(box, "state")).toBe("next");
   });
 
   it("gives a now row its end and a next row its start", () => {

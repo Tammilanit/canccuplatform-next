@@ -22,6 +22,8 @@ const REBUILDS = [
   "tenants.tenant.changed",
   "tenants.status.changed",
   "tenants.venue_info.changed",
+  // A feature turned off leaves the screens at once: Food's box and claims (#918), the photo wall.
+  "tenants.flags.changed",
   "theming.theme.published",
   // Main hands these on only once src/compose/overrides.ts, scenes.ts and src/moments-sound.ts
   // have kept them.

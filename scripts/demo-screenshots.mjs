@@ -177,7 +177,12 @@ for (const list of [DAY_VIEW, ITEM_PAGES, CANCELLED])
 const BOOK_ONLY = [MOMENTS_PAGES, ANNOUNCE_PAGES, URGENT_PAGES, PHOTO_PAGES, SEQUENCES, LOOK_SHOTS];
 if (!opts.book)
   for (const entries of BOOK_ONLY)
-    entries.splice(0, entries.length, ...entries.filter(([, , size]) => !bookOnly(size)));
+    entries.splice(
+      0,
+      entries.length,
+      // The Dashboard look's 2K and 4K zone shots stay in the tier (#918's Done when).
+      ...entries.filter(([, , size, o]) => !bookOnly(size) || o?.layout === "dashboard"),
+    );
 // The Screen studio's lists are studio-shots.mjs's own, and taken all or none.
 const studio = (list) => (want("screen-studio") ? list : []);
 

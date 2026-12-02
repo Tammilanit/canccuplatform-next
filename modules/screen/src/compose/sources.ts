@@ -73,6 +73,8 @@ export interface BotGameHours {
     previous_rank: number | null;
   }[];
   others_hours: number;
+  /** The oldest count the bot keeps; null: none; absent from an older bot (#918). */
+  counts_from?: string | null;
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
@@ -337,7 +339,8 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         Array.isArray(body.games) &&
         body.games.every(gameHours) &&
         hoursOf(body.others_hours) &&
-        (body.since === null || typeof body.since === "string");
+        (body.since === null || typeof body.since === "string") &&
+        (body.counts_from == null || typeof body.counts_from === "string");
       return ok ? body : null;
     },
     event: async (host) => {

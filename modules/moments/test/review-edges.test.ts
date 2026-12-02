@@ -236,4 +236,44 @@ describe.skipIf(!DATABASE_URL)("edge cases from step 4's reviews", () => {
     expect((await k.soundLog()).at(-1)).toMatchObject({ cue: "announce.attention" });
     expect((await k.soundLog()).at(-1)?.reason).not.toBe("video");
   });
+
+  // #918: a story's domain trigger on an order starts no Food moment while Food is off, but the
+  // run that already started still ends on its until_event.
+  it("starts no story on a Food event while Food is off, and ends the one that runs", async () => {
+    const order = (state: string) => ({
+      id: "po_7",
+      seq: 7,
+      state,
+      pizzeria: { id: "pz_1", name: "Demo Pizzeria" },
+      target_at: "2026-01-01T18:30:00Z",
+      pizza_count: 9,
+    });
+    await kit(w).setup([
+      story({
+        triggers: [{ kind: "domain", type: "pizza.order.placed", final_only: false }],
+        rounds: { mode: "every", every_minutes: 10, from_minutes: 0 },
+        end: {
+          rounds: null,
+          for_minutes: null,
+          until_clock: null,
+          until_event: { kind: "domain", type: "pizza.order.arrived" },
+          crew: true,
+        },
+      }),
+    ]);
+    const placed = (id: string) =>
+      event("pizza.order.placed", { order: { ...order("placed"), id }, actor_user_id: "u_1" });
+    const runs = () => rows(`SELECT source, ended_at FROM moments_story_runs ORDER BY source`);
+    await deliver(placed("po_off"), { foodOn: () => Promise.resolve(false) });
+    expect(await runs()).toEqual([]);
+    await deliver(placed("po_on"), { foodOn: () => Promise.resolve(true) });
+    expect(await runs()).toMatchObject([{ source: "order:po_on", ended_at: null }]);
+    const arrived = event("pizza.order.arrived", {
+      order: { ...order("arrived"), id: "po_on" },
+      user_ids: [],
+      people: [],
+    });
+    await deliver(arrived, { foodOn: () => Promise.resolve(false) });
+    expect((await runs())[0]?.ended_at).not.toBeNull();
+  });
 });

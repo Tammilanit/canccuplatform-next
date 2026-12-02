@@ -70,9 +70,10 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       status = 200,
       tall = false,
       touch = false,
+      inTier = false,
     } = {},
   ) {
-    if (!book && bookOnly(viewport)) return fail(outsideBook(name, viewport));
+    if (!book && !inTier && bookOnly(viewport)) return fail(outsideBook(name, viewport));
     const url = at(path);
     // A touch screen has no hover, so a phone page's `(hover: none)` rules apply.
     const finger = touch ? { hasTouch: true, isMobile: true } : {};
