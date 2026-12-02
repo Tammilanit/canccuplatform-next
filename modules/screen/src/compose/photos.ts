@@ -130,3 +130,27 @@ export function photoWall(
     changesAt: changes.length === 0 ? null : Math.min(...changes),
   };
 }
+
+/**
+ * The `photo_pop` widget (#919, widgets.md): the photo in its pop slot over whatever its box plays,
+ * a slideshow say, with the slot's end as `until` (the queue jump, director.ts); null between
+ * slots, so the photo simply joins the wall. The same slots as the wall's pop, zone or no zone, as
+ * the photo list's `featured` reads them. `changesAt`: the next slot's start, or this one's end.
+ */
+export function photoPop(
+  photos: readonly PhotoRow[],
+  nowMs: number,
+): { view: Record<string, unknown> | null; changesAt: number | null } {
+  const popMs = POP_SECONDS * 1000;
+  let view: Record<string, unknown> | null = null;
+  const changes: number[] = [];
+  for (const [id, end] of popUntil(photos)) {
+    if (end <= nowMs) continue;
+    const start = end - popMs;
+    changes.push(nowMs < start ? start : end);
+    const shown = photos.find((p) => p.id === id);
+    if (nowMs >= start && shown !== undefined)
+      view = { ...tileOf(shown), until: new Date(end).toISOString() };
+  }
+  return { view, changesAt: changes.length === 0 ? null : Math.min(...changes) };
+}

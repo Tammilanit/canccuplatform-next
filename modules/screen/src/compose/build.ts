@@ -78,6 +78,8 @@ export interface RegionView {
 }
 
 export const DEFAULT_DWELL_S = 15;
+/** The types drawn inside a box over its turns rather than taking one (#919, widgets.md). */
+export const CHIPS: ReadonlySet<string> = new Set(["next_chip"]);
 const IDLES: readonly Idle[] = ["logo", "blank", "collapse", "next"];
 const ROTATIONS: readonly Rotation[] = ["sequence", "shuffle", "director"];
 const INDICATORS: readonly Indicator[] = ["line", "ring", "off"];
@@ -90,8 +92,8 @@ const clampDwell = (value: unknown): number | undefined =>
 /**
  * The widget a region shows at `nowMs`, or null when none takes part. A state's `order` is only
  * its own cycle's: later cycles follow the epoch, and a shuffle reshuffles each cycle with the
- * seed `region()` uses, as the player does between pushes (player/src/rotation.ts). The Director
- * plays a jump first, over the rotation running on underneath.
+ * seed `region()` uses, as the player does between pushes (player/src/rotation.ts). A jump plays
+ * first (director.ts), over the rotation running on underneath.
  */
 export function shownAt(
   region: Pick<RegionView, "id" | "rotation" | "order"> & {
@@ -100,7 +102,7 @@ export function shownAt(
   zoneKey: string,
   nowMs: number,
 ): WidgetView | null {
-  const jump = region.rotation === "director" ? jumpAt(region.widgets, region.order, nowMs) : null;
+  const jump = jumpAt(region.widgets, region.order, nowMs, region.rotation === "director");
   if (jump !== null) return (region.widgets[jump.index] as WidgetView | undefined) ?? null;
   const dwellMs = (i: number): number => (region.widgets[i]?.dwell_seconds ?? 0) * 1000;
   // A shuffled order is a permutation of the plain one, which lists the widgets in place order.
@@ -198,8 +200,11 @@ function region(
   });
   const skipEmpty = setting.skip_empty !== false;
   const off = new Set(role === "hero" ? (input.heroOff ?? []) : []);
+  // A chip is drawn inside the box over its turns (#919), never a turn of its own.
   const sequence = widgets.flatMap((w, i) =>
-    (skipEmpty && w.view.empty) || off.has(w.widget) || w.enabled === false ? [] : [i],
+    (skipEmpty && w.view.empty) || off.has(w.widget) || w.enabled === false || CHIPS.has(w.widget)
+      ? []
+      : [i],
   );
   // Cycles are anchored on the epoch, not on a save or a boot, so all screens of a zone show the
   // same widget at the same moment, also after a reload and offline.

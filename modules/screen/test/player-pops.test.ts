@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+/**
+ * The player's side of #919: `next_chip` drawn as a chip inside its box over the box's own turns,
+ * and the `milestone` and `photo_pop` templates (docs/design/widgets.md).
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Screen } from "../player/src/screen.js";
+import type { ScreenState } from "../player/src/state.js";
+import { drawWidget } from "../player/src/widget.js";
+
+const NOW = Date.parse("2026-01-01T12:00:00Z");
+const MIN = 60_000;
+const at = (ms: number) => new Date(NOW + ms).toISOString();
+
+const widget = (type: string, view: Record<string, unknown>, dwell = 10) => ({
+  widget: type,
+  template: null,
+  embed: null,
+  dwell_seconds: dwell,
+  stale_after_seconds: null,
+  view: { qr: null, stale: false, empty: false, ...view },
+});
+
+const CHIP = widget("next_chip", {
+  label: "Semifinals",
+  target_at: at(12 * MIN),
+  starts_text: "12:12",
+});
+const AGENDA = widget("agenda_now", {
+  title: "Now and next",
+  items: [{ name: "Warm-up", state: "now", starts_text: "11:00" }],
+  later: [],
+});
+
+function stateWith(widgets: ReturnType<typeof widget>[], order: number[]): ScreenState {
+  return {
+    state_version: 1,
+    time: new Date(NOW).toISOString(),
+    tenant: { id: "demo", name: "Demo Event", time_zone: "UTC", status: "live" },
+    device: { id: "dv_1", name: "Hall left", mirror: false },
+    zone: { key: "main", name: "Main hall", epoch: "e1" },
+    bundle: { version: "1.0.0" },
+    theme: { revision: 1, tokens_css_url: null, css_url: null, logo_url: null, templates: [] },
+    layout: { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } },
+    regions: [
+      {
+        id: "rail",
+        role: "rail",
+        area: { column: 9, row: 2, columns: 4, rows: 6 },
+        layer: 0,
+        rotation: "sequence",
+        order,
+        cycle_started_at: new Date(NOW).toISOString(),
+        indicator: "off",
+        idle: "logo",
+        idle_view: null,
+        widgets,
+        claim: null,
+      },
+    ],
+    ticker: null,
+    display: { motion: "calm", drift: false },
+  };
+}
+
+function draw(state: ScreenState) {
+  const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
+  const root = screen.draw(state);
+  return { screen, root };
+}
+
+const chipOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>(".canccu-region--rail > .canccu-region__chip");
+
+describe("next_chip", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is drawn inside its box, over the box's turn, counting down in words", () => {
+    vi.useFakeTimers({ now: NOW });
+    const { root } = draw(stateWith([AGENDA, CHIP], [0]));
+    const chip = chipOf(root);
+    expect(chip?.hidden).toBe(false);
+    expect(chip?.querySelector(".canccu-widget--next_chip")).not.toBeNull();
+    expect(chip?.textContent).toContain("Semifinals");
+    expect(chip?.querySelector(".canccu-widget__chip-time")?.textContent).toBe("12 min");
+    // The box's own turn is still drawn beside it.
+    expect(root.querySelector(".canccu-region--rail > .canccu-widget--agenda_now")).not.toBeNull();
+  });
+
+  it("stays the same chip while the box turns, and goes once its item has started", () => {
+    vi.useFakeTimers({ now: NOW });
+    const other = widget("venue_info", { wifi: [{ ssid: "Demo", password: null, note: null }] });
+    const { screen, root } = draw(stateWith([AGENDA, other, CHIP], [0, 1]));
+    const first = chipOf(root);
+    vi.advanceTimersByTime(15_000);
+    screen.tick();
+    expect(chipOf(root)).toBe(first);
+    vi.advanceTimersByTime(12 * MIN);
+    screen.tick();
+    expect(chipOf(root)?.hidden).toBe(true);
+  });
+
+  it("steps aside while the box counts down to the same item itself", () => {
+    vi.useFakeTimers({ now: NOW });
+    const countdown = widget("countdown", { label: "Semifinals", target_at: at(12 * MIN) });
+    const { root } = draw(stateWith([countdown, CHIP], [0]));
+    expect(chipOf(root)?.hidden).toBe(true);
+  });
+
+  it("draws nothing while it is empty or switched off", () => {
+    vi.useFakeTimers({ now: NOW });
+    const empty = { ...CHIP, view: { ...CHIP.view, empty: true } };
+    expect(chipOf(draw(stateWith([AGENDA, empty], [0])).root)).toBeNull();
+    const off = { ...CHIP, enabled: false };
+    expect(chipOf(draw(stateWith([AGENDA, off], [0])).root)).toBeNull();
+  });
+});
+
+describe("the milestone and photo pop templates", () => {
+  it("draws a milestone as its number and what it counts", () => {
+    const el = drawWidget("milestone", null, {
+      kind: "hours",
+      value: 1000,
+      value_text: "1,000",
+      label: "hours played",
+      text: "1,000 hours played",
+      reached_at: at(0),
+      until: at(5 * MIN),
+    }, []); // prettier-ignore
+    expect(el.classList.contains("canccu-widget--milestone")).toBe(true);
+    expect(el.querySelector(".canccu-widget__big")?.textContent).toBe("1,000");
+    expect(el.querySelector(".canccu-widget__label")?.textContent).toBe("hours played");
+  });
+
+  it("draws a photo pop as the photo with its caption and author", () => {
+    const el = drawWidget("photo_pop", null, {
+      url: "data:image/png;base64,iVBORw0KGgo=",
+      caption: "The finals",
+      author_name: "Player One",
+      posted_at: at(0),
+      until: at(10_000),
+    }, []); // prettier-ignore
+    expect(el.querySelector("img.canccu-widget__image")).not.toBeNull();
+    expect(el.querySelector(".canccu-widget__caption")?.textContent).toBe(
+      "The finals · Player One",
+    );
+  });
+});

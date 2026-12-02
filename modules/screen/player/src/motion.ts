@@ -102,8 +102,10 @@ export class MotionLayer {
     this.newState = version === undefined || version !== this.version;
     this.version = version;
     this.mark(level, style);
-    // A box still waiting to fade in is not shown yet: its spotlight starts when it is.
+    // A box still waiting to fade in is not shown yet: its spotlight starts when it is. A box's
+    // shown chip comes first: "next starts in" owns the 5-minute spotlight (widgets.md, #919).
     const boxes = [
+      ...root.querySelectorAll(".canccu-region__chip:not([hidden]) > .canccu-widget"),
       ...root.querySelectorAll(
         ".canccu-region > .canccu-widget.canccu-is-active:not(.canccu-slot--in)",
       ),
