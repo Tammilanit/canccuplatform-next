@@ -87,6 +87,20 @@ describe("news", () => {
     ],
   });
 
+  it("writes nothing when a milestone dips and the mark stays as it was", async () => {
+    let writes = 0;
+    const kv = memoryKv();
+    const set = kv.set.bind(kv);
+    kv.set = (...a: Parameters<Kv["set"]>) => {
+      writes += 1;
+      return set(...a);
+    };
+    await markNews(kv, "t1", [stats(120)], at(0));
+    expect(writes).toBe(1);
+    await markNews(kv, "t1", [stats(98)], at(10));
+    expect(writes).toBe(1);
+  });
+
   it("is no news again when online dips below a mark and comes back", async () => {
     const kv = memoryKv();
     await markNews(kv, "t1", [stats(101)], at(0));

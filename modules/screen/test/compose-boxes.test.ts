@@ -203,6 +203,26 @@ describe("entriesOf", () => {
   });
 });
 
+describe("entriesOf for a box too small for the pool", () => {
+  it("reads its own list's props, as poolPlan plays that list, and not the pool's", () => {
+    const small: Layout = {
+      id: "tiny",
+      name: "Tiny",
+      aspect: "16:9",
+      grid: { columns: 12, rows: 12 },
+      regions: [
+        {
+          id: "slot",
+          area: at(1, 1, 1, 1),
+          widgets: [{ widget: "photo", props: { album: "own" } }],
+        },
+      ],
+    };
+    const read = entriesOf([{ layout: small }], { layout_id: "tiny", regions: {} });
+    expect(read).toEqual([{ widget: "photo", props: { album: "own" } }]);
+  });
+});
+
 describe("grown", () => {
   it("is null when the hero does not grow, the regions with the hero grown when it does", () => {
     const dashboard = layout("dashboard").regions;

@@ -15,7 +15,7 @@ import { loadContent } from "../tick/content.js";
 import { loadZoneState } from "../tick/run.js";
 import { boxSettingsFor } from "./box-settings.js";
 import { roleOf } from "./layouts.js";
-import { JUMP_ONLY, POOL, poolBox } from "./pool.js";
+import { JUMP_ONLY, POOL, boxPixels, fits, poolBox } from "./pool.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
@@ -106,8 +106,16 @@ export function entriesOf(
       const setting = settings[r.id] ?? {};
       if (!poolBox(r, roleOf(r.id, setting.role), setting)) return boxWidgets(r, settings);
       const pin = setting.pin as WidgetEntry | undefined;
+      // Like poolPlan: a box too small for any pool widget plays its layout's list, so that
+      // list's props are read, not the pool's.
+      const box = boxPixels(r.area, view.layout);
+      if (!POOL.some((p) => fits(p, box)))
+        return [...boxWidgets(r, settings), ...(pin ? [pin] : [])];
       return [
-        ...POOL.map(({ widget, props }) => ({ widget, ...(props ? { props } : {}) })),
+        ...POOL.filter((p) => fits(p, box)).map(({ widget, props }) => ({
+          widget,
+          ...(props ? { props } : {}),
+        })),
         ...r.widgets.filter((e) => JUMP_ONLY.has(e.widget)),
         ...(pin ? [pin] : []),
       ];

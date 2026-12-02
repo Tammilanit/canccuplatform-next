@@ -87,10 +87,11 @@ export async function markNews(
     if (prev?.key === key) continue;
     // A milestone's key only goes up, so a dip and a return is not news again.
     const kept = widget === "stats" && prev ? String(Math.max(Number(prev.key), Number(key))) : key;
-    marks[widget] = {
-      key: kept,
-      at: prev !== undefined && isNews(widget, prev.key, key) ? now.getTime() : (prev?.at ?? null),
-    };
+    const at =
+      prev !== undefined && isNews(widget, prev.key, key) ? now.getTime() : (prev?.at ?? null);
+    // A dip in a milestone's count leaves the mark as it was: nothing to write.
+    if (prev && prev.key === kept && prev.at === at) continue;
+    marks[widget] = { key: kept, at };
     changed = true;
   }
   if (changed && write) await kv.set(store, JSON.stringify(marks), KEEP_MS);

@@ -56,11 +56,11 @@ interface Call {
 }
 
 /** The zone page with its scripts run, as a browser loads it. */
-async function open(z: Zone) {
+async function open(z: Zone, edit: string | null = null) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   document.body.innerHTML = `<script type="application/json" id="canccu-studio-text">${text}</script>
     <p class="canccu-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z])).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.
@@ -396,5 +396,42 @@ describe("a chip in a box (#919)", () => {
     add.value = "next_chip";
     (region("rail").querySelector("[data-widget-add]") as HTMLElement).click();
     expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
+  });
+});
+
+describe("a tab on another layout (#923)", () => {
+  const other = () => zone({ regions_by_layout: { dashboard: { hero: { dwell_seconds: 20 } } } });
+
+  it("previews that layout with the tab's boxes, here and on a screen", async () => {
+    const { form, calls } = await open(other(), "dashboard");
+    (form.querySelector("[data-zone-preview]") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(calls[0]?.body.layout_id).toBe("dashboard");
+    expect(calls[0]?.body.regions).toEqual({ hero: { dwell_seconds: 20 } });
+  });
+
+  it("asks before leaving the tab with changes not saved, and not without", async () => {
+    const { form } = await open(other(), "dashboard");
+    const tab = document.querySelector("[data-edit-tab=pulse]") as HTMLElement;
+    const confirm = vi.fn(() => false);
+    (win as unknown as { confirm: unknown }).confirm = confirm;
+    const click = () => {
+      const e = new win.MouseEvent("click", { bubbles: true, cancelable: true });
+      tab.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(click()).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    const dwell = form.querySelector(
+      '[data-region="hero"] [name=dwell_seconds]',
+    ) as HTMLInputElement;
+    dwell.value = "33";
+    dwell.dispatchEvent(new win.Event("input", { bubbles: true }));
+    expect(click()).toBe(true);
+    expect(confirm).toHaveBeenCalledOnce();
+    confirm.mockReturnValue(true);
+    expect(click()).toBe(false);
   });
 });

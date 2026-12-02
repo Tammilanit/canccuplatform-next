@@ -328,10 +328,24 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     });
   }
 
+  // A tab is a page of its own, so leaving it loses what is not saved, like another layout does.
+  for (const link of form.ownerDocument.querySelectorAll("[data-edit-tab]")) {
+    link.addEventListener("click", (event) => {
+      if (changes().length > 0 && !window.confirm(say("layout.discard"))) event.preventDefault();
+    });
+  }
+
   // A true preview: the server composes the zone as it would be saved, and the real player draws it.
   // A missing layout is previewed as the Pulse the page drew; saving keeps the zone's own id.
   const drawn = form.dataset.layoutDrawn;
-  const previewed = () => (drawn ? { ...zone(), layout_id: drawn } : zone());
+  // On another layout's tab the preview draws that layout with the tab's boxes, as the zone
+  // would play them if it took that layout; the saved zone keeps its own layout.
+  const editing = form.dataset.editing || null;
+  const previewed = () => {
+    const z = zone();
+    if (editing === null) return drawn ? { ...z, layout_id: drawn } : z;
+    return { ...z, layout_id: drawn || editing, regions: z.regions_by_layout[editing] || {} };
+  };
   const frame = form.querySelector("iframe[data-preview]");
   form.querySelector("[data-zone-preview]").addEventListener("click", async () => {
     if (!sendable()) return;
