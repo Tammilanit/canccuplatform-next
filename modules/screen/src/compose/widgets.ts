@@ -338,8 +338,15 @@ function fields(
       return facts.playlist == null ? null : { ...facts.playlist };
     case "photo":
       return facts.photos?.[wallKey(wallSettings(props))] ?? null;
-    case "stats":
-      return facts.stats ?? null;
+    case "stats": {
+      // A zero is no content (#923 sheet 02): with nobody online, in voice or checked in, Right
+      // now is empty and skipped like any widget with nothing to show, never a big "0".
+      const s = facts.stats ?? null;
+      const counted = ["online", "in_voice", "checked_in"].some(
+        (k) => typeof s?.[k] === "number" && (s[k] as number) > 0,
+      );
+      return counted ? s : null;
+    }
     case "voice_rooms":
       return facts.voice ?? null;
     case "now_playing":

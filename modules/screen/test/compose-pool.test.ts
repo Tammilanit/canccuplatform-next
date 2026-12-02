@@ -163,6 +163,17 @@ describe("which boxes take the pool", () => {
     );
   });
 
+  it("skips Right now while all its counts are 0, so the Pulse rail plays another widget", () => {
+    const zero = facts({ stats: { members: 0, online: 0, in_voice: 0, checked_in: 0 } });
+    for (const f of [zero, facts({ stats: null })]) {
+      const rail = regionOf(build({}, { facts: f }), "rail");
+      expect(played(rail)).not.toContain("stats");
+      expect(played(rail).length).toBeGreaterThan(0);
+    }
+    const one = facts({ stats: { online: 0, in_voice: 0, checked_in: 1 } });
+    expect(played(regionOf(build({}, { facts: one }), "rail"))).toContain("stats");
+  });
+
   it("leaves the header, the ticker, the venue rail and Ambient their own lists", () => {
     const regions = build();
     expect(regionOf(regions, "venue_rail")?.widgets.map((x) => x.widget)).not.toContain("stats");
