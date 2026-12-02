@@ -17,6 +17,8 @@ import { shownZone } from "./help.js";
 import { boxesCard, heroCard, layoutGallery, zoneTabs } from "./layout-views.js";
 import { counted } from "./messages.js";
 import { regionPart, regionsOf, widgetRow } from "./region-views.js";
+import { ownLayoutId } from "../compose/box-settings.js";
+import { layoutTabs, poolCard } from "./pool-views.js";
 import { STUDIO, zoneFrame } from "./views.js";
 import { labelled, select } from "./widget-settings.js";
 import type { ViewContext } from "./views.js";
@@ -145,6 +147,7 @@ export function zoneEditorView(
   devices: readonly SeenDevice[],
   zones: readonly Zone[],
   layoutId: string | null = zone.layout_id,
+  edit: string | null = null,
 ): Html {
   const { t } = c;
   if (!c.rights.has(ZONES_WRITE)) {
@@ -157,22 +160,34 @@ export function zoneEditorView(
   }
   // A layout neither the theme nor the built-ins have draws the Pulse, as its screens do; the
   // routes always pass the built-ins, so the Pulse is there.
-  const found = layouts.find((l) => l.id === (layoutId ?? "pulse"));
+  // A tab on another layout edits that layout's own boxes (#923 D3), the zone's layout stays.
+  const found = layouts.find((l) => l.id === (edit ?? layoutId ?? "pulse"));
   const layout = found ?? layouts.find((l) => l.id === "pulse");
   if (layout === undefined) throw new Error("zoneEditorView needs the built-in layouts");
   const draft: Zone =
-    layoutId !== zone.layout_id || found === undefined
-      ? {
-          ...zone,
-          layout_id: layoutId,
-          regions: Object.fromEntries(
-            Object.entries(zone.regions).flatMap(([id, settings]) => {
-              const rest = Object.entries(settings).filter(([k]) => k !== "area" && k !== "hidden");
-              return rest.length === 0 ? [] : [[id, Object.fromEntries(rest)]];
-            }),
-          ),
-        }
-      : zone;
+    edit !== null
+      ? { ...zone, regions: zone.regions_by_layout[edit] ?? {} }
+      : layoutId !== zone.layout_id
+        ? // A newly picked layout brings its own boxes; the old ones are kept for it (D3).
+          {
+            ...zone,
+            layout_id: layoutId,
+            regions: zone.regions_by_layout[layoutId ?? "pulse"] ?? {},
+          }
+        : found === undefined
+          ? {
+              ...zone,
+              layout_id: layoutId,
+              regions: Object.fromEntries(
+                Object.entries(zone.regions).flatMap(([id, settings]) => {
+                  const rest = Object.entries(settings).filter(
+                    ([k]) => k !== "area" && k !== "hidden",
+                  );
+                  return rest.length === 0 ? [] : [[id, Object.fromEntries(rest)]];
+                }),
+              ),
+            }
+          : zone;
   const regions = regionsOf(c, draft, layout);
   // The hero first, as the mockup opens it: what most of the screen shows.
   const first =
@@ -213,6 +228,7 @@ export function zoneEditorView(
   const form = {
     "data-zone": JSON.stringify(zone),
     "data-layout": layoutId ?? "",
+    "data-editing": edit ?? undefined,
     // What the previews compose instead of a missing layout, which their routes refuse.
     "data-layout-drawn": found ? undefined : layout.id,
     "data-layout-names": JSON.stringify({ "": names.pulse ?? "pulse", ...names }),
@@ -228,7 +244,7 @@ export function zoneEditorView(
   return html`${zoneTabs(c, zones, zone.key)}${previewNotice(c)}${missing}
     <form class="canccu-studio-editor" ${attrs(form)}>
       <div class="canccu-studio-editor__main">
-        ${layoutGallery(c, layouts, layout.id, draft.regions)}${boxesCard(c, regions, layout, first?.id)}${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}${layout.id === "dashboard" ? heroCard(c, regions, layout, zone) : ""}${settingsCard(c, zone, devices)}${remove}
+        ${layoutTabs(c, zone, layouts, ownLayoutId(layoutId), layout.id)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions) : ""}${boxesCard(c, regions, layout, first?.id)}${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}${layout.id === "dashboard" && edit === null ? heroCard(c, regions, layout, zone) : ""}${poolCard(c, zone)}${settingsCard(c, zone, devices)}${remove}
       </div>
       ${side}${row}
     </form>

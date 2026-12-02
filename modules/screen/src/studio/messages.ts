@@ -12,6 +12,7 @@ import { SCHEDULE_CLIENT_KEYS, SCHEDULE_EN } from "./schedule-messages.js";
 import { MOTION_CLIENT_KEYS, MOTION_EN } from "./motion-view.js";
 import { PINS_EN } from "./pins-messages.js";
 import { PAIR_CLIENT_KEYS, PAIR_EN } from "./pair-messages.js";
+import { POOL_CLIENT_KEYS, POOL_EN } from "./pool-messages.js";
 import { ROTATION_CLIENT_KEYS, ROTATION_EN } from "./rotation-messages.js";
 import { TICKER_EN } from "./ticker-messages.js";
 import { TIPS_EN } from "./tips-messages.js";
@@ -28,6 +29,7 @@ const EN = {
   ...PINS_EN,
   ...PAIR_EN,
   ...ROTATION_EN,
+  ...POOL_EN,
   ...TICKER_EN,
   "studio.title": "Screen studio",
   "studio.page": "the Screen studio",
@@ -186,7 +188,6 @@ const EN = {
   "zone.widget_dwell": "{seconds} s",
   "zone.widget_chip": "In the box",
   "zone.handle": "Drag to reorder",
-  "zone.layout_widgets": "Use the layout's widgets",
   "zone.widgets": "Widgets, in order",
   "zone.add_widget": "Add widget",
   "zone.up": "Up",
@@ -388,4 +389,5 @@ export const CLIENT_KEYS = [
   ...MOTION_CLIENT_KEYS,
   ...PAIR_CLIENT_KEYS,
   ...ROTATION_CLIENT_KEYS,
+  ...POOL_CLIENT_KEYS,
 ] as const satisfies readonly MessageKey[];

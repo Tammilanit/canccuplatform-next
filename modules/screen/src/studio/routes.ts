@@ -41,6 +41,7 @@ import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
+import { editedLayout } from "./pool-views.js";
 import { zoneEditorView, zonesView } from "./zone-views.js";
 import {
   ANY_TAB,
@@ -228,7 +229,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       },
     );
 
-    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string } }>(
+    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string; edit?: string } }>(
       `${STUDIO}zones/:zone_key`,
       { preHandler: pageNeeds(deps.rights, [ZONES]) },
       async (request, reply) => {
@@ -247,7 +248,15 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           crumb: { href: `${STUDIO}zones`, label: c.t("zone.back") },
           description: c.t("zone.about"),
           wide: true,
-          body: zoneEditorView(c, zone, layouts, all, zones, layoutId),
+          body: zoneEditorView(
+            c,
+            zone,
+            layouts,
+            all,
+            zones,
+            layoutId,
+            editedLayout(zone, layouts, request.query.edit),
+          ),
           own: "studio-zone",
           module: true,
         });

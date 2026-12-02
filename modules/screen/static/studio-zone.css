@@ -285,3 +285,30 @@
 .canccu-studio-row--end {
   align-items: end;
 }
+
+/* The layout tabs over the box map and the zone's pool (#923, sheet 01). */
+.canccu-studio-tab {
+  padding: var(--canccu-space-2) var(--canccu-space-3);
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  text-decoration: none;
+}
+.canccu-studio-tab[aria-current="page"] {
+  border-color: var(--canccu-color-primary);
+  font-weight: 700;
+}
+.canccu-studio-tab__dot {
+  color: var(--canccu-color-status-ok);
+}
+.canccu-studio-pool__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--canccu-space-2);
+  padding: 0;
+  list-style: none;
+}
+.canccu-studio-pool__row {
+  display: flex;
+  align-items: center;
+  gap: var(--canccu-space-2);
+}

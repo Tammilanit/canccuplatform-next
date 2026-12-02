@@ -120,6 +120,7 @@ export function rotationPart(
   c: ViewContext,
   f: string,
   settings: Record<string, unknown>,
+  /** The hero, or a box that picks from the pool (#923 D12): the Director's by default. */
   hero: boolean,
 ): Html {
   const { t } = c;

@@ -5,6 +5,8 @@
  * read, the real player previews it, and Go live saves it with the revision read.
  */
 import { boxEditor } from "./studio-layout.js";
+import { perLayout, pinOf } from "./studio-pool.js";
+import { withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
 (() => {
@@ -22,6 +24,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     [...r.querySelectorAll("[data-widgets] li")].map((li) => JSON.parse(li.dataset.entry));
 
   // The boxes, the gallery and the hero role (studio-layout.js); a tap on a box opens its region.
+  const layouts = perLayout(form, original);
   const boxes = boxEditor(form, { say, counted, tell: show, changed: () => changed() });
   for (const pick of form.querySelectorAll("[data-pick]")) {
     pick.addEventListener("click", () => {
@@ -149,29 +152,6 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     );
 
   /**
-   * The box's entries with the photo wall's settings on each `photo` entry: only the props that
-   * differ from the wall's defaults (contracts/screen.md, Photos), so an untouched wall saves none.
-   */
-  function withWall(r, entries) {
-    const wall = r.querySelector("[data-photo-wall]");
-    if (!wall) return entries;
-    const seconds = wall.querySelector("[name=photo_seconds]").value;
-    const order = wall.querySelector("[name=photo_order]").value;
-    const pop = wall.querySelector("[name=pop_new]").checked;
-    return entries.map((e) => {
-      if (e.widget !== "photo") return e;
-      const props = { ...(e.props || {}) };
-      for (const key of ["photo_seconds", "order", "pop_new"]) Reflect.deleteProperty(props, key);
-      if (seconds !== "") props.photo_seconds = Number(seconds);
-      if (order !== "newest") props.order = order;
-      if (!pop) props.pop_new = false;
-      const next = { ...e, props };
-      if (Object.keys(props).length === 0) delete next.props;
-      return next;
-    });
-  }
-
-  /**
    * The first photo wall whose seconds the API would refuse (contracts/screen.md, Photos): only a
    * box that lists a photo saves them. The browser's own check skips a region not on screen, and
    * Preview is no submit, so the page checks before either sends.
@@ -208,9 +188,11 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     const screenName = form.querySelector("[name=screen_name]");
     if (screenName) z.screen_name = screenName.value;
     z.sound = { enabled: f.sound_enabled.checked, device_id: f.sound_device.value || null };
+    const box = layouts.box(z);
+    const before = layouts.before();
     for (const r of regions()) {
       const id = r.dataset.region;
-      const s = { ...(z.regions[id] || {}) };
+      const s = { ...(box.regions[id] || {}) };
       const listed = entriesOf(r);
       const entries = withWall(r, listed);
       // A wall setting on the layout's widgets makes them the box's own, so the setting is kept.
@@ -218,8 +200,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       if (r.querySelector("[name=layout_widgets]").checked && !changedWall) delete s.widgets;
       else s.widgets = entries;
       const set = (name, value, fallback) => {
-        if (value === fallback && !(name in (original.regions[id] || {})))
-          Reflect.deleteProperty(s, name);
+        if (value === fallback && !(name in (before[id] || {}))) Reflect.deleteProperty(s, name);
         else s[name] = value;
       };
       // The hero's default is the Director's (contracts/screen.md, The Director).
@@ -231,10 +212,12 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       const dwell = r.querySelector("[name=dwell_seconds]").value;
       if (dwell === "") delete s.dwell_seconds;
       else s.dwell_seconds = Number(dwell);
-      if (Object.keys(s).length > 0) z.regions[id] = s;
-      else Reflect.deleteProperty(z.regions, id);
+      pinOf(r, s);
+      if (Object.keys(s).length > 0) box.regions[id] = s;
+      else Reflect.deleteProperty(box.regions, id);
     }
-    boxes.apply(z);
+    boxes.apply(box);
+    layouts.finish(z, box);
     return z;
   }
 

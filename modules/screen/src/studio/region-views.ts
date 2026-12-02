@@ -10,7 +10,9 @@ import { roleOf } from "../compose/layouts.js";
 import type { Area, Layout } from "../compose/layouts.js";
 import { boxPart } from "./layout-views.js";
 import type { BoxInfo } from "./layout-views.js";
+import { poolBox } from "../compose/pool.js";
 import { nameOf } from "./messages.js";
+import { pinPart } from "./pool-views.js";
 import type { ViewContext } from "./views.js";
 import {
   labelled,
@@ -189,10 +191,18 @@ export function regionPart(
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const dwell = typeof r.settings.dwell_seconds === "number" ? r.settings.dwell_seconds : undefined;
   const regionDwell = dwell ?? r.layoutDwell;
-  const hero = roleOf(r.id, r.settings.role) === "hero";
+  const role = roleOf(r.id, r.settings.role);
+  const hero = role === "hero";
+  const source = layout.regions.find((x) => x.id === r.id);
+  // Without a list of its own the box picks from the pool (#923 D5), the Director's way.
+  const pin =
+    source !== undefined && poolBox(source, role, { ...r.settings, widgets: undefined })
+      ? pinPart(c, r.id, source, layout, r.settings.pin)
+      : null;
+  const pooled = pin !== null;
   return html`<section
     class="canccu-card canccu-studio-region"
-    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero ? "director" : "sequence", hidden: !shown })}
+    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero || pooled ? "director" : "sequence", hidden: !shown })}
   >
     <p class="canccu-overline">${t("box.selected")}</p>
     <h2 class="canccu-card__title">${t("zone.region", { region: r.label })}</h2>
@@ -205,9 +215,11 @@ export function regionPart(
         name="layout_widgets"
         ${attrs({ checked: !r.own })}
       />
-      <label class="canccu-field__label" for="${f}-layout">${t("zone.layout_widgets")}</label>
+      <label class="canccu-field__label" for="${f}-layout"
+        >${t(pooled ? "zone.layout_widgets" : "zone.layout_widgets_list")}</label
+      >
     </div>
-    ${screenName === null ? "" : screenNamePart(c, screenName)}
+    ${pin ?? ""} ${screenName === null ? "" : screenNamePart(c, screenName)}
     <p class="canccu-overline">${t("zone.widgets")}</p>
     <ol class="canccu-studio-widgets" data-widgets>
       ${r.entries.map((e) => widgetRow(c, e, regionDwell))}
@@ -228,7 +240,7 @@ export function regionPart(
       </button>
     </div>
     <div class="canccu-studio-row">
-      ${rotationPart(c, f, r.settings, hero)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
+      ${rotationPart(c, f, r.settings, hero || pooled)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
         `${f}-idle`,
         t("zone.idle"),
         select(`${f}-idle`, "idle", str(r.settings.idle), [
