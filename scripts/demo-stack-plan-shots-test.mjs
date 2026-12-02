@@ -8,6 +8,8 @@ import { GROUPS, SHARDS, needsOf } from "./demo-screenshots-groups.mjs";
 import { bookOnly } from "./demo-screenshots-shot.mjs";
 
 const BIG = /3840|2160x|x1920|-4k|portrait/;
+// #918's Done when: the Dashboard look's zone shots at 2K and 4K are the one exception.
+const big = (n) => BIG.test(n) && !/^theming-look-.*-dashboard-zone-/.test(n);
 
 export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   const shots = (script, ...args) =>
@@ -156,7 +158,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
         .filter((s) => /screens|pages/.test(s.shard))
         .flatMap(taken);
       assert.ok(names.length > 100, event);
-      assert.deepEqual(names.filter((n) => BIG.test(n)), [], event);
+      assert.deepEqual(names.filter(big), [], event);
     }
   });
   check("views drawn only in portrait leave the screens out of a package's run", () => {
@@ -176,7 +178,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     for (const theme of ["terminal", "level-up", "default"])
       assert.ok(all.includes(`theming-${theme}-screen-pulse-1920x1080.png`), theme);
     assert.ok(all.some((n) => /-f\d+\.png$/.test(n)));
-    assert.deepEqual(all.filter((n) => BIG.test(n)), []);
+    assert.deepEqual(all.filter(big), []);
   });
   check("the book, by hand only: every theme, portrait, one 4K shot per layout, the pages' 4K", () => {
     const out = plan({ event: "workflow_dispatch", paths: [], book: true });
