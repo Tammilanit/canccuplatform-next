@@ -210,4 +210,16 @@ describe("which boxes take the pool", () => {
     expect(ids).toContain("rail");
     expect(ids).not.toContain("online");
   });
+
+  it("lets the statistics boxes take the pool all together or not at all", () => {
+    // Four live widgets (the coming hours too) for three drawing boxes: one to spare, for three
+    // waiting boxes. One box taking it would stretch Right now over Top games' cells, a run of
+    // show drawn as a strip in a box made for three; so all three wait and the hero grows.
+    const next = facts().agenda?.next ?? [];
+    const regions = build({ layoutId: "dashboard" }, { facts: facts({ timeline: next }) });
+    expect(played(regionOf(regions, "hero"))).toContain("agenda_timeline");
+    const ids = regions.map((r) => r.id);
+    for (const id of ["online", "voice", "top_games"]) expect(ids).not.toContain(id);
+    expect(regionOf(regions, "hero")?.area).toMatchObject({ columns: 8, rows: 10 });
+  });
 });

@@ -122,10 +122,12 @@ function planOf(source: LayoutRegion, layout: Layout, input: BuildInput): PoolPl
 }
 
 /**
- * The boxes still waiting for their source (waiting.ts). A box of statistics whose own picks are
- * empty takes the pool only while the screen has a live pool widget to spare for it, beyond the
- * other pool boxes' share (#923 D9): one widget once a screen (D11) would otherwise leave three
- * boxes of a new event's Dashboard on the logo. They wait in the layout's order, the last first.
+ * The boxes still waiting for their source (waiting.ts). The boxes of statistics whose own picks
+ * are empty take the pool only while the screen has a live pool widget to spare for each of them,
+ * beyond the other pool boxes' share (#923 D9): one widget once a screen (D11) would otherwise
+ * leave three boxes of a new event's Dashboard on the logo. Else all of them wait: with only some
+ * waiting, the hero cannot fill their cells and a neighbour stretched over them draws its widget
+ * as a strip in a box made for three (contracts/screen.md, The hero fills first).
  * A live widget counts by its type, as the screen tells two apart (player/src/pool-place.ts): it
  * shows one countdown at a time, tonight's highlight or the next item's.
  */
@@ -153,11 +155,7 @@ function waitingIds(
     if (!plan.pinned && isWaiting(list, idle, empty)) candidates.push(r.id);
     else drawing++;
   }
-  let spare = live.size - drawing;
-  for (const id of candidates) {
-    if (spare > 0) spare--;
-    else out.add(id);
-  }
+  if (live.size - drawing < candidates.length) for (const id of candidates) out.add(id);
   return out;
 }
 
