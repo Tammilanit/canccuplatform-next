@@ -6,18 +6,22 @@
 // 1.2 % of the short side, a header text on its box's edge, a box showing what the hero shows,
 // and the screens' readability check; the preview shot fails unless the preview frame, drawn 1:1,
 // lays out and draws as the zone at 1920 × 1080 does (previewMatches). The 2K and 4K shots are the
-// book's (BOOK_ONLY). Afterwards the theme and the zone are put back as they were.
+// book's (BOOK_ONLY), except the Dashboard look's (#918), which this PR's tier takes too. Afterwards the theme and the zone are put back as they were.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { lookProbe } from "./demo-screenshots-looks-probe.mjs";
 
 const HD = { width: 1920, height: 1080 };
 const ZONE = "/screen/zones/main";
 const STUDIO = "/theming/studio/";
-/** The looks of #900's Done when: each preset and the scheme the PO named. */
+/**
+ * The looks of #900's Done when: each preset and the scheme the PO named; and #918's, the PO's
+ * Synthwave on the main zone switched to the Dashboard (its layout third, named in the shots).
+ */
 const LOOKS = [
   ["synthwave", "sunset"],
   ["default", "night"],
   ["arcade", "cabinet"],
+  ["synthwave", "sunset", "dashboard"],
 ];
 const SIZES = [
   HD,
@@ -25,18 +29,18 @@ const SIZES = [
   { width: 3840, height: 2160 },
 ];
 
-export const LOOK_SHOTS = LOOKS.flatMap(([preset, scheme]) => [
+export const LOOK_SHOTS = LOOKS.flatMap(([preset, scheme, layout]) => [
   ...SIZES.map((size) => [
-    `theming-look-${preset}-zone-${size.width}x${size.height}`,
+    `theming-look-${preset}${layout ? `-${layout}` : ""}-zone-${size.width}x${size.height}`,
     ZONE,
     size,
-    { preset, scheme },
+    { preset, scheme, layout },
   ]),
   [
-    `theming-look-${preset}-studio-1920`,
+    `theming-look-${preset}${layout ? `-${layout}` : ""}-studio-1920`,
     STUDIO,
     HD,
-    { preset, scheme, studio: true },
+    { preset, scheme, layout, studio: true },
   ],
 ]);
 
@@ -235,26 +239,29 @@ async function pixelDiff(page, a, b, boxes) {
   }
 }
 
-/** The main zone's hub QR beside the venue facts, as on the PO's dev stack; answers the undo. */
+/**
+ * The main zone's hub QR beside the venue facts, as on the PO's dev stack, in `layout` (its own
+ * when null); answers the zone set for another layout and the undo.
+ */
 async function hubQrAlways(demo) {
   const zone = expect(
     await demo.call("GET", "/api/screen/zones/main"),
     200,
     "the main zone",
   ).body;
-  const put = (body) => demo.call("PUT", "/api/screen/zones/main", { body });
-  const saved = expect(
-    await put({ ...zone, hub_qr: "always" }),
-    200,
-    "the hub QR always",
-  ).body;
-  return async () => {
-    expect(
-      await put({ ...zone, revision: saved.revision }),
-      200,
-      "the main zone put back",
-    );
+  let revision = zone.revision;
+  const put = async (changes, what) => {
+    const body = { ...zone, ...changes, revision };
+    const res = await demo.call("PUT", "/api/screen/zones/main", { body });
+    revision = expect(res, 200, what).body.revision;
   };
+  const inLayout = (layout) =>
+    put(
+      { hub_qr: "always", layout_id: layout ?? zone.layout_id },
+      `the hub QR always${layout ? `, the ${layout} layout` : ""}`,
+    );
+  await inLayout(null);
+  return { inLayout, putBack: () => put({}, "the main zone put back") };
 }
 
 /** Each look published, its zone shot, then the same look drafted and the Studio shot over it. */
@@ -265,11 +272,14 @@ export async function lookShots({ demo, shot, out }) {
     200,
     "the theme",
   ).body;
-  const putBack = await hubQrAlways(demo);
+  const main = await hubQrAlways(demo);
   try {
-    for (const [preset, scheme] of LOOKS) {
-      const mine = LOOK_SHOTS.filter(([, , , o]) => o.preset === preset);
+    for (const [preset, scheme, layout] of LOOKS) {
+      const mine = LOOK_SHOTS.filter(
+        ([, , , o]) => o.preset === preset && o.layout === layout,
+      );
       if (mine.length === 0) continue;
+      await main.inLayout(layout ?? null);
       // Over a draft left behind too, which a version-less apply would meet as a conflict.
       const apply = async () => {
         const draft = await demo.call("GET", "/api/theming/draft");
@@ -293,6 +303,7 @@ export async function lookShots({ demo, shot, out }) {
           fullPage: false,
           readable,
           ready: zoneReady,
+          inTier: layout === "dashboard",
         });
       }
       const version = await apply();
@@ -324,6 +335,6 @@ export async function lookShots({ demo, shot, out }) {
       );
       expect(back, 201, "the theme put back");
     }
-    await putBack();
+    await main.putBack();
   }
 }

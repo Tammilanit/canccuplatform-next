@@ -103,6 +103,14 @@ export async function loadFood(c: SqlClient): Promise<FoodOrder[]> {
   return rows.map((r) => (r as { order: FoodOrder }).order);
 }
 
+/** A claim of Food's: Moments' pizza moments, by their source or their template (#918). */
+export const isFood = (o: { source_module: string | null; template: string }): boolean =>
+  o.source_module === "pizza" || o.template === "pizza_placed";
+
+/** An order on the way whose estimate has passed: it says it is late, never "about" a past time. */
+const late = (x: FoodOrder, nowMs: number): boolean =>
+  x.state === "placed" && x.estimate_at !== null && at(x.estimate_at) <= nowMs;
+
 const RANK: Record<string, number> = { arrived: 0, open: 1, closed: 2, placed: 3 };
 const at = (iso: string | null) => (iso === null ? Number.POSITIVE_INFINITY : Date.parse(iso));
 
@@ -130,7 +138,9 @@ function shown(o: FoodOrder, nowMs: number): boolean {
 function leadOf(
   x: FoodOrder | undefined,
   time: (iso: string | null) => string | null,
+  nowMs: number,
 ): { label: string; text: string } | null {
+  if (x !== undefined && late(x, nowMs)) return null;
   const at = x?.state === "open" ? x.closes_at : x?.state === "placed" ? x.estimate_at : null;
   const text = time(at ?? null);
   if (text === null) return null;
@@ -165,7 +175,9 @@ export function foodFields(
           : x.state === "placed"
             ? x.estimate_at === null
               ? "On the way"
-              : `On the way · about ${o.time(x.estimate_at) ?? ""}`
+              : late(x, o.nowMs)
+                ? "On the way · running late"
+                : `On the way · about ${o.time(x.estimate_at) ?? ""}`
             : place !== null
               ? `Pizza is here · ${place}`
               : holder === null
@@ -188,7 +200,8 @@ export function foodFields(
   };
   const rows = list.map(row);
   const [first] = rows;
-  const lead = leadOf(list[0], o.time);
+  const head = list[0];
+  const lead = leadOf(head, o.time, o.nowMs);
   return {
     title: "Food",
     big_label: lead?.label ?? null,
@@ -202,12 +215,12 @@ export function foodFields(
     holder_name: first?.holder_name,
     orders: rows,
     // What the hero counts down to (#787 D9): the close of an open order, the estimate of one
-    // on the way; null while the first order has neither.
+    // on the way; null while the first order has neither, or is late.
     countdown_at:
-      list[0]?.state === "open"
-        ? list[0].closes_at
-        : list[0]?.state === "placed"
-          ? list[0].estimate_at
+      head?.state === "open"
+        ? head.closes_at
+        : head?.state === "placed" && !late(head, o.nowMs)
+          ? head.estimate_at
           : null,
   };
 }

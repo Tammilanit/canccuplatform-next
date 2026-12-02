@@ -198,15 +198,15 @@ describe("today in numbers", () => {
 });
 
 describe("the activity graph", () => {
-  it("averages each hour of the last 24", () => {
+  it("draws each hour of the last 24 at its highest count (#918)", () => {
     const points = hourlyOf(
-      [count(26, 999), count(2.5, 100), count(2.2, 120), count(0.5, 220)],
+      [count(26, 999), count(2.5, 100), count(2.2, 120), count(2.1, 90), count(0.5, 220)],
       (c) => c.online,
       "Europe/Helsinki",
       NOW,
     );
     expect(points).toEqual([
-      { time_text: "18:00", value: 110 },
+      { time_text: "18:00", value: 120 },
       { time_text: "20:00", value: 220 },
     ]);
   });
@@ -221,7 +221,7 @@ describe("the activity graph", () => {
       NOW,
     );
     expect(points).toEqual([
-      { time_text: "23:00", value: 150 },
+      { time_text: "23:00", value: 200 },
       { time_text: "00:00", value: 300 },
     ]);
   });

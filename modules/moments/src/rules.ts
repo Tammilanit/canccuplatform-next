@@ -226,12 +226,20 @@ export function checkRule(id: string, s: Data): string | null {
 }
 
 /** Runs every rule an event fires or ends; what finds the hero held waits in the queue (#777). */
-export async function applyRules(c: SqlClient, engine: Engine, e: Event, now: Date): Promise<void> {
+export async function applyRules(
+  c: SqlClient,
+  engine: Engine,
+  e: Event,
+  now: Date,
+  /** Food on (`pizza.enabled`): off, the pizza rule only ends its moments (#918). */
+  food = true,
+): Promise<void> {
   const rules = await loadRules(c);
   // A preset on for the event shows the same happening: its rule is off (SD6, WD2).
   const shownByPreset = rulesOff((await loadStories(c)).stories, e.type);
   const pizza = rules.find((r) => r.rule_id === "pizza");
-  if (pizza !== undefined) await pizzaMoments(c, engine, e, now, pizza);
+  if (pizza !== undefined)
+    await pizzaMoments(c, engine, e, now, food ? pizza : { ...pizza, enabled: false });
   for (const def of RULES) {
     const s = rules.find((r) => r.rule_id === def.id);
     if (s === undefined || def.own === true) continue;

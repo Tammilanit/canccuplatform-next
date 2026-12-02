@@ -216,7 +216,12 @@ export async function tickStories(ctx: Omit<Ctx, "settings" | "event">): Promise
 }
 
 /** A domain event: the stories it starts, and the runs whose `until_event` it is. */
-export async function storyEvent(ctx: Omit<Ctx, "settings" | "event">, e: Event): Promise<void> {
+export async function storyEvent(
+  ctx: Omit<Ctx, "settings" | "event">,
+  e: Event,
+  /** False: the event's runs end as ever, but it starts none (Food off, #918). */
+  starts = true,
+): Promise<void> {
   if (e.type === "notify.checkin.recorded" && e.data.purpose === "arrival")
     await bump(ctx, "checkins");
   if (e.type === "screen.photo.added") await bump(ctx, "photos");
@@ -232,7 +237,7 @@ export async function storyEvent(ctx: Omit<Ctx, "settings" | "event">, e: Event)
     else if (PASSED[u.type]?.includes(e.type) === true)
       await endRun(full, run, s, e.type, "source_ended");
   }
-  if (source === null) return;
+  if (source === null || !starts) return;
   for (const s of doc.stories.filter((x) => x.enabled)) {
     const t = s.triggers.find((x) => x.kind === "domain" && x.type === e.type);
     if (t?.kind !== "domain") continue;

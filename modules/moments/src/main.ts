@@ -111,7 +111,10 @@ async function main(): Promise<void> {
   const agenda = httpAgenda(env("CANCCU_AGENDA_URL"), service);
   const timeZoneOf = timeZones(tenants);
   const scenes = new SceneTicker();
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes };
+  // A read that fails counts Food on, its default (contracts/flags.yaml).
+  const foodOn = async (tenant: string) =>
+    (await tenants.byId(tenant).catch(() => null))?.flags["pizza.enabled"] !== false;
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn }; // prettier-ignore
   platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
@@ -120,9 +123,16 @@ async function main(): Promise<void> {
   // An event that has no stream yet at the scan at start (one made before this boot, first used
   // after it) is found at the next rescan: every 5 seconds, as Screen's, not the kit's 30, so its
   // first placements reach On air while its moments still run.
-  tenantBus.subscribeTenants(TENANT_STREAMS, (event) => handleTenantEvent(consumer, event), {
-    rescanMs: 5000,
-  });
+  tenantBus.subscribeTenants(
+    TENANT_STREAMS,
+    (event) => {
+      // `tenants.flags.changed` comes on the event's own stream, which the cache does not hear:
+      // a flag turned off counts from its next event, not 30 seconds later (#918).
+      if (event.source === "tenants") tenants.handleEvent(event);
+      return handleTenantEvent(consumer, event);
+    },
+    { rescanMs: 5000 },
+  );
   replayBus.subscribeTenants(["screen"], (event) => handleZoneReplay(consumer, event), {
     fromId: "0",
     rescanMs: 5000,

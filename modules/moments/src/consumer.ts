@@ -41,6 +41,8 @@ export interface ConsumerDeps {
   timeZoneOf?: (tenant: string) => Promise<string>;
   /** The tick's scene pace: an agenda read that failed here is the tick's to read again. */
   scenes?: SceneTicker;
+  /** The event's flag `pizza.enabled` (on without it): Food off starts no Food moment (#918). */
+  foodOn?: (tenant: string) => Promise<boolean>;
 }
 
 /** One tenant event, run inside its tenant (the kit's subscribeTenants sets it). */
@@ -71,6 +73,8 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
         })
       : null;
   const timeZone = (await deps.timeZoneOf?.(e.tenant)) ?? "UTC";
+  // Food off: an order's events still end its moments, but start none, as the bot posts nothing.
+  const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
   await deps.db.tenant(async (c) => {
     let scenes = false;
     if (e.type === "screen.claims.changed") {
@@ -103,8 +107,8 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
       if (agenda !== null) await storeAgenda(c, agenda);
       scenes = (await recordFact(c, e)) || agenda !== null;
       const touched = await recordSource(c, e);
-      await applyRules(c, deps.engine, e, now);
-      await storyEvent({ c, engine: deps.engine, now }, e);
+      await applyRules(c, deps.engine, e, now, food);
+      await storyEvent({ c, engine: deps.engine, now }, e, food);
       if (touched !== null) await refreshBound(c, deps.engine, touched, now);
     }
     if (scenes) await evaluateScenes(c, deps.engine.outbox, { timeZone, now });

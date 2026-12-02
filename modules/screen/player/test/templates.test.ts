@@ -198,6 +198,32 @@ describe("the player's default templates", () => {
     );
   });
 
+  // #918: one peak on the Dashboard, in Right now; the graph shows its scale.
+  it("draws the activity graph with its scale and no peak of its own", () => {
+    const graph = draw(DEFAULT_TEMPLATES.activity_graph ?? [], {
+      label: "Online · 24 h",
+      peak: { count: 14, at: "2026-11-30T12:39:00Z", time_text: "14:39" },
+      scale: [{ value: 15 }, { value: 10 }, { value: 5 }, { value: 0 }],
+      points: [{ time_text: "14:00", value: 14, level: 9, tick_text: "14:00" }],
+    });
+    expect(graph.querySelector(".canccu-widget__kicker")?.textContent).toBe("Online · 24 h");
+    expect(graph.textContent).not.toContain("peak");
+    expect(graph.querySelectorAll(".canccu-widget__gridline")).toHaveLength(4);
+  });
+
+  // #918: Playing now's title stands first, and a box drawn with nobody playing says so.
+  it("says nobody is playing when Playing now has no game to list", () => {
+    const empty = draw(DEFAULT_TEMPLATES.now_playing ?? [], { empty: true });
+    expect(empty.querySelector(".canccu-widget__title")?.textContent).toBe("Playing now");
+    expect(empty.querySelector(".canccu-widget__empty")?.textContent).toBe(
+      "Nobody is playing right now",
+    );
+    const others = draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [], others: { players: 6 } }); // prettier-ignore
+    expect(others.querySelector(".canccu-widget__empty")).toBeNull();
+    const one = draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [{ name: "Demo Game", players: 3 }] }); // prettier-ignore
+    expect(one.querySelector(".canccu-widget__empty")).toBeNull();
+  });
+
   // Sheet 10, Right now: online, in voice and checked in, each peak under its number.
   it("draws Right now with the day's peaks, and only the numbers it has", () => {
     const full = draw(DEFAULT_TEMPLATES.stats ?? [], {

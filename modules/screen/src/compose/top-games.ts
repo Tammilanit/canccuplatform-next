@@ -2,8 +2,9 @@
  * The `top_games` widget (contracts/screen.md, Widgets; docs/design/widgets.md; #917): the games
  * by player-hours over the event's statistics window, from the bot's module read, at most once a
  * minute per event, so a game's move against an hour ago holds at least 60 s. Counts only. The
- * same read brings the bot's statistics reset (`since`), from which the peaks and the graphs count
- * too (`countedSince`), so every statistics box starts from the minute the organiser chose.
+ * same read brings the bot's statistics reset (`since`) and its oldest kept count (`counts_from`),
+ * from which the peaks and the graphs count too (`countsFromMs`), so every statistics box starts
+ * from the minute the organiser chose and holds no count the bot no longer has.
  */
 import { tenantKey } from "@canccu/kit";
 import type { Kv } from "../kv.js";
@@ -66,11 +67,25 @@ export async function readGameHours(
   };
 }
 
-/** The counts from the bot's statistics reset on (all of them while there is none). */
+/**
+ * From when the statistics count: the bot's reset, or the oldest count the bot keeps when that is
+ * later, so counts the bot no longer holds (the event's deleted by hand) leave the screens too
+ * (#918). Every count while the bot does not answer or says neither; none while it keeps no count.
+ */
+export function countsFromMs(answer: BotGameHours | null): number {
+  const parsed = (iso: string | null | undefined) => {
+    const ms = iso == null ? NaN : Date.parse(iso);
+    return Number.isFinite(ms) ? ms : -Infinity;
+  };
+  if (answer === null) return -Infinity;
+  const first = answer.counts_from === null ? Infinity : parsed(answer.counts_from);
+  return Math.max(parsed(answer.since), first);
+}
+
+/** The counts from `fromMs` on (countsFromMs). */
 export function countedSince<T extends { at: number }>(
   counts: readonly T[],
-  since: string | null | undefined,
+  fromMs: number,
 ): readonly T[] {
-  const from = since == null ? NaN : Date.parse(since);
-  return Number.isFinite(from) ? counts.filter((c) => c.at >= from) : counts;
+  return fromMs === -Infinity ? counts : counts.filter((c) => c.at >= fromMs);
 }
