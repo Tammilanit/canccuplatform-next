@@ -53,6 +53,26 @@
     display: none;
   }
 
+  /*
+   * The count on one line, "Starts in" beside digits a size down from a card's (screen.css): in a
+   * theme with a wide display font (Arcade's) it wrapped, and its digits ran under the rotation
+   * bar. Here, not in the theme: a theme's sheet may style only the stable classes.
+   */
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    .canccu-widget__count {
+    white-space: nowrap;
+  }
+
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    .canccu-widget__count
+    .canccu-widget__big {
+    font-size: calc(5.4 * var(--canccu-u));
+  }
+
   .canccu-layout--dashboard .canccu-region[data-role="hero"] > .canccu-rotation {
     inset: auto calc(2.8 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
   }
