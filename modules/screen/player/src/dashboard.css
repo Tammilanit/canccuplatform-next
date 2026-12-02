@@ -47,19 +47,33 @@
   }
 
   .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
+    .canccu-region:is([data-role="hero"], :not([data-role]))
     > .canccu-widget--countdown:not(.canccu-is-claim)
     > .canccu-widget__bar {
     display: none;
   }
 
   /*
-   * Tonight's highlight, which the zone's pool gives this hero too (#923), says so on the Pulse's
+   * The pool gives a countdown to any box (#923), and the boxes of no role (Right now, Online,
+   * Voice, Top games) are the hero's size: a countdown there takes the hero's shape below, as
+   * drawn at a card's full size it ran out of the box at both ends.
+   */
+  .canccu-layout--dashboard
+    .canccu-region:not([data-role])
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    .canccu-widget__headline {
+    flex: none;
+    -webkit-line-clamp: 2;
+    font-size: calc(6.2 * var(--canccu-u));
+  }
+
+  /*
+   * Tonight's highlight, which the zone's pool gives these boxes too (#923), says so on the Pulse's
    * larger hero only: here its "Tonight on stage" line put the count under the rotation bar. The
    * showcase strips below leave it out for the same lack of room.
    */
   .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
+    .canccu-region:is([data-role="hero"], :not([data-role]))
     > .canccu-widget--countdown:not(.canccu-is-claim)
     > .canccu-widget__kicker {
     display: none;
@@ -71,14 +85,14 @@
    * bar. Here, not in the theme: a theme's sheet may style only the stable classes.
    */
   .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
+    .canccu-region:is([data-role="hero"], :not([data-role]))
     > .canccu-widget--countdown:not(.canccu-is-claim)
     .canccu-widget__count {
     white-space: nowrap;
   }
 
   .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
+    .canccu-region:is([data-role="hero"], :not([data-role]))
     > .canccu-widget--countdown:not(.canccu-is-claim)
     .canccu-widget__count
     .canccu-widget__big {

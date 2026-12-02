@@ -1,9 +1,10 @@
 /// <reference lib="dom" />
 /**
  * The Dashboard's hero keeps its content above its turn bar (#918), now for every countdown the
- * zone's pool gives it (#923): tonight's highlight, which only the Pulse's hero played before,
- * and the next item's. In Chromium, where the heights are real; the state is the demo stack's
- * Dashboard, trimmed to the hero and the rail whose run of show adds the place and the delay.
+ * zone's pool gives it (#923): tonight's highlight, which only the Pulse's hero played before, and
+ * the next item's; and the boxes beside it, which never played one, draw it whole. In Chromium,
+ * where the heights are real; the state is the demo stack's Dashboard, trimmed to the hero and the
+ * rail whose run of show adds the place and the delay.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -49,7 +50,7 @@ async function pastTheBar(index: number): Promise<string[]> {
   return out;
 }
 
-describe.skipIf(browser === undefined)("the Dashboard's hero", { timeout: 60_000 }, () => {
+describe.skipIf(browser === undefined)("the Dashboard's countdowns", { timeout: 60_000 }, () => {
   it("draws the next item's countdown above its turn bar", async () => {
     expect(STATE.regions.find((r) => r.id === "hero")?.widgets[0]?.view.highlight).toBeUndefined();
     expect(await pastTheBar(0)).toEqual([]);
@@ -59,4 +60,45 @@ describe.skipIf(browser === undefined)("the Dashboard's hero", { timeout: 60_000
     expect(STATE.regions.find((r) => r.id === "hero")?.widgets[1]?.view.highlight).toBe(true);
     expect(await pastTheBar(1)).toEqual([]);
   });
+
+  it("draws tonight's highlight whole in the rail and in a box of no role", async () => {
+    expect(await outOfABox("rail")).toEqual([]);
+    expect(await outOfABox(null)).toEqual([]);
+  });
 });
+
+/**
+ * What of tonight's highlight leaves its box, drawn in the rail's box (the hero's size) with the
+ * rail's role or with none, as Right now has.
+ */
+async function outOfABox(role: string | null): Promise<string[]> {
+  if (browser === undefined || code === undefined) throw new Error("no browser");
+  const state = structuredClone(STATE);
+  const hero = state.regions.find((r) => r.id === "hero");
+  const rail = state.regions.find((r) => r.id === "rail");
+  const highlight = hero?.widgets[1];
+  if (rail === undefined || highlight === undefined) throw new Error("the fixture has no rail");
+  // The hero on the run of show: the screen shows one countdown at a time (D11).
+  const agenda = rail.widgets[0];
+  if (hero === undefined || agenda === undefined) throw new Error("the fixture has no run of show");
+  hero.widgets = [agenda];
+  hero.order = [0];
+  rail.widgets = [highlight];
+  rail.order = [0];
+  (rail as { role?: string | null }).role = role;
+  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time));
+  await draw(page, state);
+  await page.waitForTimeout(500);
+  await tick(page, 0);
+  const out = await page.evaluate(() => {
+    const card = document.querySelector(".canccu-region--rail > .canccu-widget--countdown");
+    if (!card) return ["no card"];
+    const box = card.getBoundingClientRect();
+    return [...card.children]
+      .map((el) => [el.className, el.getBoundingClientRect()] as const)
+      .filter(([, r]) => r.height > 0 && (r.top < box.top - 1 || r.bottom > box.bottom + 1))
+      .map(([name]) => name);
+  });
+  await page.close();
+  return out;
+}
