@@ -1,0 +1,6 @@
+dist/
+node_modules/
+package-lock.json
+# Kept byte for byte as finals-core v1.0.1 has them (test/reference/README.md).
+test/v1/
+test/reference/
