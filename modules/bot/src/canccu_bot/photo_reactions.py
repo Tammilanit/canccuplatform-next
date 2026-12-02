@@ -1,7 +1,9 @@
 """A crew reaction in #photos (#912; contracts/bot.md, The event's commands, U13): any emoji by
 someone with `screen.photos.write` on a message with a picture sends it to the photo wall as
 "Send to the screen" does, as that person through the acting token, and the bot marks it ✅. When
-the last crew reaction on it goes, it comes off, as the person whose reaction that was.
+the last crew reaction on it goes, it comes off, as the person whose reaction that was; also when
+a moderator clears the message's reactions, all or one emoji's (#928), as the crew member who
+reacted last among those cleared.
 
 Only the `photos` purpose's channel, only a person (never a bot, so never the bot's own ✅).
 Anyone else's reaction does nothing and gets no answer: a refusal is logged with its reason,
@@ -35,6 +37,8 @@ from .photos import CREW, KEEP_S, PHOTOS, mark, picture_of, upload
 log = logging.getLogger("canccu_bot.photo_reactions")
 
 ADDED = "MESSAGE_REACTION_ADD"
+CLEARED = frozenset({"MESSAGE_REACTION_REMOVE_ALL", "MESSAGE_REACTION_REMOVE_EMOJI"})
+"""A moderator's clear names no user; Discord takes every reaction it clears, the bot's ✅ too."""
 # Screen has no read behind `screen.photos.write`, so the right is proved by taking down a photo
 # that cannot exist: a holder gets 404 `not_found`, anyone else 403 or no token at all.
 NO_PHOTO = f"{PHOTOS}/00000000-0000-0000-0000-000000000000"
@@ -63,7 +67,8 @@ class PhotoReactions:
         user, channel = str(data.get("user_id") or ""), str(data.get("channel_id") or "")
         message = str(data.get("message_id") or "")
         person = ((data.get("member") or {}).get("user") or {}).get("bot") is not True
-        if tenant is None or not (user and channel and message and person):
+        cleared = event in CLEARED
+        if tenant is None or not (channel and message and (cleared or (user and person))):
             return
         if channel != await photos_channel(self._d, tenant):
             return
@@ -71,11 +76,14 @@ class PhotoReactions:
         if ctx is None:
             return
         emoji = data.get("emoji") or {}
-        reaction = [user, str(emoji.get("id") or emoji.get("name") or "")]
+        name = str(emoji.get("id") or emoji.get("name") or "")
         if event == ADDED:
-            await self._added(ctx, channel, message, reaction)
+            await self._added(ctx, channel, message, [user, name])
+        elif cleared:
+            every = event == "MESSAGE_REACTION_REMOVE_ALL"
+            await self._removed(ctx, message, None, None if every else name)
         else:
-            await self._removed(ctx, message, reaction)
+            await self._removed(ctx, message, user, name)
 
     async def _act(self, ctx: TenantContext, user: str, method: str, path: str, body: Any) -> Any:
         if self._d.acting is None:
@@ -144,15 +152,21 @@ class PhotoReactions:
         if len(held["crew"]) == 1:
             await mark(self._rest(), ctx["tenant_id"], channel, message, on=True)
 
-    async def _removed(self, ctx: TenantContext, message: str, reaction: list[str]) -> None:
+    async def _removed(
+        self, ctx: TenantContext, message: str, user: str | None, emoji: str | None
+    ) -> None:
+        """The crew reactions that went: one person's emoji, or a clear's (`user` None), of one
+        emoji or of all (`emoji` None)."""
         notes = Notes(self._d.keys, ctx["tenant_id"])
         held = await notes.get(CREW, message)
-        if not held or reaction not in held["crew"]:
+        crew = [] if not held else held["crew"]
+        gone = [[u, e] for u, e in crew if user in (None, u) and emoji in (None, e)]
+        if not held or not gone:
             return
-        held["crew"].remove(reaction)
+        held["crew"] = [r for r in crew if r not in gone]
         if not held["crew"]:
             try:
-                await self._act(ctx, reaction[0], "DELETE", f"{PHOTOS}/{held['photo']}", None)
+                await self._act(ctx, gone[-1][0], "DELETE", f"{PHOTOS}/{held['photo']}", None)
             except Refused as refused:
                 if refused.code != "not_found":  # removed in Screen studio: the same outcome
                     return await _kept(notes, message, held, refused.code)
