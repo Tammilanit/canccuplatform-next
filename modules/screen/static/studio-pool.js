@@ -75,3 +75,80 @@ export function pinOf(region, settings) {
   else if (mode !== "own") Reflect.deleteProperty(settings, "pin");
   // Own list: the list wins (contracts/screen.md, The pool), so a stored pin is left as it is.
 }
+
+/**
+ * Whether a box has a list of its own: a box that offers the pool in its Own list way only
+ * (sheet 01), a box that keeps its list once the crew unticks the layout's widgets.
+ */
+export function hasOwnList(region) {
+  const mode = modeOf(region);
+  return mode === null ? !region.querySelector("[name=layout_widgets]").checked : mode === "own";
+}
+
+/** An edit of a box's list makes it the box's own (a pool box's list shows in that way only). */
+export function makeOwn(region) {
+  const box = region.querySelector("[name=layout_widgets]");
+  if (box) box.checked = false;
+}
+
+/** The pinned widget's name, as its picker says it. */
+export function pinName(region) {
+  const pin = region.querySelector("[name=pin]");
+  return [...pin.options].find((o) => o.value === pin.value)?.textContent.trim() ?? "";
+}
+
+/**
+ * The Changes lines of the boxes' ways and the pool's switches against the page as drawn:
+ * "Hero pinned to Bracket", "Photo switched off". `before` holds each control's first value.
+ */
+export function wayChanges(form, regions, before, say) {
+  const wayOf = (r) => [modeOf(r), r.querySelector("[name=pin]")?.value ?? ""];
+  const drawn = new Map(regions.map((r) => [r, wayOf(r)]));
+  return () => {
+    const lines = [];
+    for (const [r, [mode, pin]] of drawn) {
+      const [now, pinNow] = wayOf(r);
+      if (now === mode && (now !== "pin" || pinNow === pin)) continue;
+      const region = r.dataset.label;
+      lines.push(say(`change.mode_${now}`, { region, widget: now === "pin" ? pinName(r) : "" }));
+    }
+    for (const el of form.querySelectorAll("[name=pool_widget]")) {
+      if (el.checked === before.get(el)) continue;
+      const widget = form.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent.trim();
+      lines.push(say(el.checked ? "change.pool_on" : "change.pool_off", { widget }));
+    }
+    return lines;
+  };
+}
+
+/** A box's list shows in its Own list way only; a box that keeps its list dims the layout's. */
+export function showWay(region) {
+  const mode = modeOf(region);
+  region
+    .querySelector("[data-widgets]")
+    .classList.toggle("canccu-studio-widgets--layout", mode === null && !hasOwnList(region));
+  region.querySelector("[data-own-list]").hidden = mode !== null && mode !== "own";
+}
+
+/**
+ * A box's tile on the map: its way ("Automatic", "Pinned: Bracket", "Own list: 2"), else the
+ * items it plays. A switched-off item is skipped by the screens, so it is left out here too.
+ */
+export function tileText(tile, region, say) {
+  const mode = modeOf(region);
+  const names = [
+    ...region.querySelectorAll("li:not(.canccu-studio-widget--off) .canccu-studio-widget__name"),
+  ].map((n) => n.textContent);
+  tile.textContent =
+    mode === "auto"
+      ? say("mode.auto")
+      : mode === "pin"
+        ? say("mode.pinned_short", { widget: pinName(region) })
+        : mode === "own"
+          ? say("mode.own_short", { count: names.length })
+          : names.length
+            ? names.join(" → ")
+            : say("zone.region_empty");
+  for (const way of ["auto", "pin", "own"])
+    tile.classList.toggle(`canccu-studio-map__shows--${way}`, mode === way);
+}

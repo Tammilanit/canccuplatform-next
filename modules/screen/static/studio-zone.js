@@ -5,7 +5,8 @@
  * read, the real player previews it, and Go live saves it with the revision read.
  */
 import { boxEditor } from "./studio-layout.js";
-import { modeOf, perLayout, pinOf, wireModes } from "./studio-pool.js";
+import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js";
+import { showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
 import { withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
@@ -36,29 +37,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     });
   }
 
-  // A box that offers the pool has its own list only in its Own list way (sheet 01); a box that
-  // keeps its list has one once the crew unticks the layout's widgets.
-  const hasOwnList = (r) => {
-    const mode = modeOf(r);
-    return mode === null ? !r.querySelector("[name=layout_widgets]").checked : mode === "own";
-  };
-  const pinName = (r) => {
-    const pin = r.querySelector("[name=pin]");
-    return [...pin.options].find((o) => o.value === pin.value)?.textContent.trim() ?? "";
-  };
-  const makeOwn = (r) => {
-    const box = r.querySelector("[name=layout_widgets]");
-    if (box) box.checked = false;
-  };
   // Each widget's seconds: its own, else the region's field, else the layout's default.
   const dwellOf = (r) => r.querySelector("[name=dwell_seconds]").value || r.dataset.layoutDwell;
   function refreshRegion(r) {
-    const mode = modeOf(r);
-    r.querySelector("[data-widgets]").classList.toggle(
-      "canccu-studio-widgets--layout",
-      mode === null && !hasOwnList(r),
-    );
-    r.querySelector("[data-own-list]").hidden = mode !== null && mode !== "own";
+    showWay(r);
     for (const li of r.querySelectorAll("[data-widgets] li:not([data-own-dwell])")) {
       // A chip takes no turn (src/compose/build.ts, CHIPS): it has no seconds.
       const chip = JSON.parse(li.dataset.entry).widget === "next_chip";
@@ -69,24 +51,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     // The photo wall's settings show while the box lists a photo (src/studio/widget-settings.ts).
     const wall = r.querySelector("[data-photo-wall]");
     if (wall) wall.hidden = !entriesOf(r).some((e) => e.widget === "photo");
-    // A switched-off item is skipped by the screens, so the box's summary leaves it out too.
-    const names = [
-      ...r.querySelectorAll("li:not(.canccu-studio-widget--off) .canccu-studio-widget__name"),
-    ].map((n) => n.textContent);
-    const shows = form.querySelector(`[data-pick="${CSS.escape(r.dataset.region)}"] [data-shows]`);
-    if (!shows) return;
-    shows.textContent =
-      mode === "auto"
-        ? say("mode.auto")
-        : mode === "pin"
-          ? say("mode.pinned_short", { widget: pinName(r) })
-          : mode === "own"
-            ? say("mode.own_short", { count: names.length })
-            : names.length
-              ? names.join(" → ")
-              : say("zone.region_empty");
-    for (const way of ["auto", "pin", "own"])
-      shows.classList.toggle(`canccu-studio-map__shows--${way}`, mode === way);
+    const tile = form.querySelector(`[data-pick="${CSS.escape(r.dataset.region)}"] [data-shows]`);
+    if (tile) tileText(tile, r, say);
   }
 
   form.addEventListener("click", (event) => {
@@ -277,23 +243,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   const before = new Map(controls.map((el) => [el, valueOf(el)]));
   // A box's way and its pin, and the pool's switches, say their change in words of their own.
   const own = (el) => el.type === "radio" || el.name === "pin" || el.name === "pool_widget";
-  const wayOf = (r) => [modeOf(r), r.querySelector("[name=pin]")?.value ?? ""];
-  const waysBefore = new Map(regions().map((r) => [r, wayOf(r)]));
-  function wayLines() {
-    const lines = [];
-    for (const [r, [mode, pin]] of waysBefore) {
-      const [now, pinNow] = wayOf(r);
-      if (now === mode && (now !== "pin" || pinNow === pin)) continue;
-      const region = r.dataset.label;
-      lines.push(say(`change.mode_${now}`, { region, widget: now === "pin" ? pinName(r) : "" }));
-    }
-    for (const el of form.querySelectorAll("[name=pool_widget]")) {
-      if (el.checked === before.get(el)) continue;
-      const widget = form.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent.trim();
-      lines.push(say(el.checked ? "change.pool_on" : "change.pool_off", { widget }));
-    }
-    return lines;
-  }
+  const wayLines = wayChanges(form, regions(), before, say);
   const widgetsBefore = new Map(regions().map((r) => [r, entriesOf(r)]));
   const nameOfWidget = (r, entry) =>
     r

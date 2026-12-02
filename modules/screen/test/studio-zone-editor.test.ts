@@ -98,7 +98,6 @@ afterEach(() => {
   document.body.innerHTML = "";
   win.sessionStorage.clear();
 });
-
 // happy-dom's DragEvent drops the `dataTransfer` and `clientY` passed to it, so the event carries
 // its own; the rows measure 0 high, so the pointer is below the middle of the row it is over.
 function drag(target: Element, type: string): void {
@@ -109,11 +108,9 @@ function drag(target: Element, type: string): void {
 }
 const layoutWidgets = (region: HTMLElement) =>
   (region.querySelector("[name=layout_widgets]") as HTMLInputElement).checked;
-/** Gives a box that offers the pool its own list, as a tap on the Own list card does. */
-const ownList = (region: HTMLElement) => {
-  const own = region.querySelector('[data-mode="own"]') as HTMLInputElement;
-  own.checked = true;
-  own.dispatchEvent(new win.Event("change", { bubbles: true }));
+// A tap on a pool box's Own list card: its list, turns and timing show in that way only (#923).
+const ownList = (r: Element) => {
+  (r.querySelector("[data-mode=own]+label") as HTMLElement).click();
 };
 
 describe("a drag of a widget row", () => {
@@ -136,7 +133,6 @@ describe("a drag of a widget row", () => {
     expect(changes()).toContain(t("change.order", { region: "Venue card" }));
   });
 });
-
 describe("the region map", () => {
   it("says Nothing once the last widget of a box is removed", async () => {
     const { form, region } = await open(zone());
@@ -186,7 +182,6 @@ describe("the ticker's pace and the smoothness (#922)", () => {
     expect(calls.at(-1)?.body).toMatchObject({ ticker_speed: null });
   });
 });
-
 describe("the photo wall's seconds", () => {
   const seconds = (region: HTMLElement, value: string) => {
     const input = region.querySelector("[name=photo_seconds]") as HTMLInputElement;
