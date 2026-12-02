@@ -172,6 +172,22 @@ describe("the built-in layouts", () => {
     expect(types(regions).online).toEqual(["stats"]);
     expect(areas(build({ layoutId: "ambient" })).online).toBeUndefined();
   });
+
+  // The demo stack's counts are zero: its Ambient shot hands the line its counts (handed.mjs).
+  it("keeps Ambient's own line waiting at zero and draws it with its stats once anyone is counted", () => {
+    const zero = { ...facts, stats: { online: 0, in_voice: 0, members: 0, checked_in: 0 } };
+    expect(areas(build({ layoutId: "ambient" }, { facts: zero })).online).toBeUndefined();
+    const counted = { ...facts, stats: { ...zero.stats, online: 3 } };
+    const regions = build({ layoutId: "ambient" }, { facts: counted });
+    expect(areas(regions).online).toEqual(at(2, 11, 10, 1));
+    // Ambient keeps its own widgets (#923 D5): the pool gives its line nothing else.
+    expect(types(regions)).toEqual({
+      header: ["logo"],
+      hero: ["clock"],
+      rail: ["agenda_now"],
+      online: ["stats"],
+    });
+  });
 });
 
 describe("a box's width", () => {
