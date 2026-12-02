@@ -12,6 +12,7 @@ import { loadAgendaItems } from "../content/agenda.js";
 import { healthOf } from "../health.js";
 import type { Settings } from "../health.js";
 import type { Kv } from "../kv.js";
+import { markNews } from "./news.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
 import { isFood, loadFood } from "./food.js";
@@ -310,6 +311,8 @@ export async function composeZone(
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
   }
+  // Both orientations from one mark, so a zone's screens agree (#923 D10).
+  await markNews(deps.kv, ctx.tenant_id, [views.landscape, views.portrait], at);
   const look = tickerLook(deps.settings, read.zone.ticker_speed ?? null);
   const { stage, covers } = withContent
     ? await stageOf({

@@ -23,6 +23,8 @@ export interface WidgetView {
   view: View;
   /** Present only as `false`: the organiser switched it off (#787 D3). */
   enabled?: false;
+  /** When its notable content last changed, while that is news (news.ts, #923 D10). */
+  news_at?: string;
 }
 
 export type Idle = "logo" | "blank" | "collapse" | "next";
