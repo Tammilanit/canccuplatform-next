@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Step 7 plan mockup: the scoring page with possible and suspicious rows</title>
+<defs></defs>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#f3f4f6"/>
+<text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · Scoring one match: three sources, "possible" and "suspicious" rows</text>
+<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: the game master settles a bracket match. Agreement fills in by itself; what needs a person is marked and waits. Nothing counts until Score ready. Demo names only.</text>
+<text x="32" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1312">1 · At 1280 px: round 1, match A</text>
+<rect x="32" y="144" width="1280" height="914" rx="12" fill="#0b0d1a" stroke="#475569" stroke-width="1"/>
+<text x="56" y="188" font-size="24" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 672">Score · Team Alpha vs Team Bravo</text>
+<text x="56" y="214" font-size="14" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 672">Demo Arena 5v5 · round 1 · best of 1 · run by Mika</text>
+<rect x="1032" y="164" width="256" height="60" rx="10" fill="#2a2350" stroke="#ff6bd6" stroke-width="1"/>
+<text x="1052" y="206" font-size="34" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="1052 1082">3</text>
+<text x="1084" y="190" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1084 1272">rows need you</text>
+<text x="1084" y="210" font-size="12.5" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1084 1272">before Score ready</text>
+<rect x="56" y="240" width="400" height="230" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="76" y="270" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="76 282">Screenshots</text>
+<text x="76" y="290" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="76 432">Merged; the most complete leads</text>
+<rect x="76" y="304" width="168" height="96" rx="8" fill="#05060f" stroke="#7cecba" stroke-width="1"/>
+<rect x="88" y="316" width="100" height="8" rx="3" fill="#2b3156"/>
+<rect x="88" y="334" width="88" height="8" rx="3" fill="#2b3156"/>
+<rect x="88" y="352" width="76" height="8" rx="3" fill="#2b3156"/>
+<rect x="88" y="370" width="64" height="8" rx="3" fill="#2b3156"/>
+<text x="76" y="420" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="76 244">Score screen 2</text>
+<text x="76" y="438" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="76 244">10 players · latest score</text>
+<text x="76" y="456" font-size="12" fill="#7cecba" font-weight="700" text-anchor="start" data-box="76 244">Leads</text>
+<rect x="260" y="304" width="168" height="96" rx="8" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<rect x="272" y="316" width="100" height="8" rx="3" fill="#2b3156"/>
+<rect x="272" y="334" width="88" height="8" rx="3" fill="#2b3156"/>
+<rect x="272" y="352" width="76" height="8" rx="3" fill="#2b3156"/>
+<rect x="272" y="370" width="64" height="8" rx="3" fill="#2b3156"/>
+<text x="260" y="420" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="260 428">Score screen 1</text>
+<text x="260" y="438" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="260 428">8 players · earlier</text>
+<text x="260" y="456" font-size="12" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="260 428">Merged</text>
+<rect x="472" y="240" width="380" height="230" rx="10" fill="#161a2e" stroke="#ffcf6e" stroke-width="1"/>
+<text x="492" y="270" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="492 832">A player's screenshot: draft</text>
+<text x="492" y="292" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="492 832">Sent by Juno from the hub at 20:14</text>
+<rect x="492" y="304" width="120" height="96" rx="8" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<rect x="504" y="316" width="90" height="8" rx="3" fill="#2b3156"/>
+<rect x="504" y="334" width="78" height="8" rx="3" fill="#2b3156"/>
+<rect x="504" y="352" width="66" height="8" rx="3" fill="#2b3156"/>
+<rect x="504" y="370" width="54" height="8" rx="3" fill="#2b3156"/>
+<text x="628" y="324" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="628 832">Same match, 10 players</text>
+<text x="628" y="344" font-size="12.5" fill="#ffcf6e" font-weight="400" text-anchor="start" data-box="628 832">Counts only if you add it</text>
+<rect x="492" y="416" width="150" height="32" rx="8" fill="#3b82f6"/>
+<text x="567.0" y="436.5" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="494 640">Add to the merge</text>
+<rect x="652" y="416" width="100" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="702.0" y="436.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="654 750">Dismiss</text>
+<rect x="868" y="240" width="420" height="230" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="888" y="270" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="888 1132">The result</text>
+<text x="888" y="290" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="888 1272">Read from the screenshots: 13 to 9</text>
+<rect x="888" y="306" width="380" height="54" rx="8" fill="#22263f" stroke="#7cecba" stroke-width="1"/>
+<text x="908" y="340" font-size="20" fill="#7cecba" font-weight="800" text-anchor="start" data-box="908 962">1st</text>
+<text x="972" y="330" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="972 1262">Team Alpha</text>
+<text x="972" y="349" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="972 1262">Wins · goes on</text>
+<rect x="888" y="370" width="380" height="54" rx="8" fill="#22263f" stroke="#ffcf6e" stroke-width="1"/>
+<text x="908" y="404" font-size="20" fill="#ffcf6e" font-weight="800" text-anchor="start" data-box="908 962">2nd</text>
+<text x="972" y="394" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="972 1262">Team Bravo</text>
+<text x="972" y="413" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="972 1262">Loses · to the losers' side</text>
+<text x="888" y="454" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="888 1272">Tap a team to place it; tap again to change</text>
+<rect x="56" y="490" width="1232" height="470" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="76" y="520" font-size="12.5" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="76 266">Person</text>
+<text x="332" y="520" font-size="12.5" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="332 522">Registered</text>
+<text x="442" y="520" font-size="12.5" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="442 632">Voice at Lock</text>
+<text x="572" y="520" font-size="12.5" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="572 762">Screenshot</text>
+<text x="772" y="520" font-size="12.5" fill="#a9b1d6" font-weight="700" text-anchor="start" data-box="772 962">What it means</text>
+<rect x="68" y="534" width="1208" height="58" rx="8" fill="#22263f"/>
+<text x="84" y="559" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Nova</text>
+<text x="84" y="579" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">Team Alpha</text>
+<text x="332" y="569" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="332 452">✓</text>
+<text x="442" y="569" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="442 562">✓</text>
+<text x="572" y="569" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">N0VA_x · 24 kills</text>
+<text x="772" y="569" font-size="13.5" fill="#7cecba" font-weight="400" text-anchor="start" data-box="772 1132">All three agree</text>
+<rect x="1142" y="547" width="126" height="32" rx="8" fill="#161a2e" stroke="#ffcf6e" stroke-width="1"/>
+<text x="1205.0" y="567.5" font-size="12.5" fill="#ffcf6e" font-weight="600" text-anchor="middle" data-box="1144 1266">⭐ MVP</text>
+<rect x="68" y="600" width="1208" height="58" rx="8" fill="#22263f"/>
+<text x="84" y="625" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Kestrel</text>
+<text x="84" y="645" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">Team Bravo</text>
+<text x="332" y="635" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="332 452">✓</text>
+<text x="442" y="635" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="442 562">✓</text>
+<text x="572" y="635" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">kest.rel · 19 kills</text>
+<text x="772" y="635" font-size="13.5" fill="#7cecba" font-weight="400" text-anchor="start" data-box="772 1132">All three agree</text>
+<rect x="1142" y="613" width="126" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1205.0" y="633.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1144 1266">⭐</text>
+<rect x="68" y="666" width="1208" height="58" rx="8" fill="#22263f"/>
+<text x="84" y="691" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Pike</text>
+<text x="84" y="711" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">Team Alpha</text>
+<text x="332" y="701" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="332 452">✓</text>
+<text x="442" y="701" font-size="14" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="442 562">✕ missing</text>
+<text x="572" y="701" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">PikeFPS · 9 kills</text>
+<text x="772" y="701" font-size="13.5" fill="#ffcf6e" font-weight="400" text-anchor="start" data-box="772 1132">Not in voice, but in the screenshot</text>
+<rect x="1142" y="679" width="126" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1205.0" y="699.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1144 1266">⭐</text>
+<rect x="68" y="732" width="1208" height="58" rx="8" fill="#3a1f2e" stroke="#ff8a80" stroke-width="1"/>
+<text x="84" y="757" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Player Six</text>
+<text x="84" y="777" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">Team Bravo</text>
+<text x="332" y="767" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="332 452">✓</text>
+<text x="442" y="767" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="442 562">✓</text>
+<text x="572" y="767" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">P_S1x · unsure</text>
+<text x="772" y="767" font-size="13.5" fill="#ff8a80" font-weight="600" text-anchor="start" data-box="772 1132">Suspicious: the reader is not sure of this name</text>
+<rect x="1142" y="745" width="70" height="32" rx="8" fill="#3b82f6"/>
+<text x="1177.0" y="765.5" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="1144 1210">Confirm</text>
+<rect x="1218" y="745" width="50" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1243.0" y="765.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1220 1266">Fix</text>
+<rect x="68" y="798" width="1208" height="58" rx="8" fill="#3a1f2e" stroke="#ff8a80" stroke-width="1"/>
+<text x="84" y="823" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Player Eight</text>
+<text x="84" y="843" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">Team Bravo</text>
+<text x="332" y="833" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="332 452">✓</text>
+<text x="442" y="833" font-size="14" fill="#7cecba" font-weight="700" text-anchor="start" data-box="442 562">✓</text>
+<text x="572" y="833" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">Pl8 · on Alpha's side</text>
+<text x="772" y="833" font-size="13.5" fill="#ff8a80" font-weight="600" text-anchor="start" data-box="772 1132">Suspicious: the screenshot shows the other team</text>
+<rect x="1142" y="811" width="70" height="32" rx="8" fill="#3b82f6"/>
+<text x="1177.0" y="831.5" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="1144 1210">Confirm</text>
+<rect x="1218" y="811" width="50" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1243.0" y="831.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1220 1266">Fix</text>
+<rect x="68" y="864" width="1208" height="58" rx="8" fill="#12283a" stroke="#3ddcff" stroke-width="1"/>
+<text x="84" y="889" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="82 322">Player Nineteen</text>
+<text x="84" y="909" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="82 322">—</text>
+<text x="332" y="899" font-size="14" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="332 452">✕ missing</text>
+<text x="442" y="899" font-size="14" fill="#3ddcff" font-weight="700" text-anchor="start" data-box="442 562">✓ lobby</text>
+<text x="572" y="899" font-size="13.5" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="572 762">Nineteen · 6 kills</text>
+<text x="772" y="899" font-size="13.5" fill="#3ddcff" font-weight="600" text-anchor="start" data-box="772 1132">Possible: in the lobby, not registered</text>
+<rect x="1142" y="877" width="70" height="32" rx="8" fill="#3b82f6"/>
+<text x="1177.0" y="897.5" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="1144 1210">Score</text>
+<rect x="1218" y="877" width="50" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1243.0" y="897.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1220 1266">Skip</text>
+<text x="76" y="944" font-size="13" fill="#3ddcff" font-weight="600" text-anchor="start" data-box="76 632">8 more rows agree · Show all</text>
+<rect x="56" y="974" width="1232" height="64" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="76" y="1002" font-size="13.5" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="76 892">Score ready shows the reveal on the hall screen and updates the standings.</text>
+<text x="76" y="1022" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="76 892">It waits for the 3 marked rows. A later change is a correction with a reason.</text>
+<rect x="1092" y="986" width="176" height="40" rx="8" fill="#2b3156"/>
+<text x="1180.0" y="1011.4" font-size="15" fill="#8f96bd" font-weight="600" text-anchor="middle" data-box="1094 1266">Score ready</text>
+<text x="1360" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1360 1900">2 · The AI's suggestions, on the same page</text>
+<rect x="1360" y="144" width="528" height="330" rx="12" fill="#0b0d1a" stroke="#475569" stroke-width="1"/>
+<text x="1384" y="180" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1384 1860">Suggested by the AI reader</text>
+<text x="1384" y="200" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1384 1860">With its grounds. You decide.</text>
+<rect x="1380" y="218" width="488" height="66" rx="8" fill="#161a2e" stroke="#ffcf6e" stroke-width="1"/>
+<text x="1396" y="246" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1396 1700">MVP: Nova</text>
+<text x="1396" y="267" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1396 1700">24 kills, the most in the match</text>
+<rect x="1730" y="235" width="122" height="32" rx="8" fill="#3b82f6"/>
+<text x="1791.0" y="255.5" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="1732 1850">Give ⭐ +1</text>
+<rect x="1380" y="294" width="488" height="66" rx="8" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="1396" y="322" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1396 1700">Most deaths: Pike</text>
+<text x="1396" y="343" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1396 1700">14 deaths</text>
+<rect x="1730" y="311" width="122" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1791.0" y="331.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1732 1850">Give a badge</text>
+<rect x="1380" y="370" width="488" height="66" rx="8" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="1396" y="398" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1396 1700">Dominating: Team Alpha</text>
+<text x="1396" y="419" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1396 1700">13 to 9, led from the start</text>
+<rect x="1730" y="387" width="122" height="32" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1791.0" y="407.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1732 1850">Give a badge</text>
+<text x="1384" y="456" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1384 1860">Extra points or any award: the ⭐ on a row</text>
+<text x="1360" y="510" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1360 1900">3 · The standings preview</text>
+<rect x="1360" y="524" width="528" height="150" rx="12" fill="#0b0d1a" stroke="#475569" stroke-width="1"/>
+<text x="1384" y="562" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1384 1560">Nova</text>
+<text x="1580" y="562" font-size="14" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1580 1760">3rd → 1st</text>
+<text x="1860" y="562" font-size="15" fill="#7cecba" font-weight="700" text-anchor="end" data-box="1780 1864">▲2</text>
+<text x="1384" y="602" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1384 1560">Kestrel</text>
+<text x="1580" y="602" font-size="14" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1580 1760">1st → 2nd</text>
+<text x="1860" y="602" font-size="15" fill="#ffcf6e" font-weight="700" text-anchor="end" data-box="1780 1864">▼1</text>
+<text x="1384" y="642" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1384 1560">Pike</text>
+<text x="1580" y="642" font-size="14" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1580 1760">6th → 5th</text>
+<text x="1860" y="642" font-size="15" fill="#7cecba" font-weight="700" text-anchor="end" data-box="1780 1864">▲1</text>
+<text x="1360" y="704" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1360 1900">Notes for the reader</text>
+<text x="1360" y="738" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">Possible: someone in the lobby who did not register. Scoring</text>
+<text x="1360" y="762" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">them registers them; Skip leaves them out.</text>
+<text x="1360" y="786" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">Suspicious: the sources disagree or the reader is unsure. It is</text>
+<text x="1360" y="810" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">never filled in silently; Confirm or Fix settles it.</text>
+<text x="1360" y="834" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">A no-show (registered, not in the lobby, not in the screenshots)</text>
+<text x="1360" y="858" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">is suggested here and set only by the game master.</text>
+<text x="1360" y="882" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">In-game names are remembered per person and game once linked.</text>
+</svg>

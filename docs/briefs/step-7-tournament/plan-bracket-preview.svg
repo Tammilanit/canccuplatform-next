@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1000" width="1920" height="1000" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Step 7 plan mockup: the bracket set-up preview for 20 sign-ups</title>
+<defs></defs>
+<rect x="0" y="0" width="1920" height="1000" rx="0" fill="#f3f4f6"/>
+<text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · Setting up a bracket: the live preview for 20 sign-ups</text>
+<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: the tournament lead picks a format while people still sign up. Each format shows its matches and an estimated length, so the quick one is easy to pick. Demo names only.</text>
+<text x="32" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1312">1 · At 1280 px: the session form's format section</text>
+<rect x="32" y="144" width="1280" height="836" rx="12" fill="#0b0d1a" stroke="#475569" stroke-width="1"/>
+<text x="56" y="188" font-size="26" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 332">Format</text>
+<text x="56" y="214" font-size="14" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 632">Demo Arena 5v5 · Saturday 19:30</text>
+<rect x="932" y="164" width="356" height="64" rx="10" fill="#12283a" stroke="#3ddcff" stroke-width="1"/>
+<text x="952" y="210" font-size="38" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="952 1012">20</text>
+<text x="1016" y="192" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="1016 1272">signed up so far</text>
+<text x="1016" y="212" font-size="12.5" fill="#3ddcff" font-weight="400" text-anchor="start" data-box="1016 1272">The preview follows each sign-up</text>
+<text x="56" y="262" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 232">Team size</text>
+<rect x="56" y="274" width="57.6" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="84.8" y="296.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="58 111.6">Solo</text>
+<rect x="121.6" y="274" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="137.79999999999998" y="296.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="123.6 152.0">2</text>
+<rect x="162.0" y="274" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="178.2" y="296.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="164.0 192.4">3</text>
+<rect x="202.4" y="274" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="218.6" y="296.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="204.4 232.8">4</text>
+<rect x="242.8" y="274" width="32.4" height="34" rx="17.0" fill="#3ddcff"/>
+<text x="259.0" y="296.04" font-size="14" fill="#05060f" font-weight="600" text-anchor="middle" data-box="244.8 273.2">5</text>
+<text x="56" y="340" font-size="13" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="56 232">How 20 split</text>
+<rect x="56" y="352" width="288" height="40" rx="8" fill="#12283a" stroke="#3ddcff" stroke-width="1"/>
+<text x="70" y="377" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="70 156">Teams of 5</text>
+<text x="156" y="377" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="156 340">4 teams</text>
+<rect x="356" y="352" width="288" height="40" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="370" y="377" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="370 456">Teams of 4</text>
+<text x="456" y="377" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="456 640">5 teams, one bye</text>
+<rect x="656" y="352" width="288" height="40" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="670" y="377" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="670 756">Teams of 3</text>
+<text x="756" y="377" font-size="13" fill="#ffcf6e" font-weight="400" text-anchor="start" data-box="756 940">6 teams, 2 left over</text>
+<rect x="956" y="352" width="288" height="40" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="970" y="377" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="970 1056">Teams of 2</text>
+<text x="1056" y="377" font-size="13" fill="#ffcf6e" font-weight="400" text-anchor="start" data-box="1056 1240">10 teams: over the limit of 8</text>
+<text x="56" y="444" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 232">Match length</text>
+<text x="56" y="464" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 332">From the game; drag to change</text>
+<rect x="56" y="484" width="360" height="6" rx="3" fill="#22263f"/>
+<rect x="56" y="484" width="150" height="6" rx="3" fill="#3ddcff"/>
+<circle cx="206" cy="487" r="11" fill="#f3f5ff" stroke="#3ddcff" stroke-width="3"/>
+<text x="206" y="518" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="middle" data-box="162 252">25 min</text>
+<text x="56" y="518" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="52 82">10</text>
+<text x="416" y="518" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="end" data-box="382 420">60</text>
+<text x="492" y="444" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="492 732">Each match, best of</text>
+<rect x="492" y="462" width="32.4" height="34" rx="17.0" fill="#3ddcff"/>
+<text x="508.2" y="484.04" font-size="14" fill="#05060f" font-weight="600" text-anchor="middle" data-box="494 522.4">1</text>
+<rect x="532.4" y="462" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="548.6" y="484.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="534.4 562.8">3</text>
+<rect x="572.8" y="462" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="589.0" y="484.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="574.8 603.1999999999999">5</text>
+<text x="792" y="444" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="792 1032">The final, best of</text>
+<rect x="792" y="462" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="808.2" y="484.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="794 822.4">1</text>
+<rect x="832.4" y="462" width="32.4" height="34" rx="17.0" fill="#3ddcff"/>
+<text x="848.6" y="484.04" font-size="14" fill="#05060f" font-weight="600" text-anchor="middle" data-box="834.4 862.8">3</text>
+<rect x="872.8" y="462" width="32.4" height="34" rx="17.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="889.0" y="484.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="874.8 903.1999999999999">5</text>
+<text x="56" y="576" font-size="17" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 432">Formats for 4 teams</text>
+<text x="56" y="598" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 532">Estimates include 10 minutes between rounds</text>
+<rect x="56.0" y="616" width="400.0" height="330" rx="12" fill="#12283a" stroke="#3ddcff" stroke-width="2"/>
+<text x="76.0" y="652" font-size="18" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="76.0 436.0">Single elimination</text>
+<rect x="76.0" y="666" width="77.6" height="24" rx="12" fill="#7cecba"/>
+<text x="86.0" y="683" font-size="12" fill="#05060f" font-weight="600" text-anchor="start" data-box="80.0 153.6">Quickest</text>
+<text x="76.0" y="756" font-size="64" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="76.0 166.0">4</text>
+<text x="156.0" y="738" font-size="16" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="152.0 256.0">matches</text>
+<text x="156.0" y="758" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="152.0 256.0">2 rounds</text>
+<text x="76.0" y="796" font-size="20" fill="#3ddcff" font-weight="700" text-anchor="start" data-box="76.0 436.0">about 1 h 50 min</text>
+<text x="76.0" y="828" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="76.0 436.0">Losers are out after one match</text>
+<text x="76.0" y="850" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="76.0 436.0">Third-place match: on</text>
+<rect x="306.0" y="708" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="306.0" y="726" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="306.0" y="744" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="306.0" y="762" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="370.0" y="717" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="370.0" y="753" width="46" height="12" rx="3" fill="#22263f"/>
+<rect x="430.0" y="735" width="14" height="12" rx="3" fill="#7cecba"/>
+<rect x="76.0" y="894" width="360.0" height="36" rx="8" fill="#3b82f6"/>
+<text x="256.0" y="916.68" font-size="13" fill="#fff" font-weight="600" text-anchor="middle" data-box="78.0 434.0">Chosen</text>
+<rect x="472.0" y="616" width="400.0" height="330" rx="12" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="492.0" y="652" font-size="18" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="492.0 852.0">Double elimination</text>
+<rect x="492.0" y="666" width="63.199999999999996" height="24" rx="12" fill="#ffcf6e"/>
+<text x="502.0" y="683" font-size="12" fill="#05060f" font-weight="600" text-anchor="start" data-box="496.0 555.2">Longer</text>
+<text x="492.0" y="756" font-size="64" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="492.0 582.0">6</text>
+<text x="572.0" y="738" font-size="16" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="568.0 672.0">matches</text>
+<text x="572.0" y="758" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="568.0 672.0">4 rounds</text>
+<text x="492.0" y="796" font-size="20" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="492.0 852.0">about 3 h</text>
+<text x="492.0" y="828" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="492.0 852.0">Out after two losses</text>
+<text x="492.0" y="850" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="492.0 852.0">A second final if needed: off</text>
+<rect x="722.0" y="708" width="40" height="10" rx="3" fill="#22263f"/>
+<rect x="722.0" y="722" width="40" height="10" rx="3" fill="#22263f"/>
+<rect x="722.0" y="736" width="40" height="10" rx="3" fill="#22263f"/>
+<rect x="722.0" y="750" width="40" height="10" rx="3" fill="#22263f"/>
+<rect x="774.0" y="720" width="40" height="10" rx="3" fill="#22263f"/>
+<rect x="774.0" y="772" width="40" height="10" rx="3" fill="#3a2a4d"/>
+<rect x="820.0" y="772" width="30" height="10" rx="3" fill="#3a2a4d"/>
+<rect x="826.0" y="742" width="30" height="10" rx="3" fill="#ffcf6e"/>
+<rect x="492.0" y="894" width="360.0" height="36" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="672.0" y="916.68" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="494.0 850.0">Choose</text>
+<rect x="888.0" y="616" width="400.0" height="330" rx="12" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="908.0" y="652" font-size="18" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="908.0 1268.0">One heat</text>
+<rect x="908.0" y="666" width="200.0" height="24" rx="12" fill="#a9b1d6"/>
+<text x="918.0" y="683" font-size="12" fill="#05060f" font-weight="600" text-anchor="start" data-box="912.0 1108.0">Needs 4 teams in one game</text>
+<text x="908.0" y="756" font-size="64" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="908.0 998.0">1</text>
+<text x="988.0" y="738" font-size="16" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="984.0 1088.0">match</text>
+<text x="988.0" y="758" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="984.0 1088.0">1 round</text>
+<text x="908.0" y="796" font-size="20" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="908.0 1268.0">about 1 h 15 min</text>
+<text x="908.0" y="828" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="908.0 1268.0">All 4 teams play at once</text>
+<text x="908.0" y="850" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="908.0 1268.0">The final's best of applies</text>
+<rect x="1158.0" y="718" width="110" height="60" rx="8" fill="#22263f"/>
+<rect x="1168.0" y="738" width="18" height="18" rx="4" fill="#3ddcff"/>
+<rect x="1192.0" y="738" width="18" height="18" rx="4" fill="#5b628a"/>
+<rect x="1216.0" y="738" width="18" height="18" rx="4" fill="#5b628a"/>
+<rect x="1240.0" y="738" width="18" height="18" rx="4" fill="#5b628a"/>
+<rect x="908.0" y="894" width="360.0" height="36" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1088.0" y="916.68" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="910.0 1266.0">Choose</text>
+<text x="1360" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1360 1900">Notes for the reader</text>
+<text x="1360" y="166" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">The preview lists every format that fits the sign-ups at the chosen</text>
+<text x="1360" y="190" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">team size, with its matches and an estimated length: rounds × (the</text>
+<text x="1360" y="214" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">match length × the most games of its best of) + the breaks between them.</text>
+<text x="1360" y="262" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">Numbers on this sheet: matches of 25 min, best of 1, a final best of 3</text>
+<text x="1360" y="286" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">(up to 75 min). Single elimination: the semi-finals, then the final with</text>
+<text x="1360" y="310" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">the third-place match beside it. Double elimination: three rounds, then</text>
+<text x="1360" y="334" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">the final, no second final. One heat: one match of 4 teams, as a final.</text>
+<text x="1360" y="382" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">A tournament bracket holds 8 teams at most; sizes over it are shown</text>
+<text x="1360" y="406" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">but cannot be picked. Byes fill a bracket that does not divide.</text>
+<text x="1360" y="454" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">Every match is best of 1 by default; 1, 3 or 5 per session, and the</text>
+<text x="1360" y="478" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">final on its own. Double elimination shows as the longer option.</text>
+<text x="1360" y="526" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">Nothing is fixed until the teams are made: the preview updates as</text>
+<text x="1360" y="550" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1360 1900">people sign up or the size changes.</text>
+</svg>
