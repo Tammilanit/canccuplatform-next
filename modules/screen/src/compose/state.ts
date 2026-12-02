@@ -74,6 +74,10 @@ export interface ZoneRow {
   name: string;
   layout_id: string | null;
   regions: Record<string, Record<string, unknown>>;
+  /** Absent in a preview stored before the setting: none (#923 D1). */
+  regions_by_layout?: Record<string, Record<string, Record<string, unknown>>>;
+  /** Absent in a preview stored before the setting: nothing left out. */
+  pool?: { exclude: string[] };
   header: HeaderMode | null;
   hub_qr: HubQrMode;
   /** Absent in a preview stored before the setting: `auto`. */
@@ -102,7 +106,7 @@ export const NO_THEME: ThemeNow = {
 
 async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
   const { rows } = await c.query(
-    `SELECT key, name, layout_id, regions, header, hub_qr, screen_name, hero_region, grow_for_showcase,
+    `SELECT key, name, layout_id, regions, regions_by_layout, pool, header, hub_qr, screen_name, hero_region, grow_for_showcase,
        motion_level, ticker_speed, smoothness, sound, epoch
      FROM screen_zones WHERE key = $1`,
     [key],
@@ -270,6 +274,8 @@ export async function composeZone(
           key: read.zone.key,
           layoutId: read.zone.layout_id,
           regions: read.zone.regions,
+          regionsByLayout: read.zone.regions_by_layout ?? {},
+          poolExclude: read.zone.pool?.exclude ?? [],
           header: read.zone.header,
           hubQr: read.zone.hub_qr,
           heroRegion: read.zone.hero_region,

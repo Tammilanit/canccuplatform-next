@@ -82,22 +82,22 @@ describe("boxProblem", () => {
 });
 
 describe("placedBoxes", () => {
-  it("applies the areas and leaves the hidden regions out, on the zone's own layout only", () => {
-    const placed = placedBoxes(layout("pulse"), null, GROWN);
+  // Which layout's settings apply is box-settings.ts's (test/zone-layouts.test.ts, #923 D2).
+  it("applies the areas and leaves the hidden regions out", () => {
+    const placed = placedBoxes(layout("pulse"), GROWN);
     expect(placed.map((r) => r.id)).toEqual(["header", "hero", "rail", "ticker"]);
     expect(placed.find((r) => r.id === "rail")?.area).toEqual(at(9, 2, 4, 10));
-    expect(placedBoxes(layout("pulse_portrait"), null, GROWN)).toBe(
-      layout("pulse_portrait").regions,
+    expect(placedBoxes(layout("pulse"), {}).map((r) => r.area)).toEqual(
+      layout("pulse").regions.map((r) => r.area),
     );
-    expect(placedBoxes(layout("pulse"), "split", GROWN)).toBe(layout("pulse").regions);
   });
 
   it("draws every region at the layout's area when the saved areas stop fitting", () => {
     const broken = { ...GROWN, venue_rail: {} };
-    const placed = placedBoxes(layout("pulse"), "pulse", broken);
+    const placed = placedBoxes(layout("pulse"), broken);
     expect(placed).toEqual(layout("pulse").regions);
     const hiddenToo = { hero: { hidden: true }, rail: { area: at(9, 2, 4, 10) } };
-    expect(placedBoxes(layout("pulse"), null, hiddenToo).map((r) => r.area)).toEqual(
+    expect(placedBoxes(layout("pulse"), hiddenToo).map((r) => r.area)).toEqual(
       layout("pulse")
         .regions.filter((r) => r.id !== "hero")
         .map((r) => r.area),

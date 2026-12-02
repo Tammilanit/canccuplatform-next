@@ -1,7 +1,7 @@
 /**
  * A zone's box sizes and hidden boxes (contracts/screen.md, Box sizes and hidden boxes): the
- * per-region `area` and `hidden` settings, which apply only while the zone's screens draw the
- * zone's own layout. Pure, so the save's check and the composed state use one rule.
+ * per-region `area` and `hidden` settings of the layout drawn (box-settings.ts picks that
+ * layout's own). Pure, so the save's check and the composed state use one rule.
  */
 import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 
@@ -21,10 +21,6 @@ const ownArea = (settings: Settings, id: string): Area | undefined => {
 };
 
 const isHidden = (settings: Settings, id: string): boolean => settings[id]?.hidden === true;
-
-/** `null` counts as `pulse`, so the settings never follow a portrait or fallback layout. */
-export const ownsLayout = (layout: Layout, zoneLayoutId: string | null): boolean =>
-  layout.id === (zoneLayoutId ?? "pulse");
 
 const fits = (a: Area, layout: Layout): boolean =>
   a.column >= 1 &&
@@ -71,14 +67,9 @@ export function boxProblem(layout: Layout, settings: Settings): string | null {
 /**
  * The layout's regions as the zone draws them: hidden ones left out, and the zone's areas in
  * place of the layout's while they all fit; else every drawn region at the layout's area, so
- * boxes are never drawn on top of each other. Another layout's regions are as the layout has them.
+ * boxes are never drawn on top of each other. `settings` are the drawn layout's own.
  */
-export function placedBoxes(
-  layout: Layout,
-  zoneLayoutId: string | null,
-  settings: Settings,
-): readonly LayoutRegion[] {
-  if (!ownsLayout(layout, zoneLayoutId)) return layout.regions;
+export function placedBoxes(layout: Layout, settings: Settings): readonly LayoutRegion[] {
   const drawn = layout.regions.filter((r) => !isHidden(settings, r.id));
   if (boxProblem(layout, settings) !== null) return drawn;
   return drawn.map((r) => {

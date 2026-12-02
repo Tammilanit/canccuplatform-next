@@ -34,6 +34,8 @@ const zone = (extra: Partial<Zone> = {}): Zone => ({
   name: "Main",
   layout_id: "pulse",
   regions: {},
+  regions_by_layout: {},
+  pool: { exclude: [] },
   header: null,
   hub_qr: "always",
   screen_name: "auto",
@@ -385,11 +387,11 @@ describe("a chip in a box (#919)", () => {
     const z = zone({ regions: { rail: { widgets: [{ widget: "agenda_now" }, { widget: "next_chip" }] } } }); // prettier-ignore
     const { region } = await open(z);
     const rows = () => [...region("rail").querySelectorAll("[data-widgets] li")];
-    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+    expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
     (rows()[1]?.querySelector('[data-widget-move="remove"]') as HTMLElement).click();
     const add = region("rail").querySelector("[name=add]") as HTMLInputElement;
     add.value = "next_chip";
     (region("rail").querySelector("[data-widget-add]") as HTMLElement).click();
-    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+    expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
   });
 });

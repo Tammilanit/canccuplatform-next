@@ -3,6 +3,7 @@
  * pure function of the zone, the layout and what the sources said, so every screen of a zone
  * gets the same answer and the rules are tested without a stack.
  */
+import { boxSettingsFor } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import type { Claim } from "./claims.js";
 import { directorOrder, jumpAt } from "./director.js";
@@ -26,6 +27,10 @@ export interface ZoneSetup {
   hubQr?: HubQrMode;
   /** Absent or null: the hero stays in the hero region. */
   heroRegion?: string | null;
+  /** Other layouts' box settings (#923 D1); absent: none. */
+  regionsByLayout?: Record<string, Record<string, Record<string, unknown>>>;
+  /** The pool's widget types the zone leaves out (#923 D12). */
+  poolExclude?: readonly string[];
 }
 
 export interface BuildInput {
@@ -327,17 +332,19 @@ function soleElsewhere(regions: readonly RegionView[]): string[] {
   return [...new Set(types)].filter((t): t is string => t !== undefined && ONE_PLACE.has(t));
 }
 
-export function buildRegions(input: BuildInput): { layout: Layout; regions: RegionView[] } {
+export function buildRegions(given: BuildInput): { layout: Layout; regions: RegionView[] } {
   const layout = chooseLayout({
-    windowLayoutId: input.windowLayoutId,
-    sceneLayoutId: input.sceneLayoutId ?? null,
-    zoneLayoutId: input.zone.layoutId,
-    themeLayouts: input.themeLayouts,
-    portrait: input.portrait,
+    windowLayoutId: given.windowLayoutId,
+    sceneLayoutId: given.sceneLayoutId ?? null,
+    zoneLayoutId: given.zone.layoutId,
+    themeLayouts: given.themeLayouts,
+    portrait: given.portrait,
   });
+  // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
+  const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };
   // The zone's boxes first, then the trade, then the waiting boxes leave, then the hero grows or,
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
-  const boxes = placedBoxes(layout, input.zone.layoutId, input.zone.regions);
+  const boxes = placedBoxes(layout, input.zone.regions);
   const swapped = traded(boxes, input.zone.regions, input.zone.heroRegion ?? null);
   const waiting = new Set(swapped.filter((r) => waits(r, input)).map((r) => r.id));
   const kept = swapped.filter((r) => !waiting.has(r.id));

@@ -13,6 +13,7 @@ import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import { loadContent } from "../tick/content.js";
 import { loadZoneState } from "../tick/run.js";
+import { boxSettingsFor } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
@@ -83,13 +84,23 @@ export async function readPhotos(c: SqlClient): Promise<PhotoRow[]> {
  */
 export function entriesOf(
   views: readonly { layout: Layout }[],
-  zone: { layout_id: string | null; regions: Record<string, Record<string, unknown>> },
+  zone: {
+    layout_id: string | null;
+    regions: Record<string, Record<string, unknown>>;
+    regions_by_layout?: Record<string, Record<string, Record<string, unknown>>>;
+  },
 ): WidgetEntry[] {
-  return views.flatMap((view) =>
-    placedBoxes(view.layout, zone.layout_id, zone.regions).flatMap((r) =>
-      boxWidgets(r, zone.regions),
-    ),
-  );
+  return views.flatMap((view) => {
+    const settings = boxSettingsFor(
+      {
+        layoutId: zone.layout_id,
+        regions: zone.regions,
+        regionsByLayout: zone.regions_by_layout ?? {},
+      },
+      view.layout,
+    );
+    return placedBoxes(view.layout, settings).flatMap((r) => boxWidgets(r, settings));
+  });
 }
 
 /** The props of every `photo` entry. */

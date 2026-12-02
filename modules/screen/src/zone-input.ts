@@ -7,6 +7,7 @@
 import { boxProblem } from "./compose/boxes.js";
 import { BUILT_IN_LAYOUTS, themeLayouts } from "./compose/layouts.js";
 import { MOTION_LEVELS } from "./compose/motion.js";
+import { POOL_TYPES } from "./compose/pool.js";
 import type { MotionLevel } from "./compose/motion.js";
 import type { Sources } from "./compose/sources.js";
 import { invalidRequest } from "./http.js";
@@ -35,6 +36,7 @@ const SCREEN_NAMES = ["auto", "always", "never"];
 export const SMOOTHNESS = ["quick", "smooth", "very_smooth"] as const;
 export type Smoothness = (typeof SMOOTHNESS)[number];
 const MAX_REGIONS = 32;
+const MAX_LAYOUTS = 16;
 const MAX_WIDGETS = 12;
 const MAX_PROPS = 32;
 
@@ -48,6 +50,10 @@ export interface ZoneInput {
   name: string;
   layout_id: string | null;
   regions: Record<string, Record<string, unknown>>;
+  /** Other layouts' box settings by layout id; the own layout's are `regions` (#923 D1). */
+  regions_by_layout: Record<string, Record<string, Record<string, unknown>>>;
+  /** The pool's widget types the zone leaves out, on every layout (#923 D12). */
+  pool: { exclude: string[] };
   /** Null: the layout's `header`, else `separate` (src/compose/parts.ts). */
   header: "separate" | "shared" | null;
   hub_qr: "always" | "rotate";
@@ -157,9 +163,15 @@ function regionSettings(value: unknown, where: string): Json {
       "idle",
       "area",
       "hidden",
+      "pin",
     ],
     where,
   );
+  // One widget the box shows while it has something, else the pool (#923 D12).
+  if (value.pin !== undefined && value.pin !== null) {
+    if (Array.isArray(value.pin)) throw invalidRequest(`${where}.pin must be one widget entry.`);
+    widgetEntry(value.pin, `${where}.pin`);
+  }
   oneOf(value.role, ROLES, `${where}.role`);
   oneOf(value.rotation, ROTATIONS, `${where}.rotation`);
   oneOf(value.indicator, INDICATORS, `${where}.indicator`);
@@ -187,6 +199,50 @@ function regionSettings(value: unknown, where: string): Json {
   return value;
 }
 
+function regionsOf(value: unknown, where: string): Record<string, Json> {
+  if (!isObject(value) || Object.keys(value).length > MAX_REGIONS) {
+    throw invalidRequest(`\`${where}\` must be an object of at most ${MAX_REGIONS} regions.`);
+  }
+  for (const [id, settings] of Object.entries(value)) {
+    // A theme's region id starts with a letter; `_full` and `_overlay` are the composed state's own.
+    if (!NAME_RE.test(id)) throw invalidRequest(`\`${where}.${id}\` is not a region id.`);
+    regionSettings(settings, `${where}.${id}`);
+  }
+  return value as Record<string, Json>;
+}
+
+/** Other layouts' settings; the own layout keeps one place, `regions` (#923 D1). */
+function regionsByLayout(value: unknown, own: string): ZoneInput["regions_by_layout"] {
+  if (!isObject(value) || Object.keys(value).length > MAX_LAYOUTS) {
+    throw invalidRequest(
+      `\`regions_by_layout\` must be an object of at most ${MAX_LAYOUTS} layouts.`,
+    );
+  }
+  for (const [id, regions] of Object.entries(value)) {
+    if (!NAME_RE.test(id)) throw invalidRequest(`\`regions_by_layout.${id}\` is not a layout id.`);
+    if (id === own) {
+      throw invalidRequest(
+        `\`regions_by_layout.${id}\` is the zone's own layout: its settings go in \`regions\`.`,
+      );
+    }
+    regionsOf(regions, `regions_by_layout.${id}`);
+  }
+  return value as ZoneInput["regions_by_layout"];
+}
+
+function poolInput(value: unknown): ZoneInput["pool"] {
+  if (!isObject(value)) throw invalidRequest("`pool` must be an object.");
+  onlyKeys(value, ["exclude"], "pool");
+  const exclude = value.exclude ?? [];
+  if (
+    !Array.isArray(exclude) ||
+    !exclude.every((t) => typeof t === "string" && POOL_TYPES.includes(t))
+  ) {
+    throw invalidRequest(`\`pool.exclude\` must list pool widgets: ${POOL_TYPES.join(", ")}.`);
+  }
+  return { exclude: [...new Set(exclude as string[])] };
+}
+
 /** The checked zone, or 400 `invalid_request` naming the first problem. */
 export function zoneInput(value: unknown): ZoneInput {
   if (!isObject(value)) throw invalidRequest("The body must be a JSON object.");
@@ -197,6 +253,8 @@ export function zoneInput(value: unknown): ZoneInput {
       "name",
       "layout_id",
       "regions",
+      "regions_by_layout",
+      "pool",
       "header",
       "hub_qr",
       "screen_name",
@@ -223,15 +281,9 @@ export function zoneInput(value: unknown): ZoneInput {
   if (layout !== null && (typeof layout !== "string" || !NAME_RE.test(layout))) {
     throw invalidRequest("`layout_id` must be a layout id such as `pulse`, or null.");
   }
-  const regions = value.regions ?? {};
-  if (!isObject(regions) || Object.keys(regions).length > MAX_REGIONS) {
-    throw invalidRequest(`\`regions\` must be an object of at most ${MAX_REGIONS} regions.`);
-  }
-  for (const [id, settings] of Object.entries(regions)) {
-    // A theme's region id starts with a letter; `_full` and `_overlay` are the composed state's own.
-    if (!NAME_RE.test(id)) throw invalidRequest(`\`regions.${id}\` is not a region id.`);
-    regionSettings(settings, `regions.${id}`);
-  }
+  const regions = regionsOf(value.regions ?? {}, "regions");
+  const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout ?? "pulse");
+  const pool = poolInput(value.pool ?? {});
   const header = value.header ?? null;
   if (header !== null) oneOf(header, HEADERS, "`header`");
   // Unlike `header`, `hub_qr` has no null: the contract gives it a plain default, `rotate` since
@@ -273,6 +325,8 @@ export function zoneInput(value: unknown): ZoneInput {
     name: name.trim(),
     layout_id: layout,
     regions: regions as Record<string, Json>,
+    regions_by_layout: byLayout,
+    pool,
     header: header as ZoneInput["header"],
     hub_qr: hubQr as ZoneInput["hub_qr"],
     screen_name: screenName as ZoneInput["screen_name"],
@@ -305,15 +359,26 @@ export function zoneFields(zone: ZoneInput): Omit<ZoneInput, "revision"> {
 export async function checkBoxes(
   sources: Pick<Sources, "theme">,
   tenantId: string,
-  zone: Pick<ZoneInput, "layout_id" | "regions">,
+  zone: Pick<ZoneInput, "layout_id" | "regions"> & Partial<Pick<ZoneInput, "regions_by_layout">>,
 ): Promise<void> {
-  const settings = Object.values(zone.regions);
-  if (!settings.some((s) => s.area !== undefined && s.area !== null)) return;
-  const id = zone.layout_id ?? "pulse";
+  // Each layout's own settings against that layout (#923 D1).
+  const sets: [string, ZoneInput["regions"]][] = [
+    [zone.layout_id ?? "pulse", zone.regions],
+    ...Object.entries(zone.regions_by_layout ?? {}),
+  ];
+  const sized = sets.filter(([, regions]) =>
+    Object.values(regions).some((s) => s.area !== undefined && s.area !== null),
+  );
+  if (sized.length === 0) return;
   const theme = await sources.theme(tenantId);
-  const layout =
-    themeLayouts(theme?.layouts).find((l) => l.id === id) ??
-    BUILT_IN_LAYOUTS.find((l) => l.id === id);
-  const problem = layout === undefined ? null : boxProblem(layout, zone.regions);
-  if (problem !== null) throw invalidRequest(problem);
+  for (const [id, regions] of sized) {
+    const layout =
+      themeLayouts(theme?.layouts).find((l) => l.id === id) ??
+      BUILT_IN_LAYOUTS.find((l) => l.id === id);
+    const problem = layout === undefined ? null : boxProblem(layout, regions);
+    if (problem !== null) {
+      const where = id === (zone.layout_id ?? "pulse") ? "" : ` (\`regions_by_layout.${id}\`)`;
+      throw invalidRequest(problem + where);
+    }
+  }
 }

@@ -38,6 +38,8 @@ export interface LayoutRegion {
   layer?: number;
   rotate_seconds?: number;
   widgets: WidgetEntry[];
+  /** `false`: the box keeps its list and never picks from the zone's pool (#923 D5). */
+  pool?: boolean;
 }
 
 export interface Layout {
@@ -113,18 +115,18 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
   landscape("pulse", "Pulse", [
     HEADER(),
     { id: "hero", area: at(1, 2, 8, 10), rotate_seconds: HERO_SECONDS, widgets: HERO },
-    { id: "rail", area: at(9, 2, 4, 6), widgets: RAIL },
+    { id: "rail", area: at(9, 2, 4, 6), rotate_seconds: 40, widgets: RAIL },
     { id: "venue_rail", area: at(9, 8, 4, 4), rotate_seconds: HERO_SECONDS, widgets: VENUE_RAIL },
     TICKER(),
   ]),
   landscape("dashboard", "Dashboard", [
     HEADER(),
     { id: "hero", area: at(1, 2, 4, 5), rotate_seconds: HERO_SECONDS, widgets: HERO },
-    { id: "online", area: at(5, 2, 4, 5), widgets: w("activity_graph") },
-    { id: "voice", area: at(9, 2, 4, 5), widgets: w("voice_rooms") },
-    { id: "top_games", area: at(1, 7, 4, 5), widgets: w("top_games") },
-    { id: "right_now", area: at(5, 7, 4, 5), widgets: w("stats") },
-    { id: "rail", area: at(9, 7, 4, 5), widgets: RAIL },
+    { id: "online", area: at(5, 2, 4, 5), rotate_seconds: 40, widgets: w("activity_graph") },
+    { id: "voice", area: at(9, 2, 4, 5), rotate_seconds: 50, widgets: w("voice_rooms") },
+    { id: "top_games", area: at(1, 7, 4, 5), rotate_seconds: 35, widgets: w("top_games") },
+    { id: "right_now", area: at(5, 7, 4, 5), rotate_seconds: 55, widgets: w("stats") },
+    { id: "rail", area: at(9, 7, 4, 5), rotate_seconds: 30, widgets: RAIL },
     TICKER(),
   ]),
   landscape("hero", "Hero", [
@@ -135,16 +137,17 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
   landscape("split", "Split", [
     HEADER(),
     { id: "hero", area: at(1, 2, 7, 10), rotate_seconds: HERO_SECONDS, widgets: HERO },
-    { id: "rail", area: at(8, 2, 5, 5), widgets: RAIL },
+    { id: "rail", area: at(8, 2, 5, 5), rotate_seconds: 40, widgets: RAIL },
     { id: "venue_rail", area: at(8, 7, 5, 5), rotate_seconds: HERO_SECONDS, widgets: VENUE_RAIL },
     TICKER(),
   ]),
+  // The quiet layout of large type for the night: its boxes keep their lists (#923 D5).
   // Its `online` box is one line, "N still online" (layouts.css), and waits for the bot's counts.
   landscape("ambient", "Ambient", [
     { id: "header", area: at(1, 1, 12, 1), widgets: w("logo") },
-    { id: "hero", area: at(2, 3, 10, 6), widgets: w("clock") },
-    { id: "rail", area: at(2, 9, 10, 2), widgets: w("agenda_now") },
-    { id: "online", area: at(2, 11, 10, 1), widgets: w("stats") },
+    { id: "hero", area: at(2, 3, 10, 6), widgets: w("clock"), pool: false },
+    { id: "rail", area: at(2, 9, 10, 2), widgets: w("agenda_now"), pool: false },
+    { id: "online", area: at(2, 11, 10, 1), widgets: w("stats"), pool: false },
   ]),
   {
     id: "pulse_portrait",
@@ -155,8 +158,8 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
     regions: [
       { id: "header", area: at(1, 1, 6, 2), widgets: w("logo", "clock") },
       { id: "hero", area: at(1, 3, 6, 6), rotate_seconds: HERO_SECONDS, widgets: HERO },
-      { id: "rail", area: at(1, 9, 6, 3), widgets: RAIL },
-      { id: "right_now", area: at(1, 12, 6, 2), widgets: w("stats") },
+      { id: "rail", area: at(1, 9, 6, 3), rotate_seconds: 40, widgets: RAIL },
+      { id: "right_now", area: at(1, 12, 6, 2), rotate_seconds: 50, widgets: w("stats") },
       {
         id: "venue_rail",
         area: at(1, 14, 6, 2),
