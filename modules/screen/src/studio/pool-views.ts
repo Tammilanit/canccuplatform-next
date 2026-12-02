@@ -94,7 +94,7 @@ export function poolCard(c: ViewContext, zone: Zone): Html {
   return html`<section class="canccu-card canccu-studio-pool" data-pool>
     <h2 class="canccu-card__title">${t("pool.title")}</h2>
     <p class="canccu-small canccu-muted">${t("pool.hint")}</p>
-    <ul class="canccu-studio-pool__list">
+    <ul class="canccu-grid canccu-studio-pool__list">
       ${rows}
     </ul>
   </section>`;

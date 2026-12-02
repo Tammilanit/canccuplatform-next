@@ -301,9 +301,6 @@
   color: var(--canccu-color-status-ok);
 }
 .canccu-studio-pool__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--canccu-space-2);
   padding: 0;
   list-style: none;
 }

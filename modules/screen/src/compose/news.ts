@@ -6,6 +6,7 @@
  * is kept per event in Valkey, so every zone and container marks the same moment; a first sight is
  * no news, as nothing changed that anyone saw.
  */
+import { platformKey } from "@canccu/kit";
 import type { Kv } from "../kv.js";
 
 /** How long a mark is news: the player looks at it for 90 s (player/src/news.ts). */
@@ -75,7 +76,7 @@ export async function markNews(
     if (key !== null && !seen.has(w.widget)) seen.set(w.widget, key);
   }
   if (seen.size === 0) return;
-  const store = `screen:news:${tenantId}`;
+  const store = platformKey("screen", "news", tenantId);
   const raw = await kv.get(store);
   const marks = (raw === null ? {} : JSON.parse(raw)) as Record<string, Mark>;
   let changed = false;
