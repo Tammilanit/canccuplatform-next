@@ -1,0 +1,443 @@
+{
+  "state_version": 9,
+  "time": "2026-12-02T12:33:57.699Z",
+  "tenant": {
+    "id": "demo",
+    "name": "Demo Event",
+    "time_zone": "Europe/Helsinki",
+    "status": "live"
+  },
+  "device": {
+    "id": "mirror",
+    "name": "Main hall",
+    "mirror": true
+  },
+  "zone": {
+    "key": "main",
+    "name": "Main hall",
+    "epoch": "lcSs18r1",
+    "show_name": false
+  },
+  "layout": {
+    "id": "dashboard",
+    "name": "Dashboard",
+    "aspect": "16:9",
+    "grid": {
+      "columns": 12,
+      "rows": 12
+    },
+    "regions": [
+      {
+        "id": "header",
+        "area": {
+          "column": 1,
+          "row": 1,
+          "columns": 12,
+          "rows": 1
+        },
+        "widgets": [
+          {
+            "widget": "logo"
+          },
+          {
+            "widget": "clock"
+          }
+        ]
+      },
+      {
+        "id": "hero",
+        "area": {
+          "column": 1,
+          "row": 2,
+          "columns": 4,
+          "rows": 5
+        },
+        "rotate_seconds": 45,
+        "widgets": [
+          {
+            "widget": "countdown"
+          },
+          {
+            "widget": "agenda_timeline"
+          },
+          {
+            "widget": "food_status"
+          },
+          {
+            "widget": "leaderboard"
+          },
+          {
+            "widget": "now_playing"
+          },
+          {
+            "widget": "photo"
+          },
+          {
+            "widget": "playlist"
+          },
+          {
+            "widget": "stats"
+          }
+        ]
+      },
+      {
+        "id": "rail",
+        "area": {
+          "column": 9,
+          "row": 7,
+          "columns": 4,
+          "rows": 5
+        },
+        "rotate_seconds": 30,
+        "widgets": [
+          {
+            "widget": "agenda_now"
+          },
+          {
+            "widget": "countdown"
+          },
+          {
+            "widget": "milestone"
+          }
+        ]
+      },
+      {
+        "id": "ticker",
+        "area": {
+          "column": 1,
+          "row": 12,
+          "columns": 12,
+          "rows": 1
+        },
+        "layer": 1,
+        "widgets": [
+          {
+            "widget": "ticker"
+          }
+        ]
+      }
+    ]
+  },
+  "theme": {
+    "revision": 24,
+    "tokens_css_url": "/theming/a/4c344253b3c27b076101ca0ed1aa1e013c9e2f950aaca041164fb06edf2b7d90.css",
+    "logo_url": "/theming/a/c096be77c950b3c4c43dfd2b589d028efe8c0919389b8c046af5f4b8283c5ef7.svg",
+    "templates": [],
+    "backdrop": {
+      "looks": ["glows", "gradient", "particles", "waves"],
+      "game_art": true,
+      "daylight": true,
+      "hype": true
+    }
+  },
+  "ticker": {
+    "text": "Pizza orders close at 20:00 · Lost and found at the info desk · Grand final on stage tonight",
+    "until": null,
+    "source": "admin",
+    "appearance": "default",
+    "speed": 120
+  },
+  "display": {
+    "motion_level": "calm",
+    "motion_style": {
+      "speed": "normal",
+      "intensity": "normal",
+      "spotlight": "glow_and_trace",
+      "pack": "standard"
+    },
+    "motion": "calm",
+    "drift": false,
+    "hype": {
+      "item": {
+        "id": "it_c8305d8766b86090",
+        "kind": "tournament",
+        "title": "Demo Game Cup, semis",
+        "ends_at": "2026-12-02T14:45:00Z",
+        "starts_at": "2026-12-02T13:15:00Z"
+      },
+      "level": 0.3,
+      "phase": "building"
+    },
+    "scene": {
+      "key": "daytime",
+      "name": "Daytime",
+      "since": "2026-12-02T12:09:59.933Z",
+      "palette": null,
+      "sound": null,
+      "quiet": false,
+      "blend_seconds": 0,
+      "heartbeat_bpm": 8
+    },
+    "stage": {
+      "phase": "build_up",
+      "kind": "meal",
+      "tint": null,
+      "game": null
+    },
+    "smoothness": "smooth"
+  },
+  "regions": [
+    {
+      "id": "header",
+      "role": "header",
+      "area": {
+        "column": 1,
+        "row": 1,
+        "columns": 6,
+        "rows": 1
+      },
+      "layer": 0,
+      "rotation": "sequence",
+      "order": [0],
+      "cycle_started_at": "2026-12-02T12:33:45.000Z",
+      "indicator": "line",
+      "idle": "logo",
+      "idle_view": null,
+      "widgets": [
+        {
+          "widget": "logo",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 15,
+          "stale_after_seconds": null,
+          "view": {
+            "url": "/theming/a/c096be77c950b3c4c43dfd2b589d028efe8c0919389b8c046af5f4b8283c5ef7.svg",
+            "name": "Demo Event",
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        }
+      ],
+      "claim": null
+    },
+    {
+      "id": "header-2",
+      "role": "header",
+      "area": {
+        "column": 7,
+        "row": 1,
+        "columns": 6,
+        "rows": 1
+      },
+      "layer": 0,
+      "rotation": "sequence",
+      "order": [0],
+      "cycle_started_at": "2026-12-02T12:33:45.000Z",
+      "indicator": "line",
+      "idle": "logo",
+      "idle_view": null,
+      "widgets": [
+        {
+          "widget": "clock",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 15,
+          "stale_after_seconds": null,
+          "view": {
+            "iso": "2026-12-02T12:33:57.443Z",
+            "time": "14:33",
+            "date": "Wed 2 Dec",
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        }
+      ],
+      "claim": null
+    },
+    {
+      "id": "hero",
+      "role": "hero",
+      "area": {
+        "column": 1,
+        "row": 2,
+        "columns": 4,
+        "rows": 5
+      },
+      "layer": 0,
+      "rotation": "director",
+      "order": [0, 1],
+      "cycle_started_at": "2026-12-02T12:31:30.000Z",
+      "indicator": "line",
+      "idle": "next",
+      "idle_view": {
+        "widget": "countdown",
+        "view": {
+          "label": "Demo Game Cup, semis",
+          "target_at": "2026-12-02T13:15:00Z",
+          "ends_text": "16:45",
+          "kind": "tournament",
+          "description": null,
+          "game": null,
+          "chip": null,
+          "qr": null,
+          "stale": false,
+          "empty": false
+        }
+      },
+      "widgets": [
+        {
+          "widget": "countdown",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 45,
+          "stale_after_seconds": null,
+          "view": {
+            "label": "Demo Game Cup, semis",
+            "target_at": "2026-12-02T13:15:00Z",
+            "ends_text": "16:45",
+            "kind": "tournament",
+            "description": null,
+            "game": null,
+            "chip": null,
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        },
+        {
+          "widget": "countdown",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 45,
+          "stale_after_seconds": null,
+          "view": {
+            "label": "Demo Game Cup, semis",
+            "target_at": "2026-12-02T13:15:00Z",
+            "ends_text": "16:45",
+            "kind": "tournament",
+            "description": null,
+            "game": null,
+            "chip": null,
+            "highlight": true,
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        }
+      ],
+      "claim": null
+    },
+    {
+      "id": "rail",
+      "role": "rail",
+      "area": {
+        "column": 9,
+        "row": 7,
+        "columns": 4,
+        "rows": 5
+      },
+      "layer": 0,
+      "rotation": "director",
+      "order": [0],
+      "cycle_started_at": "2026-12-02T12:31:30.000Z",
+      "indicator": "line",
+      "idle": "logo",
+      "idle_view": null,
+      "widgets": [
+        {
+          "widget": "agenda_now",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 30,
+          "stale_after_seconds": null,
+          "view": {
+            "title": "Now and next",
+            "items": [
+              {
+                "id": "it_547fa954f3598c79",
+                "name": "Dinner",
+                "state": "now",
+                "starts_text": "13:30",
+                "ends_text": "14:55",
+                "starts_at": "2026-12-02T11:30:00Z",
+                "ends_at": "2026-12-02T12:55:00Z",
+                "delay_minutes": 0,
+                "location": "Café",
+                "kind": "meal"
+              },
+              {
+                "id": "it_c8305d8766b86090",
+                "name": "Demo Game Cup, semis",
+                "state": "delayed",
+                "starts_text": "15:15",
+                "ends_text": "16:45",
+                "starts_at": "2026-12-02T13:15:00Z",
+                "ends_at": "2026-12-02T14:45:00Z",
+                "delay_minutes": 15,
+                "location": "Stage",
+                "kind": "tournament"
+              }
+            ],
+            "later": [
+              {
+                "id": "it_3af25243ca81af51",
+                "name": "Board games corner",
+                "state": "next",
+                "starts_text": "15:30",
+                "ends_text": "17:00",
+                "starts_at": "2026-12-02T13:30:00Z",
+                "ends_at": "2026-12-02T15:00:00Z",
+                "delay_minutes": 0,
+                "location": "Café",
+                "kind": "activity"
+              },
+              {
+                "id": "it_818212c7339c00b5",
+                "name": "Pub quiz",
+                "state": "next",
+                "starts_text": "16:30",
+                "ends_text": "17:30",
+                "starts_at": "2026-12-02T14:30:00Z",
+                "ends_at": "2026-12-02T15:30:00Z",
+                "delay_minutes": 0,
+                "location": "Café",
+                "kind": "activity"
+              }
+            ],
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        }
+      ],
+      "claim": null
+    },
+    {
+      "id": "ticker",
+      "role": "ticker",
+      "area": {
+        "column": 1,
+        "row": 12,
+        "columns": 12,
+        "rows": 1
+      },
+      "layer": 1,
+      "rotation": "sequence",
+      "order": [0],
+      "cycle_started_at": "2026-12-02T12:33:45.000Z",
+      "indicator": "line",
+      "idle": "logo",
+      "idle_view": null,
+      "widgets": [
+        {
+          "widget": "ticker",
+          "template": null,
+          "embed": null,
+          "dwell_seconds": 15,
+          "stale_after_seconds": null,
+          "view": {
+            "text": "Pizza orders close at 20:00 · Lost and found at the info desk · Grand final on stage tonight",
+            "until": null,
+            "source": "admin",
+            "qr": null,
+            "stale": false,
+            "empty": false
+          }
+        }
+      ],
+      "claim": null
+    }
+  ]
+}

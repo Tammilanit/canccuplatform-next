@@ -54,6 +54,18 @@
   }
 
   /*
+   * Tonight's highlight, which the zone's pool gives this hero too (#923), says so on the Pulse's
+   * larger hero only: here its "Tonight on stage" line put the count under the rotation bar. The
+   * showcase strips below leave it out for the same lack of room.
+   */
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > .canccu-widget__kicker {
+    display: none;
+  }
+
+  /*
    * The count on one line, "Starts in" beside digits a size down from a card's (screen.css): in a
    * theme with a wide display font (Arcade's) it wrapped, and its digits ran under the rotation
    * bar. Here, not in the theme: a theme's sheet may style only the stable classes.
