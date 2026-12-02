@@ -324,7 +324,7 @@ export function zoneInput(value: unknown): ZoneInput {
     key,
     name: name.trim(),
     layout_id: layout,
-    regions: regions as Record<string, Json>,
+    regions: regions,
     regions_by_layout: byLayout,
     pool,
     header: header as ZoneInput["header"],
