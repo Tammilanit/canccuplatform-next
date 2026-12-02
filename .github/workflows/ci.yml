@@ -281,3 +281,37 @@ jobs:
           if grep -E '^skip ' "$RUNNER_TEMP/setup-test.log" | grep -v '^skip systemd-analyze verify '; then
             echo "::error::setup checks were skipped"; exit 1
           fi
+
+  # One check for the whole workflow (#939): the dispatcher's repo contract asks for a check
+  # named `CI`, and the ruleset requires it beside `review-gate`. It needs every job above;
+  # .github/scripts/ci-umbrella.test.mjs fails when a new job is missing here. always(): a failed
+  # or cancelled job must fail this check, not skip it, because a skipped required check counts
+  # as passed.
+  ci:
+    name: CI
+    needs:
+      - package-kit
+      - package-ui
+      - integration-kit
+      - module-list
+      - module
+      - modules
+      - compose
+      - no-event-names
+      - naming
+      - tenancy
+      - file-size
+      - ci-scripts
+      - contracts
+      - setup
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Every job passed, or was skipped on purpose
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node .github/scripts/ci-umbrella.mjs

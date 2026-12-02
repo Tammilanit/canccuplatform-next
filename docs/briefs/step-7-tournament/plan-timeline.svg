@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Step 7 plan mockup: the game master's timeline for one session, at 1280 px and on a phone</title>
+<defs></defs>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#f3f4f6"/>
+<text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · The game master's timeline for one session</text>
+<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: a crew member runs a bracket session from one page. The schedule prepares; the game master advances with buttons that do the Discord work. Demo names only.</text>
+<text x="32" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1312">1 · At 1280 px: the session's timeline, the current step framed</text>
+<rect x="32" y="144" width="1280" height="902" rx="12" fill="#0b0d1a" stroke="#475569" stroke-width="1"/>
+<rect x="32" y="144" width="1280" height="56" rx="12" fill="#161a2e"/>
+<rect x="32" y="184" width="1280" height="16" rx="0" fill="#161a2e"/>
+<text x="56" y="179" font-size="15" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 672">Demo Game Cup  ›  Sessions  ›  Demo Arena 5v5</text>
+<text x="56" y="242" font-size="30" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="56 432">Demo Arena 5v5</text>
+<text x="56" y="270" font-size="15" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="56 832">Saturday 19:30 · bracket, double elimination · 4 teams of 5 · best of 1, final best of 3</text>
+<rect x="912" y="220" width="376" height="56" rx="10" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="940" cy="248" r="14" fill="#ff6bd6"/>
+<text x="940" y="253" font-size="14" fill="#05060f" font-weight="700" text-anchor="middle" data-box="928 952">M</text>
+<text x="964" y="244" font-size="15" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="964 1152">Run by Mika</text>
+<text x="964" y="264" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="964 1152">since 19:12 · you are crew</text>
+<rect x="1162" y="231" width="112" height="34" rx="8" fill="#161a2e" stroke="#3ddcff" stroke-width="1"/>
+<text x="1218.0" y="252.68" font-size="13" fill="#3ddcff" font-weight="600" text-anchor="middle" data-box="1164 1272">Take over</text>
+<rect x="56" y="304" width="820" height="58" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="333.0" r="14" fill="#7cecba"/>
+<text x="86" y="338.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">✓</text>
+<text x="114" y="329" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Sign-up</text>
+<text x="386" y="329" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="356 616">by the schedule</text>
+<text x="114" y="351" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Closed by itself at 19:00 · 20 signed up</text>
+<rect x="724" y="318.0" width="136" height="30" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="792.0" y="337.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="726 858">Reopen…</text>
+<rect x="56" y="370" width="820" height="58" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="399.0" r="14" fill="#7cecba"/>
+<text x="86" y="404.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">✓</text>
+<text x="114" y="395" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Lobby opens</text>
+<text x="386" y="395" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="356 616">by the schedule</text>
+<text x="114" y="417" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Opened by itself at 19:15 · Tournament lobby</text>
+<rect x="56" y="436" width="820" height="58" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="465.0" r="14" fill="#7cecba"/>
+<text x="86" y="470.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">✓</text>
+<text x="114" y="461" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Move to lobby</text>
+<text x="386" y="461" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="356 616">Mika · 19:21</text>
+<text x="114" y="483" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Moved 15 people who were in voice · 5 not in voice</text>
+<rect x="724" y="450.0" width="136" height="30" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="792.0" y="469.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="726 858">Undo</text>
+<rect x="56" y="502" width="820" height="58" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="531.0" r="14" fill="#7cecba"/>
+<text x="86" y="536.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">✓</text>
+<text x="114" y="527" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Take the roster</text>
+<text x="386" y="527" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="356 616">Mika · 19:24</text>
+<text x="114" y="549" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">18 registered in the lobby · 2 not in voice · 1 possible</text>
+<rect x="724" y="516.0" width="136" height="30" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="792.0" y="535.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="726 858">Take again</text>
+<rect x="56" y="568" width="820" height="84" rx="10" fill="#12283a" stroke="#3ddcff" stroke-width="2"/>
+<circle cx="86" cy="610.0" r="14" fill="#3ddcff"/>
+<text x="86" y="615.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">5</text>
+<text x="114" y="593" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Make the teams</text>
+<text x="114" y="615" font-size="13" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="114 696">Balance suggestion ready: 4 teams of 5, keep-apart pairs respected</text>
+<text x="114" y="640" font-size="12.5" fill="#3ddcff" font-weight="400" text-anchor="start" data-box="114 696">Nothing moves until you press it. Every step can be stepped back until Lock.</text>
+<rect x="692" y="592.0" width="168" height="36" rx="8" fill="#3b82f6"/>
+<text x="776.0" y="614.86" font-size="13.5" fill="#fff" font-weight="600" text-anchor="middle" data-box="694 858">Open the team maker</text>
+<rect x="56" y="660" width="820" height="58" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="689.0" r="14" fill="#5b628a"/>
+<text x="86" y="694.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">6</text>
+<text x="114" y="685" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Announce the teams</text>
+<text x="114" y="707" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Teams on the screen · moves people to 4 team rooms · urgent message to 2</text>
+<rect x="724" y="674.0" width="136" height="30" rx="8" fill="#22263f"/>
+<text x="792.0" y="693.5" font-size="12.5" fill="#6f7699" font-weight="600" text-anchor="middle" data-box="726 858">Announce</text>
+<rect x="56" y="726" width="820" height="58" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="755.0" r="14" fill="#5b628a"/>
+<text x="86" y="760.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">7</text>
+<text x="114" y="751" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Lock and start</text>
+<text x="114" y="773" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Locks teams and people · takes the team rooms' roster for scoring</text>
+<rect x="724" y="740.0" width="136" height="30" rx="8" fill="#22263f"/>
+<text x="792.0" y="759.5" font-size="12.5" fill="#6f7699" font-weight="600" text-anchor="middle" data-box="726 858">Lock and start</text>
+<rect x="56" y="792" width="820" height="58" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="821.0" r="14" fill="#5b628a"/>
+<text x="86" y="826.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">8</text>
+<text x="114" y="817" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Play</text>
+<text x="114" y="839" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Round 1: two matches side by side, each with its own runner</text>
+<rect x="56" y="858" width="820" height="58" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="887.0" r="14" fill="#5b628a"/>
+<text x="86" y="892.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">9</text>
+<text x="114" y="883" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Start scoring</text>
+<text x="114" y="905" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Per match: the screen says scores are being settled</text>
+<rect x="724" y="872.0" width="136" height="30" rx="8" fill="#22263f"/>
+<text x="792.0" y="891.5" font-size="12.5" fill="#6f7699" font-weight="600" text-anchor="middle" data-box="726 858">Start scoring</text>
+<rect x="56" y="924" width="820" height="58" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="86" cy="953.0" r="14" fill="#5b628a"/>
+<text x="86" y="958.0" font-size="13" fill="#05060f" font-weight="700" text-anchor="middle" data-box="72 100">10</text>
+<text x="114" y="949" font-size="16" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="114 386">Score ready</text>
+<text x="114" y="971" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="114 696">Per match: the reveal on the screen; the standings update</text>
+<rect x="724" y="938.0" width="136" height="30" rx="8" fill="#22263f"/>
+<text x="792.0" y="957.5" font-size="12.5" fill="#6f7699" font-weight="600" text-anchor="middle" data-box="726 858">Score ready</text>
+<rect x="902" y="304" width="386" height="690" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<text x="922" y="336" font-size="17" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="922 1268">Side actions</text>
+<text x="922" y="358" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="922 1268">Each stays while it still makes sense</text>
+<text x="922" y="396" font-size="13.5" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="922 1268">Session</text>
+<rect x="922" y="408" width="61.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="952.75" y="426.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 981.5">Delay</text>
+<rect x="991.5" y="408" width="69.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1026.0" y="426.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="993.5 1058.5">Cancel</text>
+<rect x="1068.5" y="408" width="129.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1133.0" y="426.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1070.5 1195.5">Reopen sign-up</text>
+<rect x="922" y="444" width="106.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="975.25" y="462.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1026.5">Change mode</text>
+<rect x="1036.5" y="444" width="91.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1082.25" y="462.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1038.5 1126.0">Hand over</text>
+<text x="922" y="514" font-size="13.5" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="922 1268">People</text>
+<rect x="922" y="526" width="114.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="979.0" y="544.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1034.0">Add a player</text>
+<rect x="1044.0" y="526" width="69.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1078.5" y="544.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1046.0 1111.0">Remove</text>
+<rect x="1121.0" y="526" width="99.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1170.5" y="544.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1123.0 1218.0">New roster</text>
+<rect x="922" y="562" width="136.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="990.25" y="580.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1056.5">Move one person</text>
+<rect x="1066.5" y="562" width="136.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1134.75" y="580.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1068.5 1201.0">Re-send message</text>
+<text x="922" y="632" font-size="13.5" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="922 1268">Teams</text>
+<rect x="922" y="644" width="76.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="960.25" y="662.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 996.5">Re-roll</text>
+<rect x="1006.5" y="644" width="84.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1048.5" y="662.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1008.5 1088.5">Swap two</text>
+<rect x="1098.5" y="644" width="121.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1159.25" y="662.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1100.5 1218.0">Pin to a team</text>
+<rect x="922" y="680" width="99.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="971.5" y="698.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1019.0">Keep apart</text>
+<rect x="1029.0" y="680" width="136.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1097.25" y="698.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1031.0 1163.5">Place leftovers</text>
+<text x="922" y="750" font-size="13.5" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="922 1268">During play</text>
+<rect x="922" y="762" width="121.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="982.75" y="780.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1041.5">Restart match</text>
+<rect x="1051.5" y="762" width="99.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1101.0" y="780.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1053.5 1148.5">Substitute</text>
+<text x="922" y="832" font-size="13.5" fill="#ffcf6e" font-weight="700" text-anchor="start" data-box="922 1268">Scoring</text>
+<rect x="922" y="844" width="144.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="994.0" y="862.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1064.0">Add a screenshot</text>
+<rect x="1074.0" y="844" width="121.5" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1134.75" y="862.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1076.0 1193.5">Edit a result</text>
+<rect x="922" y="880" width="114.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="979.0" y="898.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="924 1034.0">Mark no-show</text>
+<rect x="1044.0" y="880" width="114.0" height="28" rx="14.0" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1101.0" y="898.5" font-size="12.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1046.0 1156.0">Extra points</text>
+<rect x="922" y="914" width="346" height="60" rx="8" fill="#2a2350"/>
+<text x="938" y="940" font-size="13" fill="#f3f5ff" font-weight="600" text-anchor="start" data-box="938 1252">After Lock: only Cancel, Delay or Restart</text>
+<text x="938" y="960" font-size="12.5" fill="#7cecba" font-weight="400" text-anchor="start" data-box="938 1252">The bot is up · a manual move always works</text>
+<text x="1360" y="130" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1360 1880">2 · On a phone at 375 px</text>
+<rect x="1360" y="144" width="375" height="902" rx="24" fill="#0b0d1a" stroke="#475569" stroke-width="2"/>
+<text x="1380" y="184" font-size="20" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1380 1610">Demo Arena 5v5</text>
+<text x="1380" y="206" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1380 1715">Sat 19:30 · double elimination · 4 teams</text>
+<rect x="1376" y="222" width="343" height="44" rx="10" fill="#22263f"/>
+<text x="1390" y="249" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1390 1560">Run by Mika</text>
+<rect x="1607" y="229" width="98" height="30" rx="8" fill="#161a2e" stroke="#3ddcff" stroke-width="1"/>
+<text x="1656.0" y="248.5" font-size="12.5" fill="#3ddcff" font-weight="600" text-anchor="middle" data-box="1609 1703">Take over</text>
+<rect x="1376" y="280" width="343" height="52" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="306" r="12" fill="#7cecba"/>
+<text x="1400" y="311" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">✓</text>
+<text x="1422" y="302" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1610">4 steps done</text>
+<text x="1422" y="321" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1660">Last: roster at 19:24 · Undo</text>
+<text x="1705" y="311" font-size="12.5" fill="#3ddcff" font-weight="600" text-anchor="end" data-box="1655 1709">Show</text>
+<rect x="1376" y="346" width="343" height="300" rx="14" fill="#12283a" stroke="#3ddcff" stroke-width="2"/>
+<text x="1396" y="380" font-size="12" fill="#3ddcff" font-weight="700" text-anchor="start" data-box="1396 1660">NOW · STEP 5 OF 10</text>
+<text x="1396" y="422" font-size="30" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1396 1699">Make the teams</text>
+<text x="1396" y="454" font-size="14" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1396 1699">18 in the lobby, 2 not in voice</text>
+<text x="1396" y="476" font-size="14" fill="#dfe3ff" font-weight="400" text-anchor="start" data-box="1396 1699">Balance suggestion ready</text>
+<text x="1396" y="530" font-size="56" fill="#f3f5ff" font-weight="800" text-anchor="start" data-box="1396 1580">4 × 5</text>
+<text x="1556" y="530" font-size="18" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1552 1660">teams</text>
+<rect x="1396" y="562" width="303" height="48" rx="8" fill="#3b82f6"/>
+<text x="1547.5" y="591.76" font-size="16" fill="#fff" font-weight="600" text-anchor="middle" data-box="1398 1697">Open the team maker</text>
+<text x="1547.5" y="632" font-size="12.5" fill="#3ddcff" font-weight="400" text-anchor="middle" data-box="1390 1705">Nothing moves until you press it</text>
+<rect x="1376" y="664" width="343" height="56" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="692" r="12" fill="#5b628a"/>
+<text x="1400" y="697" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">6</text>
+<text x="1422" y="688" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1705">Announce the teams</text>
+<text x="1422" y="708" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1705">Screen · team rooms · 2 messages</text>
+<rect x="1376" y="726" width="343" height="56" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="754" r="12" fill="#5b628a"/>
+<text x="1400" y="759" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">7</text>
+<text x="1422" y="750" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1705">Lock and start</text>
+<text x="1422" y="770" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1705">Locks teams · roster for scoring</text>
+<rect x="1376" y="788" width="343" height="56" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="816" r="12" fill="#5b628a"/>
+<text x="1400" y="821" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">8</text>
+<text x="1422" y="812" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1705">Play</text>
+<text x="1422" y="832" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1705">Two matches side by side</text>
+<rect x="1376" y="850" width="343" height="56" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="878" r="12" fill="#5b628a"/>
+<text x="1400" y="883" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">9</text>
+<text x="1422" y="874" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1705">Start scoring</text>
+<text x="1422" y="894" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1705">Per match</text>
+<rect x="1376" y="912" width="343" height="56" rx="10" fill="#05060f" stroke="#3c446c" stroke-width="1"/>
+<circle cx="1400" cy="940" r="12" fill="#5b628a"/>
+<text x="1400" y="945" font-size="12" fill="#05060f" font-weight="700" text-anchor="middle" data-box="1388 1412">10</text>
+<text x="1422" y="936" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1422 1705">Score ready</text>
+<text x="1422" y="956" font-size="12" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="1422 1705">Per match · the reveal</text>
+<rect x="1376" y="978" width="343" height="40" rx="8" fill="#22263f" stroke="#3c446c" stroke-width="1"/>
+<text x="1547.5" y="1003.04" font-size="14" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1378 1717">Side actions ▾</text>
+<text x="1760" y="160" font-size="14" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1900">Notes for the reader</text>
+<text x="1760" y="188" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">Steps 1–2 run on the</text>
+<text x="1760" y="210" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">schedule; every step</text>
+<text x="1760" y="232" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">that moves people or</text>
+<text x="1760" y="254" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">locks something is a</text>
+<text x="1760" y="276" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">button.</text>
+<text x="1760" y="320" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">A mode that does not</text>
+<text x="1760" y="342" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">need a step shows it</text>
+<text x="1760" y="364" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">as "not needed" (solo:</text>
+<text x="1760" y="386" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">no teams).</text>
+<text x="1760" y="430" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">From step 8 a bracket</text>
+<text x="1760" y="452" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">shows each match of</text>
+<text x="1760" y="474" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">the round side by side,</text>
+<text x="1760" y="496" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">each with its runner.</text>
+<text x="1760" y="540" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">Take over is one tap;</text>
+<text x="1760" y="562" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">the page always says</text>
+<text x="1760" y="584" font-size="13.5" fill="#374151" font-weight="400" text-anchor="start" data-box="1760 1910">who runs it.</text>
+</svg>
