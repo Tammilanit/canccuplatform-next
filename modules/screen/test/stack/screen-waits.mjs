@@ -29,6 +29,47 @@ const railShows = (page) =>
     .catch(() => null);
 
 /**
+ * The built-in ticker is never cut off (#442): every line that says it fits does, so one measured
+ * off the page cannot pass. With `crawls`, where the demo's ticker is wider than its box, the line
+ * crawls. A theme's own ticker template draws no built-in line and is left alone.
+ */
+export async function tickerFitted(page, crawls) {
+  const sel = ".canccu-widget--ticker .canccu-widget__line";
+  await page.waitForFunction(
+    (lines) => [...document.querySelectorAll(lines)].every((el) => el.dataset.fit !== undefined),
+    sel,
+    { timeout: 10_000 },
+  );
+  const lines = await page.$$eval(sel, (els) =>
+    els.map((el) => ({ fit: el.dataset.fit, cut: el.scrollWidth > el.clientWidth + 1 })),
+  );
+  if (lines.some((line) => line.fit === "fits" && line.cut))
+    throw new Error("the ticker's line is cut off: it was measured as fitting");
+  if (crawls && !lines.some((line) => line.fit === "crawl"))
+    throw new Error("the demo's long ticker does not crawl");
+}
+
+/**
+ * An emergency wears its fixed red (claims.css) whatever the layout does to its cards, and in the
+ * hero no theme band paints the theme's glows over it (stage.css).
+ */
+export async function emergencyIsRed(page, region) {
+  const sel = `.canccu-region--${region} > .canccu-widget--announcement`;
+  await page.waitForSelector(sel, { timeout: 30_000 });
+  const { background, band } = await page.$eval(sel, (card) => {
+    const theme = card.querySelector(".canccu-widget__band--theme");
+    return {
+      background: getComputedStyle(card).backgroundColor,
+      band: theme === null ? "none" : getComputedStyle(theme).display,
+    };
+  });
+  if (background !== "rgb(185, 28, 28)")
+    throw new Error(`the emergency in the ${region} region is ${background}, not its fixed red`);
+  if (band !== "none")
+    throw new Error(`the emergency in the ${region} region shows the theme's band`);
+}
+
+/**
  * The rail filled once the page has settled. `settle` may wait up to 10 s, in which the rail can
  * turn, so it is looked for again after it: the same widget, or a new turn waited out.
  */
