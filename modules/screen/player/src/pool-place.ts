@@ -8,6 +8,7 @@
 import { idleOf } from "./idle.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
+import { identity } from "./widget.js";
 
 /** The pool's kinds, as src/compose/pool.ts has them (test/player-pool-place.test.ts). */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -55,14 +56,17 @@ export function placedOnce(
   turn: (r: Region, index: number) => Choice,
 ): Choice[] {
   const out = [...choices];
+  // A pool widget by its content: two photos of the wall differ, two of one source do not.
   const shown = new Set<string>();
+  const same = (type: string, view: Record<string, unknown>) => `${type}:${identity(type, view)}`;
   for (const i of priority(regions)) {
     const r = regions[i] as Region;
     const c = out[i];
     if (typeof c !== "object" || c === null || r.role === "full" || r.role === "overlay") continue;
     const at = turnOf(c);
-    if (at === null || !shown.has(c.type)) {
-      shown.add(c.type);
+    if (KINDS[c.type] === undefined) continue;
+    if (at === null || !shown.has(same(c.type, c.view))) {
+      shown.add(same(c.type, c.view));
       continue;
     }
     const pos = r.order.indexOf(at);
@@ -70,15 +74,16 @@ export function placedOnce(
     const before = r.order[(pos - 1 + r.order.length) % r.order.length];
     const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
     const free = cycle.filter((j) => {
-      const type = r.widgets[j]?.widget;
-      return type !== undefined && !shown.has(type);
+      const w = r.widgets[j];
+      return w !== undefined && !shown.has(same(w.widget, w.view));
     });
     const next =
       free.find((j) => KINDS[r.widgets[j]?.widget ?? ""] !== lastKind || lastKind === undefined) ??
       free[0];
     const picked = next === undefined ? null : turn(r, next);
     out[i] = picked ?? idleOf(r, state);
-    if (typeof out[i] === "object" && out[i] !== null) shown.add((out[i] as { type: string }).type);
+    const now = out[i];
+    if (typeof now === "object" && now !== null) shown.add(same(now.type, now.view));
   }
   return out;
 }
