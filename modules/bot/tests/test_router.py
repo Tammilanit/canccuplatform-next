@@ -349,6 +349,34 @@ async def test_one_messages_reactions_reach_the_handler_in_the_order_they_came(e
     assert order[1:] == [("MESSAGE_REACTION_ADD", "m"), ("MESSAGE_REACTION_REMOVE", "m")]
 
 
+async def test_a_cleared_messages_reactions_reach_the_photos_handler_in_order(env: Env) -> None:
+    """#928: a moderator clearing all of a message's reactions, or one emoji's, goes to the
+    photos handler like a removal, after the reactions before it."""
+    await bind(env)
+    env.contexts["ev-a"]["flags"] = {"screen.photos": True}
+    gate, order = asyncio.Event(), []
+
+    async def slow(event: str, data: dict[str, Any]) -> None:
+        if event == "MESSAGE_REACTION_ADD":
+            await gate.wait()
+        order.append(event)
+
+    r, _ = router(env, handlers={"photos": slow})
+    cleared = {"guild_id": GUILD, "channel_id": "c", "message_id": "m"}
+    await r.dispatch("MESSAGE_REACTION_ADD", {**cleared, "user_id": "1"})
+    await r.dispatch("MESSAGE_REACTION_REMOVE_EMOJI", {**cleared, "emoji": {"name": "🔥"}})
+    await r.dispatch("MESSAGE_REACTION_REMOVE_ALL", cleared)
+    await asyncio.sleep(0.05)
+    assert order == []
+    gate.set()
+    await r.idle()
+    assert order == [
+        "MESSAGE_REACTION_ADD",
+        "MESSAGE_REACTION_REMOVE_EMOJI",
+        "MESSAGE_REACTION_REMOVE_ALL",
+    ]
+
+
 async def test_the_receive_loop_never_waits_on_an_unbind_or_an_answer(env: Env) -> None:
     """The gateway awaits dispatch before its next frame: a slow tenants audit, database or
     Discord queue must not hold every other guild of the client, nor its heartbeat ACK."""
