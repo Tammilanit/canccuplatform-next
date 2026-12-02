@@ -1,10 +1,13 @@
 // Q2: finals-core v1.0.1's team builder tests through build_teams at size 3.
+import { at } from "./at.js";
 import { expect, test } from "vitest";
 import { build_teams, type Rng } from "../src/index.js";
 
 // Deterministic rng (LCG) so runs are repeatable, as v1's tests have it.
-const seeded = (seed: number): Rng => () =>
-  (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+const seeded =
+  (seed: number): Rng =>
+  () =>
+    (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const players = (strengths: number[]) => strengths.map((strength, i) => ({ id: i + 1, strength }));
 type P = { id: number; strength: number };
 
@@ -20,7 +23,7 @@ function bestSpread(list: P[]): number {
     for (let i = 0; i < others.length; i++) {
       for (let j = i + 1; j < others.length; j++) {
         const left = others.filter((_, k) => k !== i && k !== j);
-        go(left, [...sums, first.strength + others[i]!.strength + others[j]!.strength]);
+        go(left, [...sums, first.strength + at(others, i).strength + at(others, j).strength]);
       }
     }
   };

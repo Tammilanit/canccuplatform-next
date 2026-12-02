@@ -1,5 +1,6 @@
 // Q2 (docs/plans/tourney-core.md, Equivalence tests): finals-core v1.0.1's ladder tests, the
 // same flows and assertions, run through the general API with presets.finals.
+import { at } from "./at.js";
 import { describe, expect, test } from "vitest";
 import {
   champion,
@@ -54,9 +55,9 @@ describe("THE FINALS through the general API", () => {
     const [a = [], b = []] = draw(F.eight, ids, rng);
     const games: G[] = [game(1, 0, a), game(1, 1, b)];
     expect(next(F.eight, games, rng)).toBeNull();
-    games[0]!.result = [a[0]!];
+    at(games, 0).result = [at(a, 0)];
     expect(next(F.eight, games, rng)).toBeNull();
-    games[1]!.result = [b[1]!];
+    at(games, 1).result = [at(b, 1)];
 
     const r2 = groupsOf(F.eight, games);
     expect(r2?.round).toBe(2);
@@ -64,17 +65,17 @@ describe("THE FINALS through the general API", () => {
     const losers = [...a.slice(1), ...b.filter((t) => t !== b[1])];
     expect(num(r2?.groups.flat() ?? [])).toEqual(num(losers));
     r2?.groups.forEach((g, i) => games.push(game(2, i, g)));
-    games[2]!.result = [games[2]!.teams[0]!];
-    games[3]!.result = [games[3]!.teams[2]!];
+    at(games, 2).result = [at(at(games, 2).teams, 0)];
+    at(games, 3).result = [at(at(games, 3).teams, 2)];
 
     const r3 = groupsOf(F.eight, games);
     expect(r3?.round).toBe(3);
     const semi = g0(r3?.groups);
     expect(semi.length).toBe(4);
     expect(num(semi)).toEqual(
-      num([a[0]!, b[1]!, games[2]!.result[0]!, games[3]!.result[0]!]),
+      num([at(a, 0), at(b, 1), at(at(games, 2).result ?? [], 0), at(at(games, 3).result ?? [], 0)]),
     );
-    games.push(game(3, 0, semi, [semi[3]!, semi[1]!]));
+    games.push(game(3, 0, semi, [at(semi, 3), at(semi, 1)]));
 
     const r4 = groupsOf(F.eight, games);
     expect(r4).toEqual({ round: 4, groups: [[semi[3], semi[1]]] });
@@ -95,7 +96,7 @@ describe("THE FINALS through the general API", () => {
     expect(() => draw(F.four, ids, rng)).toThrow();
     const games: G[] = [game(1, 0, g)];
     expect(next(F.four, games, rng)).toBeNull();
-    games[0]!.result = [g[0]!];
+    at(games, 0).result = [at(g, 0)];
     expect(groupsOf(F.four, games)).toEqual({ round: 2, groups: [g.slice(1)] });
     const [a = 0, b = 0, c = 0] = g.slice(1);
     const play = (winner: Id) => {
@@ -108,7 +109,7 @@ describe("THE FINALS through the general API", () => {
     const fin = play(b);
     expect(fin).toEqual({ round: 3, groups: [[g[0], b]] });
     const pair = g0(fin?.groups);
-    games.push(game(3, 0, pair, [g[0]!]));
+    games.push(game(3, 0, pair, [at(g, 0)]));
     expect(groupsOf(F.four, games)?.round).toBe(3);
     expect(champion(F.four, games)).toBeNull();
     games.push(game(3, 0, pair, [b]));
@@ -116,7 +117,7 @@ describe("THE FINALS through the general API", () => {
     games.push(game(3, 0, pair, [b]));
     expect(next(F.four, games, rng)).toBeNull();
     expect(champion(F.four, games)).toBe(b);
-    const sweep = [game(3, 0, pair, [g[0]!]), game(3, 0, pair, [g[0]!])];
+    const sweep = [game(3, 0, pair, [at(g, 0)]), game(3, 0, pair, [at(g, 0)])];
     expect(next(F.four, sweep, rng)).toBeNull();
     expect(champion(F.four, sweep)).toBe(g[0]);
     expect(() => validate_result(F.four, game(3, 0, [1, 2]), [1, 2])).toThrow();
@@ -124,17 +125,17 @@ describe("THE FINALS through the general API", () => {
 
   test("fourqc: one quick cash, its winner joins the cashout winner in the final", () => {
     const [g = []] = draw(F.fourqc, [1, 2, 3, 4], rng);
-    const games: G[] = [game(1, 0, g, [g[0]!])];
+    const games: G[] = [game(1, 0, g, [at(g, 0)])];
     expect(groupsOf(F.fourqc, games)).toEqual({ round: 2, groups: [g.slice(1)] });
-    games.push(game(2, 0, g.slice(1), [g[2]!]));
+    games.push(game(2, 0, g.slice(1), [at(g, 2)]));
     const fin = groupsOf(F.fourqc, games);
     expect(fin).toEqual({ round: 3, groups: [[g[0], g[2]]] });
-    games.push(game(3, 0, g0(fin?.groups), [g[2]!]));
+    games.push(game(3, 0, g0(fin?.groups), [at(g, 2)]));
     expect(groupsOf(F.fourqc, games)?.round).toBe(3);
-    games.push(game(3, 0, g0(fin?.groups), [g[2]!]));
+    games.push(game(3, 0, g0(fin?.groups), [at(g, 2)]));
     expect(next(F.fourqc, games, rng)).toBeNull();
     expect(champion(F.fourqc, games)).toBe(g[2]);
-    expect(() => validate_result(F.fourqc, game(2, 0, g.slice(1)), [g[1]!, g[2]!])).toThrow();
+    expect(() => validate_result(F.fourqc, game(2, 0, g.slice(1)), [at(g, 1), at(g, 2)])).toThrow();
   });
 
   test("three: quick cash, a head2head of the losers, best-of-three final", () => {
@@ -143,21 +144,23 @@ describe("THE FINALS through the general API", () => {
     expect(() => draw(F.three, [1, 2, 3, 4], rng)).toThrow();
     const games: G[] = [game(1, 0, g)];
     expect(next(F.three, games, rng)).toBeNull();
-    games[0]!.result = [g[1]!];
+    at(games, 0).result = [at(g, 1)];
     const h2h = groupsOf(F.three, games);
     expect(h2h).toEqual({ round: 2, groups: [[g[0], g[2]]] });
-    games.push(game(2, 0, g0(h2h?.groups), [g[2]!]));
+    games.push(game(2, 0, g0(h2h?.groups), [at(g, 2)]));
     const fin = groupsOf(F.three, games);
     expect(fin).toEqual({ round: 3, groups: [[g[1], g[2]]] });
     const pair = g0(fin?.groups);
-    games.push(game(3, 0, pair, [g[2]!]));
-    games.push(game(3, 0, pair, [g[1]!]));
+    games.push(game(3, 0, pair, [at(g, 2)]));
+    games.push(game(3, 0, pair, [at(g, 1)]));
     expect(groupsOf(F.three, games)?.round).toBe(3);
     expect(champion(F.three, games)).toBeNull();
-    games.push(game(3, 0, pair, [g[1]!]));
+    games.push(game(3, 0, pair, [at(g, 1)]));
     expect(next(F.three, games, rng)).toBeNull();
     expect(champion(F.three, games)).toBe(g[1]);
-    expect(() => validate_result(F.three, game(2, 0, [g[0]!, g[2]!]), [g[0]!, g[2]!])).toThrow();
+    expect(() =>
+      validate_result(F.three, game(2, 0, [at(g, 0), at(g, 2)]), [at(g, 0), at(g, 2)]),
+    ).toThrow();
   });
 
   test("six: two opening quick cashes, losers cashout, semifinal, best-of-three final", () => {
@@ -169,20 +172,20 @@ describe("THE FINALS through the general API", () => {
     expect(F.six.rounds[0]).toMatchObject({ name: "Opening Quick Cash", mode: "quickcash" });
     expect(() => validate_result(F.six, game(2, 0, [1, 2, 3, 4]), [1])).toThrow();
     const [x = [], y = []] = groups;
-    const games: G[] = [game(1, 0, x, [x[0]!]), game(1, 1, y, [y[1]!])];
-    const losers = [...x.slice(1), y[0]!, y[2]!];
+    const games: G[] = [game(1, 0, x, [at(x, 0)]), game(1, 1, y, [at(y, 1)])];
+    const losers = [...x.slice(1), at(y, 0), at(y, 2)];
     expect(groupsOf(F.six, games)).toEqual({ round: 2, groups: [losers] });
-    games.push(game(2, 0, losers, [losers[1]!, losers[3]!]));
+    games.push(game(2, 0, losers, [at(losers, 1), at(losers, 3)]));
     const semi = groupsOf(F.six, games);
     expect(semi).toEqual({ round: 3, groups: [[x[0], y[1], losers[1], losers[3]]] });
     const s = g0(semi?.groups);
-    games.push(game(3, 0, s, [s[3]!, s[0]!]));
+    games.push(game(3, 0, s, [at(s, 3), at(s, 0)]));
     const final = groupsOf(F.six, games);
     expect(final).toEqual({ round: 4, groups: [[s[3], s[0]]] });
-    games.push(game(4, 0, [s[3]!, s[0]!], [s[0]!]));
-    games.push(game(4, 0, [s[3]!, s[0]!], [s[3]!]));
+    games.push(game(4, 0, [at(s, 3), at(s, 0)], [at(s, 0)]));
+    games.push(game(4, 0, [at(s, 3), at(s, 0)], [at(s, 3)]));
     expect(groupsOf(F.six, games)).toEqual(final);
-    games.push(game(4, 0, [s[3]!, s[0]!], [s[3]!]));
+    games.push(game(4, 0, [at(s, 3), at(s, 0)], [at(s, 3)]));
     expect(next(F.six, games, rng)).toBeNull();
     expect(champion(F.six, games)).toBe(s[3]);
   });
@@ -251,10 +254,16 @@ describe("THE FINALS through the general API", () => {
     const r6 = advance(6);
     expect(r6[0]).toEqual(games.find((m) => m.round === 5)?.result);
     const [a = 0] = r6[0] ?? [];
-    games.filter((m) => m.round === 6)[0]!.result = [a];
+    at(
+      games.filter((m) => m.round === 6),
+      0,
+    ).result = [a];
     expect(champion(F.twelve, games)).toBeNull();
     advance(6);
-    games.filter((m) => m.round === 6)[1]!.result = [a];
+    at(
+      games.filter((m) => m.round === 6),
+      1,
+    ).result = [a];
     expect(champion(F.twelve, games)).toBe(a);
     expect(next(F.twelve, games, rng)).toBeNull();
     const m = game(3, 0, [1, 2, 3, 4]);

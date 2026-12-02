@@ -39,7 +39,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && npm run build && node --test test/v1/"
+    "test": "vitest run && npm run build && node --test 'test/v1/*.test.js'"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -2,6 +2,7 @@
 // compat subpaths and the general API with presets.finals, side by side on the same seeded
 // random source. Any extra or missing call on the source shows up as a difference, which is
 // what makes the draws identical, not merely valid.
+import { at } from "./at.js";
 import { describe, expect, test } from "vitest";
 import * as V1 from "./reference/finals-core-v1/ladder.js";
 import * as V1R from "./reference/finals-core-v1/rankings.js";
@@ -84,14 +85,14 @@ function season(name: Name, seed: number, as: string = name): number {
       for (const o of tries) {
         const want = message(() => V1.validateResult(m, o, fmt));
         expect(message(() => L.validateResult(m, o, fmt))).toBe(want);
-        if (as === name) expect(message(() => validate_result(format, games[i]!, o))).toBe(want);
+        if (as === name) expect(message(() => validate_result(format, at(games, i), o))).toBe(want);
       }
       const unknown = { ...m, round: 99 };
       expect(message(() => L.validateResult(unknown, order, fmt))).toBe(
         message(() => V1.validateResult(unknown, order, fmt)),
       );
       m.result = V1.validateResult(m, order, fmt);
-      games[i] = { ...games[i]!, result: m.result };
+      games[i] = { ...at(games, i), result: m.result };
     });
     const n1 = V1.nextRound(matches, r1, fmt);
     expect(L.nextRound(matches, r2, fmt)).toEqual(n1);

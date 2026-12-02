@@ -1,3 +1,4 @@
+import { at } from "./at.js";
 import { describe, expect, test } from "vitest";
 import {
   champion,
@@ -32,13 +33,28 @@ const three: Format = {
   entrants: 3,
   teams_per_match: pair,
   rounds: [
-    { name: "Semi", arrange: "keep", advance: 1, groups: [[{ from: "entrants", seed: 2 }, { from: "entrants", seed: 3 }]] },
+    {
+      name: "Semi",
+      arrange: "keep",
+      advance: 1,
+      groups: [
+        [
+          { from: "entrants", seed: 2 },
+          { from: "entrants", seed: 3 },
+        ],
+      ],
+    },
     {
       name: "Final",
       arrange: "keep",
       advance: 1,
       series: { first_to: 2, max_games: 3 },
-      groups: [[{ from: "entrants", seed: 1 }, { from: "winner", round: 1 }]],
+      groups: [
+        [
+          { from: "entrants", seed: 1 },
+          { from: "winner", round: 1 },
+        ],
+      ],
     },
   ],
   bands: [[{ from: "teams", round: 2 }]],
@@ -69,12 +85,26 @@ describe("check_format", () => {
     }).not.toThrow();
   });
 
-  const bad = (change: (f: Format) => Format) => code(() => check_format(change(three)));
+  const bad = (change: (f: Format) => Format) =>
+    code(() => {
+      check_format(change(three));
+    });
   test("rejects a selection of a round not played yet", () => {
     expect(
       bad((f) => ({
         ...f,
-        rounds: [{ ...f.rounds[0]!, groups: [[{ from: "winner", round: 1 }, { from: "entrants", seed: 1 }]] }, f.rounds[1]!],
+        rounds: [
+          {
+            ...at(f.rounds, 0),
+            groups: [
+              [
+                { from: "winner", round: 1 },
+                { from: "entrants", seed: 1 },
+              ],
+            ],
+          },
+          at(f.rounds, 1),
+        ],
       })),
     ).toBe("bad_format");
   });
@@ -86,7 +116,10 @@ describe("check_format", () => {
   });
   test("rejects a series that cannot end with a winner", () => {
     expect(
-      bad((f) => ({ ...f, rounds: [f.rounds[0]!, { ...f.rounds[1]!, series: { first_to: 2, max_games: 2 } }] })),
+      bad((f) => ({
+        ...f,
+        rounds: [at(f.rounds, 0), { ...at(f.rounds, 1), series: { first_to: 2, max_games: 2 } }],
+      })),
     ).toBe("bad_format");
   });
   test("rejects a pool that does not split into whole groups", () => {
@@ -95,16 +128,33 @@ describe("check_format", () => {
       name: "Pool",
       entrants: 6,
       teams_per_match: { min: 4, max: 4 },
-      rounds: [{ name: "R1", arrange: "shuffle", advance: 1, size: 4, pool: [{ from: "entrants" }] }],
+      rounds: [
+        { name: "R1", arrange: "shuffle", advance: 1, size: 4, pool: [{ from: "entrants" }] },
+      ],
       bands: [],
     };
-    expect(code(() => check_format(pooled))).toBe("bad_format");
+    expect(
+      code(() => {
+        check_format(pooled);
+      }),
+    ).toBe("bad_format");
   });
   test("rejects places a round does not record", () => {
     expect(
       bad((f) => ({
         ...f,
-        rounds: [f.rounds[0]!, { ...f.rounds[1]!, groups: [[{ from: "entrants", seed: 1 }, { from: "places", round: 1, first: 2, last: 2 }]] }],
+        rounds: [
+          at(f.rounds, 0),
+          {
+            ...at(f.rounds, 1),
+            groups: [
+              [
+                { from: "entrants", seed: 1 },
+                { from: "places", round: 1, first: 2, last: 2 },
+              ],
+            ],
+          },
+        ],
       })),
     ).toBe("bad_format");
   });
@@ -116,7 +166,7 @@ describe("draw, validate_result, next and champion on a bracket", () => {
     const teams = games.find((g) => g.round === round && g.group === group && !g.result)?.teams;
     const open = games.find((g) => g.round === round && g.group === group && !g.result);
     if (!open || !teams) throw new Error("no open game");
-    open.result = validate_result(three, open, result) as Id[];
+    open.result = validate_result(three, open, result);
   };
 
   test("the bye seed waits for the first round's winner", () => {
@@ -168,27 +218,48 @@ describe("series per group and the bracket reset", () => {
         advance: 1,
         series: { first_to: 2, max_games: 3 },
         groups: [
-          [{ from: "entrants", seed: 1 }, { from: "entrants", seed: 4 }],
-          [{ from: "entrants", seed: 2 }, { from: "entrants", seed: 3 }],
+          [
+            { from: "entrants", seed: 1 },
+            { from: "entrants", seed: 4 },
+          ],
+          [
+            { from: "entrants", seed: 2 },
+            { from: "entrants", seed: 3 },
+          ],
         ],
       },
       {
         name: "Final",
         arrange: "keep",
         advance: 1,
-        groups: [[{ from: "winner", round: 1, group: 0 }, { from: "losers", round: 1, group: 1 }]],
+        groups: [
+          [
+            { from: "winner", round: 1, group: 0 },
+            { from: "losers", round: 1, group: 1 },
+          ],
+        ],
       },
       {
         name: "Reset",
         arrange: "keep",
         advance: 1,
         reset: true,
-        groups: [[{ from: "losers", round: 2 }, { from: "winner", round: 2 }]],
+        groups: [
+          [
+            { from: "losers", round: 2 },
+            { from: "winner", round: 2 },
+          ],
+        ],
       },
     ],
     bands: [[{ from: "teams", round: 2 }]],
   };
-  const g = (round: number, group: number, teams: Id[], result: Id[] | null): Game => ({ round, group, teams, result });
+  const g = (round: number, group: number, teams: Id[], result: Id[] | null): Game => ({
+    round,
+    group,
+    teams,
+    result,
+  });
 
   test("only the open series get a next game, each with its group", () => {
     expect(() => {

@@ -15,7 +15,14 @@ const deltas = (name: keyof typeof F, games: Game[], ids: Id[]) =>
 test("eight: champion, finalist, semifinal tier, others", () => {
   const games = [m(3, 0, [1, 2, 3, 4, 5, 6], [1, 2]), m(4, 0, [1, 2], [1]), m(4, 0, [1, 2], [1])];
   expect(deltas("eight", games, [1, 2, 3, 4, 5, 6, 7, 8])).toEqual({
-    1: 3, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1, 7: -2, 8: -2,
+    1: 3,
+    2: 2,
+    3: 1,
+    4: 1,
+    5: 1,
+    6: 1,
+    7: -2,
+    8: -2,
   });
 });
 

@@ -1,3 +1,4 @@
+import { at } from "./at.js";
 import { describe, expect, test } from "vitest";
 import { build_teams, rng_from_seed } from "../src/index.js";
 
@@ -15,8 +16,11 @@ function bestSpread(list: { strength: number }[], size: number): number {
     const [first, ...others] = rest as [{ strength: number }, ...{ strength: number }[]];
     const pick = (from: number, chosen: number[]): void => {
       if (chosen.length === size - 1) {
-        const team = chosen.reduce((a, i) => a + others[i]!.strength, first.strength);
-        go(others.filter((_, k) => !chosen.includes(k)), [...sums, team]);
+        const team = chosen.reduce((a, i) => a + at(others, i).strength, first.strength);
+        go(
+          others.filter((_, k) => !chosen.includes(k)),
+          [...sums, team],
+        );
         return;
       }
       for (let i = from; i < others.length; i++) pick(i + 1, [...chosen, i]);
@@ -30,7 +34,9 @@ function bestSpread(list: { strength: number }[], size: number): number {
 describe("build_teams at any size", () => {
   for (const size of [1, 2, 4, 5]) {
     test(`teams of ${size}: everyone once, the most even sums`, () => {
-      const list = players([90, 72, 65, 50, 50, 41, 30, 12, 9, 3].slice(0, size === 1 ? 4 : size * 2));
+      const list = players(
+        [90, 72, 65, 50, 50, 41, 30, 12, 9, 3].slice(0, size === 1 ? 4 : size * 2),
+      );
       const { teams, together } = build_teams(list, { size, rng: rng_from_seed(size) });
       expect(together).toEqual([]);
       expect(teams.every((t) => t.players.length === size)).toBe(true);

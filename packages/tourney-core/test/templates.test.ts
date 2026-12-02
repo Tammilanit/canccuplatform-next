@@ -1,6 +1,7 @@
 // The step 7 templates, played through with random results: 2 to 8 teams, built from players
 // at team sizes 1, 2, 4 and 5, byes included.
 import { describe, expect, test } from "vitest";
+import { at } from "./at.js";
 import {
   bands,
   build_format,
@@ -45,13 +46,14 @@ function run(format: Format, ids: Id[], rng: Rng, choose?: (g: Game) => Id) {
       if (g.result) continue;
       expect(new Set(g.teams).size).toBe(g.teams.length);
       const advance = format.rounds[g.round - 1]?.advance ?? 1;
-      const first = choose ? choose(g) : g.teams[Math.floor(rng() * g.teams.length)];
+      const first = choose ? choose(g) : at(g.teams, Math.floor(rng() * g.teams.length));
       const rest = g.teams.filter((t) => t !== first);
-      g.result = validate_result(format, g, [first as Id, ...rest].slice(0, advance)) as Id[];
+      g.result = validate_result(format, g, [first, ...rest].slice(0, advance));
     }
     const n = next(format, games, rng, ids);
     if (!n) break;
-    for (const g of n.games) games.push({ round: n.round, group: g.group, teams: g.teams, result: null });
+    for (const g of n.games)
+      games.push({ round: n.round, group: g.group, teams: g.teams, result: null });
   }
   const groups = new Set(games.map((g) => `${g.round}/${g.group}`)).size;
   return { games, groups, champion: champion(format, games) };
@@ -67,10 +69,9 @@ const losses = (games: Game[], format: Format) => {
     if (series && seen.has(key)) continue;
     const decided = games.filter((x) => x.round === g.round && x.group === g.group);
     const wins = new Map<Id, number>();
-    for (const x of decided) wins.set(x.result?.[0] ?? "", (wins.get(x.result?.[0] ?? "") ?? 0) + 1);
-    const winner = series
-      ? [...wins].find(([, w]) => w >= series.first_to)?.[0]
-      : g.result?.[0];
+    for (const x of decided)
+      wins.set(x.result?.[0] ?? "", (wins.get(x.result?.[0] ?? "") ?? 0) + 1);
+    const winner = series ? [...wins].find(([, w]) => w >= series.first_to)?.[0] : g.result?.[0];
     seen.add(key);
     for (const t of g.teams) if (t !== winner) count.set(t, (count.get(t) ?? 0) + 1);
   }
@@ -131,7 +132,9 @@ describe("single elimination", () => {
   });
 
   test("best of 1 is a single game: no series", () => {
-    expect(build_format({ kind: "single_elimination" }, 4).rounds.every((r) => !r.series)).toBe(true);
+    expect(build_format({ kind: "single_elimination" }, 4).rounds.every((r) => !r.series)).toBe(
+      true,
+    );
   });
 
   test("bad templates are refused", () => {
@@ -154,7 +157,9 @@ describe("double elimination", () => {
         expect(r.groups).toBe(2 * n - 2);
         const lost = losses(r.games, f);
         // Everyone but the two finalists is out after two losses.
-        const finalists = r.games.filter((g) => g.round === f.rounds.length).flatMap((g) => g.teams);
+        const finalists = r.games
+          .filter((g) => g.round === f.rounds.length)
+          .flatMap((g) => g.teams);
         for (const t of ids) {
           if (!finalists.includes(t)) expect(lost.get(t)).toBe(2);
         }
@@ -172,7 +177,9 @@ describe("double elimination", () => {
     // The losers-bracket side is the second team of the final; it wins every game it plays
     // from round 2 on, the first-round winners win the rest.
     const last = f.rounds.length;
-    return g.round >= last - (f.rounds.at(-1)?.reset ? 1 : 0) ? (g.teams[1] as Id) : (g.teams[0] as Id);
+    return g.round >= last - (f.rounds.at(-1)?.reset ? 1 : 0)
+      ? (g.teams[1] as Id)
+      : (g.teams[0] as Id);
   };
 
   test("the losers-bracket winner can still win; no reset final by default", () => {
