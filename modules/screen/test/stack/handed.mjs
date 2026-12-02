@@ -121,11 +121,19 @@ export function withHeroItemOnly(s) {
     w.widget !== "agenda_now"
       ? w
       : { ...w, view: { ...w.view, later: [], items: w.view.items.filter((row) => row.name === next.label && row.starts_at === next.target_at) } }; // prettier-ignore
+  // The rail is a pool box (#923 D4): beside its run of show it lists the pool's other picks, which
+  // it rightly plays once the run of show is empty. Its run of show alone, or the idle choice shows
+  // only when the clock happens to give the rail nothing else.
+  const rail = (r) => {
+    const widgets = r.widgets.filter((w) => w.widget === "agenda_now").map(only);
+    if (widgets.length === 0) throw new Error("the demo zone's rail lists no run of show");
+    return { ...r, widgets, order: widgets.map((_, i) => i) };
+  };
   return {
     ...s,
     regions: s.regions.map((r) => {
       if (r.role === "hero") return { ...r, order: [at] };
-      return r.role === "rail" ? { ...r, widgets: r.widgets.map(only) } : r;
+      return r.role === "rail" ? rail(r) : r;
     }),
   };
 }
