@@ -59,6 +59,8 @@ describe("the gallery's note on statistics", () => {
       hero_region: null,
       grow_for_showcase: false,
       motion_level: null,
+      ticker_speed: null,
+      smoothness: "smooth",
       sound: { enabled: false, device_id: null },
       revision: 1,
     };

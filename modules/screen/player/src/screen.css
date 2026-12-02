@@ -136,14 +136,16 @@
   }
 
   /*
-   * Two slots, load then fade, never a cut (#787 D5): about 1.2 s with the motion pack's move at
-   * `calm` and above, an opacity crossfade of 400 ms alone at `none` and under reduced motion.
+   * Two slots, load then fade, never a cut (#787 D5): 1.2 s with the motion pack's move at `calm`
+   * and above, times the zone's smoothness and in its easing (smoothness.ts, #922; the player
+   * removes the outgoing widget after as long); an opacity crossfade of 400 ms alone at `none`
+   * and under reduced motion, whatever the smoothness.
    */
   .canccu-layout[data-motion="moderate"] .canccu-region > .canccu-widget,
   .canccu-layout[data-motion="calm"] .canccu-region > .canccu-widget {
     transition:
-      opacity 1200ms ease,
-      transform 1200ms ease;
+      opacity calc(1200ms * var(--canccu-smoothness, 1)) var(--canccu-smooth-ease, ease),
+      transform calc(1200ms * var(--canccu-smoothness, 1)) var(--canccu-smooth-ease, ease);
   }
 
   .canccu-layout[data-motion="none"] .canccu-region > .canccu-widget {

@@ -8,7 +8,7 @@ import { animateAnnouncements } from "./announce-motion.js";
 import { claimEnd, claimOf, claimShown } from "./claims.js";
 import { applyCue } from "./cues.js";
 import type { ClaimState } from "./claims.js";
-import { driftAt, FADE_MS, screenScale } from "./display.js";
+import { driftAt, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@canccu/ui";
 import { MotionLayer, levelOf } from "./motion.js";
@@ -27,7 +27,9 @@ import { fitAnnouncements } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitGameRows } from "./rows-fit.js";
 import type { Region, ScreenState } from "./state.js";
-import { whenReady } from "./media.js";
+import { glideFrame } from "./glide.js";
+import { enterSlot } from "./slots.js";
+import { applySmoothness, fadeMs } from "./smoothness.js";
 import { heldShown, joinedShown, turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
@@ -40,9 +42,6 @@ export interface ScreenHost {
   /** The page marked itself offline (`canccu-is-offline`): server-kept widgets dim. */
   offline?(): boolean;
 }
-
-/** How long a widget may wait for its images, video or page before it fades in anyway. */
-export const READY_MS = 2000;
 
 interface Drawn {
   el: HTMLElement;
@@ -66,6 +65,7 @@ export class Screen {
   private regions = new Map<string, Drawn>();
   private state: ScreenState | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private frame: number | undefined;
   /** The level, pack and effects live on `<body>` (contracts/theming.md, Classes). */
   private readonly motion = new MotionLayer(document.body);
   private readonly stage = new StageLayer(document.body);
@@ -123,11 +123,19 @@ export class Screen {
       );
     };
     next();
+    // Between the ticks the bars glide on the same clock (glide.ts, #922).
+    const frame = (): void => {
+      glideFrame(this.root, this.host.serverNow());
+      this.frame = requestAnimationFrame(frame);
+    };
+    if (typeof requestAnimationFrame === "function") this.frame = requestAnimationFrame(frame);
   }
 
   stop(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
   }
 
   private place(r: Region): void {
@@ -174,6 +182,7 @@ export class Screen {
     );
     const motion = legacyMotion(level);
     this.root.dataset.motion = motion;
+    applySmoothness(this.root, state.display?.smoothness);
     // Read each tick, so a window resized (a kiosk's display changed) follows within a second.
     const layout = state.layout ?? { aspect: "16:9" };
     const scale = String(screenScale(innerWidth, innerHeight, ratioOf(layout.aspect)));
@@ -335,7 +344,8 @@ export class Screen {
     const incoming = next === null ? null : this.widgetOf(next, templates, media);
     incoming?.classList.add("canccu-is-active");
     drawn.slot = incoming;
-    this.enter(drawn, incoming, motion, outFirst(before, next?.key));
+    const fade = fadeMs(motion, this.state?.display?.smoothness);
+    enterSlot(drawn, incoming, fade, outFirst(before, next?.key));
   }
 
   /** A widget as drawn; one a claim brings is marked, so the look can frame it (mockup 04). */
@@ -352,47 +362,5 @@ export class Screen {
     if (shown.key.startsWith("claim:")) el.classList.add("canccu-is-claim");
     if (shown.transition !== undefined) el.classList.add(`canccu-step--${shown.transition}`);
     return el;
-  }
-
-  /**
-   * Two slots, load then fade (plan S7, ported from the legacy scene transition): the incoming
-   * widget waits, unseen, for its images, then fades in over the outgoing one, which leaves once
-   * the fade is done; at `none` too, by opacity alone (#787 D5). Only an emptied box swaps at once.
-   */
-  private enter(drawn: Drawn, incoming: HTMLElement | null, motion: Motion, cut = false): void {
-    const region = drawn.el;
-    if (incoming === null) {
-      region.replaceChildren();
-      if (drawn.marks !== null) region.append(drawn.marks);
-      return;
-    }
-    incoming.classList.add("canccu-slot--in");
-    region.append(incoming);
-    // Images, a video's first frame, a frame's page: each settles once it can be drawn or fails.
-    const media = [...incoming.querySelectorAll("img, video, iframe")].map(whenReady);
-    const ready = Promise.race([
-      Promise.all(media),
-      new Promise((resolve) => setTimeout(resolve, READY_MS)),
-    ]);
-    void ready.then(() => {
-      // A later change took the region meanwhile: it fades from what is on screen, not this.
-      if (drawn.slot !== incoming) return;
-      incoming.getBoundingClientRect(); // Lay out the invisible start, so the fade runs from it.
-      incoming.classList.remove("canccu-slot--in");
-      for (const old of [...region.children]) {
-        // Only widgets leave: the marks and the slideshow's band (lower-third.ts) are the box's.
-        if (old === incoming || !(old instanceof HTMLElement)) continue;
-        if (!old.classList.contains("canccu-widget")) continue;
-        if (cut) {
-          old.remove();
-          continue;
-        }
-        old.classList.remove("canccu-is-active");
-        old.classList.add("canccu-slot--out");
-        setTimeout(() => {
-          old.remove();
-        }, FADE_MS[motion]);
-      }
-    });
   }
 }

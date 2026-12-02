@@ -34,7 +34,7 @@ function state(display: Record<string, unknown>): ScreenState {
   return screenState({
     layout: { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } },
     regions: [rail],
-    display: { motion: "moderate", drift: false, ...display } as ScreenState["display"],
+    display: { motion: "moderate", drift: false, ...display },
   });
 }
 

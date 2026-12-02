@@ -6,6 +6,7 @@
  * pictures are announce-motion.css's, at the motion level on `<body>` (motion.ts).
  */
 import type { Level } from "./motion.js";
+import { holdGlide, setGlide } from "./glide.js";
 import { chipText } from "./widget.js";
 
 export interface Beat {
@@ -95,9 +96,11 @@ function tickDetails(box: HTMLElement, startsAt: number, nowMs: number): void {
   const left = box.querySelector<HTMLElement>(".canccu-widget__left");
   const ends = Date.parse(left?.getAttribute("datetime") ?? "");
   if (left === null || Number.isNaN(ends)) return;
-  const span = ends - startsAt;
-  const share = span > 0 ? Math.min(1, Math.max(0, (ends - nowMs) / span)) : 0;
-  left.parentElement?.style.setProperty("--canccu-left", String(Math.round(share * 1000) / 1000));
+  const bar = left.parentElement;
+  // The share left glides down to the end (glide.ts, #922); a card with no time to run is out.
+  if (bar !== null && ends > startsAt)
+    setGlide(bar, "--canccu-left", startsAt, ends, nowMs, "left");
+  else if (bar !== null) holdGlide(bar, "--canccu-left", 0);
   const text = nowMs >= ends ? "Ending" : `${chipText(ends - nowMs)} left`;
   if (left.textContent !== text) left.textContent = text;
 }

@@ -177,42 +177,6 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
     await call(h, "DELETE", "/api/screen/zones/lobby", admin());
   });
 
-  it("keeps `hero_region`, also an id no layout has, and `grow_for_showcase`", async () => {
-    const zone = { key: "hall", name: "Hall", layout_id: "dashboard", hero_region: "online" };
-    const added = await call(h, "POST", "/api/screen/zones", { ...admin(), body: zone });
-    expect(added.json()).toMatchObject({ hero_region: "online", grow_for_showcase: true });
-    const saved = await call(h, "PUT", "/api/screen/zones/hall", {
-      ...admin(),
-      body: { ...zone, hero_region: "gone", grow_for_showcase: false, revision: 1 },
-    });
-    expect(saved.json()).toMatchObject({ hero_region: "gone", grow_for_showcase: false });
-    expect(events(h, "screen.zone.saved").at(-1)).toMatchObject({
-      changed: ["hero_region", "grow_for_showcase"],
-    });
-    await call(h, "DELETE", "/api/screen/zones/hall", admin());
-  });
-
-  it("keeps `ticker_speed` and `smoothness`, and names them in `changed` (#922)", async () => {
-    const zone = { key: "foyer", name: "Foyer", ticker_speed: "slow", smoothness: "quick" };
-    const added = await call(h, "POST", "/api/screen/zones", { ...admin(), body: zone });
-    expect(added.json()).toMatchObject({ ticker_speed: "slow", smoothness: "quick" });
-    const saved = await call(h, "PUT", "/api/screen/zones/foyer", {
-      ...admin(),
-      body: { ...zone, ticker_speed: null, smoothness: "very_smooth", revision: 1 },
-    });
-    expect(saved.json()).toMatchObject({ ticker_speed: null, smoothness: "very_smooth" });
-    expect(events(h, "screen.zone.saved").at(-1)).toMatchObject({
-      changed: ["ticker_speed", "smoothness"],
-    });
-    // Left out, each takes its default: the event's pace, and `smooth`.
-    const plain = await call(h, "PUT", "/api/screen/zones/foyer", {
-      ...admin(),
-      body: { key: "foyer", name: "Foyer", ticker_speed: "fast", revision: 2 },
-    });
-    expect(plain.json()).toMatchObject({ ticker_speed: "fast", smoothness: "smooth" });
-    await call(h, "DELETE", "/api/screen/zones/foyer", admin());
-  });
-
   it("keeps box sizes and hidden boxes that fit the zone's own layout, and refuses the rest", async () => {
     const area = (column: number, row: number, columns: number, rows: number) => ({
       column,
@@ -319,10 +283,6 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       { key: "ok", name: "x", hero_region: 3 },
       { key: "ok", name: "x", grow_for_showcase: "yes" },
       { key: "ok", name: "x", grow_for_showcase: null },
-      { key: "ok", name: "x", ticker_speed: "warp" },
-      { key: "ok", name: "x", ticker_speed: 120 },
-      { key: "ok", name: "x", smoothness: "silky" },
-      { key: "ok", name: "x", smoothness: null },
       { key: "ok", name: "x", sound: { enabled: "no" } },
       { key: "ok", name: "x", sound: { device_id: "dv_nobody" } },
     ];

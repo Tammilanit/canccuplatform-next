@@ -75,6 +75,8 @@ export interface ScreenState {
     scene?: SceneView;
     /** The zone's hype (#787 D12); absent until Moments sends one. */
     hype?: { level: number; phase: string; item: unknown };
+    /** The zone's smoothness (#922); absent from a server that predates it: `smooth`. */
+    smoothness?: string;
   };
   /** A preview on a screen runs on the device (contracts/screen.md, Zones and assignments). */
   preview?: { until: string | null; at: string | null; theme: boolean } | null;

@@ -150,8 +150,9 @@ describe("the ticker's pace and the smoothness (#922)", () => {
 
   it("shows the zone's own, the event's pace and `smooth` by default", async () => {
     const { form } = await open(zone({ ticker_speed: "fast" }));
+    // The option drawn selected: happy-dom misreads `value` of a select whose first option is "".
     const value = (name: string) =>
-      (form.querySelector(`[name=${name}]`) as unknown as HTMLInputElement).value;
+      form.querySelector(`[name=${name}] option[selected]`)?.getAttribute("value");
     expect(value("ticker_speed")).toBe("fast");
     expect(value("smoothness")).toBe("smooth");
     const options = [...form.querySelectorAll("[name=ticker_speed] option")].map((o) =>
