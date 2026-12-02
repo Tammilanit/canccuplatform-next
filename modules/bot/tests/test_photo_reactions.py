@@ -103,6 +103,17 @@ class Room:
         }
         await self._dispatch("MESSAGE_REACTION_REMOVE", data)
 
+    async def clear(self, mid: str, emoji: str | None = None) -> None:
+        """A moderator clears the message's reactions, all of them or one emoji's (#928): the
+        gateway names no user, and Discord takes the bot's own ✅ with them."""
+        data: dict[str, Any] = {"channel_id": self.channel, "message_id": mid, "guild_id": "g"}
+        if emoji is None:
+            self.env.discord.reactions.pop((self.channel, mid), None)
+            await self._dispatch("MESSAGE_REACTION_REMOVE_ALL", data)
+        else:
+            data["emoji"] = {"id": None, "name": emoji}
+            await self._dispatch("MESSAGE_REACTION_REMOVE_EMOJI", data)
+
     async def _dispatch(self, event: str, data: dict[str, Any]) -> None:
         async def context(tenant: str) -> Any:
             return self.env.contexts.get(tenant)
@@ -181,6 +192,53 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     assert gone.url.path == f"{PHOTOS}/ph1"
     assert gone.headers["x-canccu-acting"] == f"acting-{CREW}"
     assert room.marks(mid) == []
+
+
+async def test_clearing_all_reactions_takes_the_picture_off(room: Room) -> None:
+    """#928: a moderator's clear leaves no crew reaction, so the picture comes off, as the crew
+    member who reacted last; the next crew reaction sends it again."""
+    mid = room.post()
+    await room.react(mid)
+    exists = {"error": {"code": "photo_exists", "message": "x"}}
+    room.outside.on("screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(409, json=exists))
+    await room.react(mid, user=SECOND, emoji="👍")
+    await room.clear(mid)
+    [gone] = room.calls("DELETE")
+    assert gone.url.path == f"{PHOTOS}/ph1"
+    assert gone.headers["x-canccu-acting"] == f"acting-{SECOND}"
+    assert room.marks(mid) == []
+    room.outside.on(
+        "screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(201, json={"id": "ph1"})
+    )
+    await room.react(mid)
+    assert len(room.calls("POST")) == 3
+    assert room.marks(mid) == ["✅"]
+
+
+async def test_clearing_one_emoji_takes_the_picture_off_only_when_no_crew_reaction_is_left(
+    room: Room,
+) -> None:
+    """#928: the emoji's crew reactions go; another emoji of the crew keeps the picture."""
+    mid = room.post()
+    await room.react(mid, emoji="🔥")
+    await room.react(mid, user=SECOND, emoji="🔥")
+    await room.react(mid, emoji="👍")
+    await room.clear(mid, emoji="🔥")
+    assert room.calls("DELETE") == []
+    assert room.marks(mid) == ["✅"]
+    await room.clear(mid, emoji="🎉")  # no crew reaction of that emoji: nothing changes
+    assert room.calls("DELETE") == []
+    await room.clear(mid, emoji="👍")
+    [gone] = room.calls("DELETE")
+    assert gone.headers["x-canccu-acting"] == f"acting-{CREW}"
+    assert room.marks(mid) == []
+
+
+async def test_a_clear_on_a_message_nobody_holds_does_nothing(room: Room) -> None:
+    mid = room.post()
+    await room.clear(mid)
+    await room.clear(mid, emoji="🔥")
+    assert room.outside.calls == []
 
 
 async def test_a_second_crew_reaction_on_a_photo_on_the_wall_keeps_it_there(room: Room) -> None:
