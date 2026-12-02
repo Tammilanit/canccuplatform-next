@@ -476,6 +476,11 @@
           "minimum": 5,
           "maximum": 3600,
           "default": 15
+        },
+        "pool": {
+          "description": "false: the box keeps its widgets and never picks from the zone's pool (contracts/screen.md, The pool). Header, ticker, venue rail and backdrop boxes keep theirs whatever it says.",
+          "type": "boolean",
+          "default": true
         }
       }
     },
