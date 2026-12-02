@@ -343,7 +343,7 @@ function fields(
       // now is empty and skipped like any widget with nothing to show, never a big "0".
       const s = facts.stats ?? null;
       const counted = ["online", "in_voice", "checked_in"].some(
-        (k) => typeof s?.[k] === "number" && (s[k] as number) > 0,
+        (k) => typeof s?.[k] === "number" && s[k] > 0,
       );
       return counted ? s : null;
     }
