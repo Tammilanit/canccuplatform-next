@@ -1,6 +1,6 @@
 """The matches module's Discord requests (#129; contracts/matches.md, The Discord work;
-contracts/bot.md, Match voice): rooms made and released, moves, roster snapshots and urgent
-messages, each answered on the bot's stream with `ref` = {module: "matches", id: <request id>}.
+contracts/bot.md, Match voice): rooms made and released, moves and roster snapshots, each
+answered on the bot's stream with `ref` = {module: "matches", id: <request id>}.
 
 Only the container that holds the event's client does the work, through the client's queue for
 the event, and only while the client is ready: nothing waits for the bot, so a down bot leaves
@@ -19,7 +19,6 @@ from canccu_kit import Event
 
 from . import lifecycle, match_rooms
 from .deps import Deps
-from .dms import Dms
 from .match_moves import Mover
 from .match_rooms import LOBBY, Job
 from .room_watch import RoomWatch
@@ -32,17 +31,16 @@ TICK_S = 60.0
 
 
 class MatchVoice:
-    def __init__(self, d: Deps, dms: Dms, watch: RoomWatch) -> None:
+    def __init__(self, d: Deps, watch: RoomWatch) -> None:
         self._d = d
         self._watch = watch
-        self._mover = Mover(dms, watch)
+        self._mover = Mover(watch)
         self._locks: dict[str, asyncio.Lock] = {}
         """Per event, so a request and the backstop never work on one run's rooms at once."""
         self._handlers: dict[str, Callable[[Job, str], Awaitable[None]]] = {
             "matches.run.rooms_requested": self._rooms,
             "matches.run.moves_requested": self._moves,
             "matches.run.roster_requested": self._roster,
-            "matches.run.messages_requested": self._messages,
             RELEASED: self._release,
         }
 
@@ -103,17 +101,13 @@ class MatchVoice:
 
     async def _moves(self, job: Job, app_id: str) -> None:
         rooms = await match_rooms.rooms_of(self._d, job.tenant, job.run_id)
-        answer = await self._mover.moves(job, app_id, rooms)
+        answer = await self._mover.moves(job, rooms)
         await self._answer(job, "bot.voice_members.moved", answer)
 
     async def _roster(self, job: Job, app_id: str) -> None:
         rooms = await match_rooms.rooms_of(self._d, job.tenant, job.run_id)
         answer = await self._mover.roster(job, rooms)
         await self._answer(job, "bot.voice_roster.captured", answer)
-
-    async def _messages(self, job: Job, app_id: str) -> None:
-        rooms = await match_rooms.rooms_of(self._d, job.tenant, job.run_id)
-        await self._mover.messages(job, app_id, rooms)
 
     async def _release(self, job: Job, app_id: str) -> None:
         asked = [str(c) for c in job.data.get("channel_ids") or [] if c is not None]

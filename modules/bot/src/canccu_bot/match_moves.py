@@ -1,12 +1,12 @@
-"""The moves, urgent messages and roster snapshots the matches module's buttons ask for (#129;
-contracts/bot.md, Match voice). Nothing here decides who goes where: each request lists its
-people and rooms, and the bot only does it and says how it went (the step 7 plan: matches and
-the tournament decide, the bot only does).
+"""The moves and roster snapshots the matches module's buttons ask for (#129; contracts/bot.md,
+Match voice). Nothing here decides who goes where: each request lists its people and rooms, and
+the bot only does it and says how it went (the step 7 plan: matches and the tournament decide,
+the bot only does).
 
-A move needs the person in voice: Discord refuses anyone else (40032), and those are the ones an
-urgent request messages with their team and room (U22 C). The messages go through the same
-per-event DM queue and guard as Notify's (D11): they ping nobody and carry no link at all, only
-the room to join as a channel mention."""
+A move needs the person in voice: Discord refuses anyone else (40032). The bot messages nobody:
+telling the ones not moved their team and room is Notify's `tournament` topic (#948, the lead's
+decision on #129), which keeps each person's own choice of DMs; the answer carries what it
+needs."""
 
 from __future__ import annotations
 
@@ -14,8 +14,6 @@ import logging
 import re
 from typing import Any
 
-from .dms import Dms
-from .guard import guarded, strip_foreign_links
 from .match_rooms import Job
 from .rest import RestError
 from .room_watch import RoomWatch
@@ -49,33 +47,13 @@ async def discord_id(job: Job, p: dict[str, Any]) -> str | None:
     return found if isinstance(found, str) and SNOWFLAKE.match(found) else None
 
 
-def urgent_body(job: Job, team: Any, room: dict[str, Any]) -> dict[str, Any]:
-    """The urgent message: the team and the room to join. Team and room names are the crew's
-    words, so they keep no link."""
-    hosts = [h for h in [job.ctx["primary_hostname"]] if h]
-    lines = []
-    if isinstance(team, str) and team:
-        lines.append(f"Your team: **{strip_foreign_links(team, hosts)}**")
-    name = strip_foreign_links(str(room["name"]), hosts)
-    lines.append(f"Join **{name}** in voice now: <#{room['channel_id']}>")
-    embed = {"title": "Your match is on", "description": "\n".join(lines)}
-    return guarded({"content": "", "embeds": [embed]})
-
-
 class Mover:
-    def __init__(self, dms: Dms, watch: RoomWatch) -> None:
-        self._dms = dms
+    def __init__(self, watch: RoomWatch) -> None:
         self._watch = watch
 
-    def _message(
-        self, job: Job, app_id: str, uid: str | None, team: Any, room: dict[str, Any] | None
-    ) -> None:
-        if uid is not None and room is not None:
-            self._dms.enqueue(job.tenant, app_id, uid, urgent_body(job, team, room))
-
-    async def moves(self, job: Job, app_id: str, rooms: dict[str, Any]) -> dict[str, Any]:
-        """Each person to their room; with `urgent`, the ones not moved get their message."""
-        urgent = job.data.get("urgent") is True
+    async def moves(self, job: Job, rooms: dict[str, Any]) -> dict[str, Any]:
+        """Each person to their room. Every entry of the answer keeps the team and room the
+        request gave them, so whoever tells the ones not moved where to go has it."""
         moved: list[dict[str, Any]] = []
         not_in_voice: list[dict[str, Any]] = []
         not_moved: list[dict[str, Any]] = []
@@ -83,34 +61,32 @@ class Mover:
             if not isinstance(move, dict):
                 continue
             p = person(move.get("person"))
-            room = rooms.get(str((move.get("to") or {}).get("room_key")))
+            key = str((move.get("to") or {}).get("room_key"))
+            room = rooms.get(key)
+            team = move.get("team")
+            entry = {
+                **p,
+                "team": team if isinstance(team, str) else None,
+                "room": None
+                if room is None
+                else {"room_key": key, "channel_id": room["channel_id"], "name": room["name"]},
+            }
             uid = await discord_id(job, p)
             if uid is None:
-                not_in_voice.append(p)
+                not_in_voice.append(entry)
                 continue
             if room is None:
-                not_moved.append(p)  # no room of this run under that key
+                not_moved.append(entry)  # no room of this run under that key
                 continue
             path = f"/guilds/{job.guild_id}/members/{uid}"
             try:
                 body = {"channel_id": room["channel_id"]}
                 await job.rest.request("PATCH", path, tenant=job.tenant, json=body)
             except RestError as exc:
-                (not_in_voice if exc.discord_code == NOT_IN_VOICE else not_moved).append(p)
-                if urgent:
-                    self._message(job, app_id, uid, move.get("team"), room)
+                (not_in_voice if exc.discord_code == NOT_IN_VOICE else not_moved).append(entry)
                 continue
-            moved.append(p)
+            moved.append(entry)
         return {"moved": moved, "not_in_voice": not_in_voice, "not_moved": not_moved}
-
-    async def messages(self, job: Job, app_id: str, rooms: dict[str, Any]) -> None:
-        """The "people" knob: these urgent messages once more."""
-        for m in job.data.get("messages") or []:
-            if not isinstance(m, dict):
-                continue
-            uid = await discord_id(job, person(m.get("person")))
-            room = rooms.get(str((m.get("to") or {}).get("room_key")))
-            self._message(job, app_id, uid, m.get("team"), room)
 
     async def _name(self, job: Job, uid: str) -> str | None:
         """The member's name in the guild; None for a bot, which is nobody on a roster."""

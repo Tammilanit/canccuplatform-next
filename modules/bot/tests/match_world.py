@@ -16,7 +16,6 @@ from test_dms import HeldClient
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot.dms import Dms
 from canccu_bot.match_voice import MatchVoice
 from canccu_bot.rest import RestClient
 from canccu_bot.room_watch import RoomWatch
@@ -37,7 +36,6 @@ class World:
     """Discord ids; the last one is not in voice."""
     client: HeldClient
     held: dict[str, HeldClient]
-    dms: Dms
     watch: RoomWatch
     voice: MatchVoice
     clock: list[datetime] = field(default_factory=lambda: [NOW])
@@ -62,7 +60,6 @@ class World:
     async def again(self, event: Event) -> None:
         """The same envelope delivered once more, or for the first time."""
         await self.voice.on_matches(event)
-        await self.dms.settle()
 
     async def gateway(self) -> None:
         """What Discord's gateway tells the holder about voice after the bot's moves."""
@@ -113,10 +110,10 @@ async def match_world(env: Env) -> World:
     d.look, d.held = FakeLook(), held.get
     clock = [NOW]
     d.now = lambda: clock[0]
-    dms, watch = Dms(d), RoomWatch(d)
+    watch = RoomWatch(d)
     world = World(
-        env, guild, category, tournaments, lounge, players, client, held, dms, watch,
-        MatchVoice(d, dms, watch), clock,
+        env, guild, category, tournaments, lounge, players, client, held, watch,
+        MatchVoice(d, watch), clock,
     )  # fmt: skip
     await world.gateway()
     return world

@@ -170,7 +170,7 @@ async def serve() -> None:
     bus.subscribe_tenants(["pizza"], on_pizza)
     bus.subscribe_tenants(["notify"], dms.on_notify)
     watch = RoomWatch(d)
-    match_voice = MatchVoice(d, dms, watch)
+    match_voice = MatchVoice(d, watch)
     bus.subscribe_tenants(["matches"], match_voice.on_matches)
 
     events = ClientEvents(bus, lambda app_id: store.tenants_served(db, app_id))

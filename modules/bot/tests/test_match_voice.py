@@ -5,6 +5,8 @@ names its request in `ref`."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from conftest import SHARED_ID, Env
 from match_world import RUN, TENANT, World, match_world
@@ -19,6 +21,13 @@ async def world(env: Env) -> World:
 
 def lobby(channel: str | None) -> dict[str, str | None]:
     return {"room_key": "lobby", "channel_id": channel}
+
+
+def where(person: dict[str, Any], team: str | None, key: str, channel: str, name: str) -> Any:
+    """An answer's entry: the Person, with the team and the room the request gave them, so the
+    one who tells them where to go (Notify's trigger, #948) has it."""
+    room = {"room_key": key, "channel_id": channel, "name": name}
+    return {**person, "team": team, "room": room}
 
 
 async def open_lobby(w: World) -> str:
@@ -67,8 +76,8 @@ async def test_a_bracket_sessions_two_rounds(world: World) -> None:
     [moved] = w.answers("voice_members.moved")
     assert moved["ref"] == {**REF, "id": "rq_to_lobby"}
     assert [p["discord_user_id"] for p in moved["moved"]] == w.players[:7]
-    assert moved["not_in_voice"] == [w.person(7)]
-    assert w.env.discord.dms(w.players[7]) == []  # a merciful move messages nobody
+    assert moved["not_in_voice"] == [where(w.person(7), None, "lobby", room, "Demo Game lobby")]
+    assert moved["not_moved"] == []
     assert all(w.guild.voice[p] == room for p in w.players[:7])
 
     await w.gateway()
@@ -91,10 +100,12 @@ async def test_a_bracket_sessions_two_rounds(world: World) -> None:
     assert w.guild.voice[w.players[0]] == rooms["Team red"]
     assert w.guild.voice[w.players[6]] == rooms["Team gold"]
     *_, m2 = w.answers("voice_members.moved")
-    assert m2["not_in_voice"] == [w.person(7)]
-    [dm] = w.env.discord.dms(w.players[7])
-    assert "Team gold" in str(dm) and f"<#{rooms['Team gold']}>" in str(dm)
-    assert dm["allowed_mentions"] == {"parse": []}
+    gold = rooms["Team gold"]
+    assert m2["not_in_voice"] == [where(w.person(7), "Team gold", "team:gold", gold, "Team gold")]
+    assert m2["moved"][0] == where(w.person(4), "Team green", "team:green", rooms["Team green"],
+                                   "Team green")  # fmt: skip
+    # The urgent message is Notify's (#948): the bot sends no DM of its own.
+    assert w.env.discord.dms(w.players[7]) == []
 
     await w.gateway()
     w.later(10)
@@ -108,10 +119,11 @@ async def test_a_bracket_sessions_two_rounds(world: World) -> None:
     assert [m["discord_user_id"] for m in by_team["gold"]] == [w.players[6]]
     assert by_team["red"][0]["dwell_seconds"] == 600
 
-    # The knob: Player 7's message again, then Player 7 joins on their own.
+    # The knob's message again is Notify's too; then Player 7 joins on their own.
     again = [{"person": w.person(7), "team": "Team gold", "to": teams[3]}]
     await w.send("messages_requested", "rq_again", messages=again)
-    assert len(w.env.discord.dms(w.players[7])) == 2
+    assert w.env.discord.dms(w.players[7]) == []
+    assert list(w.env.discord.messages) == [w.tournaments]  # only the lobby's line
     w.env.discord.join_voice(w.guild.id, w.players[7], rooms["Team gold"])
 
     # Round 2: the final, in the rooms already made.
@@ -144,7 +156,7 @@ async def test_a_move_whose_room_is_not_made_yet_uses_the_room_of_its_key(world:
     assert w.guild.voice[w.players[0]] == w.rooms()["Ducks"]
 
 
-async def test_delivered_twice_or_asked_again_makes_one_room_and_one_message(world: World) -> None:
+async def test_delivered_twice_or_asked_again_makes_one_room_and_one_answer(world: World) -> None:
     w = world
     rooms = [{"room_key": "team:t1", "name": "Ducks", "team_id": "t1"}]
     event = await w.send("rooms_requested", "rq_r", rooms=rooms)
@@ -159,7 +171,7 @@ async def test_delivered_twice_or_asked_again_makes_one_room_and_one_message(wor
     ]
     moved = await w.send("moves_requested", "rq_m", urgent=True, moves=move)
     await w.again(moved)
-    assert len(w.env.discord.dms(w.players[7])) == 1
+    assert len(w.answers("voice_members.moved")) == 1
 
 
 async def test_a_person_without_a_discord_id_is_looked_up_or_not_moved(world: World) -> None:
@@ -174,7 +186,7 @@ async def test_a_person_without_a_discord_id_is_looked_up_or_not_moved(world: Wo
     await w.send("moves_requested", "rq_m", urgent=True, moves=moves)
     [answer] = w.answers("voice_members.moved")
     assert [p["name"] for p in answer["moved"]] == ["Player 0"]
-    assert answer["not_in_voice"] == [anon]
+    assert answer["not_in_voice"] == [where(anon, None, "lobby", room, "Demo Game lobby")]
 
 
 async def test_the_backstop_removes_rooms_nobody_released(world: World) -> None:
