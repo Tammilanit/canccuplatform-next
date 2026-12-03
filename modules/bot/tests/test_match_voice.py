@@ -182,7 +182,7 @@ async def test_the_backstop_removes_rooms_nobody_released(world: World) -> None:
     room = await open_lobby(w)
     w.later(3 * 60)
     await w.voice.backstop(SHARED_ID)
-    assert room in w.guild.channels  # T+2:45 with the lobby at T−15: not yet
+    assert room in w.guild.channels  # 3 h after the lobby (T-15): not yet
     w.later(31)
     await w.voice.backstop(SHARED_ID)
     assert room not in w.guild.channels
