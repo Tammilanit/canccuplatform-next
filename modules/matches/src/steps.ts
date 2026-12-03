@@ -30,8 +30,9 @@ const REPEATABLE = new Set<string>(["move_to_lobby", "take_roster"]);
 export function notNeeded(s: Settings): Set<RunStep> {
   const out = new Set<RunStep>();
   if (isSolo(s)) out.add("make_teams");
-  // Solo play without a bracket stays in the lobby: no team rooms to announce.
-  if (isSolo(s) && !isBracket(s)) out.add("announce");
+  // Solo play has no teams to announce before Lock: the lobby is everyone's room, and a solo
+  // bracket's pairings are drawn at Lock and announced match by match.
+  if (isSolo(s)) out.add("announce");
   // A bracket scores match by match, on each match's own steps.
   if (isBracket(s)) out.add("start_scoring");
   return out;

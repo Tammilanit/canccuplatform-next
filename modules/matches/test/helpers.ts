@@ -208,7 +208,7 @@ export const errorCode = (r: LightMyRequestResponse) =>
 export const players = (n: number, from = 1) =>
   Array.from({ length: n }, (_, i) => ({
     user_id: `u_p${i + from}`,
-    discord_user_id: String(100000000000000000 + i + from),
+    discord_user_id: `1000000000000${String(i + from).padStart(5, "0")}`,
     name: `Player ${i + from}`,
   }));
 

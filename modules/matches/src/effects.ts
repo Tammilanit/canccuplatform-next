@@ -44,7 +44,7 @@ export async function takeRunStep(w: Work, step: string): Promise<void> {
     case "announce":
       await announceTeams(
         w,
-        r.teams.length > 0 ? r.teams.map((t) => t.id) : r.entrants.map((e) => e.id),
+        r.teams.map((t) => t.id),
         null,
       );
       break;

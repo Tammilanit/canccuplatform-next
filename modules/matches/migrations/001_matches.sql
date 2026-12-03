@@ -159,6 +159,8 @@ CREATE TABLE matches_requests (
   tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
+  -- The order they were sent in, also within one write.
+  seq bigint GENERATED ALWAYS AS IDENTITY,
   kind text NOT NULL CHECK (kind IN ('rooms', 'moves', 'roster', 'messages', 'release')),
   match_id text,
   payload jsonb NOT NULL,
