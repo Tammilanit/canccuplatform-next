@@ -89,6 +89,7 @@ A **Game** is `{round, group, teams, result}`. `group` is new: it says which gam
 - `TEAMS_PER_SEASON` goes; nothing uses it.
 - In the general API, an unknown format throws instead of falling back.
 - `build_teams` throws on a count that is not a multiple of the team size; v1 then threw a `TypeError` or returned a short team.
+- The compat `drawRound1` throws `Each entrant may enter once` on a duplicate team id; v1 drew the duplicate into a group.
 - Unchanged at any valid input: the bounded reshuffle, and a champion id of 0.
 
 ## THE FINALS preset

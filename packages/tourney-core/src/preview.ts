@@ -37,7 +37,9 @@ export function fitting_formats(players: number, opts: PreviewOptions): Preview 
   const { min, max } = opts.teams_per_match;
   const templates: Template[] = [];
   if (teams >= 2 && min <= 2 && max >= 2) {
-    templates.push({ kind: "single_elimination", third_place: opts.third_place ?? false });
+    // Below 4 teams there are no two semi-finals to give a third-place match.
+    const third_place = (opts.third_place ?? false) && teams >= 4;
+    templates.push({ kind: "single_elimination", third_place });
     if (teams >= 3) templates.push({ kind: "double_elimination", reset: opts.reset ?? false });
   }
   if (teams >= 3 && teams >= min && teams <= max) templates.push({ kind: "heat" });

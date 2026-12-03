@@ -126,6 +126,8 @@ export function form<P>(
   }
   const apart = new Map<Id, Set<Id>>();
   for (const [x, y] of opts.apart) {
+    // A player cannot be kept apart from themselves; such a pair would always count as together.
+    if (x === y) throw new RangeError(`A keep-apart pair names ${String(x)} twice`);
     apart.set(x, (apart.get(x) ?? new Set()).add(y));
     apart.set(y, (apart.get(y) ?? new Set()).add(x));
   }

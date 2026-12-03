@@ -115,7 +115,7 @@ describe("single elimination", () => {
     expect(top.games.at(-1)?.teams).toEqual([1, 2]);
   });
 
-  test("best of N per round and for the final, a third-place match beside the final", () => {
+  test("best of N per round and for the final, a third-place match before the final", () => {
     const f = build_format(
       { kind: "single_elimination", best_of: 3, final_best_of: 5, third_place: true },
       6,
@@ -123,7 +123,9 @@ describe("single elimination", () => {
     const last = f.rounds.at(-1);
     expect(f.rounds[0]?.series).toEqual({ first_to: 2, max_games: 3 });
     expect(last?.series).toEqual({ first_to: 3, max_games: 5 });
-    expect(last?.groups?.length).toBe(2);
+    expect(last?.groups?.length).toBe(1);
+    expect(f.rounds.at(-2)?.name).toBe("Third place");
+    expect(f.rounds.at(-2)?.series).toEqual({ first_to: 2, max_games: 3 });
     const r = run(f, [1, 2, 3, 4, 5, 6], rng_from_seed(4));
     expect(r.groups).toBe(6);
     const b = new Map(bands(f, r.games, [1, 2, 3, 4, 5, 6]).map((x) => [x.id, x.band]));
@@ -145,7 +147,8 @@ describe("single elimination", () => {
 
 describe("double elimination", () => {
   for (const size of SIZES) {
-    for (const n of COUNTS) {
+    // Two teams are refused: they make no losers' bracket.
+    for (const n of COUNTS.filter((c) => c >= 3)) {
       test(`${n} teams of ${size}`, () => {
         const ids = teamIds(n, size, n + 100);
         const f = build_format({ kind: "double_elimination" }, n);
