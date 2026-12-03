@@ -5,6 +5,7 @@ import { install, installTenancy } from "@canccu/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { cloneRoutes } from "./clone.js";
+import { pageRoutes } from "./pages/index.js";
 import { privacyRoutes } from "./privacy.js";
 import { finalsRoutes } from "./routes-finals.js";
 import { meRoutes } from "./routes-me.js";
@@ -16,6 +17,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
   const app = Fastify({ logger: false, trustProxy: (_address: string, hop: number) => hop === 0 });
   install(app, { health: deps.health });
+  // JSON, the photos and the pages' plain forms; nothing else is a body here.
+  app.removeContentTypeParser("text/plain");
+  app.addContentTypeParser(
+    "application/x-www-form-urlencoded",
+    { parseAs: "string", bodyLimit: 65_536 },
+    (_request, body, done) => {
+      // A repeated field (checkboxes of one name) becomes a list.
+      const form: Record<string, string | string[]> = {};
+      for (const [k, v] of new URLSearchParams(body as string)) {
+        const had = form[k];
+        form[k] = had === undefined ? v : [...(Array.isArray(had) ? had : [had]), v];
+      }
+      done(null, form);
+    },
+  );
   void app.register((event, _opts, done) => {
     installTenancy(event, deps.tenants);
     const noted = new Set<string>();
@@ -33,6 +49,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     finalsRoutes(event, deps);
     privacyRoutes(event, deps);
     cloneRoutes(event, deps);
+    pageRoutes(event, deps);
     done();
   });
   return app;

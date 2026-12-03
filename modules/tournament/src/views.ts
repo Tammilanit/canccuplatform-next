@@ -52,9 +52,9 @@ export function sessionView(l: Loaded) {
     name: sessionName(s),
     label: s.label,
     game: { id: s.game_id, name: s.game_name },
-    starts_at: iso(s.starts_at),
+    starts_at: new Date(s.starts_at).toISOString(),
     registration_opens_at: iso(s.registration_opens_at),
-    registration_closes_at: iso(s.registration_closes_at),
+    registration_closes_at: new Date(s.registration_closes_at).toISOString(),
     // Set by a reopening, cleared when sign-up closes again.
     registration_reopened_until: iso(s.registration_reopened_until),
     ends_at: iso(s.ends_at),

@@ -147,9 +147,24 @@ export class FakeMatches implements MatchesClient {
   preview(_t: string, id: string, sizes: number[]): Promise<Record<string, unknown>> {
     this.check();
     const run = this.must(id);
+    const n = run.entrants.length;
     return Promise.resolve({
-      entrants: run.entrants.length,
-      sizes: sizes.map((s) => ({ team_size: s, sides: Math.floor(run.entrants.length / s) })),
+      players: n,
+      sizes: sizes.map((s) => ({
+        team_size: s,
+        teams: Math.floor(n / s),
+        left_over: n % s,
+        over_limit: Math.floor(n / s) > 8,
+        formats: [
+          {
+            template: { kind: "single_elimination" },
+            matches: Math.max(0, Math.floor(n / s) - 1),
+            rounds: 2,
+            byes: 0,
+            estimated_minutes: 110,
+          },
+        ],
+      })),
     });
   }
 
@@ -165,6 +180,13 @@ export class FakeMatches implements MatchesClient {
     this.crewAnswer = null;
     if (answer !== null) return Promise.resolve(answer);
     const id = path.split("/")[0] ?? "";
+    if (method === "GET" && path.endsWith("/rosters"))
+      return Promise.resolve({ status: 200, body: { rosters: [] } });
+    if (method === "GET" && path.endsWith("/team-maker"))
+      return Promise.resolve({
+        status: 200,
+        body: { strengths: {}, known: [], team_strengths: {}, suggested_apart: [] },
+      });
     return Promise.resolve({ status: 200, body: { run: structuredClone(this.runs.get(id)) } });
   }
 

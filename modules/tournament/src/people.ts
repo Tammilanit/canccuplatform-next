@@ -67,7 +67,10 @@ export function tenantsSeries(tenantsUrl: string): Series {
             const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
               events?: { id?: unknown; caller_is_admin?: unknown }[];
             };
-            if (res.statusCode !== 200) { resolve([]); return; }
+            if (res.statusCode !== 200) {
+              resolve([]);
+              return;
+            }
             resolve(
               (body.events ?? [])
                 .filter((e) => typeof e.id === "string")
@@ -79,7 +82,9 @@ export function tenantsSeries(tenantsUrl: string): Series {
         });
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
-      req.on("error", () => { resolve([]); });
+      req.on("error", () => {
+        resolve([]);
+      });
       req.end();
     });
 }

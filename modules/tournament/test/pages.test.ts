@@ -1,0 +1,243 @@
+// The pages (contracts/tournament.md, The crew page; My sessions): the game master's timeline and
+// its buttons, the knobs, the team maker, the set-up with its preview, the standings, the hub's
+// My sessions with one tap and the champions.
+import { pageProblems } from "@canccu/ui";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  at,
+  createSession,
+  freshDatabase,
+  sessionOf,
+  signUp,
+  world,
+  type World,
+} from "./helpers.js";
+
+let pool: pg.Pool;
+let w: World;
+
+const page = (who: string | null, url: string) =>
+  w.app.inject({
+    method: "GET",
+    url,
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+  });
+const post = (who: string | null, url: string, fields: Record<string, string | string[]>) => {
+  const body = new URLSearchParams();
+  const all: Record<string, string | string[]> = {
+    idempotency_key: `form-${String(Math.random()).slice(2, 12)}`,
+    ...fields,
+  };
+  for (const [k, v] of Object.entries(all))
+    for (const x of typeof v === "string" ? [v] : v) body.append(k, x);
+  return w.app.inject({
+    method: "POST",
+    url,
+    headers: {
+      host: "demo.test",
+      "content-type": "application/x-www-form-urlencoded",
+      ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+    },
+    payload: body.toString(),
+  });
+};
+
+describe.skipIf(!DATABASE_URL)("the pages", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+  });
+
+  test("the crew page: the session as a timeline, each step with its button", async () => {
+    const s = await createSession(w, { label: "5v5", mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2");
+    const r = await page("mika", `/crew/sessions/${s.id}`);
+    expect(r.statusCode).toBe(200);
+    for (const text of [
+      "Sign-up",
+      "Lobby opens",
+      "Move to lobby",
+      "Take the roster",
+      "Make the teams",
+      "Announce the teams",
+      "Lock and start",
+      "Score ready",
+      "Run this session",
+      "Open the team maker",
+      "Player 1",
+    ])
+      expect(r.body).toContain(text);
+    expect(pageProblems(r.body)).toEqual([]);
+    const list = await page("mika", "/crew");
+    expect(list.body).toContain("Demo Game 5v5");
+    expect(pageProblems(list.body)).toEqual([]);
+    expect((await page("p1", `/crew/sessions/${s.id}`)).statusCode).toBe(403);
+    const out = await page(null, `/crew/sessions/${s.id}`);
+    expect(out.statusCode).toBe(303);
+    expect(out.headers.location).toMatch(/^\/admin\/sign-in\?next=/);
+  });
+
+  test("a run's button goes to matches as the person, with the form's own key", async () => {
+    const s = await createSession(w);
+    const r = await post("mika", `/crew/sessions/${s.id}`, {
+      op: "step",
+      step: "move_to_lobby",
+      idempotency_key: "form-key-0001",
+    });
+    expect(r.statusCode).toBe(303);
+    expect(r.headers.location).toBe(`/tournament/crew/sessions/${s.id}?done=Done.`);
+    expect(w.matches.crewCalls[0]).toMatchObject({
+      method: "POST",
+      path: `${s.run_id}/steps/move_to_lobby`,
+      key: "form-key-0001",
+      who: { host: "demo.test", cookie: "canccu_session=mika" },
+    });
+    const team = await post("mika", `/crew/sessions/${s.id}`, { op: "build", how: "random" });
+    expect(team.headers.location).toBe(
+      `/tournament/crew/sessions/${s.id}/teams?done=Teams%20made.`,
+    );
+    w.matches.crewAnswer = {
+      status: 409,
+      body: { error: { code: "runner_elsewhere", message: "Run by Sanna." } },
+    };
+    const refused = await post("mika", `/crew/sessions/${s.id}`, {
+      op: "step",
+      step: "take_roster",
+    });
+    expect(refused.headers.location).toContain("error=Run%20by%20Sanna.");
+    const odd = await post("mika", `/crew/sessions/${s.id}`, { op: "drop_table" });
+    expect(odd.statusCode).toBe(400);
+    expect(w.matches.crewCalls).toHaveLength(3);
+  });
+
+  test("the knobs go through the API; a silent bot shows the manual path", async () => {
+    const s = await createSession(w);
+    await post("mika", `/crew/sessions/${s.id}/delay`, { minutes: "10", scope: "session" });
+    expect(sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`)).starts_at).toBe(
+      at(100).toISOString(),
+    );
+    const run = w.matches.runs.get(s.run_id);
+    run?.requests.push({
+      id: "rq_1",
+      kind: "moves",
+      match_id: null,
+      state: "sent",
+      sent_at: at(-5).toISOString(),
+    });
+    const r = await page("mika", `/crew/sessions/${s.id}`);
+    expect(r.body).toContain("The bot has not answered");
+    expect(r.body).toContain("Ask the bot again");
+    expect(r.body).toContain("Mark the roster by hand");
+  });
+
+  test("a bracket's matches side by side, each with its runner and its result", async () => {
+    const s = await createSession(w, { template: "single_elimination" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const r = await page("mika", `/crew/sessions/${s.id}`);
+    expect(r.body).toContain("Round 1 · Match 1");
+    expect(r.body).toContain("Round 1 · Match 2");
+    expect(r.body).toContain("Record a game");
+    expect(r.body).toContain("Run this match");
+    const run = w.matches.runs.get(s.run_id);
+    const m = run?.matches[0];
+    await post("mika", `/crew/sessions/${s.id}`, {
+      op: "game",
+      match: m?.id ?? "",
+      [`place_${m?.sides[0]?.side_id ?? ""}`]: "2",
+      [`place_${m?.sides[1]?.side_id ?? ""}`]: "1",
+    });
+    expect(w.matches.crewCalls.at(-1)?.body).toEqual({
+      result: [m?.sides[1]?.side_id, m?.sides[0]?.side_id],
+    });
+  });
+
+  test("the team maker: random or balanced, keep apart, swap", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    const r = await page("mika", `/crew/sessions/${s.id}/teams`);
+    expect(r.statusCode).toBe(200);
+    for (const text of ["Team 1", "Team 2", "Keep apart", "Swap two players", "Re-roll balanced"])
+      expect(r.body).toContain(text);
+    expect(pageProblems(r.body)).toEqual([]);
+    const run = w.matches.runs.get(s.run_id);
+    const [a, b] = run?.entrants ?? [];
+    await post("mika", `/crew/sessions/${s.id}`, { op: "apart", a: a?.id ?? "", b: b?.id ?? "" });
+    expect(w.matches.crewCalls.at(-1)).toMatchObject({
+      path: `${s.run_id}/keep-apart`,
+      body: { pairs: [[a?.id, b?.id]] },
+    });
+  });
+
+  test("set-up: a new session from the form, the preview on its page", async () => {
+    const made = await post("lead", "/crew/new", {
+      game_name: "Demo Arena",
+      label: "5v5",
+      starts_at: "2026-10-29T21:30",
+      mode: "team_best_of_n",
+      team_size: "5",
+      template: "",
+      best_of: "1",
+      final_best_of: "3",
+      match_minutes: "25",
+    });
+    expect(made.statusCode).toBe(303);
+    const id = /sessions\/(ts_[^?]+)/.exec(String(made.headers.location))?.[1] ?? "";
+    const s = sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`));
+    expect(s).toMatchObject({
+      name: "Demo Arena 5v5",
+      starts_at: "2026-10-29T19:30:00.000Z",
+      settings: { team_size: 5, final_best_of: 3 },
+    });
+    const edit = await page("lead", `/crew/sessions/${id}/edit`);
+    expect(edit.body).toContain("0 signed up so far");
+    expect(edit.body).toContain("Single elimination");
+    expect(pageProblems(edit.body)).toEqual([]);
+    expect((await page("mika", `/crew/sessions/${id}/edit`)).statusCode).toBe(403);
+  });
+
+  test("My sessions: signed out sees the sign-in link; a member joins with one tap", async () => {
+    const s = await createSession(w, { label: "Opener" });
+    const out = await page(null, "/");
+    expect(out.statusCode).toBe(200);
+    expect(out.body).toContain("Sign in with Discord to play");
+    expect(out.body).not.toContain(`/tournament/sessions/${s.id}/join`);
+    const mine = await page("p1", "/");
+    expect(mine.body).toContain(`/tournament/sessions/${s.id}/join`);
+    const tap = await post("p1", `/sessions/${s.id}/join`, {});
+    expect(tap.headers.location).toBe("/tournament/?done=You%20are%20in.");
+    expect(
+      sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`)).registered_count,
+    ).toBe(1);
+    expect((await page("p1", "/")).body).toContain("Leave");
+    const stranger = await post("stranger", `/sessions/${s.id}/join`, {});
+    expect(stranger.headers.location).toMatch(/^\/admin\/sign-in/);
+  });
+
+  test("standings and the champions page", async () => {
+    const s = await createSession(w);
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    const st = await page("lead", "/crew/standings");
+    expect(st.body).toContain("Player 1");
+    expect(st.body).toContain("Confirm the finalists");
+    expect(pageProblems(st.body)).toEqual([]);
+    const champions = await page(null, "/champions");
+    expect(champions.statusCode).toBe(200);
+    expect(champions.body).toMatch(/Each session.{1,6}s winners/);
+    expect(champions.body).toContain("Player 1");
+    const css = await page(null, "/static/tournament.css");
+    expect(css.headers["content-type"]).toContain("text/css");
+  });
+});

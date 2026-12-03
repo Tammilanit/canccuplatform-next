@@ -1,0 +1,165 @@
+/* The player's pages in the hub's look (mockups 21, 22, 14): the event's header, then the page in
+   one readable column; tournament.css has what they share with the crew's pages. */
+
+.trn-frame {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--canccu-color-surface);
+  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.trn-frame__event {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.trn-frame__logo {
+  height: 2rem;
+}
+.trn-frame__nav {
+  display: flex;
+  gap: 0.25rem;
+}
+.trn-frame__nav a,
+.trn-frame__nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--canccu-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.trn-frame__nav [aria-current="page"] {
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+}
+.trn-frame__nav form {
+  margin: 0;
+}
+.trn-hub__main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.trn-hub__title {
+  font-size: var(--canccu-text-2xl);
+}
+.trn-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.trn-day__title {
+  font-size: var(--canccu-text-lg);
+  margin: 1.25rem 0 0.5rem;
+}
+.trn-mines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.trn-mine--in {
+  border-color: var(--canccu-color-primary);
+}
+.trn-mine__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.trn-mine__time {
+  color: var(--canccu-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trn-mine__name {
+  font-weight: 700;
+  font-size: var(--canccu-text-lg);
+}
+.trn-mine__meta {
+  margin: 0.25rem 0;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.trn-mine__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.trn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--canccu-tint);
+  font-size: var(--canccu-text-sm);
+}
+.trn-chip--soon {
+  color: var(--canccu-ink-degraded);
+  font-weight: 700;
+}
+.trn-chip--in {
+  color: var(--canccu-ink-ok);
+}
+.trn-warn {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--canccu-ink-degraded);
+  font-size: var(--canccu-text-sm);
+}
+.trn-podium {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--canccu-gap);
+}
+.trn-podium__place {
+  flex: 1 1 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.trn-podium__place img,
+.trn-moment {
+  width: 100%;
+  max-height: 20rem;
+  object-fit: cover;
+  border-radius: var(--canccu-radius);
+}
+.trn-podium__place--1 {
+  border-color: var(--canccu-color-accent);
+}
+.trn-podium__rank {
+  font-size: var(--canccu-text-2xl);
+  font-weight: 700;
+}
+.trn-podium__name {
+  font-weight: 700;
+}
+@media (min-width: 80rem) {
+  .trn-hub__main {
+    max-width: 64rem;
+  }
+}

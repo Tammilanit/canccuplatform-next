@@ -19,6 +19,7 @@
     "@canccu/kit": "file:../../packages/kit-ts",
     "@canccu/tourney-core": "file:../../packages/tourney-core",
     "@canccu/ui": "file:../../packages/ui",
+    "@fastify/multipart": "10.1.8",
     "fastify": "5.12.8",
     "pg": "8.23.1",
     "sharp": "0.35.5",
