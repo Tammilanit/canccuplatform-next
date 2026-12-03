@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+from canccu_bot.match_voice import MatchVoice
+from canccu_bot.room_watch import RoomWatch
 from canccu_kit import Event, tenant_scope
 from canccu_kit.testing.discord import FakeGuild
 from conftest import API, NOW, SHARED_ID, Env
@@ -17,9 +19,7 @@ from test_framework import FakeLook
 from test_guild import bound
 
 from canccu_bot.dms import Dms
-from canccu_bot.match_voice import MatchVoice
 from canccu_bot.rest import RestClient
-from canccu_bot.room_watch import RoomWatch
 
 TENANT = "ev-a"
 HOST = "a.example.test"
