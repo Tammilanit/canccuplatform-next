@@ -7,8 +7,18 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Work } from "./act.js";
 import { checkGame } from "./bracket.js";
 import { conflict, invalid, notFound } from "./errors.js";
-import { MANAGE, actorOf, checkWritable, crew, signedIn, writeRun } from "./http.js";
+import {
+  MANAGE,
+  actorOf,
+  checkWritable,
+  crew,
+  crewOf,
+  idempotent,
+  signedIn,
+  writeRun,
+} from "./http.js";
 import type { AppDeps } from "./http.js";
+import { onRun } from "./act.js";
 import { claimRunner, matchOf } from "./runner.js";
 import { BASE } from "./routes-runs.js";
 import { rowsByHand, saveRoster } from "./rosters.js";
@@ -88,54 +98,53 @@ export function resultRoutes(app: FastifyInstance, deps: AppDeps): void {
     async (request, reply) => {
       checkWritable(request);
       const session = await signedIn(deps, request);
-      const isCrew = session.rights.has(MANAGE);
+      const isCrew = crewOf(session, request);
       const b = body(request);
       const p = request.params;
-      return writeRun(
-        deps,
-        request,
-        reply,
-        actorOf(session),
-        p.run,
-        async (w) => {
-          const m = matchOf(w, p.match as string);
-          const players = m.sides.flatMap((s) => sideMembers(w.r, s)).map((e) => e.user_id);
-          if (!isCrew && !players.includes(session.userId)) {
-            throw conflict(
-              "not_a_player",
-              "Only the crew and the match's players send its screenshots.",
-            );
-          }
-          if (m.state === "scored") throw conflict("match_scored", "The match is scored.");
-          const draft = b.draft ?? {};
-          if (
-            typeof draft !== "object" ||
-            Array.isArray(draft) ||
-            JSON.stringify(draft).length > 20_000
-          ) {
-            throw invalid("draft", "must be an object of at most 20 kB");
-          }
-          const id = newId("ss");
-          await w.c.query(
-            `INSERT INTO matches_screenshots (run_id, id, match_id, file, source, draft, state, uploaded_by_user_id, uploaded_by_name, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, 'draft', $7, $8, $9)`,
-            [
-              w.r.run.id,
-              id,
-              m.id,
-              str(b, "file", { max: 500 }),
-              isCrew ? "crew" : "player",
-              JSON.stringify(draft),
-              session.userId,
-              session.userName,
-              w.now,
-            ],
+      const actor = actorOf(session);
+      const work = async (w: Work) => {
+        const m = matchOf(w, p.match as string);
+        const players = m.sides.flatMap((s) => sideMembers(w.r, s)).map((e) => e.user_id);
+        if (!isCrew && !players.includes(session.userId)) {
+          throw conflict(
+            "not_a_player",
+            "Only the crew and the match's players send its screenshots.",
           );
-          w.touch();
-          return { screenshot_id: id };
-        },
-        201,
-      );
+        }
+        if (m.state === "scored") throw conflict("match_scored", "The match is scored.");
+        const draft = b.draft ?? {};
+        if (
+          typeof draft !== "object" ||
+          Array.isArray(draft) ||
+          JSON.stringify(draft).length > 20_000
+        ) {
+          throw invalid("draft", "must be an object of at most 20 kB");
+        }
+        const id = newId("ss");
+        await w.c.query(
+          `INSERT INTO matches_screenshots (run_id, id, match_id, file, source, draft, state, uploaded_by_user_id, uploaded_by_name, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'draft', $7, $8, $9)`,
+          [
+            w.r.run.id,
+            id,
+            m.id,
+            str(b, "file", { max: 500 }),
+            isCrew ? "crew" : "player",
+            JSON.stringify(draft),
+            session.userId,
+            session.userName,
+            w.now,
+          ],
+        );
+        w.touch();
+        return { screenshot_id: id };
+      };
+      // The run is crew-only (entrants' ids, rooms, requests): a player's answer is the id alone.
+      if (isCrew) return writeRun(deps, request, reply, actor, p.run, work, 201);
+      return idempotent(deps, request, reply, actor, async (c) => {
+        const done = await onRun(deps, c, p.run, actor, work);
+        return { status: 201, body: done.value };
+      });
     },
   );
 

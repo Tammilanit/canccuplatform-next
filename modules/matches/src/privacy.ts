@@ -41,6 +41,15 @@ async function mine(c: SqlClient, user: string) {
   };
 }
 
+/** The same JSON with every person of `user` replaced by the removed one, ids gone. */
+function scrub(value: unknown, user: string): unknown {
+  if (Array.isArray(value)) return value.map((x) => scrub(x, user));
+  if (typeof value !== "object" || value === null) return value;
+  const o = value as Record<string, unknown>;
+  if (o.user_id === user) return { user_id: null, discord_user_id: null, name: REMOVED };
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scrub(v, user)]));
+}
+
 async function forget(c: SqlClient, user: string): Promise<void> {
   const runs = new Set<string>();
   const { rows } = await c.query(
@@ -72,6 +81,24 @@ async function forget(c: SqlClient, user: string): Promise<void> {
     await c.query(`UPDATE matches_rosters SET rows = $2 WHERE id = $1`, [
       r.id,
       JSON.stringify(kept),
+    ]);
+  }
+  // The bot's requests hold the caller's person, and a retry would send it again.
+  const requests = await c.query(
+    `SELECT id, run_id, payload, answer FROM matches_requests WHERE payload::text LIKE '%' || $1 || '%' OR answer::text LIKE '%' || $1 || '%'`,
+    [user],
+  );
+  for (const q of requests.rows as {
+    id: string;
+    run_id: string;
+    payload: unknown;
+    answer: unknown;
+  }[]) {
+    runs.add(q.run_id);
+    await c.query(`UPDATE matches_requests SET payload = $2, answer = $3 WHERE id = $1`, [
+      q.id,
+      JSON.stringify(scrub(q.payload, user)),
+      q.answer === null ? null : JSON.stringify(scrub(q.answer, user)),
     ]);
   }
   await c.query(

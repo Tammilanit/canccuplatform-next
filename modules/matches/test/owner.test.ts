@@ -203,6 +203,8 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
       "p1",
     );
     expect(mine.statusCode).toBe(201);
+    // The run is crew-only: a player's answer is the screenshot's id and nothing else.
+    expect(Object.keys(json(mine))).toEqual(["screenshot_id"]);
     const stranger = await post(`${run.id}/matches/${m}/screenshots`, { file: "x.png" }, "p7");
     expect(errorCode(stranger)).toBe("not_a_player");
     const list = async () =>
@@ -237,6 +239,18 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
     expect(locked.entrants.map((e) => e.name)).toContain("Removed player");
     const open = runOf(await w.call("mika", "GET", `/api/matches/runs/${setup.id}`));
     expect(open.entrants).toHaveLength(2);
+  });
+
+  test("the hub's delete also clears the caller's person from the bot's requests", async () => {
+    const run = await createRun(w, { entrants: players(3) });
+    await post(`${run.id}/steps/move_to_lobby`);
+    const held = () =>
+      pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM matches_requests WHERE payload::text LIKE '%u_p1%' OR answer::text LIKE '%u_p1%'`,
+      );
+    expect((await held()).rows[0]?.n).toBeGreaterThan(0);
+    expect((await w.call("p1", "DELETE", "/api/matches/me")).statusCode).toBe(204);
+    expect((await held()).rows[0]?.n).toBe(0);
   });
 
   test("an archived event's runs are read-only", async () => {

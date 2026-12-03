@@ -881,13 +881,16 @@
                 type: object
     responses:
       "201":
-        description: The answer.
+        description: |
+          The answer. The `run` is the crew's view, so a player's answer carries only the id.
         content:
           application/json:
             schema:
               type: object
+              required: [screenshot_id]
               properties:
                 run:
+                  description: Only in the crew's answer.
                   $ref: "../matches.openapi.yaml#/components/schemas/Run"
                 screenshot_id:
                   type: string

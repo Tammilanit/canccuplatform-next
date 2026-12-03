@@ -21,6 +21,7 @@ import type { Work } from "./act.js";
 import { conflict, invalid } from "./errors.js";
 import { isBracket } from "./settings.js";
 import { insertMatchSteps } from "./steps.js";
+import { checkTeamsMade } from "./teams.js";
 import { coreGames, newId, personOf, sideMembers } from "./store.js";
 import { seedOrder, strengths } from "./strength.js";
 import type { MatchRow, Placement, Run, Settings } from "./types.js";
@@ -114,15 +115,24 @@ export async function lock(w: Work): Promise<string[]> {
   const r = w.r;
   const sides = sidesOf(r);
   const limit = r.run.settings.team_limit;
+  if (r.run.settings.team_size > 1) {
+    checkTeamsMade(r);
+    if (r.teams.some((t) => t.members.length < r.run.settings.team_size)) {
+      throw conflict("teams_incomplete", "Every team needs its full size.");
+    }
+  }
   if (sides.length < 2) throw conflict("too_few_sides", "A run needs two sides or more.");
   if (limit !== null && sides.length > limit)
     throw conflict("over_limit", `At most ${limit} sides.`);
   const format = buildFormat(r.run.settings, sides.length);
   const seed = newSeed();
   const rng = rng_from_seed(seed);
+  // The crew's order may predate an entrant sync or a team re-roll: it holds only while it
+  // names exactly the sides there are now.
+  const ids = new Set(sides.map((s) => s.id));
   const crew = r.run.seeding;
   const order =
-    crew !== null && crew.length === sides.length
+    crew !== null && crew.length === ids.size && crew.every((x) => ids.has(x))
       ? crew
       : seedOrder(sides, await strengths(w.c, r), rng);
   const groups = draw(format, order, rng) as string[][];

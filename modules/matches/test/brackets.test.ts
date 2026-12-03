@@ -186,6 +186,26 @@ describe.skipIf(!DATABASE_URL)("brackets and results", () => {
     expect(edited.matches[0]?.winner).toBe(b);
   });
 
+  test("Lock drops a stored seeding that names an entrant who left", async () => {
+    const run = await createRun(w, {
+      mode: "team_best_of_n",
+      template: "single_elimination",
+      entrants: players(4),
+    });
+    await post(`${run.id}/seeding`, {
+      side_ids: ["u_p1", "u_p2", "u_p3", "u_p4"].map((u) => byUser(run, u)),
+    });
+    await w.internal("PUT", `/internal/matches/runs/${run.id}/entrants`, {
+      entrants: [...players(3), ...players(1, 9)],
+    });
+    const r = runOf(await post(`${run.id}/steps/lock_and_start`));
+    const present = new Set(r.entrants.map((e) => e.id));
+    const drawn = r.matches.flatMap((m) => m.sides.map((s) => s.side_id));
+    expect(drawn).toHaveLength(4);
+    expect(drawn.every((id) => present.has(id))).toBe(true);
+    expect(new Set(drawn).size).toBe(4);
+  });
+
   test("seeding from earlier results in the same game, else random; the crew may reorder", async () => {
     const first = await createRun(w, { entrants: players(3) });
     const r1 = runOf(await post(`${first.id}/steps/lock_and_start`));

@@ -63,6 +63,17 @@ export async function crew(deps: AppDeps, request: FastifyRequest, right: string
   return actorOf(session);
 }
 
+/** Crew as `crew()` knows it: the manage right, from where admin may be reached. */
+export function crewOf(session: Session, request: FastifyRequest): boolean {
+  if (!session.rights.has(MANAGE)) return false;
+  try {
+    checkAdminAccess(tenantOf(request), request.ip);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Anyone signed in, with their rights. */
 export async function signedIn(deps: AppDeps, request: FastifyRequest): Promise<Session> {
   return deps.rights.fromHeaders((name) => header(request, name));

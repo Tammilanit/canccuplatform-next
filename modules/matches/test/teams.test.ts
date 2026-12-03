@@ -130,6 +130,22 @@ describe.skipIf(!DATABASE_URL)("the team maker", () => {
     expect((await post(`${run.id}/teams/build`, { how: "random" })).statusCode).toBe(200);
   });
 
+  test("Lock refuses a team that sign-up changes emptied after Make the teams", async () => {
+    const run = await teamRun(4);
+    const built = runOf(await post(`${run.id}/teams/build`, { how: "random" }));
+    for (const s of ["make_teams", "announce"]) await post(`${run.id}/steps/${s}`);
+    const gone = new Set(
+      built.teams[0]?.members.map(
+        (m) => built.entrants.find((e) => e.id === m.entrant_id)?.user_id,
+      ),
+    );
+    const synced = await w.internal("PUT", `/internal/matches/runs/${run.id}/entrants`, {
+      entrants: players(4).filter((p) => !gone.has(p.user_id)),
+    });
+    expect(synced.statusCode).toBe(200);
+    expect(errorCode(await post(`${run.id}/steps/lock_and_start`))).toBe("teams_incomplete");
+  });
+
   test("Make the teams needs two teams; solo play has none", async () => {
     const run = await teamRun(4);
     expect(errorCode(await post(`${run.id}/steps/make_teams`))).toBe("teams_incomplete");
