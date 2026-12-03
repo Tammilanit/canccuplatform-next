@@ -137,7 +137,9 @@ async def test_a_move_whose_room_is_not_made_yet_uses_the_room_of_its_key(world:
     await w.send(
         "rooms_requested", "rq_r", rooms=[{"room_key": "team:t1", "name": "Ducks", "team_id": "t1"}]
     )
-    move = [{"person": w.person(0), "team": "Ducks", "to": {"room_key": "team:t1", "channel_id": None}}]
+    move = [
+        {"person": w.person(0), "team": "Ducks", "to": {"room_key": "team:t1", "channel_id": None}}
+    ]
     await w.send("moves_requested", "rq_m", urgent=True, moves=move)
     assert w.guild.voice[w.players[0]] == w.rooms()["Ducks"]
 
@@ -152,7 +154,9 @@ async def test_delivered_twice_or_asked_again_makes_one_room_and_one_message(wor
     answers = w.answers("voice_channels.created")
     assert len(answers) == 2 and answers[0]["channels"] == answers[1]["channels"]
 
-    move = [{"person": w.person(7), "team": "Ducks", "to": {"room_key": "team:t1", "channel_id": None}}]
+    move = [
+        {"person": w.person(7), "team": "Ducks", "to": {"room_key": "team:t1", "channel_id": None}}
+    ]
     moved = await w.send("moves_requested", "rq_m", urgent=True, moves=move)
     await w.again(moved)
     assert len(w.env.discord.dms(w.players[7])) == 1

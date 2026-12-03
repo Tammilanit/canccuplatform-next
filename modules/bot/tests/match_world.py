@@ -65,7 +65,10 @@ class World:
     async def gateway(self) -> None:
         """What Discord's gateway tells the holder about voice after the bot's moves."""
         with tenant_scope(TENANT):
-            snapshot = {"id": self.guild.id, "voice_states": self.guild.as_payload()["voice_states"]}
+            snapshot = {
+                "id": self.guild.id,
+                "voice_states": self.guild.as_payload()["voice_states"],
+            }
             await self.watch.on("GUILD_CREATE", snapshot)
 
     def answers(self, kind: str) -> list[dict[str, Any]]:
