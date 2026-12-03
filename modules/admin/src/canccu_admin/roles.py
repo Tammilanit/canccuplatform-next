@@ -42,6 +42,9 @@ EVENT_ADMIN_RIGHTS = frozenset(
         # matches
         "matches.run.read",
         "matches.run.manage",
+        # tournament
+        "tournament.settings.write",
+        "tournament.crew.manage",
         # pizza
         "pizza.order.open",
         "pizza.order.manage",

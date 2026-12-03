@@ -1,0 +1,28 @@
+# The demo event's tournament (step 7, O7): the dev server's tournament module seeds it
+# (modules/tournament/src/dev-seed.ts) into an event with no tournament yet. Placeholder content
+# only. Times are minutes from the seed's run, so the sessions are always ahead on the dev server.
+tournaments:
+  - name: Demo Game Cup
+    sessions:
+      # One match of everyone who signs up.
+      - game: Demo Game
+        label: Warm-up
+        mode: one_match
+        starts_in_minutes: 60
+      # A bracket: teams of 2, double elimination, best of 1, the final best of 3.
+      - game: Demo Arena
+        label: 2v2
+        mode: team_best_of_n
+        team_size: 2
+        template: double_elimination
+        best_of: 1
+        final_best_of: 3
+        match_minutes: 15
+        starts_in_minutes: 150
+      # The grand final: solo, no bracket, three rounds; its players are the confirmed finalists.
+      - game: Demo Racer
+        label: Final
+        mode: solo_rounds
+        rounds: 3
+        is_final: true
+        starts_in_minutes: 300

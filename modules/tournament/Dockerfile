@@ -1,0 +1,48 @@
+# Build context: the repo root (deploy/compose.yml sets it), so the kit, the tourney core and ui are installed by file path.
+FROM node:22.23-slim AS build
+WORKDIR /repo
+COPY packages/kit-ts/package.json packages/kit-ts/package-lock.json packages/kit-ts/
+RUN cd packages/kit-ts && npm ci --ignore-scripts
+COPY packages/kit-ts/ packages/kit-ts/
+RUN cd packages/kit-ts && npm run build
+COPY packages/tourney-core/package.json packages/tourney-core/package-lock.json packages/tourney-core/
+RUN cd packages/tourney-core && npm ci --ignore-scripts
+COPY packages/tourney-core/ packages/tourney-core/
+RUN cd packages/tourney-core && npm run build
+COPY packages/ui/package.json packages/ui/package-lock.json packages/ui/
+RUN cd packages/ui && npm ci --ignore-scripts
+COPY packages/ui/ packages/ui/
+RUN cd packages/ui && npm run build
+# npm ci in tournament runs the linked packages' `prepare` (a build), so they keep their dev
+# dependencies until tournament is built; all are pruned afterwards.
+COPY modules/tournament/package.json modules/tournament/package-lock.json modules/tournament/
+RUN cd modules/tournament && npm ci
+COPY modules/tournament/ modules/tournament/
+RUN cd modules/tournament && npm run build && npm prune --omit=dev \
+ && cd ../../packages/kit-ts && npm prune --omit=dev \
+ && cd ../tourney-core && npm prune --omit=dev \
+ && cd ../ui && npm prune --omit=dev
+
+FROM node:22.23-slim
+ENV NODE_ENV=production
+WORKDIR /repo
+COPY --from=build /repo/packages/kit-ts/package.json packages/kit-ts/
+COPY --from=build /repo/packages/kit-ts/dist packages/kit-ts/dist
+COPY --from=build /repo/packages/kit-ts/node_modules packages/kit-ts/node_modules
+COPY --from=build /repo/packages/tourney-core/package.json packages/tourney-core/
+COPY --from=build /repo/packages/tourney-core/dist packages/tourney-core/dist
+COPY --from=build /repo/packages/ui/package.json packages/ui/
+COPY --from=build /repo/packages/ui/dist packages/ui/dist
+# The pages serve packages/ui's own stylesheet (src/pages/kit.ts).
+COPY --from=build /repo/packages/ui/ui.css packages/ui/ui.css
+COPY --from=build /repo/modules/tournament/package.json modules/tournament/
+COPY --from=build /repo/modules/tournament/dist modules/tournament/dist
+COPY --from=build /repo/modules/tournament/migrations modules/tournament/migrations
+COPY --from=build /repo/modules/tournament/static modules/tournament/static
+COPY --from=build /repo/modules/tournament/node_modules modules/tournament/node_modules
+# The dev server's demo cup (src/dev-seed.ts).
+COPY events/demo/tournament.yaml events/demo/tournament.yaml
+WORKDIR /repo/modules/tournament
+USER nobody
+EXPOSE 8080
+CMD ["node", "dist/main.js"]
