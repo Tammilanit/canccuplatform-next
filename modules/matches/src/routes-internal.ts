@@ -8,6 +8,7 @@ import type { SqlClient } from "@canccu/kit";
 import type { Work } from "./act.js";
 import { onRun } from "./act.js";
 import { openLobby } from "./discord.js";
+import { cancel } from "./effects.js";
 import { conflict, invalid, notFound } from "./errors.js";
 import { OWNERS, idempotent, inTenant, owner, writeRun } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -227,6 +228,11 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
     setupOnly(w);
     await syncEntrants(w, entrantsOf(b));
     w.emit("matches.run.changed", { changed: ["entrants"] });
+  });
+
+  // The owner's session went (removed, or cancelled on its side): its run and rooms go too.
+  ownerWrite("POST", "/cancel", async (w, b) => {
+    await cancel(w, nullableStr(b, "reason", 500) ?? null);
   });
 
   // The lobby opens by itself at about T−15: the owner's schedule calls this.

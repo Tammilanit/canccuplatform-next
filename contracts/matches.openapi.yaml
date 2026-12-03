@@ -96,6 +96,8 @@ paths:
     $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1entrants"
   /internal/matches/runs/{run_id}/lobby:
     $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1lobby"
+  /internal/matches/runs/{run_id}/cancel:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1cancel"
 components:
   securitySchemes:
     session:
