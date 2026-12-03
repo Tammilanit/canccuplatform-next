@@ -206,6 +206,31 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     expect((await page("mika", `/crew/sessions/${id}/edit`)).statusCode).toBe(403);
   });
 
+  test("set-up: a game picked from the catalogue, made and edited through the form", async () => {
+    const form = {
+      game_id: "g_arena",
+      game_name: "",
+      label: "Open",
+      starts_at: "2026-10-29T21:30",
+      mode: "one_match",
+      team_size: "1",
+      template: "",
+      match_minutes: "20",
+    };
+    const made = await post("lead", "/crew/new", form);
+    expect(made.statusCode).toBe(303);
+    const id = /sessions\/(ts_[^?]+)/.exec(String(made.headers.location))?.[1] ?? "";
+    expect(id).not.toBe("");
+    expect(
+      sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name,
+    ).toBe("Demo Arena Open");
+    const saved = await post("lead", `/crew/sessions/${id}/edit`, { ...form, label: "Late" });
+    expect(saved.statusCode).toBe(303);
+    expect(
+      sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name,
+    ).toBe("Demo Arena Late");
+  });
+
   test("My sessions: signed out sees the sign-in link; a member joins with one tap", async () => {
     const s = await createSession(w, { label: "Opener" });
     const out = await page(null, "/");

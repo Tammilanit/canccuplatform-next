@@ -179,7 +179,12 @@ function sessionBody(
   const closes = fromLocal(t("registration_closes_at"), zone);
   return {
     ...(isNew && t("tournament_id") !== null ? { tournament_id: t("tournament_id") } : {}),
-    game: { id: t("game_id"), name: t("game_name") ?? "", art: t("art") },
+    // A catalogue game's name is the catalogue's: send none with an id.
+    game: {
+      id: t("game_id"),
+      ...(t("game_id") === null ? { name: t("game_name") ?? "" } : {}),
+      art: t("art"),
+    },
     label: t("label") ?? "",
     starts_at: fromLocal(t("starts_at"), zone),
     ...(closes === null ? {} : { registration_closes_at: closes }),
