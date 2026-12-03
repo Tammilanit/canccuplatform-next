@@ -210,7 +210,7 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
 
   test("My sessions by day: joined, Remind me, closing soon, overlaps", async () => {
     const a = await createSession(w);
-    const b = await createSession(w, { label: "B" });
+    const b = await createSession(w, { label: "B", starts_at: at(100).toISOString() });
     const next = await createSession(w, {
       label: "Day 2",
       starts_at: at(24 * 60).toISOString(),

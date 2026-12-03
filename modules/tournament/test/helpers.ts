@@ -138,6 +138,8 @@ export interface World {
   deps: AppDeps;
   matches: FakeMatches;
   now: Date;
+  /** Bytes reserved on the event's quota so far. */
+  reserved: number;
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
@@ -159,7 +161,7 @@ export async function world(pool: pg.Pool): Promise<World> {
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "tournament"), db);
   const matches = new FakeMatches();
-  const w = { now: T0 } as World;
+  const w = { now: T0, reserved: 0 } as World;
   const deps: AppDeps = {
     db,
     outbox,
@@ -174,6 +176,18 @@ export async function world(pool: pg.Pool): Promise<World> {
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
     filesDir: await mkdtemp(join(tmpdir(), "tournament-files-")),
     tenantsUrl: "http://tenants",
+    storage: {
+      module: "tournament",
+      reserve: (bytes) => {
+        w.reserved += bytes;
+        return Promise.resolve();
+      },
+      release: (bytes) => {
+        w.reserved -= bytes;
+        return Promise.resolve();
+      },
+      repair: () => Promise.resolve(),
+    },
   };
   matches.deps = deps;
   const app = buildApp(deps);
@@ -201,7 +215,7 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now">);
+  } satisfies Omit<World, "now" | "reserved">);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();

@@ -10,6 +10,7 @@ import type {
   ServiceIdentity,
   Session,
   SqlClient,
+  StorageQuota,
   TenantContext,
   TenantResolver,
 } from "@canccu/kit";
@@ -48,6 +49,8 @@ export interface AppDeps {
   members: Members;
   /** The shared files volume's root (`/files`); the champions' photos go under `<tenant>/tournament/`. */
   filesDir: string;
+  /** The event's storage quota, which the champions' photos count against. */
+  storage: StorageQuota;
   /** The tenants module, for the clone's series check with the caller's cookie. */
   tenantsUrl: string;
 }

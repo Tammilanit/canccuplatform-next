@@ -72,14 +72,40 @@ function bracketResults(run: RunView, m: RunMatch) {
   }));
 }
 
+/**
+ * The run as this event leaves it: a run event carries it whole; a match event carries its match,
+ * which is put in the run kept here. Older events change nothing (E12).
+ */
+async function currentRun(
+  w: Work,
+  data: Data,
+  runMatch: RunMatch | undefined,
+): Promise<RunView | null> {
+  const l = w.l;
+  let next: RunView | null = null;
+  if (data.run !== undefined) next = data.run as RunView;
+  else if (
+    runMatch !== undefined &&
+    l.s.run !== null &&
+    (data.revision as number) > l.s.run_revision
+  )
+    next = {
+      ...l.s.run,
+      revision: data.revision as number,
+      matches: l.s.run.matches.map((m) => (m.id === runMatch.id ? runMatch : m)),
+    };
+  if (next !== null && next.revision > l.s.run_revision) {
+    await keepRun(w.c, l.s.id, next);
+    l.s.run = next;
+    l.s.run_revision = next.revision;
+  }
+  return next ?? l.s.run;
+}
+
 async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data: Data) {
   const l = w.l;
-  const run = (data.run as RunView | undefined) ?? l.s.run;
-  if (data.run !== undefined && (data.run as RunView).revision > l.s.run_revision) {
-    await keepRun(w.c, l.s.id, data.run as RunView);
-    l.s.run = data.run as RunView;
-  }
   const runMatch = data.match as RunMatch | undefined;
+  const run = await currentRun(w, data, runMatch);
   switch (type) {
     case "matches.run.rooms_requested": {
       const rooms = (data.rooms ?? []) as { room_key: string; name: string }[];
@@ -136,15 +162,18 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
     }
     case "matches.match.scoring_started": {
       const id = matchIdFor(l, runMatch?.id ?? null);
+      // The rooms are the bot's answers, which reach the run without an event: ask for it now.
+      const rooms = await deps.matches
+        .run(tenant, l.s.run_id)
+        .then((r) => r.rooms)
+        .catch(() => run?.rooms ?? []);
       const keys = new Set(
         (runMatch?.sides ?? []).map((x) => (x.team_id === null ? "lobby" : `team:${x.team_id}`)),
       );
       w.send("tournament.scoring.started", () => ({
         session_id: l.s.id,
         match_id: id,
-        voice_channel_ids: (run?.rooms ?? [])
-          .filter((r) => keys.has(r.room_key))
-          .map((r) => r.channel_id),
+        voice_channel_ids: rooms.filter((r) => keys.has(r.room_key)).map((r) => r.channel_id),
       }));
       return;
     }

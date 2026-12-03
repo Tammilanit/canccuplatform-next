@@ -23,6 +23,7 @@ import {
   lockedNow,
   readNewSession,
 } from "./sessions.js";
+import { seatFinalists } from "./routes-finals.js";
 import { mustSession, mustTournament, onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor } from "./types.js";
@@ -103,6 +104,9 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
         actor,
         at: deps.now(),
       });
+      // A final made after the lead confirmed the finalists starts with them as its players.
+      if (n.is_final)
+        await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
       const done = await onSession(deps, c, n.id, actor, (w) => {
         w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
         if (w.l.s.status === "registration_open")
