@@ -167,6 +167,16 @@ class FakeDiscord:
         }
         return channel_id
 
+    def join_voice(self, guild_id: str, user_id: str, channel_id: str | None) -> dict[str, Any]:
+        """The person joined a voice channel (None: left voice): the VOICE_STATE_UPDATE's data,
+        for a test to dispatch."""
+        guild = self.guilds[guild_id]
+        if channel_id is None:
+            guild.voice.pop(user_id, None)
+        else:
+            guild.voice[user_id] = channel_id
+        return {"guild_id": guild_id, "user_id": user_id, "channel_id": channel_id}
+
     def add_role(
         self, guild_id: str, name: str, *, permissions: int = 0, managed: bool = False
     ) -> str:
