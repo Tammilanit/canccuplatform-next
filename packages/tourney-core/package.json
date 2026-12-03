@@ -1,0 +1,53 @@
+{
+  "name": "@canccu/tourney-core",
+  "version": "2.0.0",
+  "private": true,
+  "description": "The tourney core: formats as data, brackets, team building, placements to points and standings. From finals-core by c22dragoon.",
+  "license": "ISC",
+  "contributors": [
+    "c22dragoon (THE FINALS mini tourney: the bracket engine, rankings and team builder this grew from)"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ladder": {
+      "types": "./dist/compat/ladder.d.ts",
+      "default": "./dist/compat/ladder.js"
+    },
+    "./rankings": {
+      "types": "./dist/compat/rankings.d.ts",
+      "default": "./dist/compat/rankings.js"
+    },
+    "./teambuilder": {
+      "types": "./dist/compat/teambuilder.d.ts",
+      "default": "./dist/compat/teambuilder.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && npm run build && node --test 'test/v1/*.test.js'"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.5",
+    "eslint": "10.14.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.1.0"
+  }
+}

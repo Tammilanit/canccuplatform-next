@@ -40,6 +40,16 @@ jobs:
         with:
           target: packages/ui
 
+  # The tourney core's checks, its equivalence tests with finals-core v1.0.1 among them (#946).
+  package-tourney-core:
+    name: lint-types-test (tourney-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/check-module
+        with:
+          target: packages/tourney-core
+
   integration-kit:
     name: integration (kit)
     needs: package-kit
@@ -292,6 +302,7 @@ jobs:
     needs:
       - package-kit
       - package-ui
+      - package-tourney-core
       - integration-kit
       - module-list
       - module
