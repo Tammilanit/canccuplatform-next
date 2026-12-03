@@ -1,0 +1,91 @@
+/**
+ * One widget once a screen (contracts/screen.md, The pool, Variety; #923 D11): after the hero's
+ * own rule (turns.ts, onePlace), the other boxes are taken larger first, then in the layout's
+ * order; a box whose turn shows a widget a box before it shows goes on to its next turn that none
+ * shows, of another kind than its own previous turn where it can, else to its idle choice. On the
+ * screen's clock from the state alone, so every screen of a zone agrees.
+ */
+import { idleOf } from "./idle.js";
+import { positionOf } from "./rotation.js";
+import type { Region, ScreenState } from "./state.js";
+import type { Choice } from "./turns.js";
+import { identity } from "./widget.js";
+
+/** The pool's kinds, as src/compose/pool.ts has them (test/player-pool-place.test.ts). */
+export const KINDS: Readonly<Record<string, string>> = {
+  countdown: "schedule",
+  agenda_timeline: "schedule",
+  agenda_now: "schedule",
+  food_status: "food",
+  leaderboard: "tournament",
+  bracket: "tournament",
+  now_playing: "games",
+  top_games: "games",
+  hot_game: "games",
+  stats: "people",
+  activity_graph: "people",
+  voice_rooms: "people",
+  today_numbers: "people",
+  photo: "media",
+  playlist: "media",
+};
+
+const turnOf = (c: Choice | undefined): number | null => {
+  if (typeof c !== "object" || c === null) return null;
+  const turn = c.key.slice(0, c.key.indexOf(":"));
+  return /^\d+$/.test(turn) ? Number(turn) : null;
+};
+
+/** The boxes in the order they pick: the hero, then the larger, then the layout's order. */
+export function priority(regions: readonly Region[]): number[] {
+  const size = (r: Region) => r.area.columns * r.area.rows;
+  return regions
+    .map((r, i) => i)
+    .sort((a, b) => {
+      const ra = regions[a] as Region;
+      const rb = regions[b] as Region;
+      return (
+        Number(rb.role === "hero") - Number(ra.role === "hero") || size(rb) - size(ra) || a - b
+      );
+    });
+}
+
+export function placedOnce(
+  regions: readonly Region[],
+  choices: readonly Choice[],
+  state: ScreenState,
+  turn: (r: Region, index: number) => Choice,
+  now: number,
+): Choice[] {
+  const out = [...choices];
+  // A pool widget by its content: two photos of the wall differ, two of one source do not.
+  const shown = new Set<string>();
+  const same = (type: string, view: Record<string, unknown>) => `${type}:${identity(type, view)}`;
+  for (const i of priority(regions)) {
+    const r = regions[i] as Region;
+    const c = out[i];
+    if (typeof c !== "object" || c === null || r.role === "full" || r.role === "overlay") continue;
+    const at = turnOf(c);
+    if (KINDS[c.type] === undefined) continue;
+    if (at === null || !shown.has(same(c.type, c.view))) {
+      shown.add(same(c.type, c.view));
+      continue;
+    }
+    const pos = positionOf(r, at, now);
+    const cycle = pos === -1 ? [...r.order] : [...r.order.slice(pos + 1), ...r.order.slice(0, pos)];
+    const before = r.order[(pos - 1 + r.order.length) % r.order.length];
+    const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
+    const free = cycle.filter((j) => {
+      const w = r.widgets[j];
+      return w !== undefined && !shown.has(same(w.widget, w.view));
+    });
+    const next =
+      free.find((j) => KINDS[r.widgets[j]?.widget ?? ""] !== lastKind || lastKind === undefined) ??
+      free[0];
+    const picked = next === undefined ? null : turn(r, next);
+    out[i] = picked ?? idleOf(r, state);
+    const placed = out[i];
+    if (typeof placed === "object" && placed !== null) shown.add(same(placed.type, placed.view));
+  }
+  return out;
+}

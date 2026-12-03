@@ -129,10 +129,19 @@ describe("scenes and follow the day", () => {
     const zone = { key: "main", layoutId: null, regions: { hero: { skip_empty: false } } };
     const build = (o: { heroOff?: string[]; sceneLayoutId?: string | null } = {}) =>
       buildRegions({ zone, windowLayoutId: null, themeLayouts: [], portrait: false, facts, ...o });
-    const hero = (o: Parameters<typeof build>[0]) =>
-      build(o).regions.find((r) => r.id === "hero")?.order;
-    expect(hero({})).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(hero({ heroOff: ["playlist", "countdown"] })).toEqual([1, 2, 3, 4, 5, 7]);
+    // The hero is a pool box (#923 D4): its order is the pool's cycle, so the features are read
+    // by type. `hero_off` weighs them 0 (D7): out of the hero, everything else kept.
+    const hero = (o: Parameters<typeof build>[0]) => {
+      const r = build(o).regions.find((x) => x.id === "hero");
+      return new Set(r?.order.map((i) => r.widgets[i]?.widget));
+    };
+    const all = hero({});
+    expect(all).toContain("playlist");
+    expect(all).toContain("countdown");
+    const off = hero({ heroOff: ["playlist", "countdown"] });
+    expect([...off].sort()).toEqual(
+      [...all].filter((t) => t !== "playlist" && t !== "countdown").sort(),
+    );
     expect(build({ sceneLayoutId: "ambient" }).layout.id).toBe("ambient");
     expect(build({ sceneLayoutId: "no_such_layout" }).layout.id).toBe("pulse");
     expect(

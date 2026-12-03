@@ -53,6 +53,14 @@ const at = (column: number, row: number, columns: number, rows: number): Area =>
 const areas = (regions: RegionView[]) => Object.fromEntries(regions.map((r) => [r.id, r.area]));
 const types = (regions: RegionView[]) =>
   Object.fromEntries(regions.map((r) => [r.id, r.widgets.map((w) => w.widget)]));
+/** A layout's own list per box: what the contract tables, each box's own picks (#923 D7). */
+const ownPicks = (id: string) =>
+  Object.fromEntries(
+    (BUILT_IN_LAYOUTS.find((l) => l.id === id)?.regions ?? []).map((r) => [
+      r.id,
+      r.widgets.map((w) => w.widget),
+    ]),
+  );
 
 describe("the built-in layouts", () => {
   it("offers the six in Studio's order, under the names Studio shows", () => {
@@ -97,7 +105,9 @@ describe("the built-in layouts", () => {
       rail: at(9, 7, 4, 5),
       ticker: at(1, 12, 12, 1),
     });
-    expect(types(regions)).toMatchObject({
+    // Each box draws from the pool by its size (#923), its own picks among them.
+    expect(types(regions).online).toContain("activity_graph");
+    expect(ownPicks("dashboard")).toMatchObject({
       online: ["activity_graph"],
       voice: ["voice_rooms"],
       top_games: ["top_games"],
@@ -146,7 +156,8 @@ describe("the built-in layouts", () => {
       "venue_rail-2": at(4, 14, 3, 2),
       ticker: at(1, 16, 6, 1),
     });
-    expect(types(regions).right_now).toEqual(["stats"]);
+    // The pool's widgets that fit a 1080 × 240 box (#923 D8).
+    expect(types(regions).right_now).toEqual(["agenda_now", "food_status", "stats", "voice_rooms"]);
     // With `rotate` the hub QR takes turns in the venue rail instead.
     const rotating = build({ layoutId: null, hubQr: "rotate" }, { portrait: true });
     expect(areas(rotating).venue_rail).toEqual(at(1, 14, 6, 2));
@@ -160,6 +171,22 @@ describe("the built-in layouts", () => {
     expect(areas(regions).online).toEqual(at(2, 11, 10, 1));
     expect(types(regions).online).toEqual(["stats"]);
     expect(areas(build({ layoutId: "ambient" })).online).toBeUndefined();
+  });
+
+  // The demo stack's counts are zero: its Ambient shot hands the line its counts (handed.mjs).
+  it("keeps Ambient's own line waiting at zero and draws it with its stats once anyone is counted", () => {
+    const zero = { ...facts, stats: { online: 0, in_voice: 0, members: 0, checked_in: 0 } };
+    expect(areas(build({ layoutId: "ambient" }, { facts: zero })).online).toBeUndefined();
+    const counted = { ...facts, stats: { ...zero.stats, online: 3 } };
+    const regions = build({ layoutId: "ambient" }, { facts: counted });
+    expect(areas(regions).online).toEqual(at(2, 11, 10, 1));
+    // Ambient keeps its own widgets (#923 D5): the pool gives its line nothing else.
+    expect(types(regions)).toEqual({
+      header: ["logo"],
+      hero: ["clock"],
+      rail: ["agenda_now"],
+      online: ["stats"],
+    });
   });
 });
 
@@ -185,7 +212,7 @@ describe("the hero role", () => {
     expect(areas(regions)).toMatchObject({ hero: at(5, 2, 4, 5), online: at(1, 2, 4, 5) });
     // The widgets, settings and role travel with the region, not with the area.
     expect(regions.find((r) => r.id === "hero")?.role).toBe("hero");
-    expect(types(regions).online).toEqual(["activity_graph"]);
+    expect(types(regions).online).toContain("activity_graph");
   });
 
   it("trades nothing for null, its own id, an unknown id or a header, ticker or backdrop", () => {

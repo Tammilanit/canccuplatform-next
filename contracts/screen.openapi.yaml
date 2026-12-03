@@ -763,8 +763,13 @@ components:
           type: boolean
           default: false
           description: |
-            `true`: the region is not drawn and its role is not offered to claims. Applies only while the zone's screens
-            draw its own `layout_id` (contracts/screen.md, Box sizes and hidden boxes).
+            `true`: the region is not drawn and its role is not offered to claims. Applies while the zone's screens
+            draw the layout these settings belong to (contracts/screen.md, Box settings per layout).
+        pin:
+          $ref: "#/components/schemas/WidgetEntry"
+          description: |
+            Additive (#923 D12): one widget the box shows whenever it has something; while it is empty the box picks
+            from the zone's pool. A box's own `widgets` win over it (contracts/screen.md, The pool).
     Role:
       type: string
       enum: [full, hero, rail, venue_rail, ticker, header, backdrop, overlay]
@@ -785,9 +790,52 @@ components:
             null uses `pulse` (`pulse_portrait` on a portrait screen).
         regions:
           type: object
-          description: Keyed by region id of the layout.
+          description: The zone's own layout's box settings, keyed by region id of the layout.
           additionalProperties:
             $ref: "#/components/schemas/RegionSettings"
+        regions_by_layout:
+          type: object
+          maxProperties: 16
+          default: {}
+          description: |
+            Additive (#923 D1): every other layout's box settings, keyed by layout id, each keyed by region id. The
+            layout a screen draws (the zone's, a schedule window's, a scene's, a portrait screen's) takes its own;
+            an entry for the zone's own layout is refused, its settings are `regions` (contracts/screen.md, Box
+            settings per layout).
+          additionalProperties:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RegionSettings"
+        pool:
+          type: object
+          additionalProperties: false
+          default:
+            exclude: []
+          description: |
+            Additive (#923 D12): the zone's pool (contracts/screen.md, The pool).
+          properties:
+            exclude:
+              type: array
+              uniqueItems: true
+              description: The pool's widget types the zone leaves out, on every layout.
+              items:
+                type: string
+                enum:
+                  - countdown
+                  - agenda_timeline
+                  - agenda_now
+                  - food_status
+                  - leaderboard
+                  - bracket
+                  - now_playing
+                  - top_games
+                  - hot_game
+                  - stats
+                  - activity_graph
+                  - voice_rooms
+                  - today_numbers
+                  - photo
+                  - playlist
         header:
           type: [string, "null"]
           enum: [separate, shared, null]
@@ -876,6 +924,12 @@ components:
           type: boolean
           const: false
           description: Present only when the zone switched the entry off (#787 D3); such a widget is never in `order`.
+        news_at:
+          type: string
+          format: date-time
+          description: |
+            Additive (#923 D10): when the widget's notable content last changed, present for 90 s; the player gives it
+            the next turn of the pool box that turns first (contracts/screen.md, The pool, News).
         view:
           type: object
           description: The widget type's fields plus `qr`, `stale`, `empty` and, for some types, `card_art`.

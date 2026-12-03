@@ -10,7 +10,10 @@ import { roleOf } from "../compose/layouts.js";
 import type { Area, Layout } from "../compose/layouts.js";
 import { boxPart } from "./layout-views.js";
 import type { BoxInfo } from "./layout-views.js";
+import { boxPixels } from "../compose/pool.js";
 import { nameOf } from "./messages.js";
+import { fitsPart, fittingTypes, modeOf, modesPart, offersPool } from "./pool-views.js";
+import type { BoxMode } from "./pool-views.js";
 import type { ViewContext } from "./views.js";
 import {
   labelled,
@@ -124,11 +127,25 @@ export interface RegionInfo extends BoxInfo {
   settings: Entry;
   /** The layout's seconds for the region, shown when the zone sets none. */
   layoutDwell: number;
+  /** For a box that offers the pool: how it plays (sheet 01); undefined for one that keeps its list. */
+  mode?: BoxMode | undefined;
 }
 
-/** The box's summary on the map: the items it plays, so a switched-off one is left out. */
-const shows = (c: ViewContext, r: { entries: Entry[] }): string => {
+/**
+ * The box's summary on the map: for a box that offers the pool, its way ("Automatic", "Pinned:
+ * Bracket", "Own list: 2"); else the items it plays, so a switched-off one is left out.
+ */
+const shows = (
+  c: ViewContext,
+  r: { entries: Entry[]; mode?: BoxMode | undefined; settings: Entry },
+): string => {
   const on = r.entries.filter((e) => e.enabled !== false);
+  if (r.mode === "auto") return c.t("mode.auto");
+  if (r.mode === "pin") {
+    const pin = r.settings.pin as { widget?: unknown };
+    return c.t("mode.pinned_short", { widget: nameOf(c.t, "widget", String(pin.widget)) });
+  }
+  if (r.mode === "own") return c.t("mode.own_short", { count: on.length });
   return on.length === 0
     ? c.t("zone.region_empty")
     : on
@@ -168,6 +185,9 @@ export function regionsOf(c: ViewContext, zone: Zone, layout: Layout): RegionInf
       hidden: source !== undefined && settings.hidden === true,
       frame: FRAME.has(roleOf(id, settings.role) ?? ""),
       shows: "",
+      mode: offersPool(source, roleOf(id, settings.role), settings, layout)
+        ? modeOf(settings)
+        : undefined,
     };
     return { ...r, shows: shows(c, r) };
   });
@@ -175,7 +195,9 @@ export function regionsOf(c: ViewContext, zone: Zone, layout: Layout): RegionInf
 
 /**
  * The chosen region's detail; the others wait hidden until picked on the map. `screenName` is the
- * zone's setting, drawn only with its (first) header box.
+ * zone's setting, drawn only with its (first) header box. A box that offers the pool shows its
+ * three ways (sheet 01) and what fits it; its list, turns and timing only while it has its own
+ * list. A box that keeps its list (the header, the ticker, the venue rail) shows them always.
  */
 export function regionPart(
   c: ViewContext,
@@ -190,25 +212,12 @@ export function regionPart(
   const dwell = typeof r.settings.dwell_seconds === "number" ? r.settings.dwell_seconds : undefined;
   const regionDwell = dwell ?? r.layoutDwell;
   const hero = roleOf(r.id, r.settings.role) === "hero";
-  return html`<section
-    class="canccu-card canccu-studio-region"
-    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero ? "director" : "sequence", hidden: !shown })}
-  >
-    <p class="canccu-overline">${t("box.selected")}</p>
-    <h2 class="canccu-card__title">${t("zone.region", { region: r.label })}</h2>
-    ${r.layoutArea === undefined ? "" : boxPart(c, r, layout)}
-    <div class="canccu-field canccu-field--check">
-      <input
-        class="canccu-check"
-        type="checkbox"
-        id="${f}-layout"
-        name="layout_widgets"
-        ${attrs({ checked: !r.own })}
-      />
-      <label class="canccu-field__label" for="${f}-layout">${t("zone.layout_widgets")}</label>
-    </div>
-    ${screenName === null ? "" : screenNamePart(c, screenName)}
-    <p class="canccu-overline">${t("zone.widgets")}</p>
+  const source = layout.regions.find((x) => x.id === r.id);
+  const pool = r.mode !== undefined && source !== undefined;
+  // Without a list of its own a pool box is the Director's (#923 D5), as the hero always is.
+  const director = hero || (pool && !r.own);
+  const px = r.area === undefined ? null : boxPixels(r.area, layout);
+  const list = html`<p class="canccu-overline">${t("zone.widgets")}</p>
     <ol class="canccu-studio-widgets" data-widgets>
       ${r.entries.map((e) => widgetRow(c, e, regionDwell))}
     </ol>
@@ -228,7 +237,7 @@ export function regionPart(
       </button>
     </div>
     <div class="canccu-studio-row">
-      ${rotationPart(c, f, r.settings, hero)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
+      ${rotationPart(c, f, r.settings, director)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
         `${f}-idle`,
         t("zone.idle"),
         select(`${f}-idle`, "idle", str(r.settings.idle), [
@@ -249,6 +258,31 @@ export function regionPart(
       />
       <label class="canccu-field__label" for="${f}-skip">${t("zone.skip_empty")}</label>
     </div>
-    ${photoWallPart(c, r.id, r.entries)}
+    ${photoWallPart(c, r.id, r.entries)}`;
+  // A box that keeps its list follows the layout's widgets until the crew makes them its own.
+  const follows = html`<div class="canccu-field canccu-field--check">
+    <input
+      class="canccu-check"
+      type="checkbox"
+      id="${f}-layout"
+      name="layout_widgets"
+      ${attrs({ checked: !r.own })}
+    />
+    <label class="canccu-field__label" for="${f}-layout">${t("zone.layout_widgets_list")}</label>
+  </div>`;
+  return html`<section
+    class="canccu-card canccu-studio-region"
+    ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero ? "director" : "sequence", "data-pool-box": pool ? "true" : undefined, hidden: !shown })}
+  >
+    <p class="canccu-overline">${t("box.selected")}</p>
+    <h2 class="canccu-card__title canccu-studio-region__title">
+      ${r.label}${px === null ? "" : html`<span class="canccu-small canccu-muted">${t("box.pixels", { width: Math.round(px.width), height: Math.round(px.height) })}</span>`}
+    </h2>
+    ${r.layoutArea === undefined ? "" : boxPart(c, r, layout)}
+    ${pool ? html`${modesPart(c, r.id, fittingTypes(r.area ?? source.area, layout), r.settings)}${fitsPart(c, r.area ?? source.area, layout)}` : follows}
+    ${screenName === null ? "" : screenNamePart(c, screenName)}
+    <div class="canccu-studio-own" data-own-list ${attrs({ hidden: pool && r.mode !== "own" })}>
+      ${list}
+    </div>
   </section>`;
 }

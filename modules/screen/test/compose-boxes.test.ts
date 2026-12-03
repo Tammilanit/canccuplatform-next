@@ -82,22 +82,22 @@ describe("boxProblem", () => {
 });
 
 describe("placedBoxes", () => {
-  it("applies the areas and leaves the hidden regions out, on the zone's own layout only", () => {
-    const placed = placedBoxes(layout("pulse"), null, GROWN);
+  // Which layout's settings apply is box-settings.ts's (test/zone-layouts.test.ts, #923 D2).
+  it("applies the areas and leaves the hidden regions out", () => {
+    const placed = placedBoxes(layout("pulse"), GROWN);
     expect(placed.map((r) => r.id)).toEqual(["header", "hero", "rail", "ticker"]);
     expect(placed.find((r) => r.id === "rail")?.area).toEqual(at(9, 2, 4, 10));
-    expect(placedBoxes(layout("pulse_portrait"), null, GROWN)).toBe(
-      layout("pulse_portrait").regions,
+    expect(placedBoxes(layout("pulse"), {}).map((r) => r.area)).toEqual(
+      layout("pulse").regions.map((r) => r.area),
     );
-    expect(placedBoxes(layout("pulse"), "split", GROWN)).toBe(layout("pulse").regions);
   });
 
   it("draws every region at the layout's area when the saved areas stop fitting", () => {
     const broken = { ...GROWN, venue_rail: {} };
-    const placed = placedBoxes(layout("pulse"), "pulse", broken);
+    const placed = placedBoxes(layout("pulse"), broken);
     expect(placed).toEqual(layout("pulse").regions);
     const hiddenToo = { hero: { hidden: true }, rail: { area: at(9, 2, 4, 10) } };
-    expect(placedBoxes(layout("pulse"), null, hiddenToo).map((r) => r.area)).toEqual(
+    expect(placedBoxes(layout("pulse"), hiddenToo).map((r) => r.area)).toEqual(
       layout("pulse")
         .regions.filter((r) => r.id !== "hero")
         .map((r) => r.area),
@@ -187,10 +187,39 @@ describe("entriesOf", () => {
     expect(shown.some((e) => e.widget === "photo")).toBe(true);
     const hidden = entriesOf([{ layout: dashboard }], {
       layout_id: "dashboard",
-      regions: { hero: { hidden: true, widgets: [photo] } },
+      // The other boxes keep lists of their own, else the pool would read photos (#923 D14).
+      regions: {
+        hero: { hidden: true, widgets: [photo] },
+        ...Object.fromEntries(
+          ["online", "voice", "top_games", "right_now", "rail"].map((id) => [
+            id,
+            { widgets: [{ widget: "stats" }] },
+          ]),
+        ),
+      },
     });
     expect(hidden.some((e) => e.widget === "photo")).toBe(false);
     expect(hidden.length).toBeGreaterThan(0);
+  });
+});
+
+describe("entriesOf for a box too small for the pool", () => {
+  it("reads its own list's props, as poolPlan plays that list, and not the pool's", () => {
+    const small: Layout = {
+      id: "tiny",
+      name: "Tiny",
+      aspect: "16:9",
+      grid: { columns: 12, rows: 12 },
+      regions: [
+        {
+          id: "slot",
+          area: at(1, 1, 1, 1),
+          widgets: [{ widget: "photo", props: { album: "own" } }],
+        },
+      ],
+    };
+    const read = entriesOf([{ layout: small }], { layout_id: "tiny", regions: {} });
+    expect(read).toEqual([{ widget: "photo", props: { album: "own" } }]);
   });
 });
 

@@ -1,13 +1,14 @@
 /* The zone editor's layout (static/studio-zone.js), on top of ui.css and studio.css; the boxes
-   and the layout gallery are studio-layout.css. */
+   and the layout gallery are studio-layout.css, the tabs, the ways and the pool studio-pool.css. */
 @import url("studio-layout.css");
+@import url("studio-pool.css");
 
 /* Zone editor (mockup 08): settings, the region map and the chosen region beside a sticky
    column with the preview, the changes and Go live; one column on a phone, the preview last. */
 .canccu-studio-editor {
   display: grid;
   /* canccu-grid: fixed master-detail — shows the picked item beside its list: the editor beside preview and Go live */
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem);
   gap: 1rem;
   align-items: start;
 }

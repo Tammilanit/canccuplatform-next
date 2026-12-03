@@ -14,15 +14,19 @@ export async function layout(page, [width, height]) {
   );
 }
 
-const AGENDA = ".canccu-region--rail > .canccu-widget--agenda_now.canccu-is-active";
-
 /**
- * The rail turns between the run of show and a countdown every 15 s (BUILT_IN_LAYOUTS); the shot
- * waits for the run of show, which mockup 02 draws there, so the hero's countdown is not shown twice.
+ * The rail is a pool box (#923 D4): it picks from the zone's pool, 40 s a turn (D13), so which
+ * widget it shows at a moment depends on the clock. The shot waits for a filled rail, any pool
+ * widget and not its idle logo.
  */
-export async function railShowsAgenda(page) {
-  await page.waitForSelector(AGENDA, { timeout: 40_000 });
-}
+const RAIL_FILLED =
+  ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)";
+
+/** The rail's widget type, or null while it shows none. */
+const railShows = (page) =>
+  page
+    .$eval(RAIL_FILLED, (el) => /canccu-widget--[a-z_]+/.exec(el.className)?.[0] ?? null)
+    .catch(() => null);
 
 /**
  * The built-in ticker is never cut off (#442): every line that says it fits does, so one measured
@@ -66,16 +70,17 @@ export async function emergencyIsRed(page, region) {
 }
 
 /**
- * The rail on its run of show once the page has settled. `settle` may wait up to 10 s, in which
- * an unheld rail can turn to its countdown, so the run of show is looked for again after it.
+ * The rail filled once the page has settled. `settle` may wait up to 10 s, in which the rail can
+ * turn, so it is looked for again after it: the same widget, or a new turn waited out.
  */
-export async function agendaSettled(page) {
+export async function railSettled(page) {
   for (let turn = 0; turn < 3; turn++) {
-    await railShowsAgenda(page);
+    await page.waitForSelector(RAIL_FILLED, { timeout: 40_000 });
+    const before = await railShows(page);
     await settle(page);
-    if ((await page.$(AGENDA)) !== null) return;
+    if (before !== null && (await railShows(page)) === before) return;
   }
-  throw new Error("the rail turned from its run of show each time the page settled");
+  throw new Error("the rail turned each time the page settled");
 }
 
 /** The rail shows its idle choice, on both of its turns: never the emptied run of show. */

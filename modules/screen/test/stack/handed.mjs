@@ -121,11 +121,19 @@ export function withHeroItemOnly(s) {
     w.widget !== "agenda_now"
       ? w
       : { ...w, view: { ...w.view, later: [], items: w.view.items.filter((row) => row.name === next.label && row.starts_at === next.target_at) } }; // prettier-ignore
+  // The rail is a pool box (#923 D4): beside its run of show it lists the pool's other picks, which
+  // it rightly plays once the run of show is empty. Its run of show alone, or the idle choice shows
+  // only when the clock happens to give the rail nothing else.
+  const rail = (r) => {
+    const widgets = r.widgets.filter((w) => w.widget === "agenda_now").map(only);
+    if (widgets.length === 0) throw new Error("the demo zone's rail lists no run of show");
+    return { ...r, widgets, order: widgets.map((_, i) => i) };
+  };
   return {
     ...s,
     regions: s.regions.map((r) => {
       if (r.role === "hero") return { ...r, order: [at] };
-      return r.role === "rail" ? { ...r, widgets: r.widgets.map(only) } : r;
+      return r.role === "rail" ? rail(r) : r;
     }),
   };
 }
@@ -234,13 +242,22 @@ const CHAT_GRAPH = {
 };
 const STATISTICS = ["online", "voice", "top_games", "right_now"];
 
-/** The zone's `stats` regions given the sample counts: Portrait's Right now, Ambient's line. */
+/**
+ * The zone's `stats` regions given the sample counts: Portrait's Right now, Ambient's line. The
+ * demo stack counts zeros, no content (#923 sheet 02), so a box of `stats` only waits (waiting.ts)
+ * and comes back here at its layout area, as the server draws it once counted (as withStats).
+ */
 export function withCounts(s) {
-  const counted = (w) =>
-    w.widget !== "stats"
-      ? w
-      : { ...w, view: { ...SAMPLE.stats, qr: null, stale: false, empty: false } };
-  return { ...s, regions: s.regions.map((r) => ({ ...r, widgets: r.widgets.map(counted) })) };
+  const view = { ...SAMPLE.stats, qr: null, stale: false, empty: false };
+  const counted = (w) => (w.widget !== "stats" ? w : { ...w, view });
+  const rail = s.regions.find((r) => r.id === "rail");
+  const stats = { widget: "stats", template: null, embed: null, dwell_seconds: 15, stale_after_seconds: null, view }; // prettier-ignore
+  const back = s.layout.regions
+    .filter((r) => !s.regions.some((d) => d.id === r.id) && r.widgets.length > 0)
+    .filter((r) => r.widgets.every((w) => w.widget === "stats"))
+    .map((r) => ({ ...rail, id: r.id, role: null, area: r.area, order: [0], idle: "logo", idle_view: null, claim: null, widgets: [stats] })); // prettier-ignore
+  const regions = s.regions.map((r) => ({ ...r, widgets: r.widgets.map(counted) }));
+  return { ...s, regions: [...regions, ...back] };
 }
 
 /** One screen at the event: the header leaves the zone's name out (`screen_name` auto). */

@@ -34,6 +34,8 @@ const zone = (extra: Partial<Zone> = {}): Zone => ({
   name: "Main",
   layout_id: "pulse",
   regions: {},
+  regions_by_layout: {},
+  pool: { exclude: [] },
   header: null,
   hub_qr: "always",
   screen_name: "auto",
@@ -54,11 +56,11 @@ interface Call {
 }
 
 /** The zone page with its scripts run, as a browser loads it. */
-async function open(z: Zone) {
+async function open(z: Zone, edit: string | null = null) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   document.body.innerHTML = `<script type="application/json" id="canccu-studio-text">${text}</script>
     <p class="canccu-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z])).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.
@@ -96,7 +98,6 @@ afterEach(() => {
   document.body.innerHTML = "";
   win.sessionStorage.clear();
 });
-
 // happy-dom's DragEvent drops the `dataTransfer` and `clientY` passed to it, so the event carries
 // its own; the rows measure 0 high, so the pointer is below the middle of the row it is over.
 function drag(target: Element, type: string): void {
@@ -107,35 +108,38 @@ function drag(target: Element, type: string): void {
 }
 const layoutWidgets = (region: HTMLElement) =>
   (region.querySelector("[name=layout_widgets]") as HTMLInputElement).checked;
+// A tap on a pool box's Own list card: its list, turns and timing show in that way only (#923).
+const ownList = (r: Element) => {
+  (r.querySelector("[data-mode=own]+label") as HTMLElement).click();
+};
 
 describe("a drag of a widget row", () => {
   it("that moved nothing keeps the box on the layout's widgets", async () => {
     const { region, form } = await open(zone());
-    const row = region("rail").querySelector("[data-widgets] li") as HTMLElement;
+    const row = region("venue_rail").querySelector("[data-widgets] li") as HTMLElement;
     drag(row, "dragstart");
     drag(row, "dragend");
-    expect(layoutWidgets(region("rail"))).toBe(true);
+    expect(layoutWidgets(region("venue_rail"))).toBe(true);
     expect((form.querySelector("[data-save]") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("that changed the order makes the widgets the box's own", async () => {
     const { region, changes } = await open(zone());
-    const [first, second] = [...region("rail").querySelectorAll("[data-widgets] li")];
+    const [first, second] = [...region("venue_rail").querySelectorAll("[data-widgets] li")];
     drag(first as HTMLElement, "dragstart");
     drag(second as HTMLElement, "dragover");
     drag(first as HTMLElement, "dragend");
-    expect(layoutWidgets(region("rail"))).toBe(false);
-    expect(changes()).toContain(t("change.order", { region: "Side rail" }));
+    expect(layoutWidgets(region("venue_rail"))).toBe(false);
+    expect(changes()).toContain(t("change.order", { region: "Venue card" }));
   });
 });
-
 describe("the region map", () => {
   it("says Nothing once the last widget of a box is removed", async () => {
     const { form, region } = await open(zone());
     const shows = () =>
-      form.querySelector('[data-pick="rail"] [data-shows]')?.textContent.trim() ?? "";
+      form.querySelector('[data-pick="venue_rail"] [data-shows]')?.textContent.trim() ?? "";
     expect(shows()).not.toBe(t("zone.region_empty"));
-    for (const remove of region("rail").querySelectorAll('[data-widget-move="remove"]'))
+    for (const remove of region("venue_rail").querySelectorAll('[data-widget-move="remove"]'))
       (remove as HTMLElement).click();
     expect(shows()).toBe(t("zone.region_empty"));
   });
@@ -178,7 +182,6 @@ describe("the ticker's pace and the smoothness (#922)", () => {
     expect(calls.at(-1)?.body).toMatchObject({ ticker_speed: null });
   });
 });
-
 describe("the photo wall's seconds", () => {
   const seconds = (region: HTMLElement, value: string) => {
     const input = region.querySelector("[name=photo_seconds]") as HTMLInputElement;
@@ -189,6 +192,7 @@ describe("the photo wall's seconds", () => {
   for (const bad of ["7.5", "4", "61"]) {
     it(`refuses ${bad}: nothing is saved or previewed, and the notice says why`, async () => {
       const { region, calls, submit, notice, form } = await open(zone());
+      ownList(region("hero"));
       seconds(region("hero"), bad);
       await submit();
       (form.querySelector("[data-zone-preview]") as HTMLElement).click();
@@ -200,6 +204,7 @@ describe("the photo wall's seconds", () => {
 
   it("saves a whole number from 5 to 60 on the box's photo entry", async () => {
     const { region, calls, submit } = await open(zone());
+    ownList(region("hero"));
     seconds(region("hero"), "12");
     await submit();
     expect(calls).toHaveLength(1);
@@ -317,10 +322,10 @@ describe("the hero's rotation in Studio", () => {
 
   it("switches an item off in its place, says so in Changes, and saves `enabled: false`", async () => {
     const { region, changes, submit, calls } = await open(zone());
+    ownList(region("hero"));
     const rows = [...region("hero").querySelectorAll("[data-widgets] li")];
     expect(rows.every((r) => switchOf(r).checked)).toBe(true);
     toggle(switchOf(rows[2] as Element));
-    expect(layoutWidgets(region("hero"))).toBe(false);
     expect(changes()).toContain(
       t("change.switched_off", { region: "Hero", widget: "Food status" }),
     );
@@ -348,19 +353,19 @@ describe("the hero's rotation in Studio", () => {
     expect(saved?.widgets).toEqual([{ widget: "stats" }, { widget: "clock" }]);
   });
 
-  it("leaves a switched-off item out of the box's summary on the map, as drawn and as switched", async () => {
+  it("counts only the items switched on in the box's summary on the map, as drawn and as switched", async () => {
     const z = zone({
       regions: { hero: { widgets: [{ widget: "stats", enabled: false }, { widget: "clock" }] } },
     });
     const { form, region } = await open(z);
     const shows = () =>
       form.querySelector('[data-pick="hero"] [data-shows]')?.textContent.trim() ?? "";
-    expect(shows()).toBe(t("widget.clock"));
+    expect(shows()).toBe(t("mode.own_short", { count: 1 }));
     const [stats, clock] = [...region("hero").querySelectorAll("[data-widgets] li")];
     toggle(switchOf(stats as Element));
-    expect(shows()).toBe(`${t("widget.stats")} → ${t("widget.clock")}`);
+    expect(shows()).toBe(t("mode.own_short", { count: 2 }));
     toggle(switchOf(clock as Element));
-    expect(shows()).toBe(t("widget.stats"));
+    expect(shows()).toBe(t("mode.own_short", { count: 1 }));
   });
 
   it("offers 30, 45 and 60 s as chips for the hero, the layout's 45 s pressed", async () => {
@@ -385,11 +390,48 @@ describe("a chip in a box (#919)", () => {
     const z = zone({ regions: { rail: { widgets: [{ widget: "agenda_now" }, { widget: "next_chip" }] } } }); // prettier-ignore
     const { region } = await open(z);
     const rows = () => [...region("rail").querySelectorAll("[data-widgets] li")];
-    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+    expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
     (rows()[1]?.querySelector('[data-widget-move="remove"]') as HTMLElement).click();
     const add = region("rail").querySelector("[name=add]") as HTMLInputElement;
     add.value = "next_chip";
     (region("rail").querySelector("[data-widget-add]") as HTMLElement).click();
-    expect(rows().map(meta)).toEqual(["15 s", t("zone.widget_chip")]);
+    expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
+  });
+});
+
+describe("a tab on another layout (#923)", () => {
+  const other = () => zone({ regions_by_layout: { dashboard: { hero: { dwell_seconds: 20 } } } });
+
+  it("previews that layout with the tab's boxes, here and on a screen", async () => {
+    const { form, calls } = await open(other(), "dashboard");
+    (form.querySelector("[data-zone-preview]") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(calls[0]?.body.layout_id).toBe("dashboard");
+    expect(calls[0]?.body.regions).toEqual({ hero: { dwell_seconds: 20 } });
+  });
+
+  it("asks before leaving the tab with changes not saved, and not without", async () => {
+    const { form } = await open(other(), "dashboard");
+    const tab = document.querySelector("[data-edit-tab=pulse]") as HTMLElement;
+    const confirm = vi.fn(() => false);
+    (win as unknown as { confirm: unknown }).confirm = confirm;
+    const click = () => {
+      const e = new win.MouseEvent("click", { bubbles: true, cancelable: true });
+      tab.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(click()).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    const dwell = form.querySelector(
+      '[data-region="hero"] [name=dwell_seconds]',
+    ) as HTMLInputElement;
+    dwell.value = "33";
+    dwell.dispatchEvent(new win.Event("input", { bubbles: true }));
+    expect(click()).toBe(true);
+    expect(confirm).toHaveBeenCalledOnce();
+    confirm.mockReturnValue(true);
+    expect(click()).toBe(false);
   });
 });

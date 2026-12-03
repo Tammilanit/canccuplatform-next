@@ -148,3 +148,22 @@ describe("an announcement's QR", () => {
     expect(claimIn(view, "hero")?.content.qr).toEqual(qr);
   });
 });
+
+describe("the pool while Pizza is here holds the hero", () => {
+  const played = (view: ReturnType<typeof placeZone>) =>
+    view.regions
+      .filter((r) => !r.id.startsWith("_") && r.role !== "venue_rail")
+      .flatMap((r) => r.order.map((i) => r.widgets[i]?.widget));
+
+  it("plays Food status in no automatic box, so the arrival is not told twice", () => {
+    const claim = card("important", ["hero"]);
+    const view = placeZone(input([ORDER]), [claim], true);
+    expect(claimIn(view, "hero")?.content.title).toBe("Pizza is here");
+    expect(played(view)).not.toContain("food_status");
+  });
+
+  it("leaves Food status in the pool when no pizza claim is up", () => {
+    const view = placeZone(input([ORDER]), [], true);
+    expect(played(view)).toContain("food_status");
+  });
+});

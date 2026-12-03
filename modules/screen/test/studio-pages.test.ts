@@ -205,7 +205,13 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(res.body).toContain('src="/screen/zones/main"');
     // Regions and widgets in words (mockup 08), the hero open first, the layout's seconds shown.
     expect(res.body).toContain("Venue card");
-    expect(res.body).toContain("Now and next → Countdown");
+    // A box that takes the pool says its way (#923, sheet 01); the venue card keeps its list.
+    expect(res.body).toMatch(
+      /data-pick="rail"[^>]*>\s*<span[^>]*>Side rail<\/span\s*><span[^>]*data-shows>Automatic</,
+    );
+    expect(res.body).toContain("QR code → Venue info");
+    // The summary line under the zone's name: its screens and its layout.
+    expect(res.body).toContain("its layout: Pulse");
     expect(res.body).toContain('<option value="agenda_now">Now and next</option>');
     expect(res.body).not.toMatch(/>\s*(venue_rail|agenda_now|hot_game)\s*</);
     expect(res.body).toMatch(/data-pick="hero"[^>]*aria-pressed="true"/);

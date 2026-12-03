@@ -110,8 +110,13 @@ describe("the idle rotation's items (D1, D4)", () => {
       stats: { members: 40, online: 12, in_voice: 3 },
     });
     const region = buildRegions({ ...input(), facts: f }).regions.find((r) => r.id === "hero");
-    const types = region?.order.map((i) => region.widgets[i]?.widget);
-    expect(types).toEqual(["countdown", "agenda_timeline", "food_status", "stats"]);
+    const types = region?.order.map((i) => region.widgets[i]?.widget) ?? [];
+    // The PO's items are the hero's own picks, twice a cycle among the pool (#923 D7); the
+    // empty ones are skipped.
+    for (const own of ["countdown", "agenda_timeline", "food_status", "stats"]) {
+      expect(types.filter((t) => t === own)).toHaveLength(2);
+    }
+    expect(types).not.toContain("photo");
   });
 });
 
@@ -233,13 +238,17 @@ describe("one place for the rotation's items (D7, addition of 2026-11-26)", () =
     stats: { checked_in: 164 },
   });
 
-  it("skips the hero's numbers while the Dashboard's Right now box shows them as its only item", () => {
-    expect(played(counted, { layoutId: "dashboard" }, "right_now")).toEqual(["stats"]);
-    expect(played(counted, { layoutId: "dashboard" })).toEqual(["countdown"]);
+  // Right now takes the pool now (#923), so it never plays its numbers alone: the screen's
+  // one widget once (player/src/pool-place.ts) keeps the two apart instead.
+  it("lets the Dashboard's Right now box play its numbers as its own pick among the pool", () => {
+    expect(played(counted, { layoutId: "dashboard" }, "right_now")).toContain("stats");
+    expect(played(counted, { layoutId: "dashboard" })).toContain("countdown");
   });
 
-  it("keeps the hero's numbers where no other box shows only them", () => {
-    expect(played(counted, { layoutId: "pulse" })).toEqual(["countdown", "stats"]);
+  it("keeps the hero's numbers on the Pulse", () => {
+    expect(played(counted, { layoutId: "pulse" })).toEqual(
+      expect.arrayContaining(["countdown", "stats"]),
+    );
   });
 
   it("keeps the hero's food item when a box shows only food: the food box steps aside", () => {

@@ -1,6 +1,6 @@
 // The zone and content editors' states of #540 and #542, shot after the box editor's on the same
 // demo fixture (studio-shots.mjs): the photo wall's seconds refused, Choose files reached with the
-// keyboard, and a zone whose layout is gone, saved for its shots and put back after them.
+// keyboard, the Dashboard's tab with the zone's pool (#923), and a zone whose layout is gone, saved for its shots and put back after them.
 import { expect } from "./client.mjs";
 import { saveZone } from "./fixture.mjs";
 
@@ -13,6 +13,9 @@ const STALE_HERO = { column: 1, row: 2, columns: 6, rows: 10 };
 export const EDITOR_PAGES = [
   ["screen-zone-photo-refused", "/admin/screen/zones/main", DESK, "refuse"],
   ["screen-content-upload-focus", "/admin/screen/content", DESK, "focus"],
+  // Another layout's boxes under its tab, with a box's pin and the zone's pool (#923, sheet 01).
+  ["screen-zone-editing-dashboard", "/admin/screen/zones/main?edit=dashboard", DESK, "pool"],
+  ["screen-zone-editing-dashboard-phone", "/admin/screen/zones/main?edit=dashboard", PHONE, "pool"],
   ["screen-zone-layout-missing", "/admin/screen/zones/main", DESK, "gone"],
   ["screen-zone-layout-missing-phone", "/admin/screen/zones/main", PHONE, "gone"],
 ];
@@ -21,6 +24,8 @@ export const EDITOR_PAGES = [
 const steps = (ready) => ({
   // Preview, pressed by `ready`, stops at the out-of-range seconds with the notice's reason.
   refuse: async (page) => {
+    // The hero's wall is part of its own list (#923, sheet 01).
+    await page.click('section[data-region="hero"] label[for="canccu-studio-r-hero-own"]');
     await page.fill('section[data-region="hero"] [name=photo_seconds]', "4");
     await ready(page);
     await page.locator(".canccu-studio-notice:not([hidden])").waitFor({ timeout: 5000 });
@@ -31,6 +36,10 @@ const steps = (ready) => ({
     await page.locator("[data-upload-input]").focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
+  },
+  pool: async (page) => {
+    await ready(page);
+    await page.locator("[data-pool]").waitFor({ timeout: 5000 });
   },
   // Preview draws the Pulse the warning names; a refusal above it would contradict it (#540).
   gone: async (page) => {

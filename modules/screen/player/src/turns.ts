@@ -6,6 +6,8 @@
 import { agendaOf, heroCountdownOf, joinHeroAndRail } from "./hero-rail.js";
 import { idleOf, zoneNameOf } from "./idle.js";
 import { lowerThirdAt } from "./lower-third.js";
+import { newsTurns } from "./news.js";
+import { placedOnce } from "./pool-place.js";
 import { shownAt } from "./rotation.js";
 import type { Shown } from "./idle.js";
 import type { Region, ScreenState, WidgetState } from "./state.js";
@@ -170,7 +172,10 @@ export function joinedShown(
   state: ScreenState,
   now: number,
 ): Choice[] {
-  const placed = onePlace(regions, choices, state, now);
+  // News first, then the hero's one place, then one widget once a screen (#923 D10, D11).
+  const turn = (r: Region, i: number): Choice => turnShown(r, i, state, now) ?? null;
+  const newsed = newsTurns(regions, choices, state.zone?.key ?? "", now, turn);
+  const placed = placedOnce(regions, onePlace(regions, newsed, state, now), state, turn, now);
   const joined = joinHeroAndRail(
     placed.map((s, i) => {
       const r = regions[i];

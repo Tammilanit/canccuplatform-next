@@ -24,10 +24,14 @@ const marked = async (page) => {
   await markCoversNothing(page);
 };
 // The Theme studio's screen preview is screen's player of the main zone (scripts/demo-screenshots).
+// Its boxes pick from the pool by the clock (#923): any content widget drawn will do.
 const kitDrawn = async (page) => {
   await page
     .frameLocator("iframe[data-screen-preview]")
-    .locator(".canccu-widget--agenda_now")
+    .locator(
+      '.canccu-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
+        ".canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
+    )
     .first()
     .waitFor({ timeout: 40_000 });
 };

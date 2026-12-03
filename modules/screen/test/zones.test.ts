@@ -43,6 +43,9 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
         name: "Main",
         layout_id: null,
         regions: { hero: { idle: "next" } },
+        // Additive (#923): box settings per layout and the zone's pool, empty by default.
+        regions_by_layout: {},
+        pool: { exclude: [] },
         header: null,
         hub_qr: "rotate",
         screen_name: "auto",
@@ -85,6 +88,8 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
     expect(added.statusCode).toBe(201);
     expect(added.json()).toEqual({
       ...zone,
+      regions_by_layout: {},
+      pool: { exclude: [] },
       header: null,
       hub_qr: "rotate",
       screen_name: "auto",

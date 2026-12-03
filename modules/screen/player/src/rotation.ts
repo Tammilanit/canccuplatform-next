@@ -65,3 +65,23 @@ export function shownAt(
   }
   return { index: null, until: Infinity };
 }
+
+/**
+ * Where in `region.order` the turn `index` is at `nowMs`. A pool box's order may hold an index
+ * more than once, so `indexOf` would take the wrong place; where the clock's own turn is one of
+ * its places, that is it, else the first (a news or jump turn the clock is not on). -1: none.
+ */
+export function positionOf(region: Rotating, index: number, nowMs: number): number {
+  const places = region.order.flatMap((j, p) => (j === index ? [p] : []));
+  if (places.length <= 1) return places[0] ?? -1;
+  const dwellMs = (i: number): number => (region.widgets[i]?.dwell_seconds ?? 0) * 1000;
+  const cycleMs = region.order.reduce((sum, i) => sum + dwellMs(i), 0);
+  if (cycleMs > 0) {
+    let end = Math.floor(nowMs / cycleMs) * cycleMs;
+    for (const [p, i] of region.order.entries()) {
+      end += dwellMs(i);
+      if (nowMs < end) return places.includes(p) ? p : (places[0] as number);
+    }
+  }
+  return places[0] as number;
+}

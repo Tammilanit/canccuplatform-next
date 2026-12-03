@@ -2,32 +2,46 @@
 // missing source gives away, the showcase's strips, and statistics that never run together.
 
 /**
- * Dashboard before the bot's data (contracts/screen.md, Boxes waiting for their source): Top games,
- * the activity graph and the voice rooms wait, and the hero fills their cells as for a showcase,
- * while Right now stays drawn, since its check-ins come from Notify (#443); no logo out of the
- * header. Right now's one number stands centred in its box (v8 rule 5): a box stretched over two
- * thirds of the screen once held it in a corner, with the hero squeezed into a strip.
+ * Dashboard before the bot's data (contracts/screen.md, Boxes waiting for their source, and The
+ * pool, Waiting boxes): a box of statistics with nothing of its own takes the zone's pool only
+ * while the screen has a live widget to spare for it (#923 D9); the others wait, and while all four
+ * wait the hero fills their cells as for a showcase. Right now stays drawn, since its check-ins
+ * come from Notify (#443); a pool box, it shows its number on its own turns (D4, Q5), not on all.
+ * No logo out of the header, no box drawn empty and no widget twice (D11). The one number, when
+ * shown, stands centred in its box, whichever box shows it (v8 rule 5): a box stretched over two
+ * thirds of the screen once held it in a corner.
  */
 export async function boxesGivenAway(page) {
   const drawn = await page.evaluate(() => {
     const box = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+    const statBox = document.querySelector(".canccu-region > .canccu-widget--stats")?.parentElement ?? null;
     const [frame, hero, stat, stats] = [
       box(".canccu-layout"),
       box(".canccu-region--hero"),
-      box(".canccu-region--right_now .canccu-widget__stat"),
-      box(".canccu-region--right_now"),
+      statBox?.querySelector(".canccu-widget__stat")?.getBoundingClientRect() ?? null,
+      statBox?.getBoundingClientRect() ?? null,
     ];
     const middle = (r) => r.left + r.width / 2;
+    const content = [...document.querySelectorAll(".canccu-layout > .canccu-region:not([hidden])")]
+      .filter((r) => !["header", "ticker", "full", "overlay"].includes(r.dataset.role ?? ""))
+      .map((r) => r.querySelector(":scope > .canccu-widget.canccu-is-active")?.className.match(/canccu-widget--([a-z_]+)/)?.[1] ?? "");
     return {
       waiting: document.querySelectorAll(".canccu-region--top_games, .canccu-region--online, .canccu-region--voice").length,
+      shown: content,
       stats: document.querySelectorAll(".canccu-region > .canccu-widget--stats").length,
       logos: document.querySelectorAll('.canccu-region:not([data-role="header"]) > .canccu-widget--logo').length,
       heroGrown: frame !== null && hero !== null && hero.width > frame.width / 2 && hero.height > frame.height / 2,
       centred: stat !== null && stats !== null && Math.abs(middle(stat) - middle(stats)) < stats.width * 0.05,
     };
   }); // prettier-ignore
+  const { shown } = drawn;
   const wrong =
-    drawn.waiting > 0 || drawn.stats !== 1 || drawn.logos > 0 || !drawn.heroGrown || !drawn.centred;
+    drawn.stats > 1 ||
+    drawn.logos > 0 ||
+    (drawn.stats === 1 && !drawn.centred) ||
+    shown.includes("") ||
+    new Set(shown).size !== shown.length ||
+    (drawn.waiting === 0 && !drawn.heroGrown);
   if (wrong) throw new Error(`the Dashboard before the bot's data: ${JSON.stringify(drawn)}`);
 }
 

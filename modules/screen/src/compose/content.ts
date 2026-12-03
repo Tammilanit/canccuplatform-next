@@ -13,6 +13,9 @@ import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import { loadContent } from "../tick/content.js";
 import { loadZoneState } from "../tick/run.js";
+import { boxSettingsFor } from "./box-settings.js";
+import { roleOf } from "./layouts.js";
+import { JUMP_ONLY, POOL, boxPixels, fits, poolBox } from "./pool.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
@@ -83,13 +86,41 @@ export async function readPhotos(c: SqlClient): Promise<PhotoRow[]> {
  */
 export function entriesOf(
   views: readonly { layout: Layout }[],
-  zone: { layout_id: string | null; regions: Record<string, Record<string, unknown>> },
+  zone: {
+    layout_id: string | null;
+    regions: Record<string, Record<string, unknown>>;
+    regions_by_layout?: Record<string, Record<string, Record<string, unknown>>>;
+  },
 ): WidgetEntry[] {
-  return views.flatMap((view) =>
-    placedBoxes(view.layout, zone.layout_id, zone.regions).flatMap((r) =>
-      boxWidgets(r, zone.regions),
-    ),
-  );
+  return views.flatMap((view) => {
+    const settings = boxSettingsFor(
+      {
+        layoutId: zone.layout_id,
+        regions: zone.regions,
+        regionsByLayout: zone.regions_by_layout ?? {},
+      },
+      view.layout,
+    );
+    // A pool box may play any pool widget and its pin, so their sources are read too (#923 D14).
+    return placedBoxes(view.layout, settings).flatMap((r) => {
+      const setting = settings[r.id] ?? {};
+      if (!poolBox(r, roleOf(r.id, setting.role), setting)) return boxWidgets(r, settings);
+      const pin = setting.pin as WidgetEntry | undefined;
+      // Like poolPlan: a box too small for any pool widget plays its layout's list, so that
+      // list's props are read, not the pool's.
+      const box = boxPixels(r.area, view.layout);
+      if (!POOL.some((p) => fits(p, box)))
+        return [...boxWidgets(r, settings), ...(pin ? [pin] : [])];
+      return [
+        ...POOL.filter((p) => fits(p, box)).map(({ widget, props }) => ({
+          widget,
+          ...(props ? { props } : {}),
+        })),
+        ...r.widgets.filter((e) => JUMP_ONLY.has(e.widget)),
+        ...(pin ? [pin] : []),
+      ];
+    });
+  });
 }
 
 /** The props of every `photo` entry. */

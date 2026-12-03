@@ -69,7 +69,7 @@ import {
 } from "./screen-views.mjs";
 import {
   layout,
-  agendaSettled,
+  railSettled,
   tickerFitted,
   emergencyIsRed,
   railShowsIdle,
@@ -236,7 +236,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await page.goto(at("/screen/"));
       await layout(page, size);
       await tickerFitted(page, theme === "default" && size === HD[0]);
-      await agendaSettled(page);
+      await railSettled(page);
       await panelFilled(page);
       if (theme === "default") await venueOnOneLine(page);
       await shot(nameOf(theme, "pulse", size), page);
@@ -287,7 +287,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       const { page, close } = await open(size, main.cookie);
       await page.goto(at("/screen/"));
       await page.waitForSelector(`.canccu-layout--${id}`, { timeout: 30_000 });
-      await agendaSettled(page);
+      await railSettled(page);
       if (view === "dashboard-waiting") await boxesGivenAway(page);
       if (view === "hero") await panelFilled(page);
       await shot(nameOf(theme, view, size), page);
@@ -388,7 +388,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
             ANNOUNCE_VIEWS.find((v) => v.view === view),
           );
       } else if (!["archived", "claim-rail", "claim-takeover", ...RAIL_HELD].includes(view))
-        settled = agendaSettled;
+        settled = railSettled;
       await settled(page);
       if (showcase) await CLEAR_CHECKS[view]?.(page);
       await playing(nameOf(theme, view, size), page);

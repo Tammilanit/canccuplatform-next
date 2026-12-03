@@ -25,7 +25,7 @@ import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
-import { fitGameRows } from "./rows-fit.js";
+import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -244,6 +244,7 @@ export class Screen {
     fitAnnouncements(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
+    fitAgendaRows(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
       const { x, y } = driftAt(now);

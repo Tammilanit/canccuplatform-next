@@ -6,6 +6,7 @@ import { windowChangeAt, windowFrom } from "../src/compose/timeline.js";
 import { zoneFingerprint } from "../src/compose/fingerprint.js";
 import type { FingerprintInput } from "../src/compose/fingerprint.js";
 import type { Layout } from "../src/compose/layouts.js";
+import { jumpAt } from "../src/compose/director.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 
@@ -143,16 +144,35 @@ describe("the builder", () => {
       current: [item("a", "2026-01-01T11:00:00Z")],
       next: [item("b", "2026-01-01T13:00:00Z")],
     };
-    const rail = buildRegions(input({ facts: facts({ agenda }) })).regions.find(
+    // The rail's own list (#923: without one it would take the pool).
+    const own = {
+      rail: {
+        widgets: [{ widget: "agenda_now" }, { widget: "countdown" }, { widget: "milestone" }],
+      },
+    };
+    const zone = { key: "main", layoutId: null, regions: own };
+    const rail = buildRegions(input({ zone, facts: facts({ agenda }) })).regions.find(
       (r) => r.id === "rail",
     );
     // The milestone card (#919) has nothing to cheer: skipped, out of the cycle.
     expect(rail?.order).toEqual([0, 1]);
-    expect(rail?.widgets.map((w) => w.dwell_seconds)).toEqual([15, 15, 15]);
-    // A 30-second cycle, anchored on the epoch, so every screen of the zone agrees.
+    expect(rail?.widgets.map((w) => w.dwell_seconds)).toEqual([40, 40, 40]);
+    // An 80-second cycle (the rail turns every 40 s, #923 D13), anchored on the epoch, so every screen of the zone agrees.
     expect(rail?.cycle_started_at).toBe("2026-01-01T12:00:00.000Z");
     const hero = buildRegions(input()).regions.find((r) => r.id === "hero");
     expect(hero?.order).toEqual([]);
+  });
+
+  it("plays a reached milestone on the default rail, a pool box, and jumps to it", () => {
+    const until = new Date(NOW.getTime() + 60_000).toISOString();
+    const milestone = { kind: "online", value: 100, value_text: "100", until };
+    const rail = buildRegions(input({ facts: facts({ milestone }) })).regions.find(
+      (r) => r.id === "rail",
+    );
+    const at = rail?.widgets.findIndex((w) => w.widget === "milestone") ?? -1;
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rail?.order).toContain(at);
+    expect(jumpAt(rail?.widgets ?? [], rail?.order ?? [], NOW.getTime())?.index).toBe(at);
   });
 
   it("keeps empty widgets when the zone says so, and takes the zone's dwell", () => {
@@ -162,8 +182,8 @@ describe("the builder", () => {
       regions: { hero: { skip_empty: false, dwell_seconds: 20 } },
     };
     const hero = buildRegions(input({ zone })).regions.find((r) => r.id === "hero");
-    // The idle rotation's items in the PO's order (#787 D1), as the built-in lists them.
-    expect(hero?.order).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Every pool widget the hero fits takes part, empty or not (#923 D4).
+    expect(new Set(hero?.order)).toEqual(new Set(hero?.widgets.map((_, i) => i)));
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 

@@ -7,6 +7,7 @@ import { announceClaim, asideOf } from "./announce.js";
 import { buildRegions } from "./build.js";
 import type { BuildInput, RegionView } from "./build.js";
 import { placeClaims } from "./claims.js";
+import { isFood } from "./food.js";
 import type { Override, Placement } from "./claims.js";
 import type { Layout } from "./layouts.js";
 import { heroShare, isShowcase } from "./showcase.js";
@@ -20,15 +21,31 @@ export interface ZoneView extends Placement {
 const KEPT_TICKER_LAYER = 12;
 
 /**
+ * While Pizza is here is on air (a Food claim and an order that has arrived), no automatic box
+ * plays Food status: the arrival is told once, by the claim (#918, the product owner's rule). The
+ * rule is the pool's "one widget, one content per screen", for a widget showing the hero's news.
+ */
+function withoutRepeatedNews(
+  input: Omit<BuildInput, "showcase">,
+  claims: readonly Override[],
+): Omit<BuildInput, "showcase"> {
+  const arrived = input.facts.food?.orders.some((o) => o.state === "arrived") === true;
+  if (!arrived || !claims.some(isFood)) return input;
+  const exclude = input.zone.poolExclude ?? [];
+  return { ...input, zone: { ...input.zone, poolExclude: [...exclude, "food_status"] } };
+}
+
+/**
  * The zone as built, then built again with the showcase when a claim landed in the hero: a claim's
  * place follows roles alone, so the second build places every claim as the first did. A showcase
  * decides the hero's size; only without one does it fill the waiting boxes.
  */
 export function placeZone(
-  input: Omit<BuildInput, "showcase">,
+  zoneInput: Omit<BuildInput, "showcase">,
   given: readonly Override[],
   grow: boolean,
 ): ZoneView {
+  const input = withoutRepeatedNews(zoneInput, given);
   const overrides = given.map((o) => announceClaim(o, input.facts));
   const mode = grow ? "grow" : "keep";
   const build = (showcase?: "grow" | "keep") =>

@@ -24,11 +24,12 @@ const drawn = async (page) => {
     SCREEN_PREVIEW,
     { timeout: 10000 },
   );
-  // The rail turns between the run of show and a countdown (modules/screen/test/stack/screens.mjs).
+  // The rail picks from the zone's pool by the clock (#923; modules/screen/test/stack/screen-waits.mjs):
+  // any widget but its idle logo.
   await page
     .frameLocator(SCREEN_PREVIEW)
     .locator(
-      ".canccu-region--rail > .canccu-widget--agenda_now.canccu-is-active",
+      ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
     )
     .waitFor({ timeout: 40000 });
   await page.waitForTimeout(1500);

@@ -41,7 +41,10 @@ import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
-import { zoneEditorView, zonesView } from "./zone-views.js";
+import { editedLayout } from "./pool-views.js";
+import { zoneEditorView, zoneSummary, zonesView } from "./zone-views.js";
+import { NO_LIVE, readEditorLive } from "./zone-live.js";
+import { nameOf } from "./messages.js";
 import {
   ANY_TAB,
   CHANGE_RIGHTS,
@@ -74,6 +77,8 @@ export interface StudioDeps extends Omit<ContentDeps, "now"> {
   bundles: BundleStore;
   /** The module's own settings: simulate's break gap, for "what plays at…". */
   settings: Settings;
+  /** The platform's bundle version, for the zone editor's look at what its screens play. */
+  bundleVersion?: string | undefined;
   log?: Logger | undefined;
   /**
    * Names the event in the shell's header; without it the header shows what the tenant says. The
@@ -228,7 +233,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       },
     );
 
-    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string } }>(
+    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string; edit?: string } }>(
       `${STUDIO}zones/:zone_key`,
       { preHandler: pageNeeds(deps.rights, [ZONES]) },
       async (request, reply) => {
@@ -242,12 +247,33 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
         const asked = layouts.find((l) => l.id === request.query.layout)?.id;
         const layoutId =
           asked === (zone.layout_id ?? "pulse") ? zone.layout_id : (asked ?? zone.layout_id);
+        // What the zone plays now and what switches its layout: the page draws without them.
+        const { log, ...rest } = deps;
+        const live = await readEditorLive(
+          { ...rest, bundleVersion: deps.bundleVersion ?? "dev", ...(log ? { log } : {}) },
+          ctx,
+          request.headers.host ?? "",
+          zone,
+          (id) => nameOf(c.t, "region", id),
+        ).catch((err: unknown) => {
+          deps.log?.warn({ err }, "the zone editor's live read failed");
+          return NO_LIVE;
+        });
         return page(request, reply, c, {
           title: zone.name,
           crumb: { href: `${STUDIO}zones`, label: c.t("zone.back") },
-          description: c.t("zone.about"),
+          description: zoneSummary(c, zone, layouts, all, live),
           wide: true,
-          body: zoneEditorView(c, zone, layouts, all, zones, layoutId),
+          body: zoneEditorView(
+            c,
+            zone,
+            layouts,
+            all,
+            zones,
+            layoutId,
+            editedLayout(zone, layouts, request.query.edit),
+            live,
+          ),
           own: "studio-zone",
           module: true,
         });

@@ -53,6 +53,8 @@ describe("the gallery's note on statistics", () => {
       name: "Lobby",
       layout_id: "dashboard",
       regions: { online: { hidden: true }, right_now: { hidden: true } },
+      regions_by_layout: {},
+      pool: { exclude: [] },
       header: null,
       hub_qr: "always",
       screen_name: "auto",
