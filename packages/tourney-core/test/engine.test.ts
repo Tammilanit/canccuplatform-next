@@ -1,9 +1,11 @@
 import { at } from "./at.js";
 import { describe, expect, test } from "vitest";
 import {
+  build_format,
   champion,
   check_format,
   draw,
+  group_winner,
   next,
   rng_from_seed,
   shuffle,
@@ -297,5 +299,20 @@ describe("series per group and the bracket reset", () => {
     games.push(g(3, 0, [1, 3], [1]));
     expect(next(four, games, rng)).toBeNull();
     expect(champion(four, games)).toBe(1);
+  });
+});
+
+describe("group_winner", () => {
+  test("one match's winner: the first place of its one game, or its series' winner", () => {
+    const single = build_format({ kind: "single_elimination" }, 4);
+    expect(group_winner(single, [{ round: 1, group: 0, teams: ["a", "b"], result: ["b"] }])).toBe(
+      "b",
+    );
+    const bo3 = build_format({ kind: "single_elimination", best_of: 3 }, 4);
+    const g = (result: string[]) => ({ round: 1, group: 1, teams: ["c", "d"], result });
+    expect(group_winner(bo3, [g(["c"])])).toBeNull();
+    expect(group_winner(bo3, [g(["c"]), g(["d"])])).toBeNull();
+    expect(group_winner(bo3, [g(["c"]), g(["d"]), g(["d"])])).toBe("d");
+    expect(group_winner(bo3, [])).toBeNull();
   });
 });

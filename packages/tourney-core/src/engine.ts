@@ -127,3 +127,15 @@ export function champion(format: Format, games: readonly Game[]): Id | null {
   const played = groupsOf(games, last).find(([group]) => group === 0)?.[1] ?? [];
   return played.length ? groupWinner(info, played) : null;
 }
+
+/**
+ * The winner of one match: the games of one group of one round (a series, or its one game), or
+ * null while undecided. A caller scoring matches one at a time needs it, since `next` waits for
+ * the whole round.
+ */
+export function group_winner(format: Format, games: readonly Game[]): Id | null {
+  const first = games[0];
+  const info = first && format.rounds[first.round - 1];
+  if (!info) return null;
+  return groupWinner(info, games);
+}
