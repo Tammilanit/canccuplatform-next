@@ -208,8 +208,7 @@ if (opts["dry-run"]) {
           ...gridsListed(at),
         ]
       : []),
-    ...(want("pizza") ? pizzaListed(at) : []),
-    ...(want("tournament") ? tournamentListed(at) : []),
+    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -377,7 +376,6 @@ try {
   }
   // The Food pages (step 5), on an order they take from open to done.
   if (want("pizza")) await pizzaShots(run);
-  // The tournament's pages (#127), on a demo cup they make and play.
   if (want("tournament")) await tournamentShots(run);
 } finally {
   await browser.close();
