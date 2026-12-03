@@ -221,14 +221,14 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     expect(made.statusCode).toBe(303);
     const id = /sessions\/(ts_[^?]+)/.exec(String(made.headers.location))?.[1] ?? "";
     expect(id).not.toBe("");
-    expect(
-      sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name,
-    ).toBe("Demo Arena Open");
+    expect(sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name).toBe(
+      "Demo Arena Open",
+    );
     const saved = await post("lead", `/crew/sessions/${id}/edit`, { ...form, label: "Late" });
     expect(saved.statusCode).toBe(303);
-    expect(
-      sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name,
-    ).toBe("Demo Arena Late");
+    expect(sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${id}`)).name).toBe(
+      "Demo Arena Late",
+    );
   });
 
   test("My sessions: signed out sees the sign-in link; a member joins with one tap", async () => {
