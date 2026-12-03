@@ -39,6 +39,9 @@ EVENT_ADMIN_RIGHTS = frozenset(
         "notify.checkin.display",
         "notify.topics.write",
         "notify.stats.read",
+        # matches
+        "matches.run.read",
+        "matches.run.manage",
         # pizza
         "pizza.order.open",
         "pizza.order.manage",

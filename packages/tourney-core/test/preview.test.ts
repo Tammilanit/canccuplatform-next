@@ -11,7 +11,7 @@ describe("fitting_formats", () => {
     const p = fitting_formats(20, { ...game, team_size: 5, third_place: true });
     expect(p).toMatchObject({ teams: 4, left_over: 0, over_limit: false });
     expect(brief(p)).toEqual([
-      ["single_elimination", 4, 2, 0],
+      ["single_elimination", 4, 3, 0],
       ["double_elimination", 6, 4, 0],
       ["heat", 1, 1, 0],
     ]);

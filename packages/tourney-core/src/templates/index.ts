@@ -73,6 +73,8 @@ export function build_format(template: Template, entrants: number): Format {
       });
       break;
     case "double_elimination":
+      // Two teams make no losers' bracket: the "grand final" would replay the only match.
+      if (entrants < 3) bad("Double elimination needs 3 teams or more");
       format = doubleElimination(entrants, {
         series: bestOf(template.best_of, 2),
         final: bestOf(template.final_best_of, 2),
@@ -87,7 +89,8 @@ export function build_format(template: Template, entrants: number): Format {
       const preset: string = template.preset;
       if (preset !== "finals" || !named) return bad("Unknown preset format");
       if (named.entrants !== entrants) bad(`Exactly ${named.entrants} teams are required`);
-      format = named;
+      // A copy: the caller stores and may change its format, and the preset is shared.
+      format = structuredClone(named);
       break;
     }
     default:

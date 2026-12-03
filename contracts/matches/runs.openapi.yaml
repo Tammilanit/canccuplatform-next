@@ -1,0 +1,974 @@
+# Part of matches.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components).
+/api/matches/runs:
+  get:
+    tags: [runs]
+    operationId: listRuns
+    summary: The event's runs
+    description: |
+      Newest first, at most 200. Right `matches.run.read`.
+    parameters:
+      - name: owner_id
+        in: query
+        description: Only the runs with this owner id.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              $ref: "../matches.openapi.yaml#/components/schemas/RunList"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+/api/matches/runs/{run_id}:
+  get:
+    tags: [runs]
+    operationId: getRun
+    summary: One run
+    description: |
+      Right `matches.run.read`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/api/matches/runs/{run_id}/team-maker:
+  get:
+    tags: [teams]
+    operationId: getTeamMaker
+    summary: The team maker's extras
+    description: |
+      Each entrant's strength (0-100; someone new is the average), `known`, `team_strengths`,
+      `together` (keep-apart pairs sharing a team) and `suggested_apart` (last time's pairs of the
+      same game, never applied by itself). Right `matches.run.read`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/api/matches/runs/{run_id}/preview:
+  get:
+    tags: [runs]
+    operationId: previewRun
+    summary: The bracket preview
+    description: |
+      Every fitting format per team size for the run's entrants now, with an estimated length.
+      Right `matches.run.read`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - name: team_sizes
+        in: query
+        description: Up to 8 team sizes, comma-separated; the run's own by default.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              $ref: "../matches.openapi.yaml#/components/schemas/Preview"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/api/matches/runs/{run_id}/rosters:
+  get:
+    tags: [results]
+    operationId: listRosters
+    summary: The run's roster snapshots
+    description: |
+      Presence data. Right `matches.run.read`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rosters:
+                  type: array
+                  items:
+                    $ref: "../matches.openapi.yaml#/components/schemas/Roster"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/api/matches/runs/{run_id}/runner:
+  post:
+    tags: [runs]
+    operationId: runRun
+    summary: Run this session, or take it over
+    description: |
+      Answers who runs it now and `previous`, who held it. Right `matches.run.manage`. Emits
+      `matches.run.runner_changed`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              take_over:
+                type: boolean
+                description: Take it over from whoever runs it now.
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                run:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Run"
+                runner:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Runner"
+                previous:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Runner"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/runner:
+  post:
+    tags: [runs]
+    operationId: runMatch
+    summary: Run this bracket match, or take it over
+    description: |
+      As for the run, for one match.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              take_over:
+                type: boolean
+                description: Take it over from whoever runs it now.
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                run:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Run"
+                runner:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Runner"
+                previous:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Runner"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/steps/{step}:
+  post:
+    tags: [runs]
+    operationId: takeStep
+    summary: Take one of the run's steps
+    description: |
+      One transaction under the run's lock. Emits `matches.run.step_taken` and the step's own.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - name: step
+        in: path
+        required: true
+        description: A step of the timeline (contracts/matches.md, The timeline).
+        schema:
+          type: string
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+  delete:
+    tags: [runs]
+    operationId: undoStep
+    summary: Undo the run's latest step
+    description: |
+      Until Lock only.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - name: step
+        in: path
+        required: true
+        description: A step of the timeline (contracts/matches.md, The timeline).
+        schema:
+          type: string
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/steps/{step}:
+  post:
+    tags: [runs]
+    operationId: takeMatchStep
+    summary: Take one of a bracket match's steps
+    description: |
+      `announce`, `start`, `start_scoring`, `score_ready`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - name: step
+        in: path
+        required: true
+        description: A step of the timeline (contracts/matches.md, The timeline).
+        schema:
+          type: string
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/rounds:
+  post:
+    tags: [runs]
+    operationId: openNextRound
+    summary: Next round
+    description: |
+      Filled from the results by the core. Emits `matches.round.opened`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/cancel:
+  post:
+    tags: [runs]
+    operationId: cancelRun
+    summary: Cancel the run
+    description: |
+      Any time before Score ready. Emits `matches.run.cancelled`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type: [string, "null"]
+                maxLength: 500
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/delay:
+  post:
+    tags: [runs]
+    operationId: delayRun
+    summary: Delay the run
+    description: |
+      The owner moves its times. Emits `matches.run.delayed`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [minutes]
+            properties:
+              minutes:
+                type: integer
+                minimum: 1
+                maximum: 240
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/restart:
+  post:
+    tags: [runs]
+    operationId: restartMatch
+    summary: Restart a match after a crash
+    description: |
+      The teams stay, its games go. Emits `matches.match.restarted`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              match_id:
+                type: [string, "null"]
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/lobby:
+  post:
+    tags: [runs]
+    operationId: openLobby
+    summary: Open the lobby
+    description: |
+      Asks the bot for the lobby room unless it has one.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/messages:
+  post:
+    tags: [runs]
+    operationId: resendMessage
+    summary: Re-send one player's urgent message
+    description: |
+      Emits `matches.run.messages_requested`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entrant_id]
+            properties:
+              entrant_id:
+                type: string
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/requests/{request_id}/retry:
+  post:
+    tags: [runs]
+    operationId: retryRequest
+    summary: Ask the bot again
+    description: |
+      Sends a stored request once more (E3).
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - name: request_id
+        in: path
+        required: true
+        description: A request of the run.
+        schema:
+          type: string
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/teams/build:
+  post:
+    tags: [teams]
+    operationId: buildTeams
+    summary: Re-roll the teams
+    description: |
+      Random, or balanced by earlier results in the same game; pins kept.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              how:
+                type: string
+                enum: [random, balanced]
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/teams/swap:
+  post:
+    tags: [teams]
+    operationId: swapPlayers
+    summary: Swap two players
+    description: |
+      Between two teams, or a team and the leftovers.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entrant_ids]
+            properties:
+              entrant_ids:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: string
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/teams/place:
+  post:
+    tags: [teams]
+    operationId: placePlayer
+    summary: Place a player
+    description: |
+      In a team, or back among the leftovers (`team_id` null).
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entrant_id]
+            properties:
+              entrant_id:
+                type: string
+              team_id:
+                type: [string, "null"]
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/teams/pin:
+  post:
+    tags: [teams]
+    operationId: pinPlayer
+    summary: Pin a player to their team
+    description: |
+      A re-roll keeps them there.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entrant_id]
+            properties:
+              entrant_id:
+                type: string
+              pinned:
+                type: boolean
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/keep-apart:
+  post:
+    tags: [teams]
+    operationId: setKeepApart
+    summary: Replace the keep-apart pairs
+    description: |
+      Each pair two different entrants.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [pairs]
+            properties:
+              pairs:
+                type: array
+                maxItems: 100
+                items:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: string
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/seeding:
+  post:
+    tags: [teams]
+    operationId: setSeeding
+    summary: The crew's seed order
+    description: |
+      Every side once, before Lock; null clears it (D13).
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [side_ids]
+            properties:
+              side_ids:
+                type: [array, "null"]
+                items:
+                  type: string
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/games:
+  post:
+    tags: [results]
+    operationId: recordGame
+    summary: Record a game
+    description: |
+      Checked by the core. Emits `matches.match.game_recorded`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [result]
+            properties:
+              result:
+                type: array
+                maxItems: 64
+                items:
+                  type: string
+                description: Side ids from 1st place down.
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/games/{number}:
+  put:
+    tags: [results]
+    operationId: editGame
+    summary: Edit a game
+    description: |
+      Before the match is scored.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - name: number
+        in: path
+        required: true
+        description: The game's number, from 1.
+        schema:
+          type: integer
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [result]
+            properties:
+              result:
+                type: array
+                maxItems: 64
+                items:
+                  type: string
+                description: Side ids from 1st place down.
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/screenshots:
+  get:
+    tags: [results]
+    operationId: listScreenshots
+    summary: A match's score screenshots
+    description: |
+      Right `matches.run.read`.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+  post:
+    tags: [results]
+    operationId: addScreenshot
+    summary: Add a score screenshot
+    description: |
+      The crew's, or a player's of this match: a draft until the runner decides.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                maxLength: 500
+              draft:
+                type: object
+    responses:
+      "201":
+        description: |
+          The answer. The `run` is the crew's view, so a player's answer carries only the id.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [screenshot_id]
+              properties:
+                run:
+                  description: Only in the crew's answer.
+                  $ref: "../matches.openapi.yaml#/components/schemas/Run"
+                screenshot_id:
+                  type: string
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/runs/{run_id}/matches/{match_id}/screenshots/{screenshot_id}/decide:
+  post:
+    tags: [results]
+    operationId: decideScreenshot
+    summary: Save or discard a draft
+    description: |
+      The runner's.
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
+      - name: screenshot_id
+        in: path
+        required: true
+        description: A screenshot draft.
+        schema:
+          type: string
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [saved, discarded]
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../matches.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/api/matches/me/export:
+  get:
+    tags: [me]
+    operationId: exportMe
+    summary: Everything matches holds on the caller here
+    description: |
+      Entrant rows, roster rows, screenshots and placements (contracts/README.md, Privacy).
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              type: object
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+/api/matches/me:
+  delete:
+    tags: [me]
+    operationId: deleteMe
+    summary: Delete it
+    description: |
+      A run in set-up drops the caller; one that started keeps the slot, anonymised.
+    responses:
+      "204":
+        description: Done.
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"

@@ -16,7 +16,7 @@ export type {
 export { TourneyError, type ErrorCode } from "./error.js";
 export { rng_from_seed, shuffle } from "./rng.js";
 export { check_format } from "./format.js";
-export { champion, draw, next, validate_result } from "./engine.js";
+export { champion, draw, group_winner, next, validate_result } from "./engine.js";
 export { bands, points, rate, type Table } from "./scoring.js";
 export {
   standings,

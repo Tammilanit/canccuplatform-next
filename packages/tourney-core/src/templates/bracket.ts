@@ -118,15 +118,24 @@ export function singleElimination(
   const wb = winners(bracket, entrants);
   const final = wb.levels.at(-1)?.[0] ?? null;
   const semis = (wb.levels.at(-2) ?? []).filter((m): m is number => m !== null);
-  // A third-place match needs two real semi-finals, so at least 4 entrants.
+  // A third-place match needs two real semi-finals, so at least 4 entrants. It is played in a
+  // round of its own just before the final, so it keeps the per-match best of and the final
+  // stays the last round.
   const third =
-    opts.third_place && semis.length === 2
+    opts.third_place && semis.length === 2 && final !== null
       ? bracket.play({ lose: semis[0] as number }, { lose: semis[1] as number }).match
       : null;
+  if (third !== null) (bracket.matches[final as number] as Match).round += 1;
   bracket.number();
+  const thirdRound = third === null ? null : (bracket.matches[third] as Match).round;
   const rounds = bracket.rounds(
     (last) => (last ? opts.final : opts.series),
-    (r) => (r === Math.max(...bracket.matches.map((m) => m.round)) ? "Final" : `Round ${r}`),
+    (r) =>
+      r === Math.max(...bracket.matches.map((m) => m.round))
+        ? "Final"
+        : r === thirdRound
+          ? "Third place"
+          : `Round ${r}`,
   );
   const bands: Selection[][] = final === null ? [] : [[bracket.teams(final)]];
   if (third !== null) {

@@ -169,6 +169,20 @@
 		}
 	}
 
+	# The matches contract's paths are /api/matches/...; it has no pages, and /internal/matches/
+	# is never routed here. One block with the health rewrite inside, as for pizza below.
+	handle /api/matches/* {
+		@matches-health path /api/matches/health
+		handle @matches-health {
+			rewrite * /health
+			import proxy matches:8080
+		}
+
+		handle {
+			import proxy matches:8080
+		}
+	}
+
 	# The pizza contract's paths are /api/pizza/...; its pages are under /pizza/.
 	# One block with the health rewrite inside: as two top-level handles, Caddy's sort put
 	# /api/pizza/* ahead of /api/pizza/health on the :80 server, and pizza answered 404.
