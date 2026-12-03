@@ -138,6 +138,8 @@ export interface World {
   deps: AppDeps;
   matches: FakeMatches;
   now: Date;
+  /** The series of the event cloned into: source event id → whether the caller is its admin. */
+  series: Record<string, boolean>;
   /** Bytes reserved on the event's quota so far. */
   reserved: number;
   /** A person's call on an event's hostname (`who` is a session id, or null). */
@@ -161,7 +163,7 @@ export async function world(pool: pg.Pool): Promise<World> {
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "tournament"), db);
   const matches = new FakeMatches();
-  const w = { now: T0, reserved: 0 } as World;
+  const w = { now: T0, reserved: 0, series: {} } as World;
   const deps: AppDeps = {
     db,
     outbox,
@@ -175,7 +177,12 @@ export async function world(pool: pg.Pool): Promise<World> {
     people: (userId) => Promise.resolve({ discord_user_id: discordOf(userId) }),
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
     filesDir: await mkdtemp(join(tmpdir(), "tournament-files-")),
-    tenantsUrl: "http://tenants",
+    series: (_host, cookie) =>
+      Promise.resolve(
+        cookie.includes("canccu_session=lead")
+          ? Object.entries(w.series).map(([id, admin]) => ({ id, caller_is_admin: admin }))
+          : [],
+      ),
     storage: {
       module: "tournament",
       reserve: (bytes) => {
@@ -215,7 +222,7 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now" | "reserved">);
+  } satisfies Omit<World, "now" | "reserved" | "series">);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();

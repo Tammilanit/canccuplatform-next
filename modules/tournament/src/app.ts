@@ -4,6 +4,8 @@ import type { FastifyInstance } from "fastify";
 import { install, installTenancy } from "@canccu/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
+import { cloneRoutes } from "./clone.js";
+import { privacyRoutes } from "./privacy.js";
 import { finalsRoutes } from "./routes-finals.js";
 import { meRoutes } from "./routes-me.js";
 import { playerRoutes } from "./routes-players.js";
@@ -29,6 +31,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     playerRoutes(event, deps);
     meRoutes(event, deps);
     finalsRoutes(event, deps);
+    privacyRoutes(event, deps);
+    cloneRoutes(event, deps);
     done();
   });
   return app;

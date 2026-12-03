@@ -35,6 +35,12 @@ export type People = (userId: string) => Promise<{ discord_user_id: string | nul
 /** Whether a signed-in user is a member of the event (U12 B). */
 export type Members = (tenant: string, userId: string) => Promise<boolean>;
 
+/** `GET /api/tenants/current/series` with the caller's cookie: the series' events. */
+export type Series = (
+  host: string,
+  cookie: string,
+) => Promise<{ id: string; caller_is_admin: boolean }[]>;
+
 export interface AppDeps {
   db: Db;
   outbox: Outbox;
@@ -51,8 +57,8 @@ export interface AppDeps {
   filesDir: string;
   /** The event's storage quota, which the champions' photos count against. */
   storage: StorageQuota;
-  /** The tenants module, for the clone's series check with the caller's cookie. */
-  tenantsUrl: string;
+  /** The events of the request's event's series, as the caller sees them (the clone's check). */
+  series: Series;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {
