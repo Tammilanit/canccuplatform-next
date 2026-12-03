@@ -12,13 +12,13 @@ import type { Work } from "./store.js";
 
 const MINUTE = 60_000;
 
-const ms = (d: Date | null): number | null => (d === null ? null : new Date(d).getTime());
+const ms = (d: Date): number => new Date(d).getTime();
 
 /** What is due for one session now, applied in its own write. */
 async function due(deps: AppDeps, w: Work, tenant: string): Promise<boolean> {
   const { s, t } = w.l;
   const now = w.now.getTime();
-  const closes = ms(s.registration_reopened_until) ?? (ms(s.registration_closes_at));
+  const closes = ms(s.registration_reopened_until ?? s.registration_closes_at);
   const note = (action: string) =>
     remember(w.c, {
       tournament_id: s.tournament_id,
@@ -27,7 +27,10 @@ async function due(deps: AppDeps, w: Work, tenant: string): Promise<boolean> {
       actor: SCHEDULE,
       at: w.now,
     });
-  if (s.status === "scheduled" && (ms(s.registration_opens_at) ?? 0) <= now) {
+  if (
+    s.status === "scheduled" &&
+    (s.registration_opens_at === null || ms(s.registration_opens_at) <= now)
+  ) {
     await w.c.query(`UPDATE tournament_sessions SET status = 'registration_open' WHERE id = $1`, [
       s.id,
     ]);
@@ -72,7 +75,7 @@ async function due(deps: AppDeps, w: Work, tenant: string): Promise<boolean> {
   if (
     open &&
     s.lobby_opened_at === null &&
-    (ms(s.starts_at) as number) - t.settings.lobby_minutes * MINUTE <= now
+    ms(s.starts_at) - t.settings.lobby_minutes * MINUTE <= now
   ) {
     await deps.matches.lobby(tenant, s.run_id, `lobby-${s.id}`.slice(0, 64));
     await w.c.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [
