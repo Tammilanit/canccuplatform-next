@@ -81,7 +81,11 @@ class Dms:
         def page(path: str) -> str | None:
             return None if host is None else self._d.hosts.event_url(host, path)
 
-        body = message(ctx, event.data, look and look.color, page)
+        self.enqueue(tenant, app_id, user, message(ctx, event.data, look and look.color, page))
+
+    def enqueue(self, tenant: str, app_id: str, user: str, body: dict[str, Any]) -> None:
+        """One DM in the event's queue, behind the ones before it: Notify's, and the
+        tournament's urgent messages (match_moves.py), which the caller checked the same way."""
         # No await from here to the task check: _drain may not pop the queue in between.
         queue = self._queues.setdefault(tenant, deque())
         if len(queue) >= self._cap:

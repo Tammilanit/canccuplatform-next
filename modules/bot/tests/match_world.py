@@ -9,8 +9,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from canccu_bot.match_voice import MatchVoice
-from canccu_bot.room_watch import RoomWatch
 from canccu_kit import Event, tenant_scope
 from canccu_kit.testing.discord import FakeGuild
 from conftest import API, NOW, SHARED_ID, Env
@@ -19,7 +17,9 @@ from test_framework import FakeLook
 from test_guild import bound
 
 from canccu_bot.dms import Dms
+from canccu_bot.match_voice import MatchVoice
 from canccu_bot.rest import RestClient
+from canccu_bot.room_watch import RoomWatch
 
 TENANT = "ev-a"
 HOST = "a.example.test"
@@ -49,10 +49,12 @@ class World:
     def person(self, n: int) -> dict[str, Any]:
         return {"user_id": f"u_{n}", "discord_user_id": self.players[n], "name": f"Player {n}"}
 
-    async def send(self, kind: str, request: str, match: str | None = None, **data: Any) -> Event:
+    async def send(
+        self, what: str, request: str, match: str | None = None, /, **data: Any
+    ) -> Event:
         """One matches request, as `discord.ts` sends it."""
         body = {"run_id": RUN, "revision": 3, "request_id": request, "match_id": match, **data}
-        event = Event(f"e{next(self.ids)}", f"matches.run.{kind}", 1, self.clock[0].isoformat(),
+        event = Event(f"e{next(self.ids)}", f"matches.run.{what}", 1, self.clock[0].isoformat(),
                       "matches", body, tenant=TENANT)  # fmt: skip
         await self.again(event)
         return event

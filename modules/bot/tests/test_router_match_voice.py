@@ -11,13 +11,15 @@ from test_router import GUILD, Recorder, bind, router
 async def test_voice_reaches_the_match_rooms_only_with_the_tournament_on(env: Env) -> None:
     await bind(env)
     feed, rooms = Recorder(), Recorder()
-    r, _ = router(env, handlers={"bot.voice": feed, "guild": feed, "match_voice": rooms})
+    handlers = {"bot.voice": feed, "guild": feed, "match_voice": rooms}
+    r, _ = router(env, handlers=handlers)
     state = {"guild_id": GUILD, "user_id": "1", "channel_id": "v1"}
     snapshot = {"id": GUILD, "channels": [], "voice_states": [state]}
     env.contexts["ev-a"]["flags"] = {"tournament.enabled": True}
     await r.dispatch("VOICE_STATE_UPDATE", state)
     await r.dispatch("GUILD_CREATE", snapshot)
     env.contexts["ev-a"]["flags"] = {}
+    r, _ = router(env, handlers=handlers)  # a router reads the flags afresh
     await r.dispatch("VOICE_STATE_UPDATE", state)
     await r.dispatch("GUILD_CREATE", snapshot)
     assert [(t, e, d) for t, e, d in rooms.seen] == [
