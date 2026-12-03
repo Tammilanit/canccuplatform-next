@@ -77,6 +77,18 @@ Emitter: `games`. Audience: event-wide, `public`. Payloads: [games.md](games.md#
 
 Games consumes `bot.activities.counted`, outlined under [Bot](#bot) ([games.md](games.md#surges)).
 
+## Matches
+Emitter: `matches`. Audience: system: the owner of a run's purpose turns them into its own events (the tournament its `tournament.*`, [design, section 12](../docs/briefs/step-7-tournament/decisions.md#12-calls-the-lead-made-after-the-builder-check-for-the-po-to-check)), and rosters are presence data. Payloads: [matches.md](matches.md#events-version-1). Consumers apply a run's events by its `revision` (E12).
+
+| Type | Meaning | Consumers |
+|---|---|---|
+| `matches.run.created`, `.changed`, `.teams_changed`, `.locked`, `.delayed`, `.cancelled`, `.settled` | A run was created, changed, its teams changed, it was locked, delayed, cancelled, or its score is ready | tournament (#127) |
+| `matches.run.step_taken`, `.step_undone`, `.runner_changed` | A timeline step was taken or undone; someone runs the run or a match now | tournament (#127) |
+| `matches.run.roster_captured` | A roster snapshot of the lobby or at Lock | tournament (scoring, #128) |
+| `matches.round.opened` | A round's matches were drawn or filled | tournament (#127) |
+| `matches.match.started`, `.scoring_started`, `.game_recorded`, `.scored`, `.restarted` | A match's step or game | tournament (#127, #128) |
+| `matches.run.rooms_requested`, `.moves_requested`, `.roster_requested`, `.messages_requested`, `.rooms_released` | The Discord work a button asks for ([matches.md](matches.md#the-discord-work)) | bot (#129) |
+
 ## Notify
 Emitter: `notify`. Audience: personal. Payloads: [notify.md](notify.md#events-version-1).
 
@@ -306,9 +318,10 @@ Emitter: `bot` (roadmap step 6). Bot events report what the bot sees on Discord,
 | `bot.presence.counted` | Members online and in voice, counted every minute. **Adopted by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (stats), moments | `counted_at` (string, time), `interval_seconds` (integer), `members` (integer), `online` (integer), `idle` (integer), `dnd` (integer), `in_voice` (integer) |
 | `bot.voice.counted` | The public voice rooms with people in them, counted every minute: counts only, never who. **Added by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (`voice_rooms`) | `counted_at` (string, time), `interval_seconds` (integer), `rooms` (list of object: `channel_id` (string), `name` (string), `member_count` (integer)) |
 | `bot.messages.counted` | The messages of one hour in the channels everyone can read, once the hour ends: a count only, never who or what. **Added by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (chat activity) | `counted_at` (string, time: the hour's start), `interval_seconds` (integer, 3600), `messages` (integer) |
-| `bot.voice_channels.created` | The bot created the voice channels a match asked for (once per match) | system | tournament (keeps the ids), screen (shows the channel names) | `ref` (object: `module` (string), `id` (string): `tournament` and the match id), `channels` (list of object: `channel_id` (string), `name` (string), `team_id` (string or null)) |
-| `bot.voice_channels.removed` | The bot disconnected everyone and deleted the channels: the acknowledgement of cleanup | system | tournament | `ref` (object), `channel_ids` (list of string), `reason` (string: `finished`, `cancelled`, `backstop`) |
-| `bot.voice_roster.captured` | Who stayed in a match's voice channels and for how long, answering `tournament.scoring.started` (presence data) | system | tournament (fills in placements) | `ref` (object), `captured_at` (string, time), `channels` (list of object: `channel_id` (string), `team_id` (string or null), `members` (list of Person, each with `dwell_seconds` (integer))) |
+| `bot.voice_channels.created` | The bot created the voice channels a match asked for (once per match) | system | tournament (keeps the ids), screen (shows the channel names), matches (answers its `matches.run.rooms_requested`, with `ref.module` `matches` and `ref.id` the request id) | `ref` (object: `module` (string), `id` (string): `tournament` and the match id), `channels` (list of object: `channel_id` (string), `name` (string), `team_id` (string or null)) |
+| `bot.voice_channels.removed` | The bot disconnected everyone and deleted the channels: the acknowledgement of cleanup | system | tournament, matches (answers `matches.run.rooms_released`) | `ref` (object), `channel_ids` (list of string), `reason` (string: `finished`, `cancelled`, `backstop`) |
+| `bot.voice_roster.captured` | Who stayed in a match's voice channels and for how long, answering `tournament.scoring.started` (presence data) | system | tournament (fills in placements), matches (answers `matches.run.roster_requested`: a roster snapshot) | `ref` (object), `captured_at` (string, time), `channels` (list of object: `channel_id` (string), `team_id` (string or null), `members` (list of Person, each with `dwell_seconds` (integer))) |
+| `bot.voice_members.moved` | The bot moved the people a run asked it to, and says who was not in voice (it DMed those when the request was `urgent`). **Added for [matches.md](matches.md#the-discord-work)**, built by #129 | system | matches (answers `matches.run.moves_requested`) | `ref` (object: `module` `matches`, `id` the request id), `moved` (list of Person), `not_in_voice` (list of Person) |
 
 ### Screen overrides
 Emitter: `moments` (roadmap step 4; [moments.md](moments.md)). A screen override (a takeover, a block or an overlay) is a `moments.*` event, not a `screen.*` one: Moments ranks the overrides and owns their timing and revert ([0010](../docs/decisions/0010-scope.md)), and an event's first part is its emitter, so the module that decides emits. Step 4 therefore needs no rename.

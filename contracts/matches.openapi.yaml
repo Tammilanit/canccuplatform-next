@@ -1,0 +1,622 @@
+openapi: 3.1.0
+info:
+  title: Matches API
+  version: 1.0.0
+  summary: Runs, their rounds, matches and teams, the game master's timeline, rosters and results.
+  description: |
+    Machine-readable part of the matches contract. Prose, the timeline's rules, teams, brackets,
+    the Discord work, privacy and events: contracts/matches.md.
+    Conventions (snake_case, RFC 3339 UTC times, error body): contracts/README.md.
+    The crew's paths take the event (tenant) from the hostname; the owner's internal paths name it
+    in `tenant_id`. Paths are in parts: matches/runs.openapi.yaml (the crew's) and
+    matches/internal.openapi.yaml (the owner's).
+  license:
+    name: AGPL-3.0
+    identifier: AGPL-3.0-only
+servers:
+  - url: /
+    description: Same origin, behind Caddy; the hostname selects the event.
+tags:
+  - name: runs
+    description: Reading a run, running it, its steps and the knobs after Lock.
+  - name: teams
+    description: The team maker and the seeding, before Lock.
+  - name: results
+    description: Games, score screenshots and the roster by hand.
+  - name: me
+    description: The privacy export and delete.
+  - name: internal
+    description: The owner's API, on the stack's network only.
+security:
+  - session: []
+paths:
+  /api/matches/runs:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs"
+  /api/matches/runs/{run_id}:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}"
+  /api/matches/runs/{run_id}/team-maker:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1team-maker"
+  /api/matches/runs/{run_id}/preview:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1preview"
+  /api/matches/runs/{run_id}/rosters:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1rosters"
+  /api/matches/runs/{run_id}/runner:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1runner"
+  /api/matches/runs/{run_id}/matches/{match_id}/runner:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1runner"
+  /api/matches/runs/{run_id}/steps/{step}:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1steps~1{step}"
+  /api/matches/runs/{run_id}/matches/{match_id}/steps/{step}:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1steps~1{step}"
+  /api/matches/runs/{run_id}/rounds:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1rounds"
+  /api/matches/runs/{run_id}/cancel:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1cancel"
+  /api/matches/runs/{run_id}/delay:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1delay"
+  /api/matches/runs/{run_id}/restart:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1restart"
+  /api/matches/runs/{run_id}/lobby:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1lobby"
+  /api/matches/runs/{run_id}/messages:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1messages"
+  /api/matches/runs/{run_id}/requests/{request_id}/retry:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1requests~1{request_id}~1retry"
+  /api/matches/runs/{run_id}/teams/build:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1teams~1build"
+  /api/matches/runs/{run_id}/teams/swap:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1teams~1swap"
+  /api/matches/runs/{run_id}/teams/place:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1teams~1place"
+  /api/matches/runs/{run_id}/teams/pin:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1teams~1pin"
+  /api/matches/runs/{run_id}/keep-apart:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1keep-apart"
+  /api/matches/runs/{run_id}/seeding:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1seeding"
+  /api/matches/runs/{run_id}/matches/{match_id}/games:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1games"
+  /api/matches/runs/{run_id}/matches/{match_id}/games/{number}:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1games~1{number}"
+  /api/matches/runs/{run_id}/matches/{match_id}/screenshots:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1screenshots"
+  /api/matches/runs/{run_id}/matches/{match_id}/screenshots/{screenshot_id}/decide:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1runs~1{run_id}~1matches~1{match_id}~1screenshots~1{screenshot_id}~1decide"
+  /api/matches/me/export:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1me~1export"
+  /api/matches/me:
+    $ref: "matches/runs.openapi.yaml#/~1api~1matches~1me"
+  /internal/matches/runs:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs"
+  /internal/matches/runs/{run_id}:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}"
+  /internal/matches/runs/{run_id}/preview:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1preview"
+  /internal/matches/runs/{run_id}/entrants:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1entrants"
+  /internal/matches/runs/{run_id}/lobby:
+    $ref: "matches/internal.openapi.yaml#/~1internal~1matches~1runs~1{run_id}~1lobby"
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: canccu_session
+      description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
+    service:
+      type: apiKey
+      in: header
+      name: x-canccu-service
+      description: The calling module's service identity (contracts/README.md, Conventions); the owner's paths only.
+  parameters:
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      description: Run id.
+      schema:
+        type: string
+    MatchId:
+      name: match_id
+      in: path
+      required: true
+      description: Match id.
+      schema:
+        type: string
+    TenantId:
+      name: tenant_id
+      in: query
+      required: true
+      description: The event the owner's call is for; its kit sets it from the tenant it serves.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: The same key from the same caller within 24 hours answers as the first time and does nothing again (E2).
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9_-]{8,64}$"
+  responses:
+    RunAnswer:
+      description: The run after the write.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [run]
+            properties:
+              run:
+                $ref: "#/components/schemas/Run"
+    BadRequest:
+      description: "`invalid_request`: a field is missing or invalid, or a result the core refuses."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    Unauthorized:
+      description: "`not_signed_in`, or `service_unauthenticated` on the owner's paths."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    Forbidden:
+      description: "`missing_right`; `admin_access_restricted` (a right used away from where admin may be reached)."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    NotFound:
+      description: "`not_found`: no such run, match, request, game or screenshot draft at this event (or not the caller's purpose)."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    Conflict:
+      description: |
+        A write the run's state refuses (contracts/matches.md, Errors): `step_done`, `step_out_of_order`,
+        `step_not_needed`, `step_not_done`, `unknown_step`, `run_locked`, `run_cancelled`, `run_settled`,
+        `run_not_locked`, `runner_elsewhere`, `teams_made`, `no_teams`, `teams_incomplete`, `too_few_players`,
+        `too_many_pinned`, `not_in_team`, `too_few_sides`, `over_limit`, `bad_format`, `round_not_scored`,
+        `no_next_round`, `not_decided`, `match_decided`, `match_not_started`, `match_scored`,
+        `match_not_running`, `which_match`, `not_a_player`, `not_owner`, `owner_id_taken`, `event_archived`.
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+  schemas:
+    Person:
+      type: object
+      description: contracts/events.md, People in events. A roster's possible row by hand may carry only a name.
+      required: [user_id, discord_user_id, name]
+      properties:
+        user_id:
+          type: [string, "null"]
+        discord_user_id:
+          type: [string, "null"]
+        name:
+          type: string
+    Runner:
+      type: [object, "null"]
+      required: [user_id, name]
+      properties:
+        user_id:
+          type: string
+        name:
+          type: string
+        since:
+          type: [string, "null"]
+          format: date-time
+    Step:
+      type: object
+      required: [step, state, taken_by, taken_at, undoable]
+      properties:
+        step:
+          type: string
+          enum: [move_to_lobby, take_roster, make_teams, announce, lock_and_start, start_scoring, score_ready, start]
+        state:
+          type: string
+          enum: [pending, done, not_needed]
+        taken_by:
+          type: [object, "null"]
+          properties:
+            user_id:
+              type: [string, "null"]
+            name:
+              type: string
+        taken_at:
+          type: [string, "null"]
+          format: date-time
+        undoable:
+          type: boolean
+    Settings:
+      type: object
+      properties:
+        team_size:
+          type: integer
+          minimum: 1
+          maximum: 16
+        best_of:
+          type: integer
+          enum: [1, 3, 5]
+        final_best_of:
+          type: integer
+          enum: [1, 3, 5]
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 20
+        solo_scoring:
+          type: string
+          enum: [sum, average]
+        template:
+          type: [string, "null"]
+          enum: [single_elimination, double_elimination, heat, null]
+        third_place:
+          type: boolean
+        reset_final:
+          type: boolean
+        team_limit:
+          type: [integer, "null"]
+          minimum: 2
+        teams_per_match:
+          type: object
+          properties:
+            min:
+              type: integer
+            max:
+              type: integer
+        match_minutes:
+          type: integer
+          minimum: 1
+          maximum: 600
+        changeover_minutes:
+          type: integer
+          minimum: 0
+          maximum: 120
+    Side:
+      type: object
+      required: [side_id, team_id, name, entrant_ids]
+      properties:
+        side_id:
+          type: string
+        team_id:
+          type: [string, "null"]
+        name:
+          type: string
+        entrant_ids:
+          type: array
+          items:
+            type: string
+    Match:
+      type: object
+      required: [id, round, group, label, state, sides, runner, steps, games, winner, scored_at]
+      properties:
+        id:
+          type: string
+        round:
+          type: integer
+        group:
+          type: integer
+        label:
+          type: string
+        state:
+          type: string
+          enum: [waiting, playing, scoring, scored]
+        sides:
+          type: array
+          items:
+            $ref: "#/components/schemas/Side"
+        runner:
+          $ref: "#/components/schemas/Runner"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Step"
+        games:
+          type: array
+          items:
+            type: object
+            properties:
+              number:
+                type: integer
+              result:
+                type: array
+                items:
+                  type: string
+        winner:
+          type: [string, "null"]
+        scored_at:
+          type: [string, "null"]
+          format: date-time
+    Placement:
+      type: object
+      required: [place, side_id, team_id, entrant_ids, people]
+      properties:
+        place:
+          type: [integer, "null"]
+        side_id:
+          type: string
+        team_id:
+          type: [string, "null"]
+        entrant_ids:
+          type: array
+          items:
+            type: string
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/Person"
+    Run:
+      type: object
+      description: contracts/matches.md, The Run.
+      required: [id, purpose, owner, game, mode, settings, state, runner, steps, entrants, teams, matches, revision]
+      properties:
+        id:
+          type: string
+        purpose:
+          type: string
+          enum: [tournament_session]
+        owner:
+          type: object
+          properties:
+            module:
+              type: string
+            id:
+              type: [string, "null"]
+        game:
+          type: object
+          properties:
+            id:
+              type: [string, "null"]
+            name:
+              type: string
+        mode:
+          type: string
+          enum: [one_match, team_best_of_n, solo_rounds]
+        settings:
+          $ref: "#/components/schemas/Settings"
+        state:
+          type: string
+          enum: [setup, locked, done, cancelled]
+        runner:
+          $ref: "#/components/schemas/Runner"
+        delay_minutes:
+          type: integer
+        restarts:
+          type: integer
+        format:
+          type: [object, "null"]
+          description: The core's built format, frozen at Lock.
+        seed:
+          type: [string, "null"]
+          pattern: "^[0-9]+$"
+        seeding:
+          type: [array, "null"]
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Step"
+        entrants:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              user_id:
+                type: [string, "null"]
+              discord_user_id:
+                type: [string, "null"]
+              name:
+                type: string
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              number:
+                type: integer
+              name:
+                type: string
+              formed_by:
+                type: string
+                enum: [crew, random]
+              members:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    entrant_id:
+                      type: string
+                    pinned:
+                      type: boolean
+        leftovers:
+          type: array
+          items:
+            type: string
+        keep_apart:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        rounds:
+          type: array
+          items:
+            type: object
+            properties:
+              number:
+                type: integer
+              seed:
+                type: string
+              opened_at:
+                type: string
+                format: date-time
+              match_ids:
+                type: array
+                items:
+                  type: string
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Match"
+        next_round_open:
+          type: boolean
+        rooms:
+          type: array
+          items:
+            type: object
+            properties:
+              room_key:
+                type: string
+              channel_id:
+                type: string
+              name:
+                type: string
+        requests:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              kind:
+                type: string
+                enum: [rooms, moves, roster, messages, release]
+              match_id:
+                type: [string, "null"]
+              state:
+                type: string
+                enum: [sent, answered]
+              sent_at:
+                type: string
+                format: date-time
+              answered_at:
+                type: [string, "null"]
+                format: date-time
+        placements:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/Placement"
+        cancel_reason:
+          type: [string, "null"]
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        locked_at:
+          type: [string, "null"]
+          format: date-time
+        settled_at:
+          type: [string, "null"]
+          format: date-time
+        cancelled_at:
+          type: [string, "null"]
+          format: date-time
+    RunList:
+      type: object
+      required: [runs]
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Run"
+    Preview:
+      type: object
+      required: [players, sizes]
+      properties:
+        players:
+          type: integer
+        sizes:
+          type: array
+          items:
+            type: object
+            properties:
+              team_size:
+                type: integer
+              teams:
+                type: integer
+              left_over:
+                type: integer
+              over_limit:
+                type: boolean
+              formats:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    template:
+                      type: object
+                      description: The core's template, ready for build_format.
+                    matches:
+                      type: integer
+                    rounds:
+                      type: integer
+                    byes:
+                      type: integer
+                    estimated_minutes:
+                      type: integer
+    Roster:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [lobby, lock]
+        source:
+          type: string
+          enum: [bot, manual]
+        captured_at:
+          type: string
+          format: date-time
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              entrant_id:
+                type: [string, "null"]
+              person:
+                $ref: "#/components/schemas/Person"
+              status:
+                type: string
+                enum: [present, missing, possible]
+              room_key:
+                type: [string, "null"]
+              dwell_seconds:
+                type: [integer, "null"]
+    RunCreate:
+      type: object
+      required: [purpose, game]
+      properties:
+        purpose:
+          type: string
+          enum: [tournament_session]
+        owner_id:
+          type: [string, "null"]
+        game:
+          type: object
+          required: [name]
+          properties:
+            id:
+              type: [string, "null"]
+            name:
+              type: string
+        mode:
+          type: string
+          enum: [one_match, team_best_of_n, solo_rounds]
+        entrants:
+          type: array
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/Person"
+      allOf:
+        - $ref: "#/components/schemas/Settings"

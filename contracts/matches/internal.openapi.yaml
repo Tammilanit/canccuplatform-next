@@ -1,0 +1,206 @@
+# Part of matches.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components).
+/internal/matches/runs:
+  post:
+    tags: [internal]
+    operationId: createRun
+    summary: Create a run
+    description: |
+      The purpose's owner only, with its service identity. Emits `matches.run.created`.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../matches.openapi.yaml#/components/schemas/RunCreate"
+    responses:
+      "201":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+  get:
+    tags: [internal]
+    operationId: listOwnRuns
+    summary: The owner's runs
+    description: |
+      The purpose's owner only, with its service identity.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - name: owner_id
+        in: query
+        description: Only this owner id.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              $ref: "../matches.openapi.yaml#/components/schemas/RunList"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/internal/matches/runs/{run_id}:
+  get:
+    tags: [internal]
+    operationId: getOwnRun
+    summary: One of the owner's runs
+    description: |
+      The purpose's owner only, with its service identity.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+  patch:
+    tags: [internal]
+    operationId: changeRun
+    summary: Change settings, mode or game
+    description: |
+      Before Lock. Emits `matches.run.changed`.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../matches.openapi.yaml#/components/schemas/Settings"
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/internal/matches/runs/{run_id}/preview:
+  get:
+    tags: [internal]
+    operationId: previewOwnRun
+    summary: The bracket preview
+    description: |
+      The purpose's owner only, with its service identity.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - name: team_sizes
+        in: query
+        description: Up to 8 team sizes, comma-separated.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The answer.
+        content:
+          application/json:
+            schema:
+              $ref: "../matches.openapi.yaml#/components/schemas/Preview"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+/internal/matches/runs/{run_id}/entrants:
+  put:
+    tags: [internal]
+    operationId: setEntrants
+    summary: The sign-ups as they are now
+    description: |
+      Until Lock. Emits `matches.run.changed`.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entrants]
+            properties:
+              entrants:
+                type: array
+                maxItems: 256
+                items:
+                  $ref: "../matches.openapi.yaml#/components/schemas/Person"
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/internal/matches/runs/{run_id}/lobby:
+  post:
+    tags: [internal]
+    operationId: openOwnLobby
+    summary: Open the lobby
+    description: |
+      The owner's schedule at about T-15.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"
