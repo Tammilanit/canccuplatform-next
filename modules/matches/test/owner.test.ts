@@ -234,7 +234,13 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
     expect((exported.rosters as unknown[]).length).toBe(1);
     expect((await w.call("p1", "DELETE", "/api/matches/me")).statusCode).toBe(204);
     const gone = json(await w.call("p1", "GET", "/api/matches/me/export"));
-    expect(gone).toEqual({ entrants: [], rosters: [], screenshots: [], placements: [] });
+    expect(gone).toEqual({
+      entrants: [],
+      requests: [],
+      rosters: [],
+      screenshots: [],
+      placements: [],
+    });
     const locked = runOf(await w.call("mika", "GET", `/api/matches/runs/${run.id}`));
     expect(locked.entrants.map((e) => e.name)).toContain("Removed player");
     const open = runOf(await w.call("mika", "GET", `/api/matches/runs/${setup.id}`));

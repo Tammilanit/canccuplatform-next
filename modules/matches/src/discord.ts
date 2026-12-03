@@ -5,6 +5,7 @@
  * is taken when it is pressed, so a down bot leaves the manual path open (E3).
  */
 import type { Work } from "./act.js";
+import { conflict } from "./errors.js";
 import { newId, personOf, sideMembers } from "./store.js";
 import type { Person, RequestKind, Run } from "./types.js";
 
@@ -53,6 +54,19 @@ export async function request(
 
 const roomOf = (r: Run, key: string) => r.rooms.find((x) => x.room_key === key) ?? null;
 
+/** A room the bot is still making: asking again would make a second one that is never released. */
+const asked = (r: Run, key: string) =>
+  r.requests.some(
+    (q) =>
+      q.kind === "rooms" &&
+      q.state === "sent" &&
+      Array.isArray(q.payload.rooms) &&
+      (q.payload.rooms as { room_key?: unknown }[]).some((x) => x.room_key === key),
+  );
+
+/** Neither made nor being made. */
+const roomless = (r: Run, key: string) => roomOf(r, key) === null && !asked(r, key);
+
 /** Where a move goes: the room's key, and its channel once the bot has made it. */
 const target = (r: Run, key: string) => ({
   room_key: key,
@@ -61,7 +75,9 @@ const target = (r: Run, key: string) => ({
 
 /** The run's lobby (the tournament opens it at about T−15, or the crew any time). */
 export async function openLobby(w: Work): Promise<void> {
-  if (roomOf(w.r, LOBBY) !== null) return;
+  if (w.r.run.state === "cancelled") throw conflict("run_cancelled", "The run was cancelled.");
+  if (w.r.run.state === "done") throw conflict("run_settled", "The run's score is ready.");
+  if (!roomless(w.r, LOBBY)) return;
   await request(w, "rooms", {
     rooms: [{ room_key: LOBBY, name: `${w.r.run.game_name} lobby`, team_id: null }],
   });
@@ -84,9 +100,7 @@ export async function announceTeams(
   teams: string[],
   matchId: string | null,
 ): Promise<void> {
-  const missing = w.r.teams.filter(
-    (t) => teams.includes(t.id) && roomOf(w.r, teamRoom(t.id)) === null,
-  );
+  const missing = w.r.teams.filter((t) => teams.includes(t.id) && roomless(w.r, teamRoom(t.id)));
   if (missing.length > 0) {
     await request(
       w,
@@ -139,7 +153,11 @@ export async function resendMessage(w: Work, entrantId: string): Promise<void> {
 }
 
 /** The rooms go when the run is over or cancelled. */
-export async function releaseRooms(w: Work, reason: "finished" | "cancelled"): Promise<void> {
-  if (w.r.rooms.length === 0) return;
-  await request(w, "release", { reason, channel_ids: w.r.rooms.map((x) => x.channel_id) });
+export async function releaseRooms(
+  w: Work,
+  reason: "finished" | "cancelled",
+  channelIds = w.r.rooms.map((x) => x.channel_id),
+): Promise<void> {
+  if (channelIds.length === 0) return;
+  await request(w, "release", { reason, channel_ids: channelIds });
 }

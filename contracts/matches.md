@@ -136,7 +136,7 @@ Emitter `matches`, through the outbox, in each event's own stream. Audience: sys
 And the Discord requests above.
 
 ## Data and privacy
-Entrants, teams and placements name people as their owner signed them up; rosters are presence data and travel only on system events. `GET /api/matches/me/export` answers the caller's entrant rows, roster rows, screenshots and placements at this event; `DELETE /api/matches/me` (204) removes them: a run in set-up drops the caller, a run that started keeps their slot as "Removed player" so its bracket stays whole ([README.md](README.md#privacy-export-and-delete)).
+Entrants, teams and placements name people as their owner signed them up; rosters are presence data and travel only on system events. `GET /api/matches/me/export` answers the caller's entrant rows, roster rows, screenshots, placements and `requests` (each request to the bot that names them, with only their own entries) at this event; `DELETE /api/matches/me` (204) removes them: a run in set-up drops the caller, a run that started keeps their slot as "Removed player" so its bracket stays whole ([README.md](README.md#privacy-export-and-delete)).
 
 ## Not in this contract
 Tournaments, sign-up, season points and standings (#127); the scoring page, the reader and corrections after Score ready (#128); the bot's side (#129); pages; mini tournaments.
