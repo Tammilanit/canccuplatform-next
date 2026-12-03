@@ -271,4 +271,94 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
       ["Player 1", 2],
     ]);
   });
+
+  test("a finished session's timeline offers nothing to press and shows what was passed over", async () => {
+    const s = await createSession(w, { mode: "one_match" });
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    const r = await page("mika", `/crew/sessions/${s.id}`);
+    expect(r.statusCode).toBe(200);
+    expect(r.body).not.toContain("Run this match");
+    expect(r.body).not.toContain("Run this session");
+    expect(r.body).not.toContain("trn-step--now");
+    expect(r.body).not.toContain("Nothing moves until you press it");
+    expect(r.body).not.toMatch(/trn-step--pending/);
+    expect(r.body).toContain("trn-step--skipped");
+  });
+
+  describe("an event whose admin is reachable only from the venue", () => {
+    const venue = "10.0.0.5";
+    const closed = (
+      who: string,
+      method: "GET" | "POST",
+      url: string,
+      ip: string,
+      payload?: string,
+      type?: string,
+    ) =>
+      w.app.inject({
+        method,
+        url,
+        remoteAddress: "127.0.0.1",
+        headers: {
+          host: "closed.test",
+          cookie: `canccu_session=${who}`,
+          "x-forwarded-for": ip,
+          ...(method === "GET"
+            ? {}
+            : { "idempotency-key": `closed-${String(Math.random()).slice(2, 12)}` }),
+          ...(payload === undefined ? {} : { "content-type": type ?? "application/json" }),
+        },
+        ...(payload === undefined ? {} : { payload }),
+      });
+
+    test("the crew pages answer 403 away from the venue, as the API does", async () => {
+      const away = await closed("lead", "GET", "/crew", "203.0.113.9");
+      expect(away.statusCode).toBe(403);
+      const api = await closed("lead", "GET", "/api/tournament/tournaments", "203.0.113.9");
+      expect(api.statusCode).toBe(200);
+      expect((await closed("lead", "GET", "/crew", venue)).statusCode).toBe(200);
+    });
+
+    test("the champions' photo from the crew page reaches the API from the venue", async () => {
+      const made = await closed(
+        "lead",
+        "POST",
+        "/api/tournament/sessions",
+        venue,
+        JSON.stringify({
+          game: { id: null, name: "Demo Game" },
+          starts_at: at(90).toISOString(),
+          mode: "one_match",
+        }),
+      );
+      const t = made.json<{ session: { tournament_id: string } }>().session.tournament_id;
+      const boundary = "----tournamentphoto";
+      const payload = [
+        `--${boundary}`,
+        'Content-Disposition: form-data; name="idempotency_key"',
+        "",
+        "photo-from-the-venue",
+        `--${boundary}`,
+        'Content-Disposition: form-data; name="photo"; filename="a.jpg"',
+        "Content-Type: image/jpeg",
+        "",
+        "not a picture",
+        `--${boundary}--`,
+        "",
+      ].join("\r\n");
+      const r = await closed(
+        "lead",
+        "POST",
+        `/crew/photos/winner?t=${t}`,
+        venue,
+        payload,
+        `multipart/form-data; boundary=${boundary}`,
+      );
+      // The picture is refused as one, never as a place where admin cannot be reached.
+      expect(r.headers.location).not.toContain("admin%20is%20reachable");
+      expect(r.headers.location).not.toContain("reachable");
+    });
+  });
 });

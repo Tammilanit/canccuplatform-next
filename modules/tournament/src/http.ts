@@ -18,6 +18,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Db } from "./db.js";
 import { keyOf, once } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
+import type { Games } from "./games.js";
 import type { MatchesClient } from "./matches-client.js";
 import type { Actor } from "./types.js";
 
@@ -51,6 +52,7 @@ export interface AppDeps {
   log: Logger;
   now: () => Date;
   matches: MatchesClient;
+  games: Games;
   people: People;
   members: Members;
   /** The shared files volume's root (`/files`); the champions' photos go under `<tenant>/tournament/`. */

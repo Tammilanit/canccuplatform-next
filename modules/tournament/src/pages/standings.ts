@@ -213,6 +213,9 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
         cookie: request.headers.cookie ?? "",
         "content-type": file.type,
         "idempotency-key": key,
+        ...(request.headers["x-forwarded-for"] === undefined
+          ? {}
+          : { "x-forwarded-for": request.headers["x-forwarded-for"] }),
       },
       payload: file.bytes,
     });

@@ -60,6 +60,7 @@ export interface SessionRow {
   tournament_id: string;
   game_id: string | null;
   game_name: string;
+  game_art_url: string | null;
   label: string;
   places: number | null;
   starts_at: Date;

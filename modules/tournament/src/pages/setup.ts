@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError } from "@canccu/kit";
 import { button, field, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
+import type { CatalogueGame } from "../games.js";
 import type { AppDeps } from "../http.js";
 import { mustSession } from "../store.js";
 import type { SessionRow, TournamentRow } from "../types.js";
@@ -14,6 +15,10 @@ import { sessionName } from "../views.js";
 import { chosen, switcher } from "./crew.js";
 import { PREFIX, back, crewCtx, crewPage, form, formText, isLead, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
+
+/** The event's catalogue games, in the catalogue's own order; none when the games module is silent. */
+const catalogueOf = async (deps: AppDeps, request: FastifyRequest): Promise<CatalogueGame[]> =>
+  (await deps.games.catalogue(request.headers.host ?? "")) ?? [];
 
 type P = { Params: { session: string }; Querystring: { t?: string; sizes?: string } };
 
@@ -103,6 +108,7 @@ function sessionForm(
   s: SessionRow | null,
   zone: string,
   tournament: string | undefined,
+  catalogue: CatalogueGame[],
 ): Html {
   const st = s?.settings;
   const opt = (v: string, label: string) => ({ value: v, label });
@@ -111,8 +117,10 @@ function sessionForm(
     html`${tournament === undefined ? "" : html`<input type="hidden" name="tournament_id" value="${tournament}" />`}
       <fieldset class="canccu-field">
         <legend class="canccu-field__label">Game and time</legend>
-        ${field({ name: "game_name", label: "Game", value: s?.game_name ?? "", required: true, hint: "From the games catalogue when it has it; else a name, and the screens find its art." })}
-        ${field({ name: "game_id", label: "Catalogue id (optional)", value: s?.game_id ?? "" })}
+        ${catalogue.length === 0 && s?.game_id ? html`<input type="hidden" name="game_id" value="${s.game_id}" />` : ""}
+        ${catalogue.length === 0 ? "" : field({ name: "game_id", label: "Game from the catalogue", value: s?.game_id ?? "", options: [opt("", "Not in the catalogue: type its name"), ...catalogue.map((g) => opt(g.id, g.name))] })}
+        ${field({ name: "game_name", label: "Game name", value: s?.game_name ?? "", hint: "Only for a game the catalogue lacks." })}
+        ${field({ name: "art", label: "Art link (optional)", value: "", hint: s?.game_art_url == null ? "For a game the catalogue lacks: a Steam store link or an https image. Left empty, its art is searched by name." : "Paste a Steam store link or an https image to replace the art found." })}
         ${field({ name: "label", label: "Label", value: s?.label ?? "", hint: "Added to the game's name: 5v5, Final, Day 2." })}
         <label class="canccu-field"
           ><span class="canccu-field__label">Starts</span
@@ -171,7 +179,7 @@ function sessionBody(
   const closes = fromLocal(t("registration_closes_at"), zone);
   return {
     ...(isNew && t("tournament_id") !== null ? { tournament_id: t("tournament_id") } : {}),
-    game: { id: t("game_id"), name: t("game_name") ?? "" },
+    game: { id: t("game_id"), name: t("game_name") ?? "", art: t("art") },
     label: t("label") ?? "",
     starts_at: fromLocal(t("starts_at"), zone),
     ...(closes === null ? {} : { registration_closes_at: closes }),
@@ -201,7 +209,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
       crumb: { href: `${PREFIX}crew`, label: t?.name ?? "Tournament" },
       description:
         "One game of the tournament: its time, mode and format. Its run is made with it.",
-      body: sessionForm("crew/new", null, c.zone, t?.id),
+      body: sessionForm("crew/new", null, c.zone, t?.id, await catalogueOf(deps, request)),
     });
   });
   app.post<P>("/crew/new", async (request, reply) => {
@@ -241,7 +249,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
       description:
         "The mode and format until Lock; the times any time. The preview shows how the sign-ups split.",
       body: html`<div class="canccu-band">
-          ${sessionForm(`crew/sessions/${l.s.id}/edit`, l.s, c.zone, undefined)}${preview.status === 200 ? previewView(preview.body as unknown as Preview) : ""}
+          ${sessionForm(`crew/sessions/${l.s.id}/edit`, l.s, c.zone, undefined, await catalogueOf(deps, request))}${preview.status === 200 ? previewView(preview.body as unknown as Preview) : ""}
         </div>
         <details class="trn-danger">
           <summary>Remove the session</summary>

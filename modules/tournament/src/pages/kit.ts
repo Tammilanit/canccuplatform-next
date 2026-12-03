@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@canccu/kit";
+import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@canccu/kit";
 import type { Session } from "@canccu/kit";
 import { attrs, errorTitle, errorView, html, icon, shellPage } from "@canccu/ui";
 import type { EventInfo, Html, Slot, Tab } from "@canccu/ui";
@@ -67,6 +67,8 @@ export async function crewCtx(deps: AppDeps, request: FastifyRequest): Promise<P
   if (session === null) throw new NotSignedIn("sign in first");
   if (!session.rights.has(CREW) && !session.rights.has(SETTINGS))
     throw new KitError("missing right", { status: 403, code: "missing_right" });
+  // As the API's crew(): a crew right counts only where admin may be reached.
+  checkAdminAccess(t, request.ip);
   return { session, tenant: t.tenant_id, zone: t.time_zone };
 }
 

@@ -7,6 +7,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
+import type { Games } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { insertSession, readNewSession } from "./sessions.js";
 import { DEFAULT_SETTINGS, SCHEDULE, newId, onSession } from "./store.js";
@@ -44,7 +45,14 @@ export async function seedDemoCup(
       );
       for (const s of t.sessions) {
         const { game, starts_in_minutes: inMinutes, ...rest } = s;
-        const n = readNewSession(
+        // The demo runs offline: its games are names, with no catalogue and no art search.
+        const offline: Games = {
+          catalogue: () => Promise.resolve(null),
+          art: () => Promise.resolve(null),
+        };
+        const n = await readNewSession(
+          { ...deps, games: offline } as AppDeps,
+          "",
           {
             ...rest,
             game: { id: null, name: game },

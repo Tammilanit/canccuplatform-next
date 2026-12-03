@@ -51,7 +51,7 @@ export function sessionView(l: Loaded) {
     tournament: tournamentRef(t),
     name: sessionName(s),
     label: s.label,
-    game: { id: s.game_id, name: s.game_name },
+    game: { id: s.game_id, name: s.game_name, art_url: s.game_art_url },
     starts_at: new Date(s.starts_at).toISOString(),
     registration_opens_at: iso(s.registration_opens_at),
     registration_closes_at: new Date(s.registration_closes_at).toISOString(),

@@ -329,6 +329,12 @@ components:
               - 'null'
             name:
               type: string
+            art_url:
+              type:
+              - string
+              - 'null'
+              description: The art of a game the catalogue lacks (found from its name, or the
+                pasted link); null for a catalogue game, whose art is the catalogue's.
           required:
           - id
           - name
@@ -748,8 +754,14 @@ components:
             name:
               type: string
               maxLength: 100
-          required:
-          - name
+              description: Needed unless `id` names a catalogue game, whose name it takes.
+            art:
+              type:
+              - string
+              - 'null'
+              maxLength: 500
+              description: For a game the catalogue lacks, a Steam store link or an https image
+                link that replaces the art found by name.
         label:
           type: string
           maxLength: 60

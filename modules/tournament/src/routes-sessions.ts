@@ -95,7 +95,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
         typeof b.tournament_id === "string"
           ? (await mustTournament(c, b.tournament_id)).id
           : await defaultTournament(c, deps.now());
-      const n = readNewSession(b, tournament);
+      const n = await readNewSession(deps, request.headers.host ?? "", b, tournament);
       await insertSession(deps, c, tenant, n, keyFor(request, "run"));
       await remember(c, {
         tournament_id: tournament,
@@ -121,7 +121,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
     return sessionWrite(deps, request, reply, [SETTINGS], async (w) => {
-      await changeSession(deps, w, tenant, b, keyFor(request, "run"));
+      await changeSession(deps, w, tenant, request.headers.host ?? "", b, keyFor(request, "run"));
     });
   });
 

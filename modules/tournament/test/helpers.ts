@@ -20,6 +20,8 @@ import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
+import type { CatalogueGame, Games } from "../src/games.js";
+import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import { FakeMatches } from "./fake-matches.js";
 
@@ -81,7 +83,14 @@ export const TENANTS: Record<string, TenantContext> = {
   "demo.test": ctx("demo"),
   "two.test": ctx("two"),
   "archived.test": ctx("archived", { status: "archived" }),
+  "closed.test": ctx("closed", { admin_access: "restricted" }),
 };
+
+/** The event's catalogue as the games module answers; `null` is a games module that is silent. */
+export const FAKE_CATALOGUE: CatalogueGame[] = [
+  { id: "g_demo", name: "Demo Game", cover_url: null },
+  { id: "g_arena", name: "Demo Arena", cover_url: "/files/demo/games/arena.png" },
+];
 
 /**
  * Sessions by id: `lead` (the tournament_lead preset), `mika` and `sanna` (tournament_crew),
@@ -137,6 +146,10 @@ export interface World {
   store: MemoryStreamStore;
   deps: AppDeps;
   matches: FakeMatches;
+  /** What the art chain was asked for, by name. */
+  artAsked: string[];
+  /** Null: the games module does not answer. */
+  catalogue: CatalogueGame[] | null;
   now: Date;
   /** The series of the event cloned into: source event id → whether the caller is its admin. */
   series: Record<string, boolean>;
@@ -163,7 +176,22 @@ export async function world(pool: pg.Pool): Promise<World> {
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "tournament"), db);
   const matches = new FakeMatches();
-  const w = { now: T0, reserved: 0, series: {} } as World;
+  const w = {
+    now: T0,
+    reserved: 0,
+    series: {},
+    artAsked: [],
+    catalogue: FAKE_CATALOGUE,
+  } as unknown as World;
+  const games: Games = {
+    catalogue: () => Promise.resolve(w.catalogue),
+    art: (name, link) => {
+      w.artAsked.push(name);
+      return Promise.resolve(
+        link === null ? `https://art.test/${name.replace(/\s+/g, "-")}.jpg` : artFromLink(link),
+      );
+    },
+  };
   const deps: AppDeps = {
     db,
     outbox,
@@ -174,6 +202,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     log: createLogger("tournament"),
     now: () => w.now,
     matches,
+    games,
     people: (userId) => Promise.resolve({ discord_user_id: discordOf(userId) }),
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
     filesDir: await mkdtemp(join(tmpdir(), "tournament-files-")),
@@ -222,7 +251,7 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now" | "reserved" | "series">);
+  } satisfies Omit<World, "now" | "reserved" | "series" | "artAsked" | "catalogue">);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();

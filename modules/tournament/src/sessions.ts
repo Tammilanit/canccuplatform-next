@@ -5,6 +5,8 @@
  */
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
+import { resolveGame } from "./games.js";
+import type { GameIn, GameOut } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { runBody, runSettings } from "./settings.js";
 import { DEFAULT_SETTINGS, newId, remember } from "./store.js";
@@ -18,14 +20,18 @@ const MINUTE = 60_000;
 /** Sign-up closes this long before the start unless the lead says otherwise (O3). */
 const CLOSE_BEFORE_MINUTES = 30;
 
-export function gameOf(b: Body): { id: string | null; name: string } {
+export function gameOf(b: Body): GameIn {
   const g = b.game;
   if (typeof g !== "object" || g === null || Array.isArray(g))
     throw invalid("game", "must be {id, name}");
   const game = g as Body;
+  const id = nullableStr(game, "id", 100) ?? null;
   return {
-    id: nullableStr(game, "id", 100) ?? null,
-    name: str(game, "name", { max: 100 }) as string,
+    id,
+    // A catalogue game's name is the catalogue's.
+    name: id !== null && game.name === undefined ? "" : (str(game, "name", { max: 100 }) as string),
+    art_url: null,
+    art_link: nullableStr(game, "art", 500) ?? null,
   };
 }
 
@@ -106,7 +112,7 @@ export async function keepRun(c: SqlClient, sessionId: string, run: RunView): Pr
 export interface NewSession {
   id: string;
   tournament_id: string;
-  game: { id: string | null; name: string };
+  game: GameOut;
   label: string;
   places: number | null;
   times: Times;
@@ -116,13 +122,18 @@ export interface NewSession {
   show_preset: string | null;
 }
 
-export function readNewSession(b: Body, tournamentId: string): NewSession {
+export async function readNewSession(
+  deps: AppDeps,
+  host: string,
+  b: Body,
+  tournamentId: string,
+): Promise<NewSession> {
   const isFinal = b.is_final === true;
   const { mode, settings } = runSettings(b, isFinal);
   return {
     id: newId("ts"),
     tournament_id: tournamentId,
-    game: gameOf(b),
+    game: await resolveGame(deps, host, gameOf(b)),
     label: labelOf(b, ""),
     places: placesOf(b, null),
     times: timesOf(b),
@@ -146,7 +157,7 @@ export async function insertSession(
     {
       purpose: "tournament_session",
       owner_id: n.id,
-      game: n.game,
+      game: { id: n.game.id, name: n.game.name },
       ...runBody(n.mode, n.settings),
       entrants: [],
     },
@@ -156,8 +167,8 @@ export async function insertSession(
   await c.query(
     `INSERT INTO tournament_sessions (id, tournament_id, game_id, game_name, label, places, starts_at,
        registration_opens_at, registration_closes_at, ends_at, status, is_final, mode, settings,
-       show_preset, run_id, run, run_revision, revision, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 0, $19)`,
+       show_preset, run_id, run, run_revision, revision, created_at, game_art_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 0, $19, $20)`,
     [
       n.id,
       n.tournament_id,
@@ -178,6 +189,7 @@ export async function insertSession(
       JSON.stringify(run),
       run.revision,
       now,
+      n.game.art_url,
     ],
   );
   if (!isBracket({ settings: n.settings } as SessionRow)) {
@@ -217,6 +229,7 @@ export async function changeSession(
   deps: AppDeps,
   w: Work,
   tenant: string,
+  host: string,
   b: Body,
   runKey: string,
 ): Promise<string[]> {
@@ -236,8 +249,12 @@ export async function changeSession(
   const next = runSettings(b, s.is_final, { mode: s.mode, settings: s.settings });
   if (next.mode !== s.mode) changed.add("mode");
   if (!sameSettings(next.settings, s.settings)) changed.add("settings");
-  const game = b.game === undefined ? { id: s.game_id, name: s.game_name } : gameOf(b);
-  if (game.id !== s.game_id || game.name !== s.game_name) changed.add("game");
+  const game: GameOut =
+    b.game === undefined
+      ? { id: s.game_id, name: s.game_name, art_url: s.game_art_url }
+      : await resolveGame(deps, host, gameOf(b), { name: s.game_name, art_url: s.game_art_url });
+  if (game.id !== s.game_id || game.name !== s.game_name || game.art_url !== s.game_art_url)
+    changed.add("game");
   const label = labelOf(b, s.label);
   if (label !== s.label) changed.add("label");
   const places = placesOf(b, s.places);
@@ -256,7 +273,7 @@ export async function changeSession(
     const run = await deps.matches.change(
       tenant,
       s.run_id,
-      { game, ...runBody(next.mode, next.settings) },
+      { game: { id: game.id, name: game.name }, ...runBody(next.mode, next.settings) },
       runKey,
     );
     await keepRun(w.c, s.id, run);
@@ -264,7 +281,7 @@ export async function changeSession(
   await w.c.query(
     `UPDATE tournament_sessions SET starts_at = $2, registration_opens_at = $3, registration_closes_at = $4,
        ends_at = $5, mode = $6, settings = $7, game_id = $8, game_name = $9, label = $10, places = $11,
-       show_preset = $12, place = $13, lobby_id = $14 WHERE id = $1`,
+       show_preset = $12, place = $13, lobby_id = $14, game_art_url = $15 WHERE id = $1`,
     [
       s.id,
       times.starts_at,
@@ -280,8 +297,22 @@ export async function changeSession(
       preset,
       place,
       lobby,
+      game.art_url,
     ],
   );
+  // A session without a bracket is one match, made with it: the format's change adds or drops it.
+  const wasBracket = isBracket(s);
+  const nowBracket = isBracket({ settings: next.settings } as SessionRow);
+  if (wasBracket && !nowBracket)
+    await w.c.query(
+      `INSERT INTO tournament_matches (session_id, id, label) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [s.id, singleMatchId(s.id), game.name],
+    );
+  else if (!wasBracket && nowBracket)
+    await w.c.query(`DELETE FROM tournament_matches WHERE session_id = $1 AND id = $2`, [
+      s.id,
+      singleMatchId(s.id),
+    ]);
   if (changed.has("game"))
     await w.c.query(`UPDATE tournament_matches SET label = $2 WHERE id = $1`, [
       singleMatchId(s.id),

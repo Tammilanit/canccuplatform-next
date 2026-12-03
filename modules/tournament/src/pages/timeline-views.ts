@@ -56,6 +56,8 @@ function stepRow(
     zone: string;
     match?: string;
     locked: boolean;
+    /** A step the run went past without it (or never needed): nothing to press. */
+    skipped?: boolean;
     teamMaker?: string;
   },
 ): Html {
@@ -65,25 +67,30 @@ function stepRow(
     step: s.step,
   };
   if (o.match !== undefined) fields.match = o.match;
+  const shown = o.skipped === true ? "skipped" : s.state;
   const state =
-    s.state === "done"
-      ? html`<span class="trn-step__who"
-          >${s.taken_by?.name ?? "Done"} · ${at(s.taken_at, o.zone)}</span
-        >`
-      : s.state === "not_needed"
-        ? html`<span class="trn-step__who">Not needed in this mode</span>`
-        : "";
+    shown === "skipped"
+      ? html`<span class="trn-step__who">Skipped</span>`
+      : s.state === "done"
+        ? html`<span class="trn-step__who"
+            >${s.taken_by?.name ?? "Done"} · ${at(s.taken_at, o.zone)}</span
+          >`
+        : s.state === "not_needed"
+          ? html`<span class="trn-step__who">Not needed in this mode</span>`
+          : "";
   const action =
-    s.state === "done"
-      ? s.undoable && !o.locked
-        ? press(base, "Undo", { fields: { op: "undo", step: s.step } })
-        : ""
-      : s.state === "pending"
-        ? html`${o.teamMaker === undefined ? "" : html`<a class="canccu-button canccu-button--secondary" href="${o.teamMaker}">Open the team maker</a>`}${press(base, title, { variant: o.current ? "primary" : "secondary", fields })}`
-        : "";
-  return html`<li class="trn-step trn-step--${s.state}${o.current ? " trn-step--now" : ""}">
+    shown === "skipped"
+      ? ""
+      : s.state === "done"
+        ? s.undoable && !o.locked
+          ? press(base, "Undo", { fields: { op: "undo", step: s.step } })
+          : ""
+        : s.state === "pending"
+          ? html`${o.teamMaker === undefined ? "" : html`<a class="canccu-button canccu-button--secondary" href="${o.teamMaker}">Open the team maker</a>`}${press(base, title, { variant: o.current ? "primary" : "secondary", fields })}`
+          : "";
+  return html`<li class="trn-step trn-step--${shown}${o.current ? " trn-step--now" : ""}">
     <span class="trn-step__mark"
-      >${s.state === "done" ? icon("check") : s.state === "not_needed" ? "–" : String(o.number)}</span
+      >${s.state === "done" ? icon("check") : s.state === "not_needed" || shown === "skipped" ? "–" : String(o.number)}</span
     >
     <div class="trn-step__body">
       <p class="trn-step__title">${title}</p>
@@ -110,6 +117,7 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
   const lobbyAt = new Date(
     new Date(s.starts_at).getTime() - l.t.settings.lobby_minutes * 60_000,
   ).toISOString();
+  const lobbySkipped = locked && s.lobby_opened_at === null;
   return html`<li class="trn-step trn-step--${open ? "pending" : "done"}">
       <span class="trn-step__mark">${open ? "1" : icon("check")}</span>
       <div class="trn-step__body">
@@ -121,13 +129,17 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
         ${locked ? "" : open ? press(`${base}/close`, "Close now") : press(`${base}/reopen`, "Reopen for 15 min", { fields: { minutes: "15" } })}
       </div>
     </li>
-    <li class="trn-step trn-step--${s.lobby_opened_at === null ? "pending" : "done"}">
-      <span class="trn-step__mark">${s.lobby_opened_at === null ? "2" : icon("check")}</span>
+    <li
+      class="trn-step trn-step--${lobbySkipped ? "skipped" : s.lobby_opened_at === null ? "pending" : "done"}"
+    >
+      <span class="trn-step__mark"
+        >${lobbySkipped ? "–" : s.lobby_opened_at === null ? "2" : icon("check")}</span
+      >
       <div class="trn-step__body">
         <p class="trn-step__title">Lobby opens</p>
         <span class="trn-step__who">by the schedule</span>
         <p class="trn-step__does">
-          ${s.lobby_opened_at === null ? `Opens by itself at ${at(lobbyAt, zone)}; people may join on their own.` : `Opened at ${at(new Date(s.lobby_opened_at).toISOString(), zone)}.`}
+          ${lobbySkipped ? "Skipped: the session went on without it." : s.lobby_opened_at === null ? `Opens by itself at ${at(lobbyAt, zone)}; people may join on their own.` : `Opened at ${at(new Date(s.lobby_opened_at).toISOString(), zone)}.`}
         </p>
       </div>
       <div class="trn-step__act">
@@ -159,7 +171,8 @@ export function runnerBar(
 
 /** A bracket match: its sides, its own steps and runner, and its result form. */
 function matchCard(base: string, run: RunView, m: RunMatch, zone: string, me: string): Html {
-  const pendingAt = m.steps.findIndex((s) => s.state === "pending");
+  const ended = m.state === "scored" || run.state === "done" || run.state === "cancelled";
+  const pendingAt = ended ? -1 : m.steps.findIndex((s) => s.state === "pending");
   const places = m.sides.map(
     (side, i) =>
       html`<label class="trn-place"
@@ -181,9 +194,9 @@ function matchCard(base: string, run: RunView, m: RunMatch, zone: string, me: st
     <p class="trn-match__sides">
       ${m.sides.map((s) => s.name).join(" vs ")}${m.winner === null ? "" : html` · winner <b>${m.sides.find((s) => s.side_id === m.winner)?.name ?? ""}</b>`}
     </p>
-    ${runnerBar(base, m.runner, me, m.id)}
+    ${ended ? "" : runnerBar(base, m.runner, me, m.id)}
     <ol class="trn-steps trn-steps--small">
-      ${m.steps.map((s, i) => stepRow(base, s, { number: i + 1, current: i === pendingAt, zone, match: m.id, locked: true }))}
+      ${m.steps.map((s, i) => stepRow(base, s, { number: i + 1, current: i === pendingAt, zone, match: m.id, locked: true, skipped: ended && s.state === "pending" }))}
     </ol>
     ${result}
     ${m.state === "playing" || m.state === "scoring" ? press(base, "Restart after a crash", { fields: { op: "restart", match: m.id } }) : ""}
@@ -193,13 +206,18 @@ function matchCard(base: string, run: RunView, m: RunMatch, zone: string, me: st
 export function timeline(l: Loaded, run: RunView, zone: string, me: string): Html {
   const base = `crew/sessions/${l.s.id}`;
   const locked = run.state !== "setup";
-  const nowAt = run.steps.findIndex((s) => s.state === "pending");
+  const over = run.state === "done" || run.state === "cancelled";
+  // A pending step with a done one after it was passed over (the run is not made to take every step).
+  const lastDone = run.steps.reduce((n, s, i) => (s.state === "done" ? i : n), -1);
+  const skipped = (s: RunStep, i: number) => s.state === "pending" && (over || i < lastDone);
+  const nowAt = over ? -1 : run.steps.findIndex((s, i) => s.state === "pending" && !skipped(s, i));
   const rows = run.steps.map((s, i) =>
     stepRow(base, s, {
       number: i + 3,
       current: i === nowAt,
       zone,
       locked,
+      skipped: skipped(s, i),
       ...(s.step === "make_teams" && s.state === "pending"
         ? { teamMaker: `/tournament/${base}/teams` }
         : {}),
@@ -220,10 +238,8 @@ export function timeline(l: Loaded, run: RunView, zone: string, me: string): Htm
       : html`<section class="trn-play" aria-label="Play">
           ${matchCard(base, run, run.matches[0], zone, me)}
         </section>`;
-  return html`${runnerBar(base, run.runner, me)}
-    <p class="trn-hint">
-      Nothing moves until you press it. Every step can be stepped back until Lock.
-    </p>
+  return html`${over ? "" : runnerBar(base, run.runner, me)}
+    ${over ? "" : html`<p class="trn-hint">Nothing moves until you press it. Every step can be stepped back until Lock.</p>`}
     <ol class="trn-steps">
       ${scheduleRows(l, zone, base)}${rows}
     </ol>

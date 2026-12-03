@@ -159,7 +159,8 @@ details[open] > summary::before {
   box-shadow: 0 0 0 1px var(--canccu-color-primary);
 }
 .trn-step--done,
-.trn-step--not_needed {
+.trn-step--not_needed,
+.trn-step--skipped {
   opacity: 0.85;
 }
 .trn-step__mark {

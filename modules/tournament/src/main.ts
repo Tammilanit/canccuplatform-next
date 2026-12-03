@@ -24,6 +24,7 @@ import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import type { AppDeps } from "./http.js";
 import { dropOldKeys } from "./idempotency.js";
+import { httpGames } from "./games.js";
 import { httpMatches } from "./matches-client.js";
 import { everySessionIsMember, tenantsPeople, tenantsSeries } from "./people.js";
 import { runSchedule } from "./schedule.js";
@@ -106,6 +107,8 @@ async function main(): Promise<void> {
     log,
     now,
     matches: httpMatches(env("CANCCU_MATCHES_URL"), service),
+    // Unset until the games module is deployed: the catalogue is then empty and games go by name.
+    games: httpGames(process.env.CANCCU_GAMES_URL ?? ""),
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,

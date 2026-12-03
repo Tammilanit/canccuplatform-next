@@ -76,7 +76,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
           {
             id,
             tournament_id: ids.get(s.tournament_id) as string,
-            game: { id: s.game_id, name: s.game_name },
+            game: { id: s.game_id, name: s.game_name, art_url: s.game_art_url },
             label: s.label,
             places: s.places,
             times: {

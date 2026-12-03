@@ -24,6 +24,6 @@ Run `npm ci` in `packages/kit-ts`, `packages/tourney-core` and `packages/ui` fir
 
 ## Environment
 
-`CANCCU_DATABASE_URL`, `CANCCU_MIGRATE_DATABASE_URL` (the migration role), `CANCCU_TENANTS_URL`, `CANCCU_MATCHES_URL`, plus the kit's `CANCCU_MODULE`, `CANCCU_VERSION`, `CANCCU_VALKEY_URL`, `CANCCU_ADMIN_URL`, `CANCCU_SERVICE_KEY`. Optional: `CANCCU_SIGNIN_HOSTNAME`, `CANCCU_SUPERADMIN_HOSTNAME`, `CANCCU_IP_MODE=demo` (only with version `dev`), `CANCCU_DEMO_EVENT_DIR` (the dev seed's `events/demo`). The champions' photos go to the shared files volume at `/files`.
+`CANCCU_DATABASE_URL`, `CANCCU_MIGRATE_DATABASE_URL` (the migration role), `CANCCU_TENANTS_URL`, `CANCCU_MATCHES_URL`, plus the kit's `CANCCU_MODULE`, `CANCCU_VERSION`, `CANCCU_VALKEY_URL`, `CANCCU_ADMIN_URL`, `CANCCU_SERVICE_KEY`. Optional: `CANCCU_GAMES_URL` (the games module, for the set-up form's catalogue pick; unset until it is deployed, then games go by name), `CANCCU_SIGNIN_HOSTNAME`, `CANCCU_SUPERADMIN_HOSTNAME`, `CANCCU_IP_MODE=demo` (only with version `dev`), `CANCCU_DEMO_EVENT_DIR` (the dev seed's `events/demo`). The champions' photos go to the shared files volume at `/files`.
 
 Through Caddy: `/api/tournament/health`, the contract's `/api/tournament/…` paths, and the pages under `/tournament/` (the prefix stripped).
