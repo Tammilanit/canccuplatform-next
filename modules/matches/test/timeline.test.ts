@@ -44,8 +44,15 @@ describe.skipIf(!DATABASE_URL)("the timeline", () => {
       ["start_scoring", "pending"],
       ["score_ready", "pending"],
     ]);
-    const bracket = await createRun(w, { mode: "team_best_of_n", team_size: 2, template: "single_elimination", entrants: [] });
-    expect(bracket.steps.filter((s) => s.state === "not_needed").map((s) => s.step)).toEqual(["start_scoring"]);
+    const bracket = await createRun(w, {
+      mode: "team_best_of_n",
+      team_size: 2,
+      template: "single_elimination",
+      entrants: [],
+    });
+    expect(bracket.steps.filter((s) => s.state === "not_needed").map((s) => s.step)).toEqual([
+      "start_scoring",
+    ]);
   });
 
   test("each step says who took it and when; Lock needs the steps before it", async () => {
@@ -72,16 +79,24 @@ describe.skipIf(!DATABASE_URL)("the timeline", () => {
 
     const locked = await take(run.id, "lock_and_start");
     expect(runOf(locked).state).toBe("locked");
-    const after = await w.call("mika", "DELETE", `/api/matches/runs/${run.id}/steps/lock_and_start`);
+    const after = await w.call(
+      "mika",
+      "DELETE",
+      `/api/matches/runs/${run.id}/steps/lock_and_start`,
+    );
     expect(errorCode(after)).toBe("run_locked");
     const lobby = await w.call("mika", "DELETE", `/api/matches/runs/${run.id}/steps/move_to_lobby`);
     expect(errorCode(lobby)).toBe("run_locked");
 
-    const delayed = await w.call("mika", "POST", `/api/matches/runs/${run.id}/delay`, { minutes: 10 });
+    const delayed = await w.call("mika", "POST", `/api/matches/runs/${run.id}/delay`, {
+      minutes: 10,
+    });
     expect(json(delayed).run).toMatchObject({ delay_minutes: 10 });
     const restarted = await w.call("mika", "POST", `/api/matches/runs/${run.id}/restart`, {});
     expect(json(restarted).run).toMatchObject({ restarts: 1, state: "locked" });
-    const cancelled = await w.call("mika", "POST", `/api/matches/runs/${run.id}/cancel`, { reason: "power cut" });
+    const cancelled = await w.call("mika", "POST", `/api/matches/runs/${run.id}/cancel`, {
+      reason: "power cut",
+    });
     expect(json(cancelled).run).toMatchObject({ state: "cancelled", cancel_reason: "power cut" });
     expect(errorCode(await take(run.id, "start_scoring"))).toBe("run_cancelled");
   });
@@ -93,11 +108,16 @@ describe.skipIf(!DATABASE_URL)("the timeline", () => {
     const refused = await w.call("sanna", "POST", `/api/matches/runs/${run.id}/runner`, {});
     expect(errorCode(refused)).toBe("runner_elsewhere");
     expect(errorCode(await take(run.id, "move_to_lobby", "sanna"))).toBe("runner_elsewhere");
-    const over = await w.call("sanna", "POST", `/api/matches/runs/${run.id}/runner`, { take_over: true });
+    const over = await w.call("sanna", "POST", `/api/matches/runs/${run.id}/runner`, {
+      take_over: true,
+    });
     expect(json(over)).toMatchObject({ runner: { name: "Sanna" }, previous: { name: "Mika" } });
     expect(runOf(over).runner?.name).toBe("Sanna");
     const changed = w.events().filter((e) => e.type === "matches.run.runner_changed");
-    expect(changed.at(-1)?.data).toMatchObject({ previous: { name: "Mika" }, runner: { name: "Sanna" } });
+    expect(changed.at(-1)?.data).toMatchObject({
+      previous: { name: "Mika" },
+      runner: { name: "Sanna" },
+    });
   });
 
   test("pressing a step makes the presser the runner when nobody runs it", async () => {
@@ -119,17 +139,26 @@ describe.skipIf(!DATABASE_URL)("the timeline", () => {
     const run = await createRun(w);
     // Both run it in turn: the runner check is not what decides the race.
     await w.call("mika", "POST", `/api/matches/runs/${run.id}/runner`, {});
-    const [a, b] = await Promise.all([take(run.id, "lock_and_start", "mika"), take(run.id, "lock_and_start", "mika")]);
+    const [a, b] = await Promise.all([
+      take(run.id, "lock_and_start", "mika"),
+      take(run.id, "lock_and_start", "mika"),
+    ]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
     expect(errorCode(a.statusCode === 409 ? a : b)).toBe("step_done");
     expect(w.events().filter((e) => e.type === "matches.run.locked")).toHaveLength(1);
-    const rounds = await pool.query(`SELECT count(*)::int AS n FROM matches_rounds WHERE run_id = $1`, [run.id]);
+    const rounds = await pool.query(
+      `SELECT count(*)::int AS n FROM matches_rounds WHERE run_id = $1`,
+      [run.id],
+    );
     expect(rounds.rows[0]).toEqual({ n: 1 });
   });
 
   test("race: two crew members with nobody running it press one step: one runs it", async () => {
     const run = await createRun(w);
-    const [a, b] = await Promise.all([take(run.id, "move_to_lobby", "mika"), take(run.id, "move_to_lobby", "sanna")]);
+    const [a, b] = await Promise.all([
+      take(run.id, "move_to_lobby", "mika"),
+      take(run.id, "move_to_lobby", "sanna"),
+    ]);
     const codes = [a, b].map((r) => (r.statusCode === 200 ? "ok" : errorCode(r)));
     expect(codes.sort()).toEqual(["ok", "runner_elsewhere"]);
     expect(w.events().filter((e) => e.type === "matches.run.runner_changed")).toHaveLength(1);

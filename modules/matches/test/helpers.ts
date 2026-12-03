@@ -1,6 +1,8 @@
 /** The matches app on a real Postgres (RLS needs one), with the bus in memory and fakes for the rest. */
 import pg from "pg";
-import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from "fastify";
+import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 import {
   AdminClient,
   Bus,
@@ -125,14 +127,14 @@ export interface World {
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
-    method: InjectOptions["method"],
+    method: Method,
     url: string,
     body?: unknown,
     o?: { host?: string; key?: string },
   ): Promise<LightMyRequestResponse>;
   /** A module's call to /internal/matches/ (`tournament` by default). */
   internal(
-    method: InjectOptions["method"],
+    method: Method,
     url: string,
     body?: unknown,
     o?: { tenant?: string; module?: string; key?: string },
@@ -234,7 +236,12 @@ export interface RunJson {
   revision: number;
   steps: { step: string; state: string; taken_by: { name: string } | null; undoable: boolean }[];
   entrants: { id: string; user_id: string | null; name: string }[];
-  teams: { id: string; name: string; formed_by: string; members: { entrant_id: string; pinned: boolean }[] }[];
+  teams: {
+    id: string;
+    name: string;
+    formed_by: string;
+    members: { entrant_id: string; pinned: boolean }[];
+  }[];
   leftovers: string[];
   keep_apart: [string, string][];
   matches: {
