@@ -140,7 +140,7 @@ The Pulse hero (design guideline sheets 9 and 10) draws a countdown's item with 
 | `kind` | The item's kind key ([agenda.md](agenda.md#kinds)) |
 | `description` | The item's description, or `null` |
 | `game` | `id`, `name`, `cover_url` (or `null`): the game of the item's tournament session (`links.tournament_session_id`, the session's `game` from `tournament.session.*`), with its cover from the games catalogue (`games.game.*`). `null` for an item without a session, for a session whose game is not in the catalogue, and until Screen reads those sources |
-| `teams_left` | Integer: the teams still in the item's tournament. Absent until the tournament contract gives that count (it gives none yet), so a template draws nothing |
+| `teams_left` | Integer: the teams still in the item's tournament session: the Session's `teams_left` ([tournament.md](tournament.md#sessions)). Absent until Screen reads it from `tournament.session.*` (the screens and hub issue), so a template draws nothing until then |
 | `chip` | `label`, `target_at`: the zone's next public item, when it is not the countdown's own item and starts before it, so a hero that holds tonight's final still says when the semis start; `null` otherwise |
 
 ### QR handoff

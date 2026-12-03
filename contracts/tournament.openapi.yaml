@@ -1,0 +1,840 @@
+# The tournament contract's API (contracts/tournament.md); the paths are in tournament/.
+openapi: 3.1.0
+info:
+  title: Tournament API
+  version: 1.0.0
+  summary: Tournaments, sessions, sign-up, standings, the final and the champions.
+  description: 'Machine-readable part of the tournament contract. Prose, the schedule, the crew page,
+    points, privacy and events: contracts/tournament.md.
+
+    Conventions (snake_case, RFC 3339 UTC times, error body): contracts/README.md. Every path takes the
+    event (tenant) from the hostname.
+
+    '
+  license:
+    name: AGPL-3.0
+    identifier: AGPL-3.0-only
+servers:
+- url: /
+  description: Same origin, behind Caddy; the hostname selects the event.
+tags:
+- name: tournaments
+  description: Tournaments, their settings and the clone.
+- name: sessions
+  description: Sessions and their runs.
+- name: sign-up
+  description: The player's own sign-up.
+- name: crew
+  description: The crew's knobs on a session.
+- name: finals
+  description: Standings, the final and the champions.
+- name: me
+  description: My sessions and the privacy export and delete.
+- name: health
+  description: Health.
+security:
+- session: []
+paths:
+  /api/tournament/sessions:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions
+  /api/tournament/sessions/{session_id}:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}
+  /api/tournament/sessions/{session_id}/preview:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1preview
+  /api/tournament/sessions/{session_id}/registration/me:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1registration~1me
+  /api/tournament/sessions/{session_id}/interest/me:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1interest~1me
+  /api/tournament/sessions/{session_id}/join-requests:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1join-requests
+  /api/tournament/join-requests/{request_id}/decide:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1join-requests~1{request_id}~1decide
+  /api/tournament/sessions/{session_id}/players:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1players
+  /api/tournament/sessions/{session_id}/players/{user_id}:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1players~1{user_id}
+  /api/tournament/sessions/{session_id}/registration/reopen:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1registration~1reopen
+  /api/tournament/sessions/{session_id}/registration/close:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1registration~1close
+  /api/tournament/sessions/{session_id}/delay:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1delay
+  /api/tournament/sessions/{session_id}/cancel:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1cancel
+  /api/tournament/sessions/{session_id}/place:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1place
+  /api/tournament/tournaments:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments
+  /api/tournament/tournaments/{tournament_id}:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}
+  /api/tournament/tournaments/{tournament_id}/history:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1history
+  /api/tournament/tournaments/{tournament_id}/standings:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1standings
+  /api/tournament/tournaments/{tournament_id}/tie-break:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1tie-break
+  /api/tournament/tournaments/{tournament_id}/finalists:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1finalists
+  /api/tournament/tournaments/{tournament_id}/champions:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1champions
+  /api/tournament/tournaments/{tournament_id}/photos/{slot}:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1photos~1{slot}
+  /api/tournament/photos/{photo_id}:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1photos~1{photo_id}
+  /api/tournament/clone:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1clone
+  /api/tournament/me/sessions:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me~1sessions
+  /api/tournament/me/export:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me~1export
+  /api/tournament/me:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me
+  /api/tournament/health:
+    $ref: tournament/season.openapi.yaml#/~1api~1tournament~1health
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: canccu_session
+      description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through
+        admin.
+  parameters:
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      description: Session id.
+      schema:
+        type: string
+    TournamentId:
+      name: tournament_id
+      in: path
+      required: true
+      description: Tournament id.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: The same key from the same caller within 24 hours answers as the first time and does
+        nothing again (E2).
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{8,64}$
+  responses:
+    SessionAnswer:
+      description: The session after the write.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              session:
+                $ref: '#/components/schemas/Session'
+            required:
+            - session
+    SessionConflict:
+      description: '`registration_closed`, `session_locked`, `session_started`, `session_cancelled`, `session_full`,
+        `final_by_invitation`, `already_registered`, `tournament_not_empty`, `event_archived`, or a rule
+        of the run.'
+      content:
+        application/json:
+          schema:
+            $ref: common.openapi.yaml#/components/schemas/Error
+    SignIn:
+      description: '`not_signed_in` (401) or `not_a_member` (403); `error.sign_in_url` is the sign-in
+        link (U12 B).'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  sign_in_url:
+                    type: string
+                required:
+                - code
+                - message
+                - sign_in_url
+            required:
+            - error
+  schemas:
+    Person:
+      type: object
+      properties:
+        user_id:
+          type:
+          - string
+          - 'null'
+        discord_user_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+      required:
+      - user_id
+      - discord_user_id
+      - name
+      description: contracts/events.md, People in events.
+    PointsTable:
+      type: object
+      properties:
+        ranks:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        rest:
+          type: integer
+          minimum: 0
+        no_show:
+          type: integer
+          minimum: 0
+      required:
+      - ranks
+      - rest
+    TournamentSettings:
+      type: object
+      properties:
+        points:
+          $ref: '#/components/schemas/PointsTable'
+        final_size:
+          type: integer
+          minimum: 2
+          maximum: 64
+        award_types:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              points:
+                type: integer
+            required:
+            - id
+            - name
+            - points
+        lobby_minutes:
+          type: integer
+          minimum: 0
+          maximum: 120
+        last_call_minutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+    Tournament:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        is_default:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/TournamentSettings'
+        revision:
+          type: integer
+      required:
+      - id
+      - name
+      - is_default
+      - settings
+      - revision
+    RunSettings:
+      type: object
+      properties:
+        team_size:
+          type: integer
+          minimum: 1
+          maximum: 16
+        template:
+          type:
+          - string
+          - 'null'
+          enum:
+          - single_elimination
+          - double_elimination
+          - heat
+          - null
+        best_of:
+          type: integer
+          enum:
+          - 1
+          - 3
+          - 5
+        final_best_of:
+          type: integer
+          enum:
+          - 1
+          - 3
+          - 5
+        third_place:
+          type: boolean
+        reset_final:
+          type: boolean
+        match_minutes:
+          type: integer
+          minimum: 1
+          maximum: 600
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 20
+        solo_scoring:
+          type: string
+          enum:
+          - sum
+          - average
+      description: As the run's (contracts/matches.md, The Run).
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+        tournament_id:
+          type: string
+        tournament:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          required:
+          - id
+          - name
+        name:
+          type: string
+        label:
+          type: string
+        game:
+          type: object
+          properties:
+            id:
+              type:
+              - string
+              - 'null'
+            name:
+              type: string
+          required:
+          - id
+          - name
+        starts_at:
+          type: string
+          format: date-time
+        registration_opens_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        registration_closes_at:
+          type: string
+          format: date-time
+        registration_reopened_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+          - scheduled
+          - registration_open
+          - registration_closed
+          - running
+          - finished
+          - cancelled
+        is_final:
+          type: boolean
+        checkin_enabled:
+          type: boolean
+          const: false
+        matches:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+            required:
+            - id
+            - label
+        voice_plan:
+          type: string
+          enum:
+          - none
+          - solo
+          - team
+        registered_count:
+          type: integer
+        checked_in_count:
+          type: integer
+        teams_left:
+          type: integer
+        last_call:
+          type: boolean
+        mode:
+          type: string
+          enum:
+          - one_match
+          - team_best_of_n
+          - solo_rounds
+        settings:
+          $ref: '#/components/schemas/RunSettings'
+        show_preset:
+          type:
+          - string
+          - 'null'
+        where:
+          type:
+          - string
+          - 'null'
+        lobby_id:
+          type:
+          - string
+          - 'null'
+        run_id:
+          type: string
+        cancel_reason:
+          type:
+          - string
+          - 'null'
+        places:
+          type:
+          - integer
+          - 'null'
+        revision:
+          type: integer
+      required:
+      - id
+      - tournament_id
+      - tournament
+      - name
+      - game
+      - starts_at
+      - registration_closes_at
+      - status
+      - is_final
+      - matches
+      - registered_count
+      - teams_left
+      - revision
+      description: The catalogue's Session (contracts/events.md, Tournament) with the additive fields
+        of contracts/tournament.md.
+    MatchTeam:
+      type: object
+      properties:
+        team_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type:
+          - string
+          - 'null'
+        user_ids:
+          type: array
+          items:
+            type: string
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+      required:
+      - team_id
+      - name
+      - user_ids
+      - people
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        label:
+          type: string
+        round:
+          type: integer
+          minimum: 1
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchTeam'
+        voice_channels:
+          type: array
+          items:
+            type: string
+        where:
+          type:
+          - string
+          - 'null'
+        lobby_id:
+          type:
+          - string
+          - 'null'
+        called_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - session_id
+      - label
+      - teams
+      - called_at
+      - started_at
+      - finished_at
+    Result:
+      type: object
+      properties:
+        rank:
+          type:
+          - integer
+          - 'null'
+        team_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        user_ids:
+          type: array
+          items:
+            type: string
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+        points:
+          type: integer
+        points_placing:
+          type: integer
+        awards:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              points:
+                type: integer
+            required:
+            - id
+            - name
+            - points
+      required:
+      - rank
+      - team_id
+      - name
+      - user_ids
+      - people
+      - points
+    SessionAnswer:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Match'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Result'
+      required:
+      - session
+      - matches
+      - results
+    Registration:
+      type: object
+      properties:
+        session_id:
+          type: string
+        user_id:
+          type: string
+        discord_user_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        state:
+          type: string
+          enum:
+          - registered
+          - cant_make_it
+        added_by:
+          type: string
+          enum:
+          - self
+          - crew
+          - finalist
+        registered_at:
+          type: string
+          format: date-time
+      required:
+      - session_id
+      - user_id
+      - name
+      - state
+      - added_by
+      - registered_at
+    JoinRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        user_id:
+          type: string
+        name:
+          type: string
+        state:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - declined
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - session_id
+      - user_id
+      - name
+      - state
+      - created_at
+    Standing:
+      type: object
+      properties:
+        rank:
+          type: integer
+        tied:
+          type: boolean
+        person:
+          $ref: '#/components/schemas/Person'
+        points:
+          type: integer
+        firsts:
+          type: integer
+        played:
+          type: integer
+        is_finalist:
+          type: boolean
+      required:
+      - rank
+      - tied
+      - person
+      - points
+      - firsts
+      - played
+      - is_finalist
+    Finalist:
+      type: object
+      properties:
+        user_id:
+          type:
+          - string
+          - 'null'
+        discord_user_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        position:
+          type: integer
+        confirmed_by_user_id:
+          type:
+          - string
+          - 'null'
+        confirmed_at:
+          type: string
+          format: date-time
+      required:
+      - user_id
+      - name
+      - position
+      - confirmed_at
+    MySession:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        registered:
+          type: boolean
+        state:
+          type:
+          - string
+          - 'null'
+          enum:
+          - registered
+          - cant_make_it
+          - null
+        interest:
+          type: boolean
+        join_request:
+          type:
+          - string
+          - 'null'
+          enum:
+          - pending
+          - accepted
+          - declined
+          - null
+        closing_soon:
+          type: boolean
+        overlaps:
+          type: array
+          items:
+            type: string
+      required:
+      - session
+      - registered
+      - state
+      - interest
+      - join_request
+      - closing_soon
+      - overlaps
+    SessionWrite:
+      type: object
+      properties:
+        tournament_id:
+          type: string
+        game:
+          type: object
+          properties:
+            id:
+              type:
+              - string
+              - 'null'
+            name:
+              type: string
+              maxLength: 100
+          required:
+          - name
+        label:
+          type: string
+          maxLength: 60
+        places:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        starts_at:
+          type: string
+          format: date-time
+        registration_opens_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        registration_closes_at:
+          type: string
+          format: date-time
+        ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        mode:
+          type: string
+          enum:
+          - one_match
+          - team_best_of_n
+          - solo_rounds
+        team_size:
+          type: integer
+          minimum: 1
+          maximum: 16
+        template:
+          type:
+          - string
+          - 'null'
+          enum:
+          - single_elimination
+          - double_elimination
+          - heat
+          - null
+        best_of:
+          type: integer
+          enum:
+          - 1
+          - 3
+          - 5
+        final_best_of:
+          type: integer
+          enum:
+          - 1
+          - 3
+          - 5
+        third_place:
+          type: boolean
+        reset_final:
+          type: boolean
+        match_minutes:
+          type: integer
+          minimum: 1
+          maximum: 600
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 20
+        solo_scoring:
+          type: string
+          enum:
+          - sum
+          - average
+        show_preset:
+          type:
+          - string
+          - 'null'
+        where:
+          type:
+          - string
+          - 'null'
+        lobby_id:
+          type:
+          - string
+          - 'null'
+        is_final:
+          type: boolean
+      description: A session's fields; on a change, only those that change. `tournament_id` and `is_final`
+        only when made.
