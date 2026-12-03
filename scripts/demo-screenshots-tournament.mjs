@@ -88,9 +88,13 @@ async function play(runId) {
   await step("score_ready");
 }
 
-/** The tournament follows the run's events on the bus: wait until it has. */
+/**
+ * The tournament follows the run's events on the bus: wait until it has. On a fresh stack the
+ * event's matches stream appears with these first events, and the kit finds a new tenant stream
+ * on its next rescan (30 s), so this waits up to a minute.
+ */
 async function finished(id) {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 240; i++) {
     const s = expect(await api("GET", `/api/tournament/sessions/${id}`), 200, "the session").body.session;
     if (s.status === "finished") return;
     await new Promise((r) => setTimeout(r, 250));

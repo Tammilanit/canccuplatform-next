@@ -6,7 +6,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
 import { KitError } from "@canccu/kit";
-import { button, emptyState, field, html } from "@canccu/ui";
+import { button, emptyState, html } from "@canccu/ui";
 import type { AppDeps } from "../http.js";
 import { MAX_PHOTO_BYTES } from "../photos.js";
 import type { StandingRow } from "../points.js";
@@ -83,6 +83,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
       : null;
     const proposed = (finals?.proposed ?? []) as { user_id: string; name: string }[];
     const confirmed = (finals?.confirmed ?? []) as { name: string }[];
+    const tied = standings.filter((r) => r.tied && r.person.user_id !== null);
     const finalCard = !lead
       ? ""
       : html`<div class="canccu-card">
@@ -123,7 +124,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
                   type="hidden"
                   name="tournament_id"
                   value="${t.id}"
-                />${field({ name: "order", label: "User ids in the order they finished", hint: "Separated by commas." })}${button({ label: "Save the order", variant: "secondary" })}`,
+                />${tied.length === 0 ? html`<p class="trn-hint">Nobody is tied on the whole chain.</p>` : html`${tied.map((r) => html`<label class="trn-check">${r.person.name} <input class="canccu-input trn-place-input" type="number" min="1" name="tb_${r.person.user_id ?? ""}" aria-label="${r.person.name}'s place in the tie-break game" /></label>`)}${button({ label: "Save the order", variant: "secondary" })}`}`,
             )}
           </div>
           <div class="canccu-card">
@@ -180,7 +181,12 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
   app.post("/crew/tie-break", async (request, reply) => {
     await crewCtx(deps, request);
     const t = formText(request, "tournament_id") ?? "";
-    const ids = (formText(request, "order") ?? "").split(/[ ,]+/).filter((x) => x !== "");
+    // Each tied player's place in the game, best first; a place left empty leaves them tied.
+    const ids = Object.entries(request.body as Record<string, unknown>)
+      .filter(([k, v]) => k.startsWith("tb_") && typeof v === "string" && v !== "")
+      .map(([k, v]) => [k.slice(3), Number(v)] as const)
+      .sort((x, y) => x[1] - y[1])
+      .map(([id]) => id);
     const a = await viaApi(app, request, "PUT", `/api/tournament/tournaments/${t}/tie-break`, {
       user_ids: ids,
     });

@@ -3,7 +3,7 @@
  * results in this game (someone new counts as average), keep-apart pairs held, swaps, pins and the
  * leftovers placed by hand. The balance is only a suggestion; everything goes to matches.
  */
-import { button, field, html } from "@canccu/ui";
+import { attrs, button, field, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import type { RunView } from "../types.js";
 import { form, press } from "./kit.js";
@@ -24,7 +24,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
   ];
   const strengths = Object.values(extra?.team_strengths ?? {});
   const spread = strengths.length > 1 ? Math.max(...strengths) - Math.min(...strengths) : null;
-  const member = (id: string, pinned: boolean) => {
+  const member = (id: string, pinned: boolean, team: string) => {
     const known = extra?.known.includes(id) === true;
     return html`<li class="trn-member">
       <span class="trn-member__name"
@@ -43,7 +43,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
               name="entrant"
               value="${id}"
             /><select class="canccu-input" name="team" aria-label="Move ${name(id)} to">
-              ${teamChoices.map((t) => html`<option value="${t.value}">${t.label}</option>`)}</select
+              ${teamChoices.map((t) => html`<option${attrs({ value: t.value, selected: t.value === team })}>${t.label}</option>`)}</select
             >${button({ label: "Move", variant: "secondary" })}`,
           "trn-inline",
         )}
@@ -59,7 +59,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
           >
         </h3>
         <ul class="trn-members">
-          ${t.members.map((m) => member(m.entrant_id, m.pinned))}
+          ${t.members.map((m) => member(m.entrant_id, m.pinned, t.id))}
         </ul>
       </article>`,
   );
@@ -99,7 +99,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
       base,
       html`<input type="hidden" name="op" value="apart" />
         <div class="canccu-cluster">
-          ${field({ name: "a", label: "Keep", options: choices })}${field({ name: "b", label: "apart from", options: choices })}
+          ${field({ name: "a", label: "Keep", options: choices })}${field({ name: "b", label: "apart from", options: choices, value: choices[1]?.value ?? "" })}
         </div>
         ${button({ label: "Add a pair", variant: "secondary" })}`,
     )}
@@ -113,7 +113,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
             base,
             html`<input type="hidden" name="op" value="swap" />
               <div class="canccu-cluster">
-                ${field({ name: "swap_a", label: "Swap", options: choices })}${field({ name: "swap_b", label: "with", options: choices })}
+                ${field({ name: "swap_a", label: "Swap", options: choices })}${field({ name: "swap_b", label: "with", options: choices, value: choices[1]?.value ?? "" })}
               </div>
               ${button({ label: "Swap", variant: "secondary" })}`,
           )}
@@ -124,7 +124,7 @@ export function teamMaker(base: string, run: RunView, extra: TeamMaker | null): 
       : html`<div class="canccu-card">
           <h2 class="canccu-card__title">Leftovers: ${String(run.leftovers.length)}</h2>
           <ul class="trn-members">
-            ${run.leftovers.map((id) => member(id, false))}
+            ${run.leftovers.map((id) => member(id, false, ""))}
           </ul>
           <p class="trn-hint">Place them, keep them as substitutes, or change the team size.</p>
         </div>`;

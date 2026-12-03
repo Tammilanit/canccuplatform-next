@@ -231,6 +231,13 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     expect(days[1]?.sessions).toMatchObject([
       { session: { id: next.id }, registered: false, interest: true, closing_soon: false },
     ]);
+    // A finished session clashes with nothing any more.
+    await signUp(w, a.id, "p2");
+    await w.matches.lock(a.run_id);
+    await w.matches.settle(a.run_id);
+    const later = json(await w.call("p1", "GET", "/api/tournament/me/sessions"));
+    const today = (later.days as { sessions: { overlaps: string[] }[] }[])[0]?.sessions;
+    expect(today?.map((x) => x.overlaps)).toEqual([[], []]);
     const signedOut = await w.call(null, "GET", "/api/tournament/me/sessions");
     expect(signedOut.statusCode).toBe(401);
     await w.call("p1", "DELETE", `/api/tournament/sessions/${next.id}/interest/me`);

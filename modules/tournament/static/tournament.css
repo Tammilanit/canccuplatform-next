@@ -43,6 +43,17 @@ details > summary {
   display: flex;
   align-items: center;
 }
+/* display: flex drops the browser's marker: the open and closed state is drawn here. */
+details > summary {
+  color: var(--canccu-ink-primary);
+  gap: 0.5rem;
+}
+details > summary::before {
+  content: "▸";
+}
+details[open] > summary::before {
+  content: "▾";
+}
 
 /* The session list: one line each, a link. */
 .trn-sessions {
@@ -89,6 +100,18 @@ details > summary {
 .trn-knobs {
   flex: 2 1 22rem;
   flex-direction: column;
+}
+/* ui.css's band grows its items along its row; in this column that would be their height. */
+.trn-knobs > *,
+.trn-preview {
+  flex: none;
+  align-self: flex-start;
+  width: 100%;
+}
+.trn-form + .trn-form,
+.trn-press + .trn-form,
+.trn-form + .trn-press {
+  margin-top: 1rem;
 }
 .trn-runner {
   display: flex;

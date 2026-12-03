@@ -58,7 +58,7 @@ function sessionKnobs(base: string, l: Loaded, locked: boolean): Html {
         </div>
         ${button({ label: "Delay", variant: "secondary" })}`,
     )}
-    ${locked ? "" : press(`${base}/reopen`, "Reopen sign-up for 15 min", { fields: { minutes: "15" } })}
+    ${locked || s.status === "registration_open" ? "" : press(`${base}/reopen`, "Reopen sign-up for 15 min", { fields: { minutes: "15" } })}
     ${form(
       `${base}/place`,
       html`<div class="canccu-cluster">
@@ -83,7 +83,8 @@ function people(
   joins: JoinRequest[],
 ): Html {
   const entrant = (user: string) => run.entrants.find((e) => e.user_id === user)?.id;
-  const teamsMade = run.teams.length > 0;
+  // The urgent message is Announce's: it can go again once the teams were announced.
+  const announced = run.steps.some((x) => x.step === "announce" && x.state === "done");
   const rows = l.registrations.map((r) => {
     const id = entrant(r.user_id);
     return html`<li class="trn-person">
@@ -91,7 +92,7 @@ function people(
         >${r.name}${r.state === "cant_make_it" ? html` <span class="canccu-badge canccu-badge--degraded">can't make it</span>` : ""}${r.added_by === "crew" ? html` <span class="trn-tag">added by the crew</span>` : ""}</span
       >
       <span class="canccu-cluster"
-        >${teamsMade && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${locked ? "" : press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove")}</span
+        >${announced && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${locked ? "" : press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove")}</span
       >
     </li>`;
   });

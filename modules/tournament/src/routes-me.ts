@@ -31,6 +31,8 @@ const span = (l: Loaded): [number, number] => {
   return [start, end];
 };
 
+const ahead = (l: Loaded) => l.s.status !== "finished" && l.s.status !== "cancelled";
+
 export async function mySessions(c: SqlClient, userId: string, zone: string, now: Date) {
   const { rows } = await c.query(
     `SELECT id FROM tournament_sessions WHERE status <> 'cancelled' OR id IN (SELECT session_id FROM tournament_registrations WHERE user_id = $1)
@@ -70,8 +72,9 @@ export async function mySessions(c: SqlClient, userId: string, zone: string, now
         l.s.status === "registration_open" &&
         closes - now.getTime() <= lastCall &&
         closes > now.getTime(),
-      overlaps: mine
-        .filter((o) => o.s.id !== l.s.id && o.s.status !== "cancelled")
+      // Only sessions still ahead clash: a finished one is no warning (E10).
+      overlaps: (ahead(l) ? mine : [])
+        .filter((o) => o.s.id !== l.s.id && ahead(o))
         .filter((o) => {
           const [x, y] = span(o);
           return x < b && a < y;

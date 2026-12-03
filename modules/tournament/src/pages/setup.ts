@@ -61,6 +61,7 @@ function fromLocal(v: string | null, zone: string): string | null {
   const shown = new Date(`${local(guess, zone)}:00Z`);
   return new Date(guess.getTime() - (shown.getTime() - guess.getTime())).toISOString();
 }
+const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 const hm = (m: number) =>
   m >= 60 ? `${String(Math.floor(m / 60))} h ${String(m % 60)} min` : `${String(m)} min`;
 const KINDS: Record<string, string> = {
@@ -79,16 +80,17 @@ function previewView(p: Preview): Html {
     ${p.sizes.map(
       (s) =>
         html`<h3 class="trn-sub">
-            ${s.team_size === 1 ? "Solo" : `Teams of ${String(s.team_size)}`}: ${String(s.teams)}
-            ${s.team_size === 1 ? "players" : "teams"}${s.left_over > 0 ? `, ${String(s.left_over)} left over` : ""}${s.over_limit ? " · over the limit of 8" : ""}
+            ${s.team_size === 1 ? "Solo" : `Teams of ${String(s.team_size)}`}:
+            ${s.team_size === 1 ? count(s.teams, "player", "players") : count(s.teams, "team", "teams")}${s.left_over > 0 ? `, ${String(s.left_over)} left over` : ""}${s.over_limit ? " · over the limit of 8" : ""}
           </h3>
           <ul class="trn-formats">
             ${s.formats.map(
               (f) =>
                 html`<li class="trn-format">
-                  <b>${KINDS[f.template.kind] ?? f.template.kind}</b> · ${String(f.matches)} matches
-                  · ${String(f.rounds)} rounds${f.byes > 0 ? ` · ${String(f.byes)} byes` : ""} ·
-                  about ${hm(f.estimated_minutes)}
+                  <b>${KINDS[f.template.kind] ?? f.template.kind}</b> ·
+                  ${count(f.matches, "match", "matches")} ·
+                  ${count(f.rounds, "round", "rounds")}${f.byes > 0 ? ` · ${count(f.byes, "bye", "byes")}` : ""}
+                  · about ${hm(f.estimated_minutes)}
                 </li>`,
             )}
           </ul>`,

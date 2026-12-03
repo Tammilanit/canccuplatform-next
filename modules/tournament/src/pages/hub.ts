@@ -57,7 +57,9 @@ function card(m: Mine, zone: string, names: Map<string, string>, signedIn: boole
       button({ label: open ? "Leave" : "I can't make it", variant: "secondary" }),
     );
   else if (m.registered)
-    action = html`<p class="trn-chip trn-chip--in">${icon("check")} You play</p>`;
+    action = html`<p class="trn-chip trn-chip--in">
+      ${icon("check")} ${s.status === "finished" ? "You played" : "You play"}
+    </p>`;
   else if (s.is_final)
     action = html`<p class="trn-hint">The final's players are the finalists.</p>`;
   else if (open && !full) action = form(`${base}/join`, button({ label: "Join" }));
@@ -215,7 +217,18 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       }
       <h2 class="trn-day__title">Each session's winners</h2>
       <ul class="trn-mines">
-        ${sessions.map((x) => html`<li class="canccu-card trn-mine"><span class="trn-mine__time">${dayLabel(x.session.starts_at, zone)}</span><span class="trn-mine__name">${x.session.name}</span><span>${x.winners.map((w) => w.name).join(", ")}</span></li>`)}
+        ${sessions.map(
+          (x) =>
+            html`<li class="canccu-card trn-mine">
+              <div class="trn-mine__head">
+                <span class="trn-mine__time">${dayLabel(x.session.starts_at, zone)}</span
+                ><span class="trn-mine__name">${x.session.name}</span>
+              </div>
+              <p class="trn-mine__meta">
+                Won by ${x.winners.map((w) => w.name).join(", ") || "nobody yet"}
+              </p>
+            </li>`,
+        )}
       </ul>`;
     return hubPage(request, reply, deps, {
       title: `${t.name}: champions`,

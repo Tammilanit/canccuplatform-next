@@ -240,4 +240,35 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     const css = await page(null, "/static/tournament.css");
     expect(css.headers["content-type"]).toContain("text/css");
   });
+
+  test("the tie-break by player: each tied player's place in the game", async () => {
+    for (const order of [
+      [1, 2],
+      [2, 1],
+    ]) {
+      const s = await createSession(w);
+      await signUp(w, s.id, "p1", "p2");
+      await w.matches.lock(s.run_id);
+      await w.matches.settle(s.run_id, order);
+    }
+    const st = await page("lead", "/crew/standings");
+    expect(st.body).toContain('name="tb_u_p1"');
+    const t =
+      (await w.call(null, "GET", "/api/tournament/tournaments")).json<{
+        tournaments: { id: string }[];
+      }>().tournaments[0]?.id ?? "";
+    const r = await post("lead", "/crew/tie-break", {
+      tournament_id: t,
+      tb_u_p1: "2",
+      tb_u_p2: "1",
+    });
+    expect(r.headers.location).toContain("done=");
+    const rows = (await w.call(null, "GET", `/api/tournament/tournaments/${t}/standings`)).json<{
+      standings: { person: { name: string }; rank: number }[];
+    }>().standings;
+    expect(rows.map((x) => [x.person.name, x.rank])).toEqual([
+      ["Player 2", 1],
+      ["Player 1", 2],
+    ]);
+  });
 });
