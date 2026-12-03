@@ -74,6 +74,7 @@ export function sessionView(l: Loaded) {
     lobby_id: s.lobby_id,
     run_id: s.run_id,
     cancel_reason: s.cancel_reason,
+    places: s.places,
     revision: s.revision,
   };
 }

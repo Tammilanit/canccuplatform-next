@@ -34,6 +34,8 @@ CREATE TABLE tournament_sessions (
   game_id text,
   game_name text NOT NULL,
   label text NOT NULL DEFAULT '',
+  -- The most players, or null: no limit (U5).
+  places integer,
   starts_at timestamptz NOT NULL,
   registration_opens_at timestamptz,
   registration_closes_at timestamptz NOT NULL,
@@ -57,6 +59,8 @@ CREATE TABLE tournament_sessions (
   last_call_at timestamptz,
   lobby_opened_at timestamptz,
   cancel_reason text,
+  -- The catalogue's Results once finished, rebuilt by a recalculation.
+  results jsonb,
   revision integer NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL,
   PRIMARY KEY (tenant_id, id),

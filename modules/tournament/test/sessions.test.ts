@@ -50,7 +50,8 @@ describe.skipIf(!DATABASE_URL)("tournaments and sessions", () => {
       game: { id: "g_demo", name: "Demo Game" },
       mode: "team_best_of_n",
       team_size: 5,
-      team_limit: 8,
+      // Only a bracket holds at most 8 sides; one match takes every team.
+      team_limit: null,
       entrants: [],
     });
     expect(s.run_id).toBe(w.matches.runs.keys().next().value);
@@ -101,8 +102,14 @@ describe.skipIf(!DATABASE_URL)("tournaments and sessions", () => {
       "invalid_request",
     );
     expect(errorCode(await post({ mode: "solo_rounds", team_size: 2 }))).toBe("invalid_request");
-    const bracket = await post({ template: "double_elimination", team_size: 2, best_of: 3 });
+    const bracket = await post({
+      mode: "team_best_of_n",
+      template: "double_elimination",
+      team_size: 2,
+      best_of: 3,
+    });
     expect(bracket.statusCode).toBe(201);
+    expect(w.matches.calls.at(-1)?.body).toMatchObject({ team_limit: 8 });
     expect(sessionOf(bracket)).toMatchObject({
       registration_closes_at: at(60).toISOString(),
       matches: [],

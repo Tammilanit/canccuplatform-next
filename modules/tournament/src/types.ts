@@ -61,6 +61,7 @@ export interface SessionRow {
   game_id: string | null;
   game_name: string;
   label: string;
+  places: number | null;
   starts_at: Date;
   registration_opens_at: Date | null;
   registration_closes_at: Date;
@@ -80,6 +81,7 @@ export interface SessionRow {
   last_call_at: Date | null;
   lobby_opened_at: Date | null;
   cancel_reason: string | null;
+  results: unknown[] | null;
   revision: number;
   created_at: Date;
 }

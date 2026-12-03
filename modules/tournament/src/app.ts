@@ -4,6 +4,10 @@ import type { FastifyInstance } from "fastify";
 import { install, installTenancy } from "@canccu/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
+import { meRoutes } from "./routes-me.js";
+import { playerRoutes } from "./routes-players.js";
+import { sessionRoutes } from "./routes-sessions.js";
+import { tournamentRoutes } from "./routes-tournaments.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
@@ -19,6 +23,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       await noteTenant(deps.db, id);
       noted.add(id);
     });
+    tournamentRoutes(event, deps);
+    sessionRoutes(event, deps);
+    playerRoutes(event, deps);
+    meRoutes(event, deps);
     done();
   });
   return app;

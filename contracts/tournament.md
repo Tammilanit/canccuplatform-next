@@ -84,7 +84,7 @@ Emitter `tournament`, through the outbox, in each event's own stream; the catalo
 | `tournament.scoring.started` | `matches.match.scoring_started` (system) |
 | `tournament.match.finished` | `matches.match.scored`: a bracket match with its two places; a session's one match with the run's placements and their season points |
 | `tournament.result.corrected` | Points recalculated after publishing |
-| `tournament.leaderboard.changed` | Standings changed: a session finished, points recalculated, finalists confirmed, the tie-break recorded |
+| `tournament.leaderboard.changed` | (with `tournament_id`, additive: an event may hold several tournaments) Standings changed: a session finished, points recalculated, finalists confirmed, the tie-break recorded |
 | `tournament.join_request.created` | Someone asked to join after the close |
 
 Applied by the run's `revision`, each `matches.*` event once (E12). The additive events' `data`:
