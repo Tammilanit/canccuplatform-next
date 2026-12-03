@@ -39,3 +39,6 @@ bot bot_migrations    which migration files ran (created by db.py before the fil
 bot bot_guild_routes  guild id to its event and application, a plain tenant reference, read before a tenant is set to route a gateway event or an interaction (contracts/bot.md, Tables)
 bot bot_application_routes own application id to its event, a plain tenant reference, so each own application serves one event and the pool finds the clients to open without a tenant set
 bot bot_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
+matches matches_migrations which migration files ran (created by runMigrations before the files); no event data
+matches matches_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
+matches matches_tenants every event matches served, a plain tenant reference, so the hourly upkeep finds each one's old idempotency keys without a tenant set
