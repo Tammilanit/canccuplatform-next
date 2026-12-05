@@ -22,6 +22,9 @@ LIVE_TTL_MS = 24 * 3600 * 1000
 that stopped for good (its guild unbound while no container held it) runs out by itself."""
 
 SLICES = ("members", "bots", "presence", "guild", "playing", "voice", "channels")
+MATCH_VOICE = "match_voice"
+"""Who is in the bot's match rooms since when (room_watch.py): no feed's slice, but the event's
+live state all the same, so it goes with the rest."""
 AS_OF = "as_of"
 """When the holder last wrote the state behind: the module paths' `as_of` (presence_paths.py)."""
 
@@ -31,7 +34,7 @@ def live_key(tenant: str, name: str) -> str:
 
 
 def live_keys(tenant: str) -> list[str]:
-    return [live_key(tenant, name) for name in (*SLICES, AS_OF)]
+    return [live_key(tenant, name) for name in (*SLICES, MATCH_VOICE, AS_OF)]
 
 
 class GuildLive:
