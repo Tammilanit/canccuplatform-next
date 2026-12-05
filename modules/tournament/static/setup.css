@@ -94,6 +94,7 @@
 /* "How N split": one card per size; the chosen one is filled. */
 .trn-splits {
   display: grid;
+  /* canccu-grid: fixed control — a picker of a few size cards: each card is one choice */
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.5rem;
 }
@@ -163,6 +164,7 @@
 }
 .trn-fcards {
   display: grid;
+  /* canccu-grid: fixed control — a picker of a few format cards: each card is one choice */
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 0.75rem;
 }
@@ -334,6 +336,7 @@
 }
 .trn-tiles {
   display: grid;
+  /* canccu-grid: fixed row — lays out one item's own parts: the summary tiles of one callout */
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.75rem;
 }

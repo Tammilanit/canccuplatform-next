@@ -101,6 +101,7 @@
 }
 .trn-row {
   display: grid;
+  /* canccu-grid: fixed row — lays out one item's own parts: the time, the title and the badge */
   grid-template-columns: 3.25rem 1fr auto;
   gap: 0.75rem;
   align-items: start;
@@ -242,6 +243,7 @@
     position: static;
   }
   .trn-days {
+    /* canccu-grid: fixed master-detail — lays out the day cards side by side beside the timeline: two to three day columns */
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
     align-items: start;
   }
