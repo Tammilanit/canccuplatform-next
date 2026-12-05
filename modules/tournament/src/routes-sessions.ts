@@ -5,6 +5,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
+import { cancelRun } from "./knobs.js";
 import {
   CREW,
   SETTINGS,
@@ -136,12 +137,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
       if (s.status !== "cancelled" && lockedNow(s))
         throw conflict("session_started", "A session that started stays: cancel it instead.");
       if (s.run?.state !== "cancelled") {
-        await deps.matches.cancel(
-          tenant,
-          s.run_id,
-          "The session was removed.",
-          keyFor(request, "run"),
-        );
+        await cancelRun(deps, tenant, s.run_id, "The session was removed.", keyFor(request, "run"));
       }
       await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
       await remember(c, {

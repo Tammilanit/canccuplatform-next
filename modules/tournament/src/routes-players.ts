@@ -137,8 +137,10 @@ export function playerRoutes(app: FastifyInstance, deps: AppDeps): void {
       ]);
       const jr = rows[0] as (Member & { session_id: string; state: string }) | undefined;
       if (jr === undefined) throw notFound("join request");
+      if (jr.state !== "pending")
+        throw conflict("request_decided", "The request has already been decided.");
       const done = await onSession(deps, c, jr.session_id, actorOf(session), async (w) => {
-        if (decision === "accept" && jr.state !== "accepted")
+        if (decision === "accept")
           await addPlayer(deps, w, tenant, jr, "crew", keyFor(request, "entrants"));
         await w.c.query(
           `UPDATE tournament_join_requests SET state = $2, decided_by_user_id = $3, decided_at = $4 WHERE id = $1`,

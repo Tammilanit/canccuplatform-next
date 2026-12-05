@@ -58,7 +58,7 @@ export function settingsForm(t: TournamentRow): Html {
         </dl>
         <details class="trn-disclose">
           <summary>Why the points change</summary>
-          ${field({ name: "reason", label: "Reason (needed once results are published)" })}
+          ${field({ name: "reason", label: "Reason (needed for every change of points)" })}
         </details>
         ${button({ label: "Save" })}`,
     )}

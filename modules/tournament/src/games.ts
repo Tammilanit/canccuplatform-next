@@ -115,7 +115,7 @@ export async function resolveGame(
   deps: AppDeps,
   host: string,
   g: GameIn,
-  before?: { name: string; art_url: string | null },
+  before?: { id?: string | null; name: string; art_url: string | null },
 ): Promise<GameOut> {
   if (g.id !== null) {
     const list = await deps.games.catalogue(host);
@@ -123,7 +123,14 @@ export async function resolveGame(
     const hit = list?.find((x) => x.id === g.id);
     if (list !== null && hit === undefined)
       throw invalid("game.id", "is not a game of the event's catalogue");
-    return { id: g.id, name: hit?.name ?? g.name, art_url: null };
+    if (hit !== undefined) return { id: g.id, name: hit.name, art_url: null };
+    // No answer and no name sent: keep the stored name of the same game, never store an empty one.
+    if (g.name === "") {
+      if (before?.id === g.id && before.name !== "")
+        return { id: g.id, name: before.name, art_url: null };
+      throw invalid("game.name", "is needed when the catalogue does not answer");
+    }
+    return { id: g.id, name: g.name, art_url: null };
   }
   if (g.art_link !== null && g.art_link !== "") {
     const art = artFromLink(g.art_link);
@@ -131,7 +138,8 @@ export async function resolveGame(
       throw invalid("game.art", "must be a Steam store link or an https image link");
     return { id: null, name: g.name, art_url: art };
   }
-  if (before !== undefined && before.name === g.name && before.art_url !== null)
+  // The same game as stored keeps its art (even none): a save that leaves the game alone is no change of it.
+  if (before !== undefined && before.id === null && before.name === g.name)
     return { id: null, name: g.name, art_url: before.art_url };
   return { id: null, name: g.name, art_url: await deps.games.art(g.name, null) };
 }

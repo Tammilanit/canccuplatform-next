@@ -72,6 +72,7 @@ export function idList(b: Body, field: string, max = 200): string[] {
   if (!Array.isArray(v) || v.length > max || !v.every((x) => typeof x === "string")) {
     throw invalid(field, `must be a list of at most ${max} ids`);
   }
+  if (new Set(v).size !== v.length) throw invalid(field, "must not repeat an id");
   return v;
 }
 

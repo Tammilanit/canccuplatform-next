@@ -201,19 +201,6 @@ export async function insertSession(
   }
 }
 
-const SETTING_FIELDS = [
-  "mode",
-  "team_size",
-  "template",
-  "best_of",
-  "final_best_of",
-  "third_place",
-  "reset_final",
-  "match_minutes",
-  "rounds",
-  "solo_scoring",
-];
-
 /** jsonb keeps keys in its own order, so settings compare field by field. */
 const sameSettings = (a: RunSettings, b: RunSettings): boolean =>
   (Object.keys(a) as (keyof RunSettings)[]).every((k) => a[k] === b[k]);
@@ -235,8 +222,6 @@ export async function changeSession(
 ): Promise<string[]> {
   const s = w.l.s;
   const changed = new Set<string>();
-  const touchesRun = b.game !== undefined || SETTING_FIELDS.some((f) => b[f] !== undefined);
-  if (touchesRun && lockedNow(s)) throw conflict("session_locked", "The session is locked.");
   const times = timesOf(b, s);
   for (const k of [
     "starts_at",
@@ -252,9 +237,16 @@ export async function changeSession(
   const game: GameOut =
     b.game === undefined
       ? { id: s.game_id, name: s.game_name, art_url: s.game_art_url }
-      : await resolveGame(deps, host, gameOf(b), { name: s.game_name, art_url: s.game_art_url });
+      : await resolveGame(deps, host, gameOf(b), {
+          id: s.game_id,
+          name: s.game_name,
+          art_url: s.game_art_url,
+        });
   if (game.id !== s.game_id || game.name !== s.game_name || game.art_url !== s.game_art_url)
     changed.add("game");
+  // The Set up page sends the whole form, so only a real change of game, mode or settings is refused.
+  if ((changed.has("mode") || changed.has("settings") || changed.has("game")) && lockedNow(s))
+    throw conflict("session_locked", "The session is locked.");
   const label = labelOf(b, s.label);
   if (label !== s.label) changed.add("label");
   const places = placesOf(b, s.places);

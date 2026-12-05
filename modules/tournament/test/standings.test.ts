@@ -77,6 +77,16 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
       },
     );
     expect(tie.statusCode).toBe(200);
+    for (const route of ["tie-break", "finalists"]) {
+      const dup = await w.call(
+        "lead",
+        "PUT",
+        `/api/tournament/tournaments/${a.tournament_id}/${route}`,
+        { user_ids: ["u_p1", "u_p1", "u_p2"] },
+      );
+      expect(dup.statusCode).toBe(400);
+      expect(dup.json<{ error: { code: string } }>().error.code).toBe("invalid_request");
+    }
     rows = await standings(a.tournament_id);
     expect(names(rows).slice(0, 2)).toEqual(["1 Player 2 5", "2 Player 1 5"]);
     expect(w.typed("tournament.leaderboard.changed").at(-1)?.data.top).toHaveLength(4);

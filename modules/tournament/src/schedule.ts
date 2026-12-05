@@ -94,6 +94,7 @@ export async function runSchedule(deps: AppDeps, tenant: string): Promise<void> 
   await withTenant(tenant, async () => {
     // Several steps may be due at once (a scheduler that was down): a pass takes one each.
     for (let pass = 0; pass < 4; pass++) {
+      const failures: Error[] = [];
       const changed = await deps.db.tenant(async (c) => {
         const { rows } = await c.query(
           `SELECT id FROM tournament_sessions WHERE status IN ('scheduled', 'registration_open', 'registration_closed')
@@ -101,12 +102,23 @@ export async function runSchedule(deps: AppDeps, tenant: string): Promise<void> 
           [],
         );
         let any = false;
-        for (const { id } of rows as { id: string }[])
-          if ((await onSession(deps, c, id, SCHEDULE, (w) => due(deps, w, tenant))).value)
-            any = true;
+        for (const { id } of rows as { id: string }[]) {
+          // A savepoint per session: one failing lobby call must not hold back the others.
+          await c.query("SAVEPOINT schedule_session");
+          try {
+            if ((await onSession(deps, c, id, SCHEDULE, (w) => due(deps, w, tenant))).value)
+              any = true;
+            await c.query("RELEASE SAVEPOINT schedule_session");
+          } catch (err) {
+            failures.push(err instanceof Error ? err : new Error(String(err)));
+            await c.query("ROLLBACK TO SAVEPOINT schedule_session");
+          }
+        }
         return any;
       });
       await deps.outbox.flush();
+      // Reported after the others were served; the session is retried on the next tick.
+      if (failures[0] !== undefined) throw failures[0];
       if (!changed) break;
     }
   });

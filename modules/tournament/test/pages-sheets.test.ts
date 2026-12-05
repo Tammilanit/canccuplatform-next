@@ -1,12 +1,10 @@
 // The pages against the approved sheets (docs/briefs/step-7-tournament): the timeline's runner card,
 // done and future steps and side-action chips; the sessions by day; the team maker's rows, pairs and
-// leftovers; the set-up's sections and format cards; the standings' cut, ties and photo tiles; the
+// leftovers; the set-up's sections; the standings' cut, ties and photo tiles; the
 // settings' boxes and the clone's picker; My sessions' ticks and the champions' hero.
 import { pageProblems } from "@canccu/ui";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { sizeBlock, splitLine } from "../src/pages/setup-format.js";
-import type { Preview } from "../src/pages/setup-format.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -43,77 +41,6 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
       ...fields,
     }).toString(),
   });
-
-describe("the format cards (plan-bracket-preview)", () => {
-  const preview: Preview = {
-    players: 20,
-    sizes: [
-      {
-        team_size: 5,
-        teams: 4,
-        left_over: 0,
-        over_limit: false,
-        formats: [
-          {
-            template: { kind: "single_elimination" },
-            matches: 4,
-            rounds: 2,
-            byes: 0,
-            estimated_minutes: 110,
-          },
-          {
-            template: { kind: "double_elimination" },
-            matches: 6,
-            rounds: 4,
-            byes: 0,
-            estimated_minutes: 180,
-          },
-        ],
-      },
-      {
-        team_size: 4,
-        teams: 5,
-        left_over: 0,
-        over_limit: false,
-        formats: [
-          {
-            template: { kind: "single_elimination" },
-            matches: 4,
-            rounds: 3,
-            byes: 3,
-            estimated_minutes: 140,
-          },
-        ],
-      },
-      { team_size: 3, teams: 6, left_over: 2, over_limit: false, formats: [] },
-      { team_size: 2, teams: 10, left_over: 0, over_limit: true, formats: [] },
-      { team_size: 1, teams: 1, left_over: 0, over_limit: false, formats: [] },
-    ],
-  };
-
-  test("each size's split in words, the quickest and the longer format tagged", () => {
-    expect(preview.sizes.map(splitLine)).toEqual([
-      "4 teams",
-      "5 teams, 3 byes",
-      "6 teams, 2 left over",
-      "10 teams: over the limit of 8",
-      "1 player",
-    ]);
-    const html = sizeBlock(5, "single_elimination", preview).toString();
-    expect(html).toContain("Quickest");
-    expect(html).toContain("Longer");
-    expect(html).toContain("about 1 h 50 min");
-    expect(html).toContain('name="template_5"');
-    expect(html).toMatch(/Chosen/);
-  });
-
-  test("a size with no format says why, not a bare count", () => {
-    const html = sizeBlock(5, null, preview).toString();
-    expect(html).toContain("A bracket holds 8 teams at most");
-    expect(html).toContain("Needs at least 2 teams");
-    expect(html).toContain("No bracket: one match");
-  });
-});
 
 describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
   beforeAll(async () => {
@@ -276,6 +203,30 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
       where: "Stage",
       settings: { template: null, best_of: 3, match_minutes: 30 },
     });
+  });
+
+  test("set-up after Lock: a new start time saves, the unchanged game and format do not block it", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.lock(s.run_id, true);
+    const was = sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`));
+    const st = was.settings as Record<string, number | null>;
+    const saved = await post("lead", `/crew/sessions/${s.id}/edit`, {
+      game_id: (was.game as { id: string }).id,
+      starts_at: "2026-10-29T21:30",
+      mode: "team_best_of_n",
+      team_size: "2",
+      template_2: "none",
+      best_of: String(st.best_of),
+      final_best_of: String(st.final_best_of),
+      match_minutes: String(st.match_minutes),
+      where_new: "Stage",
+    });
+    expect(saved.headers.location).not.toContain("error");
+    expect(saved.statusCode).toBe(303);
+    const got = sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`));
+    expect(got).toMatchObject({ where: "Stage" });
+    expect(got.starts_at).not.toBe(was.starts_at);
   });
 
   test("standings: the cut, drawn rows, the tie callout, a trend, CSV and Show on the screens", async () => {

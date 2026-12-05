@@ -151,6 +151,14 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     expect(sessionOf(ok).registered_count).toBe(1);
     const in_ = await w.call("p4", "POST", `/api/tournament/sessions/${s.id}/join-requests`, {});
     expect(errorCode(in_)).toBe("already_registered");
+    // A decision is made once: a stale page's Decline cannot undo the Accept.
+    const late = await crewPost(`join-requests/${request.id}/decide`, { decision: "decline" });
+    expect(late.statusCode).toBe(409);
+    expect(errorCode(late)).toBe("request_decided");
+    const after = json(
+      await w.call("mika", "GET", `/api/tournament/sessions/${s.id}/join-requests`),
+    );
+    expect(after.join_requests).toMatchObject([{ id: request.id, state: "accepted" }]);
   });
 
   test("reopen for a while and close again; the reopening is its own event", async () => {

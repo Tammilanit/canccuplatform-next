@@ -74,6 +74,16 @@ describe.skipIf(!DATABASE_URL)("a session's game and its format", () => {
     expect(s.game).toMatchObject({ id: "g_x", name: "Kept" });
   });
 
+  test("a silent catalogue keeps the stored name on a change and refuses a new id with no name", async () => {
+    const s = await createSession(w, { game: { id: "g_arena" }, label: "" });
+    w.catalogue = null;
+    const kept = await patch(s.id, { game: { id: "g_arena" }, label: "Final" });
+    expect(kept.statusCode).toBe(200);
+    expect(sessionOf(kept).game).toMatchObject({ id: "g_arena", name: "Demo Arena" });
+    const fresh = await patch(s.id, { game: { id: "g_other" } });
+    expect(fresh.statusCode).toBe(400);
+  });
+
   test("the set-up form offers the catalogue's games and the art field", async () => {
     const r = await w.app.inject({
       method: "GET",
