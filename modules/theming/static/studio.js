@@ -141,168 +141,20 @@
   /** An action of this page, or one another script of it adds (`autosave` and `live` as below). */
   const actionOf = (name) => ACTIONS[name] ?? window.canccuStudioActions?.[name];
 
-  let busy = false;
-  /** The forms that save as they change: the brand kit has no Save (UX audit C2). */
-  const autosaves = (action) => action?.autosave === true;
   /** What saves without reloading the page: the frames follow it live (studio-live.js, D3). */
   const isLive = (action) => action === applyPreset || action.live === true;
-  /** Set once another organiser's change refused a save: nothing more is saved over it. */
-  let conflicted = false;
-  const AUTO = 'form[data-action="brand"], form[data-action="font"], form[data-autosave]';
-  const autoSaved = () => [...document.querySelectorAll(AUTO)];
-  /**
-   * Forms the person changed since their last send. Only their own input counts: a part a refresh
-   * draws again (a logo's plate choices, the box opacity raised) is no change to save (#911).
-   */
-  const touched = new Set();
-  for (const type of ["input", "change"]) {
-    document.addEventListener(type, (event) => {
-      if (event.target.form?.matches(AUTO)) touched.add(event.target.form);
-    });
-  }
-  const unsaved = (form) =>
-    touched.has(form) || [...form.elements].some((el) => el.type === "file" && el.files.length > 0);
-  /**
-   * The last other action clicked while a save ran (Reset, Publish): it runs once, when the page is
-   * idle, so a Publish waits until the previews show the saved version (D10, #924).
-   */
-  let pending;
-  /** The clicked control, or the copy of it a refresh drew in its place. */
-  function current(el) {
-    if (el.isConnected) return el;
-    const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-"));
-    const at = attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
-    return document.querySelector(`${el.localName}${at}`);
-  }
-  function replay() {
-    if (pending === undefined || busy || conflicted) return;
-    const el = current(pending[0]);
-    const control = pending[1] === pending[0] ? el : pending[1];
-    if (el === null) pending = undefined;
-    else if (!control.disabled) {
-      pending = undefined;
-      void run(el, control);
-    }
-  }
-  // Whatever the page draws (a Publish its previews release) may let the waiting click run.
-  new MutationObserver(() => pending !== undefined && replay()).observe(document.body, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ["disabled"],
+  // The one save in flight, its queue and the held click (studio-sync.js, #958).
+  const { run, conflict } = window.canccuStudioSync({
+    root,
+    actionOf,
+    isLive,
+    show,
+    Invalid,
+    Reload,
+    noticeKey: NOTICE_KEY,
   });
-
-  /** `true` when the action went through, else what stopped it. */
-  async function attempt(action, el) {
-    touched.delete(el);
-    draft()?.sending();
-    try {
-      await action(el);
-      return true;
-    } catch (err) {
-      // Nothing was sent, so the form still holds its change: a later save's flush tries it again.
-      if (err instanceof Invalid && autosaves(action)) touched.add(el);
-      return err instanceof Error ? err : new Error(String(err));
-    }
-  }
-
-  /**
-   * The action, then each form changed meanwhile or still being typed in, whatever the action was
-   * (an Advanced token changed while the editor's file saves, #924), so nothing typed is lost;
-   * after a failure the rest wait, so the first failure is the one said. `stopped`: the page went
-   * on or must stop; `unread`: a save went through but the page could not be read again.
-   */
-  async function saveAll(action, el, live) {
-    let outcome = await attempt(action, el);
-    let saved = false;
-    while (live && outcome === true) {
-      saved = true;
-      const read = await Promise.resolve(draft()?.refresh(unsaved) ?? true).catch(() => undefined);
-      if (read === undefined) return { outcome, saved, unread: true };
-      // A reload or another organiser's version: nothing more is saved from this page.
-      if (!read) return { outcome, saved, stopped: true };
-      const form = autoSaved().find(unsaved);
-      if (form === undefined) break;
-      outcome = await attempt(actionOf(form.dataset.action), form);
-    }
-    return { outcome, saved };
-  }
-
-  /**
-   * One save in flight (#911): a change made meanwhile is saved after it, and each save that went
-   * through is read back (studio-live.js) before the next is sent, so the page never reads a
-   * version of its own it has not had the answer for.
-   */
-  async function run(el, control) {
-    const action = actionOf(el.dataset.action);
-    if (action === undefined || conflicted) return;
-    // A form changed meanwhile is saved after the save that runs, in `saveAll`.
-    if (busy) {
-      if (!autosaves(action)) pending = [el, control];
-      return;
-    }
-    busy = true;
-    control.disabled = true;
-    const live = isLive(action);
-    if (live) root.dataset.saveState = "saving";
-    let result;
-    try {
-      result = await saveAll(action, el, live);
-    } finally {
-      // Whatever went wrong, the page takes the next change (a refresh's body that never came).
-      busy = false;
-      control.disabled = false;
-    }
-    const { outcome, saved, stopped, unread } = result;
-    // Only a run that saved everything lets the waiting click go; else the message says why not.
-    const after = pending;
-    pending = undefined;
-    if (stopped) return;
-    if (unread) {
-      root.dataset.saveState = "saved";
-      // The previews still show the version before: Publish waits for a refresh that is read.
-      draft()?.holdPublish("Change something again, or reload the page, to update the previews.");
-      return show(
-        "Saved, but the page could not be read again, so it may not show the change yet. Your next change reads it again.",
-      );
-    }
-    if (outcome instanceof Invalid) {
-      // A reload would drop the browser's message and the value it is about.
-      show(outcome.message);
-      if (saved) draft()?.holdPublish();
-      if (live) root.dataset.saveState = saved ? "saved" : "failed";
-      return;
-    }
-    if (live && !(outcome instanceof Reload)) {
-      if (outcome === true) {
-        root.dataset.saveState = "saved";
-        pending = after;
-        return replay();
-      }
-      // Another organiser's change: say so, and save nothing over it (Review focus 2).
-      if (outcome.status === 409) {
-        conflicted = true;
-        root.dataset.saveState = "conflict";
-        return show(
-          "Another organiser changed this draft meanwhile, so your last change was not saved. Reload the page to see theirs.",
-        );
-      }
-      root.dataset.saveState = "failed";
-      return show(outcome.message);
-    }
-    if (outcome !== true && !(outcome instanceof Reload))
-      sessionStorage.setItem(NOTICE_KEY, outcome.message);
-    location.reload();
-  }
-
   /** studio-live.js found a version this page did not write: the same stop as a refused save. */
-  document.addEventListener("canccu-studio-conflict", () => {
-    conflicted = true;
-    root.dataset.saveState = "conflict";
-    show(
-      "Another organiser changed this draft meanwhile, so your last change may not be the latest. Reload the page to see theirs.",
-    );
-  });
+  document.addEventListener("canccu-studio-conflict", () => conflict(false));
 
   document.addEventListener("submit", (event) => {
     const form = event.target.closest("form[data-action]");
@@ -337,18 +189,13 @@
   const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
   if (autostart !== null && !reloaded) void run(autostart, autostart);
 
-  // The brand kit has no Save: each finished change saves the brand and reloads its previews.
+  // A file picked shows its name; a package picked is imported at once. A change of a form that
+  // saves as it changes is saved by studio-sync.js.
   document.addEventListener("change", (event) => {
     const file = event.target.closest(".canccu-studio-file");
     const shown = file?.closest(".canccu-field")?.querySelector(".canccu-studio-drop__name");
     if (shown && file.files[0]) shown.textContent = file.files[0].name;
     const imported = event.target.closest('form[data-action="import"]');
-    if (imported !== null) return void run(imported, imported);
-    // `.form`: Advanced's controls belong to their form by its id, wherever they are drawn.
-    const form = event.target.form?.matches(AUTO) ? event.target.form : null;
-    if (form === null) return;
-    // Saved 400 ms after the last change, so a run of clicks is one save (D3).
-    clearTimeout(form.canccuSave);
-    form.canccuSave = setTimeout(() => void run(form, form), 400);
+    if (imported !== null) void run(imported, imported);
   });
 })();

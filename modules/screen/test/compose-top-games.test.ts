@@ -119,6 +119,35 @@ describe("the bot's top games read", () => {
     expect((await inTenant(() => readGameHours(kv, sources, "alpha", T0 + 61_000))).answer).not.toBeNull(); // prettier-ignore
     expect((await inTenant(() => readGameHours(kv, sources, "alpha", T0 + 302_000))).answer).toBeNull(); // prettier-ignore
   });
+
+  it("counts from the last reset it heard while the bot does not answer, past those five minutes (#960)", async () => {
+    const clock = { now: T0 };
+    const kv = new MemoryKv(() => clock.now);
+    let reply: BotGameHours | null = { ...answer([]), since: "2026-03-14T17:00:00Z" };
+    const sources = { ...noSources, botGameHours: () => Promise.resolve(reply) };
+    const read = (at: number) => {
+      clock.now = at;
+      return inTenant(() => readGameHours(kv, sources, "alpha", at));
+    };
+    const since = Date.parse("2026-03-14T17:00:00Z");
+    expect((await read(T0)).fromMs).toBe(since);
+    reply = null;
+    const silent = await read(T0 + 302_000);
+    expect(silent.answer).toBeNull();
+    expect(silent.fromMs).toBe(since);
+    // No zone built for longer than the kept answer lives: the trial still stays out.
+    expect((await read(T0 + 3_600_000)).fromMs).toBe(since);
+    // The organiser cleared the reset: that is kept as well.
+    reply = answer([]);
+    expect((await read(T0 + 7_200_000)).fromMs).toBe(-Infinity);
+    reply = null;
+    expect((await read(T0 + 7_600_000)).fromMs).toBe(-Infinity);
+    // A bot never heard: every count, as before.
+    const other = await withTenant("beta", () =>
+      readGameHours(kv, sources, "beta", T0 + 7_600_000),
+    );
+    expect(other.fromMs).toBe(-Infinity);
+  });
 });
 
 describe("the statistics' reset", () => {

@@ -26,7 +26,7 @@ import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
 import { presenceFacts, readCounts, readStats, statsView } from "./stats.js";
-import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
+import { countedSince, readGameHours, topGamesView } from "./top-games.js";
 import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -137,7 +137,8 @@ export interface ContentDeps {
  * The content widgets' facts for the widget types the zone shows (`photos`: the props of each of
  * its `photo` entries), and the next instant one of them changes by itself (a frame ends, the wall
  * turns, the code rotates, a count is due again), so the push channel rebuilds the zone then and
- * its screens get the change as a `widget` message.
+ * its screens get the change as a `widget` message. `writes`: false for a preview, which writes
+ * nothing (README, Composed state; #960).
  */
 export async function contentFacts(
   deps: ContentDeps,
@@ -146,6 +147,7 @@ export async function contentFacts(
   used: ReadonlySet<string>,
   photos: readonly Props[],
   nowMs: number,
+  writes: boolean,
 ): Promise<{ facts: Partial<ZoneFacts>; changesAt: number | null }> {
   const facts: Partial<ZoneFacts> = {};
   const changes: number[] = [];
@@ -198,7 +200,7 @@ export async function contentFacts(
     used.has("stats") || graphs || used.has("top_games") || marks
       ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs)
       : null;
-  const fromMs = countsFromMs(hours?.answer ?? null);
+  const fromMs = hours?.fromMs ?? -Infinity;
   if (used.has("top_games") && hours !== null) {
     facts.topGames = hours.answer === null ? null : topGamesView(hours.answer);
     if (hours.changesAt !== null) changes.push(hours.changesAt);
@@ -219,12 +221,13 @@ export async function contentFacts(
     }
   }
   if (marks) {
-    const answer = hours?.answer ?? null;
-    const played = answer === null ? null : answer.games.reduce((sum, g) => sum + g.player_hours, answer.others_hours); // prettier-ignore
+    // From the reset on, not the window's sum: a window shorter than the event would miss marks.
+    const played = hours?.answer?.total_hours ?? null;
     // The live `online` count, as the Right now box draws it; none once the bot's counts stopped.
     const live = statsView(await readCounts(deps.kv, nowMs), null, ctx.time_zone, nowMs)?.online;
     const online = typeof live === "number" ? live : null;
-    const reached = await deps.db.tenant((c) => recordMilestones(c, { online, hours: played }, nowMs)); // prettier-ignore
+    const counts = { online, hours: played };
+    const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes));
     const card = milestoneView(reached, nowMs);
     facts.milestone = card.view;
     if (card.changesAt !== null) changes.push(card.changesAt);

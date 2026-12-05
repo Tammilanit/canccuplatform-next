@@ -23,7 +23,7 @@ from starlette.routing import Route
 from .access import client_ip, deps, event_admin, is_member, tenant_of
 from .counts import iso
 from .deps import Deps
-from .play_time import MAX_WINDOW_HOURS, Window, hours_of, top_games, window
+from .play_time import MAX_WINDOW_HOURS, Window, hours_of, played_since, top_games, window
 from .presence_paths import screen_event
 
 
@@ -101,7 +101,9 @@ async def screen_games(request: Request) -> Response:
     tenant = (await screen_event(request))["tenant_id"]
     with tenant_scope(tenant):
         w = await window(d)
-    top, others = await top_games(d, tenant, w, d.now())
+    end = d.now()
+    top, others = await top_games(d, tenant, w, end)
+    total = await played_since(d, tenant, w, end)
     # The screens keep the counts they heard for a day: they count only from the oldest count kept
     # here, so counts deleted with the event's data leave their graphs and peaks too (#918).
     async with d.db.tenant(tenant) as conn:
@@ -115,6 +117,7 @@ async def screen_games(request: Request) -> Response:
         "games": top,
         "others_hours": hours_of(others),
         "counts_from": None if first is None else iso(first),
+        "total_hours": hours_of(total),
     }
     return JSONResponse(body)
 

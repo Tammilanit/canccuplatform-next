@@ -16,6 +16,16 @@ export const GAME_HOURS_REREAD_MS = 60_000;
 const RISING = 2;
 
 const gameHoursKey = (): string => tenantKey("screen", "gamehours", "read");
+/**
+ * The reset outlives the 5 minutes an answer is drawn, or a bot silent for longer would let a
+ * trial's counts back on the screens. A day: the screens keep no count longer (stats.ts), so
+ * past it nothing heard before the last answer is left to leave out.
+ */
+const countsStartKey = (): string => tenantKey("screen", "gamehours", "start");
+const START_KEEP_MS = 24 * 3600_000;
+
+/** What of the bot's answer says from when the statistics count. */
+type CountsStart = Pick<BotGameHours, "since" | "counts_from">;
 
 /** Whole hours from 10 up, one decimal below, as a row has room for. */
 const shown = (hours: number): number =>
@@ -46,25 +56,32 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
 /**
  * The bot's answer at `nowMs`, read in the event's tenant context: again once a minute old, kept
  * for 5 minutes while the bot does not answer. `changesAt`: the next re-read, so a zone that
- * draws the top games is built again then.
+ * draws the top games is built again then. `fromMs`: from when the statistics count
+ * (countsFromMs), from the last answer heard even once it is no longer drawn (#960).
  */
 export async function readGameHours(
   kv: Kv,
   sources: Sources,
   tenant: string,
   nowMs: number,
-): Promise<{ answer: BotGameHours | null; changesAt: number | null }> {
-  const { answer, kept } = await keptRead<BotGameHours>(
+): Promise<{ answer: BotGameHours | null; changesAt: number | null; fromMs: number }> {
+  const { answer, fresh, kept } = await keptRead<BotGameHours>(
     kv,
     gameHoursKey(),
     () => sources.botGameHours(tenant),
     (k) => nowMs - k.read_at >= GAME_HOURS_REREAD_MS,
     nowMs,
   );
-  return {
-    answer,
-    changesAt: keptChangesAt(kept, answer !== null, nowMs, GAME_HOURS_REREAD_MS),
-  };
+  const changesAt = keptChangesAt(kept, answer !== null, nowMs, GAME_HOURS_REREAD_MS);
+  if (answer !== null) {
+    // An older bot's absent `counts_from` stays absent: null says it keeps no count at all.
+    const { since, counts_from } = answer;
+    const start: CountsStart = counts_from === undefined ? { since } : { since, counts_from };
+    if (fresh) await kv.set(countsStartKey(), JSON.stringify(start), START_KEEP_MS);
+    return { answer, changesAt, fromMs: countsFromMs(start) };
+  }
+  const raw = await kv.get(countsStartKey());
+  return { answer, changesAt, fromMs: countsFromMs(raw === null ? null : (JSON.parse(raw) as CountsStart)) }; // prettier-ignore
 }
 
 /**
@@ -72,7 +89,7 @@ export async function readGameHours(
  * later, so counts the bot no longer holds (the event's deleted by hand) leave the screens too
  * (#918). Every count while the bot does not answer or says neither; none while it keeps no count.
  */
-export function countsFromMs(answer: BotGameHours | null): number {
+export function countsFromMs(answer: CountsStart | null): number {
   const parsed = (iso: string | null | undefined) => {
     const ms = iso == null ? NaN : Date.parse(iso);
     return Number.isFinite(ms) ? ms : -Infinity;

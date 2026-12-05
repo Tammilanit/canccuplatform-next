@@ -5,6 +5,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withTenant } from "@canccu/kit";
+import type { TenantContext } from "@canccu/kit";
+import { contentFacts } from "../src/compose/content.js";
+import { noSources } from "../src/compose/sources.js";
+import type { BotGameHours } from "../src/compose/sources.js";
+import { MemoryKv } from "../src/kv.js";
 import { MILESTONE_HOLD_MS, milestoneView, recordMilestones } from "../src/compose/milestones.js";
 import type { MilestoneCounts } from "../src/compose/milestones.js";
 import { DATABASE_URL, harness } from "./helpers.js";
@@ -55,5 +60,44 @@ describe.skipIf(!DATABASE_URL)("the milestones an event reached", () => {
       h.db.tenant((c) => c.query("SELECT count(*)::int AS n FROM screen_milestones")),
     );
     expect(alpha.rows[0]?.n).toBe(6);
+  });
+
+  // The bot's window (here its last 24 hours) holds 40 player-hours; the event played 1,250
+  // since the reset (#960).
+  const hours: BotGameHours = {
+    since: "2026-01-01T00:00:00Z",
+    window_hours: 24,
+    games: [{ game_id: "g_demo", name: "Demo Game", player_hours: 30, previous_rank: 1 }],
+    others_hours: 10,
+    total_hours: 1250,
+  };
+  const compose = (tenant: string, writes: boolean) =>
+    withTenant(tenant, () =>
+      contentFacts(
+        { db: h.db, kv: new MemoryKv(() => NOW), sources: { ...noSources, botGameHours: () => Promise.resolve(hours) } }, // prettier-ignore
+        { tenant_id: tenant, flags: {}, time_zone: "UTC" } as unknown as TenantContext,
+        "main",
+        new Set(["milestone"]),
+        [],
+        NOW,
+        writes,
+      ),
+    );
+  const kept = (tenant: string) =>
+    withTenant(tenant, () =>
+      h.db.tenant((c) => c.query("SELECT value FROM screen_milestones ORDER BY value")),
+    );
+
+  it("counts the hours mark from the bot's reset on, not over its window (#960)", async () => {
+    const { facts } = await compose("gamma", true);
+    expect(facts.milestone).toMatchObject({ kind: "hours", value: 1000 });
+  });
+
+  it("keeps no mark from a preview's compose, and shows the marks the screens reached (#960)", async () => {
+    const preview = await compose("delta", false);
+    expect(preview.facts.milestone).toBeNull();
+    expect((await kept("delta")).rows).toEqual([]);
+    await compose("delta", true);
+    expect((await compose("delta", false)).facts.milestone).toMatchObject({ value: 1000 });
   });
 });

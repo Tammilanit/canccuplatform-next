@@ -1270,6 +1270,12 @@ components:
             Additive (#918): the oldest count the bot keeps (an hour's start or a minute), `null` while
             it keeps none. Screen's peaks and graphs count from it as from `since`, so counts that are
             gone here leave the screens too.
+        total_hours:
+          type: number
+          minimum: 0
+          description: >-
+            Additive (#960): every player-hour from `since` on (from the first count without a reset),
+            named or not, hidden games left out, whatever the window: Screen's `hours` milestone.
     Reason:
       type: object
       required: [reason]

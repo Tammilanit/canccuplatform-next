@@ -165,14 +165,19 @@
   // Advanced's controls as they change (studio-advanced.js).
   document.addEventListener("canccu-studio-look", (event) => tryVars(event.detail));
 
-  const savedLabel = (text) => {
+  /** The label says the save state; the server draws "Saved", so a redraw is said again (#958). */
+  function savedLabel() {
+    const state = root.dataset.saveState;
+    if (state === undefined) return;
+    const text = state === "saving" ? "Saving…" : state === "saved" ? "Saved" : "Not saved";
     for (const el of document.querySelectorAll(".canccu-studio-saved"))
       el.lastChild.textContent = text;
-  };
-  new MutationObserver(() => {
-    const state = root.dataset.saveState;
-    savedLabel(state === "saving" ? "Saving…" : state === "saved" ? "Saved" : "Not saved");
-  }).observe(root, { attributes: true, attributeFilter: ["data-save-state"] });
+  }
+  new MutationObserver(savedLabel).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-save-state"],
+  });
+  document.addEventListener("canccu-studio-redraw", savedLabel);
 
   const hasFile = (el) =>
     [...el.querySelectorAll('input[type="file"]')].some((input) => input.files.length > 0);
@@ -184,12 +189,10 @@
    * a change not yet sent; its parts are not redrawn.
    */
   async function refresh(keep = () => false) {
-    const res = await fetch(location.href, { credentials: "same-origin" }).catch(() => undefined);
-    // The page cannot be read: the page is the one to read.
-    if (res === undefined || !res.ok) {
-      location.reload();
-      return false;
-    }
+    const res = await fetch(location.href, { credentials: "same-origin" });
+    // Not read, as a body that never comes: a reload would drop a change not yet sent (#938), so
+    // studio.js says so and the next save reads it again.
+    if (!res.ok) throw new Error(`The page could not be read (${res.status}).`);
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
     const next = doc.querySelector(".canccu-studio");
     // The draft went meanwhile (discarded, published): the tab draws its start, with no version

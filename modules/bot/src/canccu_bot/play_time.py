@@ -162,6 +162,18 @@ async def played(d: Deps, tenant: str, start: datetime, end: datetime) -> Tally:
     return tally(rows, await d.catalogue(tenant) if rows else [])
 
 
+EVER = datetime(1970, 1, 1, tzinfo=UTC)
+"""Where counting starts without a reset: before any count."""
+
+
+async def played_since(d: Deps, tenant: str, w: Window, end: datetime) -> int:
+    """Every player-minute from the reset on (from the first count without one), named or not,
+    the window aside: Screen's `hours` milestone, which a window shorter than the event would
+    hold back (contracts/bot.md, For the screens; #960)."""
+    total = await played(d, tenant, w.since or EVER, end)
+    return total.others + sum(int(g["minutes"]) for g in total.games)
+
+
 def hours_of(minutes: int) -> float:
     return round(minutes / 60, 2)
 
