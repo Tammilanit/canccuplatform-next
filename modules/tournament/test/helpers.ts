@@ -209,7 +209,11 @@ export async function world(pool: pg.Pool): Promise<World> {
     series: (_host, cookie) =>
       Promise.resolve(
         cookie.includes("canccu_session=lead")
-          ? Object.entries(w.series).map(([id, admin]) => ({ id, caller_is_admin: admin }))
+          ? Object.entries(w.series).map(([id, admin]) => ({
+              id,
+              name: `Event ${id}`,
+              caller_is_admin: admin,
+            }))
           : [],
       ),
     storage: {

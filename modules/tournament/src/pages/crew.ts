@@ -4,7 +4,7 @@
  * to matches as the person pressing them (ops.ts); the session's own knobs go to this API.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { dayLabel, emptyState, html, timeLabel } from "@canccu/ui";
+import { dayLabel, html, timeLabel } from "@canccu/ui";
 import type { AppDeps } from "../http.js";
 import { mustSession } from "../store.js";
 import type { Loaded } from "../store.js";
@@ -13,26 +13,17 @@ import { sessionName } from "../views.js";
 import { knobs } from "./knobs-views.js";
 import type { JoinRequest, Roster } from "./knobs-views.js";
 import { PREFIX, asPerson, back, crewCtx, crewPage, formText, isLead, viaApi } from "./kit.js";
-import type { PageCtx } from "./kit.js";
 import { opOf } from "./ops.js";
 import { teamMaker } from "./teams-views.js";
 import type { TeamMaker } from "./teams-views.js";
-import { timeline } from "./timeline-views.js";
+import { sessionList, STATUS } from "./sessions-list.js";
+import { runnerCard, timeline } from "./timeline-views.js";
 
 type P = {
   Params: { session: string; user?: string; request?: string };
   Querystring: { t?: string };
 };
 const TEAM_OPS = new Set(["build", "swap", "place", "pin", "apart", "unapart"]);
-const STATUS: Record<string, string> = {
-  scheduled: "Sign-up not open yet",
-  registration_open: "Sign-up open",
-  registration_closed: "Sign-up closed",
-  running: "Running",
-  finished: "Finished",
-  cancelled: "Cancelled",
-};
-
 async function tournaments(deps: AppDeps): Promise<TournamentRow[]> {
   return deps.db.tenant(async (c) => {
     const { rows } = await c.query(
@@ -60,39 +51,6 @@ export const switcher = (all: TournamentRow[], t: TournamentRow | undefined, pat
         ${all.map((x) => html`<a class="canccu-button canccu-button--${x.id === t?.id ? "primary" : "secondary"}" href="${PREFIX}${path}?t=${x.id}">${x.name}</a>`)}
       </nav>`;
 
-function sessionList(c: PageCtx, sessions: Loaded[]) {
-  if (sessions.length === 0)
-    return emptyState({
-      icon: "flag",
-      title: "No sessions yet",
-      text: "A session is one game of the tournament: people sign up, the game master runs it from its timeline.",
-      ...(isLead(c)
-        ? {
-            action: html`<a class="canccu-button canccu-button--primary" href="${PREFIX}crew/new"
-              >New session</a
-            >`,
-          }
-        : {}),
-    });
-  return html`<ul class="trn-sessions">
-    ${sessions.map((l) => {
-      const at = new Date(l.s.starts_at).toISOString();
-      return html`<li>
-        <a class="trn-session" href="${PREFIX}crew/sessions/${l.s.id}">
-          <span class="trn-session__when">${dayLabel(at, c.zone)} ${timeLabel(at, c.zone)}</span>
-          <span class="trn-session__name"
-            >${sessionName(l.s)}${l.s.is_final ? html` <span class="trn-tag">final</span>` : ""}</span
-          >
-          <span class="trn-session__state"
-            >${STATUS[l.s.status] ?? l.s.status} · ${String(l.registrations.length)} signed
-            up${l.s.run?.runner ? ` · run by ${l.s.run.runner.name}` : ""}</span
-          >
-        </a>
-      </li>`;
-    })}
-  </ul>`;
-}
-
 export function crewPages(app: FastifyInstance, deps: AppDeps): void {
   app.get<P>("/crew", async (request, reply) => {
     const c = await crewCtx(deps, request);
@@ -117,13 +75,17 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       ...(isLead(c)
         ? {
             actions: html`<a
-              class="canccu-button canccu-button--primary"
-              href="${PREFIX}crew/new${t ? `?t=${t.id}` : ""}"
-              >New session</a
-            >`,
+                class="canccu-button canccu-button--secondary"
+                href="${PREFIX}crew/settings#clone"
+                >Copy from the last event</a
+              ><a
+                class="canccu-button canccu-button--primary"
+                href="${PREFIX}crew/new${t ? `?t=${t.id}` : ""}"
+                >New session</a
+              >`,
           }
         : {}),
-      body: html`${switcher(all, t, "crew")}${sessionList(c, sessions)}`,
+      body: html`${switcher(all, t, "crew")}${sessionList(c.zone, sessions, isLead(c))}`,
     });
   });
 
@@ -146,6 +108,14 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       undefined,
     );
     const at = new Date(l.s.starts_at).toISOString();
+    const over = l.s.status === "finished" || l.s.status === "cancelled";
+    const places = await deps.db.tenant(async (db) => {
+      const { rows } = await db.query(
+        `SELECT DISTINCT place FROM tournament_sessions WHERE place IS NOT NULL ORDER BY place`,
+        [],
+      );
+      return (rows as { place: string }[]).map((r) => r.place);
+    });
     const s = l.s.settings;
     const format =
       s.template === null
@@ -160,54 +130,54 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       wide: true,
       crumb: { href: `${PREFIX}crew?t=${l.s.tournament_id}`, label: l.t.name },
       description: `${dayLabel(at, c.zone)} ${timeLabel(at, c.zone)} · ${format} · ${s.team_size > 1 ? `teams of ${String(s.team_size)}` : "solo"} · ${STATUS[l.s.status] ?? l.s.status}`,
-      ...(isLead(c)
-        ? {
-            actions: html`<a
+      actions: html`${over ? "" : runnerCard(`crew/sessions/${l.s.id}`, run.runner, { me: c.session.userId, zone: c.zone, role: isLead(c) ? "lead" : "crew" })}${
+        isLead(c)
+          ? html`<a
               class="canccu-button canccu-button--secondary"
               href="${PREFIX}crew/sessions/${l.s.id}/edit"
               >Set up</a
-            >`,
-          }
-        : {}),
+            >`
+          : ""
+      }`,
       body: html`<div class="trn-desk">
         <div class="trn-desk__main">${timeline(l, run, c.zone, c.session.userId)}</div>
         ${knobs(l, run, {
           joins,
           rosters: rosters.status === 200 ? ((rosters.body.rosters ?? []) as Roster[]) : [],
           now: deps.now(),
+          places,
         })}
       </div>`,
     });
   });
 
-  app.get<P>("/crew/sessions/:session/teams", async (request, reply) => {
-    const c = await crewCtx(deps, request);
-    const l = await deps.db.tenant((db) => mustSession(db, request.params.session));
-    const run = await deps.matches.run(c.tenant, l.s.run_id);
-    const extra = await deps.matches.asCrew(
-      asPerson(request),
-      "GET",
-      `${run.id}/team-maker`,
-      undefined,
-      undefined,
-    );
-    return crewPage(request, reply, deps, c, {
-      title: "Make the teams",
-      wide: true,
-      crumb: { href: `${PREFIX}crew/sessions/${l.s.id}`, label: sessionName(l.s) },
-      description: `${sessionName(l.s)} · ${String(run.entrants.length)} signed up · team size ${String(l.s.settings.team_size)}`,
-      actions: html`<a
-        class="canccu-button canccu-button--primary"
-        href="${PREFIX}crew/sessions/${l.s.id}"
-        >Done</a
-      >`,
-      body: teamMaker(
-        `crew/sessions/${l.s.id}`,
-        run,
-        extra.status === 200 ? (extra.body as unknown as TeamMaker) : null,
-      ),
-    });
-  });
+  app.get<P & { Querystring: { how?: string } }>(
+    "/crew/sessions/:session/teams",
+    async (request, reply) => {
+      const c = await crewCtx(deps, request);
+      const l = await deps.db.tenant((db) => mustSession(db, request.params.session));
+      const run = await deps.matches.run(c.tenant, l.s.run_id);
+      const extra = await deps.matches.asCrew(
+        asPerson(request),
+        "GET",
+        `${run.id}/team-maker`,
+        undefined,
+        undefined,
+      );
+      return crewPage(request, reply, deps, c, {
+        title: "Make the teams",
+        wide: true,
+        crumb: { href: `${PREFIX}crew/sessions/${l.s.id}`, label: sessionName(l.s) },
+        description: `${sessionName(l.s)} · ${String(run.entrants.length)} signed up · team size ${String(l.s.settings.team_size)}`,
+        body: teamMaker(
+          `crew/sessions/${l.s.id}`,
+          run,
+          extra.status === 200 ? (extra.body as unknown as TeamMaker) : null,
+          (["random", "balanced", "hand"] as const).find((h) => h === request.query.how) ?? null,
+        ),
+      });
+    },
+  );
 
   // A run's button: one operation of ops.ts, to matches as the person, with the form's key.
   app.post<P>("/crew/sessions/:session", async (request, reply) => {
@@ -223,7 +193,8 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       op.body,
       formText(request, "idempotency_key") ?? undefined,
     );
-    const page = `crew/sessions/${l.s.id}${TEAM_OPS.has(String(f.op)) ? "/teams" : ""}`;
+    const how = f.op === "build" ? `?how=${f.how === "random" ? "random" : "balanced"}` : "";
+    const page = `crew/sessions/${l.s.id}${TEAM_OPS.has(String(f.op)) ? `/teams${how}` : ""}`;
     return back(reply, page, answer, op.done);
   });
 

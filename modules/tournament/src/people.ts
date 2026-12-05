@@ -65,7 +65,7 @@ export function tenantsSeries(tenantsUrl: string): Series {
         res.on("end", () => {
           try {
             const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
-              events?: { id?: unknown; caller_is_admin?: unknown }[];
+              events?: { id?: unknown; name?: unknown; caller_is_admin?: unknown }[];
             };
             if (res.statusCode !== 200) {
               resolve([]);
@@ -74,7 +74,11 @@ export function tenantsSeries(tenantsUrl: string): Series {
             resolve(
               (body.events ?? [])
                 .filter((e) => typeof e.id === "string")
-                .map((e) => ({ id: e.id as string, caller_is_admin: e.caller_is_admin === true })),
+                .map((e) => ({
+                  id: e.id as string,
+                  name: typeof e.name === "string" ? e.name : (e.id as string),
+                  caller_is_admin: e.caller_is_admin === true,
+                })),
             );
           } catch {
             resolve([]);

@@ -1,0 +1,124 @@
+/* The team maker (mockup plan-team-maker): controls, the balance banner, teams of compact player
+   rows, the keep-apart list and the leftovers. A row is dragged or opened with its menu. */
+
+.trn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.trn-controls__label {
+  font-weight: 700;
+}
+.trn-controls .trn-chips {
+  gap: 0.25rem;
+}
+.trn-balance {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  background: var(--canccu-color-surface);
+}
+.trn-balance__title {
+  margin: 0;
+  font-weight: 700;
+}
+.trn-balance__bars {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.375rem 1rem;
+}
+.trn-balance__bars li {
+  display: grid;
+  grid-template-columns: 5rem 1fr 2rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.trn-balance__bars meter {
+  width: 100%;
+  height: 0.75rem;
+}
+.trn-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trn-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  background: var(--canccu-color-surface);
+  margin-bottom: 0.25rem;
+  cursor: grab;
+}
+.trn-member--drag {
+  opacity: 0.5;
+}
+.trn-over {
+  outline: 2px dashed var(--canccu-color-primary);
+  outline-offset: 2px;
+}
+.trn-member__grip {
+  color: var(--canccu-ink-muted);
+}
+.trn-member__name {
+  flex: 1 1 6rem;
+  font-weight: 600;
+}
+.trn-member__num {
+  min-width: 2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.trn-menu {
+  position: relative;
+}
+.trn-menu > summary {
+  min-height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  list-style: none;
+}
+.trn-menu > summary::before {
+  content: "";
+}
+.trn-menu[open] > summary::before {
+  content: "";
+}
+.trn-menu__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 11rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  background: var(--canccu-color-surface);
+}
+.trn-menu--place > summary {
+  min-width: 0;
+  padding: 0 0.5rem;
+}
+.trn-menu--place > summary::before {
+  content: "▸ ";
+}
+.trn-menu--place[open] > summary::before {
+  content: "▾ ";
+}
+.trn-left {
+  border-style: dashed;
+}
+.trn-drop {
+  display: none;
+}

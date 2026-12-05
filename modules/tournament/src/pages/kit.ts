@@ -152,7 +152,14 @@ export async function crewPage(
     nonce,
     surface: "admin",
     cssHref: `${PREFIX}static/ui.css`,
-    head: html`<link rel="stylesheet" href="${PREFIX}static/tournament.css" />`,
+    head: html`<link rel="stylesheet" href="${PREFIX}static/tournament.css" /><link
+        rel="stylesheet"
+        href="${PREFIX}static/desk.css"
+      /><link rel="stylesheet" href="${PREFIX}static/teams.css" /><link
+        rel="stylesheet"
+        href="${PREFIX}static/setup.css"
+      />
+      <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
     session: { userName: c.session.userName, rights: c.session.rights },
     current: "tournament",
@@ -185,6 +192,7 @@ export async function hubPage(
         <link rel="stylesheet" href="/theming/current/tokens.css" />
         <link rel="stylesheet" href="${PREFIX}static/tournament.css" />
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
+        <script src="${PREFIX}static/tournament.js" defer></script>
       </head>
       <body class="canccu-page canccu-surface canccu-surface--hub trn-hub">
         <header class="trn-frame">
@@ -274,6 +282,10 @@ const TYPES: Record<string, string> = {
   "ui.css": "text/css; charset=utf-8",
   "tournament.css": "text/css; charset=utf-8",
   "hub.css": "text/css; charset=utf-8",
+  "desk.css": "text/css; charset=utf-8",
+  "teams.css": "text/css; charset=utf-8",
+  "setup.css": "text/css; charset=utf-8",
+  "tournament.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();
 

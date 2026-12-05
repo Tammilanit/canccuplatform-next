@@ -5,26 +5,23 @@
  * signed out, or not a member, gets the sign-in link, not a place (U12 B).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { button, dayLabel, emptyState, html, icon, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import type { SqlClient } from "@canccu/kit";
+import { emptyState, html } from "@canccu/ui";
 import { SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { standingsOf } from "../points.js";
+import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
+import { mustSession } from "../store.js";
 import type { SessionView } from "../views.js";
+import { championsView } from "./champions-view.js";
+import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
-import { PREFIX, back, form, hubPage, must, viaApi } from "./kit.js";
+import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
+import { days } from "./my-sessions-view.js";
+import type { Mine } from "./my-sessions-view.js";
 
 type P = { Params: { session: string }; Querystring: { t?: string } };
-
-interface Mine {
-  session: SessionView;
-  registered: boolean;
-  state: string | null;
-  interest: boolean;
-  join_request: string | null;
-  closing_soon: boolean;
-  overlaps: string[];
-}
 
 const signIn = html`<a
   class="canccu-button canccu-button--primary"
@@ -32,81 +29,14 @@ const signIn = html`<a
   >Sign in with Discord to play</a
 >`;
 
-function card(m: Mine, zone: string, names: Map<string, string>, signedIn: boolean): Html {
-  const s = m.session;
-  const base = `sessions/${s.id}`;
-  const open = s.status === "registration_open";
-  const full = s.places !== null && s.registered_count >= s.places && !m.registered;
-  const closes = s.registration_reopened_until ?? s.registration_closes_at;
-  const chip = open
-    ? html`<span class="trn-chip${m.closing_soon ? " trn-chip--soon" : ""}"
-        >${icon("clock")} ${s.last_call ? "Last call · " : ""}closes
-        ${timeLabel(closes, zone)}</span
-      >`
-    : html`<span class="trn-chip"
-        >${s.status === "scheduled" ? `opens ${timeLabel(s.registration_opens_at ?? closes, zone)}` : s.status === "cancelled" ? "cancelled" : s.status === "finished" ? "finished" : s.status === "running" ? "playing now" : "sign-up closed"}</span
-      >`;
-  let action: Html | string;
-  if (!signedIn) action = "";
-  else if (m.registered && m.state === "cant_make_it")
-    action = html`<p class="trn-hint">You told the crew you can't make it.</p>
-      ${form(`${base}/join`, button({ label: "I can make it after all", variant: "secondary" }))}`;
-  else if (m.registered && (open || s.status === "registration_closed"))
-    action = form(
-      `${base}/leave`,
-      button({ label: open ? "Leave" : "I can't make it", variant: "secondary" }),
-    );
-  else if (m.registered)
-    action = html`<p class="trn-chip trn-chip--in">
-      ${icon("check")} ${s.status === "finished" ? "You played" : "You play"}
-    </p>`;
-  else if (s.is_final)
-    action = html`<p class="trn-hint">The final's players are the finalists.</p>`;
-  else if (open && !full) action = form(`${base}/join`, button({ label: "Join" }));
-  else if (open && full)
-    action = html`<p class="trn-hint">Full. A place freed is the next one's.</p>`;
-  else if (s.status === "registration_closed")
-    action =
-      m.join_request === "pending"
-        ? html`<p class="trn-hint">You asked to join; the crew answers.</p>`
-        : form(`${base}/ask`, button({ label: "Ask to join", variant: "secondary" }));
-  else if (s.status === "scheduled")
-    action = form(
-      `${base}/${m.interest ? "forget" : "remind"}`,
-      button({ label: m.interest ? "Don't remind me" : "Remind me", variant: "secondary" }),
-    );
-  else action = "";
-  const overlap =
-    m.registered && m.overlaps.length > 0
-      ? html`<p class="trn-warn">
-          ${icon("warn")} At the same time as
-          ${m.overlaps.map((id) => names.get(id) ?? "another session").join(", ")}
-        </p>`
-      : "";
-  return html`<li class="canccu-card trn-mine${m.registered ? " trn-mine--in" : ""}">
-    <div class="trn-mine__head">
-      <span class="trn-mine__time">${timeLabel(s.starts_at, zone)}</span
-      ><span class="trn-mine__name">${s.name}</span
-      >${s.is_final ? html`<span class="trn-tag">final</span>` : ""}
-    </div>
-    <p class="trn-mine__meta">
-      ${s.tournament.name} ·
-      ${s.settings.team_size > 1 ? `teams of ${String(s.settings.team_size)}, you sign up alone` : "solo"}
-      · ${String(s.registered_count)}${s.places === null ? "" : ` of ${String(s.places)}`} signed up
-    </p>
-    <div class="trn-mine__row">${chip}${action}</div>
-    ${overlap}
-  </li>`;
-}
-
 export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   app.get("/", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
     const zone = tenantOf(request).time_zone;
-    const days = await deps.db.tenant((c) =>
+    const daysList = await deps.db.tenant((c) =>
       mySessions(c, session?.userId ?? "", zone, deps.now()),
     );
-    const items = days.flatMap((d) => d.sessions as Mine[]);
+    const items = daysList.flatMap((d) => d.sessions as Mine[]);
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));
     const body =
       items.length === 0
@@ -115,28 +45,25 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
             title: "No sessions yet",
             text: "The tournament's sessions show here once the crew adds them.",
           })
-        : html`${
-            session === null
-              ? html`<div class="trn-signin">
-                  <p>
-                    Only members of the event's Discord server play: sign in with Discord to take a
-                    place.
-                  </p>
-                  ${signIn}
-                </div>`
-              : ""
-          }
-          ${days.map(
-            (d) =>
-              html`<section class="trn-day">
-                <h2 class="trn-day__title">
-                  ${dayLabel((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`, zone)}
-                </h2>
-                <ul class="trn-mines">
-                  ${(d.sessions as Mine[]).map((m) => card(m, zone, names, session !== null))}
-                </ul>
-              </section>`,
-          )}`;
+        : html`<p class="trn-hint">
+              Tick a session to join it, untick to leave. Each tick saves at once.
+            </p>
+            ${
+              session === null
+                ? html`<div class="trn-signin">
+                    <p>
+                      Only members of the event's Discord server play: sign in with Discord to take
+                      a place.
+                    </p>
+                    ${signIn}
+                  </div>`
+                : ""
+            }
+            ${days(daysList, zone, names, session !== null)}
+            <p class="trn-links">
+              <a href="${PREFIX}standings">Standings</a> ·
+              <a href="${PREFIX}champions">Champions</a>
+            </p>`;
     return hubPage(request, reply, deps, {
       title: "My sessions",
       signedIn: session !== null,
@@ -173,6 +100,44 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   tap("forget", (id) => [`${s(id)}/interest/me`, "DELETE", undefined], "No reminder.");
   tap("ask", (id) => [`${s(id)}/join-requests`, "POST", {}], "The crew sees your ask.");
 
+  app.get<P>("/standings", async (request, reply) => {
+    const session = await maybeSignedIn(deps, request);
+    const { t } = await chosen(deps, request);
+    const rows =
+      t === undefined
+        ? []
+        : (must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`))
+            .standings as StandingRow[]);
+    const cut = t?.settings.final_size ?? 0;
+    return hubPage(request, reply, deps, {
+      title: t === undefined ? "Standings" : `${t.name}: standings`,
+      signedIn: session !== null,
+      body:
+        rows.length === 0
+          ? emptyState({
+              icon: "flag",
+              title: "No points yet",
+              text: "Each finished session gives its players points; the standings fill in from the first.",
+            })
+          : html`<p class="trn-hint">Top ${String(cut)} play the final.</p>
+              <ol class="trn-ranking trn-standing">
+                ${rows.map(
+                  (
+                    r,
+                    i,
+                  ) => html`${i === cut ? html`<li class="trn-cut-line">the cut</li>` : ""}<li${r.person.user_id === session?.userId ? html` class="trn-me"` : ""}>
+                    <span class="trn-ranking__place">${String(r.rank)}${r.tied ? "=" : ""}</span
+                    ><span class="trn-ranking__name">${r.person.name}${r.person.user_id === session?.userId ? " (you)" : ""}</span
+                    ><b>${String(r.points)}</b>
+                  </li>`,
+                )}
+              </ol>
+              <p class="trn-links">
+                <a href="${PREFIX}">My sessions</a> · <a href="${PREFIX}champions">Champions</a>
+              </p>`,
+    });
+  });
+
   app.get<P>("/champions", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
     const zone = tenantOf(request).time_zone;
@@ -190,50 +155,65 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     const page = must(
       await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/champions`),
     );
-    const final = page.final as {
-      session: SessionView;
-      podium: { rank: number; name: string }[];
-    } | null;
-    const photos = page.photos as { slot: string; url: string }[];
+    const finalId = (page.final as { session: SessionView } | null)?.session.id ?? null;
     const sessions = page.sessions as { session: SessionView; winners: { name: string }[] }[];
-    const photo = (slot: string) => photos.find((p) => p.slot === slot);
-    const body = html`${
-        final === null
-          ? html`<p class="trn-hint">The final has not been played yet.</p>`
-          : html`<ol class="trn-podium">
-                ${final.podium.map((r) => {
-                  const p = photo(r.rank === 1 ? "winner" : r.rank === 2 ? "second" : "third");
-                  return html`<li
-                    class="canccu-card trn-podium__place trn-podium__place--${String(r.rank)}"
-                  >
-                    ${p === undefined ? "" : html`<img src="${p.url}" alt="${r.name}" />`}<span
-                      class="trn-podium__rank"
-                      >${String(r.rank)}.</span
-                    ><span class="trn-podium__name">${r.name}</span>
-                  </li>`;
-                })}
-              </ol>
-              ${photo("moment") === undefined ? "" : html`<img class="trn-moment" src="${photo("moment")?.url ?? ""}" alt="The final's moment" />`}`
-      }
-      <h2 class="trn-day__title">Each session's winners</h2>
-      <ul class="trn-mines">
-        ${sessions.map(
-          (x) =>
-            html`<li class="canccu-card trn-mine">
-              <div class="trn-mine__head">
-                <span class="trn-mine__time">${dayLabel(x.session.starts_at, zone)}</span
-                ><span class="trn-mine__name">${x.session.name}</span>
-              </div>
-              <p class="trn-mine__meta">
-                Won by ${x.winners.map((w) => w.name).join(", ") || "nobody yet"}
-              </p>
-            </li>`,
-        )}
-      </ul>`;
+    const read = await deps.db.tenant((c) => championsRead(c, t.id, finalId));
+    const data: Champions = {
+      tournament: t.name,
+      ...read,
+      photos: page.photos as { slot: string; url: string }[],
+      sessions: sessions.map((x) => ({
+        name: x.session.name,
+        starts_at: x.session.starts_at,
+        winners: x.winners.map((w) => w.name),
+      })),
+    };
     return hubPage(request, reply, deps, {
       title: `${t.name}: champions`,
       signedIn: session !== null,
-      body,
+      body: championsView(data, zone),
     });
   });
+}
+
+/** What the champions API leaves out: the whole final ranking, the champion's season, the awards. */
+async function championsRead(
+  c: SqlClient,
+  tournament: string,
+  finalId: string | null,
+): Promise<Pick<Champions, "ranking" | "season" | "awards">> {
+  const results =
+    finalId === null
+      ? null
+      : (
+          ((await mustSession(c, finalId)).s.results ?? []) as {
+            rank: number | null;
+            name: string;
+            user_ids: string[];
+          }[]
+        )
+          .filter((r) => r.rank !== null)
+          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  const champion = results?.[0]?.user_ids[0];
+  const mine = (await standingsOf(c, tournament)).find((r) => r.person.user_id === champion);
+  const { rows } = await c.query(
+    `SELECT p.name AS person, p.awards, s.game_name, s.label FROM tournament_points p
+     JOIN tournament_sessions s ON s.tenant_id = p.tenant_id AND s.id = p.session_id
+     WHERE s.tournament_id = $1 AND s.status = 'finished' AND jsonb_array_length(p.awards) > 0
+     ORDER BY s.starts_at, p.position`,
+    [tournament],
+  );
+  return {
+    ranking: results?.map((r) => ({ rank: r.rank as number, name: r.name })) ?? null,
+    season: mine === undefined ? null : { points: mine.points, wins: mine.firsts },
+    awards: (
+      rows as { person: string; awards: { name: string }[]; game_name: string; label: string }[]
+    ).flatMap((r) =>
+      r.awards.map((a) => ({
+        award: a.name,
+        person: r.person,
+        session: r.label === "" ? r.game_name : `${r.game_name} ${r.label}`,
+      })),
+    ),
+  };
 }

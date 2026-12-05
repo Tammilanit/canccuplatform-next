@@ -97,44 +97,11 @@ details[open] > summary::before {
   flex: 3 1 36rem;
   min-width: 0;
 }
-.trn-knobs {
-  flex: 2 1 22rem;
-  flex-direction: column;
-}
-/* ui.css's band grows its items along its row; in this column that would be their height. */
-.trn-knobs > *,
-.trn-preview {
-  flex: none;
-  align-self: flex-start;
-  width: 100%;
-}
 .trn-form + .trn-form,
 .trn-press + .trn-form,
 .trn-form + .trn-press {
   margin-top: 1rem;
 }
-.trn-runner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  margin-bottom: 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
-}
-.trn-runner--mine {
-  border-color: var(--canccu-color-primary);
-}
-.trn-runner__who {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
 /* The timeline: every step with its mark, what it does and its button; the current one framed. */
 .trn-steps {
   list-style: none;
@@ -285,4 +252,47 @@ details[open] > summary::before {
 }
 .trn-table__finalist td {
   font-weight: 700;
+}
+
+.trn-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.trn-tag--on {
+  background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
+  color: var(--canccu-ink-primary);
+}
+
+/* Chips: a radio's label, a link or a submit that looks the same. */
+.trn-chips,
+.trn-daychips,
+.trn-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.trn-chipbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: 999px;
+  background: var(--canccu-color-surface);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.trn-chipbtn--on,
+.trn-side__radio:checked + .trn-chips .trn-chipbtn {
+  border-color: var(--canccu-color-primary);
+}
+.trn-chipbtn--on {
+  background: var(--canccu-color-primary);
+  color: var(--canccu-on-primary);
 }

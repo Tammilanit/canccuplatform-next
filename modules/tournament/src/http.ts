@@ -40,7 +40,7 @@ export type Members = (tenant: string, userId: string) => Promise<boolean>;
 export type Series = (
   host: string,
   cookie: string,
-) => Promise<{ id: string; caller_is_admin: boolean }[]>;
+) => Promise<{ id: string; name: string; caller_is_admin: boolean }[]>;
 
 export interface AppDeps {
   db: Db;

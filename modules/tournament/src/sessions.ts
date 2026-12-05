@@ -18,7 +18,7 @@ import { isBracket, singleMatchId } from "./views.js";
 
 const MINUTE = 60_000;
 /** Sign-up closes this long before the start unless the lead says otherwise (O3). */
-const CLOSE_BEFORE_MINUTES = 30;
+export const CLOSE_BEFORE_MINUTES = 30;
 
 export function gameOf(b: Body): GameIn {
   const g = b.game;

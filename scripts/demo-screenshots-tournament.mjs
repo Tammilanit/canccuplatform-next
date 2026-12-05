@@ -14,12 +14,17 @@ const PLAYERS = ["canccu_session=demo-player-1", "canccu_session=demo-player-2",
 const GUEST = null;
 const SOLO = "<solo>";
 const TEAMS = "<teams>";
+const LIVE = "<live>";
+/** People the crew adds by hand to the warm-up and the team session, so ties, leftovers and pairs show. */
+const GUESTS = Array.from({ length: 6 }, (_, i) => [`demo-guest-${i + 1}`, `Player ${i + 5}`]);
 
 /** [name, path, viewport, cookie]: the crew's pages as the CI session, the player's as Player 1. */
 const LISTED = [
   ["tournament-crew-phone", "/tournament/crew", PHONE],
   ["tournament-crew-session-phone", `/tournament/crew/sessions/${TEAMS}`, PHONE],
   ["tournament-crew-session-played-phone", `/tournament/crew/sessions/${SOLO}`, PHONE],
+  ["tournament-crew-session-live-phone", `/tournament/crew/sessions/${LIVE}`, PHONE],
+  ["tournament-crew-setup-solo-phone", `/tournament/crew/sessions/${SOLO}/edit`, PHONE],
   ["tournament-crew-teams-phone", `/tournament/crew/sessions/${TEAMS}/teams`, PHONE],
   ["tournament-crew-setup-phone", `/tournament/crew/sessions/${TEAMS}/edit`, PHONE],
   ["tournament-crew-new-phone", "/tournament/crew/new", PHONE],
@@ -27,6 +32,7 @@ const LISTED = [
   ["tournament-crew-settings-phone", "/tournament/crew/settings", PHONE],
   ["tournament-my-sessions-phone", "/tournament/", PHONE, PLAYERS[0]],
   ["tournament-my-sessions-guest-phone", "/tournament/", PHONE, GUEST],
+  ["tournament-standings-phone", "/tournament/standings", PHONE, GUEST],
   ["tournament-champions-phone", "/tournament/champions", PHONE, GUEST],
 ];
 /** Every page at both widths: a phone shot gets its desk twin next. */
@@ -102,36 +108,85 @@ async function finished(id) {
   throw new Error("the warm-up never finished");
 }
 
+/** People added by the crew (a latecomer), who count like anyone who signed up. */
+async function addCrew(id, people) {
+  for (const [user_id, name] of people)
+    expect(await api("POST", `/api/tournament/sessions/${id}/players`, { user_id, name }), 200, "adding a player");
+}
+
+const runOf = async (runId) => expect(await api("GET", `/api/matches/runs/${runId}`), 200, "the run").body.run;
+const sessionStep = async (runId, step) => expect(await api("POST", `/api/matches/runs/${runId}/steps/${step}`, {}), 200, step);
+
+/** Two people of the run, by name, as a keep-apart pair. */
+async function keepApart(runId, a, b) {
+  const { entrants } = await runOf(runId);
+  const id = (name) => entrants.find((e) => e.name === name)?.id;
+  expect(await api("POST", `/api/matches/runs/${runId}/keep-apart`, { pairs: [[id(a), id(b)]] }), 200, "keeping apart");
+}
+
+/**
+ * The cup the pages show: a warm-up played by nine (places 3 and on tie on the cut), a time trial that moves some of them, an earlier team
+ * session of the game with a kept-apart pair (the suggestion), a team session with teams, a pair
+ * kept apart and a leftover, one running session, the final played to its end, and sessions in each
+ * state My sessions words: you are in, closed, full, reopened.
+ */
+async function seed() {
+  const solo = await session({ game: { id: null, name: "Demo Game" }, label: "Warm-up", starts_at: minutes(20), registration_closes_at: minutes(10) });
+  await signUp(solo.id, PLAYERS);
+  await addCrew(solo.id, GUESTS);
+  await play(solo.run_id);
+  await finished(solo.id);
+  // A second, later result moves people on the table: the trend arrows.
+  const trial = await session({ game: { id: null, name: "Demo Racer" }, label: "Time trial", starts_at: minutes(25), registration_closes_at: minutes(15) });
+  await signUp(trial.id, PLAYERS.slice(1));
+  await addCrew(trial.id, GUESTS.slice(0, 2));
+  await play(trial.run_id);
+  await finished(trial.id);
+  const arena = { game: { id: null, name: "Demo Arena" }, mode: "team_best_of_n", team_size: 3, best_of: 3 };
+  const earlier = await session({ ...arena, label: "Earlier", starts_at: minutes(70), registration_closes_at: minutes(50) });
+  await signUp(earlier.id, [...PLAYERS, SESSION]);
+  await addCrew(earlier.id, GUESTS);
+  const first = (await runOf(earlier.run_id)).entrants.map((e) => e.name);
+  await keepApart(earlier.run_id, first[0], first[1]);
+  const teams = await session({ ...arena, label: "3v3", places: 12, starts_at: minutes(90), registration_closes_at: minutes(60) });
+  await signUp(teams.id, [...PLAYERS, SESSION]);
+  await addCrew(teams.id, GUESTS);
+  const second = (await runOf(teams.run_id)).entrants.map((e) => e.name);
+  await keepApart(teams.run_id, second[2], second[3]);
+  expect(await api("POST", `/api/matches/runs/${teams.run_id}/teams/build`, { how: "balanced" }), 200, "the teams");
+  await sessionStep(teams.run_id, "move_to_lobby");
+  await sessionStep(teams.run_id, "take_roster");
+  const live = await session({ game: { id: null, name: "Demo Racer" }, label: "Heat", starts_at: minutes(40), registration_closes_at: minutes(30) });
+  await signUp(live.id, PLAYERS);
+  await sessionStep(live.run_id, "lock_and_start");
+  // My sessions' row states, each a session of its own.
+  const party = await session({ game: { id: null, name: "Demo Party" }, starts_at: minutes(180), registration_closes_at: minutes(150) });
+  await signUp(party.id, [PLAYERS[0]]);
+  const karts = await session({ game: { id: null, name: "Demo Karts" }, places: 1, starts_at: minutes(200), registration_closes_at: minutes(170) });
+  await signUp(karts.id, [PLAYERS[1]]);
+  const cards = await session({ game: { id: null, name: "Demo Cards" }, starts_at: minutes(220), registration_closes_at: minutes(190) });
+  const chess = await session({ game: { id: null, name: "Demo Chess" }, starts_at: minutes(240), registration_closes_at: minutes(210) });
+  for (const s of [cards, chess]) expect(await api("POST", `/api/tournament/sessions/${s.id}/registration/close`, {}), 200, "closing");
+  expect(await api("POST", `/api/tournament/sessions/${chess.id}/registration/reopen`, { minutes: 15 }), 200, "reopening");
+  // The final: the confirmed finalists are its players, played to its end.
+  const final = await session({ game: { id: null, name: "Demo Racer" }, label: "Final", is_final: true, starts_at: minutes(300), registration_closes_at: minutes(290) });
+  const proposed = expect(await api("GET", `/api/tournament/tournaments/${solo.tournament_id}/finalists`), 200, "the finalists").body.proposed;
+  expect(await api("PUT", `/api/tournament/tournaments/${solo.tournament_id}/finalists`, { user_ids: proposed.map((p) => p.user_id) }), 200, "confirming the finalists");
+  await play(final.run_id);
+  await finished(final.id);
+  return { solo, teams, live };
+}
+
 export async function tournamentShots({ shot, fail }) {
-  let solo;
-  let teams;
+  let made;
   try {
-    solo = await session({
-      game: { id: null, name: "Demo Game" },
-      label: "Warm-up",
-      starts_at: minutes(20),
-      registration_closes_at: minutes(10),
-    });
-    teams = await session({
-      game: { id: null, name: "Demo Arena" },
-      label: "2v2",
-      mode: "team_best_of_n",
-      team_size: 2,
-      best_of: 3,
-      places: 8,
-      starts_at: minutes(90),
-      registration_closes_at: minutes(60),
-    });
-    await signUp(solo.id, PLAYERS);
-    await signUp(teams.id, [...PLAYERS, SESSION]);
-    await play(solo.run_id);
-    await finished(solo.id);
-    expect(await api("POST", `/api/matches/runs/${teams.run_id}/teams/build`, { how: "balanced" }), 200, "the teams");
+    made = await seed();
   } catch (err) {
     fail(`tournament: ${firstLine(err)}`);
     return;
   }
+  const at = (path) => path.replace(SOLO, made.solo.id).replace(TEAMS, made.teams.id).replace(LIVE, made.live.id);
   for (const [name, path, viewport, cookie = SESSION] of SHOTS) {
-    await shot(name, path.replace(SOLO, solo.id).replace(TEAMS, teams.id), viewport, cookie, { touch: viewport === PHONE });
+    await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
   }
 }

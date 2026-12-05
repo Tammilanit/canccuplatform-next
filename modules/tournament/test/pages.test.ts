@@ -103,7 +103,7 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     });
     const team = await post("mika", `/crew/sessions/${s.id}`, { op: "build", how: "random" });
     expect(team.headers.location).toBe(
-      `/tournament/crew/sessions/${s.id}/teams?done=Teams%20made.`,
+      `/tournament/crew/sessions/${s.id}/teams?how=random&done=Teams%20made.`,
     );
     w.matches.crewAnswer = {
       status: 409,
@@ -146,7 +146,7 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     const r = await page("mika", `/crew/sessions/${s.id}`);
     expect(r.body).toContain("Round 1 · Match 1");
     expect(r.body).toContain("Round 1 · Match 2");
-    expect(r.body).toContain("Record a game");
+    expect(r.body).toContain(": record a game");
     expect(r.body).toContain("Run this match");
     const run = w.matches.runs.get(s.run_id);
     const m = run?.matches[0];
@@ -167,7 +167,16 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     w.matches.makeTeams(s.run_id, 2);
     const r = await page("mika", `/crew/sessions/${s.id}/teams`);
     expect(r.statusCode).toBe(200);
-    for (const text of ["Team 1", "Team 2", "Keep apart", "Swap two players", "Re-roll balanced"])
+    for (const text of [
+      "Team 1",
+      "Team 2",
+      "Keep apart",
+      "Swap",
+      "Re-roll",
+      "Balanced",
+      "By hand",
+      "Done",
+    ])
       expect(r.body).toContain(text);
     expect(pageProblems(r.body)).toEqual([]);
     const run = w.matches.runs.get(s.run_id);
@@ -200,7 +209,8 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
       settings: { team_size: 5, final_best_of: 3 },
     });
     const edit = await page("lead", `/crew/sessions/${id}/edit`);
-    expect(edit.body).toContain("0 signed up so far");
+    expect(edit.body).toMatch(/signed up\s+so far/);
+    expect(edit.body).toContain("Teams of 5");
     expect(edit.body).toContain("Single elimination");
     expect(pageProblems(edit.body)).toEqual([]);
     expect((await page("mika", `/crew/sessions/${id}/edit`)).statusCode).toBe(403);
@@ -256,11 +266,11 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     await w.matches.settle(s.run_id);
     const st = await page("lead", "/crew/standings");
     expect(st.body).toContain("Player 1");
-    expect(st.body).toContain("Confirm the finalists");
+    expect(st.body).toContain("Confirm the 2 finalists");
     expect(pageProblems(st.body)).toEqual([]);
     const champions = await page(null, "/champions");
     expect(champions.statusCode).toBe(200);
-    expect(champions.body).toMatch(/Each session.{1,6}s winners/);
+    expect(champions.body).toContain("Session winners");
     expect(champions.body).toContain("Player 1");
     const css = await page(null, "/static/tournament.css");
     expect(css.headers["content-type"]).toContain("text/css");
