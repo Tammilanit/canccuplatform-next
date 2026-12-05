@@ -1,0 +1,219 @@
+/**
+ * The fake theming server of the save code's sequence tests (#958): one draft with a version that
+ * every write must name (a stale one gets 409, as the real API answers), and the Studio page drawn
+ * from it. The page keeps the real pages' shape where the save code reads it: the forms and their
+ * `data-action`, the `data-refresh` parts a save draws again, the saved label and both Publish
+ * buttons (held for the preview when the CSS changed, off while the draft has an error). The box
+ * slider's step is `any`: happy-dom finds 0.85 off a 0.05 step from 0.5 (a float error), and the
+ * form's check would refuse every save.
+ */
+
+export type Kind = "yours" | "advanced" | "gallery";
+export type Writer = "page" | "other";
+
+export const ROUNDNESS = ["square", "soft", "round", "pill"] as const;
+export const PAIRS = ["", "space-inter", "orbitron-exo"] as const;
+export const FONTS = ["", "Inter", "Exo"] as const;
+export const BOXES = ["0.5", "0.6", "0.75", "0.85", "0.95", "1"] as const;
+export const PRESETS = [
+  ["neon", "night"],
+  ["neon", "sunset"],
+  ["terminal", "green"],
+] as const;
+/** A look's own CSS: the first is the published CSS, so applying it turns Publish's hold off. */
+const PRESET_CSS: Record<string, string> = {
+  neon: "/* published */",
+  terminal: "/* terminal */",
+};
+export const PUBLISHED_CSS = "/* published */";
+
+export interface Draft {
+  version: number;
+  brand: { primary: string; accent: string; roundness: string; box_opacity: number; font_pair: string };
+  body: string;
+  tokens: Record<string, string>;
+  css: string;
+  preset: string;
+}
+
+export interface Answer {
+  status: number;
+  data?: unknown;
+  text?: string;
+}
+
+const esc = (s: string): string =>
+  s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+const on = (yes: boolean, attr: string): string => (yes ? ` ${attr}` : "");
+
+export class Server {
+  d: Draft;
+  /** Who wrote each version: the page, or the second organiser. */
+  readonly writers = new Map<number, Writer>();
+  /** The draft has an error problem: Publish is off, not held for the preview. */
+  errors = false;
+  published: number[] = [];
+
+  constructor(
+    readonly kind: Kind,
+    version: number,
+    css: string,
+  ) {
+    this.d = {
+      version,
+      brand: {
+        primary: "#3ddcff",
+        accent: "#b98cff",
+        roundness: "soft",
+        box_opacity: 0.85,
+        font_pair: "",
+      },
+      body: "",
+      tokens: { "colors.surface": "#161a2e", "sizes.gap": "8px" },
+      css,
+      preset: "",
+    };
+  }
+
+  get cssChanged(): boolean {
+    return this.d.css !== PUBLISHED_CSS;
+  }
+
+  /** A field as stored, in the form the rules compare it with what the person set. */
+  value(field: string): string {
+    const [group, ...rest] = field.split(".");
+    const key = rest.join(".");
+    if (group === "brand") return String(this.d.brand[key as keyof Draft["brand"]]);
+    if (group === "font") return this.d.body;
+    if (group === "tokens") return this.d.tokens[key] ?? "";
+    if (group === "css") return this.d.css;
+    return this.d.preset;
+  }
+
+  /** The second organiser's newer draft: a change the page never makes itself (the accent). */
+  other(): void {
+    this.d.brand.accent = `#${(this.d.version * 7919).toString(16).padStart(6, "0").slice(-6)}`;
+    this.bump("other");
+  }
+
+  /** What a write the page sent says about the version it names; undefined when it names none. */
+  baseOf(method: string, url: string, body: unknown): number | undefined {
+    if (method === "GET" || url.endsWith("/draft/check")) return undefined;
+    const named = (body as { draft_version?: unknown } | undefined)?.draft_version;
+    if (typeof named === "number") return named;
+    const q = new URL(url, "http://localhost").searchParams.get("draft_version");
+    return q === null ? undefined : Number(q);
+  }
+
+  handle(method: string, url: string, body: unknown): Answer {
+    const path = new URL(url, "http://localhost").pathname;
+    if (method === "GET" && path === `/theming/studio/${this.kind}`)
+      return { status: 200, text: this.page() };
+    if (method === "POST" && path === "/api/theming/draft/check")
+      return { status: 200, data: { problems: [] } };
+    if (this.baseOf(method, url, body) !== this.d.version) {
+      return {
+        status: 409,
+        data: { error: { code: "draft_conflict", message: "The draft changed meanwhile." } },
+      };
+    }
+    const b = (body ?? {}) as Record<string, unknown>;
+    const route = `${method} ${path}`;
+    if (route === "PUT /api/theming/draft/brand") {
+      const brand = this.d.brand;
+      brand.primary = String(b.primary);
+      brand.accent = String(b.accent);
+      if (typeof b.roundness === "string") brand.roundness = b.roundness;
+      if (typeof b.box_opacity === "number") brand.box_opacity = b.box_opacity;
+      brand.font_pair = typeof b.font_pair === "string" ? b.font_pair : "";
+      return { status: 200, data: { draft: { draft_version: this.bump("page") } } };
+    }
+    if (route === "PATCH /api/theming/draft/tokens") {
+      const tokens = (b.tokens ?? {}) as Record<string, Record<string, string | null>>;
+      for (const [group, values] of Object.entries(tokens)) {
+        for (const [key, value] of Object.entries(values)) {
+          if (group === "fonts" && key === "body") this.d.body = value ?? "";
+          else if (value === null) Reflect.deleteProperty(this.d.tokens, `${group}.${key}`);
+          else this.d.tokens[`${group}.${key}`] = value;
+        }
+      }
+      return { status: 200, data: { draft_version: this.bump("page") } };
+    }
+    if (route === "PUT /api/theming/draft/preset") {
+      const preset = String(b.preset);
+      this.d.preset = `${preset}/${String(b.scheme)}`;
+      this.d.css = PRESET_CSS[preset] ?? PUBLISHED_CSS;
+      return { status: 200, data: { draft_version: this.bump("page") } };
+    }
+    if (route === "PUT /api/theming/draft/file") {
+      this.d.css = String(body);
+      return {
+        status: 200,
+        data: { draft_version: this.bump("page"), problems: [], files: [] },
+      };
+    }
+    if (route === "POST /api/theming/draft/publish") {
+      this.published.push(this.d.version);
+      return { status: 200, data: { revision: this.published.length } };
+    }
+    throw new Error(`the fake server has no ${route}`);
+  }
+
+  private bump(by: Writer): number {
+    this.d.version += 1;
+    this.writers.set(this.d.version, by);
+    return this.d.version;
+  }
+
+  /** The page's body as the server draws it now. */
+  page(): string {
+    const d = this.d;
+    const held = !this.errors && this.cssChanged;
+    const publish = `<button type="button" class="canccu-button" data-action="publish"${on(held, "data-needs-preview")}${on(held || this.errors, "disabled")}>Publish</button>`;
+    return `<div class="canccu-studio" data-draft-version="${String(d.version)}">
+<p class="canccu-studio-notice" role="status" hidden></p>
+<span class="canccu-cluster" data-refresh="actions"><span class="canccu-studio-saved" aria-live="polite"><svg></svg>Saved</span>${publish}</span>
+<p class="canccu-studio-publish-hint" data-refresh="publish-hint">Publish makes it live.</p>
+${this.kind === "yours" ? this.yours() : this.kind === "advanced" ? this.advanced() : this.gallery()}
+<div class="canccu-studio-pendbar" data-refresh="pendbar">${publish}</div>
+</div>`;
+  }
+
+  private yours(): string {
+    const b = this.d.brand;
+    const radios = (name: string, values: readonly string[], now: string) =>
+      values
+        .map((v) => `<input type="radio" name="${name}" value="${v}"${on(v === now, "checked")}>`)
+        .join("");
+    return `<form class="canccu-studio-form canccu-studio-yours" data-action="brand">
+<input type="file" name="logo_file">
+<input type="radio" name="plate_kind" value="none" checked>
+<input type="color" data-hex-for="primary" value="${b.primary}"><input class="canccu-studio-colour__hex" name="primary" value="${b.primary}" required pattern="#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})">
+<input class="canccu-studio-colour__hex" name="accent" value="${b.accent}">
+<input type="radio" name="scheme" value="dark" checked>
+<input type="hidden" name="embed_color" value="">
+${radios("roundness", ROUNDNESS, b.roundness)}
+${radios("font_pair", PAIRS, b.font_pair)}
+<div data-refresh="box-opacity"><span><input type="range" name="box_opacity" min="0.5" max="1" step="any" value="${String(b.box_opacity)}"><output>Box</output></span></div>
+<div data-refresh="check">No problems.</div>
+</form>
+<form class="canccu-studio-form canccu-studio-font" data-action="font"><select name="body">${FONTS.map((f) => `<option value="${f}"${on(f === this.d.body, "selected")}>${f || "System"}</option>`).join("")}</select></form>`;
+  }
+
+  private advanced(): string {
+    const t = this.d.tokens;
+    return `<form id="canccu-studio-tokens" class="canccu-studio-form" data-action="tokens" data-autosave></form>
+<input form="canccu-studio-tokens" name="colors.surface" data-var="--canccu-color-surface" value="${t["colors.surface"] ?? ""}">
+<input form="canccu-studio-tokens" type="range" id="canccu-gap" name="sizes.gap" data-var="--canccu-gap" data-unit="px" min="0" max="32" step="1" value="${String(Number.parseInt(t["sizes.gap"] ?? "8", 10))}"><output for="canccu-gap">8 px</output>
+<span data-refresh="reads-surface">Reads well</span>
+<form class="canccu-studio-form canccu-studio-editor" data-action="editor" data-path="css/base.css" data-listed="1"><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
+<div data-refresh="check">No problems.</div>`;
+  }
+
+  private gallery(): string {
+    return `<div class="canccu-studio-controls" data-refresh="gallery">${PRESETS.map(
+      ([p, s]) =>
+        `<button type="button" data-action="preset" data-preset="${p}" data-scheme="${s}" aria-pressed="${String(this.d.preset === `${p}/${s}`)}">${p} ${s}</button>`,
+    ).join("")}</div>`;
+  }
+}
