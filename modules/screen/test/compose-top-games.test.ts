@@ -143,7 +143,9 @@ describe("the bot's top games read", () => {
     reply = null;
     expect((await read(T0 + 7_600_000)).fromMs).toBe(-Infinity);
     // A bot never heard: every count, as before.
-    const other = await withTenant("beta", () => readGameHours(kv, sources, "beta", T0 + 7_600_000));
+    const other = await withTenant("beta", () =>
+      readGameHours(kv, sources, "beta", T0 + 7_600_000),
+    );
     expect(other.fromMs).toBe(-Infinity);
   });
 });

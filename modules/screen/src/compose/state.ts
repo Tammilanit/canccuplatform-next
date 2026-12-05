@@ -194,8 +194,10 @@ export async function composeZone(
    * widget but `stats` (NOW_TYPES), and no stage, so no cover is read for it.
    */
   withContent = true,
-  preview: PreviewLook = {},
+  /** Given for every preview, also one of the saved zone at the real time: it writes nothing. */
+  previewLook?: PreviewLook,
 ): Promise<ZoneComposed | null> {
+  const preview = previewLook ?? {};
   const real = new Date((deps.now ?? Date.now)());
   const foodOn = ctx.flags["pizza.enabled"] !== false;
   // Claims, pushes, the ticker and the live sources stay as they are now: nobody knows them ahead.
@@ -306,15 +308,14 @@ export async function composeZone(
   if (facts.phase !== "wind_down") used.delete("today_numbers");
   const lineUsed = used.has("agenda_timeline");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
-  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime());
+  // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
+  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
   }
   // Both orientations from one mark, so a zone's screens agree (#923 D10).
-  // A preview (another time, a draft) only reads the marks: its views must not move the live ones.
-  const writes = preview.at == null && preview.themeKey == null && proposed?.epoch !== "preview";
-  await markNews(deps.kv, ctx.tenant_id, [views.landscape, views.portrait], at, writes);
+  await markNews(deps.kv, ctx.tenant_id, [views.landscape, views.portrait], at, !previewLook);
   const look = tickerLook(deps.settings, read.zone.ticker_speed ?? null);
   const { stage, covers } = withContent
     ? await stageOf({

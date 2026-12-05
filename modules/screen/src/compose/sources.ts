@@ -75,6 +75,8 @@ export interface BotGameHours {
   others_hours: number;
   /** The oldest count the bot keeps; null: none; absent from an older bot (#918). */
   counts_from?: string | null;
+  /** The player-hours from the reset on, every activity; absent from an older bot (#960). */
+  total_hours?: number;
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
@@ -340,7 +342,8 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         body.games.every(gameHours) &&
         hoursOf(body.others_hours) &&
         (body.since === null || typeof body.since === "string") &&
-        (body.counts_from == null || typeof body.counts_from === "string");
+        (body.counts_from == null || typeof body.counts_from === "string") &&
+        (body.total_hours === undefined || hoursOf(body.total_hours));
       return ok ? body : null;
     },
     event: async (host) => {

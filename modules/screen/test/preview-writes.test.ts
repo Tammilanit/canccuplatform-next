@@ -9,7 +9,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { DATABASE_URL, call, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
-const WRITE = /^\s*(INSERT|UPDATE|DELETE|MERGE|TRUNCATE|COPY)\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b/i;
+const WRITE =
+  /^\s*(INSERT|UPDATE|DELETE|MERGE|TRUNCATE|COPY)\b|\bINSERT\s+INTO\b|\bDELETE\s+FROM\b/i;
 
 const sqlOf = (args: unknown[]): string => {
   const first = args[0];
@@ -50,14 +51,13 @@ describe.skipIf(!DATABASE_URL)("a preview compose", () => {
     };
     const streams = [...h.store.streams.values()].reduce((n, s) => n + s.length, 0);
     const sql: string[] = [];
-    const query = pg.Client.prototype.query;
-    vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
-      this: pg.Client,
-      ...args: unknown[]
-    ) {
+    // Every client of the app's pool is a pg.Client, so this sees each statement the app sends.
+    const proto = pg.Client.prototype as unknown as { query: (...a: unknown[]) => unknown };
+    const original = proto.query;
+    vi.spyOn(proto, "query").mockImplementation(function (this: unknown, ...args: unknown[]) {
       sql.push(sqlOf(args));
-      return (query as (...a: unknown[]) => unknown).apply(this, args);
-    } as typeof query);
+      return Reflect.apply(original, this, args);
+    });
     const res = await call(h, "POST", "/api/screen/zones/main/preview", {
       session: "admin",
       body: draft,
@@ -68,7 +68,9 @@ describe.skipIf(!DATABASE_URL)("a preview compose", () => {
     expect(sql.some((q) => /\bscreen_milestones\b/.test(q))).toBe(true);
     expect(sql.filter((q) => WRITE.test(q))).toEqual([]);
     expect([...h.store.streams.values()].reduce((n, s) => n + s.length, 0)).toBe(streams);
-    const kept = await h.pool.query("SELECT count(*)::int AS n FROM screen_milestones");
+    const kept = await h.pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM screen_milestones",
+    );
     expect(kept.rows[0]?.n).toBe(0);
   });
 });
