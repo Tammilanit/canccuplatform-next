@@ -12,7 +12,15 @@
  */
 import { World, rng } from "./studio-sim.js";
 import type { Fault, Rng } from "./studio-sim.js";
-import { BOXES, FONTS, PAIRS, PRESETS, PUBLISHED_CSS, ROUNDNESS } from "./studio-sim-server.js";
+import {
+  BOXES,
+  FONTS,
+  PAIRS,
+  PRESETS,
+  PUBLISHED_CSS,
+  ROUNDNESS,
+  UNSAFE_CSS,
+} from "./studio-sim-server.js";
 import type { Kind } from "./studio-sim-server.js";
 
 export interface Run {
@@ -71,7 +79,8 @@ function moves(kind: Kind, r: Rng): Move[] {
         return ["brand.box_opacity", String(Number(v))];
       },
       (w) => {
-        const v = r.pick(HEX);
+        // Now and then no colour at all: the form's own check refuses it, and it stays as typed.
+        const v = r.chance(0.1) ? "abc" : r.pick(HEX);
         const blur = r.chance(0.7);
         w.set("primary", v, blur);
         // Typed, and left later: the change that saves it comes after.
@@ -104,7 +113,12 @@ function moves(kind: Kind, r: Rng): Move[] {
         return ["tokens.sizes.gap", `${v}px`];
       },
       (w) => {
-        const v = r.pick([PUBLISHED_CSS, "/* mine */", `/* edit ${String(r.int(1, 99))} */`]);
+        const v = r.pick([
+          PUBLISHED_CSS,
+          "/* mine */",
+          `/* edit ${String(r.int(1, 99))} */`,
+          UNSAFE_CSS,
+        ]);
         w.saveCss(v);
         return ["css", v];
       },
@@ -153,7 +167,8 @@ export async function runSeed(seed: number): Promise<Run> {
       if (world.inflight > 0) fail("rule 3", "Publish was sent while another request ran");
       const left = unsent();
       if (left.length > 0) fail("rule 3", `Publish was sent before ${left.join(", ")} was saved`);
-      const v = world.server.d.version;
+      // The version the page names: another organiser's newer one refuses the Publish (409).
+      const v = Number(world.root.dataset.draftVersion);
       if (world.server.cssChanged && world.previewed !== v)
         fail("rule 3", `Publish was sent before the previews showed version ${String(v)}`);
     },

@@ -26,6 +26,8 @@ const PRESET_CSS: Record<string, string> = {
   terminal: "/* terminal */",
 };
 export const PUBLISHED_CSS = "/* published */";
+/** CSS the server's check marks with an error: the editor saves nothing of it. */
+export const UNSAFE_CSS = "@import url(x);";
 
 export interface Draft {
   version: number;
@@ -116,7 +118,12 @@ export class Server {
     if (method === "GET" && path === `/theming/studio/${this.kind}`)
       return { status: 200, text: this.page() };
     if (method === "POST" && path === "/api/theming/draft/check")
-      return { status: 200, data: { problems: [] } };
+      return {
+        status: 200,
+        data: {
+          problems: (body as { text?: string }).text === UNSAFE_CSS ? [{ severity: "error" }] : [],
+        },
+      };
     if (this.baseOf(method, url, body) !== this.d.version) {
       return {
         status: 409,

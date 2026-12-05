@@ -81,6 +81,7 @@ async function studioPage(
         }),
     body: html`<p class="canccu-studio-notice" role="alert" hidden></p>
       ${o.body}
+      <script src="${STUDIO}static/studio-sync.js" defer></script>
       <script src="${STUDIO}static/studio.js" defer></script>
       <script src="${STUDIO}static/studio-local.js" defer></script>
       <script src="${STUDIO}static/studio-form.js" defer></script>
@@ -151,6 +152,7 @@ const STATIC_TYPES: Record<string, string> = {
   "studio-brand.js": "text/javascript; charset=utf-8",
   "preview.css": "text/css; charset=utf-8",
   "studio.js": "text/javascript; charset=utf-8",
+  "studio-sync.js": "text/javascript; charset=utf-8",
   "studio-local.js": "text/javascript; charset=utf-8",
   "studio-previews.js": "text/javascript; charset=utf-8",
   "studio-screen.js": "text/javascript; charset=utf-8",

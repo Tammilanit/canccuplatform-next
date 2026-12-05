@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 /**
  * A simulated Studio page for the save code's sequence tests (#958). The real page scripts
- * (studio.js, studio-form.js, studio-live.js, studio-advanced.js, studio-brand.js) run in happy-dom
- * against the fake server (studio-sim-server.ts), behind a fake `fetch` and a fake clock that runs
+ * (studio-sync.js, studio.js, studio-form.js, studio-live.js, studio-advanced.js, studio-brand.js)
+ * run in happy-dom against the fake server (studio-sim-server.ts), behind a fake `fetch` and a fake clock that runs
  * every timer and every answer in order, so a seed replays one run exactly. studio-previews.js's
  * frames are stood in for: after each redraw, Publish's hold for the preview ends after a delay.
  */
@@ -13,6 +13,7 @@ import { Server } from "./studio-sim-server.js";
 import type { Answer, Kind } from "./studio-sim-server.js";
 
 const SCRIPTS = [
+  "studio-sync.js",
   "studio.js",
   "studio-form.js",
   "studio-live.js",
@@ -113,6 +114,7 @@ export class World {
   inflight = 0;
   /** The version the stand-in previews show, once loaded. */
   previewed: number | undefined;
+  private loads = 0;
   hooks: Hooks;
 
   constructor(private readonly o: WorldOptions) {
@@ -169,9 +171,11 @@ export class World {
   private loadPreviews(): void {
     const delay = this.o.previews();
     const version = Number(this.root.dataset.draftVersion);
+    // A redraw loads the frames again: the load an older one started counts for nothing.
+    const load = (this.loads += 1);
     if (delay === undefined) return;
     this.clock.setTimeout(() => {
-      if (this.root.dataset.previewStale === "1") return;
+      if (load !== this.loads || this.root.dataset.previewStale === "1") return;
       this.previewed = version;
       for (const b of this.doc.querySelectorAll<HTMLButtonElement>("[data-needs-preview]"))
         b.disabled = false;
@@ -183,7 +187,14 @@ export class World {
     if (this.dead) return new Promise(() => undefined);
     const fault = this.o.faults(method, url);
     const path = url.replace("http://localhost", "");
-    this.say(`→ ${method} ${path} (${fault.kind})`);
+    const sent =
+      typeof init.body === "string"
+        ? ` ${init.body
+            .replace(/"logo_plate":{[^}]*},/, "")
+            .replace(/"backdrop":{[^}]*},?/, "")
+            .slice(0, 200)}`
+        : "";
+    this.say(`→ ${method} ${path} (${fault.kind})${sent}`);
     this.hooks.request?.(method, url);
     this.inflight += 1;
     return new Promise((resolve, reject) => {
@@ -236,6 +247,12 @@ export class World {
       `input[name="${name}"][value="${value}"]`,
     );
     if (radio === null) return;
+    // happy-dom's `:checked` still matches a radio drawn `checked` once another is chosen, and
+    // the forms read the choice by `:checked`: the attribute moves with the choice, as no page
+    // script reads it (only Advanced's radios read their default, and its page has none here).
+    for (const other of this.doc.querySelectorAll(`input[name="${name}"]`))
+      other.removeAttribute("checked");
+    radio.setAttribute("checked", "");
     radio.checked = true;
     this.fire(radio, "input", "change");
   }
