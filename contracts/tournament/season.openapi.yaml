@@ -1,0 +1,698 @@
+# Tournaments, standings, the final, the champions and the player's own reads of the tournament API
+# (contracts/tournament.openapi.yaml).
+/api/tournament/tournaments:
+  get:
+    tags:
+    - tournaments
+    operationId: listTournaments
+    summary: The event's tournaments, the default first
+    security: []
+    responses:
+      '200':
+        description: The tournaments.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournaments:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Tournament
+              required:
+              - tournaments
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  post:
+    tags:
+    - tournaments
+    operationId: createTournament
+    summary: Make a tournament
+    description: Right `tournament.settings.write`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                maxLength: 80
+              settings:
+                $ref: ../tournament.openapi.yaml#/components/schemas/TournamentSettings
+            required:
+            - name
+    responses:
+      '201':
+        description: Made; the first is the default.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournament:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/Tournament
+              required:
+              - tournament
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+/api/tournament/tournaments/{tournament_id}:
+  patch:
+    tags:
+    - tournaments
+    operationId: changeTournament
+    summary: Change a tournament's name or settings
+    description: Right `tournament.settings.write`. A new `points` table needs a `reason` and recalculates
+      every finished session (`tournament.result.corrected`).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                maxLength: 80
+              settings:
+                $ref: ../tournament.openapi.yaml#/components/schemas/TournamentSettings
+              reason:
+                type:
+                - string
+                - 'null'
+    responses:
+      '200':
+        description: The tournament.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournament:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/Tournament
+              required:
+              - tournament
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+/api/tournament/tournaments/{tournament_id}/history:
+  get:
+    tags:
+    - tournaments
+    operationId: tournamentHistory
+    summary: The lead's, the crew's and the schedule's changes
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    responses:
+      '200':
+        description: Newest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      session_id:
+                        type:
+                        - string
+                        - 'null'
+                      action:
+                        type: string
+                      reason:
+                        type:
+                        - string
+                        - 'null'
+                      actor_user_id:
+                        type:
+                        - string
+                        - 'null'
+                      actor_name:
+                        type: string
+                      at:
+                        type: string
+                        format: date-time
+                      data:
+                        type: object
+              required:
+              - history
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/tournaments/{tournament_id}/standings:
+  get:
+    tags:
+    - finals
+    operationId: standings
+    summary: The standings
+    security: []
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    responses:
+      '200':
+        description: By D3's chain.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournament:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                leaderboard_version:
+                  type: integer
+                standings:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Standing
+              required:
+              - standings
+              - leaderboard_version
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/tournaments/{tournament_id}/tie-break:
+  put:
+    tags:
+    - finals
+    operationId: recordTieBreak
+    summary: Record a tie-break game's order
+    description: Right `tournament.settings.write`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user_ids:
+                type: array
+                items:
+                  type: string
+            required:
+            - user_ids
+    responses:
+      '200':
+        description: The standings.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                standings:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Standing
+              required:
+              - standings
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+/api/tournament/tournaments/{tournament_id}/finalists:
+  get:
+    tags:
+    - finals
+    operationId: finalists
+    summary: The proposed and the confirmed finalists
+    description: Right `tournament.settings.write`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    responses:
+      '200':
+        description: E5.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                final_size:
+                  type: integer
+                proposed:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      user_id:
+                        type:
+                        - string
+                        - 'null'
+                      name:
+                        type: string
+                      rank:
+                        type: integer
+                      points:
+                        type: integer
+                confirmed:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Finalist
+              required:
+              - final_size
+              - proposed
+              - confirmed
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  put:
+    tags:
+    - finals
+    operationId: confirmFinalists
+    summary: Confirm the finalists
+    description: Right `tournament.settings.write`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user_ids:
+                type: array
+                items:
+                  type: string
+            required:
+            - user_ids
+    responses:
+      '200':
+        description: The confirmed finalists; the final session's players are them.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmed:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Finalist
+              required:
+              - confirmed
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/tournaments/{tournament_id}/champions:
+  get:
+    tags:
+    - finals
+    operationId: champions
+    summary: The champions page
+    security: []
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    responses:
+      '200':
+        description: The final's top three and each session's winners.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournament:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                final:
+                  type:
+                  - object
+                  - 'null'
+                  properties:
+                    session:
+                      $ref: ../tournament.openapi.yaml#/components/schemas/Session
+                    podium:
+                      type: array
+                      items:
+                        $ref: ../tournament.openapi.yaml#/components/schemas/Result
+                photos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slot:
+                        type: string
+                        enum:
+                        - winner
+                        - second
+                        - third
+                        - moment
+                      url:
+                        type: string
+                    required:
+                    - slot
+                    - url
+                sessions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      session:
+                        $ref: ../tournament.openapi.yaml#/components/schemas/Session
+                      winners:
+                        type: array
+                        items:
+                          $ref: ../tournament.openapi.yaml#/components/schemas/Result
+                    required:
+                    - session
+                    - winners
+              required:
+              - final
+              - photos
+              - sessions
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/tournaments/{tournament_id}/photos/{slot}:
+  put:
+    tags:
+    - finals
+    operationId: putChampionPhoto
+    summary: Add a champions' photo
+    description: Right `tournament.settings.write`. Re-encoded without its metadata, within the event's
+      quota (413 `storage_quota_exceeded`, `file_too_large`; 415 for another type).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    - name: slot
+      in: path
+      required: true
+      description: The photo's place.
+      schema:
+        type: string
+        enum:
+        - winner
+        - second
+        - third
+        - moment
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '200':
+        description: Its address.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slot:
+                  type: string
+                url:
+                  type: string
+              required:
+              - slot
+              - url
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '413':
+        $ref: ../common.openapi.yaml#/components/responses/TooLarge
+    requestBody:
+      required: true
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+        image/png:
+          schema:
+            type: string
+            format: binary
+        image/webp:
+          schema:
+            type: string
+            format: binary
+  delete:
+    tags:
+    - finals
+    operationId: deleteChampionPhoto
+    summary: Remove a champions' photo
+    description: Right `tournament.settings.write`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
+    - name: slot
+      in: path
+      required: true
+      description: The photo's place.
+      schema:
+        type: string
+        enum:
+        - winner
+        - second
+        - third
+        - moment
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/photos/{photo_id}:
+  get:
+    tags:
+    - finals
+    operationId: championPhoto
+    summary: A champions' photo
+    security: []
+    responses:
+      '200':
+        description: The image.
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+    parameters:
+    - name: photo_id
+      in: path
+      required: true
+      description: Photo id.
+      schema:
+        type: string
+/api/tournament/clone:
+  post:
+    tags:
+    - tournaments
+    operationId: cloneTournaments
+    summary: Clone from an event of the series
+    description: Right `tournament.settings.write`, and an event admin of the source in the same series
+      (D14).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              source_tenant_id:
+                type: string
+              shift_seconds:
+                type: integer
+            required:
+            - source_tenant_id
+            - shift_seconds
+    responses:
+      '201':
+        description: What was copied.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tournaments:
+                  type: integer
+                sessions:
+                  type: integer
+              required:
+              - tournaments
+              - sessions
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/me/sessions:
+  get:
+    tags:
+    - me
+    operationId: mySessions
+    summary: My sessions by day
+    responses:
+      '200':
+        description: Each day in the event's zone.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        format: date
+                      sessions:
+                        type: array
+                        items:
+                          $ref: ../tournament.openapi.yaml#/components/schemas/MySession
+                    required:
+                    - date
+                    - sessions
+              required:
+              - days
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+/api/tournament/me/export:
+  get:
+    tags:
+    - me
+    operationId: exportMe
+    summary: Everything the tournament holds on the caller here
+    responses:
+      '200':
+        description: D16.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registrations:
+                  type: array
+                  items:
+                    type: object
+                interests:
+                  type: array
+                  items:
+                    type: object
+                join_requests:
+                  type: array
+                  items:
+                    type: object
+                results:
+                  type: array
+                  items:
+                    type: object
+                finalists:
+                  type: array
+                  items:
+                    type: object
+              required:
+              - registrations
+              - interests
+              - join_requests
+              - results
+              - finalists
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+/api/tournament/me:
+  delete:
+    tags:
+    - me
+    operationId: deleteMe
+    summary: Delete it
+    responses:
+      '204':
+        description: 'Done: sign-ups to open sessions go; results stay as Removed player.'
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+/api/tournament/health:
+  get:
+    tags:
+    - health
+    operationId: health
+    summary: The module's health
+    security: []
+    responses:
+      '200':
+        description: Up.
+        content:
+          application/json:
+            schema:
+              type: object
+      '503':
+        description: Down.
+        content:
+          application/json:
+            schema:
+              type: object

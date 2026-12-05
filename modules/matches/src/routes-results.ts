@@ -42,6 +42,11 @@ const emitGame = (w: Work, matchId: string, number: number) => {
   }));
 };
 
+/** A cancelled run's results are final as they stand: nothing more is scored or decided. */
+const notCancelled = (w: Work) => {
+  if (w.r.run.state === "cancelled") throw conflict("run_cancelled", "The run was cancelled.");
+};
+
 export function resultRoutes(app: FastifyInstance, deps: AppDeps): void {
   const route = (
     method: "POST" | "PUT",
@@ -56,9 +61,10 @@ export function resultRoutes(app: FastifyInstance, deps: AppDeps): void {
         checkWritable(request);
         const actor = await who(request);
         const b = body(request);
-        return writeRun(deps, request, reply, actor, request.params.run, (w) =>
-          fn(w, b, request.params),
-        );
+        return writeRun(deps, request, reply, actor, request.params.run, (w) => {
+          notCancelled(w);
+          return fn(w, b, request.params);
+        });
       },
     });
   };
@@ -103,6 +109,7 @@ export function resultRoutes(app: FastifyInstance, deps: AppDeps): void {
       const p = request.params;
       const actor = actorOf(session);
       const work = async (w: Work) => {
+        notCancelled(w);
         const m = matchOf(w, p.match as string);
         const players = m.sides.flatMap((s) => sideMembers(w.r, s)).map((e) => e.user_id);
         if (!isCrew && !players.includes(session.userId)) {

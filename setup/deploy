@@ -198,7 +198,7 @@ dev_seed() {
   fi
   for part in "admin python -m canccu_admin dev-seed" "agenda python -m canccu_agenda dev-seed" \
     "pizza node dist/dev-seed-cli.js" "moments node dist/dev-seed-cli.js" \
-    "screen node dist/dev-seed-cli.js"; do
+    "screen node dist/dev-seed-cli.js" "tournament node dist/dev-seed-cli.js"; do
     read -ra cmd <<<"$part"
     if ! docker compose -f deploy/compose.yml exec -T "${cmd[@]}"; then
       echo "warning: the dev seed could not seed ${cmd[0]}'s demo content; trying again on the next run" >&2; return 0

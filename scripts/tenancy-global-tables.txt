@@ -42,3 +42,6 @@ bot bot_outbox_tenants the events with pending outbox rows, a plain tenant refer
 matches matches_migrations which migration files ran (created by runMigrations before the files); no event data
 matches matches_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
 matches matches_tenants every event matches served, a plain tenant reference, so the hourly upkeep finds each one's old idempotency keys without a tenant set
+tournament tournament_migrations which migration files ran (created by runMigrations before the files); no event data
+tournament tournament_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
+tournament tournament_tenants every event the tournament served, a plain tenant reference, so the scheduler and the upkeep find each one without a tenant set

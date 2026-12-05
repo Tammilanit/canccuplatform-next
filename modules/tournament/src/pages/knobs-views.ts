@@ -1,0 +1,265 @@
+/**
+ * The timeline's side actions (design section 5, Knobs; mockup plan-timeline), grouped as chips:
+ * Session, People, Teams, During play, Scoring. A group shows only while it makes sense, so after
+ * Lock only Cancel, Delay and Restart are left. The chips are radio buttons, so the groups work
+ * without a script; on a phone the whole panel folds behind "Side actions".
+ */
+import { button, field, html, icon } from "@canccu/ui";
+import type { Html } from "@canccu/ui";
+import type { Loaded } from "../store.js";
+import type { RunView } from "../types.js";
+import { form, press } from "./kit.js";
+import { resultForm } from "./timeline-views.js";
+
+export interface JoinRequest {
+  id: string;
+  name: string;
+  state: string;
+}
+
+export interface Roster {
+  kind: string;
+  source: string;
+  rows: {
+    entrant_id: string | null;
+    status: string;
+    person: { user_id: string | null; name: string };
+  }[];
+}
+
+const KIND: Record<string, string> = {
+  rooms: "make the rooms",
+  moves: "move people",
+  roster: "take the roster",
+  messages: "send a message",
+  release: "remove the rooms",
+};
+/** An answer this late means the bot is not answering (E3): the manual path is shown first. */
+const LATE_MS = 60_000;
+
+/** The place and lobby as pickers: the places this tournament already used, the rooms made. */
+function placeDisclosure(base: string, l: Loaded, run: RunView, places: string[]): Html {
+  const s = l.s;
+  const known = [...new Set([...(s.place === null ? [] : [s.place]), ...places])];
+  return html`<details class="trn-disclose">
+    <summary>Change the place</summary>
+    ${form(
+      `${base}/place`,
+      html`${field({ name: "where", label: "Place", value: s.place ?? "", options: [{ value: "", label: "No place set" }, ...known.map((p) => ({ value: p, label: p }))] })}
+      ${
+        run.rooms.length === 0
+          ? s.lobby_id === null
+            ? ""
+            : html`<input type="hidden" name="lobby_id" value="${s.lobby_id}" />`
+          : field({
+              name: "lobby_id",
+              label: "Lobby",
+              value: s.lobby_id ?? "",
+              options: [
+                { value: "", label: "The tournament's lobby" },
+                ...run.rooms.map((r) => ({ value: r.channel_id, label: r.name })),
+              ],
+            })
+      }
+      ${button({ label: "Save the place", variant: "secondary" })}`,
+    )}
+  </details>`;
+}
+
+function sessionKnobs(
+  base: string,
+  l: Loaded,
+  run: RunView,
+  locked: boolean,
+  places: string[],
+): Html {
+  const s = l.s;
+  return html`${form(
+      `${base}/delay`,
+      html`<div class="canccu-cluster">
+          ${field({ name: "minutes", label: "Delay by (minutes)", type: "number", value: 10 })}${field(
+            {
+              name: "scope",
+              label: "What moves",
+              options: [
+                { value: "session", label: "This session" },
+                { value: "following", label: "This and the later ones" },
+              ],
+            },
+          )}
+        </div>
+        ${button({ label: "Delay", variant: "secondary" })}`,
+    )}
+    ${locked || s.status === "registration_open" ? "" : press(`${base}/reopen`, "Reopen sign-up for 15 min", { fields: { minutes: "15" } })}
+    ${locked ? "" : placeDisclosure(base, l, run, places)}
+    <details class="trn-danger trn-disclose">
+      <summary>Cancel the session</summary>
+      ${form(
+        `${base}/cancel`,
+        html`${field({ name: "reason", label: "Reason (the players are told)" })}${button({ label: "Cancel the session", variant: "danger" })}`,
+      )}
+    </details>`;
+}
+
+function people(base: string, l: Loaded, run: RunView, joins: JoinRequest[]): Html {
+  const entrant = (user: string) => run.entrants.find((e) => e.user_id === user)?.id;
+  // The urgent message is Announce's: it can go again once the teams were announced.
+  const announced = run.steps.some((x) => x.step === "announce" && x.state === "done");
+  const rows = l.registrations.map((r) => {
+    const id = entrant(r.user_id);
+    return html`<li class="trn-person">
+      <span
+        >${r.name}${r.state === "cant_make_it" ? html` <span class="canccu-badge canccu-badge--degraded">can't make it</span>` : ""}${r.added_by === "crew" ? html` <span class="trn-tag">added by the crew</span>` : ""}</span
+      >
+      <span class="canccu-cluster"
+        >${announced && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove")}</span
+      >
+    </li>`;
+  });
+  const pending = joins.filter((j) => j.state === "pending");
+  return html`<ul class="trn-people">
+      ${rows.length > 0 ? rows : html`<li class="trn-hint">Nobody has signed up yet.</li>`}
+    </ul>
+    ${
+      pending.length === 0
+        ? ""
+        : html`<h3 class="trn-sub">Asked to join</h3>
+            <ul class="trn-people">
+              ${pending.map(
+                (j) =>
+                  html`<li class="trn-person">
+                    <span>${j.name}</span
+                    ><span class="canccu-cluster"
+                      >${press(`${base}/join/${j.id}`, "Add", { variant: "primary", fields: { decision: "accept" } })}${press(`${base}/join/${j.id}`, "No", { fields: { decision: "decline" } })}</span
+                    >
+                  </li>`,
+              )}
+            </ul>`
+    }
+    <details class="trn-disclose">
+      <summary>Add a player</summary>
+      ${form(`${base}/players`, html`${field({ name: "user_id", label: "Their user id" })}${field({ name: "name", label: "Name" })}${button({ label: "Add", variant: "secondary" })}`)}
+    </details>`;
+}
+
+/** The roster by hand (E3): who is in the room, and anyone there who did not sign up. */
+function manualRoster(base: string, run: RunView, rosters: Roster[]): Html {
+  const last = rosters.at(-1);
+  const possible = last?.rows.filter((r) => r.status === "possible") ?? [];
+  return html`<details class="trn-disclose">
+    <summary>Mark the roster by hand</summary>
+    ${form(
+      base,
+      html`<input type="hidden" name="op" value="roster" /><input
+          type="hidden"
+          name="kind"
+          value="${run.state === "setup" ? "lobby" : "lock"}"
+        />
+        <fieldset class="canccu-field">
+          <legend class="canccu-field__label">Who is in the room</legend>
+          ${run.entrants.map(
+            (e) =>
+              html`<label class="trn-check"
+                ><input type="checkbox" name="present" value="${e.id}" /> ${e.name}</label
+              >`,
+          )}
+        </fieldset>
+        ${field({ name: "possible", label: "In the room, not signed up (a name)" })}
+        ${button({ label: "Save the roster", variant: "secondary" })}`,
+    )}${possible.length === 0 ? "" : html`<p class="trn-hint">Possible: in the lobby, not signed up: ${possible.map((r) => r.person.name).join(", ")}. They play only if you add them.</p>`}
+  </details>`;
+}
+
+function teams(base: string, l: Loaded): Html {
+  return html`<p class="trn-hint">
+      Teams of ${String(l.s.settings.team_size)}. Nothing moves until you announce.
+    </p>
+    <div class="canccu-cluster">
+      <a class="canccu-button canccu-button--secondary" href="/tournament/${base}/teams"
+        >Open the team maker</a
+      >${press(base, "Re-roll", { fields: { op: "build", how: "random" } })}
+    </div>`;
+}
+
+function duringPlay(base: string, run: RunView): Html {
+  const live = run.matches.filter((m) => m.state === "playing" || m.state === "scoring");
+  return html`${
+    live.length === 0
+      ? html`<p class="trn-hint">No match is on.</p>`
+      : html`<ul class="trn-people">
+          ${live.map((m) => html`<li class="trn-person"><span>${m.label}</span>${press(base, "Restart match", { fields: { op: "restart", match: m.id } })}</li>`)}
+        </ul>`
+  }`;
+}
+
+function bot(base: string, run: RunView, now: Date): Html {
+  const waiting = run.requests.filter((q) => q.state === "sent");
+  const late = waiting.filter((q) => now.getTime() - new Date(q.sent_at).getTime() > LATE_MS);
+  const status =
+    late.length > 0
+      ? html`<p class="trn-bot trn-bot--down">
+          ${icon("warn")} The bot has not answered. A manual move always works: tell people where to
+          go, and mark the roster by hand.
+        </p>`
+      : html`<p class="trn-bot">
+          ${icon("check-circle")} The bot is up · a manual move always works
+        </p>`;
+  return html`${status}${
+    waiting.length === 0
+      ? ""
+      : html`<ul class="trn-people">
+          ${waiting.map(
+            (q) =>
+              html`<li class="trn-person">
+                <span>Asked the bot to ${KIND[q.kind] ?? q.kind}: no answer yet</span
+                >${press(base, "Ask the bot again", { fields: { op: "retry", request: q.id } })}
+              </li>`,
+          )}
+        </ul>`
+  }`;
+}
+
+export function knobs(
+  l: Loaded,
+  run: RunView,
+  o: { joins: JoinRequest[]; rosters: Roster[]; now: Date; places: string[] },
+): Html {
+  const base = `crew/sessions/${l.s.id}`;
+  const locked = run.state !== "setup";
+  const over = l.s.status === "finished" || l.s.status === "cancelled";
+  const playing = locked && !over;
+  const live = run.matches.filter((m) => m.state === "playing" || m.state === "scoring");
+  // Each group only while it makes sense; the first one shown is open.
+  const groups: [string, string, Html][] = [];
+  if (!over) groups.push(["session", "Session", sessionKnobs(base, l, run, locked, o.places)]);
+  if (!locked && !over)
+    groups.push([
+      "people",
+      `People · ${String(l.registrations.length)}`,
+      html`${people(base, l, run, o.joins)}${manualRoster(base, run, o.rosters)}`,
+    ]);
+  if (!locked && !over && l.s.settings.team_size > 1)
+    groups.push(["teams", "Teams", teams(base, l)]);
+  if (playing) groups.push(["play", "During play", duringPlay(base, run)]);
+  if (playing && live.length > 0)
+    groups.push(["scoring", "Scoring", html`${live.map((m) => resultForm(base, m))}`]);
+  const first = groups[0]?.[0];
+  return html`<section class="canccu-card trn-side" aria-label="Side actions">
+    <input type="checkbox" id="trn-side-toggle" class="trn-toggle" />
+    <label for="trn-side-toggle" class="trn-sidebar"
+      ><span>Side actions</span><span aria-hidden="true">▾</span></label
+    >
+    <div class="trn-side__body">
+      <h2 class="canccu-card__title">Side actions</h2>
+      <p class="trn-hint">Each stays while it still makes sense.</p>
+      ${groups.map(([id]) => html`<input type="radio" name="trn-side" id="trn-side-${id}" class="trn-side__radio" data-group="${id}" ${id === first ? html` checked` : ""} />`)}
+      <div class="trn-chips" role="group" aria-label="Groups of side actions">
+        ${groups.map(([id, label]) => html`<label for="trn-side-${id}" class="trn-chipbtn">${label}</label>`)}
+      </div>
+      ${groups.map(([id, , body]) => html`<div class="trn-side__panel" data-panel="${id}">${body}</div>`)}
+      ${over ? html`<p class="trn-hint">The session is ${l.s.status === "finished" ? "over" : "cancelled"}.</p>` : ""}
+      ${locked && !over ? html`<p class="trn-hint">After Lock: only Cancel, Delay or Restart.</p>` : ""}
+      ${bot(base, run, o.now)}
+    </div>
+  </section>`;
+}

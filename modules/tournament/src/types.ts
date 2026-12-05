@@ -1,0 +1,184 @@
+/** The tables' rows (migrations/001_tournament.sql) and the parts of a matches Run read here. */
+
+export type Mode = "one_match" | "team_best_of_n" | "solo_rounds";
+export type Status =
+  "scheduled" | "registration_open" | "registration_closed" | "running" | "finished" | "cancelled";
+
+export interface Person {
+  user_id: string | null;
+  discord_user_id: string | null;
+  name: string;
+}
+
+/** Points by place (core `Table`): `ranks[0]` for 1st, `rest` for everyone else who played. */
+export interface PointsTable {
+  ranks: number[];
+  rest: number;
+  no_show: number;
+}
+
+export interface AwardType {
+  id: string;
+  name: string;
+  points: number;
+}
+
+export interface TournamentSettings {
+  points: PointsTable;
+  final_size: number;
+  award_types: AwardType[];
+  lobby_minutes: number;
+  last_call_minutes: number;
+}
+
+export interface TournamentRow {
+  id: string;
+  name: string;
+  is_default: boolean;
+  settings: TournamentSettings;
+  tie_break: string[];
+  leaderboard_version: number;
+  revision: number;
+  created_at: Date;
+}
+
+/** The run's settings, as matches takes them (contracts/matches.md, The Run). */
+export interface RunSettings {
+  team_size: number;
+  template: "single_elimination" | "double_elimination" | "heat" | null;
+  best_of: number;
+  final_best_of: number;
+  third_place: boolean;
+  reset_final: boolean;
+  match_minutes: number;
+  rounds: number;
+  solo_scoring: "sum" | "average";
+}
+
+export interface SessionRow {
+  id: string;
+  tournament_id: string;
+  game_id: string | null;
+  game_name: string;
+  game_art_url: string | null;
+  label: string;
+  places: number | null;
+  starts_at: Date;
+  registration_opens_at: Date | null;
+  registration_closes_at: Date;
+  registration_reopened_until: Date | null;
+  ends_at: Date | null;
+  status: Status;
+  is_final: boolean;
+  mode: Mode;
+  settings: RunSettings;
+  show_preset: string | null;
+  place: string | null;
+  lobby_id: string | null;
+  run_id: string;
+  run: RunView | null;
+  run_revision: number;
+  rooms: Record<string, string>;
+  last_call_at: Date | null;
+  lobby_opened_at: Date | null;
+  cancel_reason: string | null;
+  results: unknown[] | null;
+  revision: number;
+  created_at: Date;
+}
+
+export interface RegistrationRow extends Person {
+  session_id: string;
+  user_id: string;
+  state: "registered" | "cant_make_it";
+  added_by: "self" | "crew" | "finalist";
+  registered_at: Date;
+}
+
+export interface MatchRow {
+  session_id: string;
+  id: string;
+  label: string;
+  round: number;
+  called_at: Date | null;
+  started_at: Date | null;
+  finished_at: Date | null;
+  results: unknown[] | null;
+}
+
+/** Who acts: a person, or the scheduler and the run's events (`user_id` null). */
+export interface Actor {
+  user_id: string | null;
+  name: string;
+}
+
+// --- The parts of matches' Run this module reads (contracts/matches.md, The Run) ---
+
+export interface RunStep {
+  step: string;
+  state: "pending" | "done" | "not_needed";
+  taken_by: { user_id: string | null; name: string } | null;
+  taken_at: string | null;
+  undoable: boolean;
+}
+
+export interface RunSide {
+  side_id: string;
+  team_id: string | null;
+  name: string;
+  entrant_ids: string[];
+}
+
+export interface RunMatch {
+  id: string;
+  round: number;
+  label: string;
+  state: "waiting" | "playing" | "scoring" | "scored";
+  sides: RunSide[];
+  runner: { user_id: string | null; name: string } | null;
+  steps: RunStep[];
+  games: { number: number; result: string[] }[];
+  winner: string | null;
+}
+
+export interface RunEntrant extends Person {
+  id: string;
+}
+
+export interface RunTeam {
+  id: string;
+  name: string;
+  formed_by: string;
+  members: { entrant_id: string; pinned: boolean }[];
+}
+
+export interface RunPlacement {
+  place: number | null;
+  side_id: string;
+  team_id: string | null;
+  entrant_ids: string[];
+  people: Person[];
+}
+
+export interface RunView {
+  id: string;
+  owner: { module: string; id: string | null };
+  game: { id: string | null; name: string };
+  mode: Mode;
+  settings: Record<string, unknown>;
+  state: "setup" | "locked" | "done" | "cancelled";
+  runner: { user_id: string | null; name: string; since?: string | null } | null;
+  steps: RunStep[];
+  entrants: RunEntrant[];
+  teams: RunTeam[];
+  leftovers: string[];
+  keep_apart: [string, string][];
+  rounds: { number: number; match_ids: string[] }[];
+  matches: RunMatch[];
+  next_round_open: boolean;
+  rooms: { room_key: string; channel_id: string; name: string }[];
+  requests: { id: string; kind: string; match_id: string | null; state: string; sent_at: string }[];
+  placements: RunPlacement[] | null;
+  delay_minutes: number;
+  revision: number;
+}

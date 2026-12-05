@@ -54,6 +54,13 @@ MENU: dict[str, Any] = {
                     "icon": "food",
                     "rights": ["pizza.order.manage", "pizza.menu.write", "pizza.record.read"],
                 },
+                {
+                    "id": "tournament",
+                    "label": "Tournament",
+                    "href": "/tournament/crew",
+                    "icon": "flag",
+                    "rights": ["tournament.crew.manage", "tournament.settings.write"],
+                },
             ],
         },
         {

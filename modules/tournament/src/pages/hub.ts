@@ -1,0 +1,219 @@
+/**
+ * The player's pages in the hub's look: My sessions (U4, U20; mockups 21, 22) by day with one tap
+ * per session, the closing chip, Remind me, the last call, Ask to join, the overlap warning and
+ * "I can't make it"; and the champions page (U16), readable by anyone at the event (U15). Someone
+ * signed out, or not a member, gets the sign-in link, not a place (U12 B).
+ */
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { SqlClient } from "@canccu/kit";
+import { emptyState, html } from "@canccu/ui";
+import { SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
+import type { AppDeps } from "../http.js";
+import { standingsOf } from "../points.js";
+import type { StandingRow } from "../points.js";
+import { mySessions } from "../routes-me.js";
+import { mustSession } from "../store.js";
+import type { SessionView } from "../views.js";
+import { championsView } from "./champions-view.js";
+import type { Champions } from "./champions-view.js";
+import { chosen } from "./crew.js";
+import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
+import { days } from "./my-sessions-view.js";
+import type { Mine } from "./my-sessions-view.js";
+
+type P = { Params: { session: string }; Querystring: { t?: string } };
+
+const signIn = html`<a
+  class="canccu-button canccu-button--primary"
+  href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
+  >Sign in with Discord to play</a
+>`;
+
+export function hubPages(app: FastifyInstance, deps: AppDeps): void {
+  app.get("/", async (request, reply) => {
+    const session = await maybeSignedIn(deps, request);
+    const zone = tenantOf(request).time_zone;
+    const daysList = await deps.db.tenant((c) =>
+      mySessions(c, session?.userId ?? "", zone, deps.now()),
+    );
+    const items = daysList.flatMap((d) => d.sessions as Mine[]);
+    const names = new Map(items.map((m) => [m.session.id, m.session.name]));
+    const body =
+      items.length === 0
+        ? emptyState({
+            icon: "flag",
+            title: "No sessions yet",
+            text: "The tournament's sessions show here once the crew adds them.",
+          })
+        : html`<p class="trn-hint">
+              Tick a session to join it, untick to leave. Each tick saves at once.
+            </p>
+            ${
+              session === null
+                ? html`<div class="trn-signin">
+                    <p>
+                      Only members of the event's Discord server play: sign in with Discord to take
+                      a place.
+                    </p>
+                    ${signIn}
+                  </div>`
+                : ""
+            }
+            ${days(daysList, zone, names, session !== null)}
+            <p class="trn-links">
+              <a href="${PREFIX}standings">Standings</a> ·
+              <a href="${PREFIX}champions">Champions</a>
+            </p>`;
+    return hubPage(request, reply, deps, {
+      title: "My sessions",
+      signedIn: session !== null,
+      body,
+    });
+  });
+
+  // One tap: the API's own rules (members only, places, the close), and its refusal in words.
+  const tap = (
+    path: string,
+    api: (id: string) => [string, "PUT" | "POST" | "DELETE", Record<string, unknown> | undefined],
+    done: string,
+  ) => {
+    app.post<P>(`/sessions/:session/${path}`, async (request: FastifyRequest<P>, reply) => {
+      const [url, method, body] = api(request.params.session);
+      const a = await viaApi(app, request, method, url, body);
+      if (a.status === 401 || a.status === 403)
+        return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`, 303);
+      return back(reply, "", a, done);
+    });
+  };
+  const s = (id: string) => `/api/tournament/sessions/${id}`;
+  tap("join", (id) => [`${s(id)}/registration/me`, "PUT", { registered: true }], "You are in.");
+  tap(
+    "leave",
+    (id) => [`${s(id)}/registration/me`, "PUT", { registered: false }],
+    "Done: the crew sees it.",
+  );
+  tap(
+    "remind",
+    (id) => [`${s(id)}/interest/me`, "PUT", {}],
+    "We remind you before sign-up closes.",
+  );
+  tap("forget", (id) => [`${s(id)}/interest/me`, "DELETE", undefined], "No reminder.");
+  tap("ask", (id) => [`${s(id)}/join-requests`, "POST", {}], "The crew sees your ask.");
+
+  app.get<P>("/standings", async (request, reply) => {
+    const session = await maybeSignedIn(deps, request);
+    const { t } = await chosen(deps, request);
+    const rows =
+      t === undefined
+        ? []
+        : (must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`))
+            .standings as StandingRow[]);
+    const cut = t?.settings.final_size ?? 0;
+    return hubPage(request, reply, deps, {
+      title: t === undefined ? "Standings" : `${t.name}: standings`,
+      signedIn: session !== null,
+      body:
+        rows.length === 0
+          ? emptyState({
+              icon: "flag",
+              title: "No points yet",
+              text: "Each finished session gives its players points; the standings fill in from the first.",
+            })
+          : html`<p class="trn-hint">Top ${String(cut)} play the final.</p>
+              <ol class="trn-ranking trn-standing">
+                ${rows.map(
+                  (
+                    r,
+                    i,
+                  ) => html`${i === cut ? html`<li class="trn-cut-line">the cut</li>` : ""}<li${r.person.user_id === session?.userId ? html` class="trn-me"` : ""}>
+                    <span class="trn-ranking__place">${String(r.rank)}${r.tied ? "=" : ""}</span
+                    ><span class="trn-ranking__name">${r.person.name}${r.person.user_id === session?.userId ? " (you)" : ""}</span
+                    ><b>${String(r.points)}</b>
+                  </li>`,
+                )}
+              </ol>
+              <p class="trn-links">
+                <a href="${PREFIX}">My sessions</a> · <a href="${PREFIX}champions">Champions</a>
+              </p>`,
+    });
+  });
+
+  app.get<P>("/champions", async (request, reply) => {
+    const session = await maybeSignedIn(deps, request);
+    const zone = tenantOf(request).time_zone;
+    const { t } = await chosen(deps, request);
+    if (t === undefined)
+      return hubPage(request, reply, deps, {
+        title: "Champions",
+        signedIn: session !== null,
+        body: emptyState({
+          icon: "flag",
+          title: "No champions yet",
+          text: "The final crowns them.",
+        }),
+      });
+    const page = must(
+      await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/champions`),
+    );
+    const finalId = (page.final as { session: SessionView } | null)?.session.id ?? null;
+    const sessions = page.sessions as { session: SessionView; winners: { name: string }[] }[];
+    const read = await deps.db.tenant((c) => championsRead(c, t.id, finalId));
+    const data: Champions = {
+      tournament: t.name,
+      ...read,
+      photos: page.photos as { slot: string; url: string }[],
+      sessions: sessions.map((x) => ({
+        name: x.session.name,
+        starts_at: x.session.starts_at,
+        winners: x.winners.map((w) => w.name),
+      })),
+    };
+    return hubPage(request, reply, deps, {
+      title: `${t.name}: champions`,
+      signedIn: session !== null,
+      body: championsView(data, zone),
+    });
+  });
+}
+
+/** What the champions API leaves out: the whole final ranking, the champion's season, the awards. */
+async function championsRead(
+  c: SqlClient,
+  tournament: string,
+  finalId: string | null,
+): Promise<Pick<Champions, "ranking" | "season" | "awards">> {
+  const results =
+    finalId === null
+      ? null
+      : (
+          ((await mustSession(c, finalId)).s.results ?? []) as {
+            rank: number | null;
+            name: string;
+            user_ids: string[];
+          }[]
+        )
+          .filter((r) => r.rank !== null)
+          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  const champion = results?.[0]?.user_ids[0];
+  const mine = (await standingsOf(c, tournament)).find((r) => r.person.user_id === champion);
+  const { rows } = await c.query(
+    `SELECT p.name AS person, p.awards, s.game_name, s.label FROM tournament_points p
+     JOIN tournament_sessions s ON s.tenant_id = p.tenant_id AND s.id = p.session_id
+     WHERE s.tournament_id = $1 AND s.status = 'finished' AND jsonb_array_length(p.awards) > 0
+     ORDER BY s.starts_at, p.position`,
+    [tournament],
+  );
+  return {
+    ranking: results?.map((r) => ({ rank: r.rank as number, name: r.name })) ?? null,
+    season: mine === undefined ? null : { points: mine.points, wins: mine.firsts },
+    awards: (
+      rows as { person: string; awards: { name: string }[]; game_name: string; label: string }[]
+    ).flatMap((r) =>
+      r.awards.map((a) => ({
+        award: a.name,
+        person: r.person,
+        session: r.label === "" ? r.game_name : `${r.game_name} ${r.label}`,
+      })),
+    ),
+  };
+}

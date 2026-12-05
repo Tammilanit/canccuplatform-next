@@ -87,6 +87,7 @@ import {
 } from "./demo-screenshots-stories.mjs";
 import { gridsListed, gridsShots } from "./demo-screenshots-grids.mjs";
 import { pizzaListed, pizzaShots } from "./demo-screenshots-pizza.mjs";
+import { tournamentListed, tournamentShots } from "./demo-screenshots-tournament.mjs";
 import {
   DEVICE_PAGES,
   devicesShots,
@@ -207,7 +208,7 @@ if (opts["dry-run"]) {
           ...gridsListed(at),
         ]
       : []),
-    ...(want("pizza") ? pizzaListed(at) : []),
+    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -375,6 +376,7 @@ try {
   }
   // The Food pages (step 5), on an order they take from open to done.
   if (want("pizza")) await pizzaShots(run);
+  if (want("tournament")) await tournamentShots(run);
 } finally {
   await browser.close();
   await removeMade(demo, fail);
