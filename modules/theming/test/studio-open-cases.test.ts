@@ -125,3 +125,66 @@ describe("#938's open cases", () => {
     },
   );
 });
+
+describe("#963's review findings", () => {
+  const puts = (w: World, route: string): number =>
+    w.log.filter((line) => line.includes(`→ PUT ${route}`)).length;
+
+  it("does not fire a Reset that failed when a later save goes through", async () => {
+    const w = open("yours", PUBLISHED_CSS, (method, url) =>
+      method === "PUT" && url.includes("/draft/preset") ? { kind: "error" } : undefined,
+    );
+    w.doc.body.insertAdjacentHTML(
+      "beforeend",
+      '<button type="button" data-action="preset" data-preset="calm" data-scheme="dark">Reset</button>',
+    );
+    at(w, 0, () => {
+      expect(w.click('[data-action="preset"]')).toBe(true);
+    });
+    // The look failed and the person backed out of it; a colour is changed afterwards.
+    at(w, 300, () => {
+      w.set("box_opacity", "0.6");
+    });
+    await runOut(w);
+    expect(w.server.d.brand.box_opacity).toBe(0.6);
+    expect(puts(w, "/api/theming/draft/preset")).toBe(1);
+    expect(w.dead).toBe(false);
+  });
+
+  it("replays a held 'Use the system font' on the font it was clicked for", async () => {
+    const w = open("advanced", PUBLISHED_CSS);
+    w.server.d.tokens["fonts.heading"] = "Heading Font";
+    w.server.d.body = "Body Font";
+    at(w, 0, () => {
+      w.set("colors.surface", "#12ab34");
+    });
+    // The save runs from 400 ms; the click on the second button is held, and the refresh draws
+    // the buttons again.
+    at(w, 410, () => {
+      expect(w.click('[data-action="font-system"]', 1)).toBe(true);
+    });
+    await runOut(w);
+    expect(w.server.d.body).toBe("");
+    expect(w.server.d.tokens["fonts.heading"]).toBe("Heading Font");
+  });
+
+  it("sends a form changed after a held new-file Save before that Save reloads", async () => {
+    const w = open("advanced", PUBLISHED_CSS);
+    w.doc.querySelector('form[data-action="editor"]')?.setAttribute("data-listed", "0");
+    at(w, 0, () => {
+      w.set("colors.surface", "#12ab34");
+    });
+    at(w, 410, () => {
+      w.doc.querySelector<HTMLFormElement>('form[data-action="editor"]')?.requestSubmit();
+    });
+    at(w, 415, () => {
+      w.set("sizes.gap", "12");
+    });
+    let sentBeforeReload = false;
+    w.hooks.reload = () => {
+      sentBeforeReload = w.server.d.tokens["sizes.gap"] === "12px";
+    };
+    await runOut(w);
+    expect(sentBeforeReload).toBe(true);
+  });
+});

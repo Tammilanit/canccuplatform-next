@@ -158,6 +158,9 @@ export class Server {
       this.d.css = PRESET_CSS[preset] ?? PUBLISHED_CSS;
       return { status: 200, data: { draft_version: this.bump("page") } };
     }
+    if (route === "PATCH /api/theming/draft/parts") {
+      return { status: 200, data: { draft_version: this.bump("page") } };
+    }
     if (route === "PUT /api/theming/draft/file") {
       this.d.css = String(body);
       return {
@@ -220,7 +223,7 @@ ${radios("font_pair", PAIRS, b.font_pair)}
 <input form="canccu-studio-tokens" type="range" id="canccu-gap" name="sizes.gap" data-var="--canccu-gap" data-unit="px" min="0" max="32" step="1" value="${String(Number.parseInt(t["sizes.gap"] ?? "8", 10))}"><output for="canccu-gap">8 px</output>
 <span data-refresh="reads-surface">Reads well</span>
 <form class="canccu-studio-form canccu-studio-editor" data-action="editor" data-path="css/base.css" data-listed="1"><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
-<div data-refresh="check">No problems.</div>`;
+<div data-refresh="check">No problems.${["heading", "body"].map((f) => `<button type="button" data-action="font-system" data-token="${f}">Use the system font</button>`).join("")}</div>`;
   }
 
   private gallery(): string {

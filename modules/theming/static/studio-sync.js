@@ -66,7 +66,14 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
    * The redrawn copy of a clicked control, found by what it is, never by its state: a Publish
    * whose `data-needs-preview` came or went is still the Publish (#938).
    */
-  const IDENTITY = ["data-action", "data-preset", "data-scheme", "data-revision", "data-path"];
+  const IDENTITY = [
+    "data-action",
+    "data-preset",
+    "data-scheme",
+    "data-revision",
+    "data-path",
+    "data-token",
+  ];
   function current(el) {
     if (el.isConnected) return el;
     const at = IDENTITY.filter((name) => el.hasAttribute(name))
@@ -76,11 +83,16 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
   }
 
   const hasEdit = () => heldEdit !== undefined || autoSaved().some(unsaved);
-  /** Takes the next edit to send: a held click first, then each changed form. */
+  /**
+   * Takes the next edit to send: each changed form first, then the held click, which may reload
+   * the page (a new file's Save) and must not leave a form unsent behind it.
+   */
   function takeEdit() {
+    const form = autoSaved().find(unsaved);
+    if (form !== undefined) return form;
     const held = heldEdit === undefined ? null : current(heldEdit[0]);
     heldEdit = undefined;
-    return held ?? autoSaved().find(unsaved);
+    return held ?? undefined;
   }
 
   function replay() {
@@ -120,7 +132,8 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
       // unsent, for the next save to send again (a refused or failed save says why meanwhile).
       if (!(err instanceof Reload) && status !== 409) {
         if (autosaves(action)) touched.add(el);
-        else if (isLive(action)) heldEdit ??= [el, el];
+        // A failed look is no edit: its dialog is still open and the person may back out of it.
+        else if (isLive(action) && action !== actionOf("preset")) heldEdit ??= [el, el];
       }
       return err instanceof Error ? err : new Error(String(err));
     }

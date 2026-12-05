@@ -151,8 +151,23 @@ export async function runSeed(seed: number): Promise<Run> {
     faults: weather(r),
     previews: () => (brokenPreviews ? undefined : r.int(1, 800)),
   });
+  /**
+   * A look whose save failed is no unsent edit: its dialog stays open and the person may back out
+   * of it, so it is not sent again behind their next save (#963).
+   */
+  const lookFailed = (): boolean => {
+    const log = world.log;
+    const asked = log.findLastIndex((l) => l.includes("person sets preset"));
+    const failed = log.findLastIndex(
+      (l) => l.includes("← PUT /api/theming/draft/preset") && !l.endsWith(" 200"),
+    );
+    return failed > asked;
+  };
   const unsent = (): string[] =>
-    [...edits].filter(([field, value]) => world.server.value(field) !== value).map(([f]) => f);
+    [...edits]
+      .filter(([field, value]) => world.server.value(field) !== value)
+      .filter(([field]) => field !== "preset" || !lookFailed())
+      .map(([f]) => f);
   const fail = (rule: string, what: string): void => {
     world.say(`BROKEN ${rule}: ${what}`);
     broken.push(`${rule}: ${what} (at ${String(world.clock.now)} ms)`);
