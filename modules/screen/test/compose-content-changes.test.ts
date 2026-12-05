@@ -30,6 +30,7 @@ describe("the check-in code's next change", () => {
       new Set(["checkin_qr"]),
       [],
       NOW,
+      true,
     );
     expect(changesAt).toBe(Date.parse("2026-01-01T12:01:00Z"));
   });
@@ -43,6 +44,7 @@ describe("the check-in code's next change", () => {
         new Set(["checkin_qr"]),
         [],
         NOW,
+        true,
       );
       expect(changesAt).toBe(NOW + ROTATE_RETRY_MS);
     }

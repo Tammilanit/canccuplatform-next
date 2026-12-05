@@ -55,15 +55,17 @@ const ROW = (r: Record<string, unknown>): Reached => ({
 /**
  * Keeps the marks the counts reach that the event never reached before, as reached at `nowMs`,
  * and answers the marks reached within the hold. One statement, so two containers composing at
- * once keep one row per mark, the first one's.
+ * once keep one row per mark, the first one's. A preview passes `write: false`: it only reads the
+ * marks, so it never uses up one that no live screen showed (#960).
  */
 export async function recordMilestones(
   c: SqlClient,
   counts: MilestoneCounts,
   nowMs: number,
+  write = true,
 ): Promise<Reached[]> {
   const marks = crossedMarks(counts);
-  if (marks.length > 0) {
+  if (write && marks.length > 0) {
     await c.query(
       `INSERT INTO screen_milestones (kind, value, reached_at)
        SELECT kind, value, $3 FROM unnest($1::text[], $2::int[]) AS m(kind, value)

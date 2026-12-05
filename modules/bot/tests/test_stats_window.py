@@ -197,7 +197,20 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
         ],
         "others_hours": 0.5,
         "counts_from": None,
+        "total_hours": 2.0,
     }
+
+
+async def test_the_screens_read_every_player_hour_from_the_reset_past_the_window(env: Env) -> None:
+    """Screen's `hours` milestone counts from the reset on, not over the window (#960)."""
+    settings(env, stats_window_hours=2, stats_since="2026-11-27T00:00:00Z")
+    await played(env, HOUR - timedelta(hours=12), "Before The Reset", "700", 600)
+    await played(env, HOUR - timedelta(hours=6), "Rocket Game", "900", 600)
+    await played(env, HOUR - timedelta(hours=1), "Rocket Game", "900", 60)
+    await played(env, HOUR - timedelta(hours=1), "Someone's Free Text", None, 30)
+    body = (await internal(env)).json()
+    assert body["games"][0]["player_hours"] == 1.0 and body["others_hours"] == 0.5
+    assert body["total_hours"] == 11.5
 
 
 async def test_only_the_screen_module_reads_the_top_games(env: Env) -> None:
