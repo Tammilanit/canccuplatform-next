@@ -43,14 +43,24 @@ describe("#938's open cases", () => {
     const w = open("advanced", PUBLISHED_CSS, (method) =>
       method === "PATCH" ? { arrive: 300, answer: 500 } : undefined,
     );
-    at(w, 0, () => w.set("colors.surface", "#12ab34"));
+    at(w, 0, () => {
+      w.set("colors.surface", "#12ab34");
+    });
     // The save runs from 400 to 900 ms; Publish is clicked meanwhile and held.
-    at(w, 600, () => expect(w.click('[data-action="publish"]')).toBe(true));
+    at(w, 600, () => {
+      expect(w.click('[data-action="publish"]')).toBe(true);
+    });
     // The save leaves the draft with an error: the redrawn Publish is off, not held for a preview.
-    at(w, 650, () => (w.server.errors = true));
+    at(w, 650, () => {
+      w.server.errors = true;
+    });
     // Much later the error is put right by another save, which turns Publish on again.
-    at(w, 3000, () => (w.server.errors = false));
-    at(w, 3100, () => w.set("sizes.gap", "12"));
+    at(w, 3000, () => {
+      w.server.errors = false;
+    });
+    at(w, 3100, () => {
+      w.set("sizes.gap", "12");
+    });
     await runOut(w);
     expect(w.server.d.tokens["sizes.gap"]).toBe("12px");
     expect(w.server.published).toEqual([]);
@@ -62,8 +72,12 @@ describe("#938's open cases", () => {
       method === "PUT" ? { arrive: 200, answer: 400 } : undefined,
     );
     // The previews let Publish go at 50 ms; the editor then puts the published CSS back.
-    at(w, 100, () => w.saveCss(PUBLISHED_CSS));
-    at(w, 200, () => expect(w.click('[data-action="publish"]')).toBe(true));
+    at(w, 100, () => {
+      w.saveCss(PUBLISHED_CSS);
+    });
+    at(w, 200, () => {
+      expect(w.click('[data-action="publish"]')).toBe(true);
+    });
     await runOut(w);
     expect(w.server.d.css).toBe(PUBLISHED_CSS);
     expect(w.server.published).toHaveLength(1);
@@ -76,9 +90,13 @@ describe("#938's open cases", () => {
         ? { kind: "bodyless", arrive: 300, answer: 600 }
         : undefined,
     );
-    at(w, 0, () => w.choose("roundness", "round"));
+    at(w, 0, () => {
+      w.choose("roundness", "round");
+    });
     // Moved while the save's refresh is read; its own 400 ms pass before the read fails.
-    at(w, 500, () => w.set("box_opacity", "0.6"));
+    at(w, 500, () => {
+      w.set("box_opacity", "0.6");
+    });
     const said: string[] = [];
     await runOut(w, () => {
       if (w.server.d.brand.box_opacity !== 0.6 && w.clock.now >= 500) said.push(w.label);
@@ -94,8 +112,12 @@ describe("#938's open cases", () => {
       const w = open("yours", PUBLISHED_CSS, (method, url) =>
         isPage(method, url) && (pages += 1) === 1 ? { kind, arrive: 300, answer: 600 } : undefined,
       );
-      at(w, 0, () => w.choose("roundness", "round"));
-      at(w, 500, () => w.set("box_opacity", "0.6"));
+      at(w, 0, () => {
+        w.choose("roundness", "round");
+      });
+      at(w, 500, () => {
+        w.set("box_opacity", "0.6");
+      });
       await runOut(w);
       expect(w.dead).toBe(false);
       expect(w.server.d.brand).toMatchObject({ roundness: "round", box_opacity: 0.6 });

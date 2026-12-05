@@ -16,7 +16,9 @@ const seeds = one === undefined ? Array.from({ length: count }, (_, i) => i + 1)
 const report = (runs: Run[]): string => {
   const first = runs[0];
   if (first === undefined) return "";
-  const lines = runs.slice(0, 10).map((r) => `seed ${String(r.seed)} (${r.kind}): ${r.broken.join("; ")}`);
+  const lines = runs
+    .slice(0, 10)
+    .map((r) => `seed ${String(r.seed)} (${r.kind}): ${r.broken.join("; ")}`);
   return [
     `${String(runs.length)} of ${String(seeds.length)} seeds broke a rule:`,
     ...lines,

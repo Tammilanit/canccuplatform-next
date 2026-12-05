@@ -51,7 +51,7 @@ export class Clock {
   private readonly tasks = new Map<number, { at: number; fn: () => void }>();
   setTimeout = (fn: () => void, ms = 0): number => {
     this.seq += 1;
-    this.tasks.set(this.seq, { at: this.now + Math.max(0, Number(ms) || 0), fn });
+    this.tasks.set(this.seq, { at: this.now + Math.max(0, ms), fn });
     return this.seq;
   };
   clearTimeout = (id?: number): void => {
@@ -159,7 +159,7 @@ export class World {
   }
   get notice(): string {
     const el = this.doc.querySelector<HTMLElement>(".canccu-studio-notice");
-    return el === null || el.hidden ? "" : (el.textContent ?? "");
+    return el === null || el.hidden ? "" : el.textContent;
   }
   get conflictShown(): boolean {
     return this.notice.includes("Another organiser changed this draft");
@@ -272,7 +272,8 @@ export class World {
       return [...this.doc.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`)].find(
         (el) => el.checked,
       )?.value;
-    const name = group === "brand" ? key : group === "font" ? "body" : group === "css" ? "text" : key;
+    const name =
+      group === "brand" ? key : group === "font" ? "body" : group === "css" ? "text" : key;
     if (group === "preset") return undefined;
     const el = this.doc.querySelector<HTMLInputElement>(`[name="${name}"]`);
     if (el === null) return undefined;

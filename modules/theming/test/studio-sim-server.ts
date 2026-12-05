@@ -29,7 +29,13 @@ export const PUBLISHED_CSS = "/* published */";
 
 export interface Draft {
   version: number;
-  brand: { primary: string; accent: string; roundness: string; box_opacity: number; font_pair: string };
+  brand: {
+    primary: string;
+    accent: string;
+    roundness: string;
+    box_opacity: number;
+    font_pair: string;
+  };
   body: string;
   tokens: Record<string, string>;
   css: string;

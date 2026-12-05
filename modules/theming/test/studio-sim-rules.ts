@@ -37,7 +37,15 @@ function weather(r: Rng): (method: string, url: string) => Fault {
     const roll = r.int(0, 999) / 1000;
     const p = 0.035 * rough;
     const kind =
-      roll < p ? "down" : roll < 2 * p ? "lost" : roll < 3 * p ? "error" : roll < 4 * p ? "bodyless" : "ok";
+      roll < p
+        ? "down"
+        : roll < 2 * p
+          ? "lost"
+          : roll < 3 * p
+            ? "error"
+            : roll < 4 * p
+              ? "bodyless"
+              : "ok";
     return { kind, arrive, answer };
   };
 }
@@ -67,7 +75,13 @@ function moves(kind: Kind, r: Rng): Move[] {
         const blur = r.chance(0.7);
         w.set("primary", v, blur);
         // Typed, and left later: the change that saves it comes after.
-        if (!blur) w.clock.setTimeout(() => void w.blur("primary"), r.int(50, 1500));
+        if (!blur)
+          w.clock.setTimeout(
+            () => {
+              w.blur("primary");
+            },
+            r.int(50, 1500),
+          );
         return ["brand.primary", v];
       },
       (w) => {
@@ -148,7 +162,9 @@ export async function runSeed(seed: number): Promise<Run> {
         fail("rule 4", `a save went over the other organiser's version ${String(base)}`);
     },
     reload() {
-      const lost = unsent().filter((f) => publishedAt === undefined || (editedAt.get(f) ?? 0) < publishedAt);
+      const lost = unsent().filter(
+        (f) => publishedAt === undefined || (editedAt.get(f) ?? 0) < publishedAt,
+      );
       if (lost.length > 0) fail("rule 1", `the reload dropped ${lost.join(", ")}`);
     },
   };
@@ -169,16 +185,22 @@ export async function runSeed(seed: number): Promise<Run> {
   }
   for (let i = r.int(0, 2); i > 0; i -= 1) {
     const nth = r.int(0, 1);
-    world.clock.setTimeout(() => {
-      const clicked = world.click('[data-action="publish"]', nth);
-      world.say(clicked ? "person clicks Publish" : "Publish is off: no click");
-    }, r.int(0, t + 1500));
+    world.clock.setTimeout(
+      () => {
+        const clicked = world.click('[data-action="publish"]', nth);
+        world.say(clicked ? "person clicks Publish" : "Publish is off: no click");
+      },
+      r.int(0, t + 1500),
+    );
   }
   if (r.chance(0.25)) {
-    world.clock.setTimeout(() => {
-      world.say("the other organiser saves a newer draft");
-      world.server.other();
-    }, r.int(0, t + 1000));
+    world.clock.setTimeout(
+      () => {
+        world.say("the other organiser saves a newer draft");
+        world.server.other();
+      },
+      r.int(0, t + 1000),
+    );
   }
 
   let steps = 0;
