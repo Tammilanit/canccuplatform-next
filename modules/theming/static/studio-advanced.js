@@ -74,25 +74,39 @@
   async function saveTokens(form) {
     const tokens = tokensOf(form);
     if (Object.keys(tokens).length === 0) return;
+    const marks = sentMarks(form, tokens);
     setVersion(
       await call("PATCH", "/api/theming/draft/tokens", { draft_version: draftVersion(), tokens }),
     );
-    // The page does not reload, so what was just stored is now the drawn state: a change back to
-    // the first value would otherwise look like no change and never be saved.
-    markSent(form, tokens);
+    for (const mark of marks) mark();
   }
-  function markSent(form, tokens) {
+  /**
+   * The page does not reload, so what was just stored becomes the drawn state: a change back to
+   * the first value would otherwise look like no change and never be saved. The values are taken
+   * as sent: one changed while the save was in flight is still a change (#958).
+   */
+  function sentMarks(form, tokens) {
     const sent = (name) => {
       const [group, key] = name.split(".");
       return tokens[group] !== undefined && key in tokens[group];
     };
+    const marks = [];
     for (const el of form.elements) {
       if (el.name === "" || !sent(el.name)) continue;
-      if (el.type === "radio") el.defaultChecked = el.checked;
-      else if (el instanceof HTMLSelectElement)
-        for (const o of el.options) o.defaultSelected = o.selected;
-      else el.defaultValue = el.value;
+      if (el.type === "radio") {
+        const on = el.checked;
+        marks.push(() => void (el.defaultChecked = on));
+      } else if (el instanceof HTMLSelectElement) {
+        for (const o of el.options) {
+          const on = o.selected;
+          marks.push(() => void (o.defaultSelected = on));
+        }
+      } else {
+        const value = el.value;
+        marks.push(() => void (el.defaultValue = value));
+      }
     }
+    return marks;
   }
   saveTokens.autosave = true;
   saveTokens.live = true;
