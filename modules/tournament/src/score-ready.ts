@@ -6,6 +6,7 @@
  * reveal and the standings (`settle.ts`). The published sheet is committed before matches is
  * called, so the settlement always finds it; a refusal from matches takes it back.
  */
+import { KitError } from "@canccu/kit";
 import type { FastifyRequest } from "fastify";
 import { conflict } from "./errors.js";
 import { keyFor, tenantOf } from "./http.js";
@@ -34,7 +35,7 @@ export async function scoreReady(
 ): Promise<void> {
   const tenant = tenantOf(request).tenant_id;
   const prepared = await deps.db.tenant(async (c) => {
-    const ctx = await matchCtx(deps, c, tenant, sessionId, matchId, true);
+    const ctx = await matchCtx(deps, c, tenant, sessionId, matchId, true, true);
     const { decisions, published } = await decisionsOf(c, ctx);
     if (published !== null || ctx.m.state === "scored")
       throw conflict("match_scored", "The match is scored: a change now is a correction.");
@@ -93,9 +94,23 @@ export async function scoreReady(
       : `${ctx.run.id}/steps/score_ready`;
     ok(await deps.matches.asCrew(who, "POST", step, {}, keyFor(request, `${matchId}-score-ready`)));
   } catch (err) {
+    if (await tookIt(deps, tenant, ctx, err)) return;
     await deps.db.tenant((c) =>
       c.query(`UPDATE tournament_sheets SET published = NULL WHERE match_id = $1`, [matchId]),
     );
     throw err;
   }
+}
+
+/**
+ * Whether matches scored the match although the call failed: a timeout or a 5xx may come after
+ * matches took the step, and taking the sheet back then would leave the settlement without it.
+ * A refusal (4xx) changed nothing; a run that cannot be read is taken as not scored.
+ */
+async function tookIt(deps: AppDeps, tenant: string, ctx: MatchCtx, err: unknown) {
+  if (err instanceof KitError && err.status < 500) return false;
+  return deps.matches
+    .run(tenant, ctx.run.id)
+    .then((run) => run.matches.find((m) => m.id === ctx.m.id)?.state === "scored")
+    .catch(() => false);
 }

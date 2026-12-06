@@ -151,9 +151,12 @@ export class FakeMatches implements MatchesClient {
     return Promise.resolve(structuredClone(run));
   }
 
+  // Rejects, as the HTTP client does: a caller's .catch sees matches down.
   run(_t: string, id: string): Promise<RunView> {
-    this.check();
-    return Promise.resolve(structuredClone(this.must(id)));
+    return Promise.resolve().then(() => {
+      this.check();
+      return structuredClone(this.must(id));
+    });
   }
 
   preview(_t: string, id: string, sizes: number[]): Promise<Record<string, unknown>> {
@@ -204,6 +207,8 @@ export class FakeMatches implements MatchesClient {
 
   /** Makes the next bracket Score ready step fail once, as a matches outage would. */
   failScoreReady = false;
+  /** The next Score ready step: refused (409), or taken with its answer lost (502). */
+  scoreReadyFault: "refused" | "lost" | null = null;
 
   /** Screenshots, games and Score ready, as matches answers them (contracts/matches.md). */
   private async results(
@@ -256,6 +261,16 @@ export class FakeMatches implements MatchesClient {
       decideMatch(run, m);
       return ok();
     }
+    const fault = tail.endsWith("steps/score_ready") ? this.scoreReadyFault : null;
+    if (fault !== null) this.scoreReadyFault = null;
+    if (fault === "refused")
+      return { status: 409, body: { error: { code: "not_ready", message: "Not yet." } } };
+    const answer = async (done: Promise<void>) => {
+      await done;
+      return fault === "lost"
+        ? { status: 502, body: { error: { code: "matches_unavailable", message: "Lost." } } }
+        : ok();
+    };
     if (m !== undefined && method === "POST" && tail === "steps/score_ready") {
       if (this.failScoreReady) {
         this.failScoreReady = false;
@@ -264,13 +279,10 @@ export class FakeMatches implements MatchesClient {
           body: { error: { code: "matches_unavailable", message: "Down." } },
         };
       }
-      await this.score(id, m.id);
-      return ok();
+      return answer(this.score(id, m.id));
     }
-    if (method === "POST" && path === `${id}/steps/score_ready`) {
-      await this.settle(id, placesFromGames(run, this.sides(run)));
-      return ok();
-    }
+    if (method === "POST" && path === `${id}/steps/score_ready`)
+      return answer(this.settle(id, placesFromGames(run, this.sides(run))));
     return ok();
   }
 

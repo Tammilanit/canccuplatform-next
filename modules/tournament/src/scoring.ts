@@ -67,9 +67,19 @@ export interface ScreenRow {
 export const gameKey = (l: Loaded): string =>
   l.s.game_id ?? `name:${l.s.game_name.trim().toLowerCase()}`;
 
-/** The run as matches has it now (its games and rooms), else as the last event left it here. */
-async function freshRun(deps: AppDeps, tenant: string, l: Loaded): Promise<RunView | null> {
-  return deps.matches.run(tenant, l.s.run_id).catch(() => l.s.run);
+/**
+ * The run as matches has it now (its games and rooms), else as the last event left it here. A
+ * write that sends games (`fresh`, Score ready) refuses instead: games posted from a stale copy
+ * could add a game matches already holds or skip one it lacks.
+ */
+async function freshRun(
+  deps: AppDeps,
+  tenant: string,
+  l: Loaded,
+  fresh: boolean,
+): Promise<RunView | null> {
+  const run = deps.matches.run(tenant, l.s.run_id);
+  return fresh ? run : run.catch(() => l.s.run);
 }
 
 export async function matchCtx(
@@ -79,9 +89,10 @@ export async function matchCtx(
   sessionId: string,
   matchId: string,
   lock = false,
+  fresh = false,
 ): Promise<MatchCtx> {
   const l = await mustSession(c, sessionId, lock);
-  const run = await freshRun(deps, tenant, l);
+  const run = await freshRun(deps, tenant, l, fresh);
   const m = !isBracket(l.s)
     ? matchId === singleMatchId(l.s.id)
       ? run?.matches[0]

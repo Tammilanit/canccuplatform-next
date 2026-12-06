@@ -7,7 +7,7 @@
 import type { FastifyInstance } from "fastify";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
-import { CREW, checkWritable, crew, tenantOf } from "./http.js";
+import { CREW, checkWritable, crew, idempotent, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { asPerson } from "./pages/kit.js";
 import { scoreReady } from "./score-ready.js";
@@ -119,18 +119,19 @@ export function scoringRoutes(app: FastifyInstance, deps: AppDeps): void {
     });
   });
 
-  app.post<P>(`${BASE}/ready`, async (request) => {
+  // A double tap waits on the first and gets its answer: the step is pressed once.
+  app.post<P>(`${BASE}/ready`, async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [CREW]);
     const who = asPerson(request);
     const p = request.params;
-    await scoreReady(deps, request, who, p.session, p.match, session.userId);
-    await deps.outbox.flush();
     const tenant = tenantOf(request).tenant_id;
-    return deps.db.tenant(async (c) => {
+    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+      await scoreReady(deps, request, who, p.session, p.match, session.userId);
+      await deps.outbox.flush();
       const ctx = await matchCtx(deps, c, tenant, p.session, p.match);
       const { decisions, published } = await decisionsOf(c, ctx);
-      return scoringView(deps, c, ctx, who, decisions, published);
+      return { status: 200, body: await scoringView(deps, c, ctx, who, decisions, published) };
     });
   });
 }
