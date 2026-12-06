@@ -12,7 +12,7 @@ describe("a screen's proportions", () => {
       [3840, 2160],
       [1080, 1920],
       [2160, 3840],
-    ])
+    ] as const)
       expect(sixteenByNine({ width, height }), `${width}×${height}`).toBe(true);
   });
 
@@ -22,7 +22,7 @@ describe("a screen's proportions", () => {
       [390, 844],
       [1920, 1100],
       [1440, 900],
-    ])
+    ] as const)
       expect(sixteenByNine({ width, height }), `${width}×${height}`).toBe(false);
   });
 });
