@@ -388,3 +388,17 @@
     right: auto;
   }
 }
+
+/* The correction box (mockup 07, right): a compact frame, normal-size controls side by side. */
+.trn-sc__fix {
+  max-width: 26rem;
+}
+.trn-sc__fix .canccu-input {
+  width: auto;
+  max-width: 100%;
+}
+.trn-sc__fixrow {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

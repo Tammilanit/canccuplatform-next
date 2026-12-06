@@ -11,8 +11,10 @@ import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
 import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
-import { publishedBody, scoringBody } from "./scoring-views.js";
-import type { FullSheet, ResultJson } from "./scoring-views.js";
+import { publishedBody } from "./scoring-published.js";
+import type { ResultJson, VersionJson } from "./scoring-published.js";
+import { scoringBody } from "./scoring-views.js";
+import type { FullSheet } from "./scoring-views.js";
 
 type P = { Params: { session: string; match: string } };
 
@@ -166,13 +168,17 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
           "GET",
           `/api/tournament/sessions/${request.params.session}/results/versions`,
         ),
-      ).versions as { version: number; reason: string | null; by: { name: string }; at: string }[];
+      ).versions as VersionJson[];
       return crewPage(request, reply, deps, c, {
         title,
         wide: true,
         crumb,
         description,
-        body: publishedBody(page(request), (s.results ?? []) as ResultJson[], versions, isLead(c)),
+        body: publishedBody(page(request), (s.results ?? []) as ResultJson[], versions, {
+          lead: isLead(c),
+          sessionName: sheet.session.name,
+          correcting: (request.query as { correct?: string }).correct === "1",
+        }),
       });
     }
     return crewPage(request, reply, deps, c, {

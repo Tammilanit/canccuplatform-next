@@ -96,7 +96,7 @@ function screenTile(base: string, s: ScreenJson, n: number, reader: boolean): Ht
       ${s.leads ? html`<span class="trn-sc__tag trn-sc__tag--ok">Leads</span>` : s.merged ? html`<span class="trn-sc__tag">Merged</span>` : ""}
     </figcaption>
     <div class="canccu-cluster trn-sc__shotacts">
-      ${reader ? op(base, s.read === null ? "Read it" : "Read again", { op: "read", screen: s.id }, s.read === null ? "primary" : "ghost") : ""}
+      ${reader ? op(base, s.read === null ? "Read it" : "Read again", { op: "read", screen: s.id }, s.read === null ? "primary" : "secondary") : ""}
       ${s.merged && !s.leads ? op(base, "Lead the merge", { op: "lead", screen: s.id }, "ghost") : ""}
     </div>
   </figure>`;
@@ -202,7 +202,7 @@ function placements(base: string, sheet: SheetJson): Html {
     </ol>
     <p class="trn-sc__sub">
       Tap 1st, then 2nd, …; tap again to change. Everyone else took
-      part.${sheet.order.length > 0 ? html` ${op(base, "Clear", { op: "clear" }, "ghost")}` : ""}
+      part.${sheet.order.length > 0 ? html` ${op(base, "Clear", { op: "clear" })}` : ""}
     </p>`;
 }
 

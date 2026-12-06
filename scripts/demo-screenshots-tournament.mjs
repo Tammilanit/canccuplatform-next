@@ -30,6 +30,7 @@ const LISTED = [
   // #128: the heat being scored (three sources, marked rows, a player's draft) and the warm-up's result after a correction.
   ["tournament-crew-scoring-phone", `/tournament/crew/sessions/${LIVE}/score/${LIVE}-m1`, PHONE],
   ["tournament-crew-scoring-result-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1`, PHONE],
+  ["tournament-crew-scoring-correct-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1?correct=1`, PHONE],
   ["tournament-crew-setup-phone", `/tournament/crew/sessions/${TEAMS}/edit`, PHONE],
   ["tournament-crew-new-phone", "/tournament/crew/new", PHONE],
   ["tournament-crew-standings-phone", "/tournament/crew/standings", PHONE],

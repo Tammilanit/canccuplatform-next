@@ -105,6 +105,14 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
     expect(done).toMatch(/1st<\/span><b>Player 1<\/b> <span>4 pts/);
     expect(done).not.toContain("Correct the result");
     expect((await page("lead", url)).body).toContain("Correct the result");
+    // The box opens from the button: a titled, compact form with the place now and Cancel.
+    const box = (await page("lead", `${url}?correct=1`)).body;
+    expect(box).toContain("Save the correction");
+    expect(box).toContain("Cancel");
+    expect(box).toMatch(/Change to:/);
+    expect(box).toMatch(/Player 2 · now 2nd/);
+    // Places run 1st first, took part last.
+    expect(done.indexOf(">1st<")).toBeLessThan(done.indexOf(">2nd<"));
     const fixed = await post("lead", url, {
       op: "correct",
       user: "u_p2",
@@ -112,7 +120,11 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
       reason: "The stage PC shows Player 2 won",
     });
     expect(fixed.headers.location).toContain("done=Corrected");
-    expect((await page("lead", url)).body).toContain("The stage PC shows Player 2 won");
+    const after = (await page("lead", url)).body;
+    expect(after).toContain("The stage PC shows Player 2 won");
+    // The history: newest first, with the time and the move.
+    expect(after).toMatch(/\d\d:\d\d · Corrected: Player 2 2nd → 1st/);
+    expect(after.indexOf("Corrected: Player 2")).toBeLessThan(after.indexOf("· Score ready"));
     // The leaderboards show the correction with its reason (D7).
     expect((await page("p1", "/standings")).body).toContain("The stage PC shows Player 2 won");
     expect((await page("lead", "/crew/standings")).body).toContain("Corrected results");

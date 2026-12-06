@@ -11,7 +11,6 @@ import { form } from "./kit.js";
 import {
   draftsCard,
   op,
-  ordinal,
   previewCard,
   resultCard,
   screensCard,
@@ -221,7 +220,7 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
             ${sheet.rows.map((r) => row(base, r, sheet, people))}
           </tbody>
         </table>
-        ${awards.length === 0 ? "" : html`<p class="trn-sc__sub">Awards: ${awards.map(({ r, a }) => html`<span class="trn-sc__chip">⭐ ${a.name} · ${r.person?.name ?? ""}</span>`)} ${op(base, "Remove the last award", { op: "unaward" }, "ghost")}</p>`}
+        ${awards.length === 0 ? "" : html`<p class="trn-sc__sub">Awards: ${awards.map(({ r, a }) => html`<span class="trn-sc__chip">⭐ ${a.name} · ${r.person?.name ?? ""}</span>`)} ${op(base, "Remove the last award", { op: "unaward" })}</p>`}
       </section>
       <div class="trn-sc__more canccu-grid">
         ${suggestionsCard(base, sheet, rowOf)}${previewCard(sheet)}
@@ -252,80 +251,5 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
         ${op(base, "Score ready", { op: "ready" }, "primary", { disabled: sheet.open > 0, cls: "canccu-button--lg" })}
       </div>
     </div>
-  </div>`;
-}
-
-export interface ResultJson {
-  rank: number | null;
-  name: string;
-  points: number;
-  no_show?: boolean;
-  people: { user_id: string | null; name: string }[];
-  awards: { name: string; points: number }[];
-}
-
-/** After Score ready: the result, its versions, and the lead's correction (D7). */
-export function publishedBody(
-  base: string,
-  results: ResultJson[],
-  versions: { version: number; reason: string | null; by: { name: string }; at: string }[],
-  lead: boolean,
-): Html {
-  const people = results.flatMap((r) =>
-    r.people.filter((p) => p.user_id !== null).map((p) => ({ p, r })),
-  );
-  return html`<div class="trn-sc trn-sc--done">
-    <div class="trn-sc__main">
-      <p class="canccu-notice canccu-notice--ok">
-        Scored. The reveal is on the hall screen and the standings are updated.
-      </p>
-      <section class="canccu-card trn-sc__card">
-        <h2 class="trn-sc__h">The result</h2>
-        <ol class="trn-sc__results">
-          ${results.map((r) => html`<li><span class="trn-sc__place">${r.no_show === true ? "no-show" : r.rank === null ? "took part" : ordinal(r.rank)}</span><b>${r.name}</b> <span>${String(r.points)} ${r.points === 1 ? "pt" : "pts"}</span>${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
-        </ol>
-      </section>
-      ${
-        lead && people.length > 0
-          ? html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-fix">
-              <h2 class="trn-sc__h" id="trn-sc-fix">Correct the result</h2>
-              ${form(
-                base,
-                html`<input type="hidden" name="op" value="correct" />
-                  <label for="trn-sc-who">Player</label>
-                  <select id="trn-sc-who" name="user" class="canccu-input">
-                    ${people.map(({ p }) => html`<option value="${p.user_id ?? ""}">${p.name}</option>`)}
-                  </select>
-                  <label for="trn-sc-rank">Now</label>
-                  <select id="trn-sc-rank" name="rank" class="canccu-input">
-                    <option value="">took part</option>
-                    ${results.map((_r, i) => html`<option value="${String(i + 1)}">${ordinal(i + 1)}</option>`)}
-                    <option value="no_show">no-show</option>
-                  </select>
-                  <label for="trn-sc-why">Reason (shown with the result)</label>
-                  <input
-                    id="trn-sc-why"
-                    name="reason"
-                    class="canccu-input"
-                    required
-                    minlength="3"
-                    maxlength="300"
-                  />
-                  <button class="canccu-button canccu-button--primary" type="submit">
-                    Save the correction
-                  </button>`,
-              )}
-            </section>`
-          : ""
-      }
-    </div>
-    <aside class="trn-sc__aside">
-      <section class="canccu-card trn-sc__card">
-        <h2 class="trn-sc__h">Versions</h2>
-        <ol class="trn-sc__versions">
-          ${versions.map((v) => html`<li><b>${v.version === 1 ? "Score ready" : `Correction ${String(v.version - 1)}`}</b> · ${v.by.name}${v.reason === null ? "" : html`<small>${v.reason}</small>`}</li>`)}
-        </ol>
-      </section>
-    </aside>
   </div>`;
 }
