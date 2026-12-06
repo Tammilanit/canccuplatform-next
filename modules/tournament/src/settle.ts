@@ -84,7 +84,8 @@ export function entriesOf(run: RunView, sheets: Published[], bracket: boolean): 
     for (const r of s.rows) {
       if (!r.key.startsWith("p:") || r.status !== "played" || r.person === null) continue;
       const uid = r.person.user_id;
-      const again = uid === null ? undefined : walkIns.get(uid);
+      // The row's key, not the user id: a walk-in known only by Discord id or name is one too.
+      const again = walkIns.get(r.key);
       if (again !== undefined) {
         again.awards.push(...awardsFor(s.awards, r.key));
         addStats(again.game_stats, r.game_stats);
@@ -106,7 +107,7 @@ export function entriesOf(run: RunView, sheets: Published[], bracket: boolean): 
         sources: r.sources,
       };
       out.push(entry);
-      if (uid !== null) walkIns.set(uid, entry);
+      walkIns.set(r.key, entry);
     }
   }
   return out;
