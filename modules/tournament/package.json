@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.12.0",
     "@canccu/kit": "file:../../packages/kit-ts",
     "@canccu/tourney-core": "file:../../packages/tourney-core",
     "@canccu/ui": "file:../../packages/ui",

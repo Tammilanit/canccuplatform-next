@@ -3,8 +3,10 @@ import pg from "pg";
 import {
   AdminClient,
   Bus,
+  ConfigError,
   Outbox,
   RightsChecker,
+  SecretBox,
   ServiceIdentity,
   TenantResolver,
   ValkeyStreamStore,
@@ -19,9 +21,12 @@ import {
   valkeyCheck,
   withTenant,
 } from "@canccu/kit";
+import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
+import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
+import { FakeReader } from "./fake-reader.js";
 import type { AppDeps } from "./http.js";
 import { dropOldKeys } from "./idempotency.js";
 import { httpGames } from "./games.js";
@@ -37,6 +42,22 @@ const OUTBOX_RETRY_MS = 2000;
 const SCHEDULE_MS = 15_000;
 const UPKEEP_MS = 3_600_000;
 const FILES_DIR = "/files";
+
+/** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
+const PLACEHOLDER_KEY = Buffer.from("canccu-local-only-secrets-key-32");
+
+/**
+ * The secrets key that seals the reader's provider key, or null without one (no key can then be
+ * set, and the reader stays off). The Compose stand-in runs only in a dev version, as in pizza.
+ */
+function secretsFromEnv(version: string): SecretBox | null {
+  if (!process.env.CANCCU_SECRETS_KEY?.trim()) return null;
+  const box = SecretBox.fromEnv();
+  const raw = process.env.CANCCU_SECRETS_KEY.split(":")[1] ?? "";
+  if (Buffer.from(raw, "base64").equals(PLACEHOLDER_KEY) && version !== "dev")
+    throw new ConfigError("CANCCU_SECRETS_KEY is the local-only placeholder outside a dev version");
+  return box;
+}
 
 function env(name: string): string {
   const value = process.env[name];
@@ -114,6 +135,13 @@ async function main(): Promise<void> {
     filesDir: FILES_DIR,
     storage: tenantsStorage(tenantsUrl, service),
     series: tenantsSeries(tenantsUrl),
+    secrets: secretsFromEnv(config.version),
+    // CI's stack reads with the fake reader: no run ever calls the provider.
+    readerFor:
+      process.env.CANCCU_TOURNAMENT_READER === "fake" && config.version === "dev"
+        ? new FakeReader().for
+        : anthropicReader,
+    audit: tenantsAudit(tenantsUrl, service),
     health: createHealth({
       module: config.module,
       version: config.version,

@@ -39,6 +39,17 @@ export class FakeMatches implements MatchesClient {
   /** The answer the next crew call gets, else 200 with the run. */
   crewAnswer: CrewAnswer | null = null;
   down = false;
+  /** Roster snapshots by run, as `GET …/rosters` answers them. */
+  rosters = new Map<string, Record<string, unknown>[]>();
+  /** Screenshots sent with `POST …/screenshots`, and their decisions. */
+  screenshots: {
+    run: string;
+    match: string;
+    id: string;
+    file: string;
+    source: string;
+    state: string;
+  }[] = [];
   private n = 0;
   private keys = new Map<string, RunView>();
   deps: AppDeps | null = null;
@@ -181,13 +192,104 @@ export class FakeMatches implements MatchesClient {
     if (answer !== null) return Promise.resolve(answer);
     const id = path.split("/")[0] ?? "";
     if (method === "GET" && path.endsWith("/rosters"))
-      return Promise.resolve({ status: 200, body: { rosters: [] } });
+      return Promise.resolve({ status: 200, body: { rosters: this.rosters.get(id) ?? [] } });
     if (method === "GET" && path.endsWith("/team-maker"))
       return Promise.resolve({
         status: 200,
         body: { strengths: {}, known: [], team_strengths: {}, suggested_apart: [] },
       });
-    return Promise.resolve({ status: 200, body: { run: structuredClone(this.runs.get(id)) } });
+    return this.results(who, method, path, body);
+  }
+
+  /** Screenshots, games and Score ready, as matches answers them (contracts/matches.md). */
+  private async results(
+    who: AsPerson,
+    method: string,
+    path: string,
+    body: Record<string, unknown> | undefined,
+  ): Promise<CrewAnswer> {
+    const [id = "", ...rest] = path.split("/");
+    const run = this.runs.get(id);
+    const ok = (extra: Record<string, unknown> = {}) =>
+      Promise.resolve({ status: 200, body: { run: structuredClone(run), ...extra } });
+    if (run === undefined) return ok();
+    const m = rest[0] === "matches" ? run.matches.find((x) => x.id === rest[1]) : undefined;
+    const tail = rest.slice(m === undefined ? 0 : 2).join("/");
+    if (m !== undefined && method === "POST" && tail === "screenshots") {
+      const caller = /canccu_session=([a-z0-9]+)/.exec(who.cookie)?.[1] ?? "";
+      const players = m.sides
+        .flatMap((s) => s.entrant_ids)
+        .map((e) => run.entrants.find((x) => x.id === e)?.user_id);
+      const isCrew = ["lead", "mika", "sanna"].includes(caller);
+      if (!isCrew && !players.includes(`u_${caller}`))
+        return { status: 409, body: { error: { code: "not_a_player", message: "Only players." } } };
+      const shot = {
+        run: id,
+        match: m.id,
+        id: `ss_${String(++this.n)}`,
+        file: String(body?.file),
+        source: isCrew ? "crew" : "player",
+        state: "draft",
+      };
+      this.screenshots.push(shot);
+      return { status: 201, body: { screenshot_id: shot.id } };
+    }
+    const decide = /^screenshots\/([^/]+)\/decide$/.exec(tail);
+    if (m !== undefined && method === "POST" && decide !== null) {
+      const shot = this.screenshots.find((x) => x.id === decide[1]);
+      if (shot !== undefined) shot.state = String(body?.decision);
+      return ok();
+    }
+    if (m !== undefined && method === "POST" && tail === "games") {
+      m.games.push({ number: m.games.length + 1, result: body?.result as string[] });
+      this.decide(run, m);
+      return ok();
+    }
+    const edit = /^games\/(\d+)$/.exec(tail);
+    if (m !== undefined && method === "PUT" && edit !== null) {
+      const g = m.games.find((x) => x.number === Number(edit[1]));
+      if (g !== undefined) g.result = body?.result as string[];
+      this.decide(run, m);
+      return ok();
+    }
+    if (m !== undefined && method === "POST" && tail === "steps/score_ready") {
+      await this.score(id, m.id);
+      return ok();
+    }
+    if (method === "POST" && path === `${id}/steps/score_ready`) {
+      await this.settle(id, this.placesFromGames(run));
+      return ok();
+    }
+    return ok();
+  }
+
+  /** A two-sided match is decided by the most wins of its best of. */
+  private decide(run: RunView, m: RunMatch): void {
+    if (m.sides.length !== 2) return;
+    const best = Number(run.settings.best_of ?? 1);
+    for (const s of m.sides) {
+      const wins = m.games.filter((g) => g.result[0] === s.side_id).length;
+      if (wins > best / 2) m.winner = s.side_id;
+    }
+  }
+
+  /** The run's places from its one match's games: a series' winner, a heat's order, rounds summed. */
+  private placesFromGames(run: RunView): (number | null)[] {
+    const m = run.matches[0];
+    const sides = this.sides(run).map((s) => s.side_id);
+    if (m === undefined || m.games.length === 0) return sides.map(() => null);
+    if (run.mode === "solo_rounds") {
+      const score = (s: string) =>
+        m.games.reduce(
+          (a, g) => a + (g.result.includes(s) ? g.result.indexOf(s) + 1 : g.result.length + 1),
+          0,
+        );
+      const scores = sides.map(score);
+      return scores.map((x) => scores.filter((y) => y < x).length + 1);
+    }
+    if (m.sides.length === 2) return sides.map((s) => (s === m.winner ? 1 : 2));
+    const order = m.games[0]?.result ?? [];
+    return sides.map((s) => (order.includes(s) ? order.indexOf(s) + 1 : null));
   }
 
   // --- The run's events, played to the tournament's consumer ---
@@ -266,7 +368,7 @@ export class FakeMatches implements MatchesClient {
     const run = this.must(id);
     const m = run.matches.find((x) => x.id === matchId) as RunMatch;
     m.state = "scored";
-    m.winner = m.sides[0]?.side_id ?? null;
+    m.winner ??= m.sides[0]?.side_id ?? null;
     run.revision += 1;
     await this.emit(id, "matches.match.scored", { match: structuredClone(m) });
   }
