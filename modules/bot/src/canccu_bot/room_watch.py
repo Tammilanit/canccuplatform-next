@@ -46,6 +46,12 @@ class RoomWatch:
             }
             self._rooms[tenant] = {r["channel_id"] for r in rows}
 
+    def forget(self) -> None:
+        """Drops what is held for every event: called when the client closes, so the lease
+        coming back reloads the rooms and join times another container changed meanwhile."""
+        self._rooms.clear()
+        self._in.clear()
+
     async def on(self, event: str, data: dict[str, Any]) -> None:
         """A router handler: runs inside the event's tenant."""
         tenant = require_tenant()

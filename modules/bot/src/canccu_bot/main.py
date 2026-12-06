@@ -207,6 +207,7 @@ async def serve() -> None:
         def stop() -> None:
             router.close()
             interactions.close()
+            watch.forget()
             for task in backstop:
                 task.cancel()
             for task in (asyncio.create_task(feeds.close()), asyncio.create_task(editor.close())):

@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from canccu_kit import Event, tenant_scope
 from canccu_kit.testing.discord import FakeGuild
 from conftest import API, NOW, SHARED_ID, Env
@@ -55,6 +56,17 @@ class World:
         event = Event(f"e{next(self.ids)}", f"matches.run.{what}", 1, self.clock[0].isoformat(),
                       "matches", body, tenant=TENANT)  # fmt: skip
         await self.again(event)
+        return event
+
+    async def send_failing(
+        self, what: str, request: str, match: str | None = None, /, **data: Any
+    ) -> Event:
+        """`send`, for a request whose work raises once: returns its envelope for the retry."""
+        body = {"run_id": RUN, "revision": 3, "request_id": request, "match_id": match, **data}
+        event = Event(f"e{next(self.ids)}", f"matches.run.{what}", 1, self.clock[0].isoformat(),
+                      "matches", body, tenant=TENANT)  # fmt: skip
+        with pytest.raises(RuntimeError):
+            await self.again(event)
         return event
 
     async def again(self, event: Event) -> None:

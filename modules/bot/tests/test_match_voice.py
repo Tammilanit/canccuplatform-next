@@ -242,3 +242,54 @@ async def open_lobby_without_answer(w: World, request: str = "rq_down") -> None:
     await w.send("rooms_requested", request, rooms=rooms)
     assert "Other lobby" not in w.rooms()
     assert len(w.answers("voice_channels.created")) == before
+
+
+async def test_a_request_that_fails_halfway_is_retried_with_its_rooms_watched(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = world
+    rest = w.client.rest
+    real, posts = rest.request, [0]
+
+    async def flaky(method: str, path: str, **kw: Any) -> Any:
+        if method == "POST" and path.endswith("/channels"):
+            posts[0] += 1
+            if posts[0] == 3:  # the lobby, team A, then team B's POST fails once
+                raise RuntimeError("Discord 502")
+        return await real(method, path, **kw)
+
+    monkeypatch.setattr(rest, "request", flaky)
+    rooms = [
+        {"room_key": "lobby", "name": "Demo Game lobby", "team_id": None},
+        {"room_key": "team:a", "name": "Team a", "team_id": "a"},
+        {"room_key": "team:b", "name": "Team b", "team_id": "b"},
+    ]
+    event = await w.send_failing("rooms_requested", "rq_two", rooms=rooms)
+    await w.again(event)  # the bus retries the same envelope
+    made = w.rooms()
+    assert set(made) == {"Demo Game lobby", "Team a", "Team b"}
+    assert len(w.env.discord.messages[w.tournaments]) == 1  # the lobby's line, once
+    move = [
+        {"person": w.person(0), "team": "Team a", "to": {"room_key": "team:a", "channel_id": None}}
+    ]
+    await w.send("moves_requested", "rq_m", urgent=True, moves=move)
+    await w.gateway()
+    assert await w.watch.members(TENANT, made["Team a"]) != []
+
+
+async def test_a_handover_away_and_back_reloads_the_rooms_it_missed(world: World) -> None:
+    w = world
+    await w.watch.members(TENANT, "x")  # this container loads the event's rooms
+    w.watch.forget()  # the client closed: the lease went to another container
+    # ...which made a round's room and put a player in it
+    channel = w.env.discord.add_channel(w.guild.id, "Team z", type=2, parent_id=w.category)
+    await w.env.sql(
+        TENANT,
+        "INSERT INTO bot_match_rooms (run_id, room_key, channel_id, name, team_id, made_at)"
+        " VALUES ($1, 'team:z', $2, 'Team z', 'z', now())",
+        "run_cup",
+        channel,
+    )
+    w.env.discord.join_voice(w.guild.id, w.players[0], channel)
+    await w.gateway()  # the lease is back: the gateway's snapshot
+    assert [u for u, _ in await w.watch.members(TENANT, channel)] == [w.players[0]]

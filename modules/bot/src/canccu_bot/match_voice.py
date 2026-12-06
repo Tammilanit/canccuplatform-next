@@ -89,14 +89,19 @@ class MatchVoice:
 
     async def _rooms(self, job: Job, app_id: str) -> None:
         asked = [r for r in job.data.get("rooms") or [] if isinstance(r, dict)]
-        done = await match_rooms.make(job, asked)
+
+        async def made(key: str, row: dict[str, Any]) -> None:
+            # Per room, as it is stored: see match_rooms.make. The lobby's line goes out with
+            # its room, so a retry after a later room failed neither loses nor repeats it.
+            await self._watch.made(job.tenant, [row["channel_id"]])
+            if key == LOBBY:
+                await match_rooms.ping_lobby(job, row["channel_id"], row["name"])
+
+        done = await match_rooms.make(job, asked, made)
         if done is None:
             return  # no category: unanswered, so the crew's desk shows it and the manual path
-        channels, made = done
-        await self._watch.made(job.tenant, made)
-        for room, channel in zip(asked, channels, strict=False):
-            if room.get("room_key") == LOBBY and channel["channel_id"] in made:
-                await match_rooms.ping_lobby(job, channel["channel_id"], channel["name"])
+        channels, _ = done
+        await self._watch.made(job.tenant, [c["channel_id"] for c in channels])
         await self._answer(job, "bot.voice_channels.created", {"channels": channels})
 
     async def _moves(self, job: Job, app_id: str) -> None:

@@ -9,6 +9,7 @@ names, so no request can move people into, read or delete any other channel of t
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -68,9 +69,15 @@ async def _purpose(d: Deps, tenant: str, purpose: str) -> str | None:
     return None if found is None else str(found)
 
 
-async def make(job: Job, rooms: list[Any]) -> tuple[list[dict[str, Any]], list[str]] | None:
+async def make(
+    job: Job,
+    rooms: list[Any],
+    on_made: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
+) -> tuple[list[dict[str, Any]], list[str]] | None:
     """(the answer's channels, the channels made now) for the rooms asked for, each made once
-    per run and key; None without a `match_voice` category to make them in."""
+    per run and key; None without a `match_voice` category to make them in. `on_made(key,
+    row)` runs right after each room's row is stored, not at the end: a request that fails
+    halfway is retried with those rooms already in `have`, so only here are they seen as new."""
     category = await _purpose(job.d, job.tenant, "match_voice")
     if category is None:
         log.warning("rooms for %s not made: no match_voice category is picked", job.tenant)
@@ -104,6 +111,8 @@ async def make(job: Job, rooms: list[Any]) -> tuple[list[dict[str, Any]], list[s
                 )
             have[key] = row
             made.append(row["channel_id"])
+            if on_made is not None:
+                await on_made(key, row)
         channels.append(
             {"channel_id": row["channel_id"], "name": row["name"], "team_id": row["team_id"]}
         )
