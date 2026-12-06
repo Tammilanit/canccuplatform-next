@@ -70,7 +70,10 @@ async function keepRound(w: Work, run: RunView, round: number): Promise<string[]
 
 /** A bracket match's two places: the winner first (season points come with the run's end). */
 function bracketResults(run: RunView, m: RunMatch) {
-  return m.sides.map((side) => ({
+  const sides = [...m.sides].sort(
+    (x, y) => Number(y.side_id === m.winner) - Number(x.side_id === m.winner),
+  );
+  return sides.map((side) => ({
     rank: side.side_id === m.winner ? 1 : 2,
     ...teamOf(run, side),
     name: side.name,
