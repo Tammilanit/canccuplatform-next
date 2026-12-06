@@ -120,6 +120,51 @@ describe.skipIf(!DATABASE_URL)("corrections after publishing", () => {
     expect(results.find((x) => x.name === "Player 3")).toMatchObject({ points: 0, no_show: true });
   });
 
+  test("a team's place or no-show is the whole team's; a player listed twice is refused", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2, best_of: 1 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id, [1, 2]);
+    const twice = [
+      { user_id: "u_p1", rank: 2 },
+      { user_id: "u_p1", rank: 1 },
+    ];
+    expect(errorCode(await fix(s.id, { reason: "listed twice", players: twice }))).toBe(
+      "invalid_request",
+    );
+    const mvp = [{ name: "MVP", points: 2 }];
+    const r = await fix(s.id, {
+      reason: "Team 2 won the decider",
+      players: [
+        { user_id: "u_p1", rank: 2 },
+        { user_id: "u_p2", awards: mvp },
+        { user_id: "u_p3", rank: 1 },
+      ],
+    });
+    expect(r.statusCode).toBe(200);
+    const points = async () =>
+      (
+        await pool.query<{ user_id: string; rank: number | null; no_show: boolean; awards: [] }>(
+          `SELECT user_id, rank, no_show, awards FROM tournament_points WHERE session_id = $1 ORDER BY user_id`,
+          [s.id],
+        )
+      ).rows.map((x) => [x.user_id, x.rank, x.no_show, x.awards.length]);
+    expect(await points()).toEqual([
+      ["u_p1", 2, false, 0],
+      ["u_p2", 2, false, 1],
+      ["u_p3", 1, false, 0],
+      ["u_p4", 1, false, 0],
+    ]);
+    await fix(s.id, { reason: "Team 2 never came", players: [{ user_id: "u_p4", no_show: true }] });
+    expect(await points()).toEqual([
+      ["u_p1", 2, false, 0],
+      ["u_p2", 2, false, 1],
+      ["u_p3", null, true, 0],
+      ["u_p4", null, true, 0],
+    ]);
+  });
+
   test("only a published result is corrected", async () => {
     const s = await createSession(w);
     await signUp(w, s.id, "p1");

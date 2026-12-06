@@ -30,7 +30,7 @@ function changesOf(b: Body): Change[] {
   const list = b.players;
   if (!Array.isArray(list) || list.length === 0 || list.length > 64)
     throw invalid("players", "must list 1 to 64 players to correct");
-  return list.map((raw, i) => {
+  const changes = list.map((raw, i) => {
     const f = `players[${String(i)}]`;
     if (typeof raw !== "object" || raw === null) throw invalid(f, "must be an object");
     const x = raw as Body;
@@ -67,6 +67,10 @@ function changesOf(b: Body): Change[] {
     }
     return change;
   });
+  // A player listed twice would leave the result with whichever change came last.
+  if (new Set(changes.map((x) => x.user_id)).size !== changes.length)
+    throw invalid("players", "must list each player once");
+  return changes;
 }
 
 /** The latest corrections of a tournament, for its leaderboard (D7). */
@@ -112,15 +116,24 @@ export function correctionRoutes(app: FastifyInstance, deps: AppDeps): void {
         const { s, t } = w.l;
         if (s.status !== "finished")
           throw conflict("session_not_finished", "Only a published result is corrected.");
-        const rows = await pointsRows(c, s.id);
         const table = t.settings.points;
         for (const ch of changes) {
+          // Read again per change: a teammate's earlier change may have moved this row's place.
+          const rows = await pointsRows(c, s.id);
           const mine = rows.filter((r) => r.user_id === ch.user_id);
           if (mine.length === 0) throw invalid("players", `${ch.user_id} is not in this result`);
-          for (const r of mine) {
+          // A team is placed (or a no-show) as one; awards stay the player's own.
+          const teams = new Set(mine.map((r) => r.team_id).filter((x) => x !== null));
+          const placing = ch.rank !== undefined || ch.no_show !== undefined;
+          const rowsOf = placing
+            ? rows.filter(
+                (r) => r.user_id === ch.user_id || (r.team_id !== null && teams.has(r.team_id)),
+              )
+            : mine;
+          for (const r of rowsOf) {
             const noShow = ch.no_show ?? r.no_show;
             const rank = noShow ? null : ch.rank === undefined ? r.rank : ch.rank;
-            const awards = ch.awards ?? r.awards;
+            const awards = r.user_id === ch.user_id ? (ch.awards ?? r.awards) : r.awards;
             const base = noShow ? table.no_show : pointsOf({ ...table }, rank);
             await c.query(
               `UPDATE tournament_points SET rank = $3, no_show = $4, awards = $5, points_placing = $6, points = $7
