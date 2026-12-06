@@ -130,6 +130,19 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
     expect((await page("lead", "/crew/standings")).body).toContain("Corrected results");
   });
 
+  test("the result panel lists the places in order, then those who took part", async () => {
+    const { s, url } = await scene();
+    await post("mika", url, { op: "tap", side: sideOf(w, s, "p2") });
+    await post("mika", url, { op: "tap", side: sideOf(w, s, "p1") });
+    const body = (await page("mika", url)).body;
+    const list = /<ol class="trn-sc__places">([\s\S]*?)<\/ol>/.exec(body)?.[1] ?? "";
+    const at = (re: RegExp) => list.search(re);
+    expect(at(/1st[\s\S]*Player 2/)).toBeGreaterThanOrEqual(0);
+    expect(list.indexOf("Player 2")).toBeLessThan(list.indexOf("Player 1"));
+    expect(list.indexOf("Player 1")).toBeLessThan(list.indexOf("Player 3"));
+    expect(list.indexOf("2nd")).toBeLessThan(list.indexOf("took part"));
+  });
+
   test("a player's draft waits in the queue with its sender, until added or dismissed", async () => {
     const { base, url } = await scene();
     await upload(w, "p1", `${base}/score-screens`, await png());

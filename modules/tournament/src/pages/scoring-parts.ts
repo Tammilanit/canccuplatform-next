@@ -184,7 +184,10 @@ const sideName = (sheet: SheetJson, id: string) =>
 
 function placements(base: string, sheet: SheetJson): Html {
   return html`<ol class="trn-sc__places">
-      ${sheet.match.sides.map((s) => {
+      ${[
+        ...sheet.order.flatMap((id) => sheet.match.sides.filter((s) => s.side_id === id)),
+        ...sheet.match.sides.filter((s) => !sheet.order.includes(s.side_id)),
+      ].map((s) => {
         const at = sheet.order.indexOf(s.side_id);
         return html`<li>
           ${op(
