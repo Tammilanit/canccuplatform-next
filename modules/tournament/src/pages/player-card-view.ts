@@ -67,10 +67,8 @@ export function playerCardView(
       </div>
     </article>`;
   }
-  return html`<article
-    class="trn-pcard trn-pcard--a${String((o.index ?? 0) % ACCENTS)}"
-    aria-label="${card.name}"
-  >
+  const accent = `trn-pcard trn-pcard--a${String((o.index ?? 0) % ACCENTS)}`;
+  return html`<article class="${accent}" aria-label="${card.name}">
     <header class="trn-pcard__band"><span class="trn-pcard__full">${card.name}</span></header>
     <div class="trn-pcard__pic">${picture(card, photoUrl)}</div>
     <div class="trn-pcard__info">${info(card)}</div>

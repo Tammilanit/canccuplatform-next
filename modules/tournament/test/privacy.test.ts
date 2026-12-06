@@ -75,6 +75,10 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       finalists: [],
       history: [],
     });
+    const cached = await pool.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [open.id]);
+    expect(JSON.stringify((cached.rows[0] as { run: unknown }).run)).not.toContain(
+      "Removed player",
+    );
     const later = json(await w.call(null, "GET", `/api/tournament/sessions/${open.id}`));
     expect((later.session as { registered_count: number }).registered_count).toBe(1);
     expect(w.matches.calls.filter((c) => c.call === "entrants").at(-1)?.body).toEqual([

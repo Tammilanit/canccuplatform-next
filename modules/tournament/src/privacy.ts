@@ -80,9 +80,14 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
           [s.id, user, `removed_${randomUUID()}`, REMOVED],
         );
       }
+      // syncEntrants may have stored a newer run: scrub that one, not the copy loaded before it.
+      const { rows: now } = await w.c.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [
+        s.id,
+      ]);
+      const run: unknown = (now[0] as { run: unknown } | undefined)?.run ?? null;
       await w.c.query(`UPDATE tournament_sessions SET run = $2, results = $3 WHERE id = $1`, [
         s.id,
-        s.run === null ? null : JSON.stringify(scrub(s.run, user)),
+        run === null ? null : JSON.stringify(scrub(run, user)),
         s.results === null ? null : JSON.stringify(scrub(s.results, user)),
       ]);
       for (const m of w.l.matches.filter((x) => x.results !== null))
