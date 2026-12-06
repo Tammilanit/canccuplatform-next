@@ -35,7 +35,8 @@ def defined_presets() -> dict[str, str]:
     for path in sorted(CONTRACTS.glob("*.md")):
         module = path.stem
         for line in path.read_text(encoding="utf-8").splitlines():
-            if "preset" not in line.lower():
+            # A word of its own: a field such as `show_preset` is not a preset definition.
+            if not re.search(r"\bpresets?\b", line, re.IGNORECASE):
                 continue
             for preset in re.findall(rf"`({module}_[a-z0-9_]+)`", line):
                 found.setdefault(preset, line)
