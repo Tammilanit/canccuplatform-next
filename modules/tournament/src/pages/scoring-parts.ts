@@ -111,7 +111,7 @@ export function screensCard(base: string, sheet: SheetJson): Html {
       Merged; the most complete
       leads${sheet.reader.available ? "" : ". The AI reader is off: score by hand"}
     </p>
-    <div class="trn-sc__shots">
+    <div class="trn-sc__shots canccu-grid canccu-grid--small">
       ${saved.map((s, i) => screenTile(base, s, i + 1, sheet.reader.available))}
     </div>
     <form

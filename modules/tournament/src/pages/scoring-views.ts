@@ -201,7 +201,7 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
   return html`<div class="trn-sc">
     <div class="trn-sc__main">
       ${sheet.warnings.length === 0 ? "" : html`<p class="canccu-notice canccu-notice--warn">${sheet.warnings.includes("no_roster") ? "No voice roster was taken: voice counts against nobody. " : ""}${sheet.warnings.includes("no_screenshot") ? "No screenshot is read yet: add one, or score by hand." : ""}</p>`}
-      <div class="trn-sc__top">
+      <div class="trn-sc__top canccu-grid">
         ${screensCard(base, sheet)}${draftsCard(base, sheet, zone)}${resultCard(base, sheet)}
       </div>
       <section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-people">
@@ -223,7 +223,7 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
         </table>
         ${awards.length === 0 ? "" : html`<p class="trn-sc__sub">Awards: ${awards.map(({ r, a }) => html`<span class="trn-sc__chip">⭐ ${a.name} · ${r.person?.name ?? ""}</span>`)} ${op(base, "Remove the last award", { op: "unaward" }, "ghost")}</p>`}
       </section>
-      <div class="trn-sc__more">
+      <div class="trn-sc__more canccu-grid">
         ${suggestionsCard(base, sheet, rowOf)}${previewCard(sheet)}
         <section class="trn-sc__notes">
           <h2 class="trn-sc__h">Notes for the reader</h2>
