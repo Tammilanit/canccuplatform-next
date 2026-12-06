@@ -13,12 +13,15 @@ import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
 import { mustSession } from "../store.js";
+import { isBracket, singleMatchId } from "../views.js";
 import type { SessionView } from "../views.js";
 import { championsView } from "./champions-view.js";
+import { correctionsNote } from "./corrections-view.js";
 import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
 import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
 import { days } from "./my-sessions-view.js";
+import { sendImage } from "./scoring.js";
 import type { Mine } from "./my-sessions-view.js";
 
 type P = { Params: { session: string }; Querystring: { t?: string } };
@@ -100,14 +103,36 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   tap("forget", (id) => [`${s(id)}/interest/me`, "DELETE", undefined], "No reminder.");
   tap("ask", (id) => [`${s(id)}/join-requests`, "POST", {}], "The crew sees your ask.");
 
+  // A player's score screen (D26 B): a draft in the game master's queue for their current match.
+  app.post<P>("/sessions/:session/screen", async (request: FastifyRequest<P>, reply) => {
+    const me = await maybeSignedIn(deps, request);
+    if (me === null) return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`, 303);
+    const l = await deps.db.tenant((c) => mustSession(c, request.params.session));
+    const mine = (l.s.run?.matches ?? [])
+      .filter((m) => m.state !== "waiting" && m.state !== "scored")
+      .filter((m) =>
+        m.sides
+          .flatMap((x) => x.entrant_ids)
+          .some((e) => l.s.run?.entrants.find((x) => x.id === e)?.user_id === me.userId),
+      )
+      .at(-1);
+    const match = isBracket(l.s) ? (mine?.id ?? "") : singleMatchId(l.s.id);
+    const a = await sendImage(
+      app,
+      request,
+      `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens`,
+    );
+    return back(reply, "", a, "Sent. The game master checks it before it counts.");
+  });
+
   app.get<P>("/standings", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
     const { t } = await chosen(deps, request);
-    const rows =
+    const answer =
       t === undefined
-        ? []
-        : (must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`))
-            .standings as StandingRow[]);
+        ? { standings: [], corrections: [] }
+        : must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`));
+    const rows = answer.standings as StandingRow[];
     const cut = t?.settings.final_size ?? 0;
     return hubPage(request, reply, deps, {
       title: t === undefined ? "Standings" : `${t.name}: standings`,
@@ -132,6 +157,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
                   </li>`,
                 )}
               </ol>
+              ${correctionsNote(answer.corrections)}
               <p class="trn-links">
                 <a href="${PREFIX}">My sessions</a> · <a href="${PREFIX}champions">Champions</a>
               </p>`,

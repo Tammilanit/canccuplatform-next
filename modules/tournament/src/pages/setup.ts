@@ -12,8 +12,10 @@ import type { AppDeps } from "../http.js";
 import { DEFAULT_SETTINGS, mustSession } from "../store.js";
 import { sessionName } from "../views.js";
 import { chosen, switcher } from "./crew.js";
-import { PREFIX, back, crewCtx, crewPage, form, formText, isLead, viaApi } from "./kit.js";
+import type { ReaderStatus } from "../reader-key.js";
+import { PREFIX, back, crewCtx, crewPage, form, formText, isLead, must, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
+import { readerCard } from "./reader-views.js";
 import { cloneForm, newTournament, settingsForm } from "./settings-views.js";
 import { sessionBody, sessionForm } from "./setup-form.js";
 import type { Preview } from "./setup-format.js";
@@ -153,6 +155,9 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
     const earlier = (await deps.series(request.headers.host ?? "", request.headers.cookie ?? ""))
       .filter((e) => e.caller_is_admin && e.id !== here)
       .map((e) => ({ id: e.id, name: e.name }));
+    const reader = must(
+      await viaApi(app, request, "GET", "/api/tournament/reader"),
+    ) as unknown as ReaderStatus;
     return crewPage(request, reply, deps, c, {
       title: "Settings",
       tab: "settings",
@@ -160,7 +165,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
         "Each tournament's points, finals and timings; a new tournament; the clone from the last event of the series.",
       body: html`${switcher(all, t, "crew/settings")}
         <div class="canccu-band">
-          ${t === undefined ? "" : settingsForm(t)}${newTournament()}${cloneForm(earlier)}
+          ${t === undefined ? "" : settingsForm(t)}${newTournament()}${cloneForm(earlier)}${readerCard(reader, c)}
         </div>`,
     });
   });

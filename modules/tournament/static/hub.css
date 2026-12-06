@@ -256,3 +256,17 @@
 .trn-hero {
   background: color-mix(in srgb, var(--canccu-color-accent) 14%, var(--canccu-color-surface));
 }
+
+/* A player's score screen while they play: the file picker is the button. */
+.trn-shotform {
+  margin-top: 0.5rem;
+}
+.trn-shotform .trn-tile__file {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.trn-shotform label:has(.trn-tile__file:focus-visible) {
+  outline: 2px solid var(--canccu-color-primary);
+  outline-offset: 2px;
+}

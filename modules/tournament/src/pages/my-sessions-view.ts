@@ -8,7 +8,7 @@ import { dayLabel, html, icon, timeLabel } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { SIGN_IN } from "../http.js";
 import type { SessionView } from "../views.js";
-import { PREFIX, form } from "./kit.js";
+import { PREFIX, form, formKey } from "./kit.js";
 
 export interface Mine {
   session: SessionView;
@@ -135,6 +135,27 @@ function control(
   };
 }
 
+/** A player's score screen while they play (D26 B): it counts only when the game master adds it. */
+const screenForm = (session: string): Html =>
+  html`<form
+    method="post"
+    action="${PREFIX}sessions/${session}/screen"
+    enctype="multipart/form-data"
+    class="trn-shotform"
+    data-autosubmit
+  >
+    ${formKey()}<label class="canccu-button canccu-button--secondary"
+      ><input
+        class="trn-tile__file"
+        type="file"
+        name="screen"
+        accept="image/jpeg,image/png,image/webp"
+        required
+      />Send the score screen</label
+    ><button class="canccu-button canccu-button--secondary" type="submit" data-js-hide>Send</button>
+    <p class="trn-hint">The game master checks it; it counts only when they add it.</p>
+  </form>`;
+
 export function row(m: Mine, zone: string, names: Map<string, string>, signedIn: boolean): Html {
   const s = m.session;
   const c = control(m, zone, signedIn);
@@ -163,7 +184,7 @@ export function row(m: Mine, zone: string, names: Map<string, string>, signedIn:
       <p class="trn-row__meta">${meta.join(" · ")}</p>
       <p class="trn-row__state">${c.state}</p>
       ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
-      ${overlap}${c.more}
+      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id) : ""}
     </div>
     ${c.tick}
   </li>`;
