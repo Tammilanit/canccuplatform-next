@@ -140,10 +140,16 @@ export function playerRoutes(app: FastifyInstance, deps: AppDeps): void {
       if (jr.state !== "pending")
         throw conflict("request_decided", "The request has already been decided.");
       const done = await onSession(deps, c, jr.session_id, actorOf(session), async (w) => {
+        // The session lock is held here, so a second decision at the same moment sees the first.
+        const fresh = await w.c.query(`SELECT state FROM tournament_join_requests WHERE id = $1`, [
+          request.params.request,
+        ]);
+        if ((fresh.rows[0] as { state: string }).state !== "pending")
+          throw conflict("request_decided", "The request has already been decided.");
         if (decision === "accept")
           await addPlayer(deps, w, tenant, jr, "crew", keyFor(request, "entrants"));
         await w.c.query(
-          `UPDATE tournament_join_requests SET state = $2, decided_by_user_id = $3, decided_at = $4 WHERE id = $1`,
+          `UPDATE tournament_join_requests SET state = $2, decided_by_user_id = $3, decided_at = $4 WHERE id = $1 AND state = 'pending'`,
           [
             request.params.request,
             decision === "accept" ? "accepted" : "declined",

@@ -33,6 +33,10 @@ async function mine(c: SqlClient, user: string) {
     finalists: await q(
       `SELECT tournament_id, position, name, confirmed_at FROM tournament_finalists WHERE user_id = $1 ORDER BY tournament_id`,
     ),
+    history: await q(
+      `SELECT tournament_id, session_id, action, reason, at, data FROM tournament_history
+       WHERE actor_user_id = $1 OR data->'user_ids' ? $1 ORDER BY at, id`,
+    ),
   };
 }
 
@@ -98,6 +102,35 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
   await c.query(
     `UPDATE tournament_finalists SET user_id = NULL, discord_user_id = NULL, name = $2 WHERE user_id = $1`,
     [user, REMOVED],
+  );
+  // The history names the crew who acted and the ids a tie-break or finalists change recorded;
+  // none of it outlives the person (contracts/README.md, Privacy).
+  await c.query(
+    `UPDATE tournament_history SET actor_user_id = NULL, actor_name = $2 WHERE actor_user_id = $1`,
+    [user, REMOVED],
+  );
+  await c.query(
+    `UPDATE tournament_history SET data = jsonb_set(data, '{user_ids}',
+       (SELECT COALESCE(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(data->'user_ids') e WHERE e <> to_jsonb($1::text)))
+     WHERE jsonb_typeof(data->'user_ids') = 'array' AND data->'user_ids' ? $1`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_tournaments SET tie_break = (SELECT COALESCE(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(tie_break) e WHERE e <> to_jsonb($1::text))
+     WHERE tie_break ? $1`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_join_requests SET decided_by_user_id = NULL WHERE decided_by_user_id = $1`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_finalists SET confirmed_by_user_id = NULL WHERE confirmed_by_user_id = $1`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_photos SET uploaded_by_user_id = NULL WHERE uploaded_by_user_id = $1`,
+    [user],
   );
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);

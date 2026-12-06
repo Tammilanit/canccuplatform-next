@@ -62,6 +62,12 @@ export async function seatFinalists(
   }
 }
 
+async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
+  if (old === undefined) return;
+  await removePhoto(deps.filesDir, old.file);
+  await releaseHeld(deps.storage, old.bytes, deps.log);
+}
+
 export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
   photoBodies(app);
 
@@ -193,7 +199,9 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
     const slot = request.params.slot ?? "";
     if (!SLOTS.includes(slot)) throw notFound("photo slot");
     const clean = await cleanPhoto(request.body, request.headers["content-type"]);
-    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+    // The old file and its quota go only once the replacement has committed: a rollback keeps both.
+    let stale: { file: string; bytes: number } | undefined;
+    const answered = await idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
       const t = await mustTournament(c, request.params.tournament, true);
       await holdCount(c, deps.storage);
       const { rows } = await c.query(
@@ -216,30 +224,28 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
         await releaseHeld(deps.storage, clean.image.length, deps.log);
         throw err;
       }
-      if (old !== undefined) {
-        await removePhoto(deps.filesDir, old.file);
-        await releaseHeld(deps.storage, old.bytes, deps.log);
-      }
+      stale = old;
       return { status: 200, body: { slot, url: `/api/tournament/photos/${id}` } };
     });
+    await dropStale(deps, stale);
+    return answered;
   });
 
   app.delete<P>(`${BASE}/photos/:slot`, async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
-    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+    let stale: { file: string; bytes: number } | undefined;
+    const answered = await idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
       await holdCount(c, deps.storage);
       const { rows } = await c.query(
         `DELETE FROM tournament_photos WHERE tournament_id = $1 AND slot = $2 RETURNING file, bytes`,
         [request.params.tournament, request.params.slot],
       );
-      const old = rows[0] as { file: string; bytes: number } | undefined;
-      if (old !== undefined) {
-        await removePhoto(deps.filesDir, old.file);
-        await releaseHeld(deps.storage, old.bytes, deps.log);
-      }
+      stale = rows[0] as { file: string; bytes: number } | undefined;
       return { status: 204, body: null };
     });
+    await dropStale(deps, stale);
+    return answered;
   });
 
   app.get<P>("/api/tournament/photos/:photo", async (request, reply) => {

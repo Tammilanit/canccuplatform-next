@@ -73,6 +73,7 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       join_requests: [],
       results: [],
       finalists: [],
+      history: [],
     });
     const later = json(await w.call(null, "GET", `/api/tournament/sessions/${open.id}`));
     expect((later.session as { registered_count: number }).registered_count).toBe(1);
@@ -99,5 +100,44 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       `SELECT count(*)::int AS n FROM tournament_sessions WHERE run::text LIKE '%u_p1"%' OR results::text LIKE '%u_p1"%'`,
     );
     expect(stored.rows[0]).toEqual({ n: 0 });
+  });
+
+  test("delete: a confirmed finalist, a tie-break and a crew member's history rows lose the id and the name", async () => {
+    const done = await createSession(w);
+    await signUp(w, done.id, "p1", "p2");
+    await w.matches.lock(done.run_id);
+    await w.matches.settle(done.run_id);
+    const base = `/api/tournament/tournaments/${done.tournament_id}`;
+    await w.call("lead", "PUT", `${base}/tie-break`, { user_ids: ["u_p1", "u_p2"] });
+    await w.call("lead", "PUT", `${base}/finalists`, { user_ids: ["u_p1", "u_p2"] });
+    const before = json(await w.call("p1", "GET", "/api/tournament/me/export"));
+    expect(before.history).toMatchObject([
+      { action: "tie_break.recorded" },
+      { action: "finalists.confirmed" },
+    ]);
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const kept = await pool.query<{ tie: string; data: string }>(
+      `SELECT (SELECT tie_break::text FROM tournament_tournaments LIMIT 1) AS tie,
+              (SELECT string_agg(data::text, '|') FROM tournament_history) AS data`,
+    );
+    expect(kept.rows[0]?.tie).toBe('["u_p2"]');
+    expect(kept.rows[0]?.data).not.toContain("u_p1");
+    const lead = await pool.query(
+      `UPDATE tournament_history SET actor_user_id = 'u_p1', actor_name = 'Player 1' WHERE id = (SELECT min(id) FROM tournament_history) RETURNING id`,
+    );
+    await pool.query(
+      `UPDATE tournament_finalists SET confirmed_by_user_id = 'u_p1' WHERE user_id = 'u_p2'`,
+    );
+    await pool.query(`UPDATE tournament_join_requests SET decided_by_user_id = 'u_p1'`);
+    expect(lead.rowCount).toBe(1);
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const left = await pool.query(
+      `SELECT count(*)::int AS n FROM tournament_history WHERE actor_user_id = 'u_p1' OR actor_name = 'Player 1'`,
+    );
+    expect(left.rows[0]).toEqual({ n: 0 });
+    const by = await pool.query(
+      `SELECT count(*)::int AS n FROM tournament_finalists WHERE confirmed_by_user_id = 'u_p1'`,
+    );
+    expect(by.rows[0]).toEqual({ n: 0 });
   });
 });

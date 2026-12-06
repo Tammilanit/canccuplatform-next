@@ -112,9 +112,12 @@ export async function cancelSession(
     actor: w.actor,
     at: w.now,
   });
+  // A removed player's made-up id (privacy.ts) is nobody's: it never leaves the module.
+  const named = (after: Loaded) =>
+    after.registrations.filter((r) => !r.user_id.startsWith("removed_"));
   w.emit("tournament.session.cancelled", (after) => ({
-    user_ids: after.registrations.map((r) => r.user_id),
-    people: after.registrations.map((r) => ({
+    user_ids: named(after).map((r) => r.user_id),
+    people: named(after).map((r) => ({
       user_id: r.user_id,
       discord_user_id: r.discord_user_id,
       name: r.name,

@@ -9,6 +9,7 @@ import multipart from "@fastify/multipart";
 import { KitError } from "@canccu/kit";
 import { button, emptyState, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
+import { checkWritable } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { MAX_PHOTO_BYTES } from "../photos.js";
 import { leaderboardChanged, standingsOf } from "../points.js";
@@ -313,6 +314,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
 
   // The screens follow the standings by `tournament.leaderboard.changed`: sending it again shows them.
   app.post<P>("/crew/standings/show", async (request, reply) => {
+    checkWritable(request);
     await crewCtx(deps, request);
     const { t } = await chosen(deps, request);
     if (t === undefined)
