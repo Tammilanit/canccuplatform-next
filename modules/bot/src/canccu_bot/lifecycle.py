@@ -57,6 +57,7 @@ async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
             "bot_purposes",
             "bot_legacy",
             "bot_posts",
+            "bot_match_rooms",
             "bot_connections",
             "bot_provider_secrets",
             "bot_outbox",

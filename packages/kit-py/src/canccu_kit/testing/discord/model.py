@@ -70,6 +70,8 @@ class FakeGuild:
     """Each bot's own nickname in the guild, by application id."""
     bot_roles: dict[str, list[str]] = field(default_factory=dict)
     """The roles each bot holds in the guild, by application id."""
+    voice: dict[str, str] = field(default_factory=dict)
+    """Who is in voice: user id → the voice channel they are in."""
 
     def as_payload(self) -> dict[str, Any]:
         """The guild as GUILD_CREATE carries it."""
@@ -81,6 +83,9 @@ class FakeGuild:
             "roles": list(self.roles.values()),
             "members": list(self.members.values()),
             "member_count": len(self.members),
+            "voice_states": [
+                {"guild_id": self.id, "user_id": u, "channel_id": c} for u, c in self.voice.items()
+            ],
         }
 
 

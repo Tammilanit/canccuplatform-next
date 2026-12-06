@@ -14,7 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from . import messages, oauth, setup
+from . import messages, oauth, setup, voice
 from .model import FakeApplication, FakeRequest
 
 if TYPE_CHECKING:
@@ -116,6 +116,7 @@ ROUTES: list[tuple[str, str, Handler]] = [
     ("PATCH", "/webhooks/{application_id}/{token}/messages/@original", edit_original),
     ("PATCH", "/guilds/{guild_id}/members/@me", set_own_nick),
     *setup.ROUTES,
+    *voice.ROUTES,
 ]
 _COMPILED = [
     (method, template, re.compile("^" + re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", template) + "$"), h)
