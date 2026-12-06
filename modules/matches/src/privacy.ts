@@ -33,12 +33,34 @@ async function mine(c: SqlClient, user: string) {
      WHERE p->'people' @> jsonb_build_array(jsonb_build_object('user_id', $1::text))`,
     [user],
   );
+  // A request names everyone it moves or lists; the export keeps only the caller's entries.
+  const requests = await c.query(
+    `SELECT id, run_id, kind, state, sent_at, answered_at, payload, answer FROM matches_requests
+     WHERE payload::text LIKE '%' || $1 || '%' OR answer::text LIKE '%' || $1 || '%' ORDER BY sent_at, id`,
+    [user],
+  );
   return {
     entrants: entrants.rows,
+    requests: (requests.rows as (Record<string, unknown> & { payload: unknown; answer: unknown })[])
+      .map(({ payload, answer, ...q }) => ({
+        ...q,
+        entries: [...entriesOf(payload, user), ...entriesOf(answer, user)],
+      }))
+      .filter((q) => q.entries.length > 0),
     rosters: rosters.rows,
     screenshots: screenshots.rows,
     placements: placements.rows,
   };
+}
+
+/** The smallest parts of `value` about `user`: an entry holding their person, or the person. */
+function entriesOf(value: unknown, user: string): unknown[] {
+  if (Array.isArray(value)) return value.flatMap((x) => entriesOf(x, user));
+  if (typeof value !== "object" || value === null) return [];
+  const o = value as Record<string, unknown>;
+  if (o.user_id === user) return [o];
+  if ((o.person as { user_id?: unknown } | undefined)?.user_id === user) return [o];
+  return Object.values(o).flatMap((v) => entriesOf(v, user));
 }
 
 /** The same JSON with every person of `user` replaced by the removed one, ids gone. */

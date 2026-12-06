@@ -28,14 +28,22 @@ def answer_schema() -> Draft202012Validator:
 
 
 def defined_presets() -> dict[str, str]:
-    """Each preset a module's own contract defines (`<module>_<name>` in `contracts/<module>.md`),
-    with the contract line that defines it. Another contract may mention a preset (matches.md
-    names the tournament's); only its module's contract defines it."""
+    """Each preset a module's own contract defines (`<module>_<name>` in `contracts/<module>.md`,
+    as a `<module>_<name>`: bullet or in a line about a preset), with the contract line that
+    defines it. Another contract may mention a preset (matches.md names the tournament's); only
+    its module's contract defines it."""
     found: dict[str, str] = {}
     for path in sorted(CONTRACTS.glob("*.md")):
         module = path.stem
         for line in path.read_text(encoding="utf-8").splitlines():
-            if "preset" not in line.lower():
+            # The definition form: a bullet `<module>_<name>`: rights (tournament.md, Rights).
+            bullet = re.match(rf"\s*[-*]\s+`({module}_[a-z0-9_]+)`:", line)
+            if bullet:
+                found.setdefault(bullet.group(1), line)
+                continue
+            # A prose line about a preset names it as a word of its own: a field such as
+            # `show_preset` is not a preset definition.
+            if not re.search(r"\bpresets?\b", line, re.IGNORECASE):
                 continue
             for preset in re.findall(rf"`({module}_[a-z0-9_]+)`", line):
                 found.setdefault(preset, line)

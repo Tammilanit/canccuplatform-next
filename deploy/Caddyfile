@@ -220,6 +220,39 @@
 		}
 	}
 
+	# The tournament contract's paths are /api/tournament/...; its pages (the crew's timeline, the
+	# hub's My sessions, the champions) are under /tournament/, as for pizza.
+	handle /api/tournament/* {
+		@tournament-health path /api/tournament/health
+		handle @tournament-health {
+			rewrite * /health
+			import proxy tournament:8080
+		}
+
+		handle {
+			import proxy tournament:8080
+		}
+	}
+
+	@tournament-pages path /tournament /tournament/*
+	handle @tournament-pages {
+		# As for pizza: the strip would pass these on as a second way into /api/tournament/.
+		@tournament-hidden path /tournament/internal/* /tournament/api/* /tournament/health
+		handle @tournament-hidden {
+			respond "not found" 404
+		}
+
+		@tournament-bare path /tournament
+		handle @tournament-bare {
+			redir * /tournament/{?query} 308
+		}
+
+		handle {
+			uri strip_prefix /tournament
+			import proxy tournament:8080
+		}
+	}
+
 	# The moments contract's paths are /api/moments/... too; /internal/moments/ is never routed.
 	handle /api/moments/health {
 		rewrite * /health

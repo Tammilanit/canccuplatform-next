@@ -204,3 +204,38 @@
         $ref: "../matches.openapi.yaml#/components/responses/NotFound"
       "409":
         $ref: "../matches.openapi.yaml#/components/responses/Conflict"
+/internal/matches/runs/{run_id}/cancel:
+  post:
+    tags: [internal]
+    operationId: cancelOwnRun
+    summary: Cancel the owner's run
+    description: |
+      The owner's session was cancelled or removed: the run is cancelled, its rooms released
+      (as the crew's Cancel). Emits `matches.run.cancelled`. 409 `run_cancelled` or `run_settled`.
+    security:
+      - service: []
+    parameters:
+      - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/TenantId"
+      - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type: [string, "null"]
+                maxLength: 500
+    responses:
+      "200":
+        $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
+      "400":
+        $ref: "../matches.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../matches.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../matches.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../matches.openapi.yaml#/components/responses/Conflict"

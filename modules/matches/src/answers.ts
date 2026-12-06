@@ -7,7 +7,7 @@ import type { Event } from "@canccu/kit";
 import { onRun } from "./act.js";
 import type { Work } from "./act.js";
 import type { AppDeps } from "./http.js";
-import { LOBBY, teamRoom } from "./discord.js";
+import { LOBBY, releaseRooms, teamRoom } from "./discord.js";
 import { rowsFromBot, saveRoster } from "./rosters.js";
 import type { Actor } from "./types.js";
 
@@ -36,7 +36,17 @@ async function apply(w: Work, type: string, id: string, data: Data): Promise<voi
   const q = w.r.requests.find((x) => x.id === id);
   if (q === undefined || q.state === "answered") return;
   switch (type) {
-    case "bot.voice_channels.created":
+    case "bot.voice_channels.created": {
+      // Asked for before Cancel or Score ready, made after: nobody will use them, so they go.
+      const over = w.r.run.state === "cancelled" || w.r.run.state === "done";
+      if (over) {
+        const ids = list(data.channels)
+          .map((ch) => ch.channel_id)
+          .filter((x): x is string => typeof x === "string");
+        await answered(w, id, { channels: data.channels ?? [] });
+        await releaseRooms(w, w.r.run.state === "done" ? "finished" : "cancelled", ids);
+        break;
+      }
       for (const ch of list(data.channels)) {
         if (typeof ch.channel_id !== "string") continue;
         const key = typeof ch.team_id === "string" ? teamRoom(ch.team_id) : LOBBY;
@@ -48,6 +58,7 @@ async function apply(w: Work, type: string, id: string, data: Data): Promise<voi
       }
       await answered(w, id, { channels: data.channels ?? [] });
       break;
+    }
     case "bot.voice_channels.removed": {
       const ids = list(data.channel_ids).filter((x): x is never => typeof x === "string");
       await w.c.query(`DELETE FROM matches_rooms WHERE run_id = $1 AND channel_id = ANY($2)`, [

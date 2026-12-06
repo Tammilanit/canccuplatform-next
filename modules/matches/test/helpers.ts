@@ -81,10 +81,11 @@ export const TENANTS: Record<string, TenantContext> = {
   "archived.test": ctx("archived", { status: "archived" }),
 };
 
-/** Sessions by id: crew members `mika` and `sanna`, `reader` reads only, `p<n>` are players. */
+/** Sessions by id: crew members `mika`, `sanna` and `kalle`, `reader` reads only, `p<n>` are players. */
 const RIGHTS: Record<string, string[]> = {
   mika: [READ, MANAGE],
   sanna: [READ, MANAGE],
+  kalle: [READ, MANAGE],
   reader: [READ],
 };
 export const nameOf = (who: string) => who.charAt(0).toUpperCase() + who.slice(1);

@@ -1,0 +1,667 @@
+# Sessions, sign-up and the crew's knobs of the tournament API (contracts/tournament.openapi.yaml).
+/api/tournament/sessions:
+  get:
+    tags:
+    - sessions
+    operationId: listSessions
+    summary: Sessions by start
+    security: []
+    responses:
+      '200':
+        description: The sessions.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessions:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Session
+              required:
+              - sessions
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+    parameters:
+    - name: tournament_id
+      in: query
+      required: false
+      description: Only this tournament's.
+      schema:
+        type: string
+  post:
+    tags:
+    - sessions
+    operationId: createSession
+    summary: Make a session and its run
+    description: Right `tournament.settings.write`. Without `tournament_id`, the default tournament (made
+      with the first session).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../tournament.openapi.yaml#/components/schemas/SessionWrite
+    responses:
+      '201':
+        description: The session.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}:
+  get:
+    tags:
+    - sessions
+    operationId: getSession
+    summary: A session, its matches and results
+    security: []
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    responses:
+      '200':
+        description: The session.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/SessionAnswer
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  patch:
+    tags:
+    - sessions
+    operationId: changeSession
+    summary: Change a session
+    description: Right `tournament.settings.write`. Mode, settings and game only until Lock (409 `session_locked`).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../tournament.openapi.yaml#/components/schemas/SessionWrite
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+  delete:
+    tags:
+    - sessions
+    operationId: removeSession
+    summary: Remove a session
+    description: Right `tournament.settings.write`. 409 `session_started` once it started.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '204':
+        description: Removed, its run cancelled.
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/preview:
+  get:
+    tags:
+    - sessions
+    operationId: sessionPreview
+    summary: The bracket preview for the sign-ups
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - name: team_sizes
+      in: query
+      required: false
+      description: Up to 8 sizes, comma-separated.
+      schema:
+        type: string
+    responses:
+      '200':
+        description: contracts/matches.md, The preview.
+        content:
+          application/json:
+            schema:
+              type: object
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/registration/me:
+  put:
+    tags:
+    - sign-up
+    operationId: setMyRegistration
+    summary: Join or leave (one tap)
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              registered:
+                type: boolean
+            required:
+            - registered
+    responses:
+      '200':
+        description: The session and the caller's place.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/Session
+                registered:
+                  type: boolean
+                state:
+                  type:
+                  - string
+                  - 'null'
+              required:
+              - session
+              - registered
+              - state
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/interest/me:
+  put:
+    tags:
+    - sign-up
+    operationId: remindMe
+    summary: Remind me before the close
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        description: On.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                interest:
+                  type: boolean
+              required:
+              - interest
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  delete:
+    tags:
+    - sign-up
+    operationId: forgetMe
+    summary: No reminder
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '200':
+        description: Off.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                interest:
+                  type: boolean
+              required:
+              - interest
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/sessions/{session_id}/join-requests:
+  post:
+    tags:
+    - sign-up
+    operationId: askToJoin
+    summary: Ask to join after the close
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '201':
+        description: The request (the same one when asked again).
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                join_request:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/JoinRequest
+              required:
+              - join_request
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+  get:
+    tags:
+    - crew
+    operationId: listJoinRequests
+    summary: The session's join requests
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    responses:
+      '200':
+        description: Oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                join_requests:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/JoinRequest
+              required:
+              - join_requests
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/join-requests/{request_id}/decide:
+  post:
+    tags:
+    - crew
+    operationId: decideJoinRequest
+    summary: Accept or decline a join request
+    parameters:
+    - name: request_id
+      in: path
+      required: true
+      description: Join request id.
+      schema:
+        type: string
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum:
+                - accept
+                - decline
+            required:
+            - decision
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/players:
+  get:
+    tags:
+    - crew
+    operationId: listPlayers
+    summary: The sign-ups
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    responses:
+      '200':
+        description: Oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                players:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Registration
+              required:
+              - players
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  post:
+    tags:
+    - crew
+    operationId: addPlayer
+    summary: Add a latecomer (until Lock)
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user_id:
+                type: string
+              name:
+                type: string
+                maxLength: 100
+              discord_user_id:
+                type:
+                - string
+                - 'null'
+            required:
+            - user_id
+            - name
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/players/{user_id}:
+  delete:
+    tags:
+    - crew
+    operationId: removePlayer
+    summary: Remove a player (until Lock)
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - name: user_id
+      in: path
+      required: true
+      description: The player's user id.
+      schema:
+        type: string
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/registration/reopen:
+  post:
+    tags:
+    - crew
+    operationId: reopenRegistration
+    summary: Reopen sign-up for a while
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              minutes:
+                type: integer
+                minimum: 1
+                maximum: 120
+            required:
+            - minutes
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/registration/close:
+  post:
+    tags:
+    - crew
+    operationId: closeRegistration
+    summary: Close sign-up now
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/delay:
+  post:
+    tags:
+    - crew
+    operationId: delaySession
+    summary: Move the session, or it and the later ones
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              minutes:
+                type: integer
+                minimum: 1
+                maximum: 240
+              scope:
+                type: string
+                enum:
+                - session
+                - following
+            required:
+            - minutes
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/cancel:
+  post:
+    tags:
+    - crew
+    operationId: cancelSession
+    summary: Cancel the session and its run
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type:
+                - string
+                - 'null'
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/place:
+  put:
+    tags:
+    - crew
+    operationId: setPlace
+    summary: Where it plays and the lobby id
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              where:
+                type:
+                - string
+                - 'null'
+              lobby_id:
+                type:
+                - string
+                - 'null'
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway

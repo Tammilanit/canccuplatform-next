@@ -133,6 +133,27 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
     expect(step(back, "make_teams")?.state).toBe("pending");
   });
 
+  test("the owner cancels its own run, with a reason; the rooms go", async () => {
+    const run = await createRun(w);
+    const done = await w.internal("POST", `/internal/matches/runs/${run.id}/cancel`, {
+      reason: "The session was removed.",
+    });
+    expect(runOf(done)).toMatchObject({
+      state: "cancelled",
+      cancel_reason: "The session was removed.",
+    });
+    expect(w.events().at(-1)).toMatchObject({ type: "matches.run.cancelled" });
+    const again = await w.internal("POST", `/internal/matches/runs/${run.id}/cancel`, {});
+    expect(errorCode(again)).toBe("run_cancelled");
+    const other = await w.internal(
+      "POST",
+      `/internal/matches/runs/${run.id}/cancel`,
+      {},
+      { module: "pizza" },
+    );
+    expect(other.statusCode).toBe(404);
+  });
+
   test("the preview: every fitting format per team size, with an estimated length", async () => {
     const run = await createRun(w, {
       mode: "team_best_of_n",
@@ -234,7 +255,13 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
     expect((exported.rosters as unknown[]).length).toBe(1);
     expect((await w.call("p1", "DELETE", "/api/matches/me")).statusCode).toBe(204);
     const gone = json(await w.call("p1", "GET", "/api/matches/me/export"));
-    expect(gone).toEqual({ entrants: [], rosters: [], screenshots: [], placements: [] });
+    expect(gone).toEqual({
+      entrants: [],
+      requests: [],
+      rosters: [],
+      screenshots: [],
+      placements: [],
+    });
     const locked = runOf(await w.call("mika", "GET", `/api/matches/runs/${run.id}`));
     expect(locked.entrants.map((e) => e.name)).toContain("Removed player");
     const open = runOf(await w.call("mika", "GET", `/api/matches/runs/${setup.id}`));

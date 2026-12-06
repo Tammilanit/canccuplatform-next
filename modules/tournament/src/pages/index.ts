@@ -1,0 +1,20 @@
+/** The tournament's pages, in their own scope: a page's refusal is a page, not JSON. */
+import type { FastifyInstance } from "fastify";
+import type { AppDeps } from "../http.js";
+import { crewPages } from "./crew.js";
+import { hubPages } from "./hub.js";
+import { pageErrors, staticRoutes } from "./kit.js";
+import { setupPages } from "./setup.js";
+import { standingsPages } from "./standings.js";
+
+export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
+  void app.register((pages, _opts, done) => {
+    pageErrors(pages, deps);
+    staticRoutes(pages);
+    hubPages(pages, deps);
+    crewPages(pages, deps);
+    setupPages(pages, deps);
+    standingsPages(pages, deps);
+    done();
+  });
+}

@@ -4,7 +4,7 @@ Granting rights: Presets).
 A preset is never a role: granting one adds its rights to the member's list in one `PUT`, and each
 can then be taken away alone. tests/test_rights_presets.py holds this list to the contracts: a
 preset `<module>_<name>` that `contracts/<module>.md` defines must be here, with the rights its
-line names. The tournament's `tournament_lead` and `tournament_crew` join with its contract (#127).
+line names (the tournament's `tournament_lead` and `tournament_crew` included).
 """
 
 from __future__ import annotations
@@ -41,5 +41,21 @@ PRESETS: tuple[Preset, ...] = (
         "moments_crew",
         "moments",
         ("moments.read", "moments.announce", "moments.take", "moments.scenes.take"),
+    ),
+    # contracts/tournament.md, Rights: the lead also holds the settings; both run sessions.
+    Preset(
+        "tournament_lead",
+        "tournament",
+        (
+            "tournament.settings.write",
+            "tournament.crew.manage",
+            "matches.run.read",
+            "matches.run.manage",
+        ),
+    ),
+    Preset(
+        "tournament_crew",
+        "tournament",
+        ("tournament.crew.manage", "matches.run.read", "matches.run.manage"),
     ),
 )
