@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   withComingHours,
+  withCounts,
   withHeroShowcase,
   withPhoto,
   withShowcase,
@@ -136,5 +137,37 @@ describe("withComingHours", () => {
   it("leaves the other boxes as they are", () => {
     const before = pulse();
     expect(withComingHours(before).regions[1]).toBe(before.regions[1]);
+  });
+});
+
+describe("withCounts", () => {
+  // Portrait's Right now box has no list of its own, so since #923 it picks from the zone's pool
+  // and may show its run of show or food through the shot's 30 s wait for the counts (#966).
+  const portrait = () => ({
+    layout: {
+      regions: [
+        { id: "hero", area: {}, widgets: [{ widget: "countdown" }] },
+        { id: "right_now", area: {}, widgets: [{ widget: "stats" }] },
+      ],
+    },
+    regions: [
+      region("hero", ["countdown"], [0]),
+      {
+        ...region("right_now", ["agenda_now", "food_status", "stats"], [1, 0, 2]),
+        rotation: "director",
+      },
+    ],
+  });
+
+  it("holds a box of statistics on its counts while the pool fills it", () => {
+    const box = withCounts(portrait()).regions.find((r) => r.id === "right_now");
+    expect(box?.widgets.map((w) => w.widget)).toEqual(["stats"]);
+    expect(box?.order).toEqual([0]);
+    expect(box?.widgets[0]?.view).toMatchObject({ empty: false, online_peak: { count: 231 } });
+  });
+
+  it("leaves the boxes of other widgets as they are", () => {
+    const hero = withCounts(portrait()).regions.find((r) => r.id === "hero");
+    expect(hero).toEqual(portrait().regions[0]);
   });
 });

@@ -82,7 +82,7 @@ export { THEMES, planned } from "./screen-views.mjs";
 
 export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, only }) {
   // Before the run of show, whose items start Moments' stories (stories.mjs says why).
-  const storiesBack = await storiesOff(demo);
+  const back = [await storiesOff(demo)];
   const devices = [];
   const pair = async (name, zone) => {
     const device = await demo.pair(name, zone);
@@ -98,7 +98,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
 
   let threw = false;
   try {
-    await seedScreens(demo);
+    back.push(await seedScreens(demo, Date.now(), { portrait: true }));
     const main = await pair("Hall left", "main");
     const spare = await pair("Café TV", undefined);
     const entrance = await pair("Entrance", "entrance");
@@ -398,6 +398,6 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
     threw = true;
     throw err;
   } finally {
-    await cleanUp([...devices.map((device) => () => demo.revoke(device.id)), storiesBack], threw);
+    await cleanUp([...devices.map((device) => () => demo.revoke(device.id)), ...back], threw);
   }
 }

@@ -22,7 +22,7 @@ function zonesApi(zones: Zone[]) {
       if (zone === undefined) return Promise.resolve({ status: 404, body: { error: "not_found" } });
       if (method === "PUT") {
         // Screen refuses an entry for the zone's own layout (contracts/screen.md, Box settings).
-        if ("pulse" in ((body as Zone).regions_by_layout ?? {}))
+        if ("pulse" in (body as Zone).regions_by_layout)
           return Promise.resolve({ status: 400, body: { error: "invalid_request" } });
         byKey.set(key, structuredClone(body as Zone));
       }
@@ -31,7 +31,11 @@ function zonesApi(zones: Zone[]) {
   };
 }
 
-const main = (): Zone => ({ key: "main", regions: { hero: { idle: "next" } }, regions_by_layout: {} });
+const main = (): Zone => ({
+  key: "main",
+  regions: { hero: { idle: "next" } },
+  regions_by_layout: {},
+});
 const entrance = (): Zone => ({
   key: "entrance",
   regions: { hero: { widgets: [{ widget: "checkin_qr" }], idle: "next" } },
@@ -58,7 +62,7 @@ describe("the demo zones' portrait screens", () => {
   });
 
   it("turn the venue rail quickly on the portrait layout too, then as before", async () => {
-    const demo = zonesApi([main()]);
+    const demo = zonesApi([main(), entrance()]);
     await portraitLikeOwn(demo);
     const during = await withQuickVenueRail(demo, () => Promise.resolve(demo.zone("main")));
     expect(during?.regions.venue_rail).toEqual({ dwell_seconds: 10 });

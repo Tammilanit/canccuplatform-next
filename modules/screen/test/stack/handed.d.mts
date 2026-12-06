@@ -18,3 +18,9 @@ export function withComingHours<
     regions: (Region & { area?: { columns: number } })[];
   },
 >(s: S): S;
+export function withCounts<
+  S extends {
+    layout: { regions: { id: string; area: unknown; widgets: { widget: string }[] }[] };
+    regions: (Region & { view?: unknown })[];
+  },
+>(s: S): S;
