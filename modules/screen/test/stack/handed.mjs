@@ -256,7 +256,14 @@ export function withCounts(s) {
     .filter((r) => !s.regions.some((d) => d.id === r.id) && r.widgets.length > 0)
     .filter((r) => r.widgets.every((w) => w.widget === "stats"))
     .map((r) => ({ ...rail, id: r.id, role: null, area: r.area, order: [0], idle: "logo", idle_view: null, claim: null, widgets: [stats] })); // prettier-ignore
-  const regions = s.regions.map((r) => ({ ...r, widgets: r.widgets.map(counted) }));
+  // A box of `stats` alone in the layout that the server drew picks from the pool (#923), so it
+  // may turn to another widget for longer than the shot waits: held on its counts (#966).
+  const own = new Set(s.layout.regions.filter((r) => r.widgets.length > 0 && r.widgets.every((w) => w.widget === "stats")).map((r) => r.id)); // prettier-ignore
+  const regions = s.regions.map((r) =>
+    own.has(r.id) && r.widgets.some((w) => w.widget !== "stats")
+      ? { ...r, widgets: [stats], order: [0] }
+      : { ...r, widgets: r.widgets.map(counted) },
+  );
   return { ...s, regions: [...regions, ...back] };
 }
 

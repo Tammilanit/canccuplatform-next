@@ -58,8 +58,8 @@ beforeEach(() => {
 
 const form = () => win.document.querySelector("form[data-motion]") as HTMLFormElement;
 const choose = (level: string) => {
-  for (const radio of form().querySelectorAll("[name=motion_level]"))
-    (radio as HTMLInputElement).checked = (radio as HTMLInputElement).value === level;
+  for (const radio of form().querySelectorAll<HTMLInputElement>("[name=motion_level]"))
+    radio.checked = radio.value === level;
 };
 const pin = (value: string) => {
   (form().elements.namedItem("pin.hall") as unknown as { value: string }).value = value;
