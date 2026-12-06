@@ -14,6 +14,8 @@ export const GROUPS = [
   "screen-studio",
   "moments",
   "pizza",
+  // The tournament's crew page, My sessions and the champions (#127).
+  "tournament",
   // The bot's pages: the Discord page (#765) and the bind's result on the sign-in host (#761).
   "bot",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
@@ -37,6 +39,7 @@ const PAGE_GROUPS = [
   ["/theming/", "theming"],
   ["/moments/", "moments"],
   ["/pizza/", "pizza"],
+  ["/tournament/", "tournament"],
   ["/screen/", "screens"],
   ["/api/bot/", "bot"],
   ["/bot/", "bot"],
@@ -67,6 +70,8 @@ export const SHARDS = [
   // Food on a stack of its own: its open orders would start Moments' pizza stories on the screens
   // of the pages shard's shots.
   { shard: "food", groups: ["pizza"] },
+  // The tournament's sessions send events the screens follow: kept from the other shards' shots.
+  { shard: "tournament", groups: ["tournament"] },
   // The dev seed's run of show, order and story would change every other shard's pages.
   { shard: "dev-seed", groups: ["dev-seed"] },
 ];
@@ -106,6 +111,10 @@ const MAP = [
   ["modules/notify/*", ["notify"]],
   ["modules/moments/*", ["moments"]],
   ["modules/pizza/*", ["pizza"]],
+  ["modules/tournament/src/dev-seed*", ["tournament", "dev-seed"]],
+  ["modules/tournament/*", ["tournament"]],
+  // The crew page shows the runs and presses their buttons.
+  ["modules/matches/*", ["tournament"]],
   ["modules/screen-render/*", ["screens"]],
   // The player: the screens' own page, whose shots a file is named for (demo-stack-shots.mjs).
   // The Moments and Theme studio pages that show it run nightly (#835).

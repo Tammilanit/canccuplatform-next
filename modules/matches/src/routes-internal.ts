@@ -8,11 +8,12 @@ import type { SqlClient } from "@canccu/kit";
 import type { Work } from "./act.js";
 import { onRun } from "./act.js";
 import { openLobby } from "./discord.js";
+import { cancel } from "./effects.js";
 import { conflict, invalid, notFound } from "./errors.js";
 import { OWNERS, idempotent, inTenant, owner, writeRun } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { preview } from "./preview.js";
-import { MODES, readSettings } from "./settings.js";
+import { MODES, carried, readSettings } from "./settings.js";
 import { insertRunSteps, resetRunSteps } from "./steps.js";
 import { loadRun, newId } from "./store.js";
 import type { Actor, Person } from "./types.js";
@@ -44,16 +45,21 @@ function entrantsOf(b: Body): Person[] {
   return people;
 }
 
+/**
+ * One person in two lists: the same user, or the same Discord id where either side has no user
+ * yet (someone signed up from Discord alone, who signs in later, stays the same entrant).
+ */
 const sameOne = (a: Person, b: Person) =>
-  (a.user_id !== null && a.user_id === b.user_id) ||
-  (a.user_id === null && b.user_id === null && a.discord_user_id === b.discord_user_id);
+  a.user_id !== null && b.user_id !== null
+    ? a.user_id === b.user_id
+    : a.discord_user_id !== null && a.discord_user_id === b.discord_user_id;
 
 /** Replaces the run's entrants with the owner's list: kept ones keep their id and place. */
 async function syncEntrants(w: Work, people: Person[]): Promise<void> {
   const keep = new Set<string>();
   let position = Math.max(0, ...w.r.entrants.map((e) => e.position));
   for (const p of people) {
-    const found = w.r.entrants.find((e) => sameOne(e, p));
+    const found = w.r.entrants.find((e) => !keep.has(e.id) && sameOne(e, p));
     if (found) {
       keep.add(found.id);
       await w.c.query(
@@ -189,7 +195,7 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
     setupOnly(w);
     const run = w.r.run;
     const mode = b.mode === undefined ? run.mode : oneOf(b, "mode", MODES, run.mode);
-    const settings = readSettings(mode, b, mode === run.mode ? run.settings : undefined);
+    const settings = readSettings(mode, b, carried(run.settings, run.mode, mode));
     const game = b.game === undefined ? null : gameOf(b);
     const reshaped = mode !== run.mode || settings.team_size !== run.settings.team_size;
     await w.c.query(
@@ -222,6 +228,11 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
     setupOnly(w);
     await syncEntrants(w, entrantsOf(b));
     w.emit("matches.run.changed", { changed: ["entrants"] });
+  });
+
+  // The owner's session went (removed, or cancelled on its side): its run and rooms go too.
+  ownerWrite("POST", "/cancel", async (w, b) => {
+    await cancel(w, nullableStr(b, "reason", 500) ?? null);
   });
 
   // The lobby opens by itself at about T−15: the owner's schedule calls this.

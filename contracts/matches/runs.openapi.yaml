@@ -950,7 +950,8 @@
     operationId: exportMe
     summary: Everything matches holds on the caller here
     description: |
-      Entrant rows, roster rows, screenshots and placements (contracts/README.md, Privacy).
+      Entrant rows, roster rows, screenshots, placements and the caller's entries in the
+      bot's requests (contracts/README.md, Privacy).
     responses:
       "200":
         description: The answer.

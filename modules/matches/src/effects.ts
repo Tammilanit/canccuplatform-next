@@ -163,7 +163,10 @@ export async function restart(w: Work, matchId: string | null): Promise<string> 
   if (m === undefined) throw conflict("which_match", "Name the match to restart.");
   if (m.state === "scored" || m.state === "waiting")
     throw conflict("match_not_running", "Only a running match restarts.");
-  await w.c.query(`DELETE FROM matches_games WHERE match_id = $1`, [m.id]);
+  // In solo over several rounds each game is a round already played to its end; the round that
+  // crashed has no game yet, so only a bracket or best-of match loses its games.
+  if (w.r.run.mode !== "solo_rounds")
+    await w.c.query(`DELETE FROM matches_games WHERE match_id = $1`, [m.id]);
   await setMatch(w, m.id, "playing");
   if (isBracket(w.r.run.settings)) {
     for (const s of ["start_scoring", "score_ready"])

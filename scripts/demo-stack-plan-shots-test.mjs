@@ -198,6 +198,27 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.equal(bookOnly({ width: 3840, height: 2160 }), true);
     assert.equal(bookOnly({ width: 1080, height: 1920 }), true);
   });
+  // #967: a venue screen is 16:9, landscape or portrait; the dev seed's took the main zone at 16:10.
+  check("every shot of the screen render, in every script and the book, is 16:9", () => {
+    const lines = [
+      ["demo-screenshots.mjs", "--book"],
+      ["demo-screenshots-front.mjs"],
+      ["demo-screenshots-dev-seed.mjs"],
+    ].flatMap(([script, ...args]) =>
+      execFileSync("node", [new URL(script, import.meta.url).pathname, "--dry-run", ...args], {
+        encoding: "utf8",
+      })
+        .split("\n")
+        .filter((l) => /^ {2}\S+\.png +http:\/\/[^/\s]+\/screen\//.test(l)),
+    );
+    assert.ok(lines.length > 100, `${lines.length} screen shots`);
+    // The size stands in brackets after the URL, or in a paired screen's name.
+    const off = lines.filter((l) => {
+      const [, w, h] = /\((\d+)×(\d+)/.exec(l) ?? /-(\d+)x(\d+)[-.]/.exec(l) ?? [];
+      return !w || 16 * Math.min(w, h) !== 9 * Math.max(w, h);
+    });
+    assert.deepEqual(off.map((l) => l.trim()), []);
+  });
   // The weekly run's base side runs the newest step tag's scripts, which refuse a group added
   // since (#838): it takes the groups the tag knows and names the rest as new.
   check("a step tag's run takes only the groups its scripts know, and names the new ones", () => {

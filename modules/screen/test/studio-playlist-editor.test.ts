@@ -100,7 +100,9 @@ function editor(doc: ReturnType<typeof playlist>) {
   builder(box, doc, true, LIBRARY);
   return box;
 }
-const rowsOf = (box: HTMLElement) => [...box.querySelectorAll("li.canccu-studio-item")];
+const rowsOf = (box: HTMLElement) => [
+  ...box.querySelectorAll<HTMLElement>("li.canccu-studio-item"),
+];
 const reopened = (url: unknown) => {
   const u = new URL(String(url), "http://localhost");
   return [u.pathname, Object.fromEntries(u.searchParams)];
@@ -162,7 +164,7 @@ describe("dragging a row", () => {
   const draggable = (node: unknown) => (node as { draggable?: boolean }).draggable;
 
   it("starts at its handle only, so text in its fields can be selected", () => {
-    const [row] = rowsOf(editor(regular())) as HTMLElement[];
+    const [row] = rowsOf(editor(regular()));
     const handle = row?.querySelector(".canccu-studio-item__handle") as HTMLElement;
     expect(draggable(row)).not.toBe(true);
     expect(draggable(handle)).toBe(true);

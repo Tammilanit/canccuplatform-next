@@ -1,0 +1,169 @@
+/* The player card (mockup 08 part 3, D24): a coloured band with the name, a round avatar or the portrait
+   photo over it, the nickname, gold-outlined badges, season points and best result. The band's accent
+   is one of the theme's palette, a different one per card. The finalists' cards sit in a .canccu-grid:
+   stacked on the phone, side by side on a PC. */
+.trn-pcard {
+  --trn-accent: var(--canccu-color-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  background: var(--canccu-color-surface);
+  text-align: center;
+}
+.trn-pcard--a1 {
+  --trn-accent: var(--canccu-color-accent);
+}
+.trn-pcard--a2 {
+  --trn-accent: var(--canccu-color-status-ok);
+}
+.trn-pcard--a3 {
+  --trn-accent: var(--canccu-color-status-degraded);
+}
+.trn-pcard__band {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--trn-accent);
+  color: var(--canccu-color-background);
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+}
+.trn-pcard__pic {
+  display: flex;
+  justify-content: center;
+}
+.trn-pcard:not(.trn-pcard--hero) .trn-pcard__pic {
+  margin-top: -2.5rem;
+}
+.trn-pcard__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  border: 0.25rem solid var(--canccu-color-surface);
+  border-radius: 50%;
+  background: var(--trn-accent);
+  color: var(--canccu-color-background);
+  font-size: var(--canccu-text-2xl);
+  font-weight: 700;
+}
+.trn-pcard__photo {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--canccu-radius);
+}
+.trn-pcard:not(.trn-pcard--hero) .trn-pcard__photo {
+  width: 5rem;
+  height: 5rem;
+  aspect-ratio: 1;
+  border: 0.25rem solid var(--canccu-color-surface);
+  border-radius: 50%;
+}
+.trn-pcard__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 1rem;
+}
+.trn-pcard__name {
+  margin: 0;
+  font-size: var(--canccu-text-2xl);
+}
+.trn-pcard__motto {
+  margin: 0;
+  color: var(--canccu-ink-primary);
+  font-weight: 600;
+}
+.trn-pcard__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trn-pcard__badge {
+  padding: 0.25rem 0.75rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-accent);
+  border-radius: 999px;
+  color: var(--canccu-color-accent);
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+}
+.trn-pcard__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  text-align: left;
+  color: var(--canccu-color-text-muted);
+  font-size: var(--canccu-text-sm);
+}
+.trn-pcard__points,
+.trn-pcard__best {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.trn-pcard__best {
+  align-items: flex-end;
+  text-align: right;
+}
+.trn-pcard__big {
+  color: var(--canccu-color-text);
+  font-size: var(--canccu-text-2xl);
+  line-height: 1.1;
+}
+.trn-pcard__place {
+  color: var(--trn-accent);
+  font-size: var(--canccu-text-xl);
+}
+
+/* The champions' hero: the picture fills the left column, the info the right; stacked on the phone. */
+.trn-pcard--hero {
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.trn-pcard--hero .trn-pcard__info {
+  align-items: flex-start;
+  padding: 0;
+}
+.trn-pcard--hero .trn-pcard__badges {
+  justify-content: flex-start;
+}
+.trn-pcard--hero .trn-pcard__avatar {
+  width: 9rem;
+  height: 9rem;
+  font-size: 4rem;
+}
+.trn-hero__rank {
+  width: 100%;
+}
+@media (min-width: 48rem) {
+  .trn-pcard--hero {
+    display: grid;
+    /* canccu-grid: fixed master-detail — the champion's picture beside their info */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .trn-pcard--hero .trn-pcard__pic {
+    justify-content: flex-start;
+  }
+}
+.trn-hero .trn-pcard--hero {
+  align-self: stretch;
+}

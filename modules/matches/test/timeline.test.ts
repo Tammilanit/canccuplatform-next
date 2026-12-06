@@ -153,6 +153,24 @@ describe.skipIf(!DATABASE_URL)("the timeline", () => {
     expect(rounds.rows[0]).toEqual({ n: 1 });
   });
 
+  test("race: two take-overs at once are taken one after the other", async () => {
+    const run = await createRun(w);
+    await w.call("mika", "POST", `/api/matches/runs/${run.id}/runner`, {});
+    const over = (who: string) =>
+      w.call(who, "POST", `/api/matches/runs/${run.id}/runner`, { take_over: true });
+    const [a, b] = await Promise.all([over("sanna"), over("kalle")]);
+    expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
+    const previous = [a, b].map((r) => (json(r).previous as { name: string }).name).sort();
+    // One took it from Mika; the other from whoever took it first, never from Mika as well.
+    expect(previous).toContain("Mika");
+    expect(previous.filter((n) => n === "Mika")).toHaveLength(1);
+    const last = (json(a).previous as { name: string }).name === "Mika" ? "Kalle" : "Sanna";
+    expect(runOf(await w.call("mika", "GET", `/api/matches/runs/${run.id}`)).runner?.name).toBe(
+      last,
+    );
+    expect(w.events().filter((e) => e.type === "matches.run.runner_changed")).toHaveLength(3);
+  });
+
   test("race: two crew members with nobody running it press one step: one runs it", async () => {
     const run = await createRun(w);
     const [a, b] = await Promise.all([

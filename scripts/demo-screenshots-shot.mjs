@@ -6,6 +6,7 @@ import {
   collectSamples,
   judgePage,
 } from "../modules/screen/test/stack/readability.mjs";
+import { screenSizeProblem } from "../modules/screen/test/stack/screen-size.mjs";
 
 export const DESK = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 844 };
@@ -74,6 +75,8 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
     } = {},
   ) {
     if (!book && !inTier && bookOnly(viewport)) return fail(outsideBook(name, viewport));
+    const refused = screenSizeProblem(path, viewport);
+    if (refused) return fail(`${name}: ${refused}`);
     const url = at(path);
     // A touch screen has no hover, so a phone page's `(hover: none)` rules apply.
     const finger = touch ? { hasTouch: true, isMobile: true } : {};
@@ -172,6 +175,8 @@ async function judged(page) {
 export function sequencer({ browser, at, out, check, book = false, fail, ok }) {
   return async function sequence(name, path, viewport, cookie, start, frames) {
     if (!book && bookOnly(viewport)) return fail(outsideBook(name, viewport));
+    const refused = screenSizeProblem(path, viewport);
+    if (refused) return fail(`${name}: ${refused}`);
     const url = at(path);
     const context = await browser.newContext({ viewport });
     try {

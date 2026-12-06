@@ -139,8 +139,10 @@ describe("the region map", () => {
     const shows = () =>
       form.querySelector('[data-pick="venue_rail"] [data-shows]')?.textContent.trim() ?? "";
     expect(shows()).not.toBe(t("zone.region_empty"));
-    for (const remove of region("venue_rail").querySelectorAll('[data-widget-move="remove"]'))
-      (remove as HTMLElement).click();
+    for (const remove of region("venue_rail").querySelectorAll<HTMLElement>(
+      '[data-widget-move="remove"]',
+    ))
+      remove.click();
     expect(shows()).toBe(t("zone.region_empty"));
   });
 });

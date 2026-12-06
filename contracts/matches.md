@@ -110,6 +110,7 @@ Under `/internal/matches/runs`, with the kit's service identity and `tenant_id` 
 - `PATCH /{run_id}` changes the settings, mode or game before Lock; a new mode or team size drops the teams and resets `make_teams` and `announce`, and "not needed" follows the mode.
 - `PUT /{run_id}/entrants` `{entrants}` replaces the entrants with the sign-ups as they are (latecomers until Lock, then 409 `run_locked`); one kept keeps its id, team and place.
 - `POST /{run_id}/lobby` opens the lobby (the owner's schedule at about T−15); the crew has the same on the public API.
+- `POST /{run_id}/cancel` `{reason}` cancels the run when the owner's session was cancelled or removed, as the crew's Cancel does (its rooms released, `matches.run.cancelled`).
 
 ## Errors
 The body is the shared error ([README.md](README.md#conventions)). 400 `invalid_request`; 401 `not_signed_in`; 403 `missing_right`, `admin_access_restricted`; 404 `not_found`; 409 as named above, and `event_archived` (writes to an archived event's runs), `run_cancelled`, `run_settled`, `run_not_locked`, `run_locked`, `not_decided`, `which_match`, `match_not_running`, `teams_incomplete`, `not_in_team`, `too_many_pinned`, `too_few_sides`.
@@ -136,7 +137,7 @@ Emitter `matches`, through the outbox, in each event's own stream. Audience: sys
 And the Discord requests above.
 
 ## Data and privacy
-Entrants, teams and placements name people as their owner signed them up; rosters are presence data and travel only on system events. `GET /api/matches/me/export` answers the caller's entrant rows, roster rows, screenshots and placements at this event; `DELETE /api/matches/me` (204) removes them: a run in set-up drops the caller, a run that started keeps their slot as "Removed player" so its bracket stays whole ([README.md](README.md#privacy-export-and-delete)).
+Entrants, teams and placements name people as their owner signed them up; rosters are presence data and travel only on system events. `GET /api/matches/me/export` answers the caller's entrant rows, roster rows, screenshots, placements and `requests` (each request to the bot that names them, with only their own entries) at this event; `DELETE /api/matches/me` (204) removes them: a run in set-up drops the caller, a run that started keeps their slot as "Removed player" so its bracket stays whole ([README.md](README.md#privacy-export-and-delete)).
 
 ## Not in this contract
 Tournaments, sign-up, season points and standings (#127); the scoring page, the reader and corrections after Score ready (#128); the bot's side (#129); pages; mini tournaments.

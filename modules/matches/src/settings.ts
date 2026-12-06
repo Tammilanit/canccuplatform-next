@@ -58,3 +58,12 @@ export const isBracket = (s: Settings): boolean =>
   s.template === "single_elimination" || s.template === "double_elimination";
 
 export const isSolo = (s: Settings): boolean => s.team_size === 1;
+
+/**
+ * The settings a mode change starts from: the run's own, less what the new mode shapes itself
+ * (solo over several rounds has no teams, no bracket and its own number of rounds).
+ */
+export function carried(base: Settings, from: Mode, to: Mode): Settings {
+  if (to !== "solo_rounds" || from === "solo_rounds") return base;
+  return { ...base, team_size: 1, template: null, rounds: 3 };
+}

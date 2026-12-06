@@ -120,9 +120,8 @@ describe("a gap's warning", () => {
     const { form, list, notice } = page({
       hero: { area: { column: 1, row: 2, columns: 7, rows: 10 } },
     });
-    const stale = (list.querySelector("[data-fill-gap]") as HTMLButtonElement).cloneNode(
-      true,
-    ) as HTMLButtonElement;
+    const stale = list.querySelector<HTMLButtonElement>("[data-fill-gap]")?.cloneNode(true);
+    if (!(stale instanceof win.HTMLButtonElement)) throw new Error("no fill-gap button");
     stale.dataset.fillGap = "3";
     form.append(stale);
     expect(() => {

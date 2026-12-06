@@ -11,13 +11,19 @@ import { placeDay } from "./day.mjs";
 export const TICKER =
   "Pizza orders close at 20:00 · Lost and found at the info desk · Grand final on stage tonight";
 
+/** The layout a portrait screen of a zone on the Pulse draws (src/compose/layouts.ts). */
+const PORTRAIT = "pulse_portrait";
+
 /** The event's time zone, which its run of show and the screens count days in (#891). */
 export async function eventZone(demo) {
   return expect(await demo.call("GET", "/api/tenants/current"), 200, "the event").body.time_zone;
 }
 
-/** The run of show, the ticker and the zones; answers the zones' keys. */
-export async function seedScreens(demo, now = Date.now()) {
+/**
+ * The run of show, the ticker and the zones; with `portrait`, the zones' portrait layout set as their
+ * own (`portraitLikeOwn`). Answers the step that puts the zones' portrait settings back.
+ */
+export async function seedScreens(demo, now = Date.now(), { portrait = false } = {}) {
   const zone = await eventZone(demo);
   const { items } = expect(
     await demo.call("GET", "/api/agenda/items"),
@@ -52,6 +58,7 @@ export async function seedScreens(demo, now = Date.now()) {
     name: "Entrance",
     regions: { hero: { widgets: [{ widget: "checkin_qr" }], idle: "next" } },
   });
+  return portrait ? portraitLikeOwn(demo) : async () => undefined;
 }
 
 /** A zone with these fields: a new one, or the one saved before with them changed. */
@@ -69,16 +76,43 @@ export async function saveZone(demo, key, fields) {
  * then its regions as they were. Since #787 D14 the rail turns with the hero (45 s) and gives the
  * hub QR a turn; its turns are anchored on the epoch, so the venue card can be off the screen for
  * 90 s, past the 30 s its check waits (clear.mjs, `venueOnOneLine`). At 10 s it is back within 20.
+ * The portrait layout's rail too, while it has settings of its own (`portraitLikeOwn`).
  */
 export async function withQuickVenueRail(demo, fn) {
-  const { regions } = expect(await demo.call("GET", "/api/screen/zones/main"), 200, "the main zone").body; // prettier-ignore
-  const venue = { ...regions.venue_rail, dwell_seconds: 10 };
-  await saveZone(demo, "main", { regions: { ...regions, venue_rail: venue } });
+  const zone = expect(await demo.call("GET", "/api/screen/zones/main"), 200, "the main zone").body;
+  const { regions, regions_by_layout: byLayout = {} } = zone;
+  const quick = (set) => ({ ...set, venue_rail: { ...set.venue_rail, dwell_seconds: 10 } });
+  const portrait = byLayout[PORTRAIT];
+  await saveZone(demo, "main", {
+    regions: quick(regions),
+    regions_by_layout: portrait ? { ...byLayout, [PORTRAIT]: quick(portrait) } : byLayout,
+  });
   try {
     return await fn();
   } finally {
-    await saveZone(demo, "main", { regions });
+    await saveZone(demo, "main", { regions, regions_by_layout: byLayout });
   }
+}
+
+/**
+ * The demo zones' portrait screens drawn with their own layout's box settings: since #923 D1 a
+ * layout takes only its own (contracts/screen.md, Box settings per layout), so a portrait screen's
+ * hero idles on the logo, not the next item, and the entrance's shows no check-in QR (#966). For
+ * the screens' own shots only: the Studio's would show the portrait layout as set. Answers the step
+ * that puts the zones back.
+ */
+export async function portraitLikeOwn(demo, keys = ["main", "entrance"]) {
+  const before = [];
+  for (const key of keys) {
+    const zone = expect(await demo.call("GET", `/api/screen/zones/${key}`), 200, `the zone ${key}`).body; // prettier-ignore
+    const byLayout = zone.regions_by_layout ?? {};
+    before.push([key, byLayout]);
+    await saveZone(demo, key, { regions_by_layout: { ...byLayout, [PORTRAIT]: zone.regions } });
+  }
+  return async () => {
+    for (const [key, byLayout] of before)
+      await saveZone(demo, key, { regions_by_layout: byLayout });
+  };
 }
 
 /** Publishes a demo theme as the Theme studio's starting points do (contracts/theming.md). */

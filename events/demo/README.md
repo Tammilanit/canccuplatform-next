@@ -9,6 +9,9 @@ Generated with ffmpeg 5.1's lavfi sources (`gradients`, `mandelbrot`, `life`) an
 - `media/demo-clip.mp4`: an 8 s clip of drifting gradients with the words "Demo clip", H.264, no sound, for the demo loop.
 - `media/demo-film.mp4` (not a profile asset, so the profile export leaves it out): "Demo Event: the film", a 12 s placeholder (a title card over a soft chord, H.264 and AAC, made with ffmpeg's `color` and `aevalsrc` sources and `drawtext` in DejaVu Sans). The storyboards' Premiere preset plays it in the CI screenshots (`scripts/demo-screenshots-stories.mjs`, mockup 22).
 
+## Tournament
+`tournament.yaml` is the demo cup (step 7, O7): a Demo Game Cup with a one-match warm-up, a bracket session (teams of 2, double elimination) and a solo grand final. The tournament module's dev seed (`modules/tournament/src/dev-seed.ts`) makes it on the dev server in an event with no tournament yet, its times counted from the seed's run. It is not part of the profile: sessions are live data, not configuration.
+
 ## Themes
 `themes/` holds the demo tenant's theme packages ([contracts/theming.md](../../contracts/theming.md)); CI screenshots each one, and those screenshots are the theming contract's test.
 

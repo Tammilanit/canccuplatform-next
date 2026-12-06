@@ -1,9 +1,10 @@
 // The dev server's demo content (#715, #788, docs/operations/dev-server.md), a pass of
 // scripts/demo-screenshots on a stack of its own (group and shard `dev-seed`): after the script ran
 // the modules' dev-seed commands as setup/deploy does, the run of show, the Food page with its two
-// orders, Moments, the announcements and the main zone at phone (390 px) and desktop (1280 px)
-// width (0032, amendment 5). Each shot waits for the seeded content, so a page left empty fails
-// the pass; then the main zone's state must show something new in each box within a minute.
+// orders, Moments and the announcements at phone (390 px) and desktop (1280 px) width (0032,
+// amendment 5), and the main zone as a venue screen draws it, at 1920×1080 only (#967). Each shot
+// waits for the seeded content, so a page left empty fails the pass; then the main zone's state
+// must show something new in each box within a minute.
 // Usage: node demo-screenshots-dev-seed.mjs [--dry-run] [--base BASE_URL] [--out DIR]
 //          [--groups LIST] [--check]   (the groups and the check as in demo-screenshots.mjs)
 import { mkdirSync } from "node:fs";
@@ -48,7 +49,7 @@ const drawn = async (page) => {
     .waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1500);
 };
-const VIEWS = [
+const PAGES = [
   ["agenda", "/agenda/", { ready: seen(/Tournament: /) }],
   // The open order and the takeaway one called in (#788).
   ["pizza", "/pizza/", { ready: seen("Demo Trattoria") }],
@@ -59,7 +60,12 @@ const VIEWS = [
     "/moments/storyboards",
     { ready: seen("Prize draw") },
   ],
-  ["screen-main", "/screen/zones/main", { ready: drawn, fullPage: false }],
+];
+const SCREEN_MAIN = [
+  "dev-seed-screen-main",
+  "/screen/zones/main",
+  { width: 1920, height: 1080 },
+  { ready: drawn, fullPage: false },
 ];
 // What a box shows by itself, at least once a minute, while it has content: the clock's minute,
 // the photo wall's next lead, the loop's next item, the ticker's crawl. The logo and the hub QR
@@ -86,12 +92,15 @@ function standing(regions) {
     .map((r) => r.id);
 }
 
-/** [name, path, viewport, options]: each view at desktop width, then at phone width. */
+/** [name, path, viewport, options]: each page at desktop width, then at phone width; the screen. */
 const SHOTS = pickGroups(opts.groups).has("dev-seed")
-  ? VIEWS.flatMap(([name, path, o]) => [
-      [`dev-seed-${name}`, path, DESK, o],
-      [`dev-seed-${name}-phone`, path, PHONE, { ...o, touch: true }],
-    ])
+  ? [
+      ...PAGES.flatMap(([name, path, o]) => [
+        [`dev-seed-${name}`, path, DESK, o],
+        [`dev-seed-${name}-phone`, path, PHONE, { ...o, touch: true }],
+      ]),
+      SCREEN_MAIN,
+    ]
   : [];
 
 if (opts["dry-run"]) {
