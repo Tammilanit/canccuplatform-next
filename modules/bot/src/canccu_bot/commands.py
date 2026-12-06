@@ -22,6 +22,7 @@ from .doors import FOOD, HUB, NOW, PRIVACY
 from .framework import Command
 from .photos import REMOVE, SEND
 from .ticker import TICKER_COMMAND
+from .tournament_command import TOURNAMENT
 
 log = logging.getLogger("canccu_bot.commands")
 
@@ -37,6 +38,7 @@ COMMANDS: tuple[Command, ...] = (
     TICKER_COMMAND,
     SEND,
     REMOVE,
+    TOURNAMENT,
 )
 """The platform's commands, each under its feature flag or always on (contracts/bot.md,
 Commands); the Finals track adds `/finals`."""
