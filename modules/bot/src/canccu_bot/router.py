@@ -64,6 +64,10 @@ SNAPSHOT_PARTS = {
 """The parts of GUILD_CREATE and of a members chunk (the answer to op 8) that are feeds' data,
 each under its feed's flag."""
 
+MATCH_VOICE_FLAG = "tournament.enabled"
+"""The voice states the bot's match rooms need (room_watch.py), whatever `bot.voice` says: the
+handler `match_voice` keeps only who is in those rooms."""
+
 BOTS_SEEN = "BOTS_SEEN"
 """Not Discord's: the bots a feed event named whose flag is off, passed on alone (`bots`), so no
 count takes a bot in when the members feed is off (contracts/bot.md, Counts)."""
@@ -328,6 +332,8 @@ class Router:
         if ctx is None:
             return
         flag = FEEDS[event]
+        if event == "VOICE_STATE_UPDATE" and ctx["flags"].get(MATCH_VOICE_FLAG, False):
+            await self._run("match_voice", tenant, event, data)
         # A flag the context does not carry is off: no data of a feed nobody switched on.
         if ctx["flags"].get(flag, False):
             await self._run(flag, tenant, event, data)
@@ -355,6 +361,9 @@ class Router:
         }
         kept["bots"] = named_bots(data)
         await self._run("guild", tenant, event, kept)
+        if "voice_states" in data and ctx["flags"].get(MATCH_VOICE_FLAG, False):
+            voice = {"id": guild_id, "voice_states": data["voice_states"]}
+            await self._run("match_voice", tenant, event, voice)
 
     async def _guild_event(self, event: str, data: dict[str, Any]) -> None:
         guild_id = data.get("guild_id")

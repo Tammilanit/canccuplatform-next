@@ -77,6 +77,7 @@ async def unbind(
             await conn.execute("DELETE FROM bot_bindings")
             await conn.execute("DELETE FROM bot_purposes")  # they name the guild's channels
             await conn.execute("DELETE FROM bot_posts")  # and its messages
+            await conn.execute("DELETE FROM bot_match_rooms")  # and its voice rooms
             await conn.execute(
                 "DELETE FROM bot_guild_routes WHERE guild_id = $1 AND tenant_id = $2",
                 guild,

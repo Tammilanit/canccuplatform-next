@@ -52,8 +52,10 @@ from .interactions import Interactions
 from .lease import ValkeyKeys
 from .living import Editor
 from .look import EventLook
+from .match_voice import MatchVoice
 from .photo_reactions import PhotoReactions
 from .pool import Pool
+from .room_watch import RoomWatch
 from .router import FEEDS, INTENTS, Directory, Router
 from .status import ClientEvents, StatusBoard
 from .transport import connect_gateway
@@ -167,6 +169,9 @@ async def serve() -> None:
     bus.subscribe_tenants(["agenda"], on_agenda)
     bus.subscribe_tenants(["pizza"], on_pizza)
     bus.subscribe_tenants(["notify"], dms.on_notify)
+    watch = RoomWatch(d)
+    match_voice = MatchVoice(d, watch)
+    bus.subscribe_tenants(["matches"], match_voice.on_matches)
 
     events = ClientEvents(bus, lambda app_id: store.tenants_served(db, app_id))
     reports: set[asyncio.Task[None]] = set()
@@ -194,11 +199,17 @@ async def serve() -> None:
         handlers: dict[str, Any] = {key: feeds.on for key in (*set(FEEDS.values()), "guild")}
         handlers["interaction"] = interactions
         handlers["photos"] = PhotoReactions(d, directory.context, lambda: holder[0].rest)
+        handlers["match_voice"] = watch.on
         router = Router(d, application_id, directory, handlers=handlers)
+
+        backstop: list[asyncio.Task[None]] = []
 
         def stop() -> None:
             router.close()
             interactions.close()
+            watch.forget()
+            for task in backstop:
+                task.cancel()
             for task in (asyncio.create_task(feeds.close()), asyncio.create_task(editor.close())):
                 closing.add(task)
                 task.add_done_callback(closing.discard)
@@ -230,6 +241,7 @@ async def serve() -> None:
         editor.rest = client.rest
         editor.ready = lambda: client.status["status"] == "ready"
         editor.start()
+        backstop.append(asyncio.create_task(match_voice.run(application_id)))
         return client
 
     async def wanted() -> dict[str, str]:
