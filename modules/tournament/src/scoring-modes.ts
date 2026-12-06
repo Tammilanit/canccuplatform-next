@@ -16,6 +16,7 @@ export function seriesWins(sides: SheetSide[], games: string[][]): Record<string
 /**
  * Solo rounds: each player's places summed (a missed round counts as its last place + 1) or
  * averaged over the rounds played; ties share the place, and the next place is skipped (1, 1, 3).
+ * A player of no round has no place: "took part".
  */
 export function roundPlaces(
   sides: SheetSide[],
@@ -23,14 +24,15 @@ export function roundPlaces(
   scoring: "sum" | "average",
 ): Record<string, number> {
   if (games.length === 0) return {};
-  const scores = sides.map((s) => {
+  const scores = sides.flatMap((s) => {
     const places = games.map((g) => (g.includes(s.side_id) ? g.indexOf(s.side_id) + 1 : null));
     const played = places.filter((p): p is number => p !== null);
+    if (played.length === 0) return [];
     const score =
       scoring === "average"
-        ? played.reduce((a, p) => a + p, 0) / Math.max(1, played.length)
+        ? played.reduce((a, p) => a + p, 0) / played.length
         : places.reduce<number>((a, p, i) => a + (p ?? (games[i]?.length ?? 0) + 1), 0);
-    return { side: s.side_id, score: played.length === 0 ? Infinity : score };
+    return [{ side: s.side_id, score }];
   });
   const out: Record<string, number> = {};
   for (const s of scores) out[s.side] = scores.filter((x) => x.score < s.score).length + 1;

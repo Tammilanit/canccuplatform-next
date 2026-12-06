@@ -282,6 +282,42 @@ describe.skipIf(!DATABASE_URL)("scoring a match", () => {
     expect(sheet.places).toEqual({ [a as string]: 1, [b as string]: 1, [c as string]: 3 });
   });
 
+  test("solo rounds averaged over the rounds played; a player of no round took part", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2", "p3", "p4"], {
+      mode: "solo_rounds",
+      rounds: 2,
+      solo_scoring: "average",
+    });
+    const [a, b, c] = ["p1", "p2", "p3"].map((p) => sideOf(w, s, p)) as [string, string, string];
+    const sheet = json(
+      await w.call("mika", "PUT", `${base}/scoring`, {
+        games: [
+          [c, a, b],
+          [a, b],
+        ],
+      }),
+    );
+    // Summed, Player 3's missed round counts 3: 2 + 1, 1 + 3, 3 + 2 put Player 1 first. Averaged:
+    // Player 3 1, Player 1 1.5, Player 2 2.5. Player 4 played no round: no place.
+    expect(sheet.places).toEqual({ [c]: 1, [a]: 2, [b]: 3 });
+  });
+
+  test("an in-game name is linked only to a person of the match", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2"]);
+    lockRoster(w, s, ["p1", "p2"], ["p9"]);
+    await signUp(w, (await createSession(w, { label: "B" })).id, "p5");
+    const other = await w.call("mika", "PUT", `${base}/scoring`, { links: { nova_x: "u_p5" } });
+    expect(errorCode(other)).toBe("invalid_request");
+    const walkIn = await w.call("mika", "PUT", `${base}/scoring`, { links: { nova_x: "u_p9" } });
+    expect(walkIn.statusCode).toBe(200);
+    const mine = await w.call("mika", "PUT", `${base}/scoring`, { links: { zed: "u_p1" } });
+    expect(json(mine).decisions).toMatchObject({ links: { nova_x: "u_p9", zed: "u_p1" } });
+    const names = await pool.query<{ user_id: string }>(
+      `SELECT user_id FROM tournament_game_names ORDER BY user_id`,
+    );
+    expect(names.rows.map((r) => r.user_id)).toEqual(["u_p1", "u_p9"]);
+  });
+
   test("E13: the first room is never pre-picked as the winner; Score ready needs a result", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2, best_of: 1 });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");

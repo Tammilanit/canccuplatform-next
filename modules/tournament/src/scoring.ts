@@ -159,6 +159,18 @@ async function rosterOf(deps: AppDeps, ctx: MatchCtx, who: AsPerson): Promise<Ro
   );
 }
 
+/** Who a screenshot name may be linked to: the match's entrants and its possible walk-ins. */
+export async function peopleOf(deps: AppDeps, ctx: MatchCtx, who: AsPerson): Promise<Set<string>> {
+  const mine = new Set(ctx.m.sides.flatMap((s) => s.entrant_ids));
+  const roster = (await rosterOf(deps, ctx, who)) ?? [];
+  return new Set(
+    [
+      ...ctx.run.entrants.filter((e) => mine.has(e.id)).map((e) => e.user_id),
+      ...roster.filter((r) => r.status === "possible").map((r) => r.person.user_id),
+    ].filter((x): x is string => x !== null),
+  );
+}
+
 export async function sheetOf(
   deps: AppDeps,
   c: SqlClient,

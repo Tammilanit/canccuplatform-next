@@ -73,4 +73,31 @@ describe.skipIf(!DATABASE_URL)("scoring's personal data", () => {
         .sort(),
     ).toEqual([1, 4]);
   });
+
+  test("privacy: a walk-in tapped into a placements match leaves no user id in the sheet", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
+    lockRoster(w, s, ["p1", "p2", "p3"], ["p9"]);
+    const [a, b, c] = ["p1", "p2", "p3"].map((p) => sideOf(w, s, p)) as [string, string, string];
+    const put = await w.call("mika", "PUT", `${base}/scoring`, {
+      placed: [a, "p:u_p9", b, c],
+      rows: { "p:u_p9": { status: "played" } },
+      awards: [{ key: "p:u_p9", award_id: null, name: "MVP", points: 1 }],
+    });
+    expect(json(put).match).toMatchObject({ kind: "placements" });
+    expect((await w.call("mika", "POST", `${base}/scoring/ready`, {})).statusCode).toBe(200);
+    const before = await pool.query<{ t: string }>(
+      `SELECT decisions::text || published::text AS t FROM tournament_sheets`,
+    );
+    expect(before.rows[0]?.t).toContain("p:u_p9");
+
+    expect((await w.call("p9", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const left = await pool.query<{ placed: string[]; order: string[]; t: string }>(
+      `SELECT decisions->'placed' AS placed, published->'order' AS order,
+         decisions::text || published::text AS t FROM tournament_sheets`,
+    );
+    expect(left.rows[0]?.t).not.toMatch(/u_p9|Player 9/);
+    // The tapped place stays, held by the removed one.
+    expect(left.rows[0]?.placed).toEqual([a, "p:removed", b, c]);
+    expect(left.rows[0]?.order).toEqual([a, "p:removed", b, c]);
+  });
 });

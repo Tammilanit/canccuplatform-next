@@ -6,12 +6,12 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { SqlClient } from "@canccu/kit";
-import { conflict } from "./errors.js";
+import { conflict, invalid } from "./errors.js";
 import { CREW, checkWritable, crew, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { asPerson } from "./pages/kit.js";
 import { scoreReady } from "./score-ready.js";
-import { decisionsOf, gameKey, matchCtx, screensOf, scoringView } from "./scoring.js";
+import { decisionsOf, gameKey, matchCtx, peopleOf, screensOf, scoringView } from "./scoring.js";
 import type { MatchCtx } from "./scoring.js";
 import { decisionsFrom } from "./scoring-input.js";
 import type { Decisions } from "./scoring-sheet.js";
@@ -91,6 +91,11 @@ export function scoringRoutes(app: FastifyInstance, deps: AppDeps): void {
         kind: ctx.kind,
         sides: ctx.m.sides.map((s) => s.side_id),
       });
+      // A name linked to someone outside the match would become their in-game name for the game.
+      const people = await peopleOf(deps, ctx, asPerson(request));
+      for (const [name, user] of Object.entries(next.links))
+        if (decisions.links[name] !== user && !people.has(user))
+          throw invalid(`links.${name}`, "must be a person of this match");
       await saveSheet(c, ctx, next, session.userId, deps.now());
       await rememberNames(c, ctx, decisions, next, deps.now());
       return scoringView(deps, c, ctx, asPerson(request), next, null);

@@ -176,10 +176,13 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
       rows?: Record<string, unknown>;
       links?: Record<string, string>;
       awards?: { key: string }[];
+      placed?: string[];
     };
     d.rows = Object.fromEntries(Object.entries(d.rows ?? {}).map(([k, v]) => [key(k), v]));
     d.links = Object.fromEntries(Object.entries(d.links ?? {}).filter(([, v]) => v !== user));
     d.awards = (d.awards ?? []).map((a) => ({ ...a, key: key(a.key) }));
+    // A placements match's taps name the walk-in's row too.
+    d.placed = (d.placed ?? []).map(key);
     // A solo side is named after its player, and the in-game name is theirs too.
     const own = r.published as {
       rows?: {
@@ -193,8 +196,13 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
         if (x.side_name === x.person.name) x.side_name = REMOVED;
         x.screen_name = null;
       }
-    const p = scrub(own, user) as { rows?: { key: string }[]; awards?: { key: string }[] } | null;
+    const p = scrub(own, user) as {
+      rows?: { key: string }[];
+      awards?: { key: string }[];
+      order?: string[];
+    } | null;
     if (p !== null) {
+      p.order = (p.order ?? []).map(key);
       p.rows = (p.rows ?? []).map((x) => ({ ...x, key: key(x.key) }));
       p.awards = (p.awards ?? []).map((x) => ({ ...x, key: key(x.key) }));
     }
