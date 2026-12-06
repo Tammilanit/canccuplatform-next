@@ -160,8 +160,30 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
     `UPDATE tournament_screens SET uploaded_by_user_id = NULL, uploaded_by_name = $2 WHERE uploaded_by_user_id = $1`,
     [user, REMOVED],
   );
-  // A walk-in's row is keyed by their user id; the key goes with it.
-  const key = (k: string) => (k === `p:${user}` ? "p:removed" : k);
+  await c.query(
+    `UPDATE tournament_reader SET set_by_user_id = NULL, set_by_name = NULL WHERE set_by_user_id = $1`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_sheets SET updated_by_user_id = NULL WHERE updated_by_user_id = $1`,
+    [user],
+  );
+  // A walk-in's row is keyed by their user id; the key goes with it. Each removed walk-in gets a
+  // number of their own, the same in every sheet, so two of them never merge into one row (a
+  // sheet's rows are a map by key) and a bracket's rounds still add up to one entry.
+  const taken = await c.query(
+    `SELECT decisions::text || coalesce(published::text, '') AS t FROM tournament_sheets
+     WHERE decisions::text LIKE '%p:removed\\_%' OR published::text LIKE '%p:removed\\_%'`,
+    [],
+  );
+  const n = Math.max(
+    0,
+    ...(taken.rows as { t: string }[]).flatMap((r) =>
+      [...r.t.matchAll(/p:removed_(\d+)/g)].map((m) => Number(m[1])),
+    ),
+  );
+  const removedKey = `p:removed_${n + 1}`;
+  const key = (k: string) => (k === `p:${user}` ? removedKey : k);
   const { rows } = await c.query(
     `SELECT match_id, decisions, published FROM tournament_sheets
      WHERE decisions::text LIKE '%' || $1 || '%' OR published::text LIKE '%' || $1 || '%'`,
