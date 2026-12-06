@@ -118,6 +118,19 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     expect(history[0]).toMatchObject({ action: "tournament.changed", reason: "Bigger stakes." });
   });
 
+  test("a save that keeps the points table needs no reason and corrects nothing", async () => {
+    const s = await played(["p1", "p2", "p3"]);
+    const path = `/api/tournament/tournaments/${s.tournament_id}`;
+    // The Settings page always sends the table, and jsonb hands it back in another key order.
+    const same = { points: { ranks: [3, 2], rest: 1, no_show: 0 }, lobby_minutes: 10 };
+    const before = w.typed("tournament.result.corrected").length;
+    const ok = await w.call("lead", "PATCH", path, { settings: same });
+    expect(ok.statusCode).toBe(200);
+    const again = await w.call("lead", "PATCH", path, { settings: same });
+    expect(again.statusCode).toBe(200);
+    expect(w.typed("tournament.result.corrected").length).toBe(before);
+  });
+
   test("the final: finalists proposed from the standings, confirmed by the lead, its only players", async () => {
     const s = await played(["p1", "p2", "p3", "p4", "p5"]);
     const t = s.tournament_id;

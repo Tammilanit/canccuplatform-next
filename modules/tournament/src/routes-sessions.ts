@@ -12,6 +12,7 @@ import {
   actorOf,
   checkWritable,
   crew,
+  idFor,
   idempotent,
   keyFor,
   tenantOf,
@@ -96,7 +97,13 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
         typeof b.tournament_id === "string"
           ? (await mustTournament(c, b.tournament_id)).id
           : await defaultTournament(c, deps.now());
-      const n = await readNewSession(deps, request.headers.host ?? "", b, tournament);
+      const n = await readNewSession(
+        deps,
+        request.headers.host ?? "",
+        b,
+        tournament,
+        idFor(request, "ts", "session"),
+      );
       await insertSession(deps, c, tenant, n, keyFor(request, "run"));
       await remember(c, {
         tournament_id: tournament,

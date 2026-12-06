@@ -9,7 +9,14 @@ import type { AppDeps } from "./http.js";
 import { recalculate } from "./points.js";
 import { DEFAULT_SETTINGS, mustTournament, newId, remember } from "./store.js";
 import { tournamentSettings } from "./settings.js";
-import type { TournamentRow } from "./types.js";
+import type { PointsTable, TournamentRow } from "./types.js";
+
+/** jsonb returns keys in its own order, so a points table is compared field by field. */
+const samePoints = (a: PointsTable, b: PointsTable): boolean =>
+  a.rest === b.rest &&
+  a.no_show === b.no_show &&
+  a.ranks.length === b.ranks.length &&
+  a.ranks.every((r, i) => r === b.ranks[i]);
 import { body, nullableStr, str } from "./validate.js";
 import { tournamentView } from "./views.js";
 
@@ -60,7 +67,7 @@ export function tournamentRoutes(app: FastifyInstance, deps: AppDeps): void {
       const t = await mustTournament(c, request.params.tournament, true);
       const name = b.name === undefined ? t.name : (str(b, "name", { max: 80 }) as string);
       const settings = tournamentSettings(b.settings, { ...DEFAULT_SETTINGS, ...t.settings });
-      const pointsChanged = JSON.stringify(settings.points) !== JSON.stringify(t.settings.points);
+      const pointsChanged = !samePoints(settings.points, t.settings.points);
       const reason = nullableStr(b, "reason", 500) ?? null;
       if (pointsChanged && reason === null)
         throw invalid("reason", "a change of points after publishing needs a reason");

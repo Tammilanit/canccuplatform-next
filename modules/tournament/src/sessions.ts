@@ -127,11 +127,12 @@ export async function readNewSession(
   host: string,
   b: Body,
   tournamentId: string,
+  id: string,
 ): Promise<NewSession> {
   const isFinal = b.is_final === true;
   const { mode, settings } = runSettings(b, isFinal);
   return {
-    id: newId("ts"),
+    id,
     tournament_id: tournamentId,
     game: await resolveGame(deps, host, gameOf(b)),
     label: labelOf(b, ""),

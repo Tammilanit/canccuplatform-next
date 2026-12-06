@@ -59,6 +59,7 @@ export async function seedDemoCup(
             starts_at: new Date(deps.now().getTime() + inMinutes * MINUTE).toISOString(),
           },
           id,
+          newId("ts"),
         );
         await insertSession(deps as AppDeps, c, tenant, n, `demo-cup-${n.id}`.slice(0, 64));
         await onSession(deps, c, n.id, SCHEDULE, (w) => {

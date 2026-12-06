@@ -252,7 +252,8 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toContain("Show on the screens");
     expect(r.body).toContain("trn-tile");
     expect(r.body).toContain("+ Add");
-    expect(r.body).not.toContain("D3");
+    // As a word: ids and form tokens in the page are random and can hold the letters "D3".
+    expect(r.body).not.toMatch(/\bD3\b/);
     expect(r.body).not.toContain("Choose File");
     expect(pageProblems(r.body)).toEqual([]);
     const csv = await page("mika", "/crew/standings.csv");

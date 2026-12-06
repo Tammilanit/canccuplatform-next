@@ -7,10 +7,19 @@
 import type { FastifyInstance } from "fastify";
 import { MissingRight, isTenantId, withTenant } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
-import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
+import {
+  SETTINGS,
+  actorOf,
+  checkWritable,
+  crew,
+  idempotent,
+  idFor,
+  keyFor,
+  tenantOf,
+} from "./http.js";
 import type { AppDeps } from "./http.js";
 import { insertSession } from "./sessions.js";
-import { newId, onSession, remember } from "./store.js";
+import { onSession, remember } from "./store.js";
 import type { SessionRow, TournamentRow } from "./types.js";
 import { body, int, str } from "./validate.js";
 
@@ -53,7 +62,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
         throw conflict("tournament_not_empty", "This event has a tournament already.");
       const ids = new Map<string, string>();
       for (const t of from.tournaments) {
-        const id = newId("tn");
+        const id = idFor(request, "tn", `tournament-${t.id}`);
         ids.set(t.id, id);
         await c.query(
           `INSERT INTO tournament_tournaments (id, name, is_default, settings, created_at) VALUES ($1, $2, $3, $4, $5)`,
@@ -68,7 +77,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
         });
       }
       for (const s of from.sessions) {
-        const id = newId("ts");
+        const id = idFor(request, "ts", `session-${s.id}`);
         await insertSession(
           deps,
           c,

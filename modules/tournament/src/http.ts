@@ -183,3 +183,15 @@ export const keyFor = (request: FastifyRequest, part: string): string =>
     .update(`${keyOf(request.headers["idempotency-key"])}:${part}`)
     .digest("base64url")
     .slice(0, 43);
+
+/**
+ * An id for something one write makes, derived from the idempotency key: a retry makes the same
+ * id, so the owner matches stored for the run is the id this write stores.
+ */
+export const idFor = (request: FastifyRequest, prefix: string, part: string): string => {
+  const h = createHash("sha256")
+    .update(`${keyOf(request.headers["idempotency-key"])}:id:${part}`)
+    .digest("hex");
+  const hex = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  return `${prefix}_${hex}`;
+};
