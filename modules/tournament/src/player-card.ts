@@ -11,6 +11,8 @@ export interface PlayerCard {
   user_id: string | null;
   name: string;
   badges: string[];
+  /** The player's motto; no profile field feeds it yet, so the card leaves the slot out. */
+  motto?: string;
   points: number;
   best: { place: number; session: string } | null;
 }

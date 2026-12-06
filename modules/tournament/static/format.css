@@ -18,7 +18,7 @@
 }
 /* The match count is the big number; format.css loads after setup.css, so it wins ties. */
 .trn-fcard__body .trn-fcard__num {
-  font-size: var(--canccu-text-2xl);
+  font-size: 3rem;
   font-weight: 700;
   line-height: 1.1;
 }

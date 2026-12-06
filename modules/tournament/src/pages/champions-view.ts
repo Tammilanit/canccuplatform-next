@@ -29,14 +29,21 @@ export function championsView(c: Champions, zone: string): Html {
     c.ranking === null || winner === undefined
       ? html`<p class="trn-hint">The final has not been played yet.</p>`
       : html`<section class="trn-hero" aria-label="Champion">
-            <p class="trn-hero__kicker">Champion · ${c.tournament}</p>
-            ${playerCardView(c.card ?? { user_id: null, name: winner.name, badges: [], points: 0, best: null }, photo("winner")?.url ?? null, true)}
-          </section>
-          <section aria-label="Final ranking">
-            <h2 class="trn-day__title">Final ranking</h2>
-            <ol class="trn-ranking">
-              ${c.ranking.slice(1).map((r) => html`<li><span class="trn-ranking__place">${ordinal(r.rank)}</span><span class="trn-ranking__name">${r.name}</span>${photo(r.rank === 2 ? "second" : r.rank === 3 ? "third" : "") === undefined ? "" : html`<img class="trn-ranking__photo" src="${photo(r.rank === 2 ? "second" : "third")?.url ?? ""}" alt="${r.name}" />`}</li>`)}
-            </ol>
+            ${playerCardView(
+              c.card ?? { user_id: null, name: winner.name, badges: [], points: 0, best: null },
+              photo("winner")?.url ?? null,
+              {
+                hero: {
+                  kicker: `Champion · ${c.tournament}`,
+                  after: html`<section class="trn-hero__rank" aria-label="Final ranking">
+                    <h2 class="trn-day__title">Final ranking</h2>
+                    <ol class="trn-ranking">
+                      ${c.ranking.slice(1).map((r) => html`<li><span class="trn-ranking__place">${ordinal(r.rank)}</span><span class="trn-ranking__name">${r.name}</span>${photo(r.rank === 2 ? "second" : r.rank === 3 ? "third" : "") === undefined ? "" : html`<img class="trn-ranking__photo" src="${photo(r.rank === 2 ? "second" : "third")?.url ?? ""}" alt="${r.name}" />`}</li>`)}
+                    </ol>
+                  </section>`,
+                },
+              },
+            )}
           </section>
           ${photo("moment") === undefined ? "" : html`<img class="trn-moment" src="${photo("moment")?.url ?? ""}" alt="The final's moment" />`}`;
   return html`<a class="trn-backlink" href="/tournament/">‹ Tournament</a>

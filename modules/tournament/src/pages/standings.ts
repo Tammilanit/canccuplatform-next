@@ -141,7 +141,7 @@ function finalCard(
     ${
       confirmed.length > 0
         ? html`<div class="canccu-grid canccu-grid--small" aria-label="The finalists">
-              ${confirmed.map((p) => playerCardView(p, null))}
+              ${confirmed.map((p, i) => playerCardView(p, null, { index: i }))}
             </div>
             <p class="trn-hint">A later result keeps them until you confirm again.</p>`
         : html`<p class="trn-hint">Not confirmed yet.</p>`
@@ -295,9 +295,8 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
           Points are the placing's points plus awards. The cut is a setting, confirmed by the lead
           and never locked by itself.
         </p>
-        <div class="canccu-band">
-          ${lead ? finalCard(t, standings, proposed, confirmed) : ""}${photoTiles(t, photos)}
-        </div>`,
+        ${lead ? finalCard(t, standings, proposed, confirmed) : ""}
+        <div class="canccu-band">${photoTiles(t, photos)}</div>`,
     });
   });
 

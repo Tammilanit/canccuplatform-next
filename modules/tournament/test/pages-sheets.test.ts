@@ -365,7 +365,7 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     const r = await page(null, "/champions");
     expect(r.body).toContain("Champion");
     expect(r.body).toContain("Player 2");
-    expect(r.body).toMatch(/\d+ points?/);
+    expect(r.body).toContain("season points");
     expect(r.body).toContain("trn-pcard");
     expect(r.body).toContain("Final ranking");
     expect(r.body).toContain("‹ Tournament");

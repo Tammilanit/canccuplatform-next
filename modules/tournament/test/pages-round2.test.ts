@@ -102,10 +102,13 @@ describe.skipIf(!DATABASE_URL)("the second fix round", () => {
       user_ids: ["u_p1", "u_p2", "u_p3", "u_p4"],
     });
     const r = await page("lead", "/crew/standings");
-    expect(r.body.match(/<article class="trn-pcard"/g)?.length).toBe(4);
+    expect(r.body.match(/<article class="trn-pcard trn-pcard--a\d"/g)?.length).toBe(4);
     expect(r.body).not.toContain("Confirmed:");
     expect(r.body).toContain("First win");
-    expect(r.body).toContain("Best: 1st · ");
+    // The finalists' row is full width, above the Photos panel, not inside the band with it.
+    expect(r.body.indexOf('aria-label="The finalists"')).toBeLessThan(r.body.indexOf("Photos"));
+    expect(r.body).not.toMatch(/canccu-band">\s*<div class="canccu-card">\s*<h2[^>]*>The final:/);
+    expect(r.body).toContain("season points");
     expect(r.body.match(/class="trn-tile trn-tile--portrait"/g)?.length).toBe(3);
     expect(r.body).toContain('class="trn-tile"');
   });
@@ -122,7 +125,7 @@ describe("the fix round's styles", () => {
     expect(css("setup.css")).not.toMatch(/\.trn-fcard__(on|off)/);
   });
   test("the match count is the big number", () => {
-    expect(css("format.css")).toMatch(/\.trn-fcard__num \{\s*font-size: var\(--canccu-text-2xl\)/);
+    expect(css("format.css")).toMatch(/\.trn-fcard__num \{\s*font-size: 3rem/);
   });
   test("the step's ? is a small round icon, not the 44px summary", () => {
     const d = css("desk.css");
@@ -134,7 +137,7 @@ describe("the fix round's styles", () => {
     expect(css("setup.css")).toMatch(
       /trn-tile--portrait \.trn-tile__pick \{\s*aspect-ratio: 3 \/ 4;/,
     );
-    expect(css("tournament.css")).toMatch(
+    expect(css("card.css")).toMatch(
       /\.trn-pcard__photo \{[^}]*aspect-ratio: 3 \/ 4;[^}]*object-fit: cover/,
     );
     expect(css("hub.css")).toMatch(
