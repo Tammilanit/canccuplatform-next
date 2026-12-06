@@ -1,0 +1,131 @@
+/**
+ * The scoring API of one match (contracts/tournament.md, Scoring): the sheet, the game master's
+ * decisions, a preview of decisions not saved, and Score ready. Right `tournament.crew.manage`,
+ * where admin may be reached. Linking a screenshot name to a person remembers it as their in-game
+ * name for the game (per person, per game), so the next screenshot matches by itself.
+ */
+import type { FastifyInstance } from "fastify";
+import type { SqlClient } from "@canccu/kit";
+import { conflict } from "./errors.js";
+import { CREW, checkWritable, crew, tenantOf } from "./http.js";
+import type { AppDeps } from "./http.js";
+import { asPerson } from "./pages/kit.js";
+import { scoreReady } from "./score-ready.js";
+import { decisionsOf, gameKey, matchCtx, screensOf, scoringView } from "./scoring.js";
+import type { MatchCtx } from "./scoring.js";
+import { decisionsFrom } from "./scoring-input.js";
+import type { Decisions } from "./scoring-sheet.js";
+import { body } from "./validate.js";
+
+type P = { Params: { session: string; match: string } };
+const BASE = "/api/tournament/sessions/:session/matches/:match/scoring";
+
+async function saveSheet(c: SqlClient, ctx: MatchCtx, d: Decisions, userId: string, now: Date) {
+  await c.query(
+    `INSERT INTO tournament_sheets (match_id, session_id, decisions, updated_at, updated_by_user_id)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (tenant_id, match_id) DO UPDATE SET decisions = EXCLUDED.decisions,
+       updated_at = EXCLUDED.updated_at, updated_by_user_id = EXCLUDED.updated_by_user_id`,
+    [ctx.matchId, ctx.l.s.id, JSON.stringify(d), now, userId],
+  );
+}
+
+/** A new link is the person's name in this game from now on; the name is no one else's. */
+async function rememberNames(
+  c: SqlClient,
+  ctx: MatchCtx,
+  before: Decisions,
+  after: Decisions,
+  now: Date,
+) {
+  const shown = new Map(
+    (await screensOf(c, ctx.matchId))
+      .flatMap((s) => s.read?.players ?? [])
+      .map((p) => [p.name.trim().toLowerCase(), p.name] as const),
+  );
+  const game = gameKey(ctx.l);
+  for (const [name, user] of Object.entries(after.links)) {
+    if (before.links[name] === user) continue;
+    await c.query(
+      `DELETE FROM tournament_game_names WHERE game_key = $1 AND lower(name) = $2 AND user_id <> $3`,
+      [game, name, user],
+    );
+    await c.query(
+      `INSERT INTO tournament_game_names (user_id, game_key, name, linked_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (tenant_id, user_id, game_key) DO UPDATE SET name = EXCLUDED.name, linked_at = EXCLUDED.linked_at`,
+      [user, game, shown.get(name) ?? name, now],
+    );
+  }
+}
+
+export function scoringRoutes(app: FastifyInstance, deps: AppDeps): void {
+  app.get<P>(BASE, async (request) => {
+    await crew(deps, request, [CREW]);
+    const tenant = tenantOf(request).tenant_id;
+    return deps.db.tenant(async (c) => {
+      const ctx = await matchCtx(deps, c, tenant, request.params.session, request.params.match);
+      const { decisions, published } = await decisionsOf(c, ctx);
+      return scoringView(deps, c, ctx, asPerson(request), decisions, published);
+    });
+  });
+
+  // Each field given replaces that part of the sheet; the answer is the sheet with its preview.
+  app.put<P>(BASE, async (request) => {
+    checkWritable(request);
+    const session = await crew(deps, request, [CREW]);
+    const tenant = tenantOf(request).tenant_id;
+    const b = body(request);
+    return deps.db.tenant(async (c) => {
+      const ctx = await matchCtx(
+        deps,
+        c,
+        tenant,
+        request.params.session,
+        request.params.match,
+        true,
+      );
+      const { decisions, published } = await decisionsOf(c, ctx);
+      if (published !== null || ctx.m.state === "scored")
+        throw conflict("match_scored", "The match is scored: a change now is a correction.");
+      const next = decisionsFrom(b, decisions, {
+        kind: ctx.kind,
+        sides: ctx.m.sides.map((s) => s.side_id),
+      });
+      await saveSheet(c, ctx, next, session.userId, deps.now());
+      await rememberNames(c, ctx, decisions, next, deps.now());
+      return scoringView(deps, c, ctx, asPerson(request), next, null);
+    });
+  });
+
+  // The preview of decisions not saved: nothing is kept.
+  app.post<P>(`${BASE}/preview`, async (request) => {
+    await crew(deps, request, [CREW]);
+    const tenant = tenantOf(request).tenant_id;
+    const b = body(request);
+    return deps.db.tenant(async (c) => {
+      const ctx = await matchCtx(deps, c, tenant, request.params.session, request.params.match);
+      const { decisions, published } = await decisionsOf(c, ctx);
+      const next = decisionsFrom(b, decisions, {
+        kind: ctx.kind,
+        sides: ctx.m.sides.map((s) => s.side_id),
+      });
+      const view = await scoringView(deps, c, ctx, asPerson(request), next, published);
+      return { rows: view.rows, preview: view.preview, open: view.open };
+    });
+  });
+
+  app.post<P>(`${BASE}/ready`, async (request) => {
+    checkWritable(request);
+    const session = await crew(deps, request, [CREW]);
+    const who = asPerson(request);
+    const p = request.params;
+    await scoreReady(deps, request, who, p.session, p.match, session.userId);
+    await deps.outbox.flush();
+    const tenant = tenantOf(request).tenant_id;
+    return deps.db.tenant(async (c) => {
+      const ctx = await matchCtx(deps, c, tenant, p.session, p.match);
+      const { decisions, published } = await decisionsOf(c, ctx);
+      return scoringView(deps, c, ctx, who, decisions, published);
+    });
+  });
+}

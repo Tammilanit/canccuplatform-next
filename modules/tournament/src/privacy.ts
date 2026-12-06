@@ -28,7 +28,15 @@ async function mine(c: SqlClient, user: string) {
       `SELECT id, session_id, state, created_at, decided_at FROM tournament_join_requests WHERE user_id = $1 ORDER BY created_at`,
     ),
     results: await q(
-      `SELECT session_id, rank, side_name, points_placing, awards, points FROM tournament_points WHERE user_id = $1 ORDER BY session_id, position`,
+      `SELECT session_id, rank, side_name, points_placing, awards, points, no_show, game_stats, sources
+       FROM tournament_points WHERE user_id = $1 ORDER BY session_id, position`,
+    ),
+    game_names: await q(
+      `SELECT game_key AS game, name, linked_at FROM tournament_game_names WHERE user_id = $1 ORDER BY game_key`,
+    ),
+    score_screens: await q(
+      `SELECT id, session_id, match_id, source, state, created_at FROM tournament_screens
+       WHERE uploaded_by_user_id = $1 ORDER BY created_at, id`,
     ),
     finalists: await q(
       `SELECT tournament_id, position, name, confirmed_at FROM tournament_finalists WHERE user_id = $1 ORDER BY tournament_id`,
@@ -137,8 +145,77 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
     `UPDATE tournament_photos SET uploaded_by_user_id = NULL WHERE uploaded_by_user_id = $1`,
     [user],
   );
+  await forgetScoring(c, user);
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);
+}
+
+/**
+ * Scoring's part (#128): the in-game names go; a score screen stays with its match's result, its
+ * sender removed; the sheets' and the result versions' people become the removed one.
+ */
+async function forgetScoring(c: SqlClient, user: string): Promise<void> {
+  await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
+  await c.query(
+    `UPDATE tournament_screens SET uploaded_by_user_id = NULL, uploaded_by_name = $2 WHERE uploaded_by_user_id = $1`,
+    [user, REMOVED],
+  );
+  // A walk-in's row is keyed by their user id; the key goes with it.
+  const key = (k: string) => (k === `p:${user}` ? "p:removed" : k);
+  const { rows } = await c.query(
+    `SELECT match_id, decisions, published FROM tournament_sheets
+     WHERE decisions::text LIKE '%' || $1 || '%' OR published::text LIKE '%' || $1 || '%'`,
+    [user],
+  );
+  for (const r of rows as {
+    match_id: string;
+    decisions: Record<string, unknown>;
+    published: unknown;
+  }[]) {
+    const d = scrub(r.decisions, user) as {
+      rows?: Record<string, unknown>;
+      links?: Record<string, string>;
+      awards?: { key: string }[];
+    };
+    d.rows = Object.fromEntries(Object.entries(d.rows ?? {}).map(([k, v]) => [key(k), v]));
+    d.links = Object.fromEntries(Object.entries(d.links ?? {}).filter(([, v]) => v !== user));
+    d.awards = (d.awards ?? []).map((a) => ({ ...a, key: key(a.key) }));
+    // A solo side is named after its player, and the in-game name is theirs too.
+    const own = r.published as {
+      rows?: {
+        person: { user_id: string | null; name: string } | null;
+        side_name: string;
+        screen_name: string | null;
+      }[];
+    } | null;
+    for (const x of own?.rows ?? [])
+      if (x.person?.user_id === user) {
+        if (x.side_name === x.person.name) x.side_name = REMOVED;
+        x.screen_name = null;
+      }
+    const p = scrub(own, user) as { rows?: { key: string }[]; awards?: { key: string }[] } | null;
+    if (p !== null) {
+      p.rows = (p.rows ?? []).map((x) => ({ ...x, key: key(x.key) }));
+      p.awards = (p.awards ?? []).map((x) => ({ ...x, key: key(x.key) }));
+    }
+    await c.query(
+      `UPDATE tournament_sheets SET decisions = $2, published = $3 WHERE match_id = $1`,
+      [r.match_id, JSON.stringify(d), p === null ? null : JSON.stringify(p)],
+    );
+  }
+  const versions = await c.query(
+    `SELECT session_id, version, results FROM tournament_result_versions WHERE results::text LIKE '%' || $1 || '%'`,
+    [user],
+  );
+  for (const v of versions.rows as { session_id: string; version: number; results: unknown }[])
+    await c.query(
+      `UPDATE tournament_result_versions SET results = $3 WHERE session_id = $1 AND version = $2`,
+      [v.session_id, v.version, JSON.stringify(scrub(v.results, user))],
+    );
+  await c.query(
+    `UPDATE tournament_result_versions SET actor_user_id = NULL, actor_name = $2 WHERE actor_user_id = $1`,
+    [user, REMOVED],
+  );
 }
 
 export function privacyRoutes(app: FastifyInstance, deps: AppDeps): void {

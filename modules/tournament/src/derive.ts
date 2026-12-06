@@ -7,11 +7,13 @@
 import type { Event, SqlClient } from "@canccu/kit";
 import type { AppDeps } from "./http.js";
 import { cancelSession, shiftTimes } from "./knobs.js";
-import { leaderboardChanged, settlePoints } from "./points.js";
+import { leaderboardChanged } from "./points.js";
+import { awardsOf, matchAwards, movesOf, reveal, settleSession } from "./settle.js";
 import { keepRun } from "./sessions.js";
 import { onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor, MatchRow, RunMatch, RunView } from "./types.js";
+import { keepVersion } from "./versions.js";
 import { isBracket, matchView, singleMatchId, teamOf } from "./views.js";
 
 const RUN: Actor = { user_id: null, name: "the run" };
@@ -24,6 +26,12 @@ const matchIdFor = (l: Loaded, runMatchId: string | null): string =>
 
 const takenBy = (run: RunView | null, step: string): string | null =>
   run?.steps.find((s) => s.step === step)?.taken_by?.user_id ?? null;
+
+/** Who pressed Score ready, for the result's version 1. */
+const scoredBy = (run: RunView): Actor => {
+  const by = run.steps.find((s) => s.step === "score_ready")?.taken_by;
+  return by == null ? RUN : { user_id: by.user_id, name: by.name };
+};
 
 async function setTime(w: Work, id: string, field: "called_at" | "started_at" | "finished_at") {
   const { rows } = await w.c.query(
@@ -185,17 +193,19 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
         runMatch.id,
         JSON.stringify(results),
       ]);
-      if (await setTime(w, runMatch.id, "finished_at"))
+      if (await setTime(w, runMatch.id, "finished_at")) {
         w.emit("tournament.match.finished", (after) => ({
           match: matchView(after, matchOf(after, runMatch.id)),
           results,
           actor_user_id: null,
         }));
+        await reveal(w, runMatch.id, results, await matchAwards(w.c, runMatch.id), []);
+      }
       return;
     }
     case "matches.run.settled": {
       if (run === null || l.s.status === "finished") return;
-      const results = await settlePoints(w.c, l.s.id, l.t.settings.points, run);
+      const results = await settleSession(w, run);
       await w.c.query(
         `UPDATE tournament_sessions SET status = 'finished', results = $2 WHERE id = $1`,
         [l.s.id, JSON.stringify(results)],
@@ -224,7 +234,17 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
         changed: ["status"],
         actor_user_id: takenBy(run, "score_ready"),
       }));
+      await keepVersion(w.c, l.s.id, results, { reason: null, actor: scoredBy(run), at: w.now });
       if (!l.s.is_final) await leaderboardChanged(deps, w.c, l.s.tournament_id);
+      const people = results.flatMap((r) => r.people);
+      const moves = l.s.is_final ? [] : await movesOf(w, people);
+      await reveal(
+        w,
+        isBracket(l.s) ? null : singleMatchId(l.s.id),
+        results,
+        awardsOf(results),
+        moves,
+      );
       return;
     }
     case "matches.run.cancelled":

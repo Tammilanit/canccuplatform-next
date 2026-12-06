@@ -7,7 +7,8 @@ import { points as pointsOf, standings } from "@canccu/tourney-core";
 import type { SqlClient } from "@canccu/kit";
 import type { AppDeps } from "./http.js";
 import { mustTournament } from "./store.js";
-import type { Actor, Person, PointsTable, RunPlacement, RunView } from "./types.js";
+import { keepVersion } from "./versions.js";
+import type { Actor, Person, PointsTable } from "./types.js";
 
 /** D3: points, then more first places, then more sessions played, then the tie-break game. */
 const CHAIN = ["points", "firsts", "played", "tie_break"] as const;
@@ -23,18 +24,26 @@ interface PointsRow {
   team_id: string | null;
   side_name: string;
   points_placing: number;
-  awards: { id: string; name: string; points: number }[];
+  awards: { id: string | null; name: string; points: number }[];
   points: number;
+  game_stats: Record<string, number>;
+  sources: { registered: boolean; voice: boolean | null; screenshot: boolean | null } | null;
+  no_show: boolean;
 }
 
 const placing = (table: PointsTable, place: number | null) =>
   pointsOf({ ranks: table.ranks, rest: table.rest, no_show: table.no_show }, place);
 
-/** The catalogue's Results of a session, one per placement, from its points rows. */
+/**
+ * The catalogue's Results of a session, one per placement, from its points rows. `players` holds
+ * each person's own total, awards, game stats and sources (gap 17): in a team the awards are a
+ * player's own, so the Result's `points` is the side's placing points plus the awards of a solo
+ * player, and its `awards` every award of its players (each player's own are in `players`).
+ */
 export function resultsOf(rows: PointsRow[]) {
   const sides = new Map<string, PointsRow[]>();
   for (const r of rows) {
-    const k = `${String(r.rank)}|${r.team_id ?? r.side_name}|${r.team_id === null ? r.position : ""}`;
+    const k = `${String(r.rank)}|${String(r.no_show)}|${r.team_id ?? r.side_name}|${r.team_id === null ? r.position : ""}`;
     sides.set(k, [...(sides.get(k) ?? []), r]);
   }
   return [...sides.values()].map((group) => {
@@ -50,61 +59,27 @@ export function resultsOf(rows: PointsRow[]) {
       name: first.side_name,
       user_ids: people.map((p) => p.user_id).filter((u): u is string => u !== null),
       people,
-      points: first.points,
+      points: group.length === 1 ? first.points : first.points_placing,
       points_placing: first.points_placing,
-      awards: first.awards,
+      awards: group.flatMap((r) => r.awards),
+      no_show: first.no_show,
+      players: group.map((r, i) => ({
+        person: people[i] as Person,
+        points: r.points,
+        awards: r.awards,
+        game_stats: r.game_stats,
+        sources: r.sources,
+      })),
     };
   });
 }
 
 export async function pointsRows(c: SqlClient, sessionId: string): Promise<PointsRow[]> {
   const { rows } = await c.query(
-    `SELECT * FROM tournament_points WHERE session_id = $1 ORDER BY rank NULLS LAST, position`,
+    `SELECT * FROM tournament_points WHERE session_id = $1 ORDER BY rank NULLS LAST, no_show, position`,
     [sessionId],
   );
   return rows as unknown as PointsRow[];
-}
-
-const sideName = (run: RunView, p: RunPlacement): string =>
-  run.teams.find((t) => t.id === p.team_id)?.name ?? p.people.map((x) => x.name).join(", ");
-
-/**
- * A settled run's placements as season points: each person of each placement gets the table's
- * points for the place (a place null is "took part": `rest`). Answers the session's Results.
- */
-export async function settlePoints(
-  c: SqlClient,
-  sessionId: string,
-  table: PointsTable,
-  run: RunView,
-) {
-  await c.query(`DELETE FROM tournament_points WHERE session_id = $1`, [sessionId]);
-  let position = 0;
-  const ordered = [...(run.placements ?? [])].sort(
-    (a, b) => (a.place ?? Infinity) - (b.place ?? Infinity),
-  );
-  for (const p of ordered) {
-    const pts = placing(table, p.place);
-    for (const person of p.people) {
-      position += 1;
-      await c.query(
-        `INSERT INTO tournament_points (session_id, position, user_id, discord_user_id, name, rank, team_id, side_name, points_placing, points)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-        [
-          sessionId,
-          position,
-          person.user_id,
-          person.discord_user_id,
-          person.name,
-          p.place,
-          p.team_id,
-          sideName(run, p),
-          pts,
-        ],
-      );
-    }
-  }
-  return resultsOf(await pointsRows(c, sessionId));
 }
 
 export interface StandingRow {
@@ -117,25 +92,37 @@ export interface StandingRow {
   is_finalist: boolean;
 }
 
-/** The tournament's standings; the final does not count, and names are always shown (L13). */
+/** A session's points not saved yet: the scoring page's preview (design section 7). */
+export interface ExtraEntry {
+  person: Person & { user_id: string };
+  points: number;
+  place: number | null;
+}
+
+/**
+ * The tournament's standings; the final does not count, and names are always shown (L13).
+ * `without` leaves one session out (the standings before it), `extra` adds unsaved entries.
+ */
 export async function standingsOf(
   c: SqlClient,
   tournamentId: string,
-  o: { withoutLast?: boolean } = {},
+  o: { withoutLast?: boolean; without?: string; extra?: ExtraEntry[] } = {},
 ): Promise<StandingRow[]> {
   const t = await mustTournament(c, tournamentId);
   // The standings as they were before the latest finished session: the trend arrows' other end.
   const skip =
-    o.withoutLast !== true
-      ? null
-      : ((
-          (
-            await c.query(
-              `SELECT id FROM tournament_sessions WHERE tournament_id = $1 AND status = 'finished' AND NOT is_final ORDER BY starts_at DESC, id DESC LIMIT 1`,
-              [tournamentId],
-            )
-          ).rows[0] as { id: string } | undefined
-        )?.id ?? null);
+    o.without !== undefined
+      ? o.without
+      : o.withoutLast !== true
+        ? null
+        : ((
+            (
+              await c.query(
+                `SELECT id FROM tournament_sessions WHERE tournament_id = $1 AND status = 'finished' AND NOT is_final ORDER BY starts_at DESC, id DESC LIMIT 1`,
+                [tournamentId],
+              )
+            ).rows[0] as { id: string } | undefined
+          )?.id ?? null);
   const { rows } = await c.query(
     `SELECT p.user_id, p.discord_user_id, p.name, p.rank, p.points FROM tournament_points p
      JOIN tournament_sessions s ON s.tenant_id = p.tenant_id AND s.id = p.session_id
@@ -160,6 +147,13 @@ export async function standingsOf(
     entries.set(r.user_id, [
       ...(entries.get(r.user_id) ?? []),
       { points: r.points, place: r.rank },
+    ]);
+  }
+  for (const e of o.extra ?? []) {
+    people.set(e.person.user_id, e.person);
+    entries.set(e.person.user_id, [
+      ...(entries.get(e.person.user_id) ?? []),
+      { points: e.points, place: e.place },
     ]);
   }
   const ranked = standings(
@@ -205,7 +199,7 @@ export async function leaderboardChanged(
 
 /** A new points table: every finished session's points again, each change a correction (D2, D7). */
 export async function recalculate(
-  deps: Pick<AppDeps, "outbox">,
+  deps: Pick<AppDeps, "outbox" | "now">,
   c: SqlClient,
   tournamentId: string,
   actor: Actor,
@@ -219,7 +213,7 @@ export async function recalculate(
   for (const { id } of rows as { id: string }[]) {
     const before = JSON.stringify(resultsOf(await pointsRows(c, id)));
     for (const r of await pointsRows(c, id)) {
-      const pts = placing(t.settings.points, r.rank);
+      const pts = r.no_show ? t.settings.points.no_show : placing(t.settings.points, r.rank);
       const awards = r.awards.reduce((sum, a) => sum + a.points, 0);
       await c.query(
         `UPDATE tournament_points SET points_placing = $3, points = $4 WHERE session_id = $1 AND position = $2`,
@@ -232,6 +226,7 @@ export async function recalculate(
       id,
       JSON.stringify(results),
     ]);
+    const version = await keepVersion(c, id, results, { reason, actor, at: deps.now() });
     const { rows: last } = await c.query(
       `SELECT id FROM tournament_matches WHERE session_id = $1 ORDER BY round DESC, label DESC LIMIT 1`,
       [id],
@@ -245,6 +240,7 @@ export async function recalculate(
         results,
         reason,
         actor_user_id: actor.user_id,
+        version,
       },
       { version: 1 },
     );
