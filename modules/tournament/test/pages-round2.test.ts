@@ -1,5 +1,6 @@
 // The second fix round against the sheets (set-up, team maker, timeline, champions, My sessions):
 // what the shots still showed after the first round.
+import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DATABASE_URL, TRUNCATE, createSession, freshDatabase, signUp, world } from "./helpers.js";
@@ -90,5 +91,54 @@ describe.skipIf(!DATABASE_URL)("the second fix round", () => {
     const mine = await page("p1", "/");
     expect(mine.body).toContain("1 place");
     expect(mine.body).not.toContain("1 places");
+  });
+
+  test("the standings page: the confirmed finalists are player cards, photo tiles are portrait", async () => {
+    const s = await createSession(w, { label: "Opener" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id, [1, 2, 3, 4]);
+    await w.call("lead", "PUT", `/api/tournament/tournaments/${s.tournament_id}/finalists`, {
+      user_ids: ["u_p1", "u_p2", "u_p3", "u_p4"],
+    });
+    const r = await page("lead", "/crew/standings");
+    expect(r.body.match(/<article class="trn-pcard"/g)?.length).toBe(4);
+    expect(r.body).not.toContain("Confirmed:");
+    expect(r.body).toContain("First win");
+    expect(r.body).toContain("Best: 1st · ");
+    expect(r.body.match(/class="trn-tile trn-tile--portrait"/g)?.length).toBe(3);
+    expect(r.body).toContain('class="trn-tile"');
+  });
+});
+
+describe("the fix round's styles", () => {
+  const css = (f: string) => readFileSync(new URL(`../static/${f}`, import.meta.url), "utf8");
+  test("a format card has one button: Choose is shown, Chosen only on the checked card", () => {
+    const f = css("format.css");
+    expect(f).toMatch(/\.trn-fcard__on \{\s*display: none;/);
+    expect(f).toMatch(/\.trn-fcard__off \{\s*display: block;/);
+    expect(f).toMatch(/checked \+ \.trn-fcard__body \.trn-fcard__off \{\s*display: none;/);
+    // setup.css loads before format.css: no second rule there may fight these.
+    expect(css("setup.css")).not.toMatch(/\.trn-fcard__(on|off)/);
+  });
+  test("the match count is the big number", () => {
+    expect(css("format.css")).toMatch(/\.trn-fcard__num \{\s*font-size: var\(--canccu-text-2xl\)/);
+  });
+  test("the step's ? is a small round icon, not the 44px summary", () => {
+    const d = css("desk.css");
+    const rule = d.slice(d.indexOf(".trn-step__more > summary {"));
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(/min-height: 0;/);
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(/width: 1\.5rem;\s*height: 1\.5rem;/);
+  });
+  test("the Winner, Second and Third photos are 3:4 with cover", () => {
+    expect(css("setup.css")).toMatch(
+      /trn-tile--portrait \.trn-tile__pick \{\s*aspect-ratio: 3 \/ 4;/,
+    );
+    expect(css("tournament.css")).toMatch(
+      /\.trn-pcard__photo \{[^}]*aspect-ratio: 3 \/ 4;[^}]*object-fit: cover/,
+    );
+    expect(css("hub.css")).toMatch(
+      /\.trn-ranking__photo \{[^}]*aspect-ratio: 3 \/ 4;[^}]*object-fit: cover/,
+    );
   });
 });

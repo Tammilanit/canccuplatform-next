@@ -175,7 +175,6 @@
   background: var(--canccu-color-surface);
   text-align: center;
 }
-.trn-hero__photo,
 .trn-moment {
   width: 100%;
   max-height: 20rem;
@@ -188,14 +187,6 @@
   text-transform: uppercase;
   color: var(--canccu-ink-primary);
   font-weight: 700;
-}
-.trn-hero__name {
-  margin: 0;
-  font-size: var(--canccu-text-2xl);
-}
-.trn-hero__meta {
-  margin: 0;
-  color: var(--canccu-ink-muted);
 }
 .trn-ranking,
 .trn-awards {
@@ -221,10 +212,10 @@
   font-weight: 600;
 }
 .trn-ranking__photo {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 50%;
+  border-radius: var(--canccu-radius);
 }
 .trn-cut-line {
   color: var(--canccu-ink-primary);
@@ -264,13 +255,4 @@
 }
 .trn-hero {
   background: color-mix(in srgb, var(--canccu-color-accent) 14%, var(--canccu-color-surface));
-}
-.trn-hero__photo--none {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 10rem;
-  background: var(--canccu-tint);
-  color: var(--canccu-ink-muted);
-  border: var(--canccu-border-width) dashed var(--canccu-color-border);
 }

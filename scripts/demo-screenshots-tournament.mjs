@@ -6,6 +6,7 @@
 // champions, each at phone and desktop width (amendment 5). A shard of its own: its sessions'
 // events reach the screens.
 import { randomBytes } from "node:crypto";
+import { deflateSync, crc32 } from "node:zlib";
 import { request } from "node:http";
 import { DEMO_HOST, SCREEN, SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
@@ -69,6 +70,46 @@ function api(method, path, body, cookie = SESSION) {
     req.on("timeout", () => req.destroy(new Error(`${method} ${path} timed out`)));
     req.on("error", reject);
     req.end(payload);
+  });
+}
+
+/** A portrait PNG (3:4) of soft stripes, standing in for a crew member's photo of a person. */
+function portraitPng(w = 120, h = 160) {
+  const row = (y) => Buffer.from([0, ...Array.from({ length: w }, (_, x) => [40 + ((x + y) % 60), 90 + (y % 80), 160 - (x % 50)]).flat()]);
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0);
+  head.writeUInt32BE(h, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  const raw = Buffer.concat(Array.from({ length: h }, (_, y) => row(y)));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+/** The champion's portrait photo, as the crew page sends it. */
+function putPhoto(tournament, slot, png) {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        ...SCREEN,
+        method: "PUT",
+        path: `/api/tournament/tournaments/${tournament}/photos/${slot}`,
+        timeout: 10_000,
+        headers: { host: DEMO_HOST, cookie: SESSION, "content-type": "image/png", "idempotency-key": randomBytes(12).toString("base64url") },
+      },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      },
+    );
+    req.on("error", reject);
+    req.end(png);
   });
 }
 
@@ -175,6 +216,8 @@ async function seed() {
   expect(await api("PUT", `/api/tournament/tournaments/${solo.tournament_id}/finalists`, { user_ids: proposed.map((p) => p.user_id) }), 200, "confirming the finalists");
   await play(final.run_id);
   await finished(final.id);
+  // The champions page and the standings' photo tiles show a portrait photo in the Winner slot.
+  expect({ status: await putPhoto(solo.tournament_id, "winner", portraitPng()) }, 200, "the winner photo");
   return { solo, teams, live };
 }
 

@@ -1,8 +1,6 @@
 /**
- * Standings and the final (mockup 08, part 1): the table with sessions, wins and a tie-break
- * column (a trend arrow, or "drawn: crew decides"), the cut line, the tie callout with "Record the
- * tie-break", Export CSV and Show on the screens, the finalists the standings propose and the lead
- * confirms, and the champions' photos as tiles, added any time. Names are always shown.
+ * Standings and the final (mockup 08): the table with its cut line, tie callout and tie-break, Export
+ * CSV and Show on the screens, the finalists as player cards, and the champions' photo tiles.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
@@ -12,10 +10,13 @@ import type { Html } from "@canccu/ui";
 import { checkWritable } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { MAX_PHOTO_BYTES } from "../photos.js";
+import { playerCards } from "../player-card.js";
+import type { PlayerCard } from "../player-card.js";
 import { leaderboardChanged, standingsOf } from "../points.js";
 import type { StandingRow } from "../points.js";
 import type { TournamentRow } from "../types.js";
 import { chosen, switcher } from "./crew.js";
+import { playerCardView } from "./player-card-view.js";
 import {
   PREFIX,
   back,
@@ -133,11 +134,18 @@ function finalCard(
   t: TournamentRow,
   standings: StandingRow[],
   proposed: { user_id: string }[],
-  confirmed: { name: string }[],
+  confirmed: PlayerCard[],
 ): Html {
   return html`<div class="canccu-card">
     <h2 class="canccu-card__title">The final: ${String(t.settings.final_size)} finalists</h2>
-    ${confirmed.length > 0 ? html`<p>Confirmed: ${confirmed.map((p) => p.name).join(", ")}. A later result keeps them until you confirm again.</p>` : html`<p class="trn-hint">Not confirmed yet.</p>`}
+    ${
+      confirmed.length > 0
+        ? html`<div class="trn-pcards" aria-label="The finalists">
+              ${confirmed.map((p) => playerCardView(p, null))}
+            </div>
+            <p class="trn-hint">A later result keeps them until you confirm again.</p>`
+        : html`<p class="trn-hint">Not confirmed yet.</p>`
+    }
     <details class="trn-disclose">
       <summary>Choose the finalists by hand</summary>
       ${form(
@@ -179,7 +187,7 @@ function photoTiles(t: TournamentRow, photos: { slot: string; url: string }[]): 
           method="post"
           action="${PREFIX}crew/photos/${slot}?t=${t.id}"
           enctype="multipart/form-data"
-          class="trn-tile"
+          class="trn-tile${slot === "moment" ? "" : " trn-tile--portrait"}"
           data-autosubmit
         >
           ${formKey()}<label class="trn-tile__pick"
@@ -244,7 +252,9 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
       ? must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/finalists`))
       : null;
     const proposed = (finals?.proposed ?? []) as { user_id: string; name: string }[];
-    const confirmed = (finals?.confirmed ?? []) as { name: string }[];
+    const confirmed = await deps.db.tenant((c) =>
+      playerCards(c, t.id, (finals?.confirmed ?? []) as { user_id: string | null; name: string }[]),
+    );
     const photos = (must(
       await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/champions`),
     ).photos ?? []) as { slot: string; url: string }[];

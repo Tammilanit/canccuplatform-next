@@ -217,13 +217,6 @@
   font-weight: 600;
   color: var(--canccu-ink-primary);
 }
-.trn-fcard__on,
-.trn-fcard input:checked + .trn-fcard__body .trn-fcard__off {
-  display: none;
-}
-.trn-fcard input:checked + .trn-fcard__body .trn-fcard__on {
-  display: inline;
-}
 .trn-mini {
   width: 100%;
   max-height: 4.5rem;
@@ -387,4 +380,8 @@
 }
 .canccu-band > .canccu-card {
   align-self: start;
+}
+/* A person photographed upright: the Winner, Second and Third tiles are portrait (3:4). */
+.trn-tile--portrait .trn-tile__pick {
+  aspect-ratio: 3 / 4;
 }

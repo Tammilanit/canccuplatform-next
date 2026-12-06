@@ -16,20 +16,33 @@
   font-size: var(--canccu-text-lg);
   font-weight: 700;
 }
+/* The match count is the big number; format.css loads after setup.css, so it wins ties. */
+.trn-fcard__body .trn-fcard__num {
+  font-size: var(--canccu-text-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
 .trn-fcard__pick {
   display: block;
 }
+/* One button per card: Chosen (filled) on the chosen card, Choose (outline) on the others. */
 .trn-fcard__off,
 .trn-fcard__on {
-  display: block;
   padding: 0.5rem 0.75rem;
   border: var(--canccu-border-width) solid var(--canccu-color-primary);
   border-radius: var(--canccu-radius);
   text-align: center;
 }
+.trn-fcard__off {
+  display: block;
+}
 .trn-fcard__on {
+  display: none;
   background: var(--canccu-color-primary);
   color: var(--canccu-on-primary);
+}
+.trn-fcard input:checked + .trn-fcard__body .trn-fcard__off {
+  display: none;
 }
 .trn-fcard input:checked + .trn-fcard__body .trn-fcard__on {
   display: block;

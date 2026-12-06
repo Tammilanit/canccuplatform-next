@@ -132,7 +132,8 @@ function formatCards(size: Size, saved: string | null, name: string): Html {
             ><b>${title}</b>${tag === "" ? "" : html`<span class="trn-tag">${tag}</span>`}</span
           >
           <span class="trn-fcard__big"
-            >${String(f.matches)} <small>${f.matches === 1 ? "match" : "matches"}</small></span
+            ><strong class="trn-fcard__num">${String(f.matches)}</strong>
+            <small>${f.matches === 1 ? "match" : "matches"}</small></span
           >
           <span class="trn-fcard__time">about ${hm(f.estimated_minutes)}</span>
           <span class="trn-fcard__meta">${count(f.rounds, "round", "rounds")}</span>

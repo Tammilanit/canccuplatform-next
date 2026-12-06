@@ -5,13 +5,15 @@
  */
 import { dayLabel, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
+import type { PlayerCard } from "../player-card.js";
+import { playerCardView } from "./player-card-view.js";
 
 export interface Champions {
   tournament: string;
   /** The final's ranking, best first; null when it has not been played. */
   ranking: { rank: number; name: string }[] | null;
-  /** The champion's season: points and wins, when the standings have them. */
-  season: { points: number; wins: number } | null;
+  /** The champion's player card (mockup 08 part 3); null before the final is played. */
+  card: PlayerCard | null;
   awards: { award: string; person: string; session: string }[];
   photos: { slot: string; url: string }[];
   sessions: { name: string; starts_at: string; winners: string[] }[];
@@ -27,12 +29,8 @@ export function championsView(c: Champions, zone: string): Html {
     c.ranking === null || winner === undefined
       ? html`<p class="trn-hint">The final has not been played yet.</p>`
       : html`<section class="trn-hero" aria-label="Champion">
-            ${photo("winner") === undefined ? html`<span class="trn-hero__photo trn-hero__photo--none" aria-hidden="true">Winner photo</span>` : html`<img class="trn-hero__photo" src="${photo("winner")?.url ?? ""}" alt="${winner.name}" />`}
-            <p class="trn-hero__kicker">Champion</p>
-            <h2 class="trn-hero__name">${winner.name}</h2>
-            <p class="trn-hero__meta">
-              ${c.tournament}${c.season === null ? "" : ` · ${String(c.season.points)} points · ${String(c.season.wins)} ${c.season.wins === 1 ? "win" : "wins"}`}
-            </p>
+            <p class="trn-hero__kicker">Champion · ${c.tournament}</p>
+            ${playerCardView(c.card ?? { user_id: null, name: winner.name, badges: [], points: 0, best: null }, photo("winner")?.url ?? null, true)}
           </section>
           <section aria-label="Final ranking">
             <h2 class="trn-day__title">Final ranking</h2>

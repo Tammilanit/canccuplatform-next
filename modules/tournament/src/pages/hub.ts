@@ -9,7 +9,7 @@ import type { SqlClient } from "@canccu/kit";
 import { emptyState, html } from "@canccu/ui";
 import { SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
-import { standingsOf } from "../points.js";
+import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
 import { mustSession } from "../store.js";
@@ -181,7 +181,7 @@ async function championsRead(
   c: SqlClient,
   tournament: string,
   finalId: string | null,
-): Promise<Pick<Champions, "ranking" | "season" | "awards">> {
+): Promise<Pick<Champions, "ranking" | "card" | "awards">> {
   const results =
     finalId === null
       ? null
@@ -195,7 +195,12 @@ async function championsRead(
           .filter((r) => r.rank !== null)
           .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
   const champion = results?.[0]?.user_ids[0];
-  const mine = (await standingsOf(c, tournament)).find((r) => r.person.user_id === champion);
+  const first = results?.[0];
+  const card =
+    first === undefined
+      ? null
+      : ((await playerCards(c, tournament, [{ user_id: champion ?? null, name: first.name }]))[0] ??
+        null);
   const { rows } = await c.query(
     `SELECT p.name AS person, p.awards, s.game_name, s.label FROM tournament_points p
      JOIN tournament_sessions s ON s.tenant_id = p.tenant_id AND s.id = p.session_id
@@ -205,7 +210,7 @@ async function championsRead(
   );
   return {
     ranking: results?.map((r) => ({ rank: r.rank as number, name: r.name })) ?? null,
-    season: mine === undefined ? null : { points: mine.points, wins: mine.firsts },
+    card,
     awards: (
       rows as { person: string; awards: { name: string }[]; game_name: string; label: string }[]
     ).flatMap((r) =>
