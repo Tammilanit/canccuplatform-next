@@ -1,5 +1,7 @@
 // The score-screen reader (contracts/tournament.md, The reader): on per event, a write-only key,
 // a daily bound, a person confirms. A fake reader only: no test calls the provider.
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import sharp from "sharp";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -120,6 +122,19 @@ describe.skipIf(!DATABASE_URL)("the score-screen reader", () => {
       ["ok", true],
       ["service_down", false],
     ]);
+  });
+
+  test("a screen whose file is gone uses none of the day's reads", async () => {
+    await readerOn(w);
+    const id = await screen();
+    const kept = await pool.query<{ file: string }>(
+      `SELECT file FROM tournament_screens WHERE id = $1`,
+      [id],
+    );
+    await rm(join(w.deps.filesDir, "demo", "tournament", "screens", kept.rows[0]?.file ?? ""));
+    expect((await read(id)).statusCode).toBe(500);
+    expect(w.reader.sent).toEqual([]);
+    expect((await pool.query(`SELECT 1 FROM tournament_reads`)).rowCount).toBe(0);
   });
 
   test("a refused key stops the reader until a key is set again", async () => {

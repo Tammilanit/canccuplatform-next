@@ -149,8 +149,9 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       ]);
       return (rows[0] as { game_name: string }).game_name;
     });
-    const taken = await deps.db.tenant((c) => takeReader(c, deps, t.tenant_id, t.time_zone, s.id));
+    // The file first: a read that cannot start must not use one of the day's reads.
     const image = await readPhoto(deps.filesDir, s.file, "screens");
+    const taken = await deps.db.tenant((c) => takeReader(c, deps, t.tenant_id, t.time_zone, s.id));
     const started = Date.now();
     try {
       const { reading, usage } = await taken.reader.scoreScreen(image, s.content_type, game);
