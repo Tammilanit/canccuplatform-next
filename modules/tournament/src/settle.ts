@@ -21,7 +21,7 @@ interface Entry {
   team_id: string | null;
   side_name: string;
   no_show: boolean;
-  awards: { id: string | null; name: string; points: number }[];
+  awards: { id: string; name: string; points: number }[];
   game_stats: Record<string, number>;
   sources: SheetRow["sources"] | null;
 }
@@ -40,7 +40,8 @@ async function publishedOf(c: SqlClient, sessionId: string): Promise<Published[]
 const awardsFor = (awards: AwardGiven[], key: string) =>
   awards
     .filter((a) => a.key === key)
-    .map((a) => ({ id: a.award_id, name: a.name, points: a.points }));
+    // The crew's own award or extra points (D28) has no award type: its id is `extra`.
+    .map((a) => ({ id: a.award_id ?? "extra", name: a.name, points: a.points }));
 
 /** The stats of every match the person played, added up (a bracket has several). */
 function addStats(into: Record<string, number>, more: Record<string, number>) {

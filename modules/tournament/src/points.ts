@@ -24,7 +24,7 @@ interface PointsRow {
   team_id: string | null;
   side_name: string;
   points_placing: number;
-  awards: { id: string | null; name: string; points: number }[];
+  awards: { id: string; name: string; points: number }[];
   points: number;
   game_stats: Record<string, number>;
   sources: { registered: boolean; voice: boolean | null; screenshot: boolean | null } | null;

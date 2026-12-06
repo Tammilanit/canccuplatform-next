@@ -28,6 +28,8 @@ tags:
   description: The crew's knobs on a session.
 - name: finals
   description: Standings, the final and the champions.
+- name: scoring
+  description: Scoring a match, score screens and the reader, corrections after publishing.
 - name: me
   description: My sessions and the privacy export and delete.
 - name: health
@@ -63,6 +65,28 @@ paths:
     $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1cancel
   /api/tournament/sessions/{session_id}/place:
     $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1place
+  /api/tournament/sessions/{session_id}/matches/{match_id}/scoring:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1matches~1{match_id}~1scoring
+  /api/tournament/sessions/{session_id}/matches/{match_id}/scoring/preview:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1matches~1{match_id}~1scoring~1preview
+  /api/tournament/sessions/{session_id}/matches/{match_id}/scoring/ready:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1matches~1{match_id}~1scoring~1ready
+  /api/tournament/sessions/{session_id}/matches/{match_id}/score-screens:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1matches~1{match_id}~1score-screens
+  /api/tournament/score-screens/{screen_id}/image:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1score-screens~1{screen_id}~1image
+  /api/tournament/score-screens/{screen_id}/read:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1score-screens~1{screen_id}~1read
+  /api/tournament/score-screens/{screen_id}/decide:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1score-screens~1{screen_id}~1decide
+  /api/tournament/sessions/{session_id}/corrections:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1corrections
+  /api/tournament/sessions/{session_id}/results/versions:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1sessions~1{session_id}~1results~1versions
+  /api/tournament/reader:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1reader
+  /api/tournament/reader/key:
+    $ref: tournament/scoring.openapi.yaml#/~1api~1tournament~1reader~1key
   /api/tournament/tournaments:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments
   /api/tournament/tournaments/{tournament_id}:
@@ -112,6 +136,20 @@ components:
       in: path
       required: true
       description: Tournament id.
+      schema:
+        type: string
+    MatchId:
+      name: match_id
+      in: path
+      required: true
+      description: The tournament's match id (a bracket's own, else `<session_id>-m1`).
+      schema:
+        type: string
+    ScreenId:
+      name: screen_id
+      in: path
+      required: true
+      description: Score screen id.
       schema:
         type: string
     IdempotencyKey:
@@ -550,18 +588,17 @@ components:
         awards:
           type: array
           items:
-            type: object
-            properties:
-              id:
-                type: string
-              name:
-                type: string
-              points:
-                type: integer
-            required:
-            - id
-            - name
-            - points
+            $ref: '#/components/schemas/ResultAward'
+        no_show:
+          type: boolean
+          description: Registered, not in the lobby and not in the screenshots, as the game master set it
+            (U10).
+        players:
+          type: array
+          description: Each person of the result with their own total, awards, game stats and the sources
+            that put them in it (gap 17).
+          items:
+            $ref: '#/components/schemas/ResultPlayer'
       required:
       - rank
       - team_id
@@ -569,6 +606,490 @@ components:
       - user_ids
       - people
       - points
+    ResultAward:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The award type's id, or `extra` for the crew's own award or extra points (D28).
+        name:
+          type: string
+        points:
+          type: integer
+      required:
+      - id
+      - name
+      - points
+    Sources:
+      type: object
+      description: Who played, per person (D21); null is a source missing for the whole match.
+      properties:
+        registered:
+          type: boolean
+        voice:
+          type:
+          - boolean
+          - 'null'
+        screenshot:
+          type:
+          - boolean
+          - 'null'
+      required:
+      - registered
+      - voice
+      - screenshot
+    ResultPlayer:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/Person'
+        points:
+          type: integer
+        awards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultAward'
+        game_stats:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '`kills`, `deaths`, `assists`, `score` as the score screens showed them.'
+        sources:
+          oneOf:
+          - $ref: '#/components/schemas/Sources'
+          - type: 'null'
+      required:
+      - person
+      - points
+      - awards
+      - game_stats
+      - sources
+    Actor:
+      type: object
+      properties:
+        user_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+      required:
+      - user_id
+      - name
+    ScreenRead:
+      type: object
+      description: The reader's draft of one score screen; a person checks it.
+      properties:
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              team:
+                type:
+                - string
+                - 'null'
+              place:
+                type:
+                - integer
+                - 'null'
+              stats:
+                type: object
+                additionalProperties:
+                  type: integer
+              unsure:
+                type: boolean
+            required:
+            - name
+            - team
+            - place
+            - stats
+            - unsure
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              score:
+                type:
+                - integer
+                - 'null'
+              place:
+                type:
+                - integer
+                - 'null'
+            required:
+            - name
+            - score
+            - place
+      required:
+      - players
+      - teams
+    ScoreScreen:
+      type: object
+      properties:
+        id:
+          type: string
+        match_id:
+          type: string
+        source:
+          type: string
+          enum:
+          - crew
+          - player
+        state:
+          type: string
+          enum:
+          - draft
+          - saved
+          - discarded
+        uploaded_by:
+          $ref: '#/components/schemas/Actor'
+        created_at:
+          type: string
+          format: date-time
+        read:
+          oneOf:
+          - $ref: '#/components/schemas/ScreenRead'
+          - type: 'null'
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        merged:
+          type: boolean
+          description: Its read is in the merge (D27).
+        leads:
+          type: boolean
+          description: The merge's leader (the most complete, then the latest, or the crew's choice).
+        url:
+          type: string
+      required:
+      - id
+      - match_id
+      - source
+      - state
+      - uploaded_by
+      - created_at
+      - read
+      - merged
+      - leads
+      - url
+    ScoringDecisions:
+      type: object
+      description: The game master's part of the sheet; each field given replaces that part.
+      properties:
+        placed:
+          type: array
+          description: Side ids (or a solo walk-in's row key) tapped 1st, 2nd, …; the rest took part.
+          items:
+            type: string
+        games:
+          type: array
+          description: A series' or solo rounds' games, each its sides from 1st place down.
+          items:
+            type: array
+            items:
+              type: string
+        rows:
+          type: object
+          description: By row key.
+          additionalProperties:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                - played
+                - no_show
+                - skip
+              side_id:
+                type: string
+        links:
+          type: object
+          description: A screenshot name in lower case → a user id (null removes the link).
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+        awards:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              award_id:
+                type:
+                - string
+                - 'null'
+              name:
+                type: string
+                maxLength: 40
+              points:
+                type: integer
+                minimum: -100
+                maximum: 100
+              reason:
+                type: string
+                maxLength: 200
+            required:
+            - key
+            - name
+            - points
+        lead_screen:
+          type:
+          - string
+          - 'null'
+    ScoringRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: '`e:<entrant_id>`, `p:<user id>` for a possible row, `s:<name>` for an unlinked screenshot
+            name.'
+        person:
+          oneOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        side_id:
+          type:
+          - string
+          - 'null'
+        side_name:
+          type: string
+        sources:
+          $ref: '#/components/schemas/Sources'
+        screen_name:
+          type:
+          - string
+          - 'null'
+        game_stats:
+          type: object
+          additionalProperties:
+            type: integer
+        state:
+          type: string
+          enum:
+          - agree
+          - warning
+          - possible
+          - suspicious
+          - crew_decides
+          - no_show_suggested
+        note:
+          type: string
+        status:
+          type:
+          - string
+          - 'null'
+          enum:
+          - played
+          - no_show
+          - skip
+          - null
+        open:
+          type: boolean
+          description: Waits for the game master before Score ready.
+        points:
+          type:
+          - integer
+          - 'null'
+          description: The draft's season points of this row.
+      required:
+      - key
+      - person
+      - sources
+      - state
+      - status
+      - open
+    StandingsMove:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/Person'
+        before:
+          type:
+          - object
+          - 'null'
+          properties:
+            rank:
+              type: integer
+            points:
+              type: integer
+        after:
+          type: object
+          properties:
+            rank:
+              type: integer
+            points:
+              type: integer
+      required:
+      - person
+      - before
+      - after
+    ScoringSheet:
+      type: object
+      properties:
+        session:
+          type: object
+        match:
+          type: object
+          properties:
+            id:
+              type: string
+            label:
+              type: string
+            round:
+              type: integer
+            kind:
+              type: string
+              enum:
+              - placements
+              - series
+              - rounds
+            state:
+              type: string
+            sides:
+              type: array
+              items:
+                type: object
+            winner:
+              type:
+              - string
+              - 'null'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoringRow'
+        open:
+          type: integer
+        order:
+          type: array
+          items:
+            type: string
+        order_from:
+          type: string
+          enum:
+          - crew
+          - read
+          - none
+        games:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        wins:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            type: integer
+        places:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            type: integer
+        warnings:
+          type: array
+          items:
+            type: string
+            enum:
+            - no_roster
+            - no_screenshot
+        suggestions:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum:
+                - mvp
+                - most_deaths
+                - dominating
+              name:
+                type: string
+              grounds:
+                type: string
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreScreen'
+        decisions:
+          $ref: '#/components/schemas/ScoringDecisions'
+        preview:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandingsMove'
+        published:
+          type: boolean
+        reader:
+          type: object
+          properties:
+            available:
+              type: boolean
+      required:
+      - match
+      - rows
+      - open
+      - order
+      - screens
+      - decisions
+      - preview
+      - published
+    ReaderStatus:
+      type: object
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        enabled:
+          type: boolean
+        daily_reads:
+          type: integer
+        reads_today:
+          type: integer
+        available:
+          type: boolean
+        key:
+          type: object
+          properties:
+            set:
+              type: boolean
+            last4:
+              type:
+              - string
+              - 'null'
+            set_by:
+              oneOf:
+              - $ref: '#/components/schemas/Actor'
+              - type: 'null'
+            set_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            last_used_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            rejected:
+              type: boolean
+      required:
+      - enabled
+      - daily_reads
+      - available
+      - key
     SessionAnswer:
       type: object
       properties:

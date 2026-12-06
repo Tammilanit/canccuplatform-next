@@ -23,7 +23,7 @@ interface Change {
   user_id: string;
   rank?: number | null;
   no_show?: boolean;
-  awards?: { id: string | null; name: string; points: number }[];
+  awards?: { id: string; name: string; points: number }[];
 }
 
 function changesOf(b: Body): Change[] {
@@ -59,7 +59,7 @@ function changesOf(b: Body): Change[] {
             "must be a whole number from -100 to 100",
           );
         return {
-          id: typeof award.id === "string" ? award.id.slice(0, 100) : null,
+          id: typeof award.id === "string" ? award.id.slice(0, 100) : "extra",
           name: str(award, "name", { max: 40 }) ?? "",
           points,
         };
@@ -142,8 +142,15 @@ export function correctionRoutes(app: FastifyInstance, deps: AppDeps): void {
           s.id,
           JSON.stringify(results),
         ]);
-        const match = isBracket(s) ? null : singleMatchId(s.id);
-        if (match !== null)
+        // A bracket's season result is its last match's, as the points table's recalculation says.
+        const last = await c.query(
+          `SELECT id FROM tournament_matches WHERE session_id = $1 ORDER BY round DESC, label DESC LIMIT 1`,
+          [s.id],
+        );
+        const match = isBracket(s)
+          ? ((last.rows[0] as { id: string } | undefined)?.id ?? null)
+          : singleMatchId(s.id);
+        if (!isBracket(s))
           await c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
             match,
             JSON.stringify(results),
