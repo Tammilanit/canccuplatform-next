@@ -72,7 +72,11 @@ describe.skipIf(!DATABASE_URL)("scoring a match", () => {
     expect(shot).toMatchObject({ state: "saved", source: "crew" });
     // matches keeps the same screenshot by reference, saved by the game master.
     expect(w.matches.screenshots).toEqual([
-      expect.objectContaining({ file: `tournament:${shot.id}`, source: "crew", state: "saved" }),
+      expect.objectContaining({
+        file: `tournament/screens/${shot.id}`,
+        source: "crew",
+        state: "saved",
+      }),
     ]);
     const read = await w.call("mika", "POST", `/api/tournament/score-screens/${shot.id}/read`, {});
     expect(read.statusCode).toBe(200);
@@ -308,56 +312,39 @@ describe.skipIf(!DATABASE_URL)("scoring a match", () => {
     expect(errorCode(bad)).toBe("invalid_request");
   });
 
-  test("privacy: the export holds a player's screens, names and stats; delete removes the person", async () => {
-    const { s, base } = await lockedHeat(w, ["p1", "p2"]);
-    lockRoster(w, s, ["p1", "p2"], ["p9"]);
-    await readerOn(w);
-    w.reader.screen = {
-      players: [player("NOVA_x", 1, { kills: 7 }), player("Player 2", 2)],
-      teams: [],
-    };
-    const sent = json(await upload(w, "p1", `${base}/score-screens`, await png())).screen as {
-      id: string;
-    };
-    await w.call("mika", "POST", `/api/tournament/score-screens/${sent.id}/decide`, {
-      decision: "saved",
-    });
-    await w.call("mika", "POST", `/api/tournament/score-screens/${sent.id}/read`, {});
-    await w.call("mika", "PUT", `${base}/scoring`, {
-      links: { nova_x: "u_p1" },
-      games: [[sideOf(w, s, "p1"), sideOf(w, s, "p2")]],
-      rows: { "p:u_p9": { status: "played" } },
-      awards: [{ key: `e:${sideOf(w, s, "p1")}`, award_id: null, name: "MVP", points: 1 }],
-    });
-    expect((await w.call("mika", "POST", `${base}/scoring/ready`, {})).statusCode).toBe(200);
-    const mine = json(await w.call("p1", "GET", "/api/tournament/me/export"));
-    expect(mine.score_screens).toEqual([
-      expect.objectContaining({ id: sent.id, source: "player" }),
+  test("a roster marked by hand (E3): its walk-ins name no room and still show as possible", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
+    w.matches.rosters.set(s.run_id, [
+      {
+        id: "ro_hand",
+        kind: "lock",
+        source: "manual",
+        captured_at: new Date().toISOString(),
+        rows: [
+          {
+            entrant_id: sideOf(w, s, "p1"),
+            person: { user_id: "u_p1", discord_user_id: null, name: "Player 1" },
+            status: "present",
+            room_key: null,
+            dwell_seconds: null,
+          },
+          {
+            entrant_id: null,
+            person: { user_id: null, discord_user_id: null, name: "Player 9" },
+            status: "possible",
+            room_key: null,
+            dwell_seconds: null,
+          },
+        ],
+      },
     ]);
-    expect(mine.game_names).toEqual([expect.objectContaining({ name: "NOVA_x" })]);
-    expect(mine.results).toEqual([
-      expect.objectContaining({ game_stats: { kills: 7 }, no_show: false }),
-    ]);
-
-    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
-    expect((await w.call("p9", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
-    const left = await pool.query<{ t: string }>(
-      `SELECT concat_ws('|', (SELECT string_agg(decisions::text || published::text, '|') FROM tournament_sheets),
-         (SELECT string_agg(results::text || coalesce(actor_user_id, ''), '|') FROM tournament_result_versions),
-         (SELECT string_agg(coalesce(uploaded_by_user_id, '') || uploaded_by_name, '|') FROM tournament_screens),
-         (SELECT string_agg(user_id, '|') FROM tournament_game_names)) AS t`,
-    );
-    expect(left.rows[0]?.t).not.toMatch(/u_p1\b|u_p9|Player 1|Player 9/);
-    // The points, stats and counts stay with the result, as "Removed player".
-    const after = json(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`)).results as {
-      name: string;
-      points: number;
-    }[];
-    expect(
-      after
-        .filter((r) => r.name === "Removed player")
-        .map((r) => r.points)
-        .sort(),
-    ).toEqual([1, 4]);
+    const sheet = json(await w.call("mika", "GET", `${base}/scoring`));
+    expect(row(sheet, "Player 9")).toMatchObject({
+      key: "p:player 9",
+      state: "possible",
+      open: true,
+    });
+    expect(row(sheet, "Player 1").sources.voice).toBe(true);
+    expect(row(sheet, "Player 2").sources.voice).toBe(false);
   });
 });

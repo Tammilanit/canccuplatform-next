@@ -1,0 +1,76 @@
+// Scoring and privacy (contracts/tournament.md, Data and privacy): a player's score screens,
+// in-game names and stats are in their export; deleting them removes the person, not the result.
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { DATABASE_URL, TRUNCATE, freshDatabase, json, world } from "./helpers.js";
+import type { World } from "./helpers.js";
+import { lockRoster, lockedHeat, player, png, readerOn, sideOf, upload } from "./scoring-world.js";
+
+let pool: pg.Pool;
+let w: World;
+
+describe.skipIf(!DATABASE_URL)("scoring's personal data", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+  });
+
+  test("privacy: the export holds a player's screens, names and stats; delete removes the person", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2"]);
+    lockRoster(w, s, ["p1", "p2"], ["p9"]);
+    await readerOn(w);
+    w.reader.screen = {
+      players: [player("NOVA_x", 1, { kills: 7 }), player("Player 2", 2)],
+      teams: [],
+    };
+    const sent = json(await upload(w, "p1", `${base}/score-screens`, await png())).screen as {
+      id: string;
+    };
+    await w.call("mika", "POST", `/api/tournament/score-screens/${sent.id}/decide`, {
+      decision: "saved",
+    });
+    await w.call("mika", "POST", `/api/tournament/score-screens/${sent.id}/read`, {});
+    await w.call("mika", "PUT", `${base}/scoring`, {
+      links: { nova_x: "u_p1" },
+      games: [[sideOf(w, s, "p1"), sideOf(w, s, "p2")]],
+      rows: { "p:u_p9": { status: "played" } },
+      awards: [{ key: `e:${sideOf(w, s, "p1")}`, award_id: null, name: "MVP", points: 1 }],
+    });
+    expect((await w.call("mika", "POST", `${base}/scoring/ready`, {})).statusCode).toBe(200);
+    const mine = json(await w.call("p1", "GET", "/api/tournament/me/export"));
+    expect(mine.score_screens).toEqual([
+      expect.objectContaining({ id: sent.id, source: "player" }),
+    ]);
+    expect(mine.game_names).toEqual([expect.objectContaining({ name: "NOVA_x" })]);
+    expect(mine.results).toEqual([
+      expect.objectContaining({ game_stats: { kills: 7 }, no_show: false }),
+    ]);
+
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    expect((await w.call("p9", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const left = await pool.query<{ t: string }>(
+      `SELECT concat_ws('|', (SELECT string_agg(decisions::text || published::text, '|') FROM tournament_sheets),
+         (SELECT string_agg(results::text || coalesce(actor_user_id, ''), '|') FROM tournament_result_versions),
+         (SELECT string_agg(coalesce(uploaded_by_user_id, '') || uploaded_by_name, '|') FROM tournament_screens),
+         (SELECT string_agg(user_id, '|') FROM tournament_game_names)) AS t`,
+    );
+    expect(left.rows[0]?.t).not.toMatch(/u_p1\b|u_p9|Player 1|Player 9/);
+    // The points, stats and counts stay with the result, as "Removed player".
+    const after = json(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`)).results as {
+      name: string;
+      points: number;
+    }[];
+    expect(
+      after
+        .filter((r) => r.name === "Removed player")
+        .map((r) => r.points)
+        .sort(),
+    ).toEqual([1, 4]);
+  });
+});

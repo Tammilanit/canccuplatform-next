@@ -195,9 +195,8 @@ function row(base: string, r: RowJson, sheet: FullSheet, people: RowJson[]): Htm
 /** The scoring page before Score ready. */
 export function scoringBody(base: string, sheet: FullSheet, zone: string): Html {
   const people = sheet.rows.filter((r) => r.person?.user_id != null);
-  const rowKey = (name: string) =>
-    sheet.rows.find((r) => r.person !== null && (r.screen_name === name || r.person.name === name))
-      ?.key ?? null;
+  const rowOf = (name: string) =>
+    sheet.rows.find((r) => r.person !== null && (r.screen_name === name || r.person.name === name));
   const awards = sheet.rows.flatMap((r) => r.awards.map((a, i) => ({ r, a, i })));
   return html`<div class="trn-sc">
     <div class="trn-sc__main">
@@ -224,6 +223,25 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
         </table>
         ${awards.length === 0 ? "" : html`<p class="trn-sc__sub">Awards: ${awards.map(({ r, a }) => html`<span class="trn-sc__chip">⭐ ${a.name} · ${r.person?.name ?? ""}</span>`)} ${op(base, "Remove the last award", { op: "unaward" }, "ghost")}</p>`}
       </section>
+      <div class="trn-sc__more">
+        ${suggestionsCard(base, sheet, rowOf)}${previewCard(sheet)}
+        <section class="trn-sc__notes">
+          <h2 class="trn-sc__h">Notes for the reader</h2>
+          <p>
+            Possible: someone in the lobby who did not register. Scoring them registers them; Skip
+            leaves them out.
+          </p>
+          <p>
+            Suspicious: the sources disagree or the reader is unsure. It is never filled in
+            silently; Confirm or Fix settles it.
+          </p>
+          <p>
+            A no-show (registered, not in the lobby, not in the screenshots) is suggested here and
+            set only by you.
+          </p>
+          <p>In-game names are remembered per person and game once linked.</p>
+        </section>
+      </div>
       <div class="canccu-card trn-sc__ready">
         <div>
           <b>Score ready shows the reveal on the hall screen and updates the standings.</b>
@@ -234,25 +252,6 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
         ${op(base, "Score ready", { op: "ready" }, "primary", { disabled: sheet.open > 0, cls: "canccu-button--lg" })}
       </div>
     </div>
-    <aside class="trn-sc__side">
-      ${suggestionsCard(base, sheet, rowKey)}${previewCard(sheet)}
-      <section class="trn-sc__notes">
-        <h2 class="trn-sc__h">Notes for the reader</h2>
-        <p>
-          Possible: someone in the lobby who did not register. Scoring them registers them; Skip
-          leaves them out.
-        </p>
-        <p>
-          Suspicious: the sources disagree or the reader is unsure. It is never filled in silently;
-          Confirm or Fix settles it.
-        </p>
-        <p>
-          A no-show (registered, not in the lobby, not in the screenshots) is suggested here and set
-          only by you.
-        </p>
-        <p>In-game names are remembered per person and game once linked.</p>
-      </section>
-    </aside>
   </div>`;
 }
 
@@ -283,7 +282,7 @@ export function publishedBody(
       <section class="canccu-card trn-sc__card">
         <h2 class="trn-sc__h">The result</h2>
         <ol class="trn-sc__results">
-          ${results.map((r) => html`<li><span class="trn-sc__place">${r.no_show === true ? "no-show" : r.rank === null ? "took part" : ordinal(r.rank)}</span><b>${r.name}</b> <span>${String(r.points)} pts</span>${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
+          ${results.map((r) => html`<li><span class="trn-sc__place">${r.no_show === true ? "no-show" : r.rank === null ? "took part" : ordinal(r.rank)}</span><b>${r.name}</b> <span>${String(r.points)} ${r.points === 1 ? "pt" : "pts"}</span>${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
         </ol>
       </section>
       ${
@@ -320,7 +319,7 @@ export function publishedBody(
           : ""
       }
     </div>
-    <aside class="trn-sc__side">
+    <aside class="trn-sc__aside">
       <section class="canccu-card trn-sc__card">
         <h2 class="trn-sc__h">Versions</h2>
         <ol class="trn-sc__versions">

@@ -298,6 +298,8 @@ services:
   tournament:
     environment:
       CANCCU_ADMIN_URL: http://session-stub:8080
+      # The score-screen reader's fake: CI reads score screens without calling the provider.
+      CANCCU_TOURNAMENT_READER: fake
     depends_on:
       session-stub:
         condition: service_healthy

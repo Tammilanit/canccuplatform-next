@@ -8,6 +8,7 @@ import { KitError } from "@canccu/kit";
 import type { Event } from "@canccu/kit";
 import { deliverAs, tenantEvent } from "@canccu/kit/testing";
 import { handleMatchesEvent } from "../src/derive.js";
+import { decideMatch, placesFromGames } from "./fake-games.js";
 import { matchesUnavailable } from "../src/errors.js";
 import type { AppDeps } from "../src/http.js";
 import type { AsPerson, CrewAnswer, MatchesClient } from "../src/matches-client.js";
@@ -242,14 +243,14 @@ export class FakeMatches implements MatchesClient {
     }
     if (m !== undefined && method === "POST" && tail === "games") {
       m.games.push({ number: m.games.length + 1, result: body?.result as string[] });
-      this.decide(run, m);
+      decideMatch(run, m);
       return ok();
     }
     const edit = /^games\/(\d+)$/.exec(tail);
     if (m !== undefined && method === "PUT" && edit !== null) {
       const g = m.games.find((x) => x.number === Number(edit[1]));
       if (g !== undefined) g.result = body?.result as string[];
-      this.decide(run, m);
+      decideMatch(run, m);
       return ok();
     }
     if (m !== undefined && method === "POST" && tail === "steps/score_ready") {
@@ -257,39 +258,10 @@ export class FakeMatches implements MatchesClient {
       return ok();
     }
     if (method === "POST" && path === `${id}/steps/score_ready`) {
-      await this.settle(id, this.placesFromGames(run));
+      await this.settle(id, placesFromGames(run, this.sides(run)));
       return ok();
     }
     return ok();
-  }
-
-  /** A two-sided match is decided by the most wins of its best of. */
-  private decide(run: RunView, m: RunMatch): void {
-    if (m.sides.length !== 2) return;
-    const best = Number(run.settings.best_of ?? 1);
-    for (const s of m.sides) {
-      const wins = m.games.filter((g) => g.result[0] === s.side_id).length;
-      if (wins > best / 2) m.winner = s.side_id;
-    }
-  }
-
-  /** The run's places from its one match's games: a series' winner, a heat's order, rounds summed. */
-  private placesFromGames(run: RunView): (number | null)[] {
-    const m = run.matches[0];
-    const sides = this.sides(run).map((s) => s.side_id);
-    if (m === undefined || m.games.length === 0) return sides.map(() => null);
-    if (run.mode === "solo_rounds") {
-      const score = (s: string) =>
-        m.games.reduce(
-          (a, g) => a + (g.result.includes(s) ? g.result.indexOf(s) + 1 : g.result.length + 1),
-          0,
-        );
-      const scores = sides.map(score);
-      return scores.map((x) => scores.filter((y) => y < x).length + 1);
-    }
-    if (m.sides.length === 2) return sides.map((s) => (s === m.winner ? 1 : 2));
-    const order = m.games[0]?.result ?? [];
-    return sides.map((s) => (order.includes(s) ? order.indexOf(s) + 1 : null));
   }
 
   // --- The run's events, played to the tournament's consumer ---

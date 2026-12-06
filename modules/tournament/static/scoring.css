@@ -8,16 +8,21 @@
   gap: var(--canccu-gap);
 }
 .trn-sc__main,
-.trn-sc__side {
+.trn-sc__aside {
   display: grid;
   gap: var(--canccu-gap);
   align-content: start;
   min-width: 0;
 }
-.trn-sc__top {
+.trn-sc__top,
+.trn-sc__more {
   display: grid;
   gap: var(--canccu-gap);
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+}
+.trn-sc__more {
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
 }
 .trn-sc__card {
   display: grid;
@@ -117,6 +122,9 @@
   padding: 0;
   display: grid;
   gap: 0.5rem;
+}
+.trn-sc__places .trn-press {
+  display: block;
 }
 .trn-sc__places .canccu-button {
   width: 100%;
@@ -249,6 +257,14 @@
 .trn-sc__award summary::-webkit-details-marker {
   display: none;
 }
+.trn-sc__award summary::marker {
+  content: "";
+}
+/* The base summary's disclosure triangle: this one is a button. */
+.trn-sc__award > summary::before,
+.trn-sc__award[open] > summary::before {
+  display: none;
+}
 .trn-sc__awardbox {
   position: absolute;
   right: 0;
@@ -375,10 +391,5 @@
   .trn-sc__awardbox {
     left: 0;
     right: auto;
-  }
-}
-@media (min-width: 68.75rem) {
-  .trn-sc {
-    grid-template-columns: minmax(0, 1fr) 22rem;
   }
 }

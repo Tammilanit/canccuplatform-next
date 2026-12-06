@@ -50,7 +50,7 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
             required
         /></label>
         <p class="trn-hint">
-          ${String(r.reads_today)} read today.
+          ${String(r.reads_today)} ${r.reads_today === 1 ? "read" : "reads"} today.
           ${r.available ? "The reader is on." : "The reader is off."}
         </p>
         <button class="canccu-button canccu-button--primary" type="submit">Save</button>`,
@@ -61,16 +61,17 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
       keyed
         ? html`${form(
             "crew/settings/reader/key",
-            html`<label class="trn-box"
-                ><span>${r.key.set ? "Replace the key" : "Set the key"}</span
-                ><input
-                  class="canccu-input"
-                  type="password"
-                  name="api_key"
-                  autocomplete="off"
-                  required
-                  minlength="8"
-              /></label>
+            html`<label class="canccu-field__label" for="trn-reader-key"
+                >${r.key.set ? "Replace the key" : "Set the key"}</label
+              ><input
+                id="trn-reader-key"
+                class="canccu-input"
+                type="password"
+                name="api_key"
+                autocomplete="off"
+                required
+                minlength="8"
+              />
               <button class="canccu-button canccu-button--secondary" type="submit">
                 Save the key
               </button>`,

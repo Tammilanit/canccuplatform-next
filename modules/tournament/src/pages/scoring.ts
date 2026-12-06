@@ -149,7 +149,7 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
     };
     const sides = sheet.match.sides.map((s) => s.name);
     const title =
-      sides.length === 2 ? `Score · ${sides.join(" vs ")}` : `Score · ${sheet.match.label}`;
+      sides.length === 2 ? `Score · ${sides.join(" vs ")}` : `Score · ${sheet.session.name}`;
     const crumb = {
       href: `${PREFIX}crew/sessions/${request.params.session}`,
       label: sheet.session.name,

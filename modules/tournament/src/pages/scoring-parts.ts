@@ -275,7 +275,7 @@ const TITLES: Record<string, string> = {
 export function suggestionsCard(
   base: string,
   sheet: SheetJson,
-  rowKey: (name: string) => string | null,
+  rowOf: (name: string) => { key: string; person: { name: string } | null } | undefined,
 ): Html {
   return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-ai">
     <h2 class="trn-sc__h" id="trn-sc-ai">Suggested by the AI reader</h2>
@@ -284,10 +284,16 @@ export function suggestionsCard(
       sheet.suggestions.length === 0
         ? html`<p class="canccu-muted">No suggestions: the screenshots show no stats to go by.</p>`
         : sheet.suggestions.map((s) => {
-            const key = rowKey(s.name);
+            const r = rowOf(s.name);
+            const key = r?.key ?? null;
+            // A linked screenshot name is shown as the person it stands for.
+            const who =
+              r?.person == null || r.person.name === s.name
+                ? s.name
+                : `${r.person.name} (${s.name})`;
             const mvp = s.kind === "mvp";
             return html`<div class="trn-sc__sugg${mvp ? " trn-sc__sugg--mvp" : ""}">
-              <div><b>${TITLES[s.kind] ?? s.kind}: ${s.name}</b><small>${s.grounds}</small></div>
+              <div><b>${TITLES[s.kind] ?? s.kind}: ${who}</b><small>${s.grounds}</small></div>
               ${key === null ? "" : op(base, mvp ? "Give ⭐" : "Give a badge", { op: "award", key, name: TITLES[s.kind] ?? s.kind, reason: s.grounds, points: mvp ? "" : "0", award: mvp ? "mvp" : "" }, mvp ? "primary" : "secondary")}
             </div>`;
           })

@@ -2,7 +2,7 @@
  * Score screens (contracts/tournament.md, Score screens and the reader): uploaded by the crew, or
  * by a player of the match from the hub (D26 B); re-encoded without metadata and kept on the files
  * volume within the event's quota; registered with matches as the same screenshot (its `file` is
- * `tournament:<id>`). The crew's count at once; a player's is a draft until the game master adds
+ * `tournament/screens/<id>`). The crew's count at once; a player's is a draft until the game master adds
  * it to the merge. The reader drafts a read of one on the crew's press; nothing counts until Score
  * ready.
  */
@@ -82,7 +82,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
               who,
               "POST",
               base,
-              { file: `tournament:${id}`, draft: {} },
+              { file: `tournament/screens/${id}`, draft: {} },
               keyFor(request, "screenshot"),
             ),
           );

@@ -149,14 +149,12 @@ async function rosterOf(deps: AppDeps, ctx: MatchCtx, who: AsPerson): Promise<Ro
   const snap = latest("lock") ?? latest("lobby");
   if (snap === undefined) return null;
   const mine = new Set(ctx.m.sides.flatMap((s) => s.entrant_ids));
-  const rooms = new Set(
-    isBracket(ctx.l.s)
-      ? ctx.m.sides.map((s) => `team:${s.team_id ?? ""}`)
-      : [...ctx.m.sides.map((s) => `team:${s.team_id ?? ""}`), "lobby"],
-  );
+  // A bracket match's walk-ins are those in its own team rooms; any other session has one lobby
+  // (a roster marked by hand names no room).
+  const rooms = new Set(ctx.m.sides.map((s) => `team:${s.team_id ?? ""}`));
   return snap.rows.filter((r) =>
     r.status === "possible"
-      ? rooms.has(r.room_key ?? "")
+      ? !isBracket(ctx.l.s) || rooms.has(r.room_key ?? "")
       : r.entrant_id !== null && mine.has(r.entrant_id),
   );
 }
