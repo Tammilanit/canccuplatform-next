@@ -140,7 +140,7 @@ function finalCard(
     <h2 class="canccu-card__title">The final: ${String(t.settings.final_size)} finalists</h2>
     ${
       confirmed.length > 0
-        ? html`<div class="trn-pcards" aria-label="The finalists">
+        ? html`<div class="canccu-grid canccu-grid--small" aria-label="The finalists">
               ${confirmed.map((p) => playerCardView(p, null))}
             </div>
             <p class="trn-hint">A later result keeps them until you confirm again.</p>`

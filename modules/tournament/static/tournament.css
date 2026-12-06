@@ -297,18 +297,8 @@ details[open] > summary::before {
   color: var(--canccu-on-primary);
 }
 
-/* The player card (mockup 08 part 3): the portrait photo or the avatar, nickname, badges, points, best result. */
-.trn-pcards {
-  display: grid;
-  /* canccu-grid: fixed row — the finalists' cards: 4 side by side on a PC, stacked on the phone */
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-}
-@media (min-width: 48rem) {
-  .trn-pcards {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
+/* The player card (mockup 08 part 3): the portrait photo or the avatar, nickname, badges, points, best result.
+   The finalists' cards sit in a .canccu-grid: stacked on the phone, side by side on a PC. */
 .trn-pcard {
   display: flex;
   flex-direction: column;
