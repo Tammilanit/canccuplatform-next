@@ -20,10 +20,9 @@ async function jpeg(width: number, height: number, orientation?: number): Promis
   let pipeline = sharp({ create: { width, height, channels: 3, background: "#0000ff" } })
     .composite([{ input: left, left: 0, top: 0 }])
     .jpeg({ quality: 90 });
-  pipeline = pipeline.withMetadata({
-    ...(orientation ? { orientation } : {}),
-    exif: { IFD0: { Copyright: "someone", Artist: "a phone" } },
-  });
+  pipeline = pipeline
+    .withMetadata(orientation ? { orientation } : {})
+    .withExif({ IFD0: { Copyright: "someone", Artist: "a phone" } });
   return pipeline.toBuffer();
 }
 
