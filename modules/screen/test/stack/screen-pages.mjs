@@ -3,6 +3,7 @@
 // the views after it timed out one by one (#549).
 
 import { collectSamples, judgePage } from "./readability.mjs";
+import { screenSizeProblem } from "./screen-size.mjs";
 
 /**
  * `open` a page of a size, signed in as a device; `attempt` a view, failing only that view. With
@@ -12,6 +13,8 @@ import { collectSamples, judgePage } from "./readability.mjs";
 export function screenPages({ browser, cookieOn, fail, only = null }) {
   const opened = new Set();
   const open = async ([width, height], cookie) => {
+    const refused = screenSizeProblem("/screen/", { width, height });
+    if (refused) throw new Error(refused);
     const context = await browser.newContext({ viewport: { width, height } });
     let page = null;
     // A request still routed when the context closes (a state poll) would throw out of the run.
