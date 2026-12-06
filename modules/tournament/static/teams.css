@@ -124,3 +124,50 @@
 .trn-drop {
   display: none;
 }
+
+/* One compact row for every player: grip, the name with its tag under it, the number on the right. */
+.trn-members .trn-member {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.trn-member__who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.trn-member__name {
+  flex: 0 0 auto;
+}
+.trn-member__num {
+  flex: 0 0 auto;
+}
+/* Keep apart: the pair and its note on the left, Apply or Remove inline on the right. */
+.trn-apart .trn-person {
+  flex-wrap: nowrap;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.25rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: var(--canccu-radius);
+  background: var(--canccu-color-surface);
+}
+.trn-apart .trn-person > span {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.trn-apart .trn-person form {
+  flex: 0 0 auto;
+}
+/* The sheet's accents: the balance banner in the primary colour, the leftovers in the accent. */
+.trn-balance {
+  border-color: var(--canccu-color-primary);
+  background: color-mix(in srgb, var(--canccu-color-primary) 12%, var(--canccu-color-surface));
+}
+.trn-left {
+  border-color: var(--canccu-color-accent);
+  background: color-mix(in srgb, var(--canccu-color-accent) 12%, var(--canccu-color-surface));
+}

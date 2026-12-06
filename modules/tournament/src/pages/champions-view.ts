@@ -27,7 +27,7 @@ export function championsView(c: Champions, zone: string): Html {
     c.ranking === null || winner === undefined
       ? html`<p class="trn-hint">The final has not been played yet.</p>`
       : html`<section class="trn-hero" aria-label="Champion">
-            ${photo("winner") === undefined ? "" : html`<img class="trn-hero__photo" src="${photo("winner")?.url ?? ""}" alt="${winner.name}" />`}
+            ${photo("winner") === undefined ? html`<span class="trn-hero__photo trn-hero__photo--none" aria-hidden="true">Winner photo</span>` : html`<img class="trn-hero__photo" src="${photo("winner")?.url ?? ""}" alt="${winner.name}" />`}
             <p class="trn-hero__kicker">Champion</p>
             <h2 class="trn-hero__name">${winner.name}</h2>
             <p class="trn-hero__meta">
@@ -41,7 +41,8 @@ export function championsView(c: Champions, zone: string): Html {
             </ol>
           </section>
           ${photo("moment") === undefined ? "" : html`<img class="trn-moment" src="${photo("moment")?.url ?? ""}" alt="The final's moment" />`}`;
-  return html`${hero}
+  return html`<a class="trn-backlink" href="/tournament/">‹ Tournament</a>
+    ${hero}
     ${
       c.awards.length === 0
         ? ""

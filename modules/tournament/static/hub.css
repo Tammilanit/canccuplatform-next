@@ -253,3 +253,24 @@
     max-width: 72rem;
   }
 }
+
+/* The champions page: a way back, and a hero filled in the accent with its photo slot. */
+.trn-backlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--canccu-ink-primary);
+  text-decoration: none;
+}
+.trn-hero {
+  background: color-mix(in srgb, var(--canccu-color-accent) 14%, var(--canccu-color-surface));
+}
+.trn-hero__photo--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 10rem;
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-muted);
+  border: var(--canccu-border-width) dashed var(--canccu-color-border);
+}

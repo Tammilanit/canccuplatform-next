@@ -131,7 +131,8 @@ async function keepApart(runId, a, b) {
  * state My sessions words: you are in, closed, full, reopened.
  */
 async function seed() {
-  const solo = await session({ game: { id: null, name: "Demo Game" }, label: "Warm-up", starts_at: minutes(20), registration_closes_at: minutes(10) });
+  // The warm-up is of the team session's game, so its places are the strengths the team maker balances.
+  const solo = await session({ game: { id: null, name: "Demo Arena" }, label: "Warm-up", starts_at: minutes(20), registration_closes_at: minutes(10) });
   await signUp(solo.id, PLAYERS);
   await addCrew(solo.id, GUESTS);
   await play(solo.run_id);

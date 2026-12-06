@@ -31,7 +31,14 @@ export function teamMaker(
   const teamOf = (id: string) => run.teams.find((t) => t.members.some((m) => m.entrant_id === id));
   const choices = run.entrants.map((e) => ({ value: e.id, label: e.name }));
   const apart = new Set(run.keep_apart.flat());
-  const strengths = Object.values(extra?.team_strengths ?? {});
+  // The API gives each team's total; the sheet and the balance read the average of its members.
+  const avg = (t: RunView["teams"][number]): number | null => {
+    const sum = extra?.team_strengths[t.id];
+    return sum === undefined || t.members.length === 0 ? null : Math.round(sum / t.members.length);
+  };
+  // A page just opened has no ?how=: teams that exist were built by the default, Balanced.
+  const current: How | null = how ?? (run.teams.length > 0 ? "balanced" : null);
+  const strengths = run.teams.map(avg).filter((v): v is number => v !== null);
   const spread = strengths.length > 1 ? Math.max(...strengths) - Math.min(...strengths) : null;
   const top = Math.max(1, ...strengths);
 
@@ -81,9 +88,7 @@ export function teamMaker(
     (t) =>
       html`<article class="canccu-card trn-team" data-team="${t.id}">
         <h3 class="trn-team__title">
-          ${t.name}<span class="trn-team__strength"
-            >strength ${String(extra?.team_strengths[t.id] ?? "–")}</span
-          >
+          ${t.name}<span class="trn-team__strength">strength ${String(avg(t) ?? "–")}</span>
         </h3>
         <ul class="trn-members">
           ${t.members.map((m) => member(m.entrant_id, m.pinned, t.id))}
@@ -113,9 +118,9 @@ export function teamMaker(
   const controls = html`<div class="trn-controls">
     <span class="trn-controls__label">How</span>
     <div class="trn-chips">
-      ${chip("Random", "random", how === "random")}${chip("Balanced", "balanced", how === "balanced")}${chip("By hand", "hand", how === "hand")}
+      ${chip("Random", "random", current === "random")}${chip("Balanced", "balanced", current === "balanced")}${chip("By hand", "hand", current === "hand")}
     </div>
-    ${press(base, "Re-roll", { fields: { op: "build", how: how === "random" ? "random" : "balanced" }, disabled: run.teams.length === 0 || how === "hand" })}
+    ${press(base, "Re-roll", { fields: { op: "build", how: current === "random" ? "random" : "balanced" }, disabled: run.teams.length === 0 || current === "hand" })}
     ${run.steps.some((s) => s.step === "make_teams" && s.state === "pending") ? press(base, "Done", { variant: "primary", fields: { op: "step", step: "make_teams" } }) : html`<a class="canccu-button canccu-button--primary" href="/tournament/${base}">Done</a>`}
   </div>`;
 
@@ -126,14 +131,14 @@ export function teamMaker(
         </p>`
       : html`<section class="trn-balance" aria-label="Balance">
           <p class="trn-balance__title">
-            ${spread === null ? "Balance" : `${how === "random" ? "Random: t" : how === "balanced" ? "Balanced: t" : "T"}he teams' strength differs by ${String(spread)} at most`}
+            ${spread === null ? "Balance" : `${current === "random" ? "Random: t" : current === "balanced" ? "Balanced: t" : "T"}he teams' strength differs by ${String(spread)} at most`}
           </p>
           <p class="trn-hint">
             From earlier results in this game; someone new counts as average. Only a suggestion:
             change anything.
           </p>
           <ul class="trn-balance__bars">
-            ${run.teams.map((t) => html`<li><span>${t.name}</span><meter min="0" max="${String(top)}" value="${String(extra?.team_strengths[t.id] ?? 0)}" aria-label="${t.name} strength"></meter><b>${String(extra?.team_strengths[t.id] ?? "–")}</b></li>`)}
+            ${run.teams.map((t) => html`<li><span>${t.name}</span><meter min="0" max="${String(top)}" value="${String(avg(t) ?? 0)}" aria-label="${t.name} strength"></meter><b>${String(avg(t) ?? "–")}</b></li>`)}
           </ul>
         </section>`;
 
@@ -194,7 +199,13 @@ export function teamMaker(
               (id) =>
                 html`<li class="trn-member" draggable="true" data-player="${id}">
                   <span class="trn-member__grip" aria-hidden="true">⠿</span>
-                  <span class="trn-member__name">${name(id)}</span>
+                  <span class="trn-member__who"
+                    ><span class="trn-member__name">${name(id)}</span>
+                    <span class="trn-tag"
+                      >${extra?.known.includes(id) === true ? "earlier results" : "new: counts as average"}</span
+                    ></span
+                  >
+                  <span class="trn-member__num">${String(extra?.strengths[id] ?? "–")}</span>
                   <details class="trn-menu trn-menu--place">
                     <summary>Place in…</summary>
                     <div class="trn-menu__body">

@@ -216,6 +216,16 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     expect(errorCode(await me("p3", s.id, true))).toBe("session_cancelled");
   });
 
+  test("a one-match session without an end lasts its match length, not an hour", async () => {
+    const heat = await createSession(w, { label: "Heat", starts_at: at(300).toISOString() });
+    const next = await createSession(w, { label: "Next", starts_at: at(330).toISOString() });
+    await signUp(w, heat.id, "p1");
+    await signUp(w, next.id, "p1");
+    const mine = json(await w.call("p1", "GET", "/api/tournament/me/sessions"));
+    const rows = (mine.days as { sessions: { overlaps: string[] }[] }[]).flatMap((d) => d.sessions);
+    expect(rows.map((x) => x.overlaps)).toEqual([[], []]);
+  });
+
   test("My sessions by day: joined, Remind me, closing soon, overlaps", async () => {
     const a = await createSession(w);
     const b = await createSession(w, { label: "B", starts_at: at(100).toISOString() });

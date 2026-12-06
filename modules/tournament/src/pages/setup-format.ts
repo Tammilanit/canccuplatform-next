@@ -90,6 +90,10 @@ function miniBracket(kind: string, teams: number, rounds: number): Html {
   </svg>`;
 }
 
+/**
+ * `saved` is the chosen format's kind. With none saved, a team mode still shows one card chosen,
+ * the quickest: "No bracket" is the one-match mode's choice, so the radios are never all empty.
+ */
 function formatCards(size: Size, saved: string | null, name: string): Html {
   if (size.formats.length === 0)
     return html`<p class="trn-why">
@@ -104,6 +108,12 @@ function formatCards(size: Size, saved: string | null, name: string): Html {
   const times = size.formats.map((f) => f.estimated_minutes);
   const quick = Math.min(...times);
   const long = Math.max(...times);
+  const picked =
+    saved !== null && size.formats.some((f) => f.template.kind === saved)
+      ? saved
+      : saved === null
+        ? (size.formats.find((f) => f.estimated_minutes === quick)?.template.kind ?? null)
+        : null;
   return html`<div class="trn-fcards">
     ${size.formats.map((f) => {
       const [title, note] = KINDS[f.template.kind] ?? [f.template.kind, ""];
@@ -116,7 +126,7 @@ function formatCards(size: Size, saved: string | null, name: string): Html {
               ? "Longer"
               : "";
       return html`<label class="trn-fcard"
-        ><input${attrs({ type: "radio", name, value: f.template.kind, checked: saved === f.template.kind })} />
+        ><input${attrs({ type: "radio", name, value: f.template.kind, checked: picked === f.template.kind })} />
         <span class="trn-fcard__body">
           <span class="trn-fcard__head"
             ><b>${title}</b>${tag === "" ? "" : html`<span class="trn-tag">${tag}</span>`}</span
@@ -124,9 +134,8 @@ function formatCards(size: Size, saved: string | null, name: string): Html {
           <span class="trn-fcard__big"
             >${String(f.matches)} <small>${f.matches === 1 ? "match" : "matches"}</small></span
           >
-          <span class="trn-fcard__meta"
-            >${count(f.rounds, "round", "rounds")} · about ${hm(f.estimated_minutes)}</span
-          >
+          <span class="trn-fcard__time">about ${hm(f.estimated_minutes)}</span>
+          <span class="trn-fcard__meta">${count(f.rounds, "round", "rounds")}</span>
           ${miniBracket(f.template.kind, size.teams, f.rounds)}
           <span class="trn-hint"
             >${note}${f.byes > 0 ? ` · ${count(f.byes, "bye", "byes")}` : ""}</span
@@ -158,10 +167,11 @@ export function sizeBlock(
   teamSize: number,
   template: string | null,
   preview: Preview | null,
+  mode = "team_best_of_n",
 ): Html {
   const sizes = [...new Set([1, 2, 3, 4, 5, teamSize])].sort((a, b) => a - b);
   const info = (n: number) => preview?.sizes.find((s) => s.team_size === n);
-  return html`<div class="trn-sizeblock">
+  return html`<div class="trn-sizeblock" data-for="one_match team_best_of_n">
     ${sizes.map((n) => html`<input${attrs({ type: "radio", name: "team_size", value: String(n), id: `size-${String(n)}`, class: "trn-size", checked: n === teamSize })} />`)}
     <p class="trn-sub">Team size</p>
     <div class="trn-seg">
@@ -200,9 +210,9 @@ export function sizeBlock(
             ${s === undefined ? sizeName(n) : count(s.teams, n === 1 ? "player" : "team", n === 1 ? "players" : "teams")}
           </h3>
           ${s === undefined ? "" : html`<p class="trn-hint">Estimates include the breaks between rounds.</p>`}
-          ${s === undefined ? "" : formatCards(s, template, `template_${String(n)}`)}
-          <label class="trn-fnone"
-            ><input${attrs({ type: "radio", name: `template_${String(n)}`, value: "none", checked: template === null })} />
+          ${s === undefined ? "" : formatCards(s, template === null && mode === "one_match" ? "none" : template, `template_${String(n)}`)}
+          <label class="trn-fnone" data-for="one_match"
+            ><input${attrs({ type: "radio", name: `template_${String(n)}`, value: "none", checked: template === null && (mode === "one_match" || s === undefined || s.formats.length === 0) })} />
             No bracket: one match</label
           >
         </section>`;

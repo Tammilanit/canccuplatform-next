@@ -1,0 +1,36 @@
+/* The set-up form's format part: what depends on the mode, and the format cards' facts and button. */
+
+/* Fields that do not apply to the chosen mode are hidden (data-for lists the modes that use them). */
+.trn-sect:has([name="mode"][value="one_match"]:checked) [data-for]:not([data-for~="one_match"]),
+.trn-sect:has([name="mode"][value="team_best_of_n"]:checked)
+  [data-for]:not([data-for~="team_best_of_n"]),
+.trn-sect:has([name="mode"][value="solo_rounds"]:checked)
+  [data-for]:not([data-for~="solo_rounds"]) {
+  display: none;
+}
+.trn-art__none[hidden] {
+  display: none;
+}
+/* The format card's facts, as the sheet: the estimated length stands out beside the match count. */
+.trn-fcard__time {
+  font-size: var(--canccu-text-lg);
+  font-weight: 700;
+}
+.trn-fcard__pick {
+  display: block;
+}
+.trn-fcard__off,
+.trn-fcard__on {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-primary);
+  border-radius: var(--canccu-radius);
+  text-align: center;
+}
+.trn-fcard__on {
+  background: var(--canccu-color-primary);
+  color: var(--canccu-on-primary);
+}
+.trn-fcard input:checked + .trn-fcard__body .trn-fcard__on {
+  display: block;
+}

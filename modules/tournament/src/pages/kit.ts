@@ -158,7 +158,7 @@ export async function crewPage(
       /><link rel="stylesheet" href="${PREFIX}static/teams.css" /><link
         rel="stylesheet"
         href="${PREFIX}static/setup.css"
-      />
+      /><link rel="stylesheet" href="${PREFIX}static/format.css" />
       <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
     session: { userName: c.session.userName, rights: c.session.rights },
@@ -285,6 +285,7 @@ const TYPES: Record<string, string> = {
   "desk.css": "text/css; charset=utf-8",
   "teams.css": "text/css; charset=utf-8",
   "setup.css": "text/css; charset=utf-8",
+  "format.css": "text/css; charset=utf-8",
   "tournament.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();

@@ -37,33 +37,41 @@ const KIND: Record<string, string> = {
 /** An answer this late means the bot is not answering (E3): the manual path is shown first. */
 const LATE_MS = 60_000;
 
+/**
+ * A group's actions as chips (mockup plan-timeline): a chip opens its small form under the row, and
+ * none is open at first. Radios and CSS, so it works without a script.
+ */
+function actions(group: string, items: [id: string, label: string, body: Html][]): Html {
+  return html`<div class="trn-acts">
+    ${items.map(([id, label]) => html`<input type="radio" name="trn-act-${group}" id="trn-act-${group}-${id}" class="trn-act__radio" data-act="${id}" /><label for="trn-act-${group}-${id}" class="trn-chipbtn trn-act__chip">${label}</label>`)}
+    ${items.map(([id, , body]) => html`<div class="trn-act__panel" data-actpanel="${id}">${body}</div>`)}
+  </div>`;
+}
+
 /** The place and lobby as pickers: the places this tournament already used, the rooms made. */
-function placeDisclosure(base: string, l: Loaded, run: RunView, places: string[]): Html {
+function placeForm(base: string, l: Loaded, run: RunView, places: string[]): Html {
   const s = l.s;
   const known = [...new Set([...(s.place === null ? [] : [s.place]), ...places])];
-  return html`<details class="trn-disclose">
-    <summary>Change the place</summary>
-    ${form(
-      `${base}/place`,
-      html`${field({ name: "where", label: "Place", value: s.place ?? "", options: [{ value: "", label: "No place set" }, ...known.map((p) => ({ value: p, label: p }))] })}
-      ${
-        run.rooms.length === 0
-          ? s.lobby_id === null
-            ? ""
-            : html`<input type="hidden" name="lobby_id" value="${s.lobby_id}" />`
-          : field({
-              name: "lobby_id",
-              label: "Lobby",
-              value: s.lobby_id ?? "",
-              options: [
-                { value: "", label: "The tournament's lobby" },
-                ...run.rooms.map((r) => ({ value: r.channel_id, label: r.name })),
-              ],
-            })
-      }
-      ${button({ label: "Save the place", variant: "secondary" })}`,
-    )}
-  </details>`;
+  return html`${form(
+    `${base}/place`,
+    html`${field({ name: "where", label: "Place", value: s.place ?? "", options: [{ value: "", label: "No place set" }, ...known.map((p) => ({ value: p, label: p }))] })}
+    ${
+      run.rooms.length === 0
+        ? s.lobby_id === null
+          ? ""
+          : html`<input type="hidden" name="lobby_id" value="${s.lobby_id}" />`
+        : field({
+            name: "lobby_id",
+            label: "Lobby",
+            value: s.lobby_id ?? "",
+            options: [
+              { value: "", label: "The tournament's lobby" },
+              ...run.rooms.map((r) => ({ value: r.channel_id, label: r.name })),
+            ],
+          })
+    }
+    ${button({ label: "Save the place", variant: "secondary" })}`,
+  )}`;
 }
 
 function sessionKnobs(
@@ -74,34 +82,65 @@ function sessionKnobs(
   places: string[],
 ): Html {
   const s = l.s;
-  return html`${form(
-      `${base}/delay`,
-      html`<div class="canccu-cluster">
-          ${field({ name: "minutes", label: "Delay by (minutes)", type: "number", value: 10 })}${field(
-            {
-              name: "scope",
-              label: "What moves",
-              options: [
-                { value: "session", label: "This session" },
-                { value: "following", label: "This and the later ones" },
-              ],
-            },
-          )}
-        </div>
-        ${button({ label: "Delay", variant: "secondary" })}`,
-    )}
-    ${locked || s.status === "registration_open" ? "" : press(`${base}/reopen`, "Reopen sign-up for 15 min", { fields: { minutes: "15" } })}
-    ${locked ? "" : placeDisclosure(base, l, run, places)}
-    <details class="trn-danger trn-disclose">
-      <summary>Cancel the session</summary>
-      ${form(
-        `${base}/cancel`,
-        html`${field({ name: "reason", label: "Reason (the players are told)" })}${button({ label: "Cancel the session", variant: "danger" })}`,
-      )}
-    </details>`;
+  const items: [string, string, Html][] = [
+    [
+      "delay",
+      "Delay",
+      form(
+        `${base}/delay`,
+        html`<div class="canccu-cluster">
+            ${field({ name: "minutes", label: "Delay by (minutes)", type: "number", value: 10 })}${field(
+              {
+                name: "scope",
+                label: "What moves",
+                options: [
+                  { value: "session", label: "This session" },
+                  { value: "following", label: "This and the later ones" },
+                ],
+              },
+            )}
+          </div>
+          ${button({ label: "Delay", variant: "secondary" })}`,
+      ),
+    ],
+  ];
+  if (!locked && s.status !== "registration_open")
+    items.push([
+      "reopen",
+      "Reopen sign-up",
+      form(
+        `${base}/reopen`,
+        html`${field({ name: "minutes", label: "For how many minutes", type: "number", value: 15 })}${button({ label: "Reopen sign-up", variant: "secondary" })}`,
+      ),
+    ]);
+  if (!locked) items.push(["place", "Change the place", placeForm(base, l, run, places)]);
+  if (!locked)
+    items.push([
+      "mode",
+      "Change mode",
+      html`<p class="trn-hint">The mode, format and times are on the set-up page.</p>
+        <a class="canccu-button canccu-button--secondary" href="/tournament/${base}/edit"
+          >Open the set-up</a
+        >`,
+    ]);
+  items.push([
+    "cancel",
+    "Cancel",
+    form(
+      `${base}/cancel`,
+      html`${field({ name: "reason", label: "Reason (the players are told)" })}${button({ label: "Cancel the session", variant: "danger" })}`,
+    ),
+  ]);
+  return actions("session", items);
 }
 
-function people(base: string, l: Loaded, run: RunView, joins: JoinRequest[]): Html {
+function people(
+  base: string,
+  l: Loaded,
+  run: RunView,
+  joins: JoinRequest[],
+  rosters: Roster[],
+): Html {
   const entrant = (user: string) => run.entrants.find((e) => e.user_id === user)?.id;
   // The urgent message is Announce's: it can go again once the teams were announced.
   const announced = run.steps.some((x) => x.step === "announce" && x.state === "done");
@@ -136,38 +175,42 @@ function people(base: string, l: Loaded, run: RunView, joins: JoinRequest[]): Ht
               )}
             </ul>`
     }
-    <details class="trn-disclose">
-      <summary>Add a player</summary>
-      ${form(`${base}/players`, html`${field({ name: "user_id", label: "Their user id" })}${field({ name: "name", label: "Name" })}${button({ label: "Add", variant: "secondary" })}`)}
-    </details>`;
+    ${actions("people", [
+      [
+        "add",
+        "Add a player",
+        form(
+          `${base}/players`,
+          html`${field({ name: "user_id", label: "Their user id" })}${field({ name: "name", label: "Name" })}${button({ label: "Add", variant: "secondary" })}`,
+        ),
+      ],
+      ["roster", "Mark the roster by hand", manualRoster(base, run, rosters)],
+    ])}`;
 }
 
 /** The roster by hand (E3): who is in the room, and anyone there who did not sign up. */
 function manualRoster(base: string, run: RunView, rosters: Roster[]): Html {
   const last = rosters.at(-1);
   const possible = last?.rows.filter((r) => r.status === "possible") ?? [];
-  return html`<details class="trn-disclose">
-    <summary>Mark the roster by hand</summary>
-    ${form(
-      base,
-      html`<input type="hidden" name="op" value="roster" /><input
-          type="hidden"
-          name="kind"
-          value="${run.state === "setup" ? "lobby" : "lock"}"
-        />
-        <fieldset class="canccu-field">
-          <legend class="canccu-field__label">Who is in the room</legend>
-          ${run.entrants.map(
-            (e) =>
-              html`<label class="trn-check"
-                ><input type="checkbox" name="present" value="${e.id}" /> ${e.name}</label
-              >`,
-          )}
-        </fieldset>
-        ${field({ name: "possible", label: "In the room, not signed up (a name)" })}
-        ${button({ label: "Save the roster", variant: "secondary" })}`,
-    )}${possible.length === 0 ? "" : html`<p class="trn-hint">Possible: in the lobby, not signed up: ${possible.map((r) => r.person.name).join(", ")}. They play only if you add them.</p>`}
-  </details>`;
+  return html`${form(
+    base,
+    html`<input type="hidden" name="op" value="roster" /><input
+        type="hidden"
+        name="kind"
+        value="${run.state === "setup" ? "lobby" : "lock"}"
+      />
+      <fieldset class="canccu-field">
+        <legend class="canccu-field__label">Who is in the room</legend>
+        ${run.entrants.map(
+          (e) =>
+            html`<label class="trn-check"
+              ><input type="checkbox" name="present" value="${e.id}" /> ${e.name}</label
+            >`,
+        )}
+      </fieldset>
+      ${field({ name: "possible", label: "In the room, not signed up (a name)" })}
+      ${button({ label: "Save the roster", variant: "secondary" })}`,
+  )}${possible.length === 0 ? "" : html`<p class="trn-hint">Possible: in the lobby, not signed up: ${possible.map((r) => r.person.name).join(", ")}. They play only if you add them.</p>`}`;
 }
 
 function teams(base: string, l: Loaded): Html {
@@ -236,7 +279,7 @@ export function knobs(
     groups.push([
       "people",
       `People · ${String(l.registrations.length)}`,
-      html`${people(base, l, run, o.joins)}${manualRoster(base, run, o.rosters)}`,
+      people(base, l, run, o.joins, o.rosters),
     ]);
   if (!locked && !over && l.s.settings.team_size > 1)
     groups.push(["teams", "Teams", teams(base, l)]);

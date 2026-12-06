@@ -11,7 +11,7 @@ import type { Loaded } from "./store.js";
 import { sessionView } from "./views.js";
 
 const MINUTE = 60_000;
-/** A session without an end counts this long for overlaps (screen.md's peak rule does the same). */
+/** A bracket or rounds session without an end counts this long for overlaps (screen.md's peak rule does the same). */
 const DEFAULT_LENGTH_MINUTES = 60;
 
 const dayOf = (d: Date, zone: string) =>
@@ -24,10 +24,9 @@ const dayOf = (d: Date, zone: string) =>
 
 const span = (l: Loaded): [number, number] => {
   const start = new Date(l.s.starts_at).getTime();
-  const end =
-    l.s.ends_at === null
-      ? start + DEFAULT_LENGTH_MINUTES * MINUTE
-      : new Date(l.s.ends_at).getTime();
+  // One match lasts its match length: a heat of 20 minutes does not clash with what starts after.
+  const length = l.s.mode === "one_match" ? l.s.settings.match_minutes : DEFAULT_LENGTH_MINUTES;
+  const end = l.s.ends_at === null ? start + length * MINUTE : new Date(l.s.ends_at).getTime();
   return [start, end];
 };
 

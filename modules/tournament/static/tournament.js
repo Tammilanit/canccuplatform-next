@@ -57,6 +57,19 @@
     input.addEventListener("change", () => input.form?.requestSubmit());
   for (const b of document.querySelectorAll("[data-js-hide]")) b.hidden = true;
 
+  // A game's art that does not load is a clean placeholder, never a broken-image icon.
+  for (const img of document.querySelectorAll("img.trn-art__img")) {
+    const miss = () => {
+      img.hidden = true;
+      const none = img.parentElement?.querySelector(".trn-art__none");
+      if (none) none.hidden = false;
+      const label = img.parentElement?.querySelector("[data-art-label]");
+      if (label) label.textContent = "Art does not load";
+    };
+    img.addEventListener("error", miss);
+    if (img.complete && img.naturalWidth === 0) miss();
+  }
+
   for (const range of document.querySelectorAll("input[type=range][data-out]")) {
     const out = document.getElementById(range.dataset.out);
     const show = () => {

@@ -70,9 +70,14 @@ function gameSection(i: FormInput): Html {
     ${field({ name: "game_name", label: "Game name", value: s?.game_name ?? "", hint: "Only for a game the catalogue lacks." })}
     ${field({ name: "label", label: "Label", value: s?.label ?? "", hint: "Added to the game's name: 5v5, Final, Day 2." })}
     <div class="trn-art">
-      ${art === null ? html`<span class="trn-art__none" aria-hidden="true">art</span>` : html`<img class="trn-art__img" src="${art}" alt="" />`}
+      ${art === null ? "" : html`<img class="trn-art__img" src="${art}" alt="" />`}
+      <span class="trn-art__none" ${art === null ? "" : html` hidden`} aria-hidden="true">art</span>
       <div>
-        <p><b>${art === null ? "No art yet" : "Art found"}</b></p>
+        <p>
+          <b data-art-label="${art === null ? "" : "Art found"}"
+            >${art === null ? "No art yet" : "Art found"}</b
+          >
+        </p>
         <p class="trn-hint">
           Found from the game's name: the catalogue, then a Steam search; or paste a link.
         </p>
@@ -125,7 +130,7 @@ function formatSection(i: FormInput): Html {
       ],
       s?.mode ?? "one_match",
     )}
-    ${sizeBlock(st?.team_size ?? 1, st === undefined ? null : st.template, i.preview)}
+    ${sizeBlock(st?.team_size ?? 1, st === undefined ? null : st.template, i.preview, s?.mode)}
     <p class="trn-sub">Match length</p>
     <div class="trn-slider">
       <input
@@ -141,15 +146,19 @@ function formatSection(i: FormInput): Html {
       />
       <output id="trn-len" for="match_minutes">${String(st?.match_minutes ?? 20)} min</output>
     </div>
-    <p class="trn-sub">Each match, best of</p>
-    ${best("best_of", st?.best_of)}
-    <p class="trn-sub">The final, best of</p>
-    ${best("final_best_of", st?.final_best_of)}
-    <div class="canccu-cluster">
+    <div data-for="team_best_of_n">
+      <p class="trn-sub">Each match, best of</p>
+      ${best("best_of", st?.best_of)}
+      <p class="trn-sub">The final, best of</p>
+      ${best("final_best_of", st?.final_best_of)}
+    </div>
+    <div class="canccu-cluster" data-for="team_best_of_n">
       ${field({ name: "third_place", label: "Third-place match", type: "checkbox", value: st?.third_place ?? false })}
       ${field({ name: "reset_final", label: "A second final if the losers' side wins", type: "checkbox", value: st?.reset_final ?? false })}
     </div>
-    ${field({ name: "rounds", label: "Rounds (solo over several rounds)", type: "number", value: st?.rounds ?? 3 })}
+    <div data-for="solo_rounds">
+      ${field({ name: "rounds", label: "Rounds", type: "number", value: st?.rounds ?? 3 })}
+    </div>
     ${field({ name: "places", label: "Places (empty: no limit)", type: "number", value: s?.places ?? "", hint: "When full, the session says Full." })}
     ${s === null ? field({ name: "is_final", label: "This is the grand final (solo, no bracket)", type: "checkbox", value: false }) : ""}
   </fieldset>`;
@@ -196,7 +205,8 @@ export function sessionBody(
   const on = (k: string) => t(k) !== null && t(k) !== "false";
   const closes = fromLocal(t("registration_closes_at"), zone);
   // Each team size has its own format radios; the chosen size's are the form's.
-  const picked = t(`template_${t("team_size") ?? "1"}`) ?? t("template");
+  const solo = t("mode") === "solo_rounds";
+  const picked = solo ? null : (t(`template_${t("team_size") ?? "1"}`) ?? t("template"));
   const template = picked === null || picked === "none" ? null : picked;
   const where = t("where_new") ?? t("where");
   return {
@@ -213,7 +223,7 @@ export function sessionBody(
     ends_at: fromLocal(t("ends_at"), zone),
     places: n("places") ?? null,
     mode: t("mode") ?? "one_match",
-    team_size: n("team_size") ?? 1,
+    team_size: solo ? 1 : (n("team_size") ?? 1),
     template,
     ...(t("mode") === "one_match"
       ? {}

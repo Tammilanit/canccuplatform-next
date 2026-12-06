@@ -143,7 +143,7 @@ export function row(m: Mine, zone: string, names: Map<string, string>, signedIn:
   const kind = s.settings.team_size > 1 ? `Teams of ${String(s.settings.team_size)}` : "Solo";
   const meta = [
     kind,
-    s.places === null ? null : `${String(s.places)} places`,
+    s.places === null ? null : `${String(s.places)} ${s.places === 1 ? "place" : "places"}`,
     open ? `closes ${timeLabel(closes, zone)}` : null,
     s.registered_count === 0 ? null : `${String(s.registered_count)} signed up`,
   ].filter((x) => x !== null);

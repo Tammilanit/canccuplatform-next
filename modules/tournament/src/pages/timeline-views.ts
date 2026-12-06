@@ -13,37 +13,47 @@ import type { RunMatch, RunStep, RunView } from "../types.js";
 import { isBracket } from "../views.js";
 import { form, press } from "./kit.js";
 
-/** Each step's name, what to do and what pressing it does (the mockup's words). */
-export const STEP_TEXT: Record<string, [string, string]> = {
+/**
+ * Each step's name, what pressing it does (the mockup's words; shown under the step's "?") and the
+ * one short line a pending row carries.
+ */
+export const STEP_TEXT: Record<string, [string, string, string]> = {
   move_to_lobby: [
     "Move to lobby",
     "Moves the signed-up people who are in voice into the lobby. Games run late: press it when they are free.",
+    "Moves the signed-up people who are in voice",
   ],
   take_roster: [
     "Take the roster",
     "A snapshot of the lobby: who is in, who signed up but is not in voice, and who is there without signing up (possible).",
+    "Who is in the lobby, who is missing",
   ],
   make_teams: [
     "Make the teams",
     "Random or balanced, keep-apart pairs held, leftovers placed by hand. Open the team maker.",
+    "Random or balanced, keep-apart pairs held",
   ],
   announce: [
     "Announce the teams",
     "Teams on the screen, people moved to their team rooms, an urgent message to whoever is not in voice.",
+    "Teams on the screen, people to their rooms",
   ],
   lock_and_start: [
     "Lock and start",
     "Locks the teams and the people, and takes the rooms' roster for scoring. After it: only Cancel, Delay or Restart.",
+    "Locks the teams and the people",
   ],
   start_scoring: [
     "Start scoring",
     "The screen says the match is over and the scores are being settled.",
+    "The screen says scores are being settled",
   ],
   score_ready: [
     "Score ready",
     "The reveal on the screen; the session's points and the standings update.",
+    "The reveal; the standings update",
   ],
-  start: ["Start", "The match starts on the screen."],
+  start: ["Start", "The match starts on the screen.", "The match starts on the screen"],
 };
 
 /** The steps matches lets the game master take again (matches' REPEATABLE). */
@@ -89,7 +99,7 @@ function stepAction(base: string, s: RunStep, title: string, o: Row, shown: stri
 }
 
 export function stepRow(base: string, s: RunStep, o: Row): Html {
-  const [title, does] = STEP_TEXT[s.step] ?? [s.step, ""];
+  const [title, does, brief] = STEP_TEXT[s.step] ?? [s.step, "", ""];
   const shown = o.skipped === true ? "skipped" : s.state;
   const who =
     shown === "skipped"
@@ -98,7 +108,7 @@ export function stepRow(base: string, s: RunStep, o: Row): Html {
         ? `${s.taken_by?.name ?? "Done"} · ${at(s.taken_at, o.zone)}`
         : s.state === "not_needed"
           ? "Not needed in this mode"
-          : "";
+          : brief;
   const later = !o.current && shown === "pending";
   return html`<li
     class="trn-step trn-step--${shown}${o.current ? " trn-step--now" : ""}${later ? " trn-step--later" : ""}"
@@ -108,9 +118,18 @@ export function stepRow(base: string, s: RunStep, o: Row): Html {
     >
     <div class="trn-step__body">
       ${o.current ? html`<p class="trn-step__now">Now · step ${String(o.number)}</p>` : ""}
-      <p class="trn-step__title">${title}</p>
+      <div class="trn-step__head">
+        <p class="trn-step__title">${title}</p>
+        ${
+          does === ""
+            ? ""
+            : html`<details class="trn-step__more">
+                <summary aria-label="What ${title} does">?</summary>
+                <p class="trn-step__does">${does}</p>
+              </details>`
+        }
+      </div>
       ${who === "" ? "" : html`<span class="trn-step__who">${who}</span>`}
-      <p class="trn-step__does">${does}</p>
     </div>
     <div class="trn-step__act">${stepAction(base, s, title, o, shown)}</div>
   </li>`;
@@ -124,10 +143,10 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
   const open = s.status === "registration_open";
   const signup =
     s.status === "scheduled"
-      ? `Opens at ${at(new Date(s.registration_opens_at ?? s.created_at).toISOString(), zone)} · ${count}`
+      ? `By the schedule · opens at ${at(new Date(s.registration_opens_at ?? s.created_at).toISOString(), zone)} · ${count}`
       : open
-        ? `Open until ${at(closes, zone)} · ${count}`
-        : `Closed · ${count}`;
+        ? `By the schedule · open until ${at(closes, zone)} · ${count}`
+        : `By the schedule · closed · ${count}`;
   const locked = s.status === "running" || s.status === "finished" || s.status === "cancelled";
   const lobbyAt = new Date(
     new Date(s.starts_at).getTime() - l.t.settings.lobby_minutes * 60_000,
@@ -137,8 +156,7 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
       <span class="trn-step__mark">${open ? "1" : icon("check")}</span>
       <div class="trn-step__body">
         <p class="trn-step__title">Sign-up</p>
-        <span class="trn-step__who">by the schedule</span>
-        <p class="trn-step__does">${signup}</p>
+        <span class="trn-step__who">${signup}</span>
       </div>
       <div class="trn-step__act">
         ${locked ? "" : open ? press(`${base}/close`, "Close now") : press(`${base}/reopen`, "Reopen…", { fields: { minutes: "15" } })}
@@ -152,10 +170,9 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
       >
       <div class="trn-step__body">
         <p class="trn-step__title">Lobby opens</p>
-        <span class="trn-step__who">by the schedule</span>
-        <p class="trn-step__does">
-          ${lobbySkipped ? "Skipped: the session went on without it." : s.lobby_opened_at === null ? `Opens by itself at ${at(lobbyAt, zone)}; people may join on their own.` : `Opened at ${at(new Date(s.lobby_opened_at).toISOString(), zone)}.`}
-        </p>
+        <span class="trn-step__who"
+          >${lobbySkipped ? "Skipped: the session went on without it" : s.lobby_opened_at === null ? `By the schedule at ${at(lobbyAt, zone)}` : `By the schedule · opened at ${at(new Date(s.lobby_opened_at).toISOString(), zone)}`}</span
+        >
       </div>
       <div class="trn-step__act">
         ${s.lobby_opened_at === null && !locked ? press(base, "Open it now", { fields: { op: "lobby" } }) : ""}
