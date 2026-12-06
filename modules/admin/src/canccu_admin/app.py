@@ -45,7 +45,9 @@ from .pages import (
     static_ui_css,
 )
 from .people_pages import people_routes
+from .presets import PRESETS
 from .profile_pages import capped_body, profile_routes
+from .roles import RIGHTS_WRITE
 from .service import BadSettings, Service
 from .settings_pages import module_of, settings_routes
 from .tenancy import TenantPaths
@@ -205,6 +207,10 @@ def create_app(
             await service.import_zip(body, session.user_id, lambda z: zone.save(request, z))
         )
 
+    async def rights_presets(request: Request) -> Response:
+        await need(request, RIGHTS_WRITE)
+        return JSONResponse({"presets": [p.to_json() for p in PRESETS]})
+
     # --- pages
 
     index = home_route(read_session, tenants_api, screen_api)
@@ -256,6 +262,7 @@ def create_app(
             Route("/api/admin/profile", get_profile, methods=["GET"]),
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),
+            Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
             Route("/", index),
             *settings_routes(service, auth, need, zone),
             Route("/health-view", health_page),
