@@ -202,6 +202,9 @@ export class FakeMatches implements MatchesClient {
     return this.results(who, method, path, body);
   }
 
+  /** Makes the next bracket Score ready step fail once, as a matches outage would. */
+  failScoreReady = false;
+
   /** Screenshots, games and Score ready, as matches answers them (contracts/matches.md). */
   private async results(
     who: AsPerson,
@@ -254,6 +257,13 @@ export class FakeMatches implements MatchesClient {
       return ok();
     }
     if (m !== undefined && method === "POST" && tail === "steps/score_ready") {
+      if (this.failScoreReady) {
+        this.failScoreReady = false;
+        return {
+          status: 502,
+          body: { error: { code: "matches_unavailable", message: "Down." } },
+        };
+      }
       await this.score(id, m.id);
       return ok();
     }

@@ -48,6 +48,12 @@ export async function scoreReady(
     const none =
       ctx.kind === "placements" ? sheet.order.length === 0 : decisions.games.length === 0;
     if (none) throw conflict("no_result", "Place the winner first.");
+    // matches has no game delete: a game it holds that the sheet dropped would still decide.
+    if (ctx.kind !== "placements" && ctx.m.games.length > decisions.games.length)
+      throw conflict(
+        "games_held",
+        "Matches already holds more games than this sheet: put the games back, or correct the result.",
+      );
     const kept: Published = {
       kind: ctx.kind,
       order: sheet.order,

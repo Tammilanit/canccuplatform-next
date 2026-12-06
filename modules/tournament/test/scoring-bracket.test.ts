@@ -71,4 +71,30 @@ describe.skipIf(!DATABASE_URL)("scoring a bracket match", () => {
       moves: [],
     });
   });
+
+  test("a failed Score ready, a take-back and a second Score ready never leave matches with a game the sheet dropped", async () => {
+    const s = await createSession(w, { mode: "one_match", template: "single_elimination" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const m = runOf(w, s).matches[0];
+    if (m === undefined) throw new Error("no match");
+    const [a, b] = m.sides.map((x) => x.side_id) as [string, string];
+    const base = `/api/tournament/sessions/${s.id}/matches/${m.id}/scoring`;
+    await w.call("mika", "PUT", base, {
+      games: [
+        [a, b],
+        [b, a],
+      ],
+    });
+    w.matches.failScoreReady = true;
+    expect((await w.call("mika", "POST", `${base}/ready`, {})).statusCode).toBe(502);
+    // Take back the last game: matches still holds both.
+    await w.call("mika", "PUT", base, { games: [[a, b]] });
+    const again = await w.call("mika", "POST", `${base}/ready`, {});
+    expect(again.statusCode).toBe(409);
+    expect(json(again).error).toMatchObject({ code: "games_held" });
+    // Emptied stays empty: it is not refilled from matches.
+    await w.call("mika", "PUT", base, { games: [] });
+    expect((json(await w.call("mika", "GET", base)).games as unknown[]).length).toBe(0);
+  });
 });

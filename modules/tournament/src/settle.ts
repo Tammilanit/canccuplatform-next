@@ -48,7 +48,7 @@ function addStats(into: Record<string, number>, more: Record<string, number>) {
   for (const [k, v] of Object.entries(more)) into[k] = (into[k] ?? 0) + v;
 }
 
-function entriesOf(run: RunView, sheets: Published[], bracket: boolean): Entry[] {
+export function entriesOf(run: RunView, sheets: Published[], bracket: boolean): Entry[] {
   const sideName = (p: RunPlacement) =>
     run.teams.find((t) => t.id === p.team_id)?.name ?? p.people.map((x) => x.name).join(", ");
   // A session that is not a bracket and was placed by taps: its places are the sheet's (a side
@@ -78,13 +78,21 @@ function entriesOf(run: RunView, sheets: Published[], bracket: boolean): Entry[]
     }
   }
   const placedIn = new Map(ordered.map((p) => [p.side_id, p]));
+  // A walk-in scored in several sheets (bracket rounds) is one entry: later sheets add to it.
+  const walkIns = new Map<string, Entry>();
   for (const s of sheets) {
     for (const r of s.rows) {
       if (!r.key.startsWith("p:") || r.status !== "played" || r.person === null) continue;
-      if (out.some((e) => e.person.user_id !== null && e.person.user_id === r.person?.user_id))
+      const uid = r.person.user_id;
+      const again = uid === null ? undefined : walkIns.get(uid);
+      if (again !== undefined) {
+        again.awards.push(...awardsFor(s.awards, r.key));
+        addStats(again.game_stats, r.game_stats);
         continue;
+      }
+      if (out.some((e) => e.person.user_id !== null && e.person.user_id === uid)) continue;
       const side = r.side_id === null ? undefined : placedIn.get(r.side_id);
-      out.push({
+      const entry: Entry = {
         person: r.person,
         place:
           tapped !== null
@@ -96,7 +104,9 @@ function entriesOf(run: RunView, sheets: Published[], bracket: boolean): Entry[]
         awards: awardsFor(s.awards, r.key),
         game_stats: { ...r.game_stats },
         sources: r.sources,
-      });
+      };
+      out.push(entry);
+      if (uid !== null) walkIns.set(uid, entry);
     }
   }
   return out;

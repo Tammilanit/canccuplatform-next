@@ -126,7 +126,7 @@ export async function sheetRow(
 export async function decisionsOf(c: SqlClient, ctx: MatchCtx) {
   const kept = await sheetRow(c, ctx.matchId);
   const decisions = kept?.decisions ?? emptyDecisions();
-  if (decisions.games.length === 0 && ctx.kind !== "placements")
+  if (kept === null && decisions.games.length === 0 && ctx.kind !== "placements")
     decisions.games = ctx.m.games.map((g) => g.result);
   return { decisions, published: kept?.published ?? null };
 }
