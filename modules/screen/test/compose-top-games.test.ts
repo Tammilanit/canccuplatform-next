@@ -120,6 +120,32 @@ describe("the bot's top games read", () => {
     expect((await inTenant(() => readGameHours(kv, sources, "alpha", T0 + 302_000))).answer).toBeNull(); // prettier-ignore
   });
 
+  it("keeps the last answer and reset over a window the event never set (#990)", async () => {
+    const clock = { now: T0 };
+    const kv = new MemoryKv(() => clock.now);
+    const since = "2026-03-14T17:00:00Z";
+    const good: BotGameHours = { ...answer([game("Demo Game", 3, 1)]), since, total_hours: 3 };
+    // Admin did not answer the bot: its default window holds a trial the organiser reset away.
+    const { since: _, ...trial } = { ...answer([game("Trial Game", 50, 1)]), window_defaulted: true }; // prettier-ignore
+    let reply: BotGameHours = trial;
+    const sources = { ...noSources, botGameHours: () => Promise.resolve(reply) };
+    const read = (at: number) => {
+      clock.now = at;
+      return inTenant(() => readGameHours(kv, sources, "alpha", at));
+    };
+    // Nothing good heard yet: nothing drawn, every count.
+    expect(await read(T0)).toMatchObject({ answer: null, fromMs: -Infinity });
+    reply = good;
+    expect((await read(T0 + 61_000)).answer).toEqual(good);
+    reply = trial;
+    const kept = await read(T0 + 122_000);
+    expect(kept.answer).toEqual(good);
+    expect(kept.fromMs).toBe(Date.parse(since));
+    // As while the bot is silent: dropped after five minutes, the reset kept for the day.
+    const later = await read(T0 + 61_000 + 302_000);
+    expect(later).toMatchObject({ answer: null, fromMs: Date.parse(since) });
+  });
+
   it("counts from the last reset it heard while the bot does not answer, past those five minutes (#960)", async () => {
     const clock = { now: T0 };
     const kv = new MemoryKv(() => clock.now);
