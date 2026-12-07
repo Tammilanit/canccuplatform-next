@@ -17,6 +17,7 @@ from conftest import NOW, Env
 from canccu_agenda import dev_seed, items, mirror, model, store
 
 SESSION_ADDED = Path(__file__).parent / "fixtures" / "tournament" / "session.added.json"
+SESSION_REMOVED = Path(__file__).parent / "fixtures" / "tournament" / "session.removed.json"
 
 
 async def demo_rows(env: Env) -> list[Any]:
@@ -153,6 +154,22 @@ async def test_the_tournaments_own_items_do_not_stop_a_later_day(env: Env) -> No
     }
     # The tournament's item stays: it is the tournament module's to move.
     assert [r["tournament_session_id"] for r in rows if r["managed_by"]] == ["ts_1"]
+
+
+async def test_the_tournaments_removals_do_not_stop_a_later_day(env: Env) -> None:
+    # The tournament seed removes the old cup items on day 2; their rows are gone, so only the
+    # actor of the `removed` changes keeps day 3 from reading them as hand changes.
+    await seed(env)
+    await add_a_cup_session(env)
+    raw = json.loads(SESSION_REMOVED.read_text())
+    event = Event(
+        raw["id"], raw["type"], 1, raw["time"], "tournament", raw["data"], tenant=DEMO_TENANT
+    )
+    with tenant_scope(DEMO_TENANT):
+        await mirror.handle(env.deps, event)
+    assert not [r for r in await demo_rows(env) if r["managed_by"]]
+    env.clock[0] = NOW + timedelta(days=1)
+    assert await seed(env) == dev_seed.SEEDED
 
 
 async def test_a_persons_change_to_a_tournament_item_does_not_stop_it(env: Env) -> None:
