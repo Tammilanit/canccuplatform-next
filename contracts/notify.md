@@ -212,6 +212,23 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
    "url": "/pizza/integrations"}]}
 ```
 
+The `tournament` registration in full, as the tournament module sends it (D11, #948; [tournament.md](tournament.md#events-version-1)). Its pages are the tournament's My sessions (`/tournament/`) and the hub's Play tab (`/notify/play`). The last call's two triggers carry `audience` in `dedupe_by`, so its event-wide and personal notifications are kept apart; where to go is urgent, one text for a team and one for a solo player:
+
+```json
+{"key": "tournament", "owner": "tournament", "title": "Tournament",
+ "description": "Sign-ups, last calls, your matches and where to go",
+ "parts": {"event": {"scope": "event", "channels": ["push", "discord_dm"], "defaults": {"push": false, "discord_dm": false}}, "personal": {"scope": "user", "channels": ["push", "discord_dm"], "defaults": {"push": true, "discord_dm": false}}},
+ "triggers": [
+  {"event": "tournament.registration.opened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up open: {data.session.name}", "body": "Starts at {data.session.starts_at|time}", "url": "/tournament/", "expires_at": "data.session.registration_closes_at"},
+  {"event": "tournament.registration.reopened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up reopened: {data.session.name}", "body": "Open until {data.until|time}", "url": "/tournament/", "expires_at": "data.until"},
+  {"event": "tournament.registration.last_call", "part": "event", "audience": {"value": "public"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "Sign-up closes at {data.closes_at|time}", "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.registration.last_call", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "You asked to be reminded: sign-up closes at {data.closes_at|time}", "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.match.called", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "urgent": true, "title": "Your match is called: {data.match.label}", "body": "{data.session.name}: join your room now", "url": "/notify/play"},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name}: you play for {data.team}", "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name} is starting: join the room", "url": "/notify/play", "expires_after_minutes": 60}
+]}
+```
+
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).
 
 ## Topic registry

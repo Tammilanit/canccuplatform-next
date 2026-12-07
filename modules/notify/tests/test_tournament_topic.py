@@ -1,0 +1,106 @@
+"""The `tournament` topic as the tournament module registers it (contracts/notify.md; D11,
+#948): Notify takes the registration, the reopening and the last call reach the event part, the
+last call also those who asked to be reminded, and the urgent "where to go" follows each player's
+channels: an explicit `discord_dm: false` holds its DM back, and a player without push gets the
+DM fallback."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import UTC, datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from conftest import Env
+from test_dm import DISCORD, bound, choose, dms
+from topics import CONTRACT
+
+from canccu_notify import engine, registry
+
+NOW = datetime(2026, 11, 21, 16, 0, tzinfo=UTC)
+HELSINKI = ZoneInfo("Europe/Helsinki")
+SESSION = {
+    "id": "ts_1",
+    "name": "Demo Game 5v5",
+    "starts_at": "2026-11-21T17:00:00Z",
+    "registration_closes_at": "2026-11-21T16:30:00Z",
+}
+
+
+def tournament() -> dict[str, Any]:
+    text = CONTRACT.read_text()
+    block = re.search(r"The `tournament` registration in full.*?```json\n(.*?)```", text, re.S)
+    assert block is not None
+    value: dict[str, Any] = json.loads(block.group(1))
+    return value
+
+
+def made(type_: str, data: dict[str, Any], id_: str = "e1") -> list[engine.Candidate]:
+    reg = registry.validate("tournament", tournament())
+    envelope = {"id": id_, "type": type_, "tenant": "demo", "data": data}
+    out: list[engine.Candidate] = []
+    for t in reg["triggers"]:
+        out += engine.evaluate("tournament", t, ["push", "discord_dm"], {}, envelope, NOW, HELSINKI)
+    return out
+
+
+def where(user: str, team: str | None = "Team 2") -> dict[str, Any]:
+    return {
+        "session": SESSION,
+        "reason": "announce",
+        "match_id": None,
+        "user_ids": [user],
+        "person": {"user_id": user, "discord_user_id": None, "name": user},
+        "team": team,
+        "room": {"room_key": "team:tm_2", "name": "Team 2"},
+    }
+
+
+def test_notify_takes_the_registration() -> None:
+    reg = registry.validate("tournament", tournament())
+    assert reg["owner"] == "tournament"
+
+
+def test_the_reopening_and_the_last_call() -> None:
+    [c] = made("tournament.registration.reopened", {"session": SESSION, "until": NOW.isoformat()})
+    assert (c.part, c.audience, c.title, c.body) == (
+        "event",
+        "public",
+        "Sign-up reopened: Demo Game 5v5",
+        "Open until 18:00",
+    )
+    data = {"session": SESSION, "closes_at": "2026-11-21T16:30:00Z", "user_ids": ["u_a"]}
+    event, personal = made("tournament.registration.last_call", data)
+    assert (event.part, personal.part, personal.user_ids) == ("event", "personal", ("u_a",))
+    # One of each: the two triggers do not share a dedupe key.
+    assert event.dedupe_key != personal.dedupe_key
+    assert personal.body == "You asked to be reminded: sign-up closes at 18:30"
+
+
+def test_where_to_go_is_urgent_with_the_team_and_room() -> None:
+    [team] = made("tournament.player.where_to_go", where("u_a"))
+    assert (team.urgent, team.user_ids, team.title, team.body, team.url) == (
+        True,
+        ("u_a",),
+        "Go to Team 2 now",
+        "Demo Game 5v5: you play for Team 2",
+        "/notify/play",
+    )
+    [solo] = made("tournament.player.where_to_go", where("u_a", team=None))
+    assert solo.body == "Demo Game 5v5 is starting: join the room"
+
+
+async def test_where_to_go_follows_each_players_channels(env: Env) -> None:
+    env.users.discord.update({"u_a": DISCORD, "u_b": "2", "u_c": "3"})
+    await env.register(tournament())
+    await bound(env)
+    # u_a turned the topic's DMs off; u_b has no phone; u_c has push.
+    await choose(env, "u_a", {"channels": {"tournament": {"personal": {"discord_dm": False}}}})
+    await env.subscribe("c1", env.rights.sign_in("u_c"), {"tournament": {"personal": True}})
+    for n, user in enumerate(["u_a", "u_b", "u_c"]):
+        await env.emit("ev-a", "tournament.player.where_to_go", where(user), id=f"where-{n}")
+    assert [(d["user_id"], d["reason"], d["urgent"]) for d in dms(env)] == [
+        ("u_b", "fallback", True)
+    ]
+    assert len(env.push.to("c1")) == 1

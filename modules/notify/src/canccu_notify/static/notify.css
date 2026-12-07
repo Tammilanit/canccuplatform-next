@@ -207,3 +207,46 @@
   }
   .canccu-privacy__part h2 { margin: 0; font-size: var(--canccu-text-lg); font-weight: 700; }
 }
+
+/* The hub's Play tab (#948, L1): where to go pinned on top as an urgent banner, my matches as
+   bordered blocks with their facts one per row, my sessions as the front door's links. One card
+   at phone and desktop width (0032); targets stay 44 px. */
+@layer canccu-module {
+  .canccu-play__urgent {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem;
+    border-radius: var(--canccu-radius);
+    background: var(--canccu-color-status-degraded);
+    color: var(--canccu-color-background);
+  }
+  .canccu-play__urgent h2 { margin: 0; font-size: var(--canccu-text-2xl); }
+  .canccu-play__urgent p { margin: 0; }
+  .canccu-play__urgent .canccu-overline { display: flex; gap: 0.375rem; align-items: center; color: inherit; }
+  .canccu-play__section { display: grid; gap: 0.5rem; }
+  .canccu-play__section h2 { margin: 0.5rem 0 0; font-size: var(--canccu-text-lg); }
+  .canccu-play__match {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+    border: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-radius: var(--canccu-radius);
+  }
+  .canccu-play__match--urgent { border-color: var(--canccu-color-primary); }
+  .canccu-play__match .canccu-overline { margin: 0; }
+  .canccu-play__match h3 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0;
+    font-size: var(--canccu-text-xl);
+  }
+  .canccu-play__facts { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+  .canccu-play__facts li { display: flex; gap: 0.5rem; align-items: center; }
+  .canccu-play__facts .canccu-i { color: var(--canccu-color-primary); }
+  .canccu-play__soon { color: var(--canccu-color-accent); font-weight: 600; }
+}
