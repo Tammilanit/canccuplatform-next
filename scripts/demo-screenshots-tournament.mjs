@@ -2,8 +2,8 @@
 // plan-timeline, plan-team-maker, plan-bracket-preview, 08, 14, 21, 22): a Demo Game Cup made by
 // the CI session as its lead, a solo warm-up played to its end through matches as the crew, and a
 // team session whose teams are made; then the crew's sessions, a session's timeline, the team
-// maker, the set-up with its preview and the standings, and the player's My sessions and the
-// champions, each at phone and desktop width (amendment 5). A shard of its own: its sessions'
+// maker, the set-up with its preview and the standings, the player's My sessions, the champions
+// and the hub's Play tab (#948, sheet 10), each at phone and desktop width (amendment 5). A shard of its own: its sessions'
 // events reach the screens.
 import { randomBytes } from "node:crypto";
 import { deflateSync, crc32 } from "node:zlib";
@@ -39,6 +39,8 @@ const LISTED = [
   ["tournament-my-sessions-guest-phone", "/tournament/", PHONE, GUEST],
   ["tournament-standings-phone", "/tournament/standings", PHONE, GUEST],
   ["tournament-champions-phone", "/tournament/champions", PHONE, GUEST],
+  // The hub's Play tab (#948): Player 1's matches with the team made, and their next sessions.
+  ["tournament-play-phone", "/notify/play", PHONE, PLAYERS[0]],
 ];
 /** Every page at both widths: a phone shot gets its desk twin next. */
 export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]);

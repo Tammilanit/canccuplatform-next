@@ -22,7 +22,7 @@ import {
   stripNamesCountdown,
 } from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
-import { POP_DRAWN, POP_VIEWS, RAIL_HELD, withPops } from "./handed-pops.mjs";
+import { EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -225,9 +225,9 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await attempt(nameOf("default", view, HD[0]), () =>
         handed("default", view, HD[0], withDirector(view)),
       );
-    for (const view of POP_VIEWS)
+    for (const view of EXTRA_VIEWS)
       await attempt(nameOf("default", view, HD[0]), () =>
-        handed("default", view, HD[0], withPops(view)),
+        handed("default", view, HD[0], withExtra(view)),
       );
 
     /** The Pulse, then identify over it, then the offline marker. */
@@ -351,7 +351,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
       if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
-      const drawn = NEW_VIEWS[view] ?? POP_DRAWN[view];
+      const drawn = NEW_VIEWS[view] ?? EXTRA_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
       // A showcase's checks measure its hero once the claim has faded in and its fonts are in.
       const showcase = view.includes("showcase");
