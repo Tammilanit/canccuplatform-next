@@ -38,29 +38,32 @@ describe("Make it yours's logo upload", () => {
   it.each([
     ["a 500", "error", "The server failed."],
     ["a network failure", "down", "Failed to fetch"],
-  ] as const)("keeps a logo whose upload got %s, says why and sends it again", async (_, kind, why) => {
-    const w = open(kind);
-    at(w, 0, () => {
-      w.pickLogo("logo.png", "the logo's bytes");
-    });
-    await runOut(w);
-    // Not stored, and nothing claims it was: the file is still picked for the next save.
-    expect(w.server.d.brand.logo).toBe("");
-    expect(w.server.files.size).toBe(0);
-    expect(w.logoPicked).toBe("logo.png");
-    expect(w.label).not.toBe("Saved");
-    expect(w.notice).toContain(why);
+  ] as const)(
+    "keeps a logo whose upload got %s, says why and sends it again",
+    async (_, kind, why) => {
+      const w = open(kind);
+      at(w, 0, () => {
+        w.pickLogo("logo.png", "the logo's bytes");
+      });
+      await runOut(w);
+      // Not stored, and nothing claims it was: the file is still picked for the next save.
+      expect(w.server.d.brand.logo).toBe("");
+      expect(w.server.files.size).toBe(0);
+      expect(w.logoPicked).toBe("logo.png");
+      expect(w.label).not.toBe("Saved");
+      expect(w.notice).toContain(why);
 
-    // The next change sends the logo with the brand.
-    at(w, 0, () => {
-      w.choose("roundness", "round");
-    });
-    await runOut(w);
-    expect(w.server.files.get("images/logo.png")).toBe("the logo's bytes");
-    expect(w.server.d.brand).toMatchObject({ logo: "images/logo.png", roundness: "round" });
-    expect(w.logoPicked).toBeUndefined();
-    expect(w.label).toBe("Saved");
-  });
+      // The next change sends the logo with the brand.
+      at(w, 0, () => {
+        w.choose("roundness", "round");
+      });
+      await runOut(w);
+      expect(w.server.files.get("images/logo.png")).toBe("the logo's bytes");
+      expect(w.server.d.brand).toMatchObject({ logo: "images/logo.png", roundness: "round" });
+      expect(w.logoPicked).toBeUndefined();
+      expect(w.label).toBe("Saved");
+    },
+  );
 
   it("takes a file the page refuses out, so the next change saves", async () => {
     const w = open("ok");
