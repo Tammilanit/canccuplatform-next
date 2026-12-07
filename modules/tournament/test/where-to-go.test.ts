@@ -26,7 +26,13 @@ const sent = () => w.typed("tournament.player.where_to_go").map((e) => e.data);
 /** The run as matches carries it once it has asked the bot to move people (`rq_<kind>`). */
 async function asked(runId: string, id: string) {
   const run = runOf(runId);
-  run.requests.push({ id, kind: "moves", match_id: null, state: "sent", sent_at: w.now.toISOString() });
+  run.requests.push({
+    id,
+    kind: "moves",
+    match_id: null,
+    state: "sent",
+    sent_at: w.now.toISOString(),
+  });
   run.revision += 1;
   await w.matches.emit(runId, "matches.run.changed", { changed: [] });
 }
@@ -61,7 +67,13 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     const run = runOf(s.run_id);
     const room = { room_key: "team:tm_2", channel_id: "3000", name: "Team 2" };
     const p3 = { ...run.entrants[2], team: "Team 2", room };
-    const stranger = { user_id: null, discord_user_id: "999", name: "No Account", team: "Team 2", room };
+    const stranger = {
+      user_id: null,
+      discord_user_id: "999",
+      name: "No Account",
+      team: "Team 2",
+      room,
+    };
     await moved("rq_announce", [p3, stranger], "ev_moved_1");
     await moved("rq_announce", [p3, stranger], "ev_moved_1");
     expect(sent()).toEqual([
@@ -82,7 +94,13 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     await signUp(w, s.id, "p1", "p2");
     await asked(s.run_id, "rq_lobby");
     const run = runOf(s.run_id);
-    await moved("rq_lobby", [{ ...run.entrants[0], team: null, room: { room_key: "lobby", channel_id: "1", name: "Lobby" } }]);
+    await moved("rq_lobby", [
+      {
+        ...run.entrants[0],
+        team: null,
+        room: { room_key: "lobby", channel_id: "1", name: "Lobby" },
+      },
+    ]);
     expect(sent()).toEqual([]);
   });
 

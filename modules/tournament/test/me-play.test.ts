@@ -44,8 +44,12 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
   });
 
   test("signed out: sign in first; a player in nothing: empty", async () => {
-    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/matches"))).toBe("not_signed_in");
-    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/summary"))).toBe("not_signed_in");
+    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/matches"))).toBe(
+      "not_signed_in",
+    );
+    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/summary"))).toBe(
+      "not_signed_in",
+    );
     expect(json(await w.call("p9", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
     expect(json(await w.call("p9", "GET", "/api/tournament/me/summary"))).toEqual({
       next: null,

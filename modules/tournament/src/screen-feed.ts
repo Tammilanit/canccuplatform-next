@@ -205,7 +205,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
             : { label: x.match.label, sides: sides(run, x.match) },
       };
     case "reveal": {
-      const r = (l.s.reveal ?? {});
+      const r = l.s.reveal ?? {};
       const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
       return {
         match_id: r.match_id ?? null,
@@ -323,14 +323,12 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
         : {
             title: `${shown.t.name} standings`,
             tournament_id: shown.s.tournament_id,
-            rows: board.standings
-              .slice(0, 10)
-              .map((r) => ({
-                rank: r.rank,
-                name: r.person.name,
-                points: r.points,
-                is_finalist: r.is_finalist,
-              })),
+            rows: board.standings.slice(0, 10).map((r) => ({
+              rank: r.rank,
+              name: r.person.name,
+              points: r.points,
+              is_finalist: r.is_finalist,
+            })),
           },
     progress: progressOf(running),
     finalists:

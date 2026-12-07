@@ -162,7 +162,13 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     await take(s.run_id, "announce");
     const run = runOf(s.run_id);
-    run.requests.push({ id: "rq_m1", kind: "moves", match_id: null, state: "sent", sent_at: w.now.toISOString() });
+    run.requests.push({
+      id: "rq_m1",
+      kind: "moves",
+      match_id: null,
+      state: "sent",
+      sent_at: w.now.toISOString(),
+    });
     run.revision += 1;
     await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
     const { deliverAs, tenantEvent } = await import("@canccu/kit/testing");
@@ -174,7 +180,11 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
         ref: { module: "matches", id: "rq_m1" },
         moved: [],
         not_in_voice: [
-          { ...p3, team: "Team 2", room: { room_key: "team:tm_2", channel_id: "3000", name: "Team 2" } },
+          {
+            ...p3,
+            team: "Team 2",
+            room: { room_key: "team:tm_2", channel_id: "3000", name: "Team 2" },
+          },
         ],
         not_moved: [],
       }),
@@ -182,7 +192,15 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     f = await feed();
     expect(f.phase).toMatchObject({
       kind: "called",
-      matches: [{ label: "Demo Game", teams: [{ name: "Team 1", room: "Team 1" }, { name: "Team 2", room: "Team 2" }] }],
+      matches: [
+        {
+          label: "Demo Game",
+          teams: [
+            { name: "Team 1", room: "Team 1" },
+            { name: "Team 2", room: "Team 2" },
+          ],
+        },
+      ],
       not_in_voice: [{ name: "Player 3", team: "Team 2", room: "Team 2" }],
     });
   });
@@ -196,14 +214,22 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
     const run = runOf(s.run_id);
-    (run as RunView & { format: unknown }).format = { rounds: [{ groups: [[], []] }, { groups: [[]] }] };
+    (run as RunView & { format: unknown }).format = {
+      rounds: [{ groups: [[], []] }, { groups: [[]] }],
+    };
     await w.matches.lock(s.run_id, true);
     await w.matches.score(s.run_id, `m_${s.run_id}_1`);
     // A match's reveal plays over the bracket first, for its hold.
     expect((await feed()).phase).toMatchObject({ kind: "reveal", match_id: `m_${s.run_id}_1` });
     w.now = at(6);
     const f = await feed();
-    expect(f.phase).toMatchObject({ kind: "live", hype: "live", mode: "bracket", round: 1, rounds: 2 });
+    expect(f.phase).toMatchObject({
+      kind: "live",
+      hype: "live",
+      mode: "bracket",
+      round: 1,
+      rounds: 2,
+    });
     expect(f.progress).toMatchObject({
       round: 1,
       rounds: 2,
@@ -215,7 +241,12 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
       title: "Demo Game Cup",
       session: { id: s.id, game_name: "Demo Game", status: "running" },
       matches: [
-        { label: "Round 1 · Match 1", state: "scored", teams: [{ name: "Player 1" }, { name: "Player 2" }], winner: "Player 1" },
+        {
+          label: "Round 1 · Match 1",
+          state: "scored",
+          teams: [{ name: "Player 1" }, { name: "Player 2" }],
+          winner: "Player 1",
+        },
         { label: "Round 1 · Match 2", state: "playing" },
       ],
     });
@@ -236,11 +267,19 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     expect(f.phase).toMatchObject({
       kind: "reveal",
       hype: "after",
-      results: [{ rank: 1, name: "Player 1", points: 3 }, { rank: 2, name: "Player 2" }, { rank: 3 }],
+      results: [
+        { rank: 1, name: "Player 1", points: 3 },
+        { rank: 2, name: "Player 2" },
+        { rank: 3 },
+      ],
     });
     expect(Date.parse(f.changes_at)).toBe(w.now.getTime() + 5 * 60_000);
     expect(f.leaderboard).toMatchObject({
-      rows: [{ rank: 1, name: "Player 1", points: 3, is_finalist: false }, { rank: 2 }, { rank: 3 }],
+      rows: [
+        { rank: 1, name: "Player 1", points: 3, is_finalist: false },
+        { rank: 2 },
+        { rank: 3 },
+      ],
     });
     w.now = new Date(w.now.getTime() + 5 * 60_000 + 1);
     expect((await feed()).phase?.kind).not.toBe("reveal");
@@ -251,10 +290,20 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     await signUp(w, t.id, "p1", "p2", "p3");
     await w.matches.lock(t.run_id);
     await w.matches.settle(t.run_id);
-    await createSession(w, { label: "Final", is_final: true, starts_at: at(300).toISOString(), registration_closes_at: at(250).toISOString() });
-    const patched = await w.call("lead", "PATCH", `/api/tournament/tournaments/${t.tournament_id}`, {
-      settings: { final_size: 2 },
+    await createSession(w, {
+      label: "Final",
+      is_final: true,
+      starts_at: at(300).toISOString(),
+      registration_closes_at: at(250).toISOString(),
     });
+    const patched = await w.call(
+      "lead",
+      "PATCH",
+      `/api/tournament/tournaments/${t.tournament_id}`,
+      {
+        settings: { final_size: 2 },
+      },
+    );
     expect(patched.statusCode).toBe(200);
     w.now = at(10);
     const f = await feed();
@@ -283,18 +332,30 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     const tid = final.tournament_id;
     expect(
-      (await w.call("lead", "PUT", `/api/tournament/tournaments/${tid}/finalists`, { user_ids: ["u_p1", "u_p2"] })).statusCode,
+      (
+        await w.call("lead", "PUT", `/api/tournament/tournaments/${tid}/finalists`, {
+          user_ids: ["u_p1", "u_p2"],
+        })
+      ).statusCode,
     ).toBe(200);
     w.now = at(6);
     let f = await feed();
     expect(f.phase).toMatchObject({
       kind: "finalists",
       cards: [
-        { name: "Player 1", points: 3, badges: [{ text: "Podium" }, { text: "First win" }], best: { place: "1st", session: "Demo Game One" } },
+        {
+          name: "Player 1",
+          points: 3,
+          badges: [{ text: "Podium" }, { text: "First win" }],
+          best: { place: "1st", session: "Demo Game One" },
+        },
         { name: "Player 2", points: 2 },
       ],
     });
-    expect(f.finalists).toMatchObject({ final: { id: final.id }, cards: [{ name: "Player 1" }, { name: "Player 2" }] });
+    expect(f.finalists).toMatchObject({
+      final: { id: final.id },
+      cards: [{ name: "Player 1" }, { name: "Player 2" }],
+    });
     await w.matches.lock(final.run_id);
     await w.matches.settle(final.run_id);
     f = await feed();
