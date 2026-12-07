@@ -4,6 +4,7 @@
  * activity graph, each from facts the composed state already reads.
  */
 import type { MotionPhase } from "./motion.js";
+import { dayTextOf } from "./day-text.js";
 import { graphOf } from "./graph.js";
 import type { Hour } from "./graph.js";
 import type { AgendaItem } from "./widgets.js";
@@ -61,12 +62,6 @@ export interface FeatureFacts {
 }
 
 /**
- * Until this hour of the morning the night still belongs to the evening before: a LAN night's
- * wind-down runs past midnight, and "Saturday, so far" at 01:00 would name a day just begun.
- */
-const EVENING_ENDS_MS = 6 * 3600_000;
-
-/**
  * "Today in numbers" at wind-down (sheet 13): the last 24 hours, as the peaks count them, so a
  * night past midnight keeps its evening. Hours played wait for the bot's history (#389).
  */
@@ -78,10 +73,9 @@ export function todayFields(
   const peak = facts.presence?.online_peak;
   const photos = facts.photosToday ?? 0;
   if (peak === undefined && photos === 0) return null;
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: facts.timeZone });
   return {
     title: "Today in numbers",
-    day_text: day.format(facts.now.getTime() - EVENING_ENDS_MS),
+    day_text: dayTextOf(facts.now.getTime(), facts.timeZone),
     ...(peak === undefined ? {} : { online_peak: peak }),
     // Left out at 0, as the hero rail leaves out a delay of 0: a template's section shows for
     // any number, so 0 would read "0 photos shared".
