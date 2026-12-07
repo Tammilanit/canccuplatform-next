@@ -23,7 +23,7 @@ import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
-import { fitAnnouncements } from "./fit.js";
+import { fitAnnouncements, fitTyped } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
@@ -231,6 +231,7 @@ export class Screen {
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     fitAnnouncements(this.root);
+    fitTyped(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
     fitAgendaRows(this.root);
