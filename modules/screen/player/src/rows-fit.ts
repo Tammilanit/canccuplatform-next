@@ -12,6 +12,48 @@ const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const ROW = "canccu-widget__row";
 const OTHERS = "canccu-widget__row--others";
 const OFF = "canccu-widget__row--off";
+/** "Playing now" lists at least this many games before any folds (#977, the PO's). */
+const MIN_PLAYING = 5;
+/** The rows' type, scaled down step by step until those games fit (games.css). */
+const SCALES = [0.9, 0.8, 0.7, 0.6];
+
+/**
+ * Where the box's content must end: above its padding and a spacer at its foot (the Dashboard
+ * hero's room for its turn marks, dashboard.css).
+ */
+function contentEnd(box: HTMLElement): number {
+  const style = getComputedStyle(box);
+  let end =
+    box.getBoundingClientRect().bottom -
+    parseFloat(style.borderBottomWidth) -
+    parseFloat(style.paddingBottom);
+  const after = getComputedStyle(box, "::after");
+  if (after.content !== "none" && after.position !== "absolute")
+    end -= parseFloat(after.height) || 0;
+  return end;
+}
+
+/**
+ * Whether the box's content runs past it: its own overflow, or a list's rows past its content
+ * area. A list may shrink below its rows (`min-height: 0`, screen.css), which then run into the
+ * box's padding, under the turn marks (#977), while the box itself reports no overflow; a row the
+ * list stretches to its own height no longer holds its lines, so they count too. Boxes, not
+ * glyphs: a big line's ink may reach a little past its own box.
+ */
+export function overflows(box: HTMLElement): boolean {
+  if (box.scrollHeight > box.clientHeight) return true;
+  const lists = [...box.children].filter((c) => c.tagName === "UL" || c.tagName === "OL");
+  if (lists.length === 0) return false;
+  const end = contentEnd(box);
+  return lists.some((list) =>
+    [...list.children].some((row) =>
+      [row, ...row.children].some((part) => {
+        const r = part.getBoundingClientRect();
+        return r.height > 0 && r.bottom > end + 1;
+      }),
+    ),
+  );
+}
 
 const countOf = (row: Element | null): number => {
   const text = row?.querySelector(".canccu-widget__meta")?.firstChild?.textContent ?? "";
@@ -46,7 +88,10 @@ export function fitGameRows(root: ParentNode): void {
     // Not laid out yet: it waits for a tick on the page.
     if (box.clientHeight === 0) continue;
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
-    if (box.dataset.rowsFit === key) continue;
+    // Fitted at this size, unless it overflows again (a font that loaded after the fit) where
+    // the last fit did not end over already (one row in a box too small for it).
+    const fitted = !overflows(box) || box.dataset.rowsOver === key;
+    if (box.dataset.rowsFit === key && fitted) continue;
     const list = box.querySelector(".canccu-widget__body");
     if (list === null) continue;
     // A new size: back to the list as sent, then fold again.
@@ -58,17 +103,32 @@ export function fitGameRows(root: ParentNode): void {
     const rows = [...list.querySelectorAll<HTMLElement>(`.${ROW}:not(.${OTHERS})`)];
     let folded = 0;
     let others: HTMLElement | null = null;
-    const over = () => box.scrollHeight > box.clientHeight;
-    // One row always stays: a list of one game says more than "Other games" alone.
-    while (over() && rows.length > 1) {
-      const row = rows.pop() as HTMLElement;
-      row.classList.add(OFF);
-      folded += countOf(row);
-      others ??= othersRow(box, list);
-      const text = others.querySelector(".canccu-widget__meta")?.firstChild;
-      if (text) text.textContent = shown(parseFloat(own) + folded);
+    const over = () => overflows(box);
+    const fold = (keep: number) => {
+      while (over() && rows.length > keep) {
+        const row = rows.pop() as HTMLElement;
+        row.classList.add(OFF);
+        folded += countOf(row);
+        others ??= othersRow(box, list);
+        const text = others.querySelector(".canccu-widget__meta")?.firstChild;
+        if (text) text.textContent = shown(parseFloat(own) + folded);
+      }
+    };
+    box.style.removeProperty("--canccu-rows-scale");
+    // "Playing now": the rows at full size as many as fit, at least five; then the five a size
+    // down at a time until they fit, as a box of three games told too little.
+    if (box.classList.contains("canccu-widget--now_playing")) {
+      fold(Math.min(MIN_PLAYING, rows.length));
+      for (const scale of SCALES) {
+        if (!over()) break;
+        box.style.setProperty("--canccu-rows-scale", String(scale));
+      }
     }
+    // One row always stays: a list of one game says more than "Other games" alone.
+    fold(1);
     box.dataset.rowsFit = key;
+    if (over()) box.dataset.rowsOver = key;
+    else delete box.dataset.rowsOver;
   }
 }
 
@@ -80,8 +140,7 @@ export function fitAgendaRows(root: ParentNode): void {
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
     // One row always stays: the next item, even in a box too small for it, says the most.
-    while (box.scrollHeight > box.clientHeight && rows.length > 1)
-      (rows.pop() as HTMLElement).classList.add(OFF);
+    while (overflows(box) && rows.length > 1) (rows.pop() as HTMLElement).classList.add(OFF);
     box.dataset.rowsFit = key;
   }
 }
