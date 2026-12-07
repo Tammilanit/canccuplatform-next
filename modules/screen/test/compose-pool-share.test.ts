@@ -102,9 +102,7 @@ describe("the draft", () => {
 
 describe("the screen shots' pool boxes (test/stack/pool-shots.mjs)", () => {
   it.each([3, 4, 8] as const)("are what compose gives with %i live widgets", async (n) => {
-    const { POOL_BOXES } = (await import("./stack/pool-shots.mjs")) as {
-      POOL_BOXES: Record<number, [string, string | null, unknown, string[]][]>;
-    };
+    const { POOL_BOXES } = await import("./stack/pool-shots.mjs");
     const composed = pooled(dashboard(ALL_LIVE.slice(0, n))).map((r) => [
       r.id,
       r.role,
