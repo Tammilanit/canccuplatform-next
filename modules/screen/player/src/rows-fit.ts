@@ -14,8 +14,25 @@ const OTHERS = "canccu-widget__row--others";
 const OFF = "canccu-widget__row--off";
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
-/** The rows' type, scaled down step by step until those games fit (games.css). */
-const SCALES = [0.9, 0.8, 0.7, 0.6];
+/** The rows' unit, scaled down step by step until those games fit (games.css). */
+const SCALES = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6];
+/** The readable floor: no text under 2.5 % of the screen's short side (readability.mjs). */
+const FLOOR = 0.025;
+
+/** Whether all the text in `box` stays at or above the readable floor. */
+export function readable(box: HTMLElement): boolean {
+  const view = box.ownerDocument.defaultView;
+  if (view === null) return true;
+  const floor = FLOOR * Math.min(view.innerWidth, view.innerHeight);
+  const walk = box.ownerDocument.createTreeWalker(box, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (el === null || (n.textContent ?? "").trim() === "") continue;
+    const size = parseFloat(view.getComputedStyle(el).fontSize);
+    if (size < floor) return false;
+  }
+  return true;
+}
 
 /**
  * Where the box's content must end: above its padding and a spacer at its foot (the Dashboard
@@ -115,13 +132,23 @@ export function fitGameRows(root: ParentNode): void {
       }
     };
     box.style.removeProperty("--canccu-rows-scale");
-    // "Playing now": the rows at full size as many as fit, at least five; then the five a size
-    // down at a time until they fit, as a box of three games told too little.
+    delete box.dataset.rowsTight;
+    // "Playing now": the rows at full size as many as fit, at least five; then the five drawn
+    // closer, and a size down at a time while readable, until they fit, as a box of three games
+    // told too little.
     if (box.classList.contains("canccu-widget--now_playing")) {
       fold(Math.min(MIN_PLAYING, rows.length));
+      if (over()) box.dataset.rowsTight = "";
+      let last = "1";
       for (const scale of SCALES) {
         if (!over()) break;
         box.style.setProperty("--canccu-rows-scale", String(scale));
+        if (readable(box)) {
+          last = String(scale);
+          continue;
+        }
+        box.style.setProperty("--canccu-rows-scale", last);
+        break;
       }
     }
     // One row always stays: a list of one game says more than "Other games" alone.

@@ -3,9 +3,10 @@
  * above them. The box's padding and the Dashboard hero's spacer leave the strip's room; content
  * taller than the rest (Right now's numbers in a hero, its marks taking a row of its height) has
  * its unit scaled down a step at a time until it fits, as the rows fit their boxes (rows-fit.ts):
- * the content's unit only, so the card's padding and spacer keep the strip's room.
+ * the content's unit only, so the card's padding and spacer keep the strip's room, and never its
+ * type under the readable floor.
  */
-import { overflows } from "./rows-fit.js";
+import { overflows, readable } from "./rows-fit.js";
 
 const SCALES = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
 
@@ -21,10 +22,21 @@ export function fitAboveMarks(root: ParentNode): void {
       const parts = [...w.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
       for (const p of parts) p.style.removeProperty("--canccu-u");
       const unit = getComputedStyle(w).getPropertyValue("--canccu-u").trim();
+      const scaled = (scale: number) => {
+        for (const p of parts) {
+          if (scale === 1) p.style.removeProperty("--canccu-u");
+          else p.style.setProperty("--canccu-u", `calc(${unit} * ${String(scale)})`);
+        }
+      };
+      let last = 1;
       for (const scale of SCALES) {
         if (unit === "" || !overflows(w)) break;
-        for (const p of parts)
-          p.style.setProperty("--canccu-u", `calc(${unit} * ${String(scale)})`);
+        scaled(scale);
+        if (!readable(w)) {
+          scaled(last);
+          break;
+        }
+        last = scale;
       }
       w.dataset.marksFit = key;
       if (overflows(w)) w.dataset.marksOver = key;

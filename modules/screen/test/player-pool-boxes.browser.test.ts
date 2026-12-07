@@ -59,6 +59,8 @@ interface Drawn {
   games: number;
   /** How far the lowest drawn text reaches under the top of the turn marks, in px. */
   under: number;
+  /** The smallest drawn type, in px. */
+  smallest: number;
 }
 
 /**
@@ -91,18 +93,22 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
     // The lowest box that holds text: a row or a line, as laid out (a big line's ink may reach a
     // little past its own box, as line-height 1 sets it).
     let lowest = -Infinity;
+    let smallest = Infinity;
     const walk = document.createTreeWalker(w, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
       const el = n.parentElement;
       if (el === null || (n.textContent ?? "").trim() === "") continue;
       const r = el.getBoundingClientRect();
-      if (r.height > 0 && el.checkVisibility()) lowest = Math.max(lowest, r.bottom);
+      if (r.height === 0 || !el.checkVisibility()) continue;
+      lowest = Math.max(lowest, r.bottom);
+      smallest = Math.min(smallest, parseFloat(getComputedStyle(el).fontSize));
     }
     const rows = [...w.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)")];
     return {
       fits: w.scrollHeight <= w.clientHeight + 1,
       games: rows.filter((r) => getComputedStyle(r).display !== "none").length,
       under: marks === null || marks === undefined ? 0 : lowest - top,
+      smallest,
     };
   });
   await page.close();
@@ -115,6 +121,8 @@ describe.skipIf(browser === undefined)("the Dashboard's pool boxes", { timeout: 
       const eight = await drawn("now_playing", shape, 8);
       expect(eight.fits).toBe(true);
       expect(eight.games).toBeGreaterThanOrEqual(5);
+      // The stack's readable floor: 2.5 % of the screen's short side (test/stack/readability.mjs).
+      expect(eight.smallest).toBeGreaterThanOrEqual(27);
       const five = await drawn("now_playing", shape, 5);
       expect(five.games).toBe(5);
     });
@@ -124,7 +132,9 @@ describe.skipIf(browser === undefined)("the Dashboard's pool boxes", { timeout: 
     "keeps the hero's turn marks off the text of %s",
     async (type) => {
       for (const shape of ["hero 4×5", "grown hero 8×10"] as const) {
-        expect((await drawn(type, shape)).under, shape).toBeLessThanOrEqual(0);
+        const { under, smallest } = await drawn(type, shape);
+        expect(under, shape).toBeLessThanOrEqual(0);
+        expect(smallest, shape).toBeGreaterThanOrEqual(27);
       }
     },
   );
