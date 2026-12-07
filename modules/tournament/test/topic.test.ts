@@ -45,7 +45,7 @@ describe("the tournament topic", () => {
     const sent: string[] = [];
     const ok = await registerTopic("http://notify:8080/", service, {
       fetch: (url) => {
-        sent.push(String(url));
+        sent.push(url instanceof Request ? url.url : url.toString());
         const status = answers.shift();
         return status === null || status === undefined
           ? Promise.reject(new Error("down"))
