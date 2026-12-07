@@ -119,6 +119,21 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
     expect(other.status).toBe("registration_open");
   });
 
+  test("a bracket match announced but not started is called and urgent (#948)", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, template: "single_elimination", label: "Cup" }); // prettier-ignore
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const run = runOf(s.run_id);
+    const mine = run.matches.find((m) => m.sides.some((x) => x.name === "Player 1"));
+    if (mine === undefined) throw new Error("no match for Player 1");
+    mine.state = "waiting";
+    await pool.query(`UPDATE tournament_matches SET called_at = now() WHERE id = $1`, [mine.id]);
+    run.revision += 1;
+    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
+    const got = json(await w.call("p1", "GET", "/api/tournament/me/matches")).matches as unknown[];
+    expect(got).toMatchObject([{ match: { id: mine.id, state: "called" }, urgent: true }]);
+  });
+
   test("solo: no team, the lobby as the room once it opens", async () => {
     const s = await createSession(w, { label: "Heat" });
     await signUp(w, s.id, "p1", "p2");

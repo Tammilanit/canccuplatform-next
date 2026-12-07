@@ -112,6 +112,20 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     expect(sent()).toEqual([]);
   });
 
+  test("the bot's second answer with nobody missing empties the match's rows (#948)", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    await asked(s.run_id, "rq_again");
+    const p3 = { ...runOf(s.run_id).entrants[2], team: "Team 2", room: null };
+    await moved("rq_again", [p3]);
+    const rows = async () =>
+      (await pool.query(`SELECT not_in_voice FROM tournament_sessions WHERE id = $1`, [s.id])).rows[0] as { not_in_voice: unknown[] }; // prettier-ignore
+    expect((await rows()).not_in_voice).toHaveLength(1);
+    await moved("rq_again", []);
+    expect((await rows()).not_in_voice).toEqual([]);
+  });
+
   test("the people knob's re-send: the message again, with the room's name", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
     await signUp(w, s.id, "p1", "p2");

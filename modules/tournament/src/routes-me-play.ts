@@ -25,7 +25,10 @@ function myMatch(run: RunView, entrant: string): RunMatch | undefined {
 }
 
 function stateOf(l: Loaded, m: RunMatch | undefined, calledAt: Date | null) {
-  if (m !== undefined) return m.state === "scored" ? "done" : m.state;
+  if (m !== undefined) {
+    if (m.state === "waiting" && calledAt !== null) return "called";
+    return m.state === "scored" ? "done" : m.state;
+  }
   return calledAt !== null || done(l, "announce") ? "called" : "waiting";
 }
 

@@ -88,11 +88,11 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
     if (!isBracket(s) && scoring !== undefined) return { kind: "scoring", l, match: scoring };
     return { kind: "live", l };
   }
-  if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
-    return { kind: "finalists", l };
   if (done(l, "announce")) return { kind: "called", l };
   if (done(l, "make_teams")) return { kind: "teams", l };
   if (lobbyOpen(l)) return { kind: "lobby", l };
+  if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
+    return { kind: "finalists", l };
   if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
   return null;
 }

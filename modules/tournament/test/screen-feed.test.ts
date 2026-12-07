@@ -206,6 +206,26 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
   });
 
+  test("a final whose lobby is open shows the lobby, not the finalist cards (#948)", async () => {
+    const t = await createSession(w, { label: "One" });
+    await signUp(w, t.id, "p1", "p2");
+    await w.matches.lock(t.run_id);
+    await w.matches.settle(t.run_id);
+    const final = await createSession(w, {
+      label: "Final",
+      is_final: true,
+      starts_at: at(45).toISOString(),
+      registration_closes_at: at(40).toISOString(),
+    });
+    await w.call("lead", "PUT", `/api/tournament/tournaments/${final.tournament_id}/finalists`, {
+      user_ids: ["u_p1", "u_p2"],
+    });
+    w.now = at(6);
+    expect((await feed()).phase).toMatchObject({ kind: "finalists" });
+    await pool.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [final.id, w.now]); // prettier-ignore
+    expect((await feed()).phase).toMatchObject({ kind: "lobby" });
+  });
+
   test("a bracket live: the hero's bracket, the bracket widget and round 1 of 2 with matches done", async () => {
     const s = await createSession(w, {
       mode: "team_best_of_n",

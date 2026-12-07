@@ -150,7 +150,10 @@ def sessions(days: list[dict[str, Any]], summary: dict[str, Any], zone: str) -> 
                 f"<small>{ui.esc(_when(str(s.get('starts_at')), zone))}</small>{soon}</span>"
                 f"{ui.icon('right')}</a>"
             )
-            (mine if item.get("registered") else open_).append(row)
+            if item.get("registered"):
+                mine.append(row)
+            elif s.get("status") == "registration_open":
+                open_.append(row)
     lead = "".join(mine) if mine else '<p class="canccu-muted">You are in no session yet.</p>'
     more = (
         f'<p class="canccu-overline">Sign-up open · {len(open_)}</p>' + "".join(open_)

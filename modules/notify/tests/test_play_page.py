@@ -130,6 +130,22 @@ async def test_the_front_door_links_to_play_while_the_tournament_is_on(env: Env)
     assert '<a class="canccu-front-door__link" href="/notify/play">' in text
 
 
+async def test_only_sessions_with_sign_up_open_are_listed_as_open(env: Env) -> None:
+    closed = {**LATER, "id": "ts_3", "name": "Demo Running Heat", "status": "running"}
+    days = [
+        {
+            "date": "2026-11-21",
+            "sessions": [
+                *DAYS[0]["sessions"],
+                {"session": closed, "registered": False, "state": None, "closing_soon": False},
+            ],
+        }
+    ]
+    env.hub.play = member(days=days)
+    text = text_of(await play(env, "u_a"))
+    assert "Sign-up open · 1" in text and "Demo Running Heat" not in text
+
+
 async def test_a_match_on_without_a_room_says_it_is_on(env: Env) -> None:
     go = {**SUMMARY["where_to_go"], "team": None, "room": None}
     env.hub.play = member(summary={**SUMMARY, "where_to_go": go})

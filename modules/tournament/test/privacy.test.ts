@@ -80,6 +80,20 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     expect(row.not_in_voice.map((x) => x.user_id)).toEqual([p1.user_id]);
   });
 
+  test("delete: the reveal held for the screens loses the id and the name too (#948)", async () => {
+    const s = await createSession(w);
+    await signUp(w, s.id, "p1", "p2");
+    const p = (id: string, name: string) => ({ user_id: id, discord_user_id: "1", name });
+    const reveal = { match_id: "m", at: "x", results: [{ rank: 1, name: "Player 1", team_id: null, people: [p("u_p1", "Player 1")] }], awards: [{ person: p("u_p1", "Player 1") }], moves: [] }; // prettier-ignore
+    await pool.query(`UPDATE tournament_sessions SET reveal = $2 WHERE id = $1`, [s.id, JSON.stringify(reveal)]); // prettier-ignore
+    await w.call("p1", "DELETE", "/api/tournament/me");
+    const { rows } = await pool.query(`SELECT reveal::text AS r FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
+    const after = (rows[0] as { r: string }).r;
+    expect(after).not.toContain("u_p1");
+    expect(after).not.toContain("Player 1");
+    expect(after).toContain("Removed player");
+  });
+
   test("delete: sign-ups to open sessions go; results stay as Removed player with their points", async () => {
     const done = await createSession(w);
     await signUp(w, done.id, "p1", "p2");

@@ -79,7 +79,8 @@ async function keepMissing(w: Work, matchId: string | null, rows: Missing[]): Pr
 async function answered(w: Work, requestId: string, data: Data): Promise<void> {
   const request = w.l.s.run?.requests.find((q) => q.id === requestId);
   const missing = list(data.not_in_voice).filter((x) => typeof x.team === "string");
-  if (request === undefined || missing.length === 0) return;
+  // An answer with nobody missing still counts: it empties the match's earlier rows.
+  if (request === undefined) return;
   const rows: Missing[] = [];
   for (const entry of missing) {
     const person = personOf(entry);
