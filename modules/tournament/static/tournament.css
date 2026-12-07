@@ -296,3 +296,12 @@ details[open] > summary::before {
   background: var(--canccu-color-primary);
   color: var(--canccu-on-primary);
 }
+
+/* The latest corrections on a leaderboard (D7): each with its reason. */
+.trn-corrections ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+.trn-corrections small {
+  color: var(--canccu-ink-muted);
+}

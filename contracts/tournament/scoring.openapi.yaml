@@ -1,0 +1,500 @@
+# Scoring of the tournament API (contracts/tournament.openapi.yaml; contracts/tournament.md, Scoring).
+/api/tournament/sessions/{session_id}/matches/{match_id}/scoring:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  - $ref: ../tournament.openapi.yaml#/components/parameters/MatchId
+  get:
+    tags:
+    - scoring
+    operationId: scoringSheet
+    summary: One match's scoring sheet
+    description: Right `tournament.crew.manage`. The three sources per person, the game master's decisions,
+      the score screens and the live standings preview.
+    responses:
+      '200':
+        description: The sheet.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ScoringSheet
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+  put:
+    tags:
+    - scoring
+    operationId: saveScoringDecisions
+    summary: Save the game master's decisions
+    description: Right `tournament.crew.manage`. Each field given replaces that part of the sheet; `links`
+      merge (a null removes one) and are remembered as in-game names. 409 `match_scored` after Score
+      ready.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../tournament.openapi.yaml#/components/schemas/ScoringDecisions
+    responses:
+      '200':
+        description: The sheet after the change.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ScoringSheet
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+/api/tournament/sessions/{session_id}/matches/{match_id}/scoring/preview:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  - $ref: ../tournament.openapi.yaml#/components/parameters/MatchId
+  post:
+    tags:
+    - scoring
+    operationId: previewScoring
+    summary: The standings preview of decisions not saved
+    description: Right `tournament.crew.manage`. Nothing is kept.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../tournament.openapi.yaml#/components/schemas/ScoringDecisions
+    responses:
+      '200':
+        description: The rows with their points, the preview and the rows still open.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/ScoringRow
+                preview:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/StandingsMove
+                open:
+                  type: integer
+              required:
+              - rows
+              - preview
+              - open
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/sessions/{session_id}/matches/{match_id}/scoring/ready:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  - $ref: ../tournament.openapi.yaml#/components/parameters/MatchId
+  post:
+    tags:
+    - scoring
+    operationId: scoreReady
+    summary: Score ready
+    description: 'Right `tournament.crew.manage`. 409 `scoring_open` while a row waits for the game master,
+      `no_result` without a result (nothing is pre-picked), `match_scored` once published. Sends the
+      match''s games and its Score ready step to matches as the caller; the points, the reveal and the
+      standings follow matches'' `matches.run.settled` (a bracket match: `matches.match.scored`). A refusal
+      of matches is answered with its code and changes nothing here.'
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '200':
+        description: The published sheet.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ScoringSheet
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/sessions/{session_id}/matches/{match_id}/score-screens:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  - $ref: ../tournament.openapi.yaml#/components/parameters/MatchId
+  post:
+    tags:
+    - scoring
+    operationId: uploadScoreScreen
+    summary: Send a score screen
+    description: The crew (`tournament.crew.manage`; it counts at once) or a player of the match, a member
+      signed in (a draft until the game master adds it, D26 B; anyone else 409 `not_a_player`). Re-encoded
+      without metadata, kept within the event's quota, and registered with matches as the same screenshot.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+        image/png:
+          schema:
+            type: string
+            format: binary
+        image/webp:
+          schema:
+            type: string
+            format: binary
+    responses:
+      '201':
+        description: The screen.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                screen:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/ScoreScreen
+              required:
+              - screen
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+      '413':
+        $ref: ../common.openapi.yaml#/components/responses/TooLarge
+      '415':
+        $ref: ../common.openapi.yaml#/components/responses/Unprocessable
+/api/tournament/score-screens/{screen_id}/image:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/ScreenId
+  get:
+    tags:
+    - scoring
+    operationId: scoreScreenImage
+    summary: A score screen's picture
+    description: 'The crew, or the player who sent it. Never cached (`private, no-store`).'
+    responses:
+      '200':
+        description: The picture.
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/score-screens/{screen_id}/read:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/ScreenId
+  post:
+    tags:
+    - scoring
+    operationId: readScoreScreen
+    summary: Read a score screen with the AI reader
+    description: 'Right `tournament.crew.manage`. A draft of placements, names and per-player stats, kept on
+      the screen; nothing counts until Score ready. 409 `reader_off`, 429 `reader_limit`, 502
+      `reader_key_rejected` or `reader_failed` with its `reason`, as pizza''s reader (contracts/pizza.md,
+      The AI reader). Not idempotent by key: a retry reads again.'
+    responses:
+      '200':
+        description: The screen with its read.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                screen:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/ScoreScreen
+              required:
+              - screen
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+      '429':
+        $ref: ../common.openapi.yaml#/components/responses/TooMany
+      '502':
+        $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/score-screens/{screen_id}/decide:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/ScreenId
+  post:
+    tags:
+    - scoring
+    operationId: decideScoreScreen
+    summary: Add a player's screen to the merge, or dismiss it
+    description: Right `tournament.crew.manage`. Only a draft (409 `screen_decided`).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum:
+                - saved
+                - discarded
+            required:
+            - decision
+    responses:
+      '200':
+        description: The screen.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                screen:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/ScoreScreen
+              required:
+              - screen
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+/api/tournament/sessions/{session_id}/corrections:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  post:
+    tags:
+    - scoring
+    operationId: correctResult
+    summary: Correct a published result
+    description: Right `tournament.settings.write`. A reason (3–300 characters) and the players to change;
+      the result's next version, `tournament.result.corrected` and the standings recomputed (D7). 409
+      `session_not_finished`.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              reason:
+                type: string
+                minLength: 3
+                maxLength: 300
+              players:
+                type: array
+                minItems: 1
+                maxItems: 64
+                items:
+                  type: object
+                  properties:
+                    user_id:
+                      type: string
+                    rank:
+                      type:
+                      - integer
+                      - 'null'
+                      minimum: 1
+                    no_show:
+                      type: boolean
+                    awards:
+                      type: array
+                      items:
+                        $ref: ../tournament.openapi.yaml#/components/schemas/ResultAward
+                  required:
+                  - user_id
+            required:
+            - reason
+            - players
+    responses:
+      '200':
+        description: The new results and their version.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                results:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Result
+                version:
+                  type: integer
+              required:
+              - results
+              - version
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+/api/tournament/sessions/{session_id}/results/versions:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/SessionId
+  get:
+    tags:
+    - scoring
+    operationId: resultVersions
+    summary: Every version of a session's result
+    description: Right `tournament.settings.write` or `tournament.crew.manage`. Version 1 is Score ready.
+    responses:
+      '200':
+        description: The versions, oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                versions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      version:
+                        type: integer
+                      results:
+                        type: array
+                        items:
+                          $ref: ../tournament.openapi.yaml#/components/schemas/Result
+                      reason:
+                        type:
+                        - string
+                        - 'null'
+                      by:
+                        $ref: ../tournament.openapi.yaml#/components/schemas/Actor
+                      at:
+                        type: string
+                        format: date-time
+                    required:
+                    - version
+                    - results
+                    - reason
+                    - by
+                    - at
+              required:
+              - versions
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/reader:
+  get:
+    tags:
+    - scoring
+    operationId: readerStatus
+    summary: The reader's switch, bound and key state
+    description: Right `tournament.settings.write` or `tournament.crew.manage`. Never the key.
+    responses:
+      '200':
+        description: The reader.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ReaderStatus
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+  put:
+    tags:
+    - scoring
+    operationId: setReader
+    summary: Turn the reader on or off for the event
+    description: Right `tournament.settings.write`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              enabled:
+                type: boolean
+              daily_reads:
+                type: integer
+                minimum: 1
+                maximum: 1000
+    responses:
+      '200':
+        description: The reader.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ReaderStatus
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+/api/tournament/reader/key:
+  put:
+    tags:
+    - scoring
+    operationId: setReaderKey
+    summary: Set or replace the provider key
+    description: Right `admin.integrations.write`. Write-only, sealed and bound to the event; audited
+      without the key. 503 `secrets_unavailable` without a platform secrets key.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              api_key:
+                type: string
+                minLength: 8
+                maxLength: 300
+            required:
+            - api_key
+    responses:
+      '200':
+        description: The reader.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ReaderStatus
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+  delete:
+    tags:
+    - scoring
+    operationId: revokeReaderKey
+    summary: Revoke the provider key
+    description: Right `admin.integrations.write`; audited.
+    responses:
+      '200':
+        description: The reader.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/ReaderStatus
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden

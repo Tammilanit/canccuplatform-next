@@ -7,6 +7,7 @@ import type {
   Logger,
   Outbox,
   RightsChecker,
+  SecretBox,
   ServiceIdentity,
   Session,
   SqlClient,
@@ -15,11 +16,13 @@ import type {
   TenantResolver,
 } from "@canccu/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
 import { keyOf, once } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
 import type { Games } from "./games.js";
 import type { MatchesClient } from "./matches-client.js";
+import type { ReaderFor } from "./reader.js";
 import type { Actor } from "./types.js";
 
 export const SETTINGS = "tournament.settings.write";
@@ -61,6 +64,11 @@ export interface AppDeps {
   storage: StorageQuota;
   /** The events of the request's event's series, as the caller sees them (the clone's check). */
   series: Series;
+  /** Seals the reader's provider key; null without `CANCCU_SECRETS_KEY` (no key can be kept). */
+  secrets: SecretBox | null;
+  readerFor: ReaderFor;
+  /** The tenants module's audit log: the reader key's set, replace and revoke. */
+  audit: Audit;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

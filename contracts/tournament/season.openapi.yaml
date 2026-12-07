@@ -196,6 +196,27 @@
                   type: array
                   items:
                     $ref: ../tournament.openapi.yaml#/components/schemas/Standing
+                corrections:
+                  type: array
+                  description: The latest corrections after publishing, newest first (D7).
+                  items:
+                    type: object
+                    properties:
+                      session_id:
+                        type: string
+                      session_name:
+                        type: string
+                      version:
+                        type: integer
+                      reason:
+                        type:
+                        - string
+                        - 'null'
+                      by:
+                        type: string
+                      at:
+                        type: string
+                        format: date-time
               required:
               - standings
               - leaderboard_version
@@ -655,6 +676,16 @@
                     type: object
                 finalists:
                   type: array
+                  items:
+                    type: object
+                game_names:
+                  type: array
+                  description: The caller's in-game names, per game.
+                  items:
+                    type: object
+                score_screens:
+                  type: array
+                  description: The score screens the caller sent.
                   items:
                     type: object
               required:

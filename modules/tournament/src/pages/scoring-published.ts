@@ -1,0 +1,143 @@
+/**
+ * After Score ready (mockup 07, right): the result by place, the lead's correction box and the
+ * versions as the history. Pure: the page gives it the API's answers.
+ */
+import { html } from "@canccu/ui";
+import type { Html } from "@canccu/ui";
+import { PREFIX, form } from "./kit.js";
+import { ordinal } from "./scoring-parts.js";
+
+export interface ResultJson {
+  rank: number | null;
+  name: string;
+  points: number;
+  no_show?: boolean;
+  people: { user_id: string | null; name: string }[];
+  awards: { name: string; points: number }[];
+}
+
+export interface VersionJson {
+  version: number;
+  results?: ResultJson[];
+  reason: string | null;
+  by: { name: string };
+  at: string;
+}
+
+const placeOf = (r: ResultJson): string =>
+  r.no_show === true ? "no-show" : r.rank === null ? "took part" : ordinal(r.rank);
+
+/** 1st first; took part and no-show after the places, in the order the API gave them. */
+const sortOrder = (r: ResultJson): number =>
+  r.no_show === true ? Number.MAX_SAFE_INTEGER : (r.rank ?? Number.MAX_SAFE_INTEGER - 1);
+
+const byPlace = (results: ResultJson[]): ResultJson[] =>
+  results
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => sortOrder(a.r) - sortOrder(b.r) || a.i - b.i)
+    .map(({ r }) => r);
+
+const placesOf = (results: ResultJson[]): Map<string, { name: string; place: string }> =>
+  new Map(
+    results.flatMap((r) =>
+      r.people
+        .filter((p) => p.user_id !== null)
+        .map((p) => [p.user_id ?? "", { name: p.name, place: placeOf(r) }] as const),
+    ),
+  );
+
+/** "Player 9 took part → 1st" for each person whose place differs from the version before. */
+const changes = (before: ResultJson[] | undefined, after: ResultJson[] | undefined): string[] => {
+  const was = placesOf(before ?? []);
+  return [...placesOf(after ?? [])].flatMap(([id, now]) => {
+    const old = was.get(id);
+    return old === undefined || old.place === now.place
+      ? []
+      : [`${now.name} ${old.place} → ${now.place}`];
+  });
+};
+
+const clock = (at: string): string => at.slice(11, 16);
+
+function history(versions: VersionJson[]): Html {
+  const lines = versions.map((v, i) => {
+    const moved = v.version === 1 ? [] : changes(versions[i - 1]?.results, v.results);
+    const what =
+      v.version === 1 ? "Score ready" : `Corrected: ${moved.join("; ") || "no place changed"}`;
+    return html`<li>
+      <b>${clock(v.at)} · ${what}</b
+      ><small>${v.by.name}${v.reason === null ? "" : html` · ${v.reason}`}</small>
+    </li>`;
+  });
+  return html`<ol class="trn-sc__versions">
+    ${lines.reverse()}
+  </ol>`;
+}
+
+function correctionBox(base: string, sessionName: string, results: ResultJson[]): Html {
+  const people = results.flatMap((r) =>
+    r.people.filter((p) => p.user_id !== null).map((p) => ({ p, r })),
+  );
+  return html`<section class="canccu-card trn-sc__card trn-sc__fix" aria-labelledby="trn-sc-fix">
+    <h2 class="trn-sc__h" id="trn-sc-fix">Correct ${sessionName}</h2>
+    ${form(
+      base,
+      html`<input type="hidden" name="op" value="correct" />
+        <label for="trn-sc-who">Player, and the place now</label>
+        <select id="trn-sc-who" name="user" class="canccu-input">
+          ${people.map(({ p, r }) => html`<option value="${p.user_id ?? ""}">${p.name} · now ${placeOf(r)}</option>`)}
+        </select>
+        <label for="trn-sc-rank">Change to:</label>
+        <select id="trn-sc-rank" name="rank" class="canccu-input">
+          ${results.map((_r, i) => html`<option value="${String(i + 1)}">${ordinal(i + 1)}</option>`)}
+          <option value="">took part</option>
+          <option value="no_show">no-show</option>
+        </select>
+        <label for="trn-sc-why">Reason (shown to the players)</label>
+        <input
+          id="trn-sc-why"
+          name="reason"
+          class="canccu-input"
+          required
+          minlength="3"
+          maxlength="300"
+        />
+        <div class="trn-sc__fixrow">
+          <button class="canccu-button canccu-button--primary" type="submit">
+            Save the correction
+          </button>
+          <a class="canccu-button canccu-button--secondary" href="${PREFIX}${base}">Cancel</a>
+        </div>`,
+    )}
+  </section>`;
+}
+
+export function publishedBody(
+  base: string,
+  results: ResultJson[],
+  versions: VersionJson[],
+  o: { lead: boolean; sessionName: string; correcting: boolean },
+): Html {
+  const canFix = o.lead && results.some((r) => r.people.some((p) => p.user_id !== null));
+  return html`<div class="trn-sc trn-sc--done">
+    <div class="trn-sc__main">
+      <p class="canccu-notice canccu-notice--ok">
+        Scored. The reveal is on the hall screen and the standings are updated.
+      </p>
+      <section class="canccu-card trn-sc__card">
+        <h2 class="trn-sc__h">The result</h2>
+        <ol class="trn-sc__results">
+          ${byPlace(results).map((r) => html`<li><span class="trn-sc__place">${placeOf(r)}</span><b>${r.name}</b> <span>${String(r.points)} ${r.points === 1 ? "pt" : "pts"}</span>${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
+        </ol>
+        ${canFix && !o.correcting ? html`<p><a class="canccu-button canccu-button--secondary" href="${PREFIX}${base}?correct=1#trn-sc-fix">Correct the result</a></p>` : ""}
+      </section>
+      ${canFix && o.correcting ? correctionBox(base, o.sessionName, results) : ""}
+    </div>
+    <aside class="trn-sc__aside">
+      <section class="canccu-card trn-sc__card">
+        <h2 class="trn-sc__h">History</h2>
+        ${history(versions)}
+      </section>
+    </aside>
+  </div>`;
+}

@@ -6,6 +6,7 @@
 import type { FastifyInstance } from "fastify";
 import { KitError, holdCount, releaseHeld } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
+import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
 import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -78,6 +79,7 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
         tournament: { id: t.id, name: t.name },
         leaderboard_version: t.leaderboard_version,
         standings: await standingsOf(c, t.id),
+        corrections: await correctionsOf(c, t.id),
       };
     }),
   );

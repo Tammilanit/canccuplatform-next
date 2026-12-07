@@ -27,6 +27,10 @@ const LISTED = [
   ["tournament-crew-session-live-phone", `/tournament/crew/sessions/${LIVE}`, PHONE],
   ["tournament-crew-setup-solo-phone", `/tournament/crew/sessions/${SOLO}/edit`, PHONE],
   ["tournament-crew-teams-phone", `/tournament/crew/sessions/${TEAMS}/teams`, PHONE],
+  // #128: the heat being scored (three sources, marked rows, a player's draft) and the warm-up's result after a correction.
+  ["tournament-crew-scoring-phone", `/tournament/crew/sessions/${LIVE}/score/${LIVE}-m1`, PHONE],
+  ["tournament-crew-scoring-result-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1`, PHONE],
+  ["tournament-crew-scoring-correct-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1?correct=1`, PHONE],
   ["tournament-crew-setup-phone", `/tournament/crew/sessions/${TEAMS}/edit`, PHONE],
   ["tournament-crew-new-phone", "/tournament/crew/new", PHONE],
   ["tournament-crew-standings-phone", "/tournament/crew/standings", PHONE],
@@ -92,16 +96,16 @@ function portraitPng(w = 120, h = 160) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
-/** The champion's portrait photo, as the crew page sends it. */
-function putPhoto(tournament, slot, png) {
+/** A picture body, as the crew page sends it: the champion's photo, a score screen. */
+function putPhoto(tournament, slot, png, o = {}) {
   return new Promise((resolve, reject) => {
     const req = request(
       {
         ...SCREEN,
-        method: "PUT",
-        path: `/api/tournament/tournaments/${tournament}/photos/${slot}`,
+        method: o.method ?? "PUT",
+        path: o.path ?? `/api/tournament/tournaments/${tournament}/photos/${slot}`,
         timeout: 10_000,
-        headers: { host: DEMO_HOST, cookie: SESSION, "content-type": "image/png", "idempotency-key": randomBytes(12).toString("base64url") },
+        headers: { host: DEMO_HOST, cookie: o.cookie ?? SESSION, "content-type": "image/png", "idempotency-key": randomBytes(12).toString("base64url") },
       },
       (res) => {
         res.resume();
@@ -166,6 +170,28 @@ async function keepApart(runId, a, b) {
 }
 
 /**
+ * The heat being scored (#128, mockup plan-scoring): the Lock roster marked by hand with a walk-in,
+ * the reader on with the fake reader (CI), the crew's score screen read, two names linked so their
+ * rows agree, an MVP given, and a player's own screenshot waiting as a draft.
+ */
+async function scoring(live) {
+  const run = await runOf(live.run_id);
+  const present = run.entrants.filter((e) => e.name !== "Player 3").map((e) => e.id);
+  expect(await api("POST", `/api/matches/runs/${live.run_id}/rosters`, { kind: "lock", present, possible: ["Player 9"] }), 200, "the roster");
+  expect(await api("PUT", "/api/tournament/reader", { enabled: true, daily_reads: 50 }), 200, "the reader on");
+  expect(await api("PUT", "/api/tournament/reader/key", { api_key: "sk-demo-not-a-real-key-0000" }), 200, "the reader key");
+  const base = `/api/tournament/sessions/${live.id}/matches/${live.id}-m1`;
+  const shot = (cookie) => putPhoto(null, null, portraitPng(192, 108), { method: "POST", path: `${base}/score-screens`, cookie });
+  expect({ status: await shot(SESSION) }, 201, "the crew's score screen");
+  const screens = expect(await api("GET", `${base}/scoring`), 200, "the sheet").body.screens;
+  expect(await api("POST", `/api/tournament/score-screens/${screens[0].id}/read`, {}), 200, "the read");
+  const key = `e:${run.entrants.find((e) => e.name === "Player 1").id}`;
+  const linked = { links: { nova_x: "u_demo_01", "kest.rel": "u_demo_02" }, awards: [{ key, award_id: null, name: "MVP", points: 1, reason: "24 kills" }] };
+  expect(await api("PUT", `${base}/scoring`, linked), 200, "the links and the MVP");
+  expect({ status: await shot(PLAYERS[1]) }, 201, "a player's score screen");
+}
+
+/**
  * The cup the pages show: a warm-up played by nine (places 3 and on tie on the cut), a time trial that moves some of them, an earlier team
  * session of the game with a kept-apart pair (the suggestion), a team session with teams, a pair
  * kept apart and a leftover, one running session, the final played to its end, and sessions in each
@@ -201,6 +227,7 @@ async function seed() {
   const live = await session({ game: { id: null, name: "Demo Racer" }, label: "Heat", starts_at: minutes(40), registration_closes_at: minutes(30) });
   await signUp(live.id, PLAYERS);
   await sessionStep(live.run_id, "lock_and_start");
+  await scoring(live);
   // My sessions' row states, each a session of its own.
   const party = await session({ game: { id: null, name: "Demo Party" }, starts_at: minutes(180), registration_closes_at: minutes(150) });
   await signUp(party.id, [PLAYERS[0]]);
@@ -216,6 +243,17 @@ async function seed() {
   expect(await api("PUT", `/api/tournament/tournaments/${solo.tournament_id}/finalists`, { user_ids: proposed.map((p) => p.user_id) }), 200, "confirming the finalists");
   await play(final.run_id);
   await finished(final.id);
+  // A correction after publishing, with its reason (D7): the result's page and the leaderboards show it.
+  const placed = expect(await api("GET", `/api/tournament/sessions/${solo.id}`), 200, "the warm-up").body.results;
+  const [won, runnerUp] = [1, 2].map((rank) => placed.find((r) => r.rank === rank && r.user_ids.length > 0));
+  expect(
+    await api("POST", `/api/tournament/sessions/${solo.id}/corrections`, {
+      reason: `The stage PC shows ${runnerUp.name} won`,
+      players: [{ user_id: won.user_ids[0], rank: 2 }, { user_id: runnerUp.user_ids[0], rank: 1 }],
+    }),
+    200,
+    "a correction",
+  );
   // The champions page and the standings' photo tiles show a portrait photo in the Winner slot.
   expect({ status: await putPhoto(solo.tournament_id, "winner", portraitPng()) }, 200, "the winner photo");
   return { solo, teams, live };
@@ -229,7 +267,7 @@ export async function tournamentShots({ shot, fail }) {
     fail(`tournament: ${firstLine(err)}`);
     return;
   }
-  const at = (path) => path.replace(SOLO, made.solo.id).replace(TEAMS, made.teams.id).replace(LIVE, made.live.id);
+  const at = (path) => path.replaceAll(SOLO, made.solo.id).replaceAll(TEAMS, made.teams.id).replaceAll(LIVE, made.live.id);
   for (const [name, path, viewport, cookie = SESSION] of SHOTS) {
     await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
   }

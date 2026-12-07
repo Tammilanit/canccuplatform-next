@@ -10,8 +10,8 @@ import { button, html, icon, timeLabel } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import type { Loaded } from "../store.js";
 import type { RunMatch, RunStep, RunView } from "../types.js";
-import { isBracket } from "../views.js";
-import { form, press } from "./kit.js";
+import { isBracket, singleMatchId } from "../views.js";
+import { PREFIX, form, press } from "./kit.js";
 
 /**
  * Each step's name, what pressing it does (the mockup's words; shown under the step's "?") and the
@@ -213,8 +213,24 @@ export function runnerCard(
 }
 
 /** A bracket match: its sides and its own steps and runner. Its result form is a Scoring action. */
-function matchCard(base: string, run: RunView, m: RunMatch, o: Row, me: string): Html {
+function matchCard(
+  base: string,
+  run: RunView,
+  m: RunMatch,
+  o: Row,
+  me: string,
+  scoreId: string,
+): Html {
   const ended = m.state === "scored" || run.state === "done" || run.state === "cancelled";
+  // The scoring page settles the match; after Score ready it shows the result and corrections.
+  const score =
+    m.state === "waiting" || run.state === "cancelled"
+      ? ""
+      : html`<a
+          class="canccu-button canccu-button--${ended ? "secondary" : "primary"}"
+          href="${PREFIX}${base}/score/${scoreId}"
+          >${ended ? "The result" : "Open the scoring page"}</a
+        >`;
   const pendingAt = ended ? -1 : m.steps.findIndex((s) => s.state === "pending");
   return html`<article class="canccu-card trn-match trn-match--${m.state}">
     <h3 class="trn-match__title">${m.label}</h3>
@@ -225,6 +241,7 @@ function matchCard(base: string, run: RunView, m: RunMatch, o: Row, me: string):
     <ol class="trn-steps trn-steps--small">
       ${m.steps.map((s, i) => stepRow(base, s, { number: i + 1, current: i === pendingAt, zone: o.zone, match: m.id, locked: true, skipped: ended && s.state === "pending" }))}
     </ol>
+    ${score}
   </article>`;
 }
 
@@ -277,14 +294,14 @@ export function timeline(l: Loaded, run: RunView, zone: string, me: string): Htm
     ? html`<section class="trn-play" aria-label="Play">
         <h2 class="trn-section">Round ${String(lastRound)} · matches side by side</h2>
         <div class="canccu-grid trn-matches">
-          ${run.matches.filter((m) => m.round === lastRound).map((m) => matchCard(base, run, m, row, me))}
+          ${run.matches.filter((m) => m.round === lastRound).map((m) => matchCard(base, run, m, row, me, m.id))}
         </div>
         ${run.next_round_open ? press(base, "Next round", { variant: "primary", fields: { op: "next_round" } }) : ""}
       </section>`
     : !locked || run.matches[0] === undefined
       ? ""
       : html`<section class="trn-play" aria-label="Play">
-          ${matchCard(base, run, run.matches[0], row, me)}
+          ${matchCard(base, run, run.matches[0], row, me, singleMatchId(l.s.id))}
         </section>`;
   return html`${over ? "" : html`<p class="trn-hint">Nothing moves until you press it. Every step can be stepped back until Lock.</p>`}
     <input type="checkbox" id="trn-done-toggle" class="trn-toggle" />

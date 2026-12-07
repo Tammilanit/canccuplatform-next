@@ -87,17 +87,30 @@ export async function cleanPhoto(body: unknown, contentType: string | undefined)
   };
 }
 
-/** The event's own folder for photos; a file name is the photo's id and its extension. */
-const folder = (root: string) => join(root, requireTenant(), "tournament", "photos");
+/**
+ * The event's own folder for the champions' photos or the score screens; a file name is the
+ * picture's id and its extension.
+ */
+type Kind = "photos" | "screens";
+const folder = (root: string, kind: Kind) => join(root, requireTenant(), "tournament", kind);
 
-export async function writePhoto(root: string, file: string, bytes: Buffer): Promise<void> {
-  await mkdir(folder(root), { recursive: true });
-  await writeFile(join(folder(root), file), bytes);
+export async function writePhoto(
+  root: string,
+  file: string,
+  bytes: Buffer,
+  kind: Kind = "photos",
+): Promise<void> {
+  await mkdir(folder(root, kind), { recursive: true });
+  await writeFile(join(folder(root, kind), file), bytes);
 }
 
-export const readPhoto = (root: string, file: string): Promise<Buffer> =>
-  readFile(join(folder(root), file));
+export const readPhoto = (root: string, file: string, kind: Kind = "photos"): Promise<Buffer> =>
+  readFile(join(folder(root, kind), file));
 
-export async function removePhoto(root: string, file: string): Promise<void> {
-  await rm(join(folder(root), file), { force: true });
+export async function removePhoto(
+  root: string,
+  file: string,
+  kind: Kind = "photos",
+): Promise<void> {
+  await rm(join(folder(root, kind), file), { force: true });
 }

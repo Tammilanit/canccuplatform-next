@@ -4,6 +4,8 @@ import type { AppDeps } from "../http.js";
 import { crewPages } from "./crew.js";
 import { hubPages } from "./hub.js";
 import { pageErrors, staticRoutes } from "./kit.js";
+import { readerPages } from "./reader-views.js";
+import { scoringPages } from "./scoring.js";
 import { setupPages } from "./setup.js";
 import { standingsPages } from "./standings.js";
 
@@ -15,6 +17,8 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     crewPages(pages, deps);
     setupPages(pages, deps);
     standingsPages(pages, deps);
+    scoringPages(pages, deps);
+    readerPages(pages, deps);
     done();
   });
 }

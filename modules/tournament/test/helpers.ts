@@ -9,6 +9,7 @@ import {
   Bus,
   Outbox,
   RightsChecker,
+  SecretBox,
   ServiceIdentity,
   TenantResolver,
   createHealth,
@@ -23,6 +24,8 @@ import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
 import type { CatalogueGame, Games } from "../src/games.js";
 import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
+import type { AuditEntry } from "../src/audit.js";
+import { FakeReader } from "../src/fake-reader.js";
 import { FakeMatches } from "./fake-matches.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -31,6 +34,12 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 
 const TABLES = [
+  "tournament_reads",
+  "tournament_reader",
+  "tournament_result_versions",
+  "tournament_game_names",
+  "tournament_sheets",
+  "tournament_screens",
   "tournament_seen",
   "tournament_history",
   "tournament_photos",
@@ -103,6 +112,8 @@ const RIGHTS: Record<string, string[]> = {
   sanna: [CREW, RUN_READ, RUN_MANAGE],
   reader: [],
   stranger: [],
+  // An event admin with the integrations right only (the reader's key).
+  admin: ["admin.integrations.write"],
 };
 export const nameOf = (who: string) =>
   /^p\d+$/.test(who) ? `Player ${who.slice(1)}` : who.charAt(0).toUpperCase() + who.slice(1);
@@ -135,6 +146,8 @@ function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Re
   );
 }
 
+export const TEST_SECRETS = new SecretBox(new Map([[1, Buffer.alloc(32, 7)]]), 1);
+
 export const SERVICE_KEY = "tournament-tests-service-key-at-least-32-bytes";
 /** A Thursday evening in the event's zone (16:00Z is 18:00 in Helsinki). */
 export const T0 = new Date("2026-10-29T16:00:00Z");
@@ -155,6 +168,8 @@ export interface World {
   series: Record<string, boolean>;
   /** Bytes reserved on the event's quota so far. */
   reserved: number;
+  reader: FakeReader;
+  audits: AuditEntry[];
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
@@ -176,6 +191,8 @@ export async function world(pool: pg.Pool): Promise<World> {
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "tournament"), db);
   const matches = new FakeMatches();
+  const reader = new FakeReader();
+  const audits: AuditEntry[] = [];
   const w = {
     now: T0,
     reserved: 0,
@@ -228,6 +245,12 @@ export async function world(pool: pg.Pool): Promise<World> {
       },
       repair: () => Promise.resolve(),
     },
+    secrets: TEST_SECRETS,
+    readerFor: reader.for,
+    audit: (entry) => {
+      audits.push(entry);
+      return Promise.resolve();
+    },
   };
   matches.deps = deps;
   const app = buildApp(deps);
@@ -242,6 +265,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     store,
     deps,
     matches,
+    reader,
+    audits,
     call: (who, method, url, body, o = {}) =>
       app.inject({
         method,

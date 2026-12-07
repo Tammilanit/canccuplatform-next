@@ -5,11 +5,15 @@ import { install, installTenancy } from "@canccu/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { cloneRoutes } from "./clone.js";
+import { correctionRoutes } from "./corrections.js";
 import { pageRoutes } from "./pages/index.js";
 import { privacyRoutes } from "./privacy.js";
+import { readerRoutes } from "./reader-key.js";
 import { finalsRoutes } from "./routes-finals.js";
 import { meRoutes } from "./routes-me.js";
 import { playerRoutes } from "./routes-players.js";
+import { scoringRoutes } from "./routes-scoring.js";
+import { screenRoutes } from "./routes-screens.js";
 import { sessionRoutes } from "./routes-sessions.js";
 import { tournamentRoutes } from "./routes-tournaments.js";
 
@@ -47,6 +51,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     playerRoutes(event, deps);
     meRoutes(event, deps);
     finalsRoutes(event, deps);
+    scoringRoutes(event, deps);
+    screenRoutes(event, deps);
+    correctionRoutes(event, deps);
+    readerRoutes(event, deps);
     privacyRoutes(event, deps);
     cloneRoutes(event, deps);
     pageRoutes(event, deps);

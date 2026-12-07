@@ -15,7 +15,9 @@ import type { PlayerCard } from "../player-card.js";
 import { leaderboardChanged, standingsOf } from "../points.js";
 import type { StandingRow } from "../points.js";
 import type { TournamentRow } from "../types.js";
+import { correctionsNote } from "./corrections-view.js";
 import { chosen, switcher } from "./crew.js";
+import { standingsCsv } from "./standings-csv.js";
 import { playerCardView } from "./player-card-view.js";
 import {
   PREFIX,
@@ -211,12 +213,6 @@ function photoTiles(t: TournamentRow, photos: { slot: string; url: string }[]): 
   </div>`;
 }
 
-const csvCell = (v: string | number): string => {
-  // A cell that starts with = + - @ would be a formula in a spreadsheet: a name is text.
-  const text = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
-
 export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
   void app.register(multipart, { limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 4 } });
 
@@ -244,9 +240,10 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
           text: "The first session makes the tournament.",
         }),
       });
-    const standings = must(
+    const answer = must(
       await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`),
-    ).standings as StandingRow[];
+    );
+    const standings = answer.standings as StandingRow[];
     const lead = isLead(c);
     const finals = lead
       ? must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/finalists`))
@@ -290,7 +287,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
         <div class="canccu-card">
           ${table(standings, t.settings.final_size < standings.length ? t.settings.final_size : -1, standings.length === 0 ? new Map<string, number>() : await trends(t))}
         </div>
-        ${tieCallout(t, standings, lead)}
+        ${tieCallout(t, standings, lead)}${correctionsNote(answer.corrections)}
         <p class="trn-hint">
           Points are the placing's points plus awards. The cut is a setting, confirmed by the lead
           and never locked by itself.
@@ -300,26 +297,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
     });
   });
 
-  app.get<P>("/crew/standings.csv", async (request, reply) => {
-    await crewCtx(deps, request);
-    const { t } = await chosen(deps, request);
-    if (t === undefined)
-      throw new KitError("No tournament yet.", { status: 404, code: "not_found" });
-    const rows = must(
-      await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`),
-    ).standings as StandingRow[];
-    const csv = [
-      ["Place", "Player", "Points", "Sessions", "Wins"].join(","),
-      ...rows.map((r) =>
-        [r.rank, r.person.name, r.points, r.played, r.firsts].map(csvCell).join(","),
-      ),
-    ].join("\r\n");
-    return reply
-      .type("text/csv; charset=utf-8")
-      .header("content-disposition", 'attachment; filename="standings.csv"')
-      .header("cache-control", "no-store")
-      .send(`${csv}\r\n`);
-  });
+  standingsCsv(app, deps);
 
   // The screens follow the standings by `tournament.leaderboard.changed`: sending it again shows them.
   app.post<P>("/crew/standings/show", async (request, reply) => {

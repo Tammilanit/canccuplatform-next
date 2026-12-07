@@ -40,6 +40,16 @@ export interface MatchesClient {
   ): Promise<CrewAnswer>;
 }
 
+/** A crew call's answer, or matches' refusal in its own words and code for the page to show. */
+export function crewOk(a: CrewAnswer): CrewAnswer {
+  if (a.status < 400) return a;
+  const e = (a.body.error ?? {}) as { code?: string; message?: string };
+  throw new KitError(e.message ?? "matches refused it.", {
+    status: a.status >= 500 ? 502 : a.status,
+    code: e.code ?? "matches_unavailable",
+  });
+}
+
 const TIMEOUT_MS = 5000;
 
 export function httpMatches(
