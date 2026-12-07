@@ -3,16 +3,20 @@ event's time zone, moved to the new days on a later run, never over an agenda ch
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from canccu_kit import DEMO_TENANT, tenant_scope
+from canccu_kit import DEMO_TENANT, Event, tenant_scope
 from canccu_kit.rights import Session
 from conftest import NOW, Env
 
-from canccu_agenda import dev_seed, items, model, store
+from canccu_agenda import dev_seed, items, mirror, model, store
+
+SESSION_ADDED = Path(__file__).parent / "fixtures" / "tournament" / "session.added.json"
 
 
 async def demo_rows(env: Env) -> list[Any]:
@@ -46,6 +50,16 @@ async def add_by_hand(env: Env) -> None:
                 "visibility": "public",
             },
         )
+
+
+async def add_a_cup_session(env: Env) -> None:
+    """The tournament module's demo cup session, as its agenda item arrives (mirror.py)."""
+    raw = json.loads(SESSION_ADDED.read_text())
+    event = Event(
+        raw["id"], raw["type"], 1, raw["time"], "tournament", raw["data"], tenant=DEMO_TENANT
+    )
+    with tenant_scope(DEMO_TENANT):
+        await mirror.handle(env.deps, event)
 
 
 async def test_refused_outside_dev_mode(env: Env) -> None:
@@ -123,6 +137,42 @@ async def test_never_over_a_seeded_item_changed_by_hand(env: Env) -> None:
     assert await seed(env) == dev_seed.HAND_MADE
     titles = [r["title"] for r in await demo_rows(env)]
     assert "Big raffle" in titles and titles.count("Raffle") == 1
+
+
+async def test_the_tournaments_own_items_do_not_stop_a_later_day(env: Env) -> None:
+    # #978: the demo cup's sessions, added after the seed's run, kept it on its first day for good.
+    await seed(env)
+    await add_a_cup_session(env)
+    env.clock[0] = NOW + timedelta(days=1)
+    assert await seed(env) == dev_seed.SEEDED
+    rows = await demo_rows(env)
+    seeded = [r for r in rows if r["managed_by"] is None]
+    assert {local_day(r) for r in seeded} == {
+        NOW.date() + timedelta(days=1),
+        NOW.date() + timedelta(days=2),
+    }
+    # The tournament's item stays: it is the tournament module's to move.
+    assert [r["tournament_session_id"] for r in rows if r["managed_by"]] == ["ts_1"]
+
+
+async def test_a_persons_change_to_a_tournament_item_does_not_stop_it(env: Env) -> None:
+    # The seed never touches the tournament's items (as --force keeps them), so it keeps going.
+    await seed(env)
+    await add_a_cup_session(env)
+    cup = next(r for r in await demo_rows(env) if r["managed_by"])
+    with tenant_scope(DEMO_TENANT):
+        await items.edit(env.deps, organiser(), cup["id"], {"revision": 1, "location": "Hall B"})
+    env.clock[0] = NOW + timedelta(days=1)
+    assert await seed(env) == dev_seed.SEEDED
+
+
+async def test_a_persons_change_still_stops_it_beside_the_tournaments(env: Env) -> None:
+    await seed(env)
+    await add_a_cup_session(env)
+    await add_by_hand(env)
+    env.clock[0] = NOW + timedelta(days=1)
+    assert await seed(env) == dev_seed.HAND_MADE
+    assert "Board games" in {r["title"] for r in await demo_rows(env)}
 
 
 async def test_force_resets_to_the_demo_run_of_show(env: Env) -> None:
