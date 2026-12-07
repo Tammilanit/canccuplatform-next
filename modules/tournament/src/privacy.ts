@@ -12,6 +12,7 @@ import type { AppDeps } from "./http.js";
 import { lockedNow, syncEntrants } from "./sessions.js";
 import { onSession } from "./store.js";
 import type { SessionRow } from "./types.js";
+import { forgetPresence } from "./where-to-go.js";
 
 const REMOVED = "Removed player";
 
@@ -66,6 +67,7 @@ function scrub(value: unknown, user: string): unknown {
 }
 
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
+  await forgetPresence(c, user);
   const { rows } = await c.query(
     `SELECT DISTINCT s.id FROM tournament_sessions s LEFT JOIN tournament_registrations r ON r.tenant_id = s.tenant_id AND r.session_id = s.id
      WHERE r.user_id = $1 OR s.run::text LIKE '%' || $1 || '%' OR s.results::text LIKE '%' || $1 || '%'`,

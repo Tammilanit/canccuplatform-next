@@ -163,3 +163,23 @@ export async function handleBotEvent(deps: AppDeps, event: Event): Promise<void>
   });
   await deps.outbox.flush();
 }
+
+/**
+ * The hub's privacy delete (D16): the caller's name leaves the lobby's roster (names only, by the
+ * name they signed up with) and their rows the not-in-voice list. Before their sign-ups go.
+ */
+export async function forgetPresence(c: SqlClient, user: string): Promise<void> {
+  const without = (key: string) =>
+    `(SELECT COALESCE(jsonb_agg(n), '[]'::jsonb) FROM jsonb_array_elements(lobby_roster->'${key}') n
+      WHERE n #>> '{}' NOT IN (SELECT r.name FROM tournament_registrations r WHERE r.session_id = s.id AND r.user_id = $1))`;
+  await c.query(
+    `UPDATE tournament_sessions s SET lobby_roster = jsonb_set(jsonb_set(lobby_roster, '{present}', ${without("present")}), '{missing}', ${without("missing")})
+     WHERE lobby_roster IS NOT NULL AND EXISTS (SELECT 1 FROM tournament_registrations r WHERE r.session_id = s.id AND r.user_id = $1)`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_sessions SET not_in_voice = (SELECT COALESCE(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(not_in_voice) e WHERE e->>'user_id' IS DISTINCT FROM $1)
+     WHERE not_in_voice @> jsonb_build_array(jsonb_build_object('user_id', $1::text))`,
+    [user],
+  );
+}
