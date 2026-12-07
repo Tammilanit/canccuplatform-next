@@ -56,6 +56,26 @@ interface Drawn {
   next: { index: number | null; until: number } | null;
   /** The hero's rotation marks while it rotates (mockup 02): a bar and a dot per widget. */
   marks: HTMLElement | null;
+  /** When the clock's turn ends that the box chose what it shows for (`keptTurn`). */
+  turnEnd: number;
+}
+
+/**
+ * The turn a box keeps (#977): while the clock's turn it chose for is still on, a rotation's
+ * turn stays, with its fresh view, unless a claim comes or goes or the turn left the rotation.
+ */
+function keptTurn(
+  d: Drawn,
+  chosen: Choice,
+  turnEnd: number,
+  state: ScreenState,
+  now: number,
+): Choice | undefined {
+  const s = d.shown;
+  if (s === null || d.turnEnd !== turnEnd || turnIndexOf(s) === null) return undefined;
+  if (typeof chosen !== "object" || chosen === null || chosen.key.startsWith("claim:"))
+    return undefined;
+  return heldShown(d.state, s, state, now);
 }
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
@@ -153,6 +173,7 @@ export class Screen {
         claim: null,
         next: null,
         marks: null,
+        turnEnd: Number.NaN,
       };
       this.regions.set(r.id, drawn);
       this.root.append(el);
@@ -197,30 +218,46 @@ export class Screen {
     const drawns = [...this.regions.values()];
     const regions = drawns.map((d) => d.state);
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
+    const zoneKey = state.zone?.key ?? "";
+    const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
+    // A box keeps what it chose for the clock's turn until that turn ends (#977), and the others
+    // place around it: before, the boxes were deduped anew each second, so a box changed
+    // mid-turn whenever another turned, and the same widget showed in two boxes during fades.
+    const base: Choice[] = chosen.map(
+      (c, i) => keptTurn(drawns[i] as Drawn, c, turnEnds[i] ?? Number.NaN, state, now) ?? c,
+    );
+    const fixed = new Set(base.flatMap((c, i) => (c === chosen[i] ? [] : [i])));
+    let shown = joinedShown(regions, base, state, now, fixed);
     // What each box would show were its change let through, for the choreographer to pace.
-    const wanted = joinedShown(regions, chosen, state, now);
     const released = this.pace.release(
-      drawns.flatMap((d, i) => (paced(d.shown, wanted[i]) ? [d.state.id] : [])),
+      drawns.flatMap((d, i) => (paced(d.shown, shown[i]) ? [d.state.id] : [])),
       now,
     );
-    // A change the choreographer holds back keeps the box on its turn, with that turn's fresh
-    // view; the hero and the rail are then joined on what the boxes show, so an item the hero
-    // shows is never on the rail as well, nor off both.
-    const held = drawns.map((d, i) =>
-      d.shown !== null && paced(d.shown, wanted[i]) && released !== d.state.id
-        ? heldShown(d.state, d.shown, state, now)
-        : undefined,
-    );
-    const shown = held.every((h) => h === undefined)
-      ? wanted
-      : joinedShown(
-          regions,
-          chosen.map((c, i) => (held[i] === undefined ? c : (held[i] ?? null))),
-          state,
-          now,
-        );
+    // Pacing after placement: a change the choreographer holds back keeps the box on its turn,
+    // with that turn's fresh view, and the others place around it again, so a held box is never
+    // also shown elsewhere; the hero and the rail are then joined on what the boxes show.
+    const tried = new Set<number>();
+    for (;;) {
+      const hold = drawns.flatMap((d, i) =>
+        !fixed.has(i) && !tried.has(i) && paced(d.shown, shown[i]) && released !== d.state.id
+          ? [i]
+          : [],
+      );
+      if (hold.length === 0) break;
+      for (const i of hold) {
+        tried.add(i);
+        const d = drawns[i] as Drawn;
+        const held = d.shown === null ? undefined : heldShown(d.state, d.shown, state, now);
+        if (held === undefined) continue;
+        base[i] = held;
+        fixed.add(i);
+      }
+      shown = joinedShown(regions, base, state, now, fixed);
+    }
     for (const [i, drawn] of drawns.entries()) {
       const next = shown[i] ?? null;
+      if (typeof next !== "object" || next?.key !== drawn.shown?.key)
+        drawn.turnEnd = turnEnds[i] ?? Number.NaN;
       this.show(drawn, next, motion);
       // A step's own cue picture wins over the claim's, from the step's start (#114).
       applyCue(drawn.el, (typeof next === "object" ? next?.cue : undefined) ?? drawn.claim, now);
