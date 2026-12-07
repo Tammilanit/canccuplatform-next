@@ -26,7 +26,7 @@ MATCH = {
     "opponents": [{"name": "Team 1"}],
     "urgent": True,
 }
-SUMMARY = {
+SUMMARY: dict[str, Any] = {
     "next": {"session": SESSION},
     "where_to_go": {
         "session_id": "ts_1",
