@@ -162,7 +162,8 @@ export function tourneyClaim(facts: ZoneFacts): Override | null {
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
   return {
-    id: `tournament:${id}:${phase.kind}`,
+    // A claim id (contracts/screen.md, The tournament's hero), no Valkey key.
+    id: ["tournament", id, phase.kind].join(":"),
     kind: "block",
     zones: [],
     rank: TOURNEY_RANK,
