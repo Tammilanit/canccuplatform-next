@@ -27,26 +27,60 @@ def answer_schema() -> Draft202012Validator:
     return Draft202012Validator(schema)
 
 
-def defined_presets() -> dict[str, str]:
-    """Each preset a module's own contract defines (`<module>_<name>` in `contracts/<module>.md`,
-    as a `<module>_<name>`: bullet or in a line about a preset), with the contract line that
-    defines it. Another contract may mention a preset (matches.md names the tournament's); only
-    its module's contract defines it."""
-    found: dict[str, str] = {}
-    for path in sorted(CONTRACTS.glob("*.md")):
-        module = path.stem
-        for line in path.read_text(encoding="utf-8").splitlines():
-            # The definition form: a bullet `<module>_<name>`: rights (tournament.md, Rights).
-            bullet = re.match(rf"\s*[-*]\s+`({module}_[a-z0-9_]+)`:", line)
-            if bullet:
-                found.setdefault(bullet.group(1), line)
-                continue
-            # A prose line about a preset names it as a word of its own: a field such as
-            # `show_preset` is not a preset definition.
-            if not re.search(r"\bpresets?\b", line, re.IGNORECASE):
-                continue
-            for preset in re.findall(rf"`({module}_[a-z0-9_]+)`", line):
-                found.setdefault(preset, line)
+RIGHT = r"`[a-z]+\.[a-z0-9_.]+`"
+# The rights a preset lists: the first run of rights joined by commas, "and" or white space, so a
+# right the same paragraph names afterwards (the right to grant it) is not the preset's.
+RIGHTS_RUN = re.compile(rf"{RIGHT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s+){RIGHT})*")
+BULLET = re.compile(r"\s*[-*]\s")
+
+
+def blocks(text: str) -> list[str]:
+    """Paragraphs, and each bullet with its continuation lines: a definition wrapped over lines
+    stays whole, and two bullets never share one."""
+    found: list[list[str]] = []
+    current: list[str] = []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or BULLET.match(line):
+            if current:
+                found.append(current)
+            current = [line] if line.strip() and not line.lstrip().startswith("#") else []
+        else:
+            current.append(line)
+    if current:
+        found.append(current)
+    return ["\n".join(b) for b in found]
+
+
+def defined_presets(texts: dict[str, str] | None = None) -> dict[str, tuple[str, ...]]:
+    """Each preset a module's own contract defines (`<module>_<name>` in `contracts/<module>.md`),
+    with the rights it lists. Another contract may mention a preset (matches.md names the
+    tournament's); only its module's contract defines it. `texts` (module → contract text) stands
+    in for the contracts in the parser's own tests.
+
+    A preset is a `<module>_<name>` in a block that says "preset", or one in a definition's shape
+    (`` `<module>_<name>`: `<right>` ``, a bullet or not). "Preset" means other things too (a
+    field such as `show_preset`, moments' scene presets), so an own name in such a block must
+    list rights: a preset whose rights cannot be read fails the run instead of going unserved."""
+    if texts is None:
+        texts = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CONTRACTS.glob("*.md"))}
+    found: dict[str, tuple[str, ...]] = {}
+    for module, text in texts.items():
+        name = re.compile(rf"`({module}_[a-z0-9_]+)`")
+        shape = re.compile(rf"`({module}_[a-z0-9_]+)`\)?\**:\s*{RIGHT}")
+        for block in blocks(text):
+            about_presets = re.search(r"\bpresets?\b", block, re.IGNORECASE) is not None
+            presets = [
+                m for m in name.finditer(block) if about_presets or shape.match(block, m.start())
+            ]
+            names = {m.group(1) for m in presets}
+            for m in presets:
+                # One preset: the block's first list of rights, wherever its name stands. Several:
+                # each the list after its own name.
+                run = RIGHTS_RUN.search(block, 0 if len(names) == 1 else m.end())
+                if run is None:
+                    pytest.fail(f"{module}.md: cannot read the rights of the preset {m.group(1)}")
+                rights = tuple(r.strip("`") for r in re.findall(RIGHT, run.group(0)))
+                found.setdefault(m.group(1), rights)
     return found
 
 
@@ -86,6 +120,15 @@ async def test_the_presets_need_the_right_to_grant(
     assert (await world.browser().get(PATH)).status_code == 401
     r = await world.browser(member).get(PATH)
     assert r.status_code == 403 and "screen_crew" not in r.text
+    # The admin role holds every right but the one to grant: it catches a switch to a broader one.
+    aino = next(u for u, _ in await world.store.list_users() if u.name == "Aino")
+    r = await world.client.post(f"/admin/people/{aino.id}", data={"role": "admin"})
+    assert r.status_code == 303
+    admin = world.browser(member)
+    assert (await admin.get("/api/admin/settings/admin")).status_code == 200
+    r = await admin.get(PATH)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "missing_right"
+    assert "screen_crew" not in r.text
 
 
 def test_every_preset_a_contract_defines_is_served() -> None:
@@ -94,13 +137,43 @@ def test_every_preset_a_contract_defines_is_served() -> None:
     assert set(defined) == {p.id for p in PRESETS}
 
 
-def test_each_preset_holds_the_rights_its_contract_names() -> None:
+def test_each_preset_holds_exactly_the_rights_its_contract_names() -> None:
+    # Both ways: a right dropped from presets.py, or added to a contract's list, fails.
     defined = defined_presets()
     for preset in PRESETS:
         assert preset.id.startswith(f"{preset.module}_")
-        line = defined[preset.id]
-        for right in preset.rights:
-            assert f"`{right}`" in line, f"{preset.id}: {right} is not in its contract"
+        assert set(defined[preset.id]) == set(preset.rights), preset.id
+
+
+def test_a_preset_split_over_lines_is_still_found() -> None:
+    bullet = "Presets:\n\n- `demo_crew`:\n  `demo.a.read`,\n  `demo.b.write`\n"
+    assert defined_presets({"demo": bullet}) == {"demo_crew": ("demo.a.read", "demo.b.write")}
+    prose = "The\npreset `demo_lead`\nholds `demo.a.read`."
+    assert defined_presets({"demo": prose}) == {"demo_lead": ("demo.a.read",)}
+
+
+def test_a_preset_found_by_its_shape() -> None:
+    text = "Crew (`demo_crew`): `demo.a.read` and `demo.b.write`."
+    assert defined_presets({"demo": text}) == {"demo_crew": ("demo.a.read", "demo.b.write")}
+
+
+def test_only_the_first_list_of_rights_is_the_presets() -> None:
+    text = (
+        "The preset: `demo.a.read`, `demo.b.write` and\n`demo.c.take` (a reason). Admin grants it"
+        " (right `admin.rights.write`) as the preset `demo_crew`."
+    )
+    assert defined_presets({"demo": text}) == {
+        "demo_crew": ("demo.a.read", "demo.b.write", "demo.c.take")
+    }
+
+
+def test_a_preset_whose_rights_cannot_be_read_fails_loudly() -> None:
+    with pytest.raises(pytest.fail.Exception, match="demo_crew"):
+        defined_presets({"demo": "The preset `demo_crew` holds the demo rights."})
+
+
+def test_only_its_own_module_defines_a_preset() -> None:
+    assert defined_presets({"other": "The preset `demo_crew`: `demo.a.read`."}) == {}
 
 
 def test_a_preset_grants_only_rights_a_member_may_be_granted() -> None:

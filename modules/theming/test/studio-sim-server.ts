@@ -3,9 +3,10 @@
  * every write must name (a stale one gets 409, as the real API answers), and the Studio page drawn
  * from it. The page keeps the real pages' shape where the save code reads it: the forms and their
  * `data-action`, the `data-refresh` parts a save draws again, the saved label and both Publish
- * buttons (held for the preview when the CSS changed, off while the draft has an error). The box
- * slider's step is `any`: happy-dom finds 0.85 off a 0.05 step from 0.5 (a float error), and the
- * form's check would refuse every save.
+ * buttons (held for the preview when the CSS changed, off while the draft has an error), Make it
+ * yours's Reset and Advanced's "Use the system font" buttons. The box slider's step is `any`:
+ * happy-dom finds 0.85 off a 0.05 step from 0.5 (a float error), and the form's check would refuse
+ * every save.
  */
 
 export type Kind = "yours" | "advanced" | "gallery";
@@ -28,6 +29,18 @@ const PRESET_CSS: Record<string, string> = {
 export const PUBLISHED_CSS = "/* published */";
 /** CSS the server's check marks with an error: the editor saves nothing of it. */
 export const UNSAFE_CSS = "@import url(x);";
+/** The editor's file when the theme does not name it yet: its first Save names it and reloads. */
+export const NEW_FILE = "css/new.css";
+/** Make it yours's Reset: back to the look the draft came from. */
+export const RESET = ["neon", "night"] as const;
+/** What Reset puts back: the preset's colours, fonts, corners and background; the logo stays. */
+const PRESET_BRAND = {
+  primary: "#3ddcff",
+  accent: "#b98cff",
+  roundness: "soft",
+  box_opacity: 0.85,
+  font_pair: "",
+};
 
 export interface Draft {
   version: number;
@@ -37,6 +50,8 @@ export interface Draft {
     roundness: string;
     box_opacity: number;
     font_pair: string;
+    /** The stored logo's path, or "" for none. */
+    logo: string;
   };
   body: string;
   tokens: Record<string, string>;
@@ -61,23 +76,24 @@ export class Server {
   /** The draft has an error problem: Publish is off, not held for the preview. */
   errors = false;
   published: number[] = [];
+  /** The files the draft holds besides the editor's CSS, by path. */
+  readonly files = new Map<string, string>();
+  /** The editor's file is named in theme.yaml: its Save no longer reloads. */
+  listed: boolean;
 
   constructor(
     readonly kind: Kind,
     version: number,
     css: string,
+    newFile = false,
   ) {
+    this.listed = !newFile;
     this.d = {
       version,
-      brand: {
-        primary: "#3ddcff",
-        accent: "#b98cff",
-        roundness: "soft",
-        box_opacity: 0.85,
-        font_pair: "",
-      },
-      body: "",
-      tokens: { "colors.surface": "#161a2e", "sizes.gap": "8px" },
+      brand: { ...PRESET_BRAND, logo: "" },
+      // Advanced's fonts, each with its "Use the system font" button in the check.
+      body: kind === "advanced" ? "Exo" : "",
+      tokens: { "colors.surface": "#161a2e", "sizes.gap": "8px", "fonts.heading": "Orbitron" },
       css,
       preset: "",
     };
@@ -139,6 +155,8 @@ export class Server {
       if (typeof b.roundness === "string") brand.roundness = b.roundness;
       if (typeof b.box_opacity === "number") brand.box_opacity = b.box_opacity;
       brand.font_pair = typeof b.font_pair === "string" ? b.font_pair : "";
+      // A brand that names no logo has none: a save that went without it dropped it.
+      brand.logo = typeof b.logo === "string" ? b.logo : "";
       return { status: 200, data: { draft: { draft_version: this.bump("page") } } };
     }
     if (route === "PATCH /api/theming/draft/tokens") {
@@ -156,13 +174,20 @@ export class Server {
       const preset = String(b.preset);
       this.d.preset = `${preset}/${String(b.scheme)}`;
       this.d.css = PRESET_CSS[preset] ?? PUBLISHED_CSS;
+      if (this.kind === "yours") {
+        this.d.brand = { ...PRESET_BRAND, logo: this.d.brand.logo };
+        this.d.body = "";
+      }
       return { status: 200, data: { draft_version: this.bump("page") } };
     }
     if (route === "PATCH /api/theming/draft/parts") {
+      if (((b.css ?? []) as string[]).includes(NEW_FILE)) this.listed = true;
       return { status: 200, data: { draft_version: this.bump("page") } };
     }
     if (route === "PUT /api/theming/draft/file") {
-      this.d.css = String(body);
+      const file = new URL(url, "http://localhost").searchParams.get("path") ?? "";
+      if (file.startsWith("images/")) this.files.set(file, String(body));
+      else this.d.css = String(body);
       return {
         status: 200,
         data: { draft_version: this.bump("page"), problems: [], files: [] },
@@ -201,7 +226,8 @@ ${this.kind === "yours" ? this.yours() : this.kind === "advanced" ? this.advance
       values
         .map((v) => `<input type="radio" name="${name}" value="${v}"${on(v === now, "checked")}>`)
         .join("");
-    return `<form class="canccu-studio-form canccu-studio-yours" data-action="brand">
+    const logo = b.logo === "" ? "" : `<input type="hidden" name="logo" value="${esc(b.logo)}">`;
+    return `<form class="canccu-studio-form canccu-studio-yours" data-action="brand">${logo}
 <input type="file" name="logo_file">
 <input type="radio" name="plate_kind" value="none" checked>
 <input type="color" data-hex-for="primary" value="${b.primary}"><input class="canccu-studio-colour__hex" name="primary" value="${b.primary}" required pattern="#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})">
@@ -213,6 +239,7 @@ ${radios("font_pair", PAIRS, b.font_pair)}
 <div data-refresh="box-opacity"><span><input type="range" name="box_opacity" min="0.5" max="1" step="any" value="${String(b.box_opacity)}"><output>Box</output></span></div>
 <div data-refresh="check">No problems.</div>
 </form>
+<div data-refresh="reset"><dialog id="canccu-studio-reset"><button type="button" data-action="preset" data-preset="${RESET[0]}" data-scheme="${RESET[1]}">Reset</button></dialog></div>
 <form class="canccu-studio-form canccu-studio-font" data-action="font"><select name="body">${FONTS.map((f) => `<option value="${f}"${on(f === this.d.body, "selected")}>${f || "System"}</option>`).join("")}</select></form>`;
   }
 
@@ -222,7 +249,7 @@ ${radios("font_pair", PAIRS, b.font_pair)}
 <input form="canccu-studio-tokens" name="colors.surface" data-var="--canccu-color-surface" value="${t["colors.surface"] ?? ""}">
 <input form="canccu-studio-tokens" type="range" id="canccu-gap" name="sizes.gap" data-var="--canccu-gap" data-unit="px" min="0" max="32" step="1" value="${String(Number.parseInt(t["sizes.gap"] ?? "8", 10))}"><output for="canccu-gap">8 px</output>
 <span data-refresh="reads-surface">Reads well</span>
-<form class="canccu-studio-form canccu-studio-editor" data-action="editor" data-path="css/base.css" data-listed="1"><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
+<form class="canccu-studio-form canccu-studio-editor" data-action="editor" ${this.listed ? 'data-path="css/base.css" data-listed="1"' : `data-path="${NEW_FILE}"`}><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
 <div data-refresh="check">No problems.${["heading", "body"].map((f) => `<button type="button" data-action="font-system" data-token="${f}">Use the system font</button>`).join("")}</div>`;
   }
 

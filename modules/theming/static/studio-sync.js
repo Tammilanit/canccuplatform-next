@@ -1,11 +1,14 @@
 /*
  * The Studio's one save in flight (#911, #924, #958): what is changed is saved after the save that
- * runs, each save that went through is read back (studio-live.js) before the next is sent, and a
- * click on anything else (Publish, Reset) waits until the page is idle. The rules it keeps, which
- * test/studio-sequences.test.ts checks over random runs: every edit reaches the server or is still
- * shown as unsaved; the label never says Saved while anything is unsent; a held click runs once,
- * only when the page is idle; and nothing is saved over another organiser's newer draft. studio.js
- * hands it the page's actions; it hands back `run` and `conflict`.
+ * runs, and each save that went through is read back (studio-live.js) before the next is sent. When
+ * that read fails (the `unread` path, #938), the next edit is still sent, with no read-back: only
+ * the server's 409 then keeps it off another organiser's newer version, and Publish waits for a
+ * read that works. A click on anything else (Publish, Reset) waits until the page is idle, and a
+ * click that may reload (a new file's Save) goes after the forms changed before it. The rules it
+ * keeps, which test/studio-sequences.test.ts checks over random runs: every edit reaches the
+ * server or is still shown as unsaved; the label never says Saved while anything is unsent; a held
+ * click runs once, only when the page is idle; and nothing is saved over another organiser's newer
+ * draft. studio.js hands it the page's actions; it hands back `run` and `conflict`.
  */
 "use strict";
 
@@ -34,6 +37,7 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
    * like a form's, sent by the save loop, and kept for the next save when its own failed.
    */
   let heldEdit;
+  let heldAhead;
   /**
    * The last other click made while a save ran or an edit was unsent (Publish, Reset): it runs
    * once, when the page is idle, so a Publish waits until the previews show the saved version
@@ -185,6 +189,13 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
       }
     } else {
       if (!forHeld) pending = undefined;
+      // A form changed before this click goes first, and the click after it, as a held one: the
+      // click may reload the page (a new file's Save) over the form's unsent change (#972).
+      const first = autosaves(action) ? undefined : autoSaved().find(unsaved);
+      if (first !== undefined) {
+        heldEdit = heldAhead = [el, control];
+        return void run(first, first, true);
+      }
       // A newer look or Save stands for the older one held.
       if (!autosaves(action)) heldEdit = undefined;
     }
@@ -205,6 +216,10 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
     // Only a run that saved everything lets the waiting click go; else the message says why not.
     const held = pending;
     pending = undefined;
+    // A click held behind forms that did not go through is no edit: its dialog is still open and
+    // the person may back out of it, so it must not fire on a later unrelated save (#972).
+    if (outcome !== true && heldEdit === heldAhead) heldEdit = undefined;
+    heldAhead = undefined;
     if (stopped) return;
     if (unread) {
       // The previews still show the version before: Publish waits for a refresh that is read.

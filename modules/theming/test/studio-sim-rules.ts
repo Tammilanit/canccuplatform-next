@@ -1,14 +1,18 @@
 /**
  * One seeded run of the save code (#958): the person's edits on the page's forms, Publish clicks at
- * any moment, slow, failed and reordered answers and, at times, a second organiser's newer draft;
- * and the four rules checked as it runs:
+ * any moment, Make it yours's Reset, Advanced's "Use the system font" and a Save of a file the
+ * theme does not name yet (#972: the three paths behind PR #963's regressions), slow, failed and
+ * reordered answers and, at times, a second organiser's newer draft; and the four rules checked as
+ * it runs:
  *   1. every edit reaches the server or is still shown as unsaved;
  *   2. the label never says "Saved" while anything is unsent;
- *   3. Publish sends only after the page is idle, and only once;
+ *   3. Publish and "Use the system font" send only after the page is idle, a click is sent at most
+ *      once and for the control clicked;
  *   4. a newer draft from someone else is never overwritten without the "Another organiser
  *      changed this draft" notice.
  * An edit is its field's last value set by the person; it has reached the server when the server
- * stores that value (the second organiser never changes the person's fields).
+ * stores that value (the second organiser never changes the person's fields). A Reset the server
+ * stores puts back the edits sent before it: that is what the person asked for.
  */
 import { World, rng } from "./studio-sim.js";
 import type { Fault, Rng } from "./studio-sim.js";
@@ -31,6 +35,7 @@ export interface Run {
 }
 
 const KINDS: readonly Kind[] = ["yours", "advanced", "gallery"];
+const FONT_TOKENS = ["heading", "body"] as const;
 const HEX = ["#3ddcff", "#ff5a36", "#12ab34", "#7a5cff", "#f0c419"];
 /** A whole run of a page that never settles is a fault of its own. */
 const MAX_STEPS = 20_000;
@@ -58,11 +63,33 @@ function weather(r: Rng): (method: string, url: string) => Fault {
   };
 }
 
+/** The clicks the person made that are not sent yet: each is sent at most once. */
+interface Clicks {
+  /** Looks and Resets clicked, ever. */
+  presets: number;
+  /** The token of the last "Use the system font" clicked and not yet sent. */
+  font: string | undefined;
+}
+
 /** One of the person's moves on `kind`'s page: what it does, and the field and value it sets. */
 type Move = (w: World) => [string, string] | undefined;
-function moves(kind: Kind, r: Rng): Move[] {
+function moves(kind: Kind, r: Rng, clicks: Clicks): Move[] {
+  /** A look or Reset: counted before the click, which may send it at once. */
+  const preset = (w: World, selector: string): boolean => {
+    clicks.presets += 1;
+    if (w.click(selector)) return true;
+    clicks.presets -= 1;
+    return false;
+  };
   if (kind === "yours") {
     return [
+      (w) => {
+        // Rarer than a change: a Reset that goes through reloads the page and ends the run.
+        if (r.chance(0.7)) return undefined;
+        w.say("person clicks Reset");
+        if (!preset(w, 'dialog [data-action="preset"]')) w.say("Reset is off: no click");
+        return undefined;
+      },
       (w) => {
         const v = r.pick(ROUNDNESS);
         w.choose("roundness", v);
@@ -113,6 +140,17 @@ function moves(kind: Kind, r: Rng): Move[] {
         return ["tokens.sizes.gap", `${v}px`];
       },
       (w) => {
+        const token = r.pick(FONT_TOKENS);
+        const before = clicks.font;
+        clicks.font = token;
+        w.say(`person clicks Use the system font for ${token}`);
+        if (!w.click(`[data-action="font-system"][data-token="${token}"]`)) {
+          clicks.font = before;
+          w.say("the button is off: no click");
+        }
+        return undefined;
+      },
+      (w) => {
         const v = r.pick([
           PUBLISHED_CSS,
           "/* mine */",
@@ -127,7 +165,7 @@ function moves(kind: Kind, r: Rng): Move[] {
   return [
     (w) => {
       const [p, s] = r.pick(PRESETS);
-      return w.click(`[data-action="preset"][data-preset="${p}"][data-scheme="${s}"]`)
+      return preset(w, `[data-action="preset"][data-preset="${p}"][data-scheme="${s}"]`)
         ? ["preset", `${p}/${s}`]
         : undefined;
     },
@@ -140,14 +178,22 @@ export async function runSeed(seed: number): Promise<Run> {
   const broken: string[] = [];
   const edits = new Map<string, string>();
   let publishes = 0;
-  /** When Publish was sent: an edit made after it belongs to the draft its reload starts. */
-  let publishedAt: number | undefined;
+  let presetsSent = 0;
+  /**
+   * When the last click that reloads the page went (Publish, Reset, "Use the system font", a new
+   * file's Save): an edit made after it belongs to the draft its reload starts.
+   */
+  let reloadSentAt: number | undefined;
+  /** When the last Reset went: once stored, it puts back every edit made before. */
+  let resetSentAt = 0;
   const editedAt = new Map<string, number>();
   const brokenPreviews = r.chance(0.1);
+  const clicks: Clicks = { presets: 0, font: undefined };
   const world: World = new World({
     kind,
     version: r.int(1, 9),
     css: r.chance(0.5) ? PUBLISHED_CSS : "/* own */",
+    newFile: kind === "advanced" && r.chance(0.4),
     faults: weather(r),
     previews: () => (brokenPreviews ? undefined : r.int(1, 800)),
   });
@@ -173,33 +219,72 @@ export async function runSeed(seed: number): Promise<Run> {
     broken.push(`${rule}: ${what} (at ${String(world.clock.now)} ms)`);
   };
 
+  /** A click that waits until the page is idle: nothing runs, nothing is unsent. */
+  const idle = (what: string): void => {
+    if (world.inflight > 0) fail("rule 3", `${what} was sent while another request ran`);
+    const left = unsent();
+    if (left.length > 0) fail("rule 3", `${what} was sent before ${left.join(", ")} was saved`);
+  };
+  /** The token a "Use the system font" sends; undefined for any other tokens save. */
+  const systemFont = (body: string | undefined): string | undefined => {
+    if (kind !== "advanced" || body === undefined) return undefined;
+    const fonts = (JSON.parse(body) as { tokens?: { fonts?: object } }).tokens?.fonts;
+    return fonts === undefined ? undefined : Object.keys(fonts).join(",");
+  };
+  const at = (method: string, url: string, route: string): boolean =>
+    `${method} ${new URL(url, "http://localhost").pathname}` === route;
+
   world.hooks = {
-    request(method, url) {
-      if (!(method === "POST" && url.endsWith("/api/theming/draft/publish"))) return;
+    request(method, url, body) {
+      const now = world.clock.now;
+      if (at(method, url, "PUT /api/theming/draft/preset")) {
+        presetsSent += 1;
+        if (presetsSent > clicks.presets)
+          fail("rule 3", "a look or Reset was sent again without a new click");
+        if (kind === "yours") reloadSentAt = resetSentAt = now;
+      }
+      if (at(method, url, "PATCH /api/theming/draft/tokens")) {
+        const token = systemFont(body);
+        if (token === undefined) return;
+        reloadSentAt = now;
+        if (token !== clicks.font) {
+          const asked = clicks.font ?? "no button";
+          fail("rule 3", `Use the system font for ${asked} sent ${token}`);
+        }
+        clicks.font = undefined;
+        idle("Use the system font");
+      }
+      // A new file's Save starts with its check, and reloads once the theme names the file.
+      const editor = world.doc.querySelector<HTMLElement>('form[data-action="editor"]');
+      if (at(method, url, "POST /api/theming/draft/check") && editor?.dataset.listed !== "1")
+        reloadSentAt = now;
+      if (!at(method, url, "POST /api/theming/draft/publish")) return;
       publishes += 1;
-      publishedAt = world.clock.now;
+      reloadSentAt = now;
       if (publishes > 1) fail("rule 3", "Publish was sent twice");
-      if (world.inflight > 0) fail("rule 3", "Publish was sent while another request ran");
-      const left = unsent();
-      if (left.length > 0) fail("rule 3", `Publish was sent before ${left.join(", ")} was saved`);
+      idle("Publish");
       // The version the page names: another organiser's newer one refuses the Publish (409).
       const v = Number(world.root.dataset.draftVersion);
       if (world.server.cssChanged && world.previewed !== v)
         fail("rule 3", `Publish was sent before the previews showed version ${String(v)}`);
     },
-    write(base) {
+    write(base, method, url) {
       if (world.server.writers.get(base) === "other" && !world.conflictShown)
         fail("rule 4", `a save went over the other organiser's version ${String(base)}`);
+      if (kind !== "yours" || !at(method, url, "PUT /api/theming/draft/preset")) return;
+      for (const [field] of edits)
+        if (/^(brand|font)\./.test(field) && (editedAt.get(field) ?? 0) <= resetSentAt)
+          edits.delete(field);
     },
     reload() {
       const lost = unsent().filter(
-        (f) => publishedAt === undefined || (editedAt.get(f) ?? 0) < publishedAt,
+        (f) => reloadSentAt === undefined || (editedAt.get(f) ?? 0) < reloadSentAt,
       );
       if (lost.length > 0) fail("rule 1", `the reload dropped ${lost.join(", ")}`);
     },
   };
 
-  const list = moves(kind, r);
+  const list = moves(kind, r, clicks);
   let t = r.int(0, 300);
   for (let i = r.int(3, 24); i > 0; i -= 1) {
     // Bursts of quick changes and pauses between them.

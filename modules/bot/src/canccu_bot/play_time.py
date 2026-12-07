@@ -58,6 +58,8 @@ class Window:
     hours: int
     since: datetime | None
     """The reset (`stats_since`): nothing before it counts. None: never reset."""
+    defaulted: bool = False
+    """Admin did not answer: the defaults, which know no reset (#932)."""
 
     def start(self, end: datetime, hours: int | None = None) -> datetime:
         start = end - timedelta(hours=self.hours if hours is None else hours)
@@ -81,21 +83,18 @@ _DEFAULTED: set[str] = set()
 once per tenant, not on every read (only the log depends on it)."""
 
 
-async def window(d: Deps, *, fall_back: bool = True) -> Window:
+async def window(d: Deps) -> Window:
     """The current tenant's window from the bot's settings (admin's `declarations/bot.yaml`).
-    While admin does not answer a tenant's first read, the defaults (#932): the stats and the
-    screens' top games never fail, nor go empty, because admin was slow; the next read asks
-    again, since the kit caches only a read that worked. The Overview passes `fall_back=False`:
-    it shows the reset and the start of the count, which defaults would misstate, so it leaves
-    the section out instead."""
+    While admin does not answer a tenant's first read, the defaults, marked `defaulted` (#932):
+    the stats and the screens' top games never fail, nor go empty, because admin was slow; the
+    next read asks again, since the kit caches only a read that worked. Each answer then says so
+    and leaves out what only the settings can say (#990; stats.py, the Overview)."""
     if d.settings is None:
         return Window(DEFAULT_WINDOW_HOURS, None)
     tenant = require_tenant()
     try:
         await d.settings.ensure()
     except Exception as exc:  # admin down, slow (the kit's 5 s timeout) or answering an error
-        if not fall_back:
-            raise
         if tenant not in _DEFAULTED:
             _DEFAULTED.add(tenant)
             log.warning(
@@ -104,7 +103,7 @@ async def window(d: Deps, *, fall_back: bool = True) -> Window:
                 type(exc).__name__,
                 DEFAULT_WINDOW_HOURS,
             )
-        return Window(DEFAULT_WINDOW_HOURS, None)
+        return Window(DEFAULT_WINDOW_HOURS, None, defaulted=True)
     _DEFAULTED.discard(tenant)
     hours = d.settings.get("stats_window_hours", DEFAULT_WINDOW_HOURS)
     if isinstance(hours, bool) or not isinstance(hours, int):
