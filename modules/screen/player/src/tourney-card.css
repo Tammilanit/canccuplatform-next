@@ -1,0 +1,214 @@
+/*
+ * The tournament's player card (sheet 08) in the finalist intro and `finalist_cards`, the
+ * champion's two columns, and `tournament_progress`'s stepped bar (#948). In `canccu-base` like
+ * tourney.css, the phases' layout.
+ */
+@layer canccu-base {
+  /* The player card (sheet 08): the session name on one line, the badges in one row, the points big. */
+  .canccu-widget__tourney-cards {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: calc(2 * var(--canccu-u));
+    min-height: 0;
+  }
+
+  .canccu-widget__tourney-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-u));
+    min-width: 0;
+    text-align: center;
+  }
+
+  .canccu-widget__tourney-face {
+    width: calc(14 * var(--canccu-u));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--canccu-color-surface);
+    border: calc(0.3 * var(--canccu-u)) solid var(--canccu-color-accent);
+  }
+
+  .canccu-widget__tourney-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .canccu-widget__tourney-initial {
+    font-family: var(--canccu-font-display);
+    font-size: calc(7 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-name,
+  .canccu-widget__tourney-best {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .canccu-widget__tourney-name {
+    font-size: calc(3.6 * var(--canccu-u));
+    font-weight: 700;
+  }
+
+  .canccu-widget__tourney-badges {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: calc(0.6 * var(--canccu-u));
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .canccu-widget__tourney-badges li {
+    flex: none;
+    padding: calc(0.3 * var(--canccu-u)) calc(1 * var(--canccu-u));
+    border: calc(0.2 * var(--canccu-u)) solid var(--canccu-color-accent);
+    border-radius: 999px;
+    font-size: calc(1.8 * var(--canccu-u));
+    white-space: nowrap;
+  }
+
+  .canccu-widget__tourney-points {
+    margin: 0;
+    font-size: calc(2.2 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__tourney-points strong {
+    font-family: var(--canccu-font-display);
+    font-size: calc(6 * var(--canccu-u));
+    color: var(--canccu-color-text);
+  }
+
+  .canccu-widget__tourney-best {
+    font-size: calc(2.2 * var(--canccu-u));
+    color: var(--canccu-color-primary);
+  }
+
+  /* The champion: two columns, a 3:4 portrait on the left, the title and the card on the right. */
+  .canccu-widget__tourney--champion .canccu-widget__tourney-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: calc(5 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-portrait {
+    height: calc(58 * var(--canccu-u));
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    border-radius: var(--canccu-card-radius, var(--canccu-radius));
+    border: calc(0.5 * var(--canccu-u)) solid var(--canccu-color-accent);
+    background: var(--canccu-color-surface);
+  }
+
+  .canccu-widget__tourney-portrait .canccu-widget__tourney-initial {
+    font-size: calc(24 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(1.2 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-widget__tourney-champ-title {
+    margin: 0;
+    font-family: var(--canccu-font-display);
+    font-size: calc(11 * var(--canccu-u));
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--canccu-color-accent);
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-name {
+    font-size: calc(8 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-badges li {
+    font-size: calc(2.6 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-points strong {
+    font-size: calc(9 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-best {
+    font-size: calc(3.2 * var(--canccu-u));
+  }
+
+  /* The QR beside the last call's countdown. */
+  .canccu-widget__tourney > .canccu-widget__qr {
+    position: absolute;
+    right: calc(4 * var(--canccu-u));
+    bottom: calc(4 * var(--canccu-u));
+    width: calc(22 * var(--canccu-u));
+  }
+
+  /* `tournament_progress`: ten steps, `level` of them lit (sheet 10's stepped bar). */
+  .canccu-widget__tourney-bar {
+    --canccu-lit: 0;
+    height: calc(2 * var(--canccu-u));
+    background: linear-gradient(
+      to right,
+      var(--canccu-color-primary) calc(var(--canccu-lit) * 10%),
+      color-mix(in srgb, var(--canccu-color-text) 18%, transparent) 0
+    );
+    mask: repeating-linear-gradient(
+      to right,
+      #000 0 calc(10% - 0.6 * var(--canccu-u)),
+      transparent 0 10%
+    );
+  }
+
+  .canccu-widget__tourney-bar--1 {
+    --canccu-lit: 1;
+  }
+  .canccu-widget__tourney-bar--2 {
+    --canccu-lit: 2;
+  }
+  .canccu-widget__tourney-bar--3 {
+    --canccu-lit: 3;
+  }
+  .canccu-widget__tourney-bar--4 {
+    --canccu-lit: 4;
+  }
+  .canccu-widget__tourney-bar--5 {
+    --canccu-lit: 5;
+  }
+  .canccu-widget__tourney-bar--6 {
+    --canccu-lit: 6;
+  }
+  .canccu-widget__tourney-bar--7 {
+    --canccu-lit: 7;
+  }
+  .canccu-widget__tourney-bar--8 {
+    --canccu-lit: 8;
+  }
+  .canccu-widget__tourney-bar--9 {
+    --canccu-lit: 9;
+  }
+  .canccu-widget__tourney-bar--10 {
+    --canccu-lit: 10;
+  }
+
+  .canccu-widget--tournament_progress .canccu-widget__big {
+    font-size: calc(5 * var(--canccu-u));
+  }
+
+  .canccu-widget--finalist_cards .canccu-widget__tourney-cards {
+    flex: 1;
+  }
+}

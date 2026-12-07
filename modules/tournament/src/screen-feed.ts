@@ -167,7 +167,10 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
     case "lobby":
       return lobbyContent(l);
     case "teams":
-      return { teams: run === null ? [] : teamsContent(run, l.s.rooms) };
+      return {
+        teams: run === null ? [] : teamsContent(run, l.s.rooms),
+        not_in_voice: missingContent(l),
+      };
     case "called":
       return {
         matches:

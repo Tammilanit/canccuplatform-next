@@ -6,9 +6,8 @@
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
-import type { Bus, Logger, SqlClient, TenantContext } from "@canccu/kit";
+import type { Bus, Logger, TenantContext } from "@canccu/kit";
 import type { Db } from "../db.js";
-import { loadAgendaItems } from "../content/agenda.js";
 import { healthOf } from "../health.js";
 import type { Settings } from "../health.js";
 import type { Kv } from "../kv.js";
@@ -16,10 +15,8 @@ import { markNews } from "./news.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
 import { isFood, loadFood } from "./food.js";
-import { resolveWinner } from "../schedule/winner.js";
-import { loadWindows } from "../tick/content.js";
 import { tickerNow } from "../ticker/store.js";
-import { showsName } from "./zone-reads.js";
+import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
 import type { ArtCache } from "../stage/art.js";
 import { themeColors } from "../stage/scrim.js";
@@ -45,7 +42,8 @@ import type { BundleStore } from "../pins/bundles.js";
 import { readPin } from "../pins/store.js";
 import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
-import { foodClaim } from "./widgets.js";
+import { foodClaim } from "./food-view.js";
+import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { agendaAt, lookFor } from "../preview/look.js";
 import type { DraftUse, PreviewLook } from "../preview/look.js";
@@ -104,35 +102,6 @@ export const NO_THEME: ThemeNow = {
   layouts: [],
   templates: [],
 };
-
-async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
-  const { rows } = await c.query(
-    `SELECT key, name, layout_id, regions, regions_by_layout, pool, header, hub_qr, screen_name, hero_region, grow_for_showcase,
-       motion_level, ticker_speed, smoothness, sound, epoch
-     FROM screen_zones WHERE key = $1`,
-    [key],
-  );
-  return (rows[0] as ZoneRow | undefined) ?? null;
-}
-
-async function windowLayoutId(
-  c: SqlClient,
-  zone: string,
-  tz: string,
-  at: Date,
-): Promise<string | null> {
-  const [windows, agendaItems, priorities] = await Promise.all([
-    loadWindows(c, zone),
-    loadAgendaItems(c),
-    c.query("SELECT id, priority FROM screen_playlists"),
-  ]);
-  const playlistPriorities = new Map(
-    priorities.rows.map((r) => [r.id as string, r.priority as number]),
-  );
-  return (
-    resolveWinner({ windows, timeZone: tz, agendaItems, playlistPriorities }, at)?.layoutId ?? null
-  );
-}
 
 const origin = (ctx: TenantContext, host: string): string =>
   ctx.primary_hostname === null ? `http://${host}` : `https://${ctx.primary_hostname}`;
@@ -222,7 +191,7 @@ export async function composeZone(
     };
   });
   if (read === null) return null;
-  const [live, event, agenda, venue, bundle] = await Promise.all([
+  const [live, event, agenda, venue, bundle, tourney] = await Promise.all([
     themeFor(deps.sources, ctx.tenant_id, read.pin),
     deps.sources.event(host),
     preview.at == null
@@ -230,6 +199,7 @@ export async function composeZone(
       : agendaAt(deps.sources, ctx.tenant_id, zoneKey, at.getTime()),
     deps.sources.venueInfo(ctx.tenant_id),
     heldBundle(deps.bundles, read.pin.bundle_version),
+    readTourney(deps.sources, ctx),
   ]);
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";
@@ -268,8 +238,10 @@ export async function composeZone(
       orders: foodOn ? read.food : [],
       names: deps.settings.get("food_holder_names", true) !== false,
     },
+    tourney,
   };
-  const claims = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
+  const food = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
+  const claims = withTourney(food, facts);
   const build = (portrait: boolean): ZoneView =>
     placeZone(
       {
@@ -286,7 +258,7 @@ export async function composeZone(
         windowLayoutId: read.windowLayout,
         sceneLayoutId: read.told.scene?.layout ?? null,
         heroOff: read.told.scene?.hero_off ?? [],
-        hypePhase: read.told.hype?.phase ?? null,
+        hypePhase: read.told.hype?.phase ?? tourney?.phase?.hype ?? null,
         themeLayouts: themeLayouts(theme?.layouts),
         portrait,
         facts,
@@ -347,6 +319,7 @@ export async function composeZone(
     tintEnds,
     ...claimEnds,
     soundEnds,
+    tourneyChangeAt(facts),
   ].filter((t) => t != null);
   return {
     fingerprint: zoneFingerprint({

@@ -9,6 +9,8 @@ import "./screen.css";
 import "./widgets.css";
 import "./games.css";
 import "./pops.css";
+import "./tourney.css";
+import "./tourney-card.css";
 import "./logo.css";
 import "./rail.css";
 import "./food.css";

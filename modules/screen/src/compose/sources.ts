@@ -11,6 +11,7 @@ import { request as httpsRequest } from "node:https";
 import type { ServiceIdentity } from "@canccu/kit";
 import { laterOf } from "./agenda-rows.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
+import type { TourneyFeed, TourneySource } from "./tourney.js";
 
 export interface ThemeNow {
   revision: number;
@@ -80,7 +81,7 @@ export interface BotGameHours {
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
-export interface Sources {
+export interface Sources extends TourneySource {
   agendaNow(tenantId: string, zoneKey: string): Promise<AgendaNow | null>;
   /** The event's whole run of show, read each time: the Studio's "what plays at…" (#267). */
   agendaItems(tenantId: string): Promise<AgendaItem[] | null>;
@@ -116,6 +117,7 @@ export interface SourceUrls {
   theming: string;
   notify: string;
   bot: string;
+  tournament?: string;
 }
 
 const READ_TIMEOUT_MS = 1500;
@@ -345,6 +347,11 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         (body.counts_from == null || typeof body.counts_from === "string") &&
         (body.total_hours === undefined || hoursOf(body.total_hours));
       return ok ? body : null;
+    },
+    tournamentScreen: async (tenantId) => {
+      const path = `/internal/tournament/screen?tenant_id=${encodeURIComponent(tenantId)}`;
+      const body = (await read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))) as TourneyFeed | null; // prettier-ignore
+      return body === null || typeof body !== "object" || !("phase" in body) ? null : body;
     },
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {

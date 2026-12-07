@@ -242,6 +242,8 @@ const EN = {
   "widget.ticker": "Ticker",
   "widget.hot_game": "Hot game",
   "widget.bracket": "Bracket",
+  "widget.tournament_progress": "Tournament progress",
+  "widget.finalist_cards": "The finalists",
   "widget.food_status": "Food status",
   "widget.embed": "Theme embed",
   "widget.today_numbers": "Today in numbers",

@@ -33,6 +33,7 @@ describe("fit", () => {
     expect(fitting("pulse_portrait", "right_now")).toEqual([
       "agenda_now",
       "food_status",
+      "tournament_progress",
       "stats",
       "voice_rooms",
     ]);

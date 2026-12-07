@@ -155,6 +155,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     let f = await feed();
     expect(f.phase).toMatchObject({
       kind: "teams",
+      not_in_voice: [],
       teams: [
         { name: "Team 1", members: [{ name: "Player 1" }, { name: "Player 2" }] },
         { name: "Team 2", members: [{ name: "Player 3" }, { name: "Player 4" }] },

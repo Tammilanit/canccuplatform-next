@@ -19,6 +19,8 @@ export const KINDS: Readonly<Record<string, string>> = {
   food_status: "food",
   leaderboard: "tournament",
   bracket: "tournament",
+  tournament_progress: "tournament",
+  finalist_cards: "tournament",
   now_playing: "games",
   top_games: "games",
   hot_game: "games",

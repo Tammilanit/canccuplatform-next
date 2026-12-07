@@ -50,6 +50,8 @@ export const POOL_EN = {
   "pool.empty.food_status": "no open order",
   "pool.empty.leaderboard": "no standings yet",
   "pool.empty.bracket": "no draw yet",
+  "pool.empty.tournament_progress": "no bracket running",
+  "pool.empty.finalist_cards": "no finalists yet",
   "pool.empty.now_playing": "nobody playing yet",
   "pool.empty.top_games": "no games played yet",
   "pool.empty.hot_game": "only during a surge",
