@@ -1,11 +1,14 @@
 /*
  * The Studio's one save in flight (#911, #924, #958): what is changed is saved after the save that
- * runs, each save that went through is read back (studio-live.js) before the next is sent, and a
- * click on anything else (Publish, Reset) waits until the page is idle. The rules it keeps, which
- * test/studio-sequences.test.ts checks over random runs: every edit reaches the server or is still
- * shown as unsaved; the label never says Saved while anything is unsent; a held click runs once,
- * only when the page is idle; and nothing is saved over another organiser's newer draft. studio.js
- * hands it the page's actions; it hands back `run` and `conflict`.
+ * runs, and each save that went through is read back (studio-live.js) before the next is sent. When
+ * that read fails (the `unread` path, #938), the next edit is still sent, with no read-back: only
+ * the server's 409 then keeps it off another organiser's newer version, and Publish waits for a
+ * read that works. A click on anything else (Publish, Reset) waits until the page is idle, and a
+ * click that may reload (a new file's Save) goes after the forms changed before it. The rules it
+ * keeps, which test/studio-sequences.test.ts checks over random runs: every edit reaches the
+ * server or is still shown as unsaved; the label never says Saved while anything is unsent; a held
+ * click runs once, only when the page is idle; and nothing is saved over another organiser's newer
+ * draft. studio.js hands it the page's actions; it hands back `run` and `conflict`.
  */
 "use strict";
 
