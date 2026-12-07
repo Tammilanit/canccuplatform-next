@@ -29,8 +29,8 @@ async function run(): Promise<string[]> {
   const cup = await demoCup(process.env.CANCCU_DEMO_EVENT_DIR ?? "/repo/events/demo");
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
   const tenants = new TenantResolver({ tenantsUrl: process.env.CANCCU_TENANTS_URL ?? "", service });
-  if ((await tenants.byId(DEMO_TENANT)) === null)
-    throw new Refused("there is no demo event: nothing changed");
+  const event = await tenants.byId(DEMO_TENANT);
+  if (event === null) throw new Refused("there is no demo event: nothing changed");
   const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
   try {
     const log = createLogger(config.module);
@@ -42,7 +42,9 @@ async function run(): Promise<string[]> {
       matches: httpMatches(process.env.CANCCU_MATCHES_URL ?? "", service),
       now: () => new Date(),
     };
-    return await withTenant(DEMO_TENANT, () => seedDemoCup(deps, DEMO_TENANT, cup));
+    return await withTenant(DEMO_TENANT, () =>
+      seedDemoCup(deps, DEMO_TENANT, cup, event.time_zone),
+    );
   } finally {
     await pool.end();
   }
