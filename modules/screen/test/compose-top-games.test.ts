@@ -126,8 +126,8 @@ describe("the bot's top games read", () => {
     const since = "2026-03-14T17:00:00Z";
     const good: BotGameHours = { ...answer([game("Demo Game", 3, 1)]), since, total_hours: 3 };
     // Admin did not answer the bot: its default window holds a trial the organiser reset away.
-    const { since: _, ...trial } = { ...answer([game("Trial Game", 50, 1)]), window_defaulted: true }; // prettier-ignore
-    let reply: BotGameHours = trial;
+    const trial: BotGameHours = { window_hours: 96, window_defaulted: true, games: [game("Trial Game", 50, 1)], others_hours: 0 }; // prettier-ignore
+    let reply = trial;
     const sources = { ...noSources, botGameHours: () => Promise.resolve(reply) };
     const read = (at: number) => {
       clock.now = at;

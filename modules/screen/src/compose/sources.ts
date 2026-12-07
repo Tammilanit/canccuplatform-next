@@ -63,8 +63,14 @@ export interface BotVoice {
  * not hold has no `game_id` and carries its `application_id` (#916).
  */
 export interface BotGameHours {
-  since: string | null;
+  /** Absent while `window_defaulted`: the default window knows no reset (#990). */
+  since?: string | null;
   window_hours: number;
+  /**
+   * The bot could not read the event's settings and counted the default window with no reset,
+   * so nothing here is the event's own (#990); absent from an older bot.
+   */
+  window_defaulted?: boolean;
   games: {
     game_id: string | null;
     application_id?: string;
@@ -341,7 +347,10 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         Array.isArray(body.games) &&
         body.games.every(gameHours) &&
         hoursOf(body.others_hours) &&
-        (body.since === null || typeof body.since === "string") &&
+        (body.window_defaulted === undefined || typeof body.window_defaulted === "boolean") &&
+        (body.since === undefined
+          ? body.window_defaulted === true
+          : body.since === null || typeof body.since === "string") &&
         (body.counts_from == null || typeof body.counts_from === "string") &&
         (body.total_hours === undefined || hoursOf(body.total_hours));
       return ok ? body : null;
