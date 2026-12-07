@@ -185,6 +185,13 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
       }
     } else {
       if (!forHeld) pending = undefined;
+      // A form changed before this click goes first, and the click after it, as a held one: the
+      // click may reload the page (a new file's Save) over the form's unsent change (#972).
+      const first = autosaves(action) ? undefined : autoSaved().find(unsaved);
+      if (first !== undefined) {
+        heldEdit = [el, control];
+        return void run(first, first, true);
+      }
       // A newer look or Save stands for the older one held.
       if (!autosaves(action)) heldEdit = undefined;
     }
