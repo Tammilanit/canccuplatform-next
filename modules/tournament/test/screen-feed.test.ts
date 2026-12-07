@@ -193,6 +193,9 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     (run as RunView & { format: unknown }).format = { rounds: [{ groups: [[], []] }, { groups: [[]] }] };
     await w.matches.lock(s.run_id, true);
     await w.matches.score(s.run_id, `m_${s.run_id}_1`);
+    // A match's reveal plays over the bracket first, for its hold.
+    expect((await feed()).phase).toMatchObject({ kind: "reveal", match_id: `m_${s.run_id}_1` });
+    w.now = at(6);
     const f = await feed();
     expect(f.phase).toMatchObject({ kind: "live", hype: "live", mode: "bracket", round: 1, rounds: 2 });
     expect(f.progress).toMatchObject({
@@ -276,6 +279,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     expect(
       (await w.call("lead", "PUT", `/api/tournament/tournaments/${tid}/finalists`, { user_ids: ["u_p1", "u_p2"] })).statusCode,
     ).toBe(200);
+    w.now = at(6);
     let f = await feed();
     expect(f.phase).toMatchObject({
       kind: "finalists",

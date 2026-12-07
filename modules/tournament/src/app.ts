@@ -14,6 +14,7 @@ import { meRoutes } from "./routes-me.js";
 import { playerRoutes } from "./routes-players.js";
 import { scoringRoutes } from "./routes-scoring.js";
 import { screenRoutes } from "./routes-screens.js";
+import { screenFeedRoutes } from "./screen-feed.js";
 import { sessionRoutes } from "./routes-sessions.js";
 import { tournamentRoutes } from "./routes-tournaments.js";
 
@@ -60,5 +61,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     pageRoutes(event, deps);
     done();
   });
+  // The venue screen's read: a module's call, outside the event's hostname (screen-feed.ts).
+  screenFeedRoutes(app, deps);
   return app;
 }

@@ -83,6 +83,12 @@ export interface SessionRow {
   lobby_opened_at: Date | null;
   cancel_reason: string | null;
   results: unknown[] | null;
+  /** The latest lobby roster, names only (where-to-go.ts); null before one or once it ended. */
+  lobby_roster: { captured_at: string; present: string[]; missing: string[] } | null;
+  /** Who the bot found not in voice at Announce (where-to-go.ts, Missing). */
+  not_in_voice: unknown[];
+  /** The reveal as Score ready sent it, with its time (settle.ts, reveal). */
+  reveal: Record<string, unknown> | null;
   revision: number;
   created_at: Date;
 }
@@ -179,6 +185,8 @@ export interface RunView {
   rooms: { room_key: string; channel_id: string; name: string }[];
   requests: { id: string; kind: string; match_id: string | null; state: string; sent_at: string }[];
   placements: RunPlacement[] | null;
+  /** The core's built format, frozen at Lock: its rounds and each round's groups (matches). */
+  format?: { rounds: { groups?: unknown[] | null }[] } | null;
   delay_minutes: number;
   revision: number;
 }
