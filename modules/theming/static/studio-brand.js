@@ -10,11 +10,15 @@
   const IMAGE_EXTS = { png: "png", jpg: "jpg", jpeg: "jpg", webp: "webp", svg: "svg" };
   /** Every answer goes to the page's one idea of the draft (studio-live.js). */
   const answered = (version) => window.canccuStudioDraft?.answered(version);
+  /** The file itself was refused: sending it again would only be refused again. */
+  class Refused extends Error {}
+  const refused = (err) =>
+    err instanceof Refused || (err?.status >= 400 && err.status < 500 && err.status !== 409);
 
   /** The logo goes in first, at `images/logo.<ext>`, so the brand can name it. */
   async function uploadLogo(file, version) {
     const ext = IMAGE_EXTS[file.name.split(".").pop().toLowerCase()];
-    if (ext === undefined) throw new Error("The logo must be a PNG, JPEG, WebP or SVG file.");
+    if (ext === undefined) throw new Refused("The logo must be a PNG, JPEG, WebP or SVG file.");
     const path = `images/logo.${ext}`;
     const q = query({ path, draft_version: version });
     const draft = await call("PUT", `/api/theming/draft/file?${q}`, file);
@@ -25,7 +29,7 @@
       const after = await call("DELETE", `/api/theming/draft/file?${back}`);
       // The page is not read again, so the next save must name the version this one left.
       answered(after.draft_version);
-      throw new Error(`${path}: ${problem.message}`);
+      throw new Refused(`${path}: ${problem.message}`);
     }
     return { path, version: draft.draft_version };
   }
@@ -39,10 +43,17 @@
     const fileInput = f.namedItem("logo_file");
     const file = fileInput.files[0];
     if (file !== undefined) {
-      // Taken now: a save behind this one names the stored logo, and a refused file is never
-      // uploaded again by the next change (the page no longer reloads).
+      try {
+        ({ path: logo, version } = await uploadLogo(file, version));
+      } catch (err) {
+        // A refused file goes, or every later change would send it again (the page no longer
+        // reloads); one that got no good answer (network, 5xx) stays picked: the form is still
+        // unsaved, and the next save sends it (#972).
+        if (refused(err)) fileInput.value = "";
+        throw err;
+      }
+      // Stored: a save behind this one names it instead of uploading it again.
       fileInput.value = "";
-      ({ path: logo, version } = await uploadLogo(file, version));
       keepLogo(form, logo);
       answered(version);
     }
