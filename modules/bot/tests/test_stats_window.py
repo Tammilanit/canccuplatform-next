@@ -286,6 +286,22 @@ async def test_admin_not_answering_falls_back_to_the_default_window_and_logs_onc
     assert len([rec for rec in caplog.records if rec.levelno == logging.WARNING]) == 2
 
 
+async def test_admin_not_answering_leaves_the_screens_total_out(env: Env) -> None:
+    """#973: the default window knows no reset, so its total would count a trial the organiser
+    reset away, and a milestone Screen marks is kept for good: the screens get no `total_hours`
+    until admin answers, as for any field Screen waits on (#932)."""
+    kept = settings(env, stats_window_hours=48, stats_since="2026-11-27T05:00:00Z")
+    kept.down = True
+    await played(env, HOUR - timedelta(hours=12), "Trial Game", "700", 6000)
+    await played(env, HOUR - timedelta(hours=1), "Rocket Game", "900", 60)
+    r = await internal(env)
+    assert r.status_code == 200, r.text
+    assert "total_hours" not in r.json()
+    assert [g["name"] for g in r.json()["games"]] == ["Trial Game", "Rocket Game"]
+    kept.down = False
+    assert (await internal(env)).json()["total_hours"] == 1.0
+
+
 async def test_a_name_an_active_and_a_hidden_game_share_is_hidden_as_on_the_live_paths(
     env: Env,
 ) -> None:
