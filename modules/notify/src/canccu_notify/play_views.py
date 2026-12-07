@@ -69,14 +69,18 @@ def where_to_go(go: dict[str, Any] | None) -> str:
     """Pinned on top, as an urgent announcement is on the front door (#780)."""
     if not go:
         return ""
-    room = go.get("room") or "your room"
+    room = go.get("room")
+    # A match with no room asked for (a solo heat at the venue) is on now, not somewhere to go.
+    over, head = (
+        ("Where to go now", f"Go to {room} now") if room else ("On now", "Your match is on now")
+    )
     parts = [p for p in (go.get("team"), go.get("match_label"), go.get("session_name")) if p]
     line = " · ".join(str(p) for p in parts)
     lead = f"You play for {line}" if go.get("team") else line
     return (
         '<section class="canccu-play__urgent" role="alert">'
-        f'<p class="canccu-overline">{ui.icon("alert")}Where to go now</p>'
-        f"<h2>Go to {ui.esc(room)} now</h2><p>{ui.esc(lead)}</p></section>"
+        f'<p class="canccu-overline">{ui.icon("alert")}{over}</p>'
+        f"<h2>{ui.esc(head)}</h2><p>{ui.esc(lead)}</p></section>"
     )
 
 

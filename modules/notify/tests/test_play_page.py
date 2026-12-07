@@ -128,3 +128,10 @@ async def test_the_front_door_links_to_play_while_the_tournament_is_on(env: Env)
     async with env.client(HOST) as c:
         text = text_of(await c.get("/"))
     assert '<a class="canccu-front-door__link" href="/notify/play">' in text
+
+
+async def test_a_match_on_without_a_room_says_it_is_on(env: Env) -> None:
+    go = {**SUMMARY["where_to_go"], "team": None, "room": None}
+    env.hub.play = member(summary={**SUMMARY, "where_to_go": go})
+    text = text_of(await play(env, "u_a"))
+    assert "Your match is on now" in text and "your room" not in text
