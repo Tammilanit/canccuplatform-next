@@ -133,12 +133,22 @@ function planOf(
 /** Each pool box's share of the live pool, at the boxes' areas as drawn (pool-share.ts). */
 function sharesOf(boxes: readonly LayoutRegion[], layout: Layout, input: BuildInput): Shares {
   const empty = emptyIn(input);
+  // The player shows one widget per screen: what a box outside the pool plays (zone-set
+  // widgets, own-list roles, `pool: false`) is no pool box's to draw too, or it would sit in a
+  // share the player then dedupes away, leaving the box on its logo.
+  const elsewhere = new Set(
+    boxes.flatMap((r) =>
+      planOf(r, layout, input) === null
+        ? boxWidgets(r, input.zone.regions).flatMap((e) => (empty(e) ? [] : [e.widget]))
+        : [],
+    ),
+  );
   return poolShares(
     boxes.flatMap((r) => {
       const plan = planOf(r, layout, input);
       if (plan === null || plan.pinned) return [];
       const live = plan.entries.flatMap((e, i) =>
-        plan.kinds[i] === "jump" || plan.weights[i] === 0 || empty(e)
+        plan.kinds[i] === "jump" || plan.weights[i] === 0 || empty(e) || elsewhere.has(e.widget)
           ? []
           : [{ type: e.widget, kind: plan.kinds[i] ?? "" }],
       );

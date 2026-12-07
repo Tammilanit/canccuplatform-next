@@ -207,6 +207,16 @@ describe("a swap goes out, then in (#977)", () => {
   });
 });
 
+describe("the out-then-in rule (#977)", () => {
+  it("leaves a card's art at the card's opacity", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("player/src/screen.css", "utf8");
+    const rules = css.match(/\.canccu-slot--(?:out|hold|show) > [^,{]*/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r).toContain(":not(.canccu-widget__art)");
+  });
+});
+
 describe("an idle ticker (#977)", () => {
   it("hides rather than repeat the event's name, and shows its lines when it has some", () => {
     const state = stateOf(ALL_LIVE, "dashboard");

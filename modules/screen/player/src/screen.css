@@ -167,13 +167,13 @@
    * the fade's first half and the incoming's comes over its second, so no frame shows two
    * widgets' text over each other; the cards under them keep the box's ground.
    */
-  .canccu-region > .canccu-slot--out > *,
-  .canccu-region > .canccu-slot--hold > * {
+  .canccu-region > .canccu-slot--out > :not(.canccu-widget__art),
+  .canccu-region > .canccu-slot--hold > :not(.canccu-widget__art) {
     opacity: 0;
   }
 
-  .canccu-region > .canccu-slot--out > *,
-  .canccu-region > .canccu-slot--show > * {
+  .canccu-region > .canccu-slot--out > :not(.canccu-widget__art),
+  .canccu-region > .canccu-slot--show > :not(.canccu-widget__art) {
     transition: opacity var(--canccu-half-fade, 600ms) linear;
   }
 

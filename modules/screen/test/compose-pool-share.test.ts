@@ -100,6 +100,30 @@ describe("the draft", () => {
   });
 });
 
+describe("widgets a box outside the pool plays (#977)", () => {
+  it("are no pool box's share, as the player shows one widget per screen", () => {
+    const regions = buildRegions({
+      zone: {
+        key: "main",
+        layoutId: "dashboard",
+        regions: { online: { widgets: [{ widget: "stats" }] } },
+      },
+      windowLayoutId: null,
+      themeLayouts: [],
+      portrait: false,
+      facts: liveFacts(ALL_LIVE),
+    }).regions.filter((r) => !r.id.startsWith("_"));
+    expect(played(regions.find((r) => r.id === "online") as RegionView)).toEqual(
+      new Set(["stats"]),
+    );
+    for (const r of pooled(regions).filter((b) => b.id !== "online")) {
+      expect(played(r), r.id).not.toContain("stats");
+    }
+    const rightNow = regions.find((r) => r.id === "right_now");
+    if (rightNow !== undefined) expect(played(rightNow).size).toBeGreaterThan(0);
+  });
+});
+
 describe("the screen shots' pool boxes (test/stack/pool-shots.mjs)", () => {
   it.each([3, 4, 8] as const)("are what compose gives with %i live widgets", async (n) => {
     const { POOL_BOXES } = await import("./stack/pool-shots.mjs");
