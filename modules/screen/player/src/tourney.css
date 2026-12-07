@@ -96,7 +96,7 @@
   :is(.canccu-widget__tourney--lobby, .canccu-widget__tourney--scoring)
     .canccu-widget__tourney-body {
     display: grid;
-  /* canccu-grid: fixed screen — the player's or a layout's own grid: the stage beside its side column */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the stage beside its side column */
     grid-template-columns: 1.6fr 1fr;
     align-items: start;
   }
@@ -150,7 +150,7 @@
   /* The teams: one card each, side by side; a team's colour from its place in the row. */
   .canccu-widget__tourney-teams {
     display: grid;
-  /* canccu-grid: fixed screen — the player's or a layout's own grid: the finalist or team cards */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the finalist or team cards */
     grid-template-columns: repeat(auto-fit, minmax(calc(26 * var(--canccu-u)), 1fr));
     gap: calc(1.4 * var(--canccu-u));
   }
@@ -301,7 +301,7 @@
   /* The race: the finalists bright, the cut a dashed line under the last of them. */
   .canccu-widget__tourney-race li {
     display: grid;
-  /* canccu-grid: fixed screen — the player's or a layout's own grid: a rank, a name, a score */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a rank, a name, a score */
     grid-template-columns: calc(5 * var(--canccu-u)) 1fr auto;
     align-items: baseline;
     gap: 0 calc(2 * var(--canccu-u));

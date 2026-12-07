@@ -116,7 +116,7 @@
   /* The champion: two columns, a 3:4 portrait on the left, the title and the card on the right. */
   .canccu-widget__tourney--champion .canccu-widget__tourney-body {
     display: grid;
-  /* canccu-grid: fixed screen — the player's or a layout's own grid: a face beside its lines */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a face beside its lines */
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: calc(5 * var(--canccu-u));
