@@ -66,10 +66,10 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     await moved("rq_announce", [p3, stranger], "ev_moved_1");
     expect(sent()).toEqual([
       expect.objectContaining({
-        session: expect.objectContaining({ id: s.id, name: "Demo Game 5v5" }),
+        session: expect.objectContaining({ id: s.id, name: "Demo Game 5v5" }) as unknown,
         reason: "announce",
         user_ids: ["u_p3"],
-        person: expect.objectContaining({ user_id: "u_p3", name: "Player 3" }),
+        person: expect.objectContaining({ user_id: "u_p3", name: "Player 3" }) as unknown,
         team: "Team 2",
         room: { room_key: "team:tm_2", name: "Team 2" },
         match_id: null,

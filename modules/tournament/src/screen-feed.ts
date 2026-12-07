@@ -205,7 +205,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
             : { label: x.match.label, sides: sides(run, x.match) },
       };
     case "reveal": {
-      const r = (l.s.reveal ?? {}) as Record<string, unknown>;
+      const r = (l.s.reveal ?? {});
       const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
       return {
         match_id: r.match_id ?? null,

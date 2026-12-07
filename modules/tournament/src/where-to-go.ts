@@ -84,8 +84,8 @@ async function answered(w: Work, requestId: string, data: Data): Promise<void> {
   for (const entry of missing) {
     const person = personOf(entry);
     if (person === null) continue;
-    const room = (entry.room ?? null) as { room_key?: unknown; name?: unknown } | null;
-    const named = roomNamed(w, str(room?.room_key), str(room?.name));
+    const room = (entry.room ?? {}) as Data;
+    const named = roomNamed(w, str(room.room_key), str(room.name));
     const team = str(entry.team);
     tell(w, "announce", person, team, named, request.match_id);
     rows.push({

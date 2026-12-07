@@ -20,6 +20,12 @@ import type { RunView } from "../src/types.js";
 let pool: pg.Pool;
 let w: World;
 
+interface Feed {
+  phase: { kind: string; [k: string]: unknown } | null;
+  changes_at: string;
+  [k: string]: unknown;
+}
+
 const SCREEN = new ServiceIdentity({ module: "screen", key: SERVICE_KEY });
 
 async function feed(tenant = "demo") {
@@ -29,7 +35,7 @@ async function feed(tenant = "demo") {
     headers: { host: "tournament:8080", ...SCREEN.headers("tournament") },
   });
   expect(r.statusCode).toBe(200);
-  return r.json<Record<string, any>>();
+  return r.json<Feed>();
 }
 
 const runOf = (id: string) => w.matches.runs.get(id) as RunView;
