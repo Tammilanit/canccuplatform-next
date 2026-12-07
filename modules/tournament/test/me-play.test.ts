@@ -1,0 +1,138 @@
+// The hub's Play tab reads (D10, #948): the caller's own matches with their team and room, and
+// the For you summary with the urgent "where to go".
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  createSession,
+  errorCode,
+  freshDatabase,
+  json,
+  signUp,
+  world,
+  type World,
+} from "./helpers.js";
+import type { RunView } from "../src/types.js";
+
+let pool: pg.Pool;
+let w: World;
+
+const runOf = (id: string) => w.matches.runs.get(id) as RunView;
+
+async function take(runId: string, step: string) {
+  const run = runOf(runId);
+  const s = run.steps.find((x) => x.step === step);
+  if (s !== undefined) {
+    s.state = "done";
+    s.taken_at = w.now.toISOString();
+  }
+  run.revision += 1;
+  await w.matches.emit(runId, "matches.run.step_taken", { step, match_id: null });
+}
+
+describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+  });
+
+  test("signed out: sign in first; a player in nothing: empty", async () => {
+    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/matches"))).toBe("not_signed_in");
+    expect(errorCode(await w.call(null, "GET", "/api/tournament/me/summary"))).toBe("not_signed_in");
+    expect(json(await w.call("p9", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
+    expect(json(await w.call("p9", "GET", "/api/tournament/me/summary"))).toEqual({
+      next: null,
+      where_to_go: null,
+      registered_count: 0,
+      open_count: 0,
+      closing_soon_count: 0,
+    });
+  });
+
+  test("my team and room once the teams are made, urgent once the match is called", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2, label: "5v5" });
+    const other = await createSession(w, { label: "Later" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    let summary = json(await w.call("p3", "GET", "/api/tournament/me/summary"));
+    expect(summary).toMatchObject({
+      next: { session: { id: s.id, name: "Demo Game 5v5" } },
+      where_to_go: null,
+      registered_count: 1,
+      open_count: 1,
+    });
+    // Nothing to tell yet: no team, no room.
+    expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
+    w.matches.makeTeams(s.run_id, 2);
+    await w.matches.emit(s.run_id, "matches.run.rooms_requested", {
+      run_id: s.run_id,
+      rooms: [
+        { room_key: "team:tm_1", name: "Team 1", team_id: "tm_1" },
+        { room_key: "team:tm_2", name: "Team 2", team_id: "tm_2" },
+      ],
+    });
+    await take(s.run_id, "make_teams");
+    expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toMatchObject({
+      matches: [
+        {
+          session: { id: s.id, name: "Demo Game 5v5" },
+          match: { id: `${s.id}-m1`, label: "Demo Game", state: "waiting" },
+          team: { name: "Team 2", mates: [{ name: "Player 4" }] },
+          room: { name: "Team 2" },
+          opponents: [{ name: "Team 1" }],
+          urgent: false,
+        },
+      ],
+    });
+    await take(s.run_id, "announce");
+    const mine = json(await w.call("p3", "GET", "/api/tournament/me/matches")).matches as unknown[];
+    expect(mine).toMatchObject([{ match: { state: "called" }, urgent: true }]);
+    summary = json(await w.call("p3", "GET", "/api/tournament/me/summary"));
+    expect(summary).toMatchObject({
+      where_to_go: {
+        session_id: s.id,
+        session_name: "Demo Game 5v5",
+        match_label: "Demo Game",
+        team: "Team 2",
+        room: "Team 2",
+      },
+    });
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
+    expect(json(await w.call("p3", "GET", "/api/tournament/me/summary"))).toMatchObject({
+      next: null,
+      where_to_go: null,
+      registered_count: 0,
+      open_count: 1,
+    });
+    expect(other.status).toBe("registration_open");
+  });
+
+  test("solo: no team, the lobby as the room once it opens", async () => {
+    const s = await createSession(w, { label: "Heat" });
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.emit(s.run_id, "matches.run.rooms_requested", {
+      run_id: s.run_id,
+      rooms: [{ room_key: "lobby", name: "Demo Game lobby", team_id: null }],
+    });
+    await w.matches.lock(s.run_id);
+    expect(json(await w.call("p1", "GET", "/api/tournament/me/matches"))).toMatchObject({
+      matches: [
+        {
+          match: { state: "playing" },
+          team: null,
+          room: { name: "Demo Game lobby" },
+          opponents: [{ name: "Player 2" }],
+          urgent: true,
+        },
+      ],
+    });
+  });
+});
