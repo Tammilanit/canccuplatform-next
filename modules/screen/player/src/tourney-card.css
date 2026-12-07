@@ -25,11 +25,13 @@
   /* The finalist intro: two cards a row, each its face beside its lines, so the best result fits. */
   .canccu-widget__tourney--finalists .canccu-widget__tourney-cards {
     grid-auto-flow: row;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: two finalist cards a row */
     grid-template-columns: 1fr 1fr;
   }
 
   .canccu-widget__tourney--finalists .canccu-widget__tourney-card {
     display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the face beside the lines */
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: calc(2.4 * var(--canccu-u));
     align-items: center;
@@ -114,6 +116,7 @@
   /* The champion: two columns, a 3:4 portrait on the left, the title and the card on the right. */
   .canccu-widget__tourney--champion .canccu-widget__tourney-body {
     display: grid;
+  /* canccu-grid: fixed screen — the player's or a layout's own grid: a face beside its lines */
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: calc(5 * var(--canccu-u));
