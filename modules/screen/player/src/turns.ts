@@ -198,6 +198,10 @@ export function joinedShown(
     const own = placed[i];
     const emptied =
       part?.view.empty === true && !(typeof own === "object" && own?.view.empty === true);
-    return emptied ? idleOf(r, state, hero) : (part ?? own ?? null);
+    const shown = emptied ? idleOf(r, state, hero) : (part ?? own ?? null);
+    // A ticker with no line of its own hides (#977): its logo only repeated the header's name.
+    const idleTicker =
+      r.role === "ticker" && typeof shown === "object" && shown?.key === "idle:logo";
+    return idleTicker ? "collapse" : shown;
   });
 }

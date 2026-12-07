@@ -206,3 +206,25 @@ describe("a swap goes out, then in (#977)", () => {
     }
   });
 });
+
+describe("an idle ticker (#977)", () => {
+  it("hides rather than repeat the event's name, and shows its lines when it has some", () => {
+    const state = stateOf(ALL_LIVE, "dashboard");
+    const ticker = state.regions.find((r) => r.role === "ticker");
+    if (ticker === undefined) throw new Error("no ticker");
+    const root = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false }).draw(
+      state,
+    );
+    const box = root.querySelector(".canccu-region--ticker") as HTMLElement;
+    expect(box.hidden).toBe(true);
+    expect(box.querySelector(".canccu-widget--logo")).toBeNull();
+    const w = ticker.widgets[0];
+    if (w === undefined) throw new Error("no ticker widget");
+    w.view = { ...w.view, text: "Keep the aisles clear", empty: false };
+    ticker.order = [0];
+    const shown = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false }).draw(
+      state,
+    );
+    expect((shown.querySelector(".canccu-region--ticker") as HTMLElement).hidden).toBe(false);
+  });
+});
