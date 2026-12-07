@@ -68,14 +68,20 @@ export async function readGameHours(
   const { answer, fresh, kept } = await keptRead<BotGameHours>(
     kv,
     gameHoursKey(),
-    () => sources.botGameHours(tenant),
+    // An answer over the default window is no answer (#990): its counts may hold a trial the
+    // organiser reset away, so the last good one is kept, and its reset, as while the bot is down.
+    async () => {
+      const answer = await sources.botGameHours(tenant);
+      return answer?.window_defaulted === true ? null : answer;
+    },
     (k) => nowMs - k.read_at >= GAME_HOURS_REREAD_MS,
     nowMs,
   );
   const changesAt = keptChangesAt(kept, answer !== null, nowMs, GAME_HOURS_REREAD_MS);
   if (answer !== null) {
     // An older bot's absent `counts_from` stays absent: null says it keeps no count at all.
-    const { since, counts_from } = answer;
+    // A kept answer is never a defaulted one, so it says its reset.
+    const { since = null, counts_from } = answer;
     const start: CountsStart = counts_from === undefined ? { since } : { since, counts_from };
     if (fresh) await kv.set(countsStartKey(), JSON.stringify(start), START_KEEP_MS);
     return { answer, changesAt, fromMs: countsFromMs(start) };

@@ -45,8 +45,13 @@ def _number(value: Any) -> float | None:
     return None if value is None else round(float(value), 2)
 
 
-def _since(w: Window) -> str | None:
-    return None if w.since is None else iso(w.since)
+def _said(w: Window) -> dict[str, Any]:
+    """What an answer says of the window it counted (#990; contracts/bot.md, Counts). A defaulted
+    window (admin did not answer the event's first read, #932) is said as one and claims no reset:
+    `since` is left out, as `null` would say the event never reset."""
+    if w.defaulted:
+        return {"window_defaulted": True}
+    return {"since": None if w.since is None else iso(w.since), "window_defaulted": False}
 
 
 async def _guest_check(request: Request) -> None:
@@ -90,7 +95,7 @@ async def get_stats(request: Request) -> Response:
         ],
         "top_games": top,
         "window_hours": hours,
-        "since": _since(w),
+        **_said(w),
     }
     return JSONResponse(body)
 
@@ -103,7 +108,6 @@ async def screen_games(request: Request) -> Response:
         w = await window(d)
     end = d.now()
     top, others = await top_games(d, tenant, w, end)
-    total = await played_since(d, tenant, w, end)
     # The screens keep the counts they heard for a day: they count only from the oldest count kept
     # here, so counts deleted with the event's data leave their graphs and peaks too (#918).
     async with d.db.tenant(tenant) as conn:
@@ -111,15 +115,17 @@ async def screen_games(request: Request) -> Response:
             "SELECT least((SELECT min(hour) FROM bot_counts_hour),"
             " (SELECT min(minute) FROM bot_counts_minute))"
         )
-    body = {
-        "since": _since(w),
+    body: dict[str, Any] = {
+        **_said(w),
         "window_hours": w.hours,
         "games": top,
         "others_hours": hours_of(others),
         "counts_from": None if first is None else iso(first),
     }
-    if total is not None:  # Screen waits on an absent field (#932, #973)
-        body["total_hours"] = hours_of(total)
+    # The total counts from the reset, which a defaulted window does not know: it would count a
+    # trial the organiser reset away, and Screen keeps a mark it reached for good (#973).
+    if not w.defaulted:
+        body["total_hours"] = hours_of(await played_since(d, tenant, w, end))
     return JSONResponse(body)
 
 
