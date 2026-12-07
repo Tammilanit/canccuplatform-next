@@ -117,8 +117,9 @@ async def screen_games(request: Request) -> Response:
         "games": top,
         "others_hours": hours_of(others),
         "counts_from": None if first is None else iso(first),
-        "total_hours": hours_of(total),
     }
+    if total is not None:  # Screen waits on an absent field (#932, #973)
+        body["total_hours"] = hours_of(total)
     return JSONResponse(body)
 
 
