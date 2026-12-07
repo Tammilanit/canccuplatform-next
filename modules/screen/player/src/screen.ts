@@ -371,14 +371,15 @@ export class Screen {
       // New data for what is already shown: redraw it in place, with no fade.
       const fresh = this.widgetOf(next, templates, media);
       drawn.slot?.replaceChildren(...fresh.childNodes);
-      // Keep a fade that is still waiting for its images (`canccu-slot--in`), or it pops in.
+      // Keep a fade still under way (`canccu-slot--in`, waiting for its images, and its content's
+      // `--hold` and `--show`, slots.ts), or it pops in.
       if (drawn.slot !== null) {
-        const fading = drawn.slot.classList.contains("canccu-slot--in");
+        const fading = [...drawn.slot.classList].filter((c) => c.startsWith("canccu-slot--"));
         drawn.slot.className = `${fresh.className} canccu-is-active`;
         // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
         delete drawn.slot.dataset.rowsFit;
         delete drawn.slot.dataset.others;
-        if (fading) drawn.slot.classList.add("canccu-slot--in");
+        drawn.slot.classList.add(...fading);
       }
       return;
     }

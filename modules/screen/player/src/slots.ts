@@ -3,7 +3,10 @@
  * widget waits, unseen, for its images, then fades in over the outgoing one, which leaves once
  * the fade is done; at `none` too, by opacity alone (#787 D5). Only an emptied box swaps at once.
  * The fade's length is the level's, scaled by the zone's smoothness (smoothness.ts), so the CSS
- * transition and the outgoing widget's removal end together.
+ * transition and the outgoing widget's removal end together. The cards crossfade, their content
+ * goes out then in (#977): the outgoing's over the fade's first half, the incoming's over its
+ * second, so no frame shows two widgets' text over each other (a countdown through the coming
+ * hours on the Pulse rail), and the box keeps its ground meanwhile.
  */
 import { whenReady } from "./media.js";
 
@@ -30,6 +33,10 @@ export function enterSlot(
     return;
   }
   incoming.classList.add("canccu-slot--in");
+  // Content waits for the outgoing's to leave, unless nothing leaves (a first draw).
+  const leaving = [...region.children].some((c) => c.classList.contains("canccu-widget"));
+  if (leaving && !cut) incoming.classList.add("canccu-slot--hold");
+  region.style.setProperty("--canccu-half-fade", `${String(fadeMs / 2)}ms`);
   region.append(incoming);
   // Images, a video's first frame, a frame's page: each settles once it can be drawn or fails.
   const media = [...incoming.querySelectorAll("img, video, iframe")].map(whenReady);
@@ -42,6 +49,12 @@ export function enterSlot(
     if (drawn.slot !== incoming) return;
     incoming.getBoundingClientRect(); // Lay out the invisible start, so the fade runs from it.
     incoming.classList.remove("canccu-slot--in");
+    if (incoming.classList.contains("canccu-slot--hold")) {
+      setTimeout(() => {
+        incoming.classList.replace("canccu-slot--hold", "canccu-slot--show");
+        setTimeout(() => incoming.classList.remove("canccu-slot--show"), fadeMs / 2);
+      }, fadeMs / 2);
+    }
     for (const old of [...region.children]) {
       // Only widgets leave: the marks and the slideshow's band (lower-third.ts) are the box's.
       if (old === incoming || !(old instanceof HTMLElement)) continue;

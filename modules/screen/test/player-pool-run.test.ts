@@ -162,3 +162,47 @@ describe("a box's turn is whole (#977)", () => {
     expect(seen.filter((p) => p === "stats/stats")).toEqual([]);
   });
 });
+
+describe("a swap goes out, then in (#977)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("brings the incoming content only once the outgoing content has left", async () => {
+    const state = stateOf(ALL_LIVE, "dashboard");
+    const views = new Map(state.regions.flatMap((r) => r.widgets.map((w) => [w.widget, w])));
+    const rail = {
+      ...(state.regions.find((r) => r.id === "rail") as ScreenState["regions"][number]),
+      rotation: "sequence",
+      widgets: ["countdown", "agenda_timeline"].map((t) => ({
+        ...views.get(t),
+        dwell_seconds: 10,
+      })),
+      order: [0, 1],
+    };
+    vi.useFakeTimers({ now: POOL_NOW.getTime() + 8000 });
+    const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
+    const root = screen.draw({ ...state, regions: [rail] } as unknown as ScreenState);
+    const box = root.querySelector(".canccu-region--rail") as HTMLElement;
+    const outSince = new Map<Element, number>();
+    const showSince = new Map<Element, number>();
+    for (let ms = 0; ms < 8000; ms += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      if (ms % 1000 === 0) screen.tick();
+      for (const w of box.querySelectorAll(":scope > .canccu-widget")) {
+        const c = w.classList;
+        if (c.contains("canccu-slot--out") && !outSince.has(w)) outSince.set(w, ms);
+        const hidden = ["--in", "--hold", "--out"].some((s) => c.contains(`canccu-slot${s}`));
+        if (!hidden && !showSince.has(w)) showSince.set(w, ms);
+      }
+    }
+    expect(outSince.size).toBeGreaterThan(0);
+    // The fade at `calm` is 1.2 s: each content waits the 600 ms its predecessor takes to leave.
+    for (const out of outSince.values()) {
+      const next = [...showSince.values()].filter((s) => s >= out).sort((a, b) => a - b)[0];
+      expect(next === undefined || next - out >= 500, `${String(out)} → ${String(next)}`).toBe(
+        true,
+      );
+    }
+  });
+});
