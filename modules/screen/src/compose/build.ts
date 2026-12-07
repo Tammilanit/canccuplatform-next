@@ -147,12 +147,17 @@ function sharesOf(boxes: readonly LayoutRegion[], layout: Layout, input: BuildIn
     boxes.flatMap((r) => {
       const plan = planOf(r, layout, input);
       if (plan === null || plan.pinned) return [];
+      const role = roleOf(r.id, input.zone.regions[r.id]?.role);
+      // The hero places first on the screen (turns.ts, onePlace), so it never loses a widget to
+      // a box outside the pool: it keeps its food item though the venue rail lists it too.
       const live = plan.entries.flatMap((e, i) =>
-        plan.kinds[i] === "jump" || plan.weights[i] === 0 || empty(e) || elsewhere.has(e.widget)
+        plan.kinds[i] === "jump" ||
+        plan.weights[i] === 0 ||
+        empty(e) ||
+        (role !== "hero" && elsewhere.has(e.widget))
           ? []
           : [{ type: e.widget, kind: plan.kinds[i] ?? "" }],
       );
-      const role = roleOf(r.id, input.zone.regions[r.id]?.role);
       const home = r.widgets.map((e) => e.widget);
       return [{ id: r.id, hero: role === "hero", area: r.area, home, live }];
     }),
