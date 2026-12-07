@@ -82,4 +82,35 @@ describe("Make it yours's logo upload", () => {
     expect(w.server.files.size).toBe(0);
     expect(w.label).toBe("Saved");
   });
+
+  it("sends no Reset clicked while the forms ahead of it failed to save", async () => {
+    let presets = 0;
+    let uploads = 0;
+    const w = (world = new World({
+      kind: "yours",
+      faults: (method, url) => {
+        if (method === "PUT" && url.includes("/api/theming/draft/preset")) presets += 1;
+        const kind = isUpload(method, url) && (uploads += 1) === 1 ? "error" : "ok";
+        return { kind, arrive: 10, answer: 20 };
+      },
+      previews: () => 50,
+    }));
+    at(w, 0, () => {
+      w.pickLogo("logo.png", "the logo's bytes");
+    });
+    at(w, 200, () => {
+      // The brand form is unsaved, so Reset waits behind it; the brand save fails again.
+      w.click("[data-preset]");
+    });
+    await runOut(w);
+    expect(presets).toBe(0);
+
+    // The person backed out of the dialog; a later edit saves and must not bring the click back.
+    at(w, 0, () => {
+      w.choose("roundness", "round");
+    });
+    await runOut(w);
+    expect(presets).toBe(0);
+    expect(w.server.d.brand.roundness).toBe("round");
+  });
 });
