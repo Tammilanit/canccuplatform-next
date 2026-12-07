@@ -63,3 +63,32 @@ export function fitAnnouncements(root: ParentNode): void {
     box.dataset.fit = key;
   }
 }
+
+/** The venue card's Wi-Fi: guests type its name and password, so neither is ever cut (#985). */
+const TYPED = ["name", "password"]
+  .map((part) => `.canccu-widget--venue_info .canccu-widget__${part}`)
+  .join(", ");
+
+/**
+ * Each typed text on one line, stepped down while it runs past its line (rail.css holds the
+ * readability floor); one too long even at the floor wraps to lines of its own (`data-wrap`),
+ * which a theme that sizes the text itself, and so ignores the step, gets at once.
+ */
+export function fitTyped(root: ParentNode): void {
+  watchFonts();
+  for (const text of root.querySelectorAll<HTMLElement>(TYPED)) {
+    if (text.clientWidth === 0) continue;
+    const key = `${String(text.clientWidth)}:${String(fontLoads)}:${String(styles)}:${text.textContent}`;
+    if (text.dataset.fit === key) continue;
+    delete text.dataset.wrap;
+    let i = 0;
+    text.style.setProperty("--canccu-fit", "1");
+    const over = () => text.scrollWidth > text.clientWidth;
+    while (over() && i < STEPS.length - 1) {
+      i += 1;
+      text.style.setProperty("--canccu-fit", String(STEPS[i]));
+    }
+    if (over()) text.dataset.wrap = "";
+    text.dataset.fit = key;
+  }
+}

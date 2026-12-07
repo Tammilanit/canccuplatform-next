@@ -148,9 +148,10 @@
     content: "▼";
   }
 
-  .canccu-widget__move--flat::before {
-    content: "–";
-    color: var(--canccu-color-text-muted);
+  /* No move draws no mark, as a flat trend (widgets.css): a bare dash after the hours read as a
+     cut-off number (#985). */
+  .canccu-widget__move--flat {
+    display: none;
   }
 
   @keyframes canccu-bar-grow {

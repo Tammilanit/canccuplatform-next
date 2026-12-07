@@ -134,8 +134,10 @@
 
   /*
    * The venue card (mockup 02, sheet 9): the Wi-Fi beside the hub QR, the two parts drawn as one
-   * card. The name and the password each stay on one line, never broken inside a word (a hyphen
-   * would read as a line's end and guests would type it wrong): an ellipsis ends one too long.
+   * card. Guests type the name and the password, so neither is ever cut (#985): each stays on one
+   * line, never broken inside a word (a hyphen would read as a line's end and guests would type it
+   * wrong), stepped down while it is too long (`--canccu-fit`, fit.ts) to the readability floor;
+   * past that it wraps to lines of its own (`data-wrap`).
    */
   .canccu-widget--venue_info .canccu-widget__row {
     /* canccu-grid: fixed screen — the player's or a layout's own grid: the Wi-Fi and the hub QR */
@@ -146,12 +148,21 @@
   .canccu-widget--venue_info .canccu-widget__password {
     min-width: 0;
     overflow: clip;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .canccu-widget--venue_info .canccu-widget__name[data-wrap],
+  .canccu-widget--venue_info .canccu-widget__password[data-wrap] {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .canccu-widget--venue_info .canccu-widget__name {
-    font-size: calc(5.1 * var(--canccu-u));
+    font-size: max(2.6 * var(--canccu-u), calc(5.1 * var(--canccu-u) * var(--canccu-fit, 1)));
+  }
+
+  .canccu-widget--venue_info .canccu-widget__password {
+    font-size: max(2.6 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
   }
 
   /*
