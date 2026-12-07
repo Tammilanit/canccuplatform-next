@@ -58,6 +58,8 @@ class Window:
     hours: int
     since: datetime | None
     """The reset (`stats_since`): nothing before it counts. None: never reset."""
+    defaulted: bool = False
+    """Admin did not answer: the defaults, which know no reset (#932)."""
 
     def start(self, end: datetime, hours: int | None = None) -> datetime:
         start = end - timedelta(hours=self.hours if hours is None else hours)
@@ -104,7 +106,7 @@ async def window(d: Deps, *, fall_back: bool = True) -> Window:
                 type(exc).__name__,
                 DEFAULT_WINDOW_HOURS,
             )
-        return Window(DEFAULT_WINDOW_HOURS, None)
+        return Window(DEFAULT_WINDOW_HOURS, None, defaulted=True)
     _DEFAULTED.discard(tenant)
     hours = d.settings.get("stats_window_hours", DEFAULT_WINDOW_HOURS)
     if isinstance(hours, bool) or not isinstance(hours, int):
@@ -166,10 +168,13 @@ EVER = datetime(1970, 1, 1, tzinfo=UTC)
 """Where counting starts without a reset: before any count."""
 
 
-async def played_since(d: Deps, tenant: str, w: Window, end: datetime) -> int:
+async def played_since(d: Deps, tenant: str, w: Window, end: datetime) -> int | None:
     """Every player-minute from the reset on (from the first count without one), named or not,
     the window aside: Screen's `hours` milestone, which a window shorter than the event would
-    hold back (contracts/bot.md, For the screens; #960)."""
+    hold back (contracts/bot.md, For the screens; #960). None on a defaulted window: it would
+    count a trial the organiser reset away, and Screen keeps a mark it reached for good (#973)."""
+    if w.defaulted:
+        return None
     total = await played(d, tenant, w.since or EVER, end)
     return total.others + sum(int(g["minutes"]) for g in total.games)
 
