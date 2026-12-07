@@ -18,7 +18,7 @@ import { StageLayer, lifeOf } from "./stage.js";
 import type { BackdropView } from "./stage.js";
 import { idleOf } from "./idle.js";
 import type { Shown } from "./idle.js";
-import { Choreographer, paced } from "./pacing.js";
+import { Choreographer } from "./pacing.js";
 import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
@@ -27,12 +27,13 @@ import { fitAnnouncements } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
+import { placedShown } from "./placement.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
 import { enterSlot } from "./slots.js";
 import { applySmoothness, fadeMs } from "./smoothness.js";
-import { heldShown, joinedShown, turnIndexOf, turnShown } from "./turns.js";
+import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
@@ -57,26 +58,8 @@ interface Drawn {
   next: { index: number | null; until: number } | null;
   /** The hero's rotation marks while it rotates (mockup 02): a bar and a dot per widget. */
   marks: HTMLElement | null;
-  /** When the clock's turn ends that the box chose what it shows for (`keptTurn`). */
+  /** When the clock's turn ends that the box chose what it shows for (placement.ts). */
   turnEnd: number;
-}
-
-/**
- * The turn a box keeps (#977): while the clock's turn it chose for is still on, a rotation's
- * turn stays, with its fresh view, unless a claim comes or goes or the turn left the rotation.
- */
-function keptTurn(
-  d: Drawn,
-  chosen: Choice,
-  turnEnd: number,
-  state: ScreenState,
-  now: number,
-): Choice | undefined {
-  const s = d.shown;
-  if (s === null || d.turnEnd !== turnEnd || turnIndexOf(s) === null) return undefined;
-  if (typeof chosen !== "object" || chosen === null || chosen.key.startsWith("claim:"))
-    return undefined;
-  return heldShown(d.state, s, state, now);
 }
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
@@ -217,44 +200,12 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = full.keep_ticker === true ? "ticker" : "";
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
-    const regions = drawns.map((d) => d.state);
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
-    // A box keeps what it chose for the clock's turn until that turn ends (#977), and the others
-    // place around it: before, the boxes were deduped anew each second, so a box changed
-    // mid-turn whenever another turned, and the same widget showed in two boxes during fades.
-    const base: Choice[] = chosen.map(
-      (c, i) => keptTurn(drawns[i] as Drawn, c, turnEnds[i] ?? Number.NaN, state, now) ?? c,
+    const shown = placedShown(drawns, chosen, turnEnds, state, now, (ids) =>
+      this.pace.release(ids, now),
     );
-    const fixed = new Set(base.flatMap((c, i) => (c === chosen[i] ? [] : [i])));
-    let shown = joinedShown(regions, base, state, now, fixed);
-    // What each box would show were its change let through, for the choreographer to pace.
-    const released = this.pace.release(
-      drawns.flatMap((d, i) => (paced(d.shown, shown[i]) ? [d.state.id] : [])),
-      now,
-    );
-    // Pacing after placement: a change the choreographer holds back keeps the box on its turn,
-    // with that turn's fresh view, and the others place around it again, so a held box is never
-    // also shown elsewhere; the hero and the rail are then joined on what the boxes show.
-    const tried = new Set<number>();
-    for (;;) {
-      const hold = drawns.flatMap((d, i) =>
-        !fixed.has(i) && !tried.has(i) && paced(d.shown, shown[i]) && released !== d.state.id
-          ? [i]
-          : [],
-      );
-      if (hold.length === 0) break;
-      for (const i of hold) {
-        tried.add(i);
-        const d = drawns[i] as Drawn;
-        const held = d.shown === null ? undefined : heldShown(d.state, d.shown, state, now);
-        if (held === undefined) continue;
-        base[i] = held;
-        fixed.add(i);
-      }
-      shown = joinedShown(regions, base, state, now, fixed);
-    }
     for (const [i, drawn] of drawns.entries()) {
       const next = shown[i] ?? null;
       if (typeof next !== "object" || next?.key !== drawn.shown?.key)
