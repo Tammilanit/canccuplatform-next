@@ -176,7 +176,14 @@ export function joinedShown(
   // News first, then the hero's one place, then one widget once a screen (#923 D10, D11).
   const turn = (r: Region, i: number): Choice => turnShown(r, i, state, now) ?? null;
   const newsed = newsTurns(regions, choices, state.zone?.key ?? "", now, turn);
-  const placed = placedOnce(regions, onePlace(regions, newsed, state, now), state, turn, now, fixed);
+  const placed = placedOnce(
+    regions,
+    onePlace(regions, newsed, state, now),
+    state,
+    turn,
+    now,
+    fixed,
+  );
   const joined = joinHeroAndRail(
     placed.map((s, i) => {
       const r = regions[i];
