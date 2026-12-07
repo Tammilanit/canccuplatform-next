@@ -6,7 +6,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
 
 const STATES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
@@ -16,6 +16,14 @@ const STATES = JSON.parse(
     regions: { id: string; order: number[]; widgets: { view: Record<string, unknown> }[] }[];
   };
 };
+
+/**
+ * One font on every machine: the card's `system-ui` is a different face on the CI runner than in
+ * the Playwright image, wide enough there to wrap a name that fits here at a step.
+ */
+const FONT = fontFace("level-up", "exo-2-500.woff2", "t-body").then(
+  (face) => `${face}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}`,
+); // prettier-ignore
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -32,7 +40,7 @@ async function wifiOf(wifi: Record<string, unknown>) {
   if (rail === undefined || card === undefined) throw new Error("the fixture has no venue card");
   rail.widgets = [{ ...card, view: { ...card.view, wifi: [{ note: null, ...wifi }] } }];
   rail.order = [0];
-  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), "");
+  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await FONT);
   await draw(page, state);
   await page.waitForTimeout(300);
   await tick(page, 0);
