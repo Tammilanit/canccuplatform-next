@@ -52,7 +52,9 @@ export function enterSlot(
     if (incoming.classList.contains("canccu-slot--hold")) {
       setTimeout(() => {
         incoming.classList.replace("canccu-slot--hold", "canccu-slot--show");
-        setTimeout(() => incoming.classList.remove("canccu-slot--show"), fadeMs / 2);
+        setTimeout(() => {
+          incoming.classList.remove("canccu-slot--show");
+        }, fadeMs / 2);
       }, fadeMs / 2);
     }
     for (const old of [...region.children]) {
