@@ -11,6 +11,7 @@ import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 import { partsOf } from "./parts.js";
 import { poolPlan } from "./pool-box.js";
 import type { PoolPlan } from "./pool-box.js";
+import { poolShares } from "./pool-share.js";
 import { shuffled } from "./seeded.js";
 import type { HeaderMode, HubQrMode } from "./parts.js";
 import { grown, traded } from "./showcase.js";
@@ -105,64 +106,130 @@ export function waitsWhileEmpty(
   );
 }
 
+type Shares = ReadonlyMap<string, ReadonlySet<string>>;
+
 const emptyIn =
   (input: BuildInput) =>
   (e: WidgetEntry): boolean =>
     viewOf(e.widget, e.props ?? {}, input.facts, e.embed ?? null).empty;
 
 /** The pool's plan for a box (pool-box.ts), or null when it plays its layout's list. */
-function planOf(source: LayoutRegion, layout: Layout, input: BuildInput): PoolPlan | null {
+function planOf(
+  source: LayoutRegion,
+  layout: Layout,
+  input: BuildInput,
+  share?: ReadonlySet<string>,
+): PoolPlan | null {
   const setting = input.zone.regions[source.id] ?? {};
   return poolPlan(source, roleOf(source.id, setting.role), setting, layout, {
     facts: input.facts,
     hypePhase: input.hypePhase ?? null,
     exclude: input.zone.poolExclude ?? [],
     isEmpty: emptyIn(input),
+    ...(share === undefined ? {} : { share }),
   });
 }
 
+/** Each pool box's share of the live pool, at the boxes' areas as drawn (pool-share.ts). */
+function sharesOf(boxes: readonly LayoutRegion[], layout: Layout, input: BuildInput): Shares {
+  const empty = emptyIn(input);
+  return poolShares(
+    boxes.flatMap((r) => {
+      const plan = planOf(r, layout, input);
+      if (plan === null || plan.pinned) return [];
+      const live = plan.entries.flatMap((e, i) =>
+        plan.kinds[i] === "jump" || plan.weights[i] === 0 || empty(e)
+          ? []
+          : [{ type: e.widget, kind: plan.kinds[i] ?? "" }],
+      );
+      const role = roleOf(r.id, input.zone.regions[r.id]?.role);
+      const home = r.widgets.map((e) => e.widget);
+      return [{ id: r.id, hero: role === "hero", area: r.area, home, live }];
+    }),
+  );
+}
+
 /**
- * The boxes still waiting for their source (waiting.ts). The boxes of statistics whose own picks
- * are empty take the pool only while the screen has a live pool widget to spare for each of them,
- * beyond the other pool boxes' share (#923 D9): one widget once a screen (D11) would otherwise
- * leave three boxes of a new event's Dashboard on the logo. Else all of them wait: with only some
- * waiting, the hero cannot fill their cells and a neighbour stretched over them draws its widget
- * as a strip in a box made for three (contracts/screen.md, The hero fills first).
- * A live widget counts by its type, as the screen tells two apart (player/src/pool-place.ts): it
- * shows one countdown at a time, tonight's highlight or the next item's.
+ * The boxes with nothing to show (waiting.ts): `forced` leave the composed state and give their
+ * room away, a box of statistics of its own list while they are all empty, also as a pool box
+ * the draft left without a share (#977); `spare` may, the other pool boxes the draft left
+ * without, when their cells find a taker (`settled`). The hero never waits, nor a box with a pin
+ * or a jump to show, nor one whose idle the zone set (`blank`, `next`, `collapse`) to keep it.
  */
 function waitingIds(
   boxes: readonly LayoutRegion[],
   layout: Layout,
   input: BuildInput,
-): Set<string> {
+  shares: Shares,
+): { forced: Set<string>; spare: string[] } {
   const empty = emptyIn(input);
-  const out = new Set<string>();
-  const live = new Set<string>();
-  const candidates: string[] = [];
-  let drawing = 0;
+  const forced = new Set<string>();
+  const spare: string[] = [];
   for (const r of boxes) {
-    const idle = idleOf(input.zone.regions[r.id] ?? {});
-    const list = boxWidgets(r, input.zone.regions);
+    const setting = input.zone.regions[r.id] ?? {};
+    const idle = idleOf(setting);
+    const statistics = isWaiting(boxWidgets(r, input.zone.regions), idle, empty);
     const plan = planOf(r, layout, input);
     if (plan === null) {
-      if (isWaiting(list, idle, empty)) out.add(r.id);
+      if (statistics) forced.add(r.id);
       continue;
     }
-    plan.entries.forEach((e, i) => {
-      if (!plan.pinned && plan.weights[i] !== 0 && !empty(e)) live.add(e.widget);
-    });
-    if (!plan.pinned && isWaiting(list, idle, empty)) candidates.push(r.id);
-    else drawing++;
+    const jumps = plan.entries.some((e, i) => plan.kinds[i] === "jump" && !empty(e));
+    const hero = roleOf(r.id, setting.role) === "hero";
+    const none = (shares.get(r.id)?.size ?? 0) === 0;
+    if (!none || idle !== "logo" || plan.pinned || jumps || hero) continue;
+    if (statistics) forced.add(r.id);
+    else spare.push(r.id);
   }
-  if (live.size - drawing < candidates.length) for (const id of candidates) out.add(id);
-  return out;
+  return { forced, spare };
+}
+
+/**
+ * The boxes as drawn and their shares. A box the draft leaves without a share waits; the room it
+ * leaves changes the others' sizes and so what fits them, so the draft runs again on the result
+ * until no other box is left without. A spare box waits only when the hero or a neighbour covers
+ * its cells, the last in the draft's order first: never a blank hole for a logo box.
+ */
+function settled(
+  swapped: readonly LayoutRegion[],
+  layout: Layout,
+  input: BuildInput,
+): { placed: readonly LayoutRegion[]; shares: Shares } {
+  const placedWith = (waiting: ReadonlySet<string>): readonly LayoutRegion[] =>
+    roomFor(
+      swapped.filter((r) => !waiting.has(r.id)),
+      swapped.filter((r) => waiting.has(r.id)),
+      input,
+    ) ?? handedOver(swapped, waiting);
+  let waiting = new Set<string>();
+  for (;;) {
+    const placed = placedWith(waiting);
+    const shares = sharesOf(placed, layout, input);
+    const { forced, spare } = waitingIds(placed, layout, input, shares);
+    const more = [...forced].filter((id) => !waiting.has(id));
+    if (more.length > 0) {
+      waiting = new Set([...waiting, ...more]);
+      continue;
+    }
+    const taken = spare.reverse().find((id) => {
+      const box = swapped.find((r) => r.id === id);
+      const trial = placedWith(new Set([...waiting, id]));
+      return box !== undefined && filledIn(box, trial);
+    });
+    if (taken === undefined) return { placed, shares };
+    waiting = new Set([...waiting, taken]);
+  }
 }
 
 /** A region as the zone sets it, drawn whole or as its parts. */
-function regionsOf(source: LayoutRegion, layout: Layout, input: BuildInput): RegionView[] {
+function regionsOf(
+  source: LayoutRegion,
+  layout: Layout,
+  input: BuildInput,
+  shares: Shares,
+): RegionView[] {
   const setting = input.zone.regions[source.id] ?? {};
-  const plan = planOf(source, layout, input);
+  const plan = planOf(source, layout, input, shares.get(source.id) ?? new Set());
   const entries = plan?.entries ?? boxWidgets(source, input.zone.regions);
   const role = roleOf(source.id, setting.role);
   const modes = {
@@ -283,21 +350,14 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
   const boxes = placedBoxes(layout, input.zone.regions);
   const swapped = traded(boxes, input.zone.regions, input.zone.heroRegion ?? null);
-  const waiting = waitingIds(swapped, layout, input);
-  const kept = swapped.filter((r) => !waiting.has(r.id));
-  const growth = roomFor(
-    kept,
-    swapped.filter((r) => waiting.has(r.id)),
-    input,
-  );
-  const placed = growth ?? handedOver(swapped, waiting);
-  const built = placed.flatMap((r) => regionsOf(r, layout, input));
+  const { placed, shares } = settled(swapped, layout, input);
+  const built = placed.flatMap((r) => regionsOf(r, layout, input, shares));
   const sole = soleElsewhere(built);
   const regions =
     sole.length === 0
       ? built
       : placed.flatMap((r) =>
-          regionsOf(r, layout, { ...input, heroOff: [...(input.heroOff ?? []), ...sole] }),
+          regionsOf(r, layout, { ...input, heroOff: [...(input.heroOff ?? []), ...sole] }, shares),
         );
   return {
     layout,
