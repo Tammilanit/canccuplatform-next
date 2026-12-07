@@ -29,7 +29,7 @@ const CARD: TreeNode[] = [
 /** A team or a side: its name and its people. */
 const TEAM: TreeNode = el("li", "tourney-team", [
   el("p", "tourney-team-name", [f("name")]),
-  sec("room", el("p", "tourney-room", [f("room")])),
+  sec("room", el("p", "tourney-room", [t("Voice: "), f("room")])),
   names("members"),
 ]);
 
@@ -105,7 +105,10 @@ const PHASES: TreeNode[] = [
               el(
                 "div",
                 null,
-                [sec("teams", el("p", null, [f("name")], cls("tourney-side-row", "won")))],
+                [
+                  sec("teams", el("p", null, [f("name")], cls("tourney-side-row", "won"))),
+                  not("teams", el("p", "tourney-tbd", [f("label")])),
+                ],
                 cls("tourney-match", "state"),
               ),
             ),
@@ -128,7 +131,7 @@ const PHASES: TreeNode[] = [
     "scoring",
     el("div", "tourney-main", [
       el("p", "tourney-sub", [t("Scores are being settled")]),
-      sec("match", el("p", "tourney-line", [f("label")]), names("sides")),
+      sec("match", el("p", "tourney-line", [f("label")])),
     ]),
     sec(
       "board",
@@ -223,7 +226,7 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
           el("figure", "qr", [img("image_url", "code"), el("figcaption", "caption", [f("label")])]),
         ),
       ],
-      cls("tourney", "kind"),
+      cls("tourney", "look"),
     ),
   ],
   // "Round 3 of 5, matches done" with the stepped bar: ten steps, `level` of them lit.

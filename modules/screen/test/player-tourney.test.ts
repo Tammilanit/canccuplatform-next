@@ -121,8 +121,9 @@ describe("the tournament's phases on the hero", () => {
     expect(texts(el, ".canccu-widget__tourney-points strong")).toEqual(["14"]);
   });
 
-  it("puts the sign-up QR on the last call", () => {
+  it("puts the sign-up QR on the last call, its kind a class with a hyphen", () => {
     const el = drawn({ kind: "last_call", closes_at: "2026-11-21T18:00:00Z", registered_count: 12, places: 16, join_path: "/tournament/" }); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tourney--last-call")).not.toBeNull();
     expect(el.querySelector(".canccu-widget__qr img")).not.toBeNull();
     expect(texts(el, ".canccu-widget__tourney-line")).toEqual(["12 signed up · 16 places"]);
   });

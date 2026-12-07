@@ -53,7 +53,8 @@ const PORTRAIT = `data:image/svg+xml;base64,${Buffer.from(
 const card = (name, points, badges, place = "1st") => ({
   name,
   initial: name[0],
-  badges: badges.map((text) => ({ text })),
+  // The first three, as tourney.ts keeps a card's badges to one row.
+  badges: badges.slice(0, 3).map((text) => ({ text })),
   points,
   best: { place, session: "Demo Arena 5v5 · Saturday evening" },
   photo_url: null,
@@ -109,7 +110,7 @@ export const TOURNEY_VIEWS = Object.keys(PHASES).map((kind) => `tourney-${kind.r
 export const TOURNEY_DRAWN = Object.fromEntries(
   Object.keys(PHASES).map((kind) => [
     `tourney-${kind.replace("_", "-")}`,
-    `.canccu-region--hero .canccu-widget__tourney--${kind}`,
+    `.canccu-region--hero .canccu-widget__tourney--${kind.replace("_", "-")}`,
   ]),
 );
 
@@ -123,6 +124,7 @@ export function withTourney(view) {
     const session = kind === "finalists" || kind === "champion" ? FINAL : SESSION;
     const content = {
       kind,
+      look: kind.replace("_", "-"),
       hype,
       kicker: KICKERS[kind],
       title: session.name,

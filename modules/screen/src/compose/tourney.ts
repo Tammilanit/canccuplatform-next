@@ -67,6 +67,12 @@ export async function readTourney(
 
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 
+/** A card's badges as a screen draws them: one row, so the first three (sheet 08). */
+const cardOf = (c: unknown): Data => {
+  const card = (c ?? {}) as Data;
+  return { ...card, badges: list(card.badges).slice(0, 3) };
+};
+
 /** A bracket's matches by round, a column each, the winner marked (a template cannot compare). */
 function rounds(matches: Data[]): Data[] {
   const by = new Map<number, Data[]>();
@@ -117,6 +123,8 @@ function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneFacts): 
     const done = ms.filter((m) => m.state === "scored").length;
     own.done_text = `${String(done)} of ${String(ms.length)} matches done`;
   }
+  if (kind === "finalists") own.cards = list(fields.cards).map(cardOf);
+  if (kind === "champion" && fields.card != null) own.card = cardOf(fields.card);
   if (kind === "reveal") own.winner = list(fields.results)[0] ?? null;
   // The standings beside the matches being scored (plan-screen-phases.svg, 4).
   if (kind === "scoring") {
@@ -132,6 +140,8 @@ function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneFacts): 
   const game = (session.game ?? {}) as Data;
   return {
     kind,
+    // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
+    look: kind.replace("_", "-"),
     hype,
     kicker: KICKERS[kind] ?? "",
     title: session.name,
@@ -200,7 +210,9 @@ export function tourneyFields(type: string, facts: ZoneFacts): Data | null | und
       return { ...p, level: Math.max(0, Math.min(10, Math.round((10 * done) / total))) };
     }
     case "finalist_cards":
-      return feed?.finalists ?? null;
+      return feed?.finalists == null
+        ? null
+        : { ...feed.finalists, cards: list(feed.finalists.cards).map(cardOf) };
     default:
       return undefined;
   }

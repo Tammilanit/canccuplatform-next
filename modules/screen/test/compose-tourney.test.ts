@@ -134,6 +134,15 @@ describe("the tournament's hero claim", () => {
     expect(room.qr).toBeNull();
   });
 
+  it("keeps a finalist's badges to the one row a card has: the first three", () => {
+    const badges = ["MVP", "5 podiums", "Streak", "First win"].map((text) => ({ text }));
+    const intro = feed({ kind: "finalists", hype: "building", cards: [{ name: "Ann", badges }] });
+    const content = tourneyClaim(facts(intro))?.content as Record<string, any>;
+    expect(content.finalists.cards[0].badges).toEqual(badges.slice(0, 3));
+    const widget = facts(feed(null, { finalists: { title: "The finalists", cards: [{ name: "Ann", badges }] } })); // prettier-ignore
+    expect((tourneyFields("finalist_cards", widget)?.cards as any)[0].badges).toHaveLength(3);
+  });
+
   it("draws the cut in the race and says how far the closest two are from the final", () => {
     const rows = [
       { rank: 1, name: "Ann", points: 30, in_final: true },

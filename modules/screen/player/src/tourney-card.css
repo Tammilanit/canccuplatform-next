@@ -22,6 +22,25 @@
     text-align: center;
   }
 
+  /* The finalist intro: two cards a row, each its face beside its lines, so the best result fits. */
+  .canccu-widget__tourney--finalists .canccu-widget__tourney-cards {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .canccu-widget__tourney--finalists .canccu-widget__tourney-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(2.4 * var(--canccu-u));
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .canccu-widget__tourney--finalists .canccu-widget__tourney-face {
+    grid-row: 1 / span 4;
+  }
+
   .canccu-widget__tourney-face {
     width: calc(14 * var(--canccu-u));
     aspect-ratio: 1;
@@ -71,13 +90,13 @@
     padding: calc(0.3 * var(--canccu-u)) calc(1 * var(--canccu-u));
     border: calc(0.2 * var(--canccu-u)) solid var(--canccu-color-accent);
     border-radius: 999px;
-    font-size: calc(1.8 * var(--canccu-u));
+    font-size: calc(3.5 * var(--canccu-u));
     white-space: nowrap;
   }
 
   .canccu-widget__tourney-points {
     margin: 0;
-    font-size: calc(2.2 * var(--canccu-u));
+    font-size: calc(3.5 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
@@ -88,7 +107,7 @@
   }
 
   .canccu-widget__tourney-best {
-    font-size: calc(2.2 * var(--canccu-u));
+    font-size: calc(3.5 * var(--canccu-u));
     color: var(--canccu-color-primary);
   }
 
@@ -138,7 +157,7 @@
   }
 
   .canccu-widget__tourney-champ .canccu-widget__tourney-badges li {
-    font-size: calc(2.6 * var(--canccu-u));
+    font-size: calc(3.5 * var(--canccu-u));
   }
 
   .canccu-widget__tourney-champ .canccu-widget__tourney-points strong {
@@ -146,15 +165,7 @@
   }
 
   .canccu-widget__tourney-champ .canccu-widget__tourney-best {
-    font-size: calc(3.2 * var(--canccu-u));
-  }
-
-  /* The QR beside the last call's countdown. */
-  .canccu-widget__tourney > .canccu-widget__qr {
-    position: absolute;
-    right: calc(4 * var(--canccu-u));
-    bottom: calc(4 * var(--canccu-u));
-    width: calc(22 * var(--canccu-u));
+    font-size: calc(3.5 * var(--canccu-u));
   }
 
   /* `tournament_progress`: ten steps, `level` of them lit (sheet 10's stepped bar). */
