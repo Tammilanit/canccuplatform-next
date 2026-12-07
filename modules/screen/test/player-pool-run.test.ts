@@ -238,3 +238,58 @@ describe("an idle ticker (#977)", () => {
     expect((shown.querySelector(".canccu-region--ticker") as HTMLElement).hidden).toBe(false);
   });
 });
+
+describe("a claim pre-empts the pool (#977)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The pool's whole turns hold rotations only: a fired story (Moments' claim in the hero, the
+  // rail its fallback) shows at once, mid-turn too, each step on the tick it starts.
+  it.each([7, 23, 41])("draws a claim arriving %i s into a turn on the next frame", async (s) => {
+    const state = stateOf(ALL_LIVE, "dashboard");
+    vi.useFakeTimers({ now: POOL_NOW.getTime() });
+    const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
+    const root = screen.draw(state);
+    for (let i = 0; i < s; i++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      screen.tick();
+    }
+    const hero = state.regions.find((r) => r.role === "hero");
+    if (hero === undefined) throw new Error("no hero");
+    const claim = {
+      override_id: "ov_story",
+      hidden: false,
+      role: "hero",
+      rank: 50,
+      template: "title_card",
+      content: { title: "Check in for the next session", subtitle: "", image_url: null },
+      steps: [
+        { template: "sting", content: { text: "Doors are open", image_url: null }, duration_ms: 3000 }, // prettier-ignore
+        { template: "title_card", content: { title: "Check in for the next session", subtitle: "On the hub", image_url: null }, duration_ms: 20_000 }, // prettier-ignore
+      ],
+      sound: null,
+      on_end: "resume",
+      starts_at: new Date(Date.now()).toISOString(),
+      ends_at: null,
+      expires_at: null,
+    };
+    const claimed = {
+      ...state,
+      regions: state.regions.map((r) => (r.id === hero.id ? { ...r, claim } : r)),
+    } as ScreenState;
+    const box = root.querySelector(`.canccu-region--${hero.id}`) as HTMLElement;
+    const active = () => box.querySelector(":scope > .canccu-widget.canccu-is-active");
+    screen.draw(claimed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(active()?.classList.contains("canccu-is-claim")).toBe(true);
+    expect(active()?.textContent).toContain("Doors are open");
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      screen.tick();
+    }
+    expect(active()?.classList.contains("canccu-is-claim")).toBe(true);
+    expect(active()?.textContent).toContain("Check in for the next session");
+    screen.stop();
+  });
+});
