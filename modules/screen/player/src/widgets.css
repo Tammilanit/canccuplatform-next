@@ -182,9 +182,14 @@
     color: var(--canccu-color-text-muted);
   }
 
+  /*
+   * The arrow at its number's size (#980): beside a number drawn large it was a 33 px mark far
+   * from it; at the readability floor beside a small one. Centred on the number's line.
+   */
   .canccu-widget__trend {
+    align-self: center;
     font-family: var(--canccu-font-body);
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(3.4 * var(--canccu-u), 0.42em);
     font-weight: 800;
     line-height: 1;
   }

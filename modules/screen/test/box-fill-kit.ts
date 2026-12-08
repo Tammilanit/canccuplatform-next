@@ -40,6 +40,15 @@ const FONT = fontFace("level-up", "exo-2-500.woff2", "t-body").then(
   (face) => `${face}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}`,
 ); // prettier-ignore
 
+/** Arcade's display font (modules/theming's press-jersey pair): a whole em a figure, the widest. */
+export const WIDE_FONT = readFile(
+  new URL("../../theming/fonts/press-jersey/press-start-2p-400.woff2", import.meta.url),
+).then(
+  (bytes) =>
+    `@font-face{font-family:"t-wide";src:url(data:font/woff2;base64,${bytes.toString("base64")})}` +
+    ':root{--canccu-font-display:"t-wide"}',
+);
+
 /** The boxes a widget lands in, at 1920 × 1080: the layout, the region's id, role and cells. */
 export const BOXES = {
   "Pulse hero": { base: "pulse", id: "hero", role: "hero", area: null },
@@ -209,6 +218,8 @@ export interface Filled {
   unit: number;
   /** The drawn parts: each text's lines, and each image. */
   parts: Part[];
+  /** Whether every part lies inside the widget's box (its padding included). */
+  whole: boolean;
 }
 
 let browser: Browser | undefined;
@@ -227,9 +238,14 @@ export async function stop(): Promise<void> {
 }
 
 /** `holds` drawn in `box`, settled, and `fn` run on the page. */
-export async function inBox<T>(box: Box, holds: Holds, fn: (page: Page) => Promise<T>): Promise<T> {
+export async function inBox<T>(
+  box: Box,
+  holds: Holds,
+  fn: (page: Page) => Promise<T>,
+  css = "",
+): Promise<T> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const page = await screenPage(browser, code, [1920, 1080], NOW, await FONT);
+  const page = await screenPage(browser, code, [1920, 1080], NOW, (await FONT) + css);
   try {
     await draw(page, stateFor(box, holds));
     await page.waitForTimeout(400);
@@ -241,8 +257,8 @@ export async function inBox<T>(box: Box, holds: Holds, fn: (page: Page) => Promi
 }
 
 /** How the shown widget of `box` fills it. */
-export const filled = (box: Box, holds: Holds): Promise<Filled> =>
-  inBox(box, holds, (page) => measure(page, BOXES[box].id));
+export const filled = (box: Box, holds: Holds, css = ""): Promise<Filled> =>
+  inBox(box, holds, (page) => measure(page, BOXES[box].id), css);
 
 /** The widget the region `id` shows (its claim, else its turn), measured in the page. */
 export function measure(page: Page, id: string): Promise<Filled> {
@@ -312,7 +328,15 @@ export function measure(page: Page, id: string): Promise<Filled> {
       return Math.max(gap, hi - reach) / (hi - lo);
     };
     const unit = parseFloat(getComputedStyle(w).getPropertyValue("--canccu-u"));
+    const whole = parts.every(
+      (p) =>
+        p.left >= box.left - 1 &&
+        p.right <= box.right + 1 &&
+        p.top >= box.top - 1 &&
+        p.bottom <= box.bottom + 1,
+    );
     return {
+      whole,
       emptyDown: widest(
         inner.top,
         inner.bottom,

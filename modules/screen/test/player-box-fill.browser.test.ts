@@ -3,49 +3,68 @@
  * Every widget fills its box as one balanced composition (#980), in Chromium, where the sizes are
  * real: no band of a box's inner area over a quarter of its height left empty (the clear-screen
  * rule of test/stack/clear.mjs, here for every box and without counting the glow band behind the
- * text), none over a third of its width, and each widget's main thing the largest: the countdown's
+ * text), none over two fifths of its width (a left-aligned title's ragged right is no void), and each widget's main thing the largest: the countdown's
  * digits, the hot game's cover and name, a trend arrow at its number's size.
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { GAME, VIEWS, claim, filled, partsOf, start, stop } from "./box-fill-kit.js";
+import { GAME, VIEWS, WIDE_FONT, claim, filled, partsOf, start, stop } from "./box-fill-kit.js";
 import type { Box, Filled, Part } from "./box-fill-kit.js";
 
 const browser = await start();
 afterAll(stop);
 
-/** The box holds one composition: no empty band over a quarter down or a third across. */
+/** The box holds one composition: no empty band over a quarter down or two fifths across. */
 function balanced(f: Filled, where: string): void {
   expect(f.emptyDown, `${where}: the widest empty band down`).toBeLessThanOrEqual(0.25);
-  expect(f.emptyAcross, `${where}: the widest empty band across`).toBeLessThanOrEqual(0.34);
+  expect(f.emptyAcross, `${where}: the widest empty band across`).toBeLessThanOrEqual(0.4);
 }
 
 const area = (p: Part): number => (p.right - p.left) * (p.bottom - p.top);
 const largest = (parts: Part[]): number => Math.max(0, ...parts.map((p) => p.size));
 
 describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000 }, () => {
-  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard hero", "Dashboard box"])(
-    "draws the countdown as one group in the %s, its digits the largest",
+  it.each<Box>([
+    "Pulse hero",
+    "Pulse rail",
+    "Dashboard hero",
+    "Dashboard box",
+    "Dashboard grown box",
+  ])("draws the countdown as one group in the %s, its digits the largest", async (box) => {
+    const f = await filled(box, { entry: VIEWS.countdown() });
+    balanced(f, box);
+    expect(f.whole, "nothing runs out of the box").toBe(true);
+    const digits = partsOf(f, "big");
+    expect(digits.length, "the digits are drawn").toBeGreaterThan(0);
+    const others = f.parts.filter((p) => !digits.includes(p));
+    expect(largest(digits)).toBeGreaterThan(largest(others));
+  });
+
+  it.each<Box>(["Pulse rail", "Dashboard box"])(
+    "steps the count down to fit the %s in the widest display font, never cut",
     async (box) => {
-      const f = await filled(box, { entry: VIEWS.countdown() });
-      balanced(f, box);
+      const f = await filled(box, { entry: VIEWS.countdown() }, await WIDE_FONT);
+      expect(f.whole).toBe(true);
       const digits = partsOf(f, "big");
-      expect(digits.length, "the digits are drawn").toBeGreaterThan(0);
-      const others = f.parts.filter((p) => !digits.includes(p));
-      expect(largest(digits)).toBeGreaterThan(largest(others));
+      expect(digits.length).toBeGreaterThan(0);
+      expect(largest(digits)).toBeGreaterThan(largest(f.parts.filter((p) => !digits.includes(p))));
     },
   );
 
-  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box"])(
+  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box", "Dashboard hero"])(
     "gives the hot game's cover the room in the %s, and its name large",
     async (box) => {
       const f = await filled(box, { entry: VIEWS.hot_game() });
       balanced(f, box);
+      expect(f.whole, "nothing runs out of the box").toBe(true);
       const [cover] = partsOf(f, "image");
       expect(cover, "the cover is drawn").toBeDefined();
       const share = box === "Pulse hero" ? 0.3 : 0.2;
       expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(share);
       const [name] = partsOf(f, "big");
-      expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(box === "Pulse hero" ? 11 : 6);
+      // The hero's name grows past its old 9.3 units; a Dashboard box beside its cover keeps at
+      // least the catalogue's 46 px (widgets.md), the rail more.
+      const floor = { "Pulse hero": 10, "Pulse rail": 5.5 }[box as string] ?? 4.4;
+      expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(floor);
     },
   );
 
@@ -65,10 +84,23 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     expect((title?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(7);
   });
 
-  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box"])(
+  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box", "Dashboard hero"])(
     "balances the food box in the %s",
     async (box) => {
-      balanced(await filled(box, { entry: VIEWS.food() }), box);
+      const f = await filled(box, { entry: VIEWS.food() });
+      balanced(f, box);
+      expect(f.whole, "nothing runs out of the box").toBe(true);
+      // The order's pizzeria is drawn, and nothing lies under the QR to join.
+      expect(partsOf(f, "name").length).toBeGreaterThan(0);
+      const [code] = partsOf(f, "code");
+      const under = f.parts.filter(
+        (p) =>
+          code !== undefined &&
+          p !== code &&
+          Math.min(p.right, code.right) - Math.max(p.left, code.left) > 1 &&
+          Math.min(p.bottom, code.bottom) - Math.max(p.top, code.top) > 1,
+      );
+      expect(under.map((p) => p.classes)).toEqual([]);
     },
   );
 
@@ -81,7 +113,10 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       const arrows = f.parts.filter((p) => p.classes.includes("canccu-widget__trend--"));
       expect(arrows).toHaveLength(2);
       for (const arrow of arrows) {
-        const number = numbers.find((n) => n.bottom > arrow.top && n.top < arrow.bottom);
+        // Its number: the nearest on its line to its left.
+        const number = numbers
+          .filter((n) => n.bottom > arrow.top && n.top < arrow.bottom && n.right <= arrow.left)
+          .sort((a, b) => b.right - a.right)[0];
         expect(number, "a number on the arrow's line").toBeDefined();
         const n = number as Part;
         expect(arrow.size / n.size, "the arrow's size to its number's").toBeGreaterThanOrEqual(0.4);

@@ -195,34 +195,72 @@
     line-height: 1.05;
   }
 
-  /* The hot game (mockup 04 c): its cover at the left, the game and its numbers beside it. */
+  /*
+   * The hot game (sheet 15; #980): the cover gets the room, a card of the game's art across most
+   * of the box, its name large under it and its players under that, one group in the middle of any
+   * box, the hero's turn and Moments' claim alike. Before, the cover was a thumbnail beside the
+   * text, small in a hero-sized box. 16:9, as the catalogue's covers and `card_art` are drawn; a
+   * box under 60 % of the screen high gives the cover less of its height, so the text keeps its own,
+   * and a box that still cannot hold it all (the Dashboard hero, above its turn marks) steps the
+   * cover and the name down together (fit.ts).
+   */
   .canccu-region > .canccu-widget--hot_game {
-    display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: its cover and text */
-    grid-template-columns: auto 1fr;
-    align-content: center;
-    column-gap: calc(4 * var(--canccu-u));
-  }
-
-  .canccu-widget--hot_game > * {
-    grid-column: 2;
+    container-type: size;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .canccu-widget--hot_game > .canccu-widget__image {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    width: calc(24 * var(--canccu-u));
-    max-height: calc(32 * var(--canccu-u));
+    flex: none;
+    height: calc(min(52cqh, calc(62cqw * 9 / 16)) * var(--canccu-fit, 1));
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: var(--canccu-card-radius);
   }
 
+  @container (height < 60vmin) {
+    .canccu-widget--hot_game > .canccu-widget__image {
+      height: calc(min(44cqh, calc(62cqw * 9 / 16)) * var(--canccu-fit, 1));
+    }
+  }
+
+  /*
+   * A Dashboard box (each region a size container, dashboard.css) is too short for the cover over
+   * the text: the cover takes the box's left half, cut to 4:3, the text the right, both centred.
+   */
+  @container (height < 60vmin) {
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--hot_game {
+      display: grid;
+      /* canccu-grid: fixed screen — the player's or a layout's own grid: its cover and its text */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-content: center;
+      align-items: center;
+      column-gap: calc(2.8 * var(--canccu-u));
+      text-align: start;
+    }
+
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--hot_game > * {
+      grid-column: 2;
+    }
+
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--hot_game > .canccu-widget__image {
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      width: 100%;
+      height: auto;
+      max-height: 100cqh;
+      aspect-ratio: 4 / 3;
+    }
+  }
+
   .canccu-widget--hot_game > .canccu-widget__big {
-    font-size: calc(9.3 * var(--canccu-u));
+    font-size: calc(min(calc(13 * var(--canccu-u)), 15cqh, 11cqw) * var(--canccu-fit, 1));
+    line-height: 1.05;
   }
 
   .canccu-widget--hot_game .canccu-widget__meta {
-    font-size: calc(4.4 * var(--canccu-u));
+    font-size: max(3.4 * var(--canccu-u), min(calc(5.5 * var(--canccu-u)), 6cqh));
   }
 
   /* Under its players, quieter (sheet 15): since when the game surges. */

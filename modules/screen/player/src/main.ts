@@ -31,6 +31,7 @@ import "./scene.css";
 import "./director.css";
 import "./graphs.css";
 import "./graph-heat.css";
+import "./box-fill.css";
 import "./hero.css";
 import "./announce.css";
 import "./announce-icons.css";
