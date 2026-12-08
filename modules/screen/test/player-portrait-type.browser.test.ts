@@ -317,6 +317,10 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
   // (1080 × 240) with a Dashboard box (640 × 450).
   const PULSE = "landscape";
   const DASH = "dashboard";
+  // Type that scales to its box scales with the square root of the box's area: the strip is a
+  // tenth smaller than a Dashboard box, its nearest landscape box, so it is held to about 0.95 of
+  // that box's sizes. The rail and venue rail have their comparators' area, and get no factor.
+  const AREA = Math.sqrt((1080 * 240) / (640 * 450));
   const CASES: [string, string, typeof PULSE | typeof DASH, string][] = [
     ["rail", "agenda_now", PULSE, "rail"],
     ["rail", "countdown", PULSE, "rail"],
@@ -343,7 +347,10 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
       expect(tall.clipped).toEqual([]);
       expect(tall.smallest).toBeGreaterThanOrEqual(27);
       for (const [part, px] of Object.entries(wide.sizes))
-        if (part in tall.sizes) expect(tall.sizes[part], part).toBeGreaterThanOrEqual(px - 0.5);
+        if (part in tall.sizes)
+          expect(tall.sizes[part], part).toBeGreaterThanOrEqual(
+            px * (kind === DASH ? AREA : 1) - 0.5,
+          );
     },
   );
 
