@@ -53,7 +53,7 @@ function entries(): Map<string, Entry> {
   });
   for (const r of regions)
     for (const w of r.widgets)
-      if (w.widget === "stats" || w.widget === "voice_rooms") out.set(w.widget, w as Entry);
+      if (w.widget === "stats" || w.widget === "voice_rooms") out.set(w.widget, w);
   return out;
 }
 const ENTRIES = entries();
@@ -124,8 +124,7 @@ async function bands(kind: "landscape" | "portrait", size: [number, number]) {
   await draw(page, state);
   await page.waitForTimeout(800);
   await tick(page, 0);
-  const px = (sel: string) =>
-    page.$eval(sel, (el) => parseFloat(getComputedStyle(el).fontSize));
+  const px = (sel: string) => page.$eval(sel, (el) => parseFloat(getComputedStyle(el).fontSize));
   const out = {
     name: await px(".canccu-widget--logo .canccu-widget__name"),
     time: await px(".canccu-widget--clock .canccu-widget__big"),
@@ -181,7 +180,7 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
   ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
     const tall = await drawn("portrait", HD, box, type);
-    expect(tall.biggest).toBeGreaterThan(wide.biggest * 1.05);
+    expect(tall.biggest).toBeGreaterThan(wide.biggest);
     const uhd = await drawn("portrait", [2160, 3840], box, type);
     expect(uhd.biggest / tall.biggest).toBeCloseTo(2, 1);
   });

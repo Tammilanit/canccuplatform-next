@@ -1,0 +1,109 @@
+/**
+ * Portrait's boxes take the type their room allows (#984). Below the hero each box spans the
+ * screen's width, and at the screen's unit its widget read as a fraction of the hero; some drew
+ * smaller than the same widget in landscape's box of about the same area (Right now's numbers).
+ * So, on a portrait layout, a box's widget takes its unit up to 4/3 of the screen's (the portrait
+ * row's height over landscape's, as the bands have it, screen.css), the largest step at which it
+ * still shows all it showed at the screen's unit: nothing past its box or its turn marks, no text
+ * cut short, no row folded away. Widgets that fit their boxes themselves keep the screen's unit:
+ * the announcements, claims and food box (fit.ts), the coming hours (timeline-fit.ts) and the
+ * lists of games (rows-fit.ts), whose rows would otherwise trade places with the bigger type.
+ */
+import { measureEpoch } from "./fit.js";
+import { overflows } from "./rows-fit.js";
+
+const STEPS = [4 / 3, 1.25, 1.17, 1.08];
+
+const BOXES =
+  '.canccu-region:not([data-role="hero"], [data-role="header"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
+const OWN_FIT = [
+  ".canccu-is-claim",
+  ...["announcement", "food_status", "agenda_timeline", "now_playing", "top_games"].map(
+    (type) => `.canccu-widget--${type}`,
+  ),
+].join(", ");
+
+/** The text the box draws, each piece's element: what must stay whole as it grows. */
+function texts(w: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const walk = w.ownerDocument.createTreeWalker(w, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (el === null || (n.textContent ?? "").trim() === "" || !el.checkVisibility()) continue;
+    if (el.getBoundingClientRect().height > 0) out.push(el);
+  }
+  return out;
+}
+
+/** Whether `w` shows `count` pieces of text, each inside its box and above its turn marks. */
+function whole(w: HTMLElement, count: number): boolean {
+  if (overflows(w) || w.scrollWidth > w.clientWidth) return false;
+  const shown = texts(w);
+  if (shown.length !== count) return false;
+  const box = w.getBoundingClientRect();
+  const marks = w.parentElement?.querySelector<HTMLElement>(":scope > .canccu-rotation");
+  const foot =
+    marks !== null && marks !== undefined && marks.checkVisibility()
+      ? Math.min(box.bottom, marks.getBoundingClientRect().top)
+      : box.bottom;
+  return shown.every((el) => {
+    const r = el.getBoundingClientRect();
+    const cut = el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+    return !cut && r.left >= box.left - 1 && r.right <= box.right + 1 && r.bottom <= foot + 1;
+  });
+}
+
+function setUnit(w: HTMLElement, unit: string | null): void {
+  // The turn marks' fit (marks-room.ts) scales the parts from the box's unit: measured afresh.
+  for (const part of w.children)
+    if (part instanceof HTMLElement) part.style.removeProperty("--canccu-u");
+  delete w.dataset.marksFit;
+  if (unit === null) w.style.removeProperty("--canccu-u");
+  else w.style.setProperty("--canccu-u", unit);
+}
+
+function reset(w: HTMLElement): void {
+  if (w.dataset.grow === undefined) return;
+  setUnit(w, null);
+  delete w.dataset.grow;
+  delete w.dataset.growStep;
+  delete w.dataset.growCount;
+}
+
+export function growPortraitBoxes(root: HTMLElement): void {
+  const portrait = root.clientHeight > root.clientWidth;
+  for (const w of root.querySelectorAll<HTMLElement>(BOXES)) {
+    if (!portrait || w.matches(OWN_FIT)) {
+      reset(w);
+      continue;
+    }
+    if (w.clientHeight === 0) continue;
+    // Digits as one: a count that ticks keeps its step, checked below in case it outgrows it.
+    const text = w.textContent.replace(/\d/g, "0");
+    const key = `${String(w.clientWidth)}x${String(w.clientHeight)}:${measureEpoch()}:${text}`;
+    let below = Infinity;
+    if (w.dataset.grow === key) {
+      const step = w.dataset.growStep;
+      if (step === undefined || whole(w, Number(w.dataset.growCount))) continue;
+      // Outgrown at its step (a longer count): only the smaller steps.
+      below = Number(step);
+    }
+    setUnit(w, null);
+    const region = w.parentElement;
+    const unit =
+      region === null ? NaN : parseFloat(getComputedStyle(region).getPropertyValue("--canccu-u"));
+    const count = texts(w).length;
+    w.dataset.grow = key;
+    w.dataset.growCount = String(count);
+    delete w.dataset.growStep;
+    if (!Number.isFinite(unit) || !whole(w, count)) continue;
+    for (const step of STEPS.filter((s) => s < below)) {
+      setUnit(w, `${String(unit * step)}px`);
+      if (whole(w, count)) {
+        w.dataset.growStep = String(step);
+        break;
+      }
+    }
+    if (w.dataset.growStep === undefined) setUnit(w, null);
+  }
+}

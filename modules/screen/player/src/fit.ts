@@ -27,6 +27,12 @@ let fontLoads = 0;
 /** The look's sheets swapped so far (theme-sheets.ts): new sheets reflow the text too, #900 C. */
 let styles = 0;
 
+/** What a box's measure depends on besides its text and size: the fonts and sheets so far. */
+export function measureEpoch(): string {
+  watchFonts();
+  return `${String(fontLoads)}:${String(styles)}`;
+}
+
 /** Say that the look's sheets changed: every box is measured again on its next fit. */
 export function restyled(): void {
   styles += 1;
