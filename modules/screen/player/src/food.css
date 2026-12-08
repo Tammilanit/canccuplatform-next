@@ -47,15 +47,15 @@
   }
 
   /* The box's mark (the screen-energy rule, docs/design amendment 1): a pizza in the theme's
-     accent before its kicker, so the box reads as food from across the hall. */
-  .canccu-widget--food_status .canccu-widget__kicker {
+     accent before its heading, so the box reads as food from across the hall. */
+  .canccu-widget--food_status .canccu-widget__title {
     display: flex;
     align-items: center;
     gap: calc(1.2 * var(--canccu-u));
     font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
   }
 
-  .canccu-widget--food_status .canccu-widget__kicker::before {
+  .canccu-widget--food_status .canccu-widget__title::before {
     content: "";
     flex: none;
     width: calc(4.4 * var(--canccu-u));
@@ -83,7 +83,7 @@
    * A wide, short box (fit.ts marks it): Portrait's venue rail, a claim across a portrait screen.
    * Stacked, its four lines fill the height while half the width stays empty, so the type cannot
    * grow with the box (#984). The lead stands at the right instead, its words over its time,
-   * beside the kicker and the orders. The lead spans the venue rail's two orders and the kicker.
+   * beside the heading and the orders. The lead spans the venue rail's two orders and the heading.
    * Spacing comes from margins, not row gaps, so the rows a short list leaves empty add no space.
    */
   .canccu-region > .canccu-widget--food_status[data-wide] {
@@ -100,7 +100,7 @@
     grid-column: 1;
   }
 
-  .canccu-widget--food_status[data-wide] > .canccu-widget__kicker {
+  .canccu-widget--food_status[data-wide] > .canccu-widget__title {
     margin-block-end: calc(1 * var(--canccu-u));
   }
 
@@ -115,10 +115,10 @@
     margin-inline-end: 0;
   }
 
-  /* With no time to lead ("Pizza is here"), the kicker stands at the left instead, beside the
+  /* With no time to lead ("Pizza is here"), the heading stands at the left instead, beside the
      pizzeria and its note, so a long pickup note has the box's height to itself. */
   .canccu-region > .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) {
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the kicker beside the orders */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the heading beside the orders */
     grid-template-columns: auto minmax(0, 1fr);
   }
 
@@ -126,8 +126,7 @@
     grid-column: 2;
   }
 
-  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead))
-    > .canccu-widget__kicker {
+  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) > .canccu-widget__title {
     grid-column: 1;
     grid-row: 1 / span 3;
     align-self: start;
@@ -153,7 +152,7 @@
 
   /*
    * Moments' pizza claim on the ticker (a layout without a venue rail): one line as the ticker's
-   * own, the box's kicker as its label, then the order's row in the box's words; no lead or QR.
+   * own, the box's heading as its label, then the order's row in the box's words; no lead or QR.
    */
   .canccu-region[data-role="ticker"] > .canccu-widget--food_status {
     flex-direction: row;
@@ -164,7 +163,7 @@
     white-space: nowrap;
   }
 
-  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__kicker {
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__title {
     align-self: stretch;
     display: flex;
     align-items: center;
@@ -172,6 +171,16 @@
     background: var(--canccu-color-primary);
     color: var(--canccu-color-primary-text);
     font-size: calc(3.4 * var(--canccu-u));
+  }
+
+  /* The claim's pizzeria fallback is a `__headline` (9.3u, display); the ticker's line keeps
+     the old title's size, never taller than the band (#1006). */
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__headline {
+    display: block;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-size: calc(3.4 * var(--canccu-u));
+    line-height: 1.2;
   }
 
   /* The box's wrap and fit (#775) are not the ticker's: its one line ends a long name with an
@@ -254,12 +263,28 @@
 
   .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
     > .canccu-widget--food_status
-    :is(.canccu-widget__kicker, .canccu-widget__label, .canccu-widget__clock-label) {
+    :is(.canccu-widget__title, .canccu-widget__label, .canccu-widget__clock-label) {
     margin: 0;
     font-size: max(
       2.8 * var(--canccu-u),
       calc(min(4.4 * var(--canccu-u), 7cqh) * var(--canccu-fit, 1))
     );
+  }
+
+  /* Food's claim in the hero (Moments' `pizza_placed`): its title is the box's heading (#1006),
+     drawn as a claim's kicker was, never as hero.css's claim headline (its pizzeria is that). */
+  .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
+    > .canccu-widget__title,
+  .canccu-region--_full
+    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
+    > .canccu-widget__title {
+    font-size: calc(4.1 * var(--canccu-u));
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--canccu-color-text-muted);
   }
 
   .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
@@ -298,7 +323,7 @@
 
   .canccu-region:is([data-role="rail"], :not([data-role]))
     > .canccu-widget--food_status[data-wide]
-    :is(.canccu-widget__kicker, .canccu-widget__label, .canccu-widget__detail) {
+    :is(.canccu-widget__title, .canccu-widget__label, .canccu-widget__detail) {
     font-size: max(
       2.8 * var(--canccu-u),
       calc(min(4.4 * var(--canccu-u), 17cqh) * var(--canccu-fit, 1))

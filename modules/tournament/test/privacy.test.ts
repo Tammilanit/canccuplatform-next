@@ -19,7 +19,8 @@ let w: World;
 
 describe.skipIf(!DATABASE_URL)("export and delete", () => {
   beforeAll(async () => {
-    pool = await freshDatabase();
+    // A C collation: Postgres's lower() then leaves non-ASCII capitals as they are (#1021).
+    pool = await freshDatabase({ collation: "C" });
   });
   afterAll(async () => {
     await pool.end();
@@ -263,5 +264,30 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     expect(
       out.rows.map((r: { read: { players: { name: string }[] } }) => r.read.players[0]?.name),
     ).toEqual(["Removed player", "Removed player"]);
+  });
+
+  test("delete: a saved answer showing an in-game name with non-ASCII capitals loses it, whatever the collation (#1021)", async () => {
+    const mine = await createSession(w);
+    await signUp(w, mine.id, "p1");
+    const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [mine.id]); // prettier-ignore
+    const tenant = (rows[0] as { tenant_id: string }).tenant_id;
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', 'ÄIJÄ', now())`,
+      [tenant],
+    );
+    // Another crew member's answer for the match: the name as the screen showed it, no id.
+    const answer = {
+      session: { id: mine.id },
+      match: { id: `${mine.id}-m1` },
+      players: [{ name: "ÄIJÄ", team: null, place: 1, stats: { kills: 3 }, unsure: false }],
+    };
+    await pool.query(
+      `INSERT INTO tournament_idempotency (tenant_id, caller, key, at, status, body) VALUES ($1, 'user:u_lead', 'k-1', now(), 200, $2)`,
+      [tenant, JSON.stringify(answer)],
+    );
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const kept = await pool.query(`SELECT body FROM tournament_idempotency WHERE key = 'k-1'`);
+    expect((kept.rows[0] as { body: typeof answer }).body.players[0]?.name).toBe("Removed player");
   });
 });

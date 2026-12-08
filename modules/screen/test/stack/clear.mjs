@@ -55,7 +55,7 @@ async function popKeepsBand(page) {
 async function rightNowFits(page) {
   const fit = await page.evaluate(() => {
     const box = document.querySelector(".canccu-region--right_now > .canccu-widget--stats");
-    const title = box?.querySelector(".canccu-widget__kicker");
+    const title = box?.querySelector(".canccu-widget__title");
     if (box == null || title == null) return null;
     const pad = parseFloat(getComputedStyle(box).paddingTop);
     const gap = title.getBoundingClientRect().top - box.getBoundingClientRect().top;

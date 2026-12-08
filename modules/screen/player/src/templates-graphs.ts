@@ -106,7 +106,7 @@ const HEAT = el("div", "heat", [
  * Right now's (#918), so the plain bars carry none.
  */
 export const ACTIVITY_GRAPH: TreeNode[] = [
-  el("div", "head", [el("p", "kicker", [f("label")]), sec("meta", el("p", "meta", [f("meta")]))]),
+  el("div", "head", [el("p", "title", [f("label")]), sec("meta", el("p", "meta", [f("meta")]))]),
   sec("collecting", el("p", "collecting", [t("Collecting…")])),
   ACTIVITY_BARS,
   LEGEND,

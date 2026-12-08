@@ -45,6 +45,7 @@ import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";
 import "./test-pattern.css";
+import "./guards.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
 import { BundleUpdate } from "./bundle-update.js";
 import type { Memory } from "./bundle-update.js";

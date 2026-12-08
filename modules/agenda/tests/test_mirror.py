@@ -64,6 +64,29 @@ async def test_an_added_session_becomes_a_managed_tournament_item(env: Env) -> N
     assert await run_at(env, 90) == [("agenda.reminder.triggered", 30)]  # reminders as any item
 
 
+async def test_an_item_takes_the_sessions_own_name(env: Env) -> None:
+    # #1006: "Demo Game" alone read as no item on the screens; the session's name says which one.
+    named = {**session(), "name": "Demo Game Warm-up", "label": "Warm-up"}
+    await feed(env, "added", session=named)
+    (item,) = await items(env)
+    assert item["title"] == "Demo Game Warm-up"
+
+
+async def test_a_final_says_final_once(env: Env) -> None:
+    named = {**session(is_final=True), "name": "Demo Racer Final", "label": "Final"}
+    await feed(env, "added", session=named)
+    unlabelled = {**session(id="ts_2", is_final=True), "name": "Demo Game"}
+    await feed(env, "changed", session=unlabelled)
+    titles = sorted(i["title"] for i in await items(env))
+    assert titles == ["Demo Game final", "Demo Racer Final"]
+
+
+async def test_a_game_named_final_still_gets_its_final(env: Env) -> None:
+    raw = {**session(is_final=True), "name": "The Finals", "label": None}
+    await feed(env, "added", session=raw)
+    assert [i["title"] for i in await items(env)] == ["The Finals final"]
+
+
 async def test_without_the_tournament_kind_the_item_is_other(env: Env) -> None:
     h = env.writer()
     async with env.client() as c:

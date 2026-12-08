@@ -241,7 +241,7 @@
       line-height: 1.1;
     }
 
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__kicker,
+    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__title,
     .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing .canccu-widget__title,
     .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__title,
     .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__subtitle,

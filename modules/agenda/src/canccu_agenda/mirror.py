@@ -42,8 +42,14 @@ class Session:
             self.id = model.text(raw["id"], "session.id", 64, required=True) or ""
             self.revision = int(raw["revision"])
             self.tournament_id = model.text(raw["tournament_id"], "tournament_id", 64)
-            name = model.text(raw["game"]["name"], "game.name", 200, required=True) or ""
-            self.title = (f"{name} final" if raw["is_final"] is True else name)[:120]
+            game = model.text(raw["game"]["name"], "game.name", 200, required=True) or ""
+            # The session's own name (the game's and its label, tournament.md) says which session
+            # it is: the game's alone read as no item on the screens (#1006).
+            name = (model.text(raw.get("name"), "name", 200) or "").strip() or game
+            # The label says "final" already; a game named "The Finals" does not.
+            label = model.text(raw.get("label"), "label", 200) or ""
+            final = raw["is_final"] is True and "final" not in label.lower()
+            self.title = (f"{name} final" if final else name)[:120]
             self.starts_at = model.parse_time(raw["starts_at"], "starts_at")
             ends = raw["ends_at"]
             self.ends_at = None if ends is None else model.parse_time(ends, "ends_at")

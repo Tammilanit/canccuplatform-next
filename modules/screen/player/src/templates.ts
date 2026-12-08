@@ -237,7 +237,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     QR,
   ],
   today_numbers: [
-    el("p", "kicker", [f("title")]),
+    title("title"),
     el("p", "meta", [f("day_text"), t(", so far")]),
     el("ul", "figures", [
       sec("online_peak", figure("count", [t("most online, at "), f("time_text")])),
@@ -248,7 +248,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   activity_graph: ACTIVITY_GRAPH,
   // Right now (sheet 10); `still` is Ambient's one line, "N still online" (wall.css).
   stats: [
-    el("p", "kicker", [t("Right now")]),
+    el("p", "title", [t("Right now")]),
     el("ul", "stats", [
       stat("online", "online", "online_peak"),
       stat("in_voice", "in voice", "in_voice_peak"),

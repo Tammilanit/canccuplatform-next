@@ -52,7 +52,7 @@ describe("food.css", () => {
   });
 
   it("marks the box with a pizza in the theme's colours", () => {
-    const mark = rulesOf(`${BOX} .canccu-widget__kicker::before`);
+    const mark = rulesOf(`${BOX} .canccu-widget__title::before`);
     expect(mark).toMatch(/background:\s*var\(--canccu-color-[a-z-]+\);/);
     expect(mark).toMatch(/mask:\s*url\("data:image\/svg\+xml,/);
   });
@@ -71,7 +71,7 @@ describe("food.css", () => {
       new RegExp(
         `font-size:\\s*max\\(${floor} \\* var\\(--canccu-u\\), calc\\(${base} \\* var\\(--canccu-u\\) \\* var\\(--canccu-fit, 1\\)\\)\\);`,
       );
-    expect(rulesOf(`${BOX} .canccu-widget__kicker`)).toMatch(stepped(3.4));
+    expect(rulesOf(`${BOX} .canccu-widget__title`)).toMatch(stepped(3.4));
     expect(rulesOf(`${BOX} .canccu-widget__label`)).toMatch(stepped(3.4));
     expect(rulesOf(`${BOX} .canccu-widget__big`)).toMatch(stepped(7.4, 4.4));
     expect(rulesOf(`${BOX} .canccu-widget__name`)).toMatch(stepped(4.4));
@@ -120,8 +120,31 @@ describe("food.css", () => {
     expect(name).toMatch(/overflow:\s*clip;/);
     expect(name).toMatch(/text-overflow:\s*ellipsis;/);
     expect(name).toMatch(/white-space:\s*nowrap;/);
-    expect(rulesOf(`${TICKER} .canccu-widget__kicker`)).toMatch(
+    expect(rulesOf(`${TICKER} .canccu-widget__title`)).toMatch(
       /font-size:\s*calc\(3\.4 \* var\(--canccu-u\)\);/,
+    );
+  });
+});
+
+describe("food.css, the claim's headings (#1006)", () => {
+  it("keeps the heading of Food's claim at kicker size on the full stage too", () => {
+    expect(
+      rulesOf(
+        `.canccu-region--_full > .canccu-widget${BOX}.canccu-is-claim > .canccu-widget__title`,
+      ),
+    ).toMatch(/font-size:\s*calc\(4\.1 \* var\(--canccu-u\)\)/);
+  });
+
+  it("sizes the pizzeria headline on the ticker like the old title", () => {
+    expect(rulesOf(`${TICKER} .canccu-widget__headline`)).toMatch(
+      /font-size:\s*calc\(3\.4 \* var\(--canccu-u\)\)/,
+    );
+  });
+
+  it("puts the aside's heading rule in the base layer, outside the video block", () => {
+    const claims = read("claims.css");
+    expect(claims).toMatch(
+      /\}\s*\n\s*@layer canccu-base \{\s*\n\s*\/\* A full announcement's column/,
     );
   });
 });

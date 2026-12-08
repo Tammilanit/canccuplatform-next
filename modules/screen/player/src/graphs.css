@@ -16,12 +16,24 @@
     --canccu-game-5: var(--canccu-color-text-muted);
   }
 
+  /*
+   * The heading on one line with its peak beside it, in every theme (guards.css, #1006):
+   * fitHeads (fit.ts) steps both down while they do not fit, and only a heading still too long at
+   * the readable floor ends in "…".
+   */
   .canccu-widget--activity_graph .canccu-widget__head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: calc(2 * var(--canccu-u));
     min-width: 0;
+  }
+
+  .canccu-widget--activity_graph .canccu-widget__head > .canccu-widget__title {
+    min-width: 0;
+    overflow: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .canccu-widget--activity_graph .canccu-widget__head .canccu-widget__meta {
