@@ -119,6 +119,14 @@
     .canccu-region
       > .canccu-widget--voice_rooms
       > .canccu-widget__body:has(> :nth-child(2):last-child)
+      .canccu-widget__name {
+      white-space: normal;
+      text-wrap: balance;
+    }
+
+    .canccu-region
+      > .canccu-widget--voice_rooms
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
       .canccu-widget__meta {
       font-size: calc(7 * var(--canccu-u));
       line-height: 1;

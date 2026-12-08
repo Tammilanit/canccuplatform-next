@@ -9,6 +9,7 @@ import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
+import { FILL_HANDS } from "./box-fill-shots.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 
@@ -125,10 +126,14 @@ export const POOL_DRAWN = {
   ...GRAPH_DRAWN,
 }; // prettier-ignore
 
-/** The Dashboard's handed views, the pool's, the graphs' and the overlays' with them (screens.mjs). */
+/**
+ * The Dashboard's handed views, the pool's, the graphs', the overlays' and the filled boxes' (on the
+ * Pulse too) with them (screens.mjs).
+ */
 export const ALL_DASHBOARD_HANDS = {
   ...DASHBOARD_HANDS,
   ...POOL_HANDS,
   ...GRAPH_HANDS,
   ...OVERLAY_HANDS,
+  ...FILL_HANDS,
 };

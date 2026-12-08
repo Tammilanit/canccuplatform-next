@@ -14,7 +14,7 @@ const SCALES = [3, 2.6, 2.2, 1.9, 1.6, 1.4, 1.2];
 
 /**
  * A name cut at its end or broken over more lines than it may take: a grown row says all of it,
- * on one line, or on two for two top games (sparse-lists.css).
+ * on one line, or on two for two top games or two voice rooms (sparse-lists.css).
  */
 function cut(box: HTMLElement, lines: number): boolean {
   for (const name of box.querySelectorAll<HTMLElement>(".canccu-widget__name")) {
@@ -47,7 +47,9 @@ export function growRows(root: ParentNode): void {
     if (!full) {
       box.style.removeProperty("--canccu-rows-scale");
       delete box.dataset.rowsGrown;
-      const lines = box.matches(".canccu-widget--top_games") && rows <= 2 ? 2 : 1;
+      // Two top games or two rooms: a name beside its rank, or on half the box, may take two lines.
+      const pair = box.matches(".canccu-widget--top_games") ? rows <= 2 : rows === 2;
+      const lines = pair && !box.matches(".canccu-widget--now_playing") ? 2 : 1;
       const fits = () => !overflows(box) && !cut(box, lines);
       if (fits()) {
         for (const scale of SCALES) {

@@ -221,4 +221,46 @@
       font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 30cqh, 12cqw));
     }
   }
+
+  /*
+   * Three numbers in a box not much wider than high (the Pulse rail, a Dashboard box, a hero): two
+   * over one, so they take the box's height and width; in a row they sat small over an empty foot,
+   * and one over another, each with its peak, ran out of its row (hero-fill.css's three rows).
+   */
+  @container (aspect-ratio >= 0.8) and (aspect-ratio < 2.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3)) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-content: space-evenly;
+      justify-items: center;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 24cqh, 20cqw));
+    }
+
+    /* Each with its peak under it: a line more a row, so the numbers a little smaller. */
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3)):has(.canccu-widget__peak)
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 19cqh, 20cqw));
+    }
+  }
 }

@@ -22,6 +22,7 @@ describe.skipIf(browser === undefined)("a sparse list in its box", { timeout: 30
     const f = await filled(box, { entry: poolEntry(type, rows) });
     expect(f.emptyDown, "the widest empty band down").toBeLessThanOrEqual(0.25);
     expect(f.emptyAcross, "the widest empty band across").toBeLessThanOrEqual(0.4);
+    expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
     // Grown with the room: the rows' names larger than a full list's 40 px rows (widgets.md).
     const names = f.parts.filter((p) => p.classes.includes("canccu-widget__name"));
     expect(Math.min(...names.map((p) => p.size)) / f.unit).toBeGreaterThanOrEqual(5);

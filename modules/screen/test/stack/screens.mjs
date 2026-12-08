@@ -24,6 +24,7 @@ import {
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { POP_DRAWN, POP_VIEWS, RAIL_HELD, withPops } from "./handed-pops.mjs";
 import { ALL_DASHBOARD_HANDS, POOL_DRAWN } from "./pool-shots.mjs";
+import { FILL_CHECKS, FILL_DRAWN } from "./box-fill-shots.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -346,16 +347,16 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (view === "archived") await page.waitForSelector(".canccu-frame--archived");
       else await layout(page, size);
       // A showcase pauses Right now (#447), the pool moves it (#977), a takeover hides it (#983).
-      if (/^dashboard(?!-showcase$|-claim-full$)/.test(view) && !(view in POOL_DRAWN))
-        await statsApart(page);
+      const pooled = view in POOL_DRAWN || view in FILL_DRAWN;
+      if (/^dashboard(?!-showcase$|-claim-full$)/.test(view) && !pooled) await statsApart(page);
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
       if (/^dashboard(-coming-hours(-short)?)?$/.test(view)) await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
-      const drawn = NEW_VIEWS[view] ?? POP_DRAWN[view] ?? POOL_DRAWN[view];
+      const drawn = NEW_VIEWS[view] ?? POP_DRAWN[view] ?? POOL_DRAWN[view] ?? FILL_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
       // A showcase's checks measure its hero once the claim has faded in and its fonts are in.
       const showcase = view.includes("showcase");
-      if (!showcase) await CLEAR_CHECKS[view]?.(page);
+      if (!showcase) await (CLEAR_CHECKS[view] ?? FILL_CHECKS[view])?.(page);
       let settled = settle;
       if (view === "rail-empty") await railShowsIdle(page);
       else if (view === "dashboard-showcase") {

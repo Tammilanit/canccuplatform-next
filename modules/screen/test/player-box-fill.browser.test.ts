@@ -17,6 +17,26 @@ afterAll(stop);
 function balanced(f: Filled, where: string): void {
   expect(f.emptyDown, `${where}: the widest empty band down`).toBeLessThanOrEqual(0.25);
   expect(f.emptyAcross, `${where}: the widest empty band across`).toBeLessThanOrEqual(0.4);
+  // And reads across the hall, as the screen shots judge it: nothing cut, small or faint.
+  expect(f.problems, `${where}: the screen's text`).toEqual([]);
+  expect(overlaps(f), `${where}: parts drawn over each other`).toEqual([]);
+}
+
+/**
+ * The pairs of parts drawn over each other: by over a third of the smaller one's height, as a text
+ * part's box holds its font's whole ascent and descent, which lines set tight touch.
+ */
+function overlaps(f: Filled): string[] {
+  const out: string[] = [];
+  f.parts.forEach((a, i) => {
+    for (const b of f.parts.slice(i + 1)) {
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      const short = Math.min(a.bottom - a.top, b.bottom - b.top);
+      if (across > 1 && down > short / 3) out.push(`${a.classes} × ${b.classes}`);
+    }
+  });
+  return out;
 }
 
 const area = (p: Part): number => (p.right - p.left) * (p.bottom - p.top);
@@ -104,7 +124,7 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     },
   );
 
-  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box"])(
+  it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box", "Dashboard hero"])(
     "sets each trend arrow beside its number at its size in the %s",
     async (box) => {
       const f = await filled(box, { entry: VIEWS.stats() });

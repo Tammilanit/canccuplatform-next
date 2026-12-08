@@ -11,6 +11,7 @@ import { buildRegions } from "../src/compose/build.js";
 import { ALL_LIVE, POOL_NOW, liveFacts, playing } from "./pool-facts.js";
 import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
 import type { Bundle } from "./player-browser.js";
+import { collectSamples, judgePage } from "./stack/readability.mjs";
 
 type Json = Record<string, unknown>;
 interface Region extends Json {
@@ -142,7 +143,16 @@ export const VIEWS = {
       join: { url: "https://demo.example/pizza/orders/o1", label: "Join the order", image_url: QR },
     }),
   stats: () =>
-    entry("stats", { online: 187, online_trend: "up", in_voice: 46, in_voice_trend: "down" }),
+    // Three numbers and two peaks, as the demo's sample hands them (test/stack/handed.mjs).
+    entry("stats", {
+      online: 187,
+      online_trend: "up",
+      in_voice: 46,
+      in_voice_trend: "down",
+      checked_in: 164,
+      online_peak: { count: 231, at: "2026-03-14T23:30:00Z", time_text: "01:30" },
+      in_voice_peak: { count: 64, at: "2026-03-14T21:00:00Z", time_text: "23:00" },
+    }),
 } satisfies Record<string, () => Json>;
 
 /** The Dashboard pool's entries as compose gives them, with `games` games and rooms playing. */
@@ -160,7 +170,11 @@ export function poolEntry(type: string, rows: number): Json {
   const out = structuredClone(found) as unknown as { view: Json };
   const view = out.view;
   if (Array.isArray(view.games)) view.games = view.games.slice(0, rows);
-  if (Array.isArray(view.rooms)) view.rooms = view.rooms.slice(0, rows);
+  // The second room named as a match's room is (test/stack/handed.mjs): a name of three words.
+  if (Array.isArray(view.rooms))
+    view.rooms = view.rooms
+      .slice(0, rows)
+      .map((room: Json, i: number) => (i === 1 ? { ...room, name: "Match 3 · Team A" } : room));
   return { ...out, dwell_seconds: 3600 };
 }
 
@@ -212,6 +226,8 @@ export interface Filled {
   emptyDown: number;
   /** The widest empty band across it, as a share of its width. */
   emptyAcross: number;
+  /** The screen's text that would not read across a hall: cut, too small, too faint (readability.mjs). */
+  problems: string[];
   /** The inner area's width and height, and the screen's unit (screen.css). */
   width: number;
   height: number;
@@ -258,10 +274,18 @@ export async function inBox<T>(
 
 /** How the shown widget of `box` fills it. */
 export const filled = (box: Box, holds: Holds, css = ""): Promise<Filled> =>
-  inBox(box, holds, (page) => measure(page, BOXES[box].id), css);
+  inBox(
+    box,
+    holds,
+    async (page) => ({
+      ...(await measure(page, BOXES[box].id)),
+      problems: judgePage(await page.evaluate(collectSamples)),
+    }),
+    css,
+  );
 
 /** The widget the region `id` shows (its claim, else its turn), measured in the page. */
-export function measure(page: Page, id: string): Promise<Filled> {
+export function measure(page: Page, id: string): Promise<Omit<Filled, "problems">> {
   return page.evaluate((regionId) => {
     const region = document.querySelector(`.canccu-region--${regionId}`);
     const w =
