@@ -11,7 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
 import { collectSamples } from "./stack/readability.mjs";
 import { ALL_LIVE, liveFacts } from "./pool-facts.js";
-import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
 
 interface Entry {
   widget: string;
@@ -33,6 +33,19 @@ interface State {
 const STATES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
 ) as { landscape: State; portrait: State };
+
+/**
+ * A theme's fonts: what fits a line depends on the face, and the device's differs between CI and
+ * a local Chromium, so the sizes this file compares would too.
+ */
+const FONTS = Promise.all([
+  fontFace("level-up", "exo-2-500.woff2", "t-body"),
+  fontFace("level-up", "chakra-petch-700.woff2", "t-display"),
+]).then(
+  (faces) =>
+    faces.join("") +
+    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+);
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -163,7 +176,7 @@ async function drawn(
     grown.area = { ...grown.area, rows };
     state.regions = state.regions.filter((r) => r.id !== "right_now");
   }
-  const page = await screenPage(browser, code, size, Date.parse(state.time));
+  const page = await screenPage(browser, code, size, Date.parse(state.time), await FONTS);
   await draw(page, state);
   // The slots' fade, then the fits a tick makes.
   await page.waitForTimeout(800);
@@ -206,7 +219,7 @@ async function drawn(
 async function bands(kind: "landscape" | "portrait", size: [number, number]) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = STATES[kind];
-  const page = await screenPage(browser, code, size, Date.parse(state.time));
+  const page = await screenPage(browser, code, size, Date.parse(state.time), await FONTS);
   await draw(page, state);
   await page.waitForTimeout(800);
   await tick(page, 0);
