@@ -14,6 +14,8 @@ const SHELL = [
   // The admin home with the event's screens, and the Event page with every base setting (#782).
   ["admin-home", "/admin/"],
   ["admin-event", "/admin/event"],
+  // "How do I get a bucket?" under the Storage section's bucket choice (#949).
+  ["admin-event-storage-help", "/admin/event/storage/help"],
   ["settings", "/admin/settings"],
   ["health-view", "/admin/health-view"],
   ["profile", "/admin/profile"],
@@ -161,7 +163,38 @@ const switchKind = (selector, says) => async (page) => {
   await Promise.all([page.waitForNavigation(), page.click(selector)]);
   await page.getByText(says).waitFor({ timeout: 10000 });
 };
+// The Event page's Storage section with the bucket chosen (#949): its fields open, Save waiting
+// for a test. On the desktop a test of an address that does not resolve answers in place. The
+// demo event stays on the platform: nothing is saved.
+const bucketChosen =
+  ({ test = false } = {}) =>
+  async (page) => {
+    await page.locator("#storage").scrollIntoViewIfNeeded();
+    await page.check("#ev-storage-s3");
+    await page.fill("#ev-endpoint", "https://s3.bucket.invalid");
+    await page.fill("#ev-region", "eu-demo-1");
+    await page.fill("#ev-bucket", "demo-files");
+    await page.fill("#ev-access_key_id", "AKDEMO");
+    if (test) {
+      await page.fill("#ev-secret", "not-a-real-secret");
+      await page.click("[data-canccu-storage-test]");
+      await page.getByText("Test failed").waitFor({ timeout: 15000 });
+    }
+    await page.locator("#storage").evaluate((s) => s.scrollIntoView());
+  };
 export const OTHERS = [
+  [
+    "admin-event-storage",
+    "/admin/event",
+    DESK,
+    { fullPage: false, ready: bucketChosen({ test: true }) },
+  ],
+  [
+    "admin-event-storage-phone",
+    "/admin/event",
+    PHONE,
+    { fullPage: false, ready: bucketChosen() },
+  ],
   [
     "notify-topics-switched",
     "/notify/admin/topics",

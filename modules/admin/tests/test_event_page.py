@@ -88,12 +88,10 @@ async def test_organisers_link_people_and_offer_the_contact(
     assert "Olli" in organisers and 'name="contact_user_id"' in organisers
 
 
-async def test_privacy_says_the_retention_and_the_storage_use(
-    world: World, caplog: pytest.LogCaptureFixture
-) -> None:
+async def test_privacy_says_the_retention(world: World, caplog: pytest.LogCaptureFixture) -> None:
     privacy = section(await event_page(world, caplog), "privacy")
     assert "30 days" in privacy and "12 months" in privacy
-    assert "1.2 GB of 2 GB used" in privacy
+    # The storage use moved to the Storage section (#949): test_event_storage.py.
 
 
 async def test_series_says_not_part_of_one_when_the_endpoint_is_missing(

@@ -11,6 +11,7 @@ from canccu_kit.rights import Session
 from canccu_kit.ui import day_label, esc, local_time, notice, status_chip
 
 from .access_pages import ACCESS, ACCESS_SETTINGS, DEFAULTS, READ_ONLY
+from .event_storage import storage_section
 from .event_venue import venue_section
 from .event_widgets import (
     NOT_SET,
@@ -43,7 +44,6 @@ OTHERS = (
     ("moments", "Moments"),
     ("pizza", "Food"),
 )
-GB = 1024**3
 
 
 def _zones(current: str) -> str:
@@ -242,12 +242,8 @@ def organisers(session: Session, data: EventData, retry: Retry | None) -> str:
     )
 
 
-def _size(n: int) -> str:
-    gb = n / GB
-    return f"{gb:.0f} GB" if gb == int(gb) else f"{gb:.1f} GB"
-
-
 def privacy(data: EventData) -> str:
+    """Retention only: the files' space is the Storage section's (#949)."""
     tenant = data.tenant or {}
     zone = str(tenant.get("time_zone") or "UTC")
     text = (
@@ -256,13 +252,7 @@ def privacy(data: EventData) -> str:
     )
     if tenant.get("presence_delete_at"):
         text += f" Presence data goes on {day_label(str(tenant['presence_delete_at']), zone)}."
-    storage = data.storage
-    used = (
-        f"{_size(int(storage['used_bytes']))} of {_size(int(storage['quota_bytes']))} used"
-        if storage
-        else "Storage use didn't answer."
-    )
-    return card("privacy", "Privacy", f"<p>{esc(text)}</p><p>Files: {esc(used)}.</p>")
+    return card("privacy", "Privacy", f"<p>{esc(text)}</p>")
 
 
 def series(data: EventData) -> str:
@@ -286,6 +276,7 @@ def event_view(session: Session, data: EventData, retry: Retry | None = None) ->
             access(session, data, retry),
             modules(session, data, retry),
             organisers(session, data, retry),
+            storage_section(session, data, retry),
             privacy(data),
             series(data),
         )

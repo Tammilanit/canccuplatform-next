@@ -40,6 +40,8 @@ class EventData:
     hostnames: Sequence[Mapping[str, Any]] | None = None
     flags: Mapping[str, Any] | None = None
     storage: Mapping[str, Any] | None = None
+    storage_target: Mapping[str, Any] | None = None
+    storage_target_status: int = 200
     series: Mapping[str, Any] | None = None
     people: Sequence[tuple[str, str]] = ()
     settings_links: Mapping[str, str] = field(default_factory=dict)

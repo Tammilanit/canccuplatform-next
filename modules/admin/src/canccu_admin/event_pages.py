@@ -25,6 +25,7 @@ from starlette.routing import Route
 from .access_pages import ACCESS_SETTINGS
 from .auth_routes import Need
 from .event_owners import TenantsApi
+from .event_storage import TARGET, storage_routes
 from .event_venue import PLAN, wifi_rows
 from .event_views import EVENT, event_view
 from .event_widgets import EventData, Retry
@@ -46,6 +47,7 @@ READS = {
     "hostnames": "/api/tenants/current/hostnames",
     "flags": "/api/tenants/current/flags",
     "storage": "/api/tenants/current/storage",
+    "storage_target": TARGET,
     "series": "/api/tenants/current/series",
 }
 Users = Callable[[], Awaitable[list[tuple[Any, str | None]]]]
@@ -99,6 +101,8 @@ def event_routes(
             hostnames=None if hostnames is None else hostnames.get("hostnames", []),
             flags=got["flags"],
             storage=got["storage"],
+            storage_target=got["storage_target"],
+            storage_target_status=codes["storage_target"],
             series=got["series"],
             people=await people(),
             settings_links=links,
@@ -269,6 +273,7 @@ def event_routes(
         Route("/event/contact", save_contact, methods=["POST"]),
         Route("/access", access_moved, methods=["GET"]),
         Route("/access", save_access, methods=["POST"]),
+        *storage_routes(need, tenants, show),
     ]
 
 
