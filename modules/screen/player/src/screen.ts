@@ -26,6 +26,7 @@ import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements, fitTyped } from "./fit.js";
 import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
+import { growRows } from "./rows-grow.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { growPortraitBoxes } from "./box-grow.js";
 import { placedShown } from "./placement.js";
@@ -246,6 +247,7 @@ export class Screen {
     fitTimelineForm(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
+    growRows(this.root);
     fitAgendaRows(this.root);
     growPortraitBoxes(this.root);
     fitAboveMarks(this.root);

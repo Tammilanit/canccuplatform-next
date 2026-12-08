@@ -23,7 +23,7 @@ import {
 } from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { EXTRA_CHECKS, EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
-import { ALL_DASHBOARD_HANDS, POOL_DRAWN } from "./pool-shots.mjs";
+import { ALL_DASHBOARD_HANDS, FILL_CHECKS, POOL_DRAWN } from "./pool-shots.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -355,7 +355,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
       // A showcase's checks measure its hero once the claim has faded in and its fonts are in.
       const showcase = view.includes("showcase");
-      if (!showcase) await CLEAR_CHECKS[view]?.(page);
+      if (!showcase) await (CLEAR_CHECKS[view] ?? FILL_CHECKS[view])?.(page);
       let settled = settle;
       if (view === "rail-empty") await railShowsIdle(page);
       else if (view === "dashboard-showcase") {

@@ -165,6 +165,70 @@ export async function deliverAs(handler: Handler, event: Event): Promise<void> {
   await withTenant(event.tenant, () => handler(event));
 }
 
+export interface StoredValue {
+  table: string;
+  column: string;
+  /** The searched value this column holds, as given. */
+  value: string;
+  rows: number;
+}
+
+/**
+ * The privacy sweep: every column of the module's tables (those whose name starts with
+ * `tablePrefix`) that still holds one of `values`, say a deleted person's user id, Discord id and
+ * name. The columns come from information_schema, never a hand list, so a column added later is
+ * searched without anyone editing the test: every text, varchar, char, json and jsonb column and
+ * arrays of them, matched case-insensitively (a sheet's walk-in key holds a name lowercased).
+ * `client` must see every row: a superuser or a role with BYPASSRLS, or RLS would hide the rows
+ * of every tenant but its own and the sweep would prove nothing.
+ */
+export async function findStoredValues(
+  client: SqlClient,
+  o: { tablePrefix: string; values: string[]; schema?: string },
+): Promise<StoredValue[]> {
+  if (o.values.some((v) => v === "")) throw new RangeError("an empty value is in every column");
+  const role = await client.query(
+    `SELECT rolsuper OR rolbypassrls AS sees FROM pg_roles WHERE rolname = current_user`,
+  );
+  if (role.rows[0]?.sees !== true) {
+    throw new Error("the sweep needs a role that sees every row (superuser or BYPASSRLS)");
+  }
+  const schema = o.schema ?? "public";
+  const { rows } = await client.query(
+    `SELECT c.table_name, c.column_name, c.data_type, c.udt_name
+     FROM information_schema.columns c
+     JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+     WHERE c.table_schema = $1 AND left(c.table_name, length($2)) = $2 AND t.table_type = 'BASE TABLE'
+     ORDER BY c.table_name, c.column_name`,
+    [schema, o.tablePrefix],
+  );
+  if (rows.length === 0) throw new Error(`no table in ${schema} starts with ${o.tablePrefix}`);
+  const TEXT = ["text", "character varying", "character", "json", "jsonb"];
+  const ARRAYS = ["_text", "_varchar", "_bpchar", "_json", "_jsonb"];
+  const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
+  const hits: StoredValue[] = [];
+  for (const r of rows as {
+    table_name: string;
+    column_name: string;
+    data_type: string;
+    udt_name: string;
+  }[]) {
+    const searched =
+      TEXT.includes(r.data_type) || (r.data_type === "ARRAY" && ARRAYS.includes(r.udt_name));
+    if (!searched) continue;
+    for (const value of o.values) {
+      const found = await client.query(
+        `SELECT count(*)::int AS n FROM ${quote(schema)}.${quote(r.table_name)}
+         WHERE strpos(lower(${quote(r.column_name)}::text), lower($1)) > 0`,
+        [value],
+      );
+      const n = Number(found.rows[0]?.n ?? 0);
+      if (n > 0) hits.push({ table: r.table_name, column: r.column_name, value, rows: n });
+    }
+  }
+  return hits;
+}
+
 /**
  * Rejects unless `client` is connected to a database whose name ends in `_test`. Module tests drop
  * and empty their tables, and a test database may share its server with a local stack's `canccu`

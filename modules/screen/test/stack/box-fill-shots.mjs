@@ -1,0 +1,202 @@
+// Every widget fills its box (#980), in the screen shots: the countdown, the hot game, the food
+// box, Right now, Playing now, Top games and the voice rooms each in the Pulse's hero and rail and
+// in Dashboard boxes, with full data and with one or two rows (a box grown over its neighbour's
+// cells too, the PO's one game in a 1280 × 450 box). Handed, as the demo stack has no bot for the
+// statistics (handed.mjs); test/player-box-fill.browser.test.ts and player-box-sparse hold the
+// same boxes to their bounds in Chromium, and the shot checks each box's height here once more.
+import { GAME, SAMPLE } from "./handed.mjs";
+import { drawnParts, emptiestBand } from "./clear.mjs";
+
+const at = (column, row, columns, rows) => ({ column, row, columns, rows });
+const from = (ms) => new Date(Date.now() + ms).toISOString();
+
+/** A widget as the server hands it. */
+const entry = (widget, view) => ({
+  widget, template: null, embed: null, dwell_seconds: 3600, stale_after_seconds: null,
+  view: { ...view, qr: null, stale: false, empty: false },
+}); // prettier-ignore
+
+/** A QR code's look: its three finders and a fixed scatter of modules, 21 × 21, on white. */
+const CODE = (() => {
+  const on = (x, y) => {
+    const finder = (fx, fy) => {
+      const [dx, dy] = [x - fx, y - fy];
+      if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return null;
+      const ring = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+      return ring !== 2;
+    };
+    return finder(0, 0) ?? finder(14, 0) ?? finder(0, 14) ?? (x * 7 + y * 13 + x * y) % 5 < 2;
+  };
+  const cells = [];
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) if (on(x, y)) cells.push(`M${x + 2} ${y + 2}h1v1h-1z`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><rect width="25" height="25" fill="#fff"/><path d="${cells.join("")}" fill="#000"/></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+})(); // prettier-ignore
+
+const NAMES = ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics"];
+
+/** Each widget's view with `rows` rows where it lists any, built when the view is handed. */
+const WIDGETS = {
+  countdown: () =>
+    entry("countdown", {
+      label: "Demo Game Cup, semis", target_at: from(3600_000 + 11_000), ends_text: "20:30",
+      kind: "tournament", description: null, game: null, chip: null,
+    }), // prettier-ignore
+  hot_game: () => entry("hot_game", { game: GAME, players: 14, since: from(-60_000) }),
+  food: (s) => {
+    // The hub's own QR as the order's where the layout draws one (the Pulse's venue rail); the
+    // Dashboard has none, so a code's picture of the same size.
+    const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr");
+    const qr = hub?.view.image_url ?? CODE;
+    const closes = from(11 * 60_000);
+    return entry("food_status", {
+      title: "Food", big_label: "Order closes at", big_text: "18:11", countdown_label: "Closes in",
+      countdown_at: closes, state: "open", seq: 1, pizzeria_name: "Demo Pizzeria", target_at: closes,
+      orders: [{ state: "open", seq: 1, pizzeria_name: "Demo Pizzeria", status_text: "Open · closes 18:11 · 9 pizzas", detail_text: "9 pizzas" }],
+      join: { url: "https://demo.example/pizza/orders/o1", label: "Join the order", image_url: qr },
+    }); // prettier-ignore
+  },
+  stats: () => entry("stats", SAMPLE.stats),
+  now_playing: (_s, rows = 5) =>
+    entry("now_playing", {
+      available: true,
+      games: NAMES.slice(0, rows).map((name, i) => ({ game_id: `g_${i + 1}`, name, players: 24 - 3 * i })),
+    }), // prettier-ignore
+  top_games: (_s, rows = 12) => {
+    const games = SAMPLE.top_games.games.slice(0, rows);
+    // A short list folds nothing into "Other games".
+    const { others, ...rest } = SAMPLE.top_games;
+    return entry("top_games", { ...rest, games, ...(rows < 12 ? {} : { others }) });
+  },
+  announcement: () =>
+    entry("announcement", { title: "Dinner is served", body: "Café, until 19:15", level: "info" }),
+  voice_rooms: (_s, rows = 4) => entry("voice_rooms", { rooms: SAMPLE.voice_rooms.rooms.slice(0, rows) }), // prettier-ignore
+};
+
+/** `widget` with `rows` rows in a box, at `area` if it is not the layout's own. */
+const put = (widget, rows, area) => ({ widget, rows, area });
+const GROWN = at(5, 2, 8, 5);
+
+/**
+ * Each view's boxes: the Pulse's hero and rail a widget each, every widget once in each; the
+ * Dashboard's four boxes of no role, its hero and its rail.
+ */
+const BOXES = {
+  "pulse-fill-countdown": { hero: put("countdown"), rail: put("hot_game") },
+  "pulse-fill-hot-game": { hero: put("hot_game"), rail: put("food") },
+  "pulse-fill-food": { hero: put("food"), rail: put("stats") },
+  "pulse-fill-stats": { hero: put("stats"), rail: put("now_playing") },
+  "pulse-fill-playing": { hero: put("now_playing"), rail: put("top_games") },
+  "pulse-fill-top-games": { hero: put("top_games"), rail: put("voice_rooms") },
+  "pulse-fill-voice": { hero: put("voice_rooms"), rail: put("countdown") },
+  "pulse-sparse-playing": { hero: put("now_playing", 1), rail: put("top_games", 2) },
+  "pulse-sparse-top-games": { hero: put("top_games", 1), rail: put("voice_rooms", 2) },
+  "pulse-sparse-voice": { hero: put("voice_rooms", 1), rail: put("now_playing", 2) },
+  "dashboard-fill": {
+    hero: put("now_playing"), online: put("hot_game"), voice: put("food"),
+    top_games: put("stats"), right_now: put("countdown"), rail: put("voice_rooms"),
+  }, // prettier-ignore
+  // The announcement in a box of no role (box-fill.css), beside the hero's and the rail's.
+  "dashboard-fill-announcement": {
+    hero: put("countdown"), online: put("announcement"), voice: put("voice_rooms"),
+    top_games: put("top_games"), right_now: put("stats"), rail: put("hot_game"),
+  }, // prettier-ignore
+  "dashboard-fill-lists": {
+    hero: put("countdown"), online: put("now_playing"), voice: put("voice_rooms"),
+    top_games: put("top_games"), right_now: put("stats"), rail: put("hot_game"),
+  }, // prettier-ignore
+  // The player shows a widget in one box only (#977), so each list once a view. Online is grown
+  // over Voice's cells, as the pool grows a box: the PO's one game in a 1280 × 450 box.
+  "dashboard-sparse": {
+    hero: put("countdown"), online: put("now_playing", 1, GROWN), top_games: put("top_games", 2),
+    right_now: put("voice_rooms", 2), rail: put("hot_game"),
+  }, // prettier-ignore
+  "dashboard-sparse-rooms": {
+    hero: put("stats"), online: put("voice_rooms", 1, GROWN), top_games: put("now_playing", 2),
+    right_now: put("top_games", 1), rail: put("countdown"),
+  }, // prettier-ignore
+};
+
+export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
+
+/** The server's state with the boxes of `view` each held on its one widget. */
+function withBoxes(view) {
+  return (s) => {
+    const boxes = BOXES[view];
+    const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
+    const rail = s.regions.find((r) => r.id === "rail");
+    if (rail === undefined || !Object.keys(boxes).every((id) => placed.has(id)))
+      throw new Error(`the demo zone is not on ${view}'s layout`);
+    const drawn = Object.entries(boxes).map(([id, { widget, rows, area }]) => ({
+      ...rail, id, role: id === "hero" || id === "rail" ? id : null, area: area ?? placed.get(id).area,
+      rotation: "sequence", idle: "logo", idle_view: null, claim: null,
+      widgets: [WIDGETS[widget](s, rows)], order: [0],
+    })); // prettier-ignore
+    // A grown box takes its neighbour's cells: Online's 8 × 5 leaves no Voice.
+    const gone = boxes.online?.area === GROWN ? ["voice"] : [];
+    const rest = s.regions.filter((r) => !(r.id in boxes) && !gone.includes(r.id));
+    return { ...s, regions: [...rest, ...drawn] };
+  };
+}
+
+export const FILL_HANDS = Object.fromEntries(FILL_VIEWS.map(([view]) => [view, withBoxes(view)]));
+
+/** The widget's class where its name in WIDGETS is short. */
+const CLASS = { food: "food_status" };
+
+/** What each view draws before its shot: each of its boxes' widget. */
+export const FILL_DRAWN = Object.fromEntries(
+  FILL_VIEWS.map(([view]) => [
+    view,
+    Object.keys(BOXES[view])
+      .map(
+        (id) =>
+          `.canccu-region--${id} > .canccu-widget--${CLASS[BOXES[view][id].widget] ?? BOXES[view][id].widget}`,
+      )
+      .join(", "),
+  ]),
+);
+
+/**
+ * No box of the view leaves an empty band over a quarter of its height (clear.mjs's rule for the
+ * hero, here for every box the view hands).
+ */
+async function boxesFilled(page, view) {
+  const ids = Object.keys(BOXES[view]);
+  // Every box drawn, not only the first (FILL_DRAWN), and a tick for the fits to step the type.
+  const drawn = FILL_DRAWN[view].split(", ");
+  await page.waitForFunction((all) => all.every((sel) => document.querySelector(sel) !== null), drawn, { timeout: 30_000 }); // prettier-ignore
+  await page.waitForTimeout(1000);
+  const found = await page.evaluate((ids) => {
+    const extent = (e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    return ids.map((id) => {
+      const box = document.querySelector(`.canccu-region--${id} > .canccu-widget`);
+      if (box === null) return { id, panel: null, elements: [] };
+      const elements = [...box.querySelectorAll("*")].map((e) => ({
+        extent: extent(e),
+        classes: [...e.classList],
+        inArt: e.closest(".canccu-widget__art") !== null,
+        inFx: e.closest(".canccu-fx-layer") !== null,
+        hidden:
+          getComputedStyle(e).visibility === "hidden" || getComputedStyle(e).display === "none",
+        leaf: e.childElementCount === 0,
+        text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
+        mask: getComputedStyle(e).maskImage,
+      }));
+      return { id, panel: extent(box), elements };
+    });
+  }, ids);
+  for (const { id, panel, elements } of found) {
+    if (panel === null) throw new Error(`${view}: the box ${id} draws no widget`);
+    const share = emptiestBand(panel, drawnParts(elements));
+    if (share > 0.25)
+      throw new Error(`${view}: the box ${id} leaves ${Math.round(share * 100)} % of its height empty in one band`); // prettier-ignore
+  }
+}
+
+export const FILL_CHECKS = Object.fromEntries(
+  FILL_VIEWS.map(([view]) => [view, (page) => boxesFilled(page, view)]),
+);

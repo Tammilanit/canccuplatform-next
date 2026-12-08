@@ -5,7 +5,7 @@
  * `--canccu-fit`, which claims.css and hero.css multiply into the type sizes, so a theme keeps its
  * own scale. A storyboard's step at hero size (hero.css, #625) steps down the same way, also while
  * a word runs out across its box: a sting's one word at 230 px is wider than a narrow hero; and so
- * does the food box (food.css).
+ * do the food box (food.css), and a countdown and a hot game in any box (box-fill.css, claims.css).
  */
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 const FOOD = ".canccu-widget--food_status";
@@ -20,6 +20,12 @@ const FITTED = [
     (type) => `.canccu-widget--${type}.canccu-is-claim`,
   ),
   `.canccu-region:not([data-role="ticker"]) > ${FOOD}`,
+  // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
+  // less room than its shape (the Dashboard hero's turn marks), steps them down.
+  ...["countdown", "hot_game"].map(
+    (type) =>
+      `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
+  ),
 ].join(", ");
 
 /** Web fonts loaded so far: a late font reflows the text, so every box is measured again. */

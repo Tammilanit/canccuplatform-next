@@ -209,8 +209,12 @@
 
 /*
  * The food item in the hero (#787 D1, sheet 01): the order's QR to join and a live countdown to
- * its close or its estimate, as large as the hero holds them, its words before it on its line
- * ("Closes in", #982). The smaller boxes keep their lead.
+ * its close or its estimate, its words over it ("Closes in", #982). The smaller boxes keep their
+ * lead. In the hero, the rail and a Dashboard box the box is one group in its middle, as the
+ * hero's pizza claim draws it (#980): before, it sat in the top-left corner with the QR in the
+ * opposite one and the rest of the hero empty. Its type is sized to the box (`cqh`, `cqw`) and
+ * steps down with the box's fit (fit.ts). The venue rail keeps the look above, fitted to its
+ * long words (#775), and so does the ticker.
  */
 @layer canccu-base {
   .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__join,
@@ -218,34 +222,122 @@
     display: none;
   }
 
+  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status {
+    container-type: size;
+    align-items: center;
+    justify-content: safe center;
+    text-align: center;
+  }
+
+  /* The rail's rule for the run of show (rail.css: two rows) would hide the order's row, the third
+     of the box's lines; the box keeps two orders, as in the venue rail. */
+  .canccu-region[data-role="rail"] > .canccu-widget--food_status > .canccu-widget__row {
+    display: grid;
+  }
+
+  .canccu-region[data-role="rail"]
+    > .canccu-widget--food_status
+    > .canccu-widget__row
+    ~ .canccu-widget__row
+    ~ .canccu-widget__row {
+    display: none;
+  }
+
+  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status
+    .canccu-widget__lead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status
+    :is(.canccu-widget__kicker, .canccu-widget__label, .canccu-widget__clock-label) {
+    margin: 0;
+    font-size: max(
+      2.8 * var(--canccu-u),
+      calc(min(4.4 * var(--canccu-u), 7cqh) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status
+    .canccu-widget__big {
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(12 * var(--canccu-u), 18cqh, 16cqw) * var(--canccu-fit, 1))
+    );
+    line-height: 1.05;
+  }
+
+  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status
+    .canccu-widget__name {
+    font-size: max(
+      2.8 * var(--canccu-u),
+      calc(min(6 * var(--canccu-u), 9cqh, 8cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  /* In the hero the countdown is the largest, and the lead's time a step down from it. */
+  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__big {
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(9.3 * var(--canccu-u), 11cqh, 10cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock-label {
-    margin-inline-end: calc(1.6 * var(--canccu-u));
-    font-size: calc(4 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__countdown {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(12 * var(--canccu-u));
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(24 * var(--canccu-u), 24cqh, 13cqw) * var(--canccu-fit, 1))
+    );
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
+  /*
+   * The QR to join, at the box's right in its middle, as large as the box allows; the group
+   * centres in the room left of it.
+   */
+  /* Over the Dashboard hero's own padding (dashboard.css), a claim's too (hero.css). */
+  .canccu-layout
+    .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-widget--food_status:has(> .canccu-widget__join) {
+    --canccu-food-qr: min(30 * var(--canccu-u), 44cqh, 26cqw);
+    padding-right: calc(var(--canccu-food-qr) + 6 * var(--canccu-u));
+  }
+
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join {
     position: absolute;
+    top: 50%;
     right: calc(3 * var(--canccu-u));
-    bottom: calc(3 * var(--canccu-u));
+    transform: translateY(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: calc(0.8 * var(--canccu-u));
     margin: 0;
-    font-size: calc(2.8 * var(--canccu-u));
+    font-size: max(2.8 * var(--canccu-u), min(3.4 * var(--canccu-u), 5cqh));
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join img {
-    width: calc(22 * var(--canccu-u));
-    height: calc(22 * var(--canccu-u));
+    box-sizing: border-box;
+    width: var(--canccu-food-qr);
+    height: var(--canccu-food-qr);
     padding: calc(1 * var(--canccu-u));
     border-radius: var(--canccu-card-radius);
     background: #fff;

@@ -179,9 +179,21 @@ describe("fitting a storyboard step in the hero (#625)", () => {
   });
 
   it("leaves the rotation's own widgets alone: only a claim's step is fitted", () => {
-    const root = step("countdown", 800, false);
-    fitAnnouncements(root);
-    expect(fitIn(root)).toBe("");
+    for (const type of ["sting", "title_card", "qr", "photo"]) {
+      const root = step(type, 800, false);
+      fitAnnouncements(root);
+      expect(fitIn(root), type).toBe("");
+    }
+  });
+
+  // #980: a rotation's countdown and hot game are sized to their box, so a wide display font steps
+  // them down as a claim's step is.
+  it("steps a rotation's countdown or hot game down while a word runs out across", () => {
+    for (const type of ["countdown", "hot_game"]) {
+      const root = step(type, 800, false);
+      fitAnnouncements(root);
+      expect(fitIn(root), type).toBe("0.6");
+    }
   });
 });
 
