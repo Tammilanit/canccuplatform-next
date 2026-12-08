@@ -9,7 +9,9 @@ import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
-import { FILL_HANDS } from "./box-fill-shots.mjs";
+import { FILL_DRAWN, FILL_HANDS } from "./box-fill-shots.mjs";
+
+export { FILL_CHECKS } from "./box-fill-shots.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 
@@ -115,7 +117,7 @@ export const POOL_HANDS = {
   ),
 }; // prettier-ignore
 
-/** What each view draws before its shot, the graphs' boxes' too (#987). */
+/** What each view draws before its shot, the graphs' (#987) and the filled boxes' (#980) too. */
 export const POOL_DRAWN = {
   ...Object.fromEntries(
     Object.keys(POOL_HANDS).map((view) => [
@@ -124,6 +126,7 @@ export const POOL_DRAWN = {
     ]),
   ),
   ...GRAPH_DRAWN,
+  ...FILL_DRAWN,
 }; // prettier-ignore
 
 /**

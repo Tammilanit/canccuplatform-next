@@ -229,10 +229,10 @@ test("--changed picks the screen shots a changed file is named for, and says wha
   // The announcement drawn on the Dashboard is a dashboard view too.
   assert.deepEqual(views(run(["modules/screen/player/src/dashboard.css"])), [
     "ann-important-dashboard", "dashboard", "dashboard-chat", "dashboard-claim-full", "dashboard-claim-overlay", "dashboard-coming-hours",
-    "dashboard-coming-hours-short", "dashboard-graphs",
+    "dashboard-coming-hours-short", "dashboard-fill", "dashboard-fill-lists", "dashboard-graphs",
     ...[5, 8].flatMap((n) => ["box", "hero", "rail", "wide"].map((s) => `dashboard-playing-${n}-${s}`)),
     "dashboard-pool-3", "dashboard-pool-4", "dashboard-pool-8",
-    "dashboard-showcase", "dashboard-showcase-small", "dashboard-waiting",
+    "dashboard-showcase", "dashboard-showcase-small", "dashboard-sparse", "dashboard-sparse-rooms", "dashboard-waiting",
   ]);
   assert.deepEqual(views(run(["modules/screen/test/stack/living.mjs"])), [
     "living-day", "living-food", "living-hype", "living-rotation", "living-slideshow", "living-stepdown",
