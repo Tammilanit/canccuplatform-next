@@ -54,9 +54,13 @@ const WIDGET = ".canccu-widget--agenda_timeline";
 const SLOT_OFF = "canccu-widget__slot--off";
 
 const shown = (e: Element): boolean => getComputedStyle(e).display !== "none";
-/** Cut by its own box: a clamped name's hidden lines, or a range's ellipsis. */
+/**
+ * Cut by its own box: a clamped name's hidden lines, or a range's ellipsis. A clamp hides whole
+ * lines, so under half a letter's height is a face's metrics in a one-line box (2 px at 4K), not a cut.
+ */
 const cut = (e: Element): boolean =>
-  e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+  e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
+  e.scrollWidth > e.clientWidth + 1;
 
 function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
@@ -71,13 +75,23 @@ function lineFits(widget: HTMLElement): boolean {
   );
 }
 
+/**
+ * How many web fonts are in: a face that arrives after the fit (a theme's own) makes the labels
+ * wider without changing the box or its text.
+ */
+function fontsIn(doc: Document): number {
+  let n = 0;
+  doc.fonts.forEach((face) => {
+    if (face.status === "loaded") n += 1;
+  });
+  return n;
+}
+
 export function fitTimelineForm(root: ParentNode): void {
   for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
     // Not laid out yet: it waits for a tick on the page.
     if (widget.clientHeight === 0) continue;
-    // The kicker's width stands for the font, drawn in either form: a late web font changes it.
-    const kicker = widget.querySelector(".canccu-widget__kicker")?.getBoundingClientRect().width;
-    const key = `${String(widget.clientWidth)}x${String(widget.clientHeight)}:${String(Math.round(kicker ?? 0))}:${widget.textContent}`;
+    const key = `${String(widget.clientWidth)}x${String(widget.clientHeight)}:${String(fontsIn(widget.ownerDocument))}:${widget.textContent}`;
     if (widget.dataset.formFit === key) continue;
     delete widget.dataset.form;
     const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];

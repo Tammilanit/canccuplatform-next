@@ -9,7 +9,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
 import { aroundNow } from "./stack/day.mjs";
 import { unitsOf } from "./stack/handed.mjs";
-import { bundle, draw, launch, screenPage } from "./player-browser.js";
+import type { Page } from "playwright-core";
+import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
 
 interface Area {
   column: number;
@@ -53,7 +54,30 @@ interface Drawn {
   rows: { text: string; cut: boolean }[];
 }
 
-async function drawIn(area: Area, size: [number, number], short = false): Promise<Drawn> {
+/**
+ * A web font that arrives after the first fit (a theme's own face), set three times its size so
+ * the line's labels no longer fit: the form is fitted again once it is in.
+ */
+async function lateFont(page: Page): Promise<void> {
+  const bytes = await readFile(
+    new URL("../../../events/demo/themes/level-up/fonts/chakra-petch-700.woff2", import.meta.url),
+  );
+  await page.evaluate(async (b64) => {
+    const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    // `sizeAdjust` is Chromium's descriptor (CSS size-adjust), not yet in the DOM types.
+    const face = new FontFace("t-late", data, { sizeAdjust: "300%" } as FontFaceDescriptors);
+    await face.load();
+    document.fonts.add(face);
+  }, bytes.toString("base64"));
+  await tick(page, 1000);
+}
+
+async function drawIn(
+  area: Area,
+  size: [number, number],
+  short = false,
+  late = false,
+): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const now = Date.parse(state.time);
@@ -95,15 +119,21 @@ async function drawIn(area: Area, size: [number, number], short = false): Promis
       view: { qr: null, stale: false, empty: false, ...view },
     },
   ];
-  const page = await screenPage(browser, code, size, now, "");
+  const css = late
+    ? '.canccu-widget--agenda_timeline .canccu-widget__span{font-family:"t-late",sans-serif}'
+    : "";
+  const page = await screenPage(browser, code, size, now, css);
   await draw(page, state);
+  if (late) await lateFont(page);
   const drawn = await page.evaluate(() => {
     const widget = document.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
     if (widget === null) throw new Error("the coming hours were not drawn");
     const shown = (e: Element) =>
       getComputedStyle(e).display !== "none" && e.getClientRects().length > 0;
+    // A clamp hides whole lines: more than half a letter's height (timeline-fit.ts).
     const cut = (e: Element) =>
-      e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+      e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
+      e.scrollWidth > e.clientWidth + 1;
     const box = widget.getBoundingClientRect();
     const outside = (e: Element) => {
       const r = e.getBoundingClientRect();
@@ -180,6 +210,12 @@ describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_0
     expect(d.rows.length).toBeGreaterThan(0);
     expect(d.rows.length).toBeLessThan(d.items);
     expect(d.rows[0]?.text).toContain("Dinner");
+    expect(d.rows.filter((r) => r.cut)).toEqual([]);
+  });
+
+  it("fits the form again when a late web font no longer fits the line", async () => {
+    const d = await drawIn(HERO, [1920, 1080], false, true);
+    expect(d.form).toBe("list");
     expect(d.rows.filter((r) => r.cut)).toEqual([]);
   });
 });

@@ -290,16 +290,18 @@
     display: none;
   }
 
+  /* The rows share the box's height, as the line's lanes do: a tall hero leaves no bare band. */
   .canccu-widget--agenda_timeline[data-form="list"] .canccu-widget__schedule {
     display: flex;
     flex-direction: column;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
+    justify-content: space-evenly;
     gap: min(calc(1.4 * var(--canccu-u)), 2.4cqh);
     min-height: 0;
     margin: calc(1.4 * var(--canccu-u)) 0 0;
     padding: 0;
     list-style: none;
-    font-size: max(2.6vmin, min(calc(3.4 * var(--canccu-u)), 7cqh));
+    font-size: max(2.6vmin, min(calc(4.4 * var(--canccu-u)), 7cqh));
     line-height: 1.25;
   }
 

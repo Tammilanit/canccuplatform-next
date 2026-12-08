@@ -42,8 +42,11 @@ export async function timelineFits(page, form) {
     );
     const rect = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
     const shown = (e) => getComputedStyle(e).display !== "none";
-    // Cut by its own box: a clamp's hidden lines, or an ellipsis.
-    const cutOff = (e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+    // Cut by its own box: a clamp's hidden lines (whole lines, so more than half a letter's
+    // height), or an ellipsis.
+    const cutOff = (e) =>
+      e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
+      e.scrollWidth > e.clientWidth + 1;
     const nameOf = (e) => e.querySelector(".canccu-widget__name")?.textContent ?? "";
     if (widget.dataset.form === "list") {
       const box = widget.getBoundingClientRect();

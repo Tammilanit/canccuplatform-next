@@ -144,14 +144,11 @@ export function withHeroItemOnly(s) {
  * line is empty late at night, and in the hero's rotation it waits its turn; held here, the axis
  * and label check (timeline-fit.mjs) looks at a timeline whatever the hour.
  */
-/** The run of show's names cut short, so a small box keeps its line (#981, `…-short` shots). */
-const SHORT_NAMES = {
-  Dinner: "Food",
-  "Demo Game Cup, semis": "Semis",
-  "Board games corner": "Games",
-  "Pub quiz": "Quiz",
-  "Demo Game Cup, grand final": "Final",
-};
+/**
+ * The run of show cut short (#981, `…-short` shots): short names, and only the items that share
+ * two lanes, all a small box draws (timeline.css), so it keeps its line.
+ */
+const SHORT_NAMES = { Dinner: "Food", "Demo Game Cup, semis": "Semis", "Pub quiz": "Quiz" };
 
 export function withComingHours(s, short = false) {
   const hero = s.regions.find((r) => r.role === "hero");
@@ -159,7 +156,7 @@ export function withComingHours(s, short = false) {
   const now = Date.now();
   const time = (iso) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: s.tenant.time_zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(iso)); // prettier-ignore
-  const agenda = aroundNow(now).map((i) => (short ? { ...i, title: SHORT_NAMES[i.title] ?? i.title } : i)); // prettier-ignore
+  const agenda = aroundNow(now).flatMap((i) => (!short ? [i] : i.title in SHORT_NAMES ? [{ ...i, title: SHORT_NAMES[i.title] }] : [])); // prettier-ignore
   const fields = timelineFields(agenda, {
     nowMs: now,
     timeZone: s.tenant.time_zone,
