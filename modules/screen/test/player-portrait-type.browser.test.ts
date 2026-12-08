@@ -33,7 +33,11 @@ interface State {
 
 const STATES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
-) as { landscape: State; portrait: State };
+) as { landscape: State; portrait: State; dashboard: State };
+/** A Dashboard box (640 × 450 at 1080p): the landscape box of about Right now's strip's area. */
+STATES.dashboard = JSON.parse(
+  await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
+) as State;
 
 /**
  * A theme's fonts: what fits a line depends on the face, and the device's differs between CI and
@@ -198,7 +202,7 @@ interface Drawn {
  * tall (the rail with Right now's rows, which Portrait gives it while Right now waits).
  */
 async function drawn(
-  kind: "landscape" | "portrait",
+  kind: "landscape" | "portrait" | "dashboard",
   size: [number, number],
   box: string,
   type: string,
@@ -307,33 +311,41 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
       expect(uhd[part] / tall[part], part).toBeCloseTo(2, 1);
   });
 
-  // The boxes below the hero, and the landscape box the widget is compared with.
-  const CASES: [string, string, string][] = [
-    ["rail", "agenda_now", "rail"],
-    ["rail", "countdown", "rail"],
-    ["rail", "stats", "rail"],
-    ["rail", "voice_rooms", "rail"],
-    ["right_now", "stats", "rail"],
-    ["right_now", "voice_rooms", "rail"],
-    ["right_now", "agenda_now", "rail"],
-    ["right_now", "agenda_demo", "rail"],
-    ["rail", "agenda_demo", "rail"],
-    ["venue_rail", "venue_info", "venue_rail"],
-    ["venue_rail", "food_status", "venue_rail"],
-    ["rail", "agenda_timeline", "rail"],
+  // The boxes below the hero, and the landscape box of about the same area each is compared
+  // with (~/handover box audit, "Box sizes"): Portrait's rail (1080 × 360) with the Pulse's rail
+  // (640 × 540), its half venue rail with the Pulse's venue rail, and Right now's strip
+  // (1080 × 240) with a Dashboard box (640 × 450).
+  const PULSE = "landscape";
+  const DASH = "dashboard";
+  const CASES: [string, string, typeof PULSE | typeof DASH, string][] = [
+    ["rail", "agenda_now", PULSE, "rail"],
+    ["rail", "countdown", PULSE, "rail"],
+    ["rail", "stats", PULSE, "rail"],
+    ["rail", "voice_rooms", PULSE, "rail"],
+    ["right_now", "stats", DASH, "rail"],
+    ["right_now", "voice_rooms", DASH, "rail"],
+    ["right_now", "agenda_now", DASH, "rail"],
+    ["right_now", "agenda_demo", DASH, "rail"],
+    ["rail", "agenda_demo", PULSE, "rail"],
+    ["venue_rail", "venue_info", PULSE, "venue_rail"],
+    ["venue_rail", "food_status", PULSE, "venue_rail"],
+    ["rail", "agenda_timeline", PULSE, "rail"],
   ];
-  it.each(CASES)("draws %s's %s no smaller than landscape's, whole", async (box, type, wideBox) => {
-    const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
-    const tall = await drawn("portrait", HD, box, type);
-    expect(tall.over).toBe(false);
-    // Larger type never wraps a line the screen's own unit kept whole.
-    expect(tall.lines[0]).toBeLessThanOrEqual(tall.plainLines[0]);
-    expect(tall.lines[1]).toBeLessThanOrEqual(tall.plainLines[1]);
-    expect(tall.clipped).toEqual([]);
-    expect(tall.smallest).toBeGreaterThanOrEqual(27);
-    for (const [part, px] of Object.entries(wide.sizes))
-      if (part in tall.sizes) expect(tall.sizes[part], part).toBeGreaterThanOrEqual(px - 0.5);
-  });
+  it.each(CASES)(
+    "draws %s's %s no smaller than landscape's, whole",
+    async (box, type, kind, wideBox) => {
+      const wide = await drawn(kind, LANDSCAPE, wideBox, type);
+      const tall = await drawn("portrait", HD, box, type);
+      expect(tall.over).toBe(false);
+      // Larger type never wraps a line the screen's own unit kept whole.
+      expect(tall.lines[0]).toBeLessThanOrEqual(tall.plainLines[0]);
+      expect(tall.lines[1]).toBeLessThanOrEqual(tall.plainLines[1]);
+      expect(tall.clipped).toEqual([]);
+      expect(tall.smallest).toBeGreaterThanOrEqual(27);
+      for (const [part, px] of Object.entries(wide.sizes))
+        if (part in tall.sizes) expect(tall.sizes[part], part).toBeGreaterThanOrEqual(px - 0.5);
+    },
+  );
 
   // The rail with Right now's rows (5 rows), as the demo's Pulse draws it before the bot's counts.
   it.each(["agenda_demo", "agenda_now", "stats", "voice_rooms"])(
@@ -348,17 +360,17 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
   );
 
   it.each([
-    ["right_now", "stats", "rail"],
-    ["rail", "stats", "rail"],
-    ["venue_rail", "venue_info", "venue_rail"],
+    ["right_now", "stats", DASH, "rail"],
+    ["rail", "stats", PULSE, "rail"],
+    ["venue_rail", "venue_info", PULSE, "venue_rail"],
     // The food box the issue names is the strip across a portrait screen (a claim), Right now's
     // box here; the half-width venue rail has landscape's rail's area and less height, so it
     // holds landscape's size (the case above) and has no room to grow.
-    ["right_now", "food_status", "venue_rail"],
-    ["right_now", "food_here", "venue_rail"],
-    ["rail", "agenda_timeline", "rail"],
-  ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
-    const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
+    ["right_now", "food_status", DASH, "rail"],
+    ["right_now", "food_here", DASH, "rail"],
+    ["rail", "agenda_timeline", PULSE, "rail"],
+  ] as const)("grows %s's %s with the room its box has", async (box, type, kind, wideBox) => {
+    const wide = await drawn(kind, LANDSCAPE, wideBox, type);
     const tall = await drawn("portrait", HD, box, type);
     expect(tall.biggest).toBeGreaterThan(wide.biggest);
     const uhd = await drawn("portrait", [2160, 3840], box, type);
