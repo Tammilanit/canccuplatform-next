@@ -3,17 +3,6 @@
 // which issue, and goes once that issue merges. A full run fails on an entry a theme no longer
 // needs, so a fixed rule cannot stay hidden behind it.
 
-const ALL = [
-  "terminal",
-  "level-up",
-  "esports",
-  "arcade",
-  "synthwave",
-  "cozy-lan",
-  "daylight",
-  "default",
-];
-
 /**
  * Each entry: the themes, the rule (`check`), the boxes (a RegExp on the region id) and views
  * (a RegExp on the view) it covers, the issue that fixes it and what breaks; `strict: false` for
@@ -27,7 +16,7 @@ const ENTRIES = [
     why: "the boxes' headings are two classes, which these themes draw in two fonts or sizes",
   },
   {
-    themes: ALL,
+    themes: ["esports", "cozy-lan"],
     check: "cut",
     box: /^top_games$/,
     view: /long-names/,
@@ -35,19 +24,20 @@ const ENTRIES = [
     why: "Top games cuts a long name with no …",
   },
   {
-    themes: ["daylight"],
-    check: "cut",
-    box: /^top_games$/,
+    themes: ["default", "daylight", "cozy-lan", "terminal"],
+    check: "headings",
     view: /^dashboard-graphs$/,
-    issue: "#1006",
-    why: "Top games with each game's peak cuts a short name beside its numbers, with no …",
+    size: [[1920, 1080], [2560, 1440]],
+    issue: "#1023",
+    why: "the graph titles are smaller than the other boxes' headings, and Top games' is larger",
   },
   {
-    themes: ["level-up"],
+    themes: ["terminal"],
     check: "padding",
-    box: /^header/,
-    issue: "#1006",
-    why: "the header's logo runs to its box's edge",
+    size: [[1080, 1920]],
+    view: /^portrait$/,
+    issue: "#1023",
+    why: 'the rail "Board games corner" has its content at its edge',
   },
   {
     // Only while the next item is over an hour away and its name takes two lines: the run of show
@@ -79,7 +69,8 @@ export function expectedOf(theme, size, view, problems) {
         x.theme === theme &&
         matches(x.check, p.check) &&
         (x.box ?? /./).test(p.box) &&
-        (x.view ?? /./).test(view),
+        (x.view ?? /./).test(view) &&
+        (x.size ?? [size]).some((z) => z[0] === size[0] && z[1] === size[1]),
     );
     if (e === undefined) return true;
     hit.add(e);
