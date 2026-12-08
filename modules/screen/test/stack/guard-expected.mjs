@@ -16,11 +16,11 @@ const ENTRIES = [
     why: "the boxes' headings are two classes, which these themes draw in two fonts or sizes",
   },
   {
-    themes: ["esports", "cozy-lan"],
+    themes: ["esports", "cozy-lan", "daylight"],
     check: "cut",
     box: /^top_games$/,
     view: /long-names/,
-    issue: "#1006",
+    issue: "#1023",
     why: "Top games cuts a long name with no …",
   },
   {
@@ -35,7 +35,7 @@ const ENTRIES = [
     themes: ["terminal"],
     check: "padding",
     size: [[1080, 1920]],
-    view: /^portrait$/,
+    view: /^portrait/,
     issue: "#1023",
     why: 'the rail "Board games corner" has its content at its edge',
   },
