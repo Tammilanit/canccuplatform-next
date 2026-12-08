@@ -33,8 +33,9 @@ describe("food.css", () => {
   // what each row adds (`detail_text`); the box draws that, the ticker's one line the status.
   it("draws each row's detail in the box and its status only on the ticker", () => {
     expect(rules).not.toMatch(/__lead\s*\+/);
-    const box = `.canccu-region:not([data-role="ticker"]) > ${BOX}`;
-    expect(rulesOf(`${box} .canccu-widget__meta`)).toMatch(/display:\s*none;/);
+    // Anywhere the box is drawn, beside an announcement too (the aside is in no region of its own).
+    expect(rulesOf(`${BOX} .canccu-widget__meta`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${TICKER} .canccu-widget__meta`)).toMatch(/display:\s*inline;/);
     expect(rulesOf(`${TICKER} .canccu-widget__detail`)).toMatch(/display:\s*none;/);
     expect(rulesOf(`${BOX} .canccu-widget__row .canccu-widget__detail`)).toMatch(/font-size:/);
   });

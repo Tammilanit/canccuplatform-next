@@ -50,8 +50,16 @@ export const CLAIMS = [
   "claim-takeover",
   "claim-hero-emergency",
 ];
-/** The food box handed a long pizzeria name and pickup note (food.mjs, #775): 1080p, portrait, 4K. */
-export const FOOD_VIEWS = ["claim-food-long", "claim-food-on-the-way-long"];
+/**
+ * The food box handed a long pizzeria name and pickup note (food.mjs, #775), in every state (#982):
+ * 1080p, portrait, 4K.
+ */
+export const FOOD_VIEWS = [
+  "claim-food-open-long",
+  "claim-food-last-call-long",
+  "claim-food-on-the-way-long",
+  "claim-food-long",
+];
 export const FOOD_SIZES = [...HD, UHD[0]];
 /** The built-ins besides the Pulse and Portrait: 16:9 each, so drawn landscape only. */
 export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
