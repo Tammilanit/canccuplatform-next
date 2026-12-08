@@ -125,3 +125,26 @@ describe("food.css", () => {
     );
   });
 });
+
+describe("food.css, the claim's headings (#1006)", () => {
+  it("keeps the heading of Food's claim at kicker size on the full stage too", () => {
+    expect(
+      rulesOf(
+        `.canccu-region--_full > .canccu-widget${BOX}.canccu-is-claim > .canccu-widget__title`,
+      ),
+    ).toMatch(/font-size:\s*calc\(4\.1 \* var\(--canccu-u\)\)/);
+  });
+
+  it("sizes the pizzeria headline on the ticker like the old title", () => {
+    expect(rulesOf(`${TICKER} .canccu-widget__headline`)).toMatch(
+      /font-size:\s*calc\(3\.4 \* var\(--canccu-u\)\)/,
+    );
+  });
+
+  it("puts the aside's heading rule in the base layer, outside the video block", () => {
+    const claims = read("claims.css");
+    expect(claims).toMatch(
+      /\}\s*\n\s*@layer canccu-base \{\s*\n\s*\/\* A full announcement's column/,
+    );
+  });
+});

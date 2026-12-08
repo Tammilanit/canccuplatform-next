@@ -173,6 +173,16 @@
     font-size: calc(3.4 * var(--canccu-u));
   }
 
+  /* The claim's pizzeria fallback is a `__headline` (9.3u, display); the ticker's line keeps
+     the old title's size, never taller than the band (#1006). */
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__headline {
+    display: block;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-size: calc(3.4 * var(--canccu-u));
+    line-height: 1.2;
+  }
+
   /* The box's wrap and fit (#775) are not the ticker's: its one line ends a long name with an
      ellipsis, as the ticker's own text does. */
   .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__name {
@@ -264,6 +274,9 @@
   /* Food's claim in the hero (Moments' `pizza_placed`): its title is the box's heading (#1006),
      drawn as a claim's kicker was, never as hero.css's claim headline (its pizzeria is that). */
   .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
+    > .canccu-widget__title,
+  .canccu-region--_full
     > .canccu-widget.canccu-widget--food_status.canccu-is-claim
     > .canccu-widget__title {
     font-size: calc(4.1 * var(--canccu-u));

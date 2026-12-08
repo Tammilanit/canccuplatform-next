@@ -81,6 +81,12 @@ async def test_a_final_says_final_once(env: Env) -> None:
     assert titles == ["Demo Game final", "Demo Racer Final"]
 
 
+async def test_a_game_named_final_still_gets_its_final(env: Env) -> None:
+    raw = {**session(is_final=True), "name": "The Finals", "label": None}
+    await feed(env, "added", session=raw)
+    assert [i["title"] for i in await items(env)] == ["The Finals final"]
+
+
 async def test_without_the_tournament_kind_the_item_is_other(env: Env) -> None:
     h = env.writer()
     async with env.client() as c:

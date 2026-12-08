@@ -383,7 +383,9 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: contain;
+}
 
+@layer canccu-base {
   /* A full announcement's column (announce.css, the aside): its boxes keep their heading a
      heading (#1006). It is a box's `__title`, which the card's rules draw as its headline. */
   .canccu-region--_full
