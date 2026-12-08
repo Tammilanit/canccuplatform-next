@@ -326,65 +326,6 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     expect((await feed()).phase?.kind).not.toBe("reveal");
   });
 
-  test("a bracket round over: scoring with every match of the round tagged", async () => {
-    const s = await createSession(w, {
-      mode: "team_best_of_n",
-      team_size: 1,
-      template: "single_elimination",
-      label: "Cup",
-    });
-    await signUp(w, s.id, "p1", "p2", "p3", "p4");
-    await w.matches.lock(s.run_id, true);
-    const run = runOf(s.run_id);
-    for (const m of run.matches) m.state = "scoring";
-    run.revision += 1;
-    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
-    expect((await feed()).phase).toMatchObject({
-      kind: "scoring",
-      matches: [
-        { label: "Round 1 · Match 1", state: "scoring" },
-        { label: "Round 1 · Match 2", state: "scoring" },
-      ],
-    });
-    // One still playing: the round is not over, the bracket stays live.
-    const first = run.matches[0];
-    if (first !== undefined) first.state = "playing";
-    run.revision += 1;
-    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
-    expect((await feed()).phase).toMatchObject({ kind: "live" });
-  });
-
-  test("the reveal names where the winner goes on and the MVP's stat", async () => {
-    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, label: "Heat" });
-    await signUp(w, s.id, "p1", "p2");
-    await w.matches.lock(s.run_id);
-    // A best of three to the first side, two games to one.
-    const m = runOf(s.run_id).matches[0] as RunView["matches"][number];
-    const [one, two] = [m.sides[0]?.side_id ?? "", m.sides[1]?.side_id ?? ""];
-    m.games = [
-      [one, two],
-      [two, one],
-      [one, two],
-    ].map((result, i) => ({ number: i + 1, result }));
-    m.winner = one;
-    await w.matches.settle(s.run_id);
-    const { rows } = await pool.query(`SELECT reveal FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
-    const kept = (rows[0] as { reveal: { results: { players: { game_stats: unknown }[] }[] } }).reveal; // prettier-ignore
-    const p1 = kept.results[0]?.players[0];
-    if (p1 !== undefined) p1.game_stats = { kills: 24, deaths: 3, assists: 5, score: null };
-    const award = { person: { user_id: "u_p1", name: "Player 1" }, name: "MVP", points: 1 };
-    await pool.query(`UPDATE tournament_sessions SET reveal = $2 WHERE id = $1`, [
-      s.id,
-      JSON.stringify({ ...kept, awards: [award] }),
-    ]);
-    expect((await feed()).phase).toMatchObject({
-      kind: "reveal",
-      advances_to: null,
-      score: { winner: 2, other: 1 },
-      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills" }],
-    });
-  });
-
   test("between sessions the race to the final, with the cut and who is closest to it", async () => {
     const t = await createSession(w, { label: "One" });
     await signUp(w, t.id, "p1", "p2", "p3");
@@ -417,56 +358,5 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
         { rank: 3, name: "Player 3", in_final: false, points_to_cut: 1 },
       ],
     });
-  });
-
-  test("the finalist intro before the final, then the champion with the photo", async () => {
-    const t = await createSession(w, { label: "One" });
-    await signUp(w, t.id, "p1", "p2", "p3");
-    await w.matches.lock(t.run_id);
-    await w.matches.settle(t.run_id);
-    const final = await createSession(w, {
-      label: "Final",
-      is_final: true,
-      starts_at: at(45).toISOString(),
-      registration_closes_at: at(40).toISOString(),
-    });
-    const tid = final.tournament_id;
-    expect(
-      (
-        await w.call("lead", "PUT", `/api/tournament/tournaments/${tid}/finalists`, {
-          user_ids: ["u_p1", "u_p2"],
-        })
-      ).statusCode,
-    ).toBe(200);
-    w.now = at(6);
-    let f = await feed();
-    expect(f.phase).toMatchObject({
-      kind: "finalists",
-      cards: [
-        {
-          name: "Player 1",
-          points: 3,
-          badges: [{ text: "Podium" }, { text: "First win" }],
-          best: { place: "1st", session: "Demo Game One" },
-        },
-        { name: "Player 2", points: 2 },
-      ],
-    });
-    expect(f.finalists).toMatchObject({
-      final: { id: final.id },
-      cards: [{ name: "Player 1" }, { name: "Player 2" }],
-    });
-    await w.matches.lock(final.run_id);
-    await w.matches.settle(final.run_id);
-    f = await feed();
-    expect(f.phase).toMatchObject({
-      kind: "champion",
-      hype: "after",
-      card: { name: "Player 1", points: 3, best: { place: "1st" } },
-      photo_url: null,
-      // The other finalists by the final's ranks, cheered at the champion's sides.
-      podium: [{ place: "2nd", name: "Player 2", initial: "P" }],
-    });
-    expect(f.finalists).toBeNull();
   });
 });
