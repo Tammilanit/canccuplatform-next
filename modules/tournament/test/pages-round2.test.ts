@@ -144,4 +144,15 @@ describe("the fix round's styles", () => {
       /\.trn-ranking__photo \{[^}]*aspect-ratio: 3 \/ 4;[^}]*object-fit: cover/,
     );
   });
+
+  test("keeps the card's best result on one line, its badges in one row and its points big (sheet 08)", () => {
+    const card = css("card.css");
+    expect(card).toMatch(
+      /\.trn-pcard__best span \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis/,
+    );
+    expect(card).toMatch(/\.trn-pcard__badges \{[^}]*flex-wrap: nowrap;/);
+    expect(card).toMatch(
+      /\.trn-pcard__big \{[^}]*font-size: calc\(1\.6 \* var\(--canccu-text-2xl\)\)/,
+    );
+  });
 });

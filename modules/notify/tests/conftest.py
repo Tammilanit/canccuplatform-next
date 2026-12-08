@@ -191,6 +191,13 @@ class FakeHub:
     )
     """The agenda's kinds (`GET /api/agenda/kinds`); None: no answer."""
     asked_kinds: list[tuple[str, str | None]] = field(default_factory=list)
+    play: dict[str, Any] = field(default_factory=lambda: {"state": "signed_out"})
+    """The tournament's reads for the Play tab (`me/summary`, `me/matches`, `me/sessions`)."""
+    asked_play: list[tuple[str, str | None]] = field(default_factory=list)
+
+    async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]:
+        self.asked_play.append((host, cookie))
+        return self.play
 
     async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]:
         self.asked.append((host, cookie))

@@ -114,7 +114,12 @@
   }
 
   /* A full-screen Info or Important keeps the ticker running under it (#780, keep_ticker). */
-  .canccu-layout[data-takeover="ticker"] > .canccu-region[data-role="ticker"] {
+  .canccu-layout[data-takeover~="ticker"] > .canccu-region[data-role="ticker"] {
+    visibility: visible;
+  }
+
+  /* The tournament's phases keep the header above them (#948, keep_header). */
+  .canccu-layout[data-takeover~="header"] > .canccu-region[data-role="header"] {
     visibility: visible;
   }
 

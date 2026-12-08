@@ -5,6 +5,7 @@
  * reason wins and nothing passes 3, so two reasons never multiply into a box of one widget.
  */
 import type { MotionPhase } from "./motion.js";
+import { kindOf } from "./pool.js";
 
 export interface WeightInputs {
   now: Date;
@@ -34,7 +35,7 @@ export function weightOf(key: string, widget: string, w: WeightInputs): number {
   const now = w.now.getTime();
   let weight = w.home.includes(key) ? 2 : 1;
   const raise = (to: number) => (weight = Math.max(weight, to));
-  if (widget === "leaderboard" || widget === "bracket" || key === "countdown:highlight") {
+  if (kindOf(widget) === "tournament" || key === "countdown:highlight") {
     if (w.hypePhase === "building") raise(2);
     if (w.hypePhase === "live") raise(3);
   }

@@ -197,6 +197,7 @@ async function main(): Promise<void> {
       theming: process.env.CANCCU_THEMING_URL ?? "http://theming:8080",
       notify: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
       bot: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
+      tournament: process.env.CANCCU_TOURNAMENT_URL ?? "http://tournament:8080",
     },
     service,
     log,
@@ -255,7 +256,7 @@ async function main(): Promise<void> {
   // state, and the refresh below catches what came while no container read the bus.
   const pushStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   new Bus(pushStore, config.module, log).subscribeTenants(
-    ["screen", "agenda", "tenants", "theming", "notify", "bot"],
+    ["screen", "agenda", "tenants", "theming", "notify", "bot", "tournament"],
     (event) => {
       app.pushHub.handleEvent(event);
     },

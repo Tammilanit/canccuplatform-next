@@ -12,6 +12,7 @@ import type { AppDeps } from "./http.js";
 import { lockedNow, syncEntrants } from "./sessions.js";
 import { onSession } from "./store.js";
 import type { SessionRow } from "./types.js";
+import { forgetPresence } from "./where-to-go.js";
 
 const REMOVED = "Removed player";
 
@@ -66,9 +67,10 @@ function scrub(value: unknown, user: string): unknown {
 }
 
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
+  await forgetPresence(c, user);
   const { rows } = await c.query(
     `SELECT DISTINCT s.id FROM tournament_sessions s LEFT JOIN tournament_registrations r ON r.tenant_id = s.tenant_id AND r.session_id = s.id
-     WHERE r.user_id = $1 OR s.run::text LIKE '%' || $1 || '%' OR s.results::text LIKE '%' || $1 || '%'`,
+     WHERE r.user_id = $1 OR s.run::text LIKE '%' || $1 || '%' OR s.results::text LIKE '%' || $1 || '%' OR s.reveal::text LIKE '%' || $1 || '%'`,
     [user],
   );
   for (const { id } of rows as { id: string }[]) {
@@ -93,11 +95,15 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
         s.id,
       ]);
       const run: unknown = (now[0] as { run: unknown } | undefined)?.run ?? null;
-      await w.c.query(`UPDATE tournament_sessions SET run = $2, results = $3 WHERE id = $1`, [
-        s.id,
-        run === null ? null : JSON.stringify(scrub(run, user)),
-        s.results === null ? null : JSON.stringify(scrub(s.results, user)),
-      ]);
+      await w.c.query(
+        `UPDATE tournament_sessions SET run = $2, results = $3, reveal = $4 WHERE id = $1`,
+        [
+          s.id,
+          run === null ? null : JSON.stringify(scrub(run, user)),
+          s.results === null ? null : JSON.stringify(scrub(s.results, user)),
+          s.reveal === null ? null : JSON.stringify(scrub(s.reveal, user)),
+        ],
+      );
       for (const m of w.l.matches.filter((x) => x.results !== null))
         await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
           m.id,

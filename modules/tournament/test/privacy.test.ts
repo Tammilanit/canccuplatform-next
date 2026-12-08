@@ -57,6 +57,43 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     expect(JSON.stringify(out)).not.toContain("u_p2");
   });
 
+  test("delete: the caller's name leaves the lobby's roster and the not-in-voice list (#948)", async () => {
+    const s = await createSession(w);
+    await signUp(w, s.id, "p1", "p2");
+    const { rows } = await pool.query(
+      `SELECT user_id, name FROM tournament_registrations WHERE session_id = $1 ORDER BY user_id`,
+      [s.id],
+    );
+    const [p1, p2] = rows as [{ user_id: string; name: string }, { user_id: string; name: string }];
+    const away = (r: { user_id: string; name: string }) => ({ ...r, team: "Team 1", room: "Team 1", match_id: null, at: "x" }); // prettier-ignore
+    await pool.query(
+      `UPDATE tournament_sessions SET lobby_roster = $2, not_in_voice = $3 WHERE id = $1`,
+      [s.id, JSON.stringify({ captured_at: "x", present: [p1.name], missing: [p2.name] }), JSON.stringify([away(p1), away(p2)])], // prettier-ignore
+    );
+    await w.call("p2", "DELETE", "/api/tournament/me");
+    const after = await pool.query(
+      `SELECT lobby_roster, not_in_voice FROM tournament_sessions WHERE id = $1`,
+      [s.id],
+    );
+    const row = after.rows[0] as { lobby_roster: { present: string[]; missing: string[] }; not_in_voice: { user_id: string }[] }; // prettier-ignore
+    expect(row.lobby_roster).toMatchObject({ present: [p1.name], missing: [] });
+    expect(row.not_in_voice.map((x) => x.user_id)).toEqual([p1.user_id]);
+  });
+
+  test("delete: the reveal held for the screens loses the id and the name too (#948)", async () => {
+    const s = await createSession(w);
+    await signUp(w, s.id, "p1", "p2");
+    const p = (id: string, name: string) => ({ user_id: id, discord_user_id: "1", name });
+    const reveal = { match_id: "m", at: "x", results: [{ rank: 1, name: "Player 1", team_id: null, people: [p("u_p1", "Player 1")] }], awards: [{ person: p("u_p1", "Player 1") }], moves: [] }; // prettier-ignore
+    await pool.query(`UPDATE tournament_sessions SET reveal = $2 WHERE id = $1`, [s.id, JSON.stringify(reveal)]); // prettier-ignore
+    await w.call("p1", "DELETE", "/api/tournament/me");
+    const { rows } = await pool.query(`SELECT reveal::text AS r FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
+    const after = (rows[0] as { r: string }).r;
+    expect(after).not.toContain("u_p1");
+    expect(after).not.toContain("Player 1");
+    expect(after).toContain("Removed player");
+  });
+
   test("delete: sign-ups to open sessions go; results stay as Removed player with their points", async () => {
     const done = await createSession(w);
     await signUp(w, done.id, "p1", "p2");

@@ -101,7 +101,7 @@ export async function cancelSession(
   if (!fromRun && s.run?.state !== "cancelled" && s.run?.state !== "done")
     await cancelRun(deps, tenant, s.run_id, reason, runKey);
   await w.c.query(
-    `UPDATE tournament_sessions SET status = 'cancelled', cancel_reason = $2 WHERE id = $1`,
+    `UPDATE tournament_sessions SET status = 'cancelled', cancel_reason = $2, lobby_roster = NULL, not_in_voice = '[]' WHERE id = $1`,
     [s.id, reason],
   );
   await remember(w.c, {

@@ -34,6 +34,8 @@ const REBUILDS = [
   // Main hands these on once src/compose/food.ts has kept them.
   "pizza.order.",
   "pizza.item.",
+  // The tournament's sessions and matches move its phase on the hero (src/compose/tourney.ts).
+  "tournament.",
 ];
 /** The event's context changed: every stream checks its device again and may redraw. */
 export const RECHECKS = new Set([

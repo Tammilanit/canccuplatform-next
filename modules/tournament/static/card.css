@@ -81,9 +81,12 @@
   color: var(--canccu-ink-primary);
   font-weight: 600;
 }
+/* The badges in one row (sheet 08, #948): a narrow card cuts the last ones rather than wrap. */
 .trn-pcard__badges {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow: hidden;
   justify-content: center;
   gap: 0.5rem;
   margin: 0;
@@ -91,6 +94,8 @@
   list-style: none;
 }
 .trn-pcard__badge {
+  flex: none;
+  white-space: nowrap;
   padding: 0.25rem 0.75rem;
   border: var(--canccu-border-width) solid var(--canccu-color-accent);
   border-radius: 999px;
@@ -117,14 +122,26 @@
   flex-direction: column;
   margin: 0;
 }
+.trn-pcard__points {
+  flex: none;
+}
 .trn-pcard__best {
   align-items: flex-end;
+  min-width: 0;
   text-align: right;
 }
+/* The best result's session on one line, cut with an ellipsis (sheet 08, #948). */
+.trn-pcard__best span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The season points the card's biggest number (sheet 08, #948): past the scale's largest step. */
 .trn-pcard__big {
   color: var(--canccu-color-text);
-  font-size: var(--canccu-text-2xl);
-  line-height: 1.1;
+  font-size: calc(1.6 * var(--canccu-text-2xl));
+  line-height: 1;
 }
 .trn-pcard__place {
   color: var(--trn-accent);

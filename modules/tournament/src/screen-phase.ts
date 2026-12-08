@@ -1,0 +1,139 @@
+/**
+ * The venue screen's hero during tournament time (#948; step 7 plan, The screens live around the
+ * tournament; L3, L4, O15): which phase of which session owns it now, pure, so every rule is a
+ * table of cases. The timeline drives it (the game master's buttons, the schedule's lobby and last
+ * call); the holds below are the only clocks. Each phase names its hype (#787: building, live,
+ * after); `quiet` has no phase, and the screen's own rotation plays then.
+ */
+import type { Loaded } from "./store.js";
+import type { RunMatch } from "./types.js";
+import { isBracket } from "./views.js";
+import { roundOver } from "./screen-extras.js";
+
+export type Kind =
+  | "champion"
+  | "reveal"
+  | "scoring"
+  | "live"
+  | "called"
+  | "teams"
+  | "lobby"
+  | "finalists"
+  | "last_call"
+  | "race";
+
+/** Highest first: a session's result outranks another's lobby (when sessions overlap). */
+const ORDER: Kind[] = [
+  "champion",
+  "reveal",
+  "scoring",
+  "live",
+  "called",
+  "teams",
+  "lobby",
+  "finalists",
+  "last_call",
+  "race",
+];
+
+export const HYPE: Record<Kind, "building" | "live" | "after"> = {
+  champion: "after",
+  reveal: "after",
+  scoring: "live",
+  live: "live",
+  called: "live",
+  teams: "live",
+  lobby: "live",
+  finalists: "building",
+  last_call: "building",
+  race: "building",
+};
+
+const MINUTE = 60_000;
+/** The results, the awards and the standings' moves stay up this long after Score ready. */
+export const REVEAL_HOLD_MS = 5 * MINUTE;
+/** The champion's moment after the final's Score ready. */
+export const CHAMPION_HOLD_MS = 60 * MINUTE;
+/** The finalist intro takes the hero this long before the final starts. */
+export const FINALISTS_AHEAD_MS = 60 * MINUTE;
+/** The race to the final plays between sessions: this close to one's start or end. */
+export const RACE_WINDOW_MS = 90 * MINUTE;
+
+export interface Candidate {
+  kind: Kind;
+  l: Loaded;
+  /** The match a scoring or reveal phase is about, a bracket's own. */
+  match?: RunMatch;
+}
+
+const ms = (d: Date | string | null | undefined) => (d == null ? NaN : new Date(d).getTime());
+const done = (l: Loaded, step: string) =>
+  l.s.run?.steps.some((s) => s.step === step && s.state === "done") === true;
+const lobbyOpen = (l: Loaded) => l.s.lobby_opened_at !== null || l.s.rooms.lobby !== undefined;
+
+/** One session's phase now, or none; `finalistsReady`: its tournament confirmed the finalists. */
+export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): Candidate | null {
+  const { s } = l;
+  const run = s.run;
+  if (s.status === "cancelled") return null;
+  if (s.status === "finished") {
+    const ended = ms((s.reveal as { at?: string } | null)?.at);
+    if (s.is_final && now - ended < CHAMPION_HOLD_MS) return { kind: "champion", l };
+    return now - ended < REVEAL_HOLD_MS ? { kind: "reveal", l } : null;
+  }
+  if (run?.state === "locked") {
+    // A bracket match's reveal shows between its rounds, over the bracket.
+    const revealed = ms((s.reveal as { at?: string } | null)?.at);
+    if (isBracket(s) && now - revealed < REVEAL_HOLD_MS) return { kind: "reveal", l };
+    const scoring = run.matches.find((m) => m.state === "scoring");
+    // A bracket's round shows as scoring once none of its matches is still played (the plan's
+    // "Match over"); until then the bracket stays live.
+    if (scoring !== undefined && (!isBracket(s) || roundOver(run)))
+      return { kind: "scoring", l, match: scoring };
+    return { kind: "live", l };
+  }
+  if (done(l, "announce")) return { kind: "called", l };
+  if (done(l, "make_teams")) return { kind: "teams", l };
+  if (lobbyOpen(l)) return { kind: "lobby", l };
+  if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
+    return { kind: "finalists", l };
+  if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
+  return null;
+}
+
+/** Whether the race to the final plays: a session of the tournament is near, before or after. */
+export function raceTime(sessions: Loaded[], now: number): boolean {
+  return sessions.some((l) => {
+    if (l.s.is_final || l.s.status === "cancelled") return false;
+    const start = ms(l.s.starts_at);
+    const end = l.s.status === "finished" ? ms((l.s.reveal as { at?: string } | null)?.at) : NaN;
+    return Math.abs(start - now) <= RACE_WINDOW_MS || now - end <= RACE_WINDOW_MS;
+  });
+}
+
+/** The phase that owns the hero: the highest kind, then the session that starts first. */
+export function pick(candidates: Candidate[]): Candidate | null {
+  const rank = (c: Candidate) => ORDER.indexOf(c.kind);
+  return (
+    [...candidates].sort(
+      (a, b) => rank(a) - rank(b) || ms(a.l.s.starts_at) - ms(b.l.s.starts_at),
+    )[0] ?? null
+  );
+}
+
+/**
+ * When the answer next changes by the clock alone (the holds, the finalists' and the race's
+ * windows), so the screen reads again then; every other change comes with an event.
+ */
+export function changesAt(sessions: Loaded[], now: number): number | null {
+  const times: number[] = [];
+  for (const { s } of sessions) {
+    const revealed = ms((s.reveal as { at?: string } | null)?.at);
+    if (Number.isFinite(revealed))
+      times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
+    const start = ms(s.starts_at);
+    times.push(start - FINALISTS_AHEAD_MS, start - RACE_WINDOW_MS, start + RACE_WINDOW_MS);
+  }
+  const ahead = times.filter((t) => t > now);
+  return ahead.length === 0 ? null : Math.min(...ahead);
+}

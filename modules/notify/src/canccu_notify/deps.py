@@ -79,6 +79,8 @@ class Hub(Protocol):
 
     async def agenda_kinds(self, host: str, cookie: str | None) -> list[dict[str, Any]] | None: ...
 
+    async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]: ...
+
 
 class Crew(Protocol):
     """Admin's `GET /internal/admin/people/with-role`: the role holders' user ids

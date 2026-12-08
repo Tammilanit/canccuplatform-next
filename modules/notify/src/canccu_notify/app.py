@@ -28,6 +28,7 @@ from . import (
     health_box,
     inbox,
     me,
+    play_page,
     push,
     registry,
     subscriptions,
@@ -53,6 +54,7 @@ def create_app(
         + topic_pages.ROUTES
         + web.ROUTES
         + checkin_page.ROUTES
+        + play_page.ROUTES
         + front_door.ROUTES
     )
     api = (
