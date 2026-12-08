@@ -1,7 +1,10 @@
 // The privacy sweep (#1010): one person, seeded through the module's real flows as player, walk-in
 // and crew, then `DELETE /api/tournament/me`. Every text and jsonb column of the schema (read from
 // information_schema by the kit, never a hand list) is searched for their user id, Discord id,
-// name and in-game name, so a column added later is covered without editing this test.
+// name and in-game names, so a column added later is covered without editing this test.
+// A new shape of personal data (a name with odd characters, a name the person had before, a row
+// keyed by it) is added to this seed, not tested one by one: the sweep then holds every place it
+// reaches.
 import type pg from "pg";
 import type { LightMyRequestResponse } from "fastify";
 import { ServiceIdentity } from "@canccu/kit";
@@ -32,7 +35,11 @@ const WHO = "p4242";
 const PERSON = { user_id: `u_${WHO}`, discord_user_id: discordOf(WHO), name: nameOf(WHO) };
 // Personal data too (contracts/README.md, Privacy), and unlike any other text the seed stores.
 const GAME_NAME = "Zephyr_Q42";
-const VALUES = [PERSON.user_id, PERSON.discord_user_id, PERSON.name, GAME_NAME];
+// Their in-game name before it: jsonb's text escapes its quote and backslash, so the sweep looks
+// for that escaped form too.
+const OLD_NAME = 'Ze"ph\\yr';
+const OLD_NAMES = [OLD_NAME, JSON.stringify(OLD_NAME).slice(1, -1)];
+const VALUES = [PERSON.user_id, PERSON.discord_user_id, PERSON.name, GAME_NAME, ...OLD_NAMES];
 
 let pool: pg.Pool;
 let w: World;
@@ -79,15 +86,54 @@ async function teamSession() {
   return s;
 }
 
+/** A solo heat the person plays, whose score screen shows them as `name`; read, not yet scored. */
+async function readHeat(name: string) {
+  const { s, base } = await lockedHeat(w, [WHO, "p1", "p2"]);
+  lockRoster(w, s, [WHO, "p1", "p2"]);
+  w.reader.screen = { players: [player(name, 1), player("Player 1", 2), player("Player 2", 3)], teams: [] }; // prettier-ignore
+  const sent = json(await ok(upload(w, WHO, `${base}/score-screens`, await png()), 201)).screen as {
+    id: string;
+  };
+  await ok(w.call(WHO, "POST", `/api/tournament/score-screens/${sent.id}/read`, {}));
+  const sides = [WHO, "p1", "p2"].map((p) => sideOf(w, s, p)) as [string, string, string];
+  return { base, sides };
+}
+
+/**
+ * The person's earlier in-game name, before `scoredHeat` links the one the game keeps. The person
+ * turns the reader on and sets its key. In the first heat nobody links the name: its row, keyed by
+ * the name (`s:<name>`), is skipped. In the second the crew link it to the person. Another crew
+ * member presses Score ready on both, so their saved answers show the name.
+ */
+async function earlierName() {
+  await ok(w.call(WHO, "PUT", "/api/tournament/reader", { enabled: true }));
+  await ok(w.call(WHO, "PUT", "/api/tournament/reader/key", { api_key: "sk-test-key-0123456789-abcd" })); // prettier-ignore
+  const first = await readHeat(OLD_NAME);
+  await ok(
+    w.call(WHO, "PUT", `${first.base}/scoring`, {
+      rows: { [`e:${first.sides[0]}`]: { status: "played" }, [`s:${OLD_NAME.toLowerCase()}`]: { status: "skip" } }, // prettier-ignore
+      games: [first.sides],
+    }),
+  );
+  await ok(w.call("mika", "POST", `${first.base}/scoring/ready`, {}));
+  const second = await readHeat(OLD_NAME);
+  await ok(
+    w.call(WHO, "PUT", `${second.base}/scoring`, {
+      links: { [OLD_NAME.toLowerCase()]: PERSON.user_id },
+      games: [second.sides],
+    }),
+  );
+  await ok(w.call("mika", "POST", `${second.base}/scoring/ready`, {}));
+}
+
 /**
  * A solo heat the person plays, sends a score screen to, and scores and corrects as crew. Another
- * crew member presses Score ready, so their saved answer shows the person's in-game name.
+ * crew member presses Score ready, so their saved answer shows the person's in-game name. Its link
+ * makes this name the one the game keeps for the person.
  */
 async function scoredHeat() {
   const { s, base } = await lockedHeat(w, [WHO, "p1", "p2"]);
   lockRoster(w, s, [WHO, "p1", "p2"]);
-  await ok(w.call(WHO, "PUT", "/api/tournament/reader", { enabled: true }));
-  await ok(w.call(WHO, "PUT", "/api/tournament/reader/key", { api_key: "sk-test-key-0123456789-abcd" })); // prettier-ignore
   w.reader.screen = {
     players: [player(GAME_NAME, 1, { kills: 7 }), player("Player 1", 2), player("Player 2", 3)],
     teams: [],
@@ -248,6 +294,7 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
     w = await world(pool);
     grantRights(WHO, [SETTINGS, CREW, RUN_READ, RUN_MANAGE, "admin.integrations.write"]);
     const team = await teamSession();
+    await earlierName();
     await scoredHeat();
     const walked = await walkIn();
     expect(runOf(w, walked).entrants.map((e) => e.user_id)).not.toContain(PERSON.user_id);
@@ -271,6 +318,19 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
         "tournament_sessions.not_in_voice",
       ]),
     );
+  });
+
+  test("the seed stores the earlier in-game name, though the game keeps only the new one", () => {
+    const old = before.filter((h) => OLD_NAMES.includes(h.value));
+    expect(where(old)).toEqual(
+      expect.arrayContaining([
+        "tournament_screens.read",
+        "tournament_sheets.decisions",
+        "tournament_sheets.published",
+        "tournament_idempotency.body",
+      ]),
+    );
+    expect(where(old)).not.toContain("tournament_game_names.name");
   });
 
   test("the export shows every place the person is stored", async () => {
