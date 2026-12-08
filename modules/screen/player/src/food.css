@@ -20,8 +20,20 @@
     overflow-wrap: anywhere;
   }
 
-  .canccu-widget--food_status .canccu-widget__row .canccu-widget__meta {
+  .canccu-widget--food_status .canccu-widget__row .canccu-widget__meta,
+  .canccu-widget--food_status .canccu-widget__row .canccu-widget__detail {
     font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
+    color: var(--canccu-color-text-muted);
+  }
+
+  /*
+   * Each fact once (#982): a row draws its status and what it adds to the lead (the server's
+   * `detail_text`); the box shows the second, so the lead's words are never said twice, wherever
+   * the countdown or a theme puts something between them, in a region or beside an announcement
+   * (announce.css, the aside). The ticker's one line has no lead: its rules below swap the two.
+   */
+  .canccu-widget--food_status .canccu-widget__meta {
+    display: none;
   }
 
   /* The venue rail's half has room for two orders: a third waits for the hub, as the rail's
@@ -54,22 +66,17 @@
   }
 
   /*
-   * The lead: the first order's time large, its words small above it. It says what the first
-   * row's status says, so that status steps aside and the pizzeria's name stays.
+   * The lead: the first order's time large, what it is small before it on its line ("Arrives
+   * about 14:02", #982), wrapping under a narrow box's long words, never cut.
    */
   .canccu-widget--food_status .canccu-widget__label {
-    display: block;
+    margin-inline-end: calc(1.2 * var(--canccu-u));
     font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
     color: var(--canccu-color-text-muted);
   }
 
   .canccu-widget--food_status .canccu-widget__big {
-    display: block;
     font-size: max(4.4 * var(--canccu-u), calc(7.4 * var(--canccu-u) * var(--canccu-fit, 1)));
-  }
-
-  .canccu-widget--food_status .canccu-widget__lead + .canccu-widget__row .canccu-widget__meta {
-    display: none;
   }
 
   /* A row per order, its pizzeria and its state under it, most urgent first as the server orders
@@ -122,7 +129,8 @@
   }
 
   .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__lead,
-  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__qr {
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__qr,
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__detail {
     display: none;
   }
 
@@ -146,12 +154,19 @@
 
 /*
  * The food item in the hero (#787 D1, sheet 01): the order's QR to join and a live countdown to
- * its close or its estimate, as large as the hero holds them. The smaller boxes keep their lead.
+ * its close or its estimate, as large as the hero holds them, its words before it on its line
+ * ("Closes in", #982). The smaller boxes keep their lead.
  */
 @layer canccu-base {
   .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__join,
-  .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__countdown {
+  .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__clock {
     display: none;
+  }
+
+  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock-label {
+    margin-inline-end: calc(1.6 * var(--canccu-u));
+    font-size: calc(4 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__countdown {

@@ -85,6 +85,8 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     ),
   ],
   // The lead, then a row per order (D2), in the server's words; never the API's state (#771).
+  // Each time with what it is (#982). A row draws both its status, for the ticker's one line, and
+  // what it adds to the lead, for the box (food.css shows one).
   food_status: [
     sec("title", el("p", "kicker", [f("title")])),
     sec(
@@ -94,12 +96,19 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el("strong", "big", [f("big_text")]),
       ]),
     ),
-    sec("countdown_at", el("time", "countdown", [], { datetime: [f("countdown_at")] })),
+    sec(
+      "countdown_at",
+      el("p", "clock", [
+        sec("countdown_label", el("span", "clock-label", [f("countdown_label")])),
+        el("time", "countdown", [], { datetime: [f("countdown_at")] }),
+      ]),
+    ),
     sec(
       "orders",
       el("p", "row", [
         el("strong", "name", [f("pizzeria_name")]),
         el("span", "meta", [f("status_text")]),
+        sec("detail_text", el("span", "detail", [f("detail_text")])),
       ]),
     ),
     not("orders", el("p", "title", [f("pizzeria_name")])),

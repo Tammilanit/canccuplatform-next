@@ -51,12 +51,13 @@ function openOrder(s, closes) {
   const text = hm(s, closes);
   return {
     title: "Food",
-    big_label: "Open · closes",
+    big_label: "Order closes at",
     big_text: text,
+    countdown_label: "Closes in",
     state: "open",
     pizzeria_name: "Demo Pizzeria",
     orders: [
-      { state: "open", seq: 3, pizzeria_name: "Demo Pizzeria", closes_at: at(closes), status_text: `Open · closes ${text} · 9 pizzas`, join_url: "https://demo.example/pizza/orders/po_1" },
+      { state: "open", seq: 3, pizzeria_name: "Demo Pizzeria", closes_at: at(closes), status_text: `Open · closes ${text} · 9 pizzas`, detail_text: "9 pizzas", join_url: "https://demo.example/pizza/orders/po_1" },
     ],
     countdown_at: at(closes),
     join: { url: "https://demo.example/pizza/orders/po_1", label: "Join the order", image_url: qrImage(s) },

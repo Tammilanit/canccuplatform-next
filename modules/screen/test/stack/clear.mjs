@@ -252,8 +252,10 @@ export async function venueOnOneLine(page) {
 
 /** Each view's check, run once it has drawn. */
 export const CLEAR_CHECKS = {
-  "claim-food-long": foodFits,
+  "claim-food-open-long": foodFits,
+  "claim-food-last-call-long": foodFits,
   "claim-food-on-the-way-long": foodFits,
+  "claim-food-long": foodFits,
   "photo-pop": popKeepsBand,
   "portrait-right-now": rightNowFits,
   "claim-hero": surgingSince,
