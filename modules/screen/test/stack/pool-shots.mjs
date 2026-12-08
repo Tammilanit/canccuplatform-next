@@ -126,4 +126,9 @@ export const POOL_DRAWN = {
 }; // prettier-ignore
 
 /** The Dashboard's handed views, the pool's, the graphs' and the overlays' with them (screens.mjs). */
-export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS, ...GRAPH_HANDS, ...OVERLAY_HANDS };
+export const ALL_DASHBOARD_HANDS = {
+  ...DASHBOARD_HANDS,
+  ...POOL_HANDS,
+  ...GRAPH_HANDS,
+  ...OVERLAY_HANDS,
+};
