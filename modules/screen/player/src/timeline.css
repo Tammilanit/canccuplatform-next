@@ -97,8 +97,9 @@
     justify-self: end;
   }
 
-  /* Two lines at most: a long name never pushes the lanes past the box. */
-  .canccu-widget--agenda_timeline .canccu-widget__name {
+  /* Two lines at most: a long name never pushes the lanes past the box. A name the clamp cuts
+     turns the widget into its day schedule (timeline-fit.ts), so no cut name is ever shown. */
+  .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__name {
     display: -webkit-box;
     min-width: 0;
     overflow: hidden;
@@ -121,7 +122,7 @@
   }
 
   /* The sheet's blocks say what and when; the run of show beside them says where. */
-  .canccu-widget--agenda_timeline .canccu-widget__where {
+  .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__where {
     display: none;
   }
 
@@ -271,8 +272,76 @@
       padding-block: calc(0.6 * var(--canccu-u));
     }
 
-    .canccu-widget--agenda_timeline .canccu-widget__name {
+    .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__name {
       -webkit-line-clamp: 1;
     }
+  }
+
+  /*
+   * The day schedule (amendment 4): the same items, time · name · place, a row each, for a box
+   * whose line would cut a name or leave an item out (timeline-fit.ts sets `data-form`). Names wrap
+   * whole; a row the box has no room for is folded away from the last.
+   */
+  .canccu-widget--agenda_timeline .canccu-widget__schedule {
+    display: none;
+  }
+
+  .canccu-widget--agenda_timeline[data-form="list"] .canccu-widget__track {
+    display: none;
+  }
+
+  .canccu-widget--agenda_timeline[data-form="list"] .canccu-widget__schedule {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    gap: min(calc(1.4 * var(--canccu-u)), 2.4cqh);
+    min-height: 0;
+    margin: calc(1.4 * var(--canccu-u)) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: max(2.6vmin, min(calc(3.4 * var(--canccu-u)), 7cqh));
+    line-height: 1.25;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__slot {
+    display: flex;
+    align-items: baseline;
+    gap: calc(1.6 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__slot--off {
+    display: none;
+  }
+
+  /* Times down the side, in equal-width digits, so the names start in one column. */
+  .canccu-widget--agenda_timeline .canccu-widget__starts {
+    flex: none;
+    color: var(--canccu-color-accent);
+    /* The row's size, not the run of show's big start time (screen.css). */
+    font-size: inherit;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  /* The name and its place wrap as one text, so a long name never squeezes the place apart. */
+  .canccu-widget--agenda_timeline .canccu-widget__what {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__name {
+    font-size: inherit;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__where {
+    font-size: inherit;
+    color: var(--canccu-color-text-muted, currentColor);
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__where::before {
+    content: " · ";
   }
 }

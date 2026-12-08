@@ -4,6 +4,8 @@
  * each other where a plain one's do not) and on the box, which only the browser knows. So when
  * two neighbours touch, every other hour's time is dropped (its tick stays), and then every third.
  */
+import { overflows } from "./rows-fit.js";
+
 const AXIS = ".canccu-widget--agenda_timeline .canccu-widget__axis";
 const OFF = "canccu-widget__tick--off";
 /** The air left between two times, in em: half a letter's height, so two reads as two. */
@@ -38,5 +40,53 @@ export function fitTimelineAxis(root: ParentNode): void {
       if (!touching(ticks)) break;
     }
     axis.dataset.fit = key;
+  }
+}
+
+/**
+ * The coming hours never show a cut name (#981): the line's labels wrap inside their room, but
+ * how much room a name needs depends on the theme's font and the box, which only the browser
+ * knows. So once the line is laid out, a label that a clamp or an ellipsis cuts, one a small box
+ * leaves out (its third lane), or a line that runs past the box turns the widget into its day
+ * schedule (timeline.css, `data-form="list"`); its rows the box has no room for fold from the last.
+ */
+const WIDGET = ".canccu-widget--agenda_timeline";
+const SLOT_OFF = "canccu-widget__slot--off";
+
+const shown = (e: Element): boolean => getComputedStyle(e).display !== "none";
+/** Cut by its own box: a clamped name's hidden lines, or a range's ellipsis. */
+const cut = (e: Element): boolean =>
+  e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+
+function lineFits(widget: HTMLElement): boolean {
+  if (overflows(widget)) return false;
+  const bottom = widget.getBoundingClientRect().bottom;
+  return [...widget.querySelectorAll(".canccu-widget__span")].every(
+    (span) =>
+      shown(span) &&
+      span.getBoundingClientRect().bottom <= bottom + 1 &&
+      [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+        .filter(shown)
+        .every((part) => !cut(part)),
+  );
+}
+
+export function fitTimelineForm(root: ParentNode): void {
+  for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
+    // Not laid out yet: it waits for a tick on the page.
+    if (widget.clientHeight === 0) continue;
+    // The kicker's width stands for the font, drawn in either form: a late web font changes it.
+    const kicker = widget.querySelector(".canccu-widget__kicker")?.getBoundingClientRect().width;
+    const key = `${String(widget.clientWidth)}x${String(widget.clientHeight)}:${String(Math.round(kicker ?? 0))}:${widget.textContent}`;
+    if (widget.dataset.formFit === key) continue;
+    delete widget.dataset.form;
+    const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
+    for (const slot of slots) slot.classList.remove(SLOT_OFF);
+    if (slots.length > 0 && !lineFits(widget)) {
+      widget.dataset.form = "list";
+      // One row always stays: the first item says the most.
+      while (overflows(widget) && slots.length > 1) (slots.pop() as HTMLElement).classList.add(SLOT_OFF);
+    }
+    widget.dataset.formFit = key;
   }
 }
