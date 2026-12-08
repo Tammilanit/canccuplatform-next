@@ -46,7 +46,7 @@ class Session:
             # The session's own name (the game's and its label, tournament.md) says which session
             # it is: the game's alone read as no item on the screens (#1006).
             name = (model.text(raw.get("name"), "name", 200) or "").strip() or game
-            # The label says "final" already; a game named "The Finals" does not (not a substring test).
+            # The label says "final" already; a game named "The Finals" does not.
             label = model.text(raw.get("label"), "label", 200) or ""
             final = raw["is_final"] is True and "final" not in label.lower()
             self.title = (f"{name} final" if final else name)[:120]
