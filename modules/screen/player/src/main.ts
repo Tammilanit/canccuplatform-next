@@ -10,6 +10,7 @@ import "./widgets.css";
 import "./games.css";
 import "./pops.css";
 import "./tourney-card.css";
+import "./show.css";
 import "./logo.css";
 import "./rail.css";
 import "./food.css";

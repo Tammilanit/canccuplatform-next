@@ -9,9 +9,13 @@ export const DEAL_MS = 6000;
 const COUNT_MS = 1200;
 const COUNT = ".canccu-widget__tourney-count";
 
-/** One card of each deck is on: the one the clock deals now, in the cards' order. */
+/**
+ * One card of each deck is on: the one the clock deals now, in the cards' order. The evening's
+ * stories (#950, templates-show.ts) deal their spotlights, stats and moments the same way.
+ */
 export function dealFinalists(root: ParentNode, nowMs: number): void {
-  for (const deck of root.querySelectorAll<HTMLElement>(".canccu-widget__tourney-deck")) {
+  const decks = ".canccu-widget__tourney-deck, .canccu-widget__show-deck";
+  for (const deck of root.querySelectorAll<HTMLElement>(decks)) {
     const cards = [...deck.children] as HTMLElement[];
     const on = Math.floor(nowMs / DEAL_MS) % Math.max(1, cards.length);
     cards.forEach((card, i) => {
