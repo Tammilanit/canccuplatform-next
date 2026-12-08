@@ -82,6 +82,10 @@ paths:
     $ref: "tenants/event.openapi.yaml#/~1api~1tenants~1current~1venue"
   /api/tenants/current/storage:
     $ref: "tenants/event.openapi.yaml#/~1api~1tenants~1current~1storage"
+  /api/tenants/current/storage/target:
+    $ref: "tenants/event.openapi.yaml#/~1api~1tenants~1current~1storage~1target"
+  /api/tenants/current/storage/target/test:
+    $ref: "tenants/event.openapi.yaml#/~1api~1tenants~1current~1storage~1target~1test"
   /api/tenants/audit:
     $ref: "tenants/superadmin.openapi.yaml#/~1api~1tenants~1audit"
   /api/tenants/registry:
@@ -140,6 +144,12 @@ paths:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1release"
   /internal/tenants/storage/modules/{module}:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1modules~1{module}"
+  /internal/tenants/storage/offer:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1offer"
+  /internal/tenants/storage/forget:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1forget"
+  /internal/tenants/storage/read-url:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1read-url"
   /internal/tenants/venue-info:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1venue-info"
 components:
@@ -452,6 +462,9 @@ components:
             contact_user_id:
               type: [string, "null"]
               description: The event's contact person, one of the people with a role; never shown to guests.
+            storage:
+              $ref: "#/components/schemas/StorageTarget"
+              description: Where the event's uploads go. In the superadmin's registry reads only.
             created_at:
               type: string
               format: date-time
@@ -507,6 +520,11 @@ components:
               type: [string, "null"]
             storage_quota_bytes:
               $ref: "#/components/schemas/StorageQuota"
+            storage:
+              $ref: "#/components/schemas/StorageSetting"
+              description: |
+                The event's storage, tested before it is saved (422 `storage_test_failed`). Set here it may be http
+                and a private address (a MinIO at the venue); the target's `set_by` is `platform`.
     TenantNew:
       type: object
       required: [id, name, time_zone]
@@ -1245,6 +1263,153 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
+        remote:
+          $ref: "#/components/schemas/StorageRemote"
+    StorageRemote:
+      type: [object, "null"]
+      description: |
+        The event's bucket and what waits on the platform for it (contracts/tenants.md, Event storage); `null`
+        while the event keeps its files on the platform and nothing is left to move or delete.
+      required: [bucket, pending_items, pending_bytes, failing_since, last_error]
+      properties:
+        bucket:
+          type: [string, "null"]
+          description: The current bucket; `null` after a change back to the platform while files still wait.
+        pending_items:
+          type: integer
+          minimum: 0
+        pending_bytes:
+          type: integer
+          minimum: 0
+        failing_since:
+          type: [string, "null"]
+          format: date-time
+          description: When the oldest file still failing first failed; `null` when nothing fails.
+        last_error:
+          oneOf:
+            - $ref: "#/components/schemas/StorageErrorCode"
+            - type: "null"
+    StorageErrorCode:
+      type: string
+      enum: [unreachable, blocked, denied, no_bucket, integrity, failed]
+      description: |
+        Why a bucket request failed, never the bucket's own text: `unreachable` (no answer), `blocked` (the
+        address guard), `denied` (403), `no_bucket`, `integrity` (the copy did not match), `failed` (anything else).
+    StorageSetting:
+      type: object
+      description: |
+        `{"kind": "platform"}`, or `kind: s3` with the bucket's fields. `secret` left out keeps the stored one, but
+        only when `endpoint`, `bucket` and `access_key_id` are unchanged; otherwise 422 `secret_required`.
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [platform, s3]
+        endpoint:
+          type: string
+          description: Scheme and host (and port) only, e.g. `https://s3.example.com`; https on the event's own path.
+          examples: ["https://bucket.example.test"]
+        region:
+          type: string
+          pattern: "^[a-z0-9-]{1,32}$"
+        bucket:
+          type: string
+          pattern: "^[a-z0-9.-]{3,63}$"
+        prefix:
+          type: string
+          maxLength: 200
+          description: A folder in the bucket, empty or ending in `/`; no `..`.
+        path_style:
+          type: boolean
+          default: true
+          description: "`endpoint/bucket/key` (MinIO, Garage and most S3-compatible services) or `bucket.endpoint/key`."
+        access_key_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        secret:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+    StorageSettingSave:
+      description: A `StorageSetting` and the `version` of the target it replaces (0 on the platform).
+      allOf:
+        - $ref: "#/components/schemas/StorageSetting"
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              minimum: 0
+    StorageTarget:
+      type: object
+      description: The setting as read back; never the secret.
+      required: [kind, version]
+      properties:
+        kind:
+          type: string
+          enum: [platform, s3]
+        version:
+          type: integer
+          minimum: 0
+          description: The current target's id; 0 on the platform. A save sends it back (409 `version_conflict`).
+        endpoint:
+          type: string
+        region:
+          type: string
+        bucket:
+          type: string
+        prefix:
+          type: string
+        path_style:
+          type: boolean
+        access_key_id:
+          type: string
+        secret_set:
+          type: boolean
+        tested_at:
+          type: string
+          format: date-time
+        set_by:
+          type: string
+          enum: [event, platform]
+    StorageTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        tested_at:
+          type: string
+          format: date-time
+        step:
+          type: string
+          enum: [resolve, put, head, delete]
+          description: The first step that failed.
+        code:
+          $ref: "#/components/schemas/StorageErrorCode"
+    StorageItem:
+      type: object
+      required: [module, path]
+      properties:
+        module:
+          $ref: "#/components/schemas/StorageModuleName"
+        path:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: The path inside the module's tree (`/files/<tenant>/<module>/<path>`); no `.` or `..` parts.
+    StorageOffer:
+      allOf:
+        - $ref: "#/components/schemas/StorageItem"
+        - type: object
+          required: [bytes]
+          properties:
+            bytes:
+              type: integer
+              minimum: 0
     StorageChange:
       type: object
       required: [module, bytes]

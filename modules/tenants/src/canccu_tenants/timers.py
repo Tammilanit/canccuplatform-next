@@ -1,4 +1,5 @@
-"""Due times: the venue IP check's switch back and the end of a hostname's hold.
+"""Due times: the venue IP check's switch back, the end of a hostname's hold, and the mover of
+events' files to their buckets (mover.py, #949).
 
 Every container runs this loop. Each step is one conditional UPDATE or DELETE, so when two
 containers race only one gets the row back, and only it audits and emits (plan D8).
@@ -9,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from . import audit, core
+from . import audit, core, mover
 from .deps import Deps
 
 INTERVAL_SECONDS = 30
@@ -65,6 +66,10 @@ async def run_due(d: Deps) -> None:
             )
             core.hostname_changed(outbox, row, status="released", primary=False)
     await outbox.publish(d.bus)
+    try:
+        await mover.run_due(d)
+    except Exception:  # a stuck bucket or a bad row never stops the timers above
+        log.exception("mover round failed")
 
 
 async def loop(d: Deps) -> None:

@@ -1,0 +1,175 @@
+"""The mover (plan #949 Task 5): takes offered files to the event's bucket and deletes forgotten
+ones there, in the 30 s timers loop of every container.
+
+A file leaves the platform only once the bucket holds a checked copy: the PUT's ETag equals the
+MD5 computed while streaming, and a HEAD shows the same size. Only then is the local file deleted
+and its bytes released from the quota. Any failure leaves the file where it is and retries with
+backoff (60 s doubling, at most 1 h), for ever: nothing is lost while a bucket is away.
+
+Rows are claimed with a conditional UPDATE (`claimed_until`), so two containers never work on one
+row; `generation` makes the module's last call win over an upload already under way.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+import os
+from collections.abc import AsyncIterator
+from typing import Any
+
+from canccu_kit import tenant_file, tenant_scope
+
+from . import core, event_storage, s3, storage_guard
+from .deps import Deps
+
+log = logging.getLogger("canccu.tenants.mover")
+CHUNK = 1024 * 1024
+CLAIM = "15 minutes"
+UPLOAD_SECONDS = 600
+
+
+def local_path(d: Deps, tid: str, module: str, path: str) -> str:
+    with tenant_scope(tid):
+        return tenant_file(module, path, d.files.root)
+
+
+async def run_due(d: Deps, *, batch: int = 8) -> None:
+    async with d.db.platform() as conn:
+        tenants = [r["id"] for r in await conn.fetch("SELECT id FROM tenants ORDER BY id")]
+    for tid in tenants:
+        async with d.db.tenant(tid) as conn:
+            rows = await conn.fetch(
+                "UPDATE storage_items SET claimed_until = now() + interval '" + CLAIM + "'"
+                " WHERE (module, path) IN (SELECT module, path FROM storage_items"
+                " WHERE state IN ('pending', 'deleting') AND next_try_at <= now()"
+                " AND (claimed_until IS NULL OR claimed_until < now())"
+                " ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED)"
+                " RETURNING module, path, bytes, generation, target_id, state",
+                batch,
+            )
+        for row in rows:
+            try:
+                if row["state"] == "pending":
+                    await _upload(d, tid, row)
+                else:
+                    await _delete(d, tid, row)
+            except s3.S3Error as e:
+                await _failed(d, tid, row, e.code)
+            except Exception:  # one bad row never stops the others; it is retried
+                log.exception("moving a file failed", extra={"tenant": tid})
+                await _failed(d, tid, row, "failed")
+
+
+async def _target(d: Deps, tid: str, target_id: int) -> tuple[s3.Target, str]:
+    """The row's own target (a retired one too, Q3 A) and the address the guard allows now."""
+    async with d.db.tenant(tid) as conn:
+        target, set_by = await event_storage.target_by_id(d, conn, tid, target_id)
+        refused = await event_storage.refused_hosts(conn, d)
+    address = await storage_guard.check(
+        target, set_by=set_by, resolve=d.buckets.resolve, refused_hosts=refused
+    )
+    return target, address
+
+
+async def _stream(path: str, md5: Any) -> AsyncIterator[bytes]:
+    with open(path, "rb") as f:  # noqa: ASYNC230 -- each read runs in a thread
+        while chunk := await asyncio.to_thread(f.read, CHUNK):
+            md5.update(chunk)
+            yield chunk
+
+
+async def _upload(d: Deps, tid: str, row: Any) -> None:
+    module, path = row["module"], row["path"]
+    local = local_path(d, tid, module, path)
+    try:
+        size = os.stat(local).st_size
+    except FileNotFoundError:
+        # Nothing left to move: the module deleted it without telling us. The module's own
+        # repair recount stays right, as the bytes were never released here.
+        async with d.db.tenant(tid) as conn:
+            await conn.execute(
+                "DELETE FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3",
+                module,
+                path,
+                row["generation"],
+            )
+        return
+    target, address = await _target(d, tid, row["target_id"])
+    key = s3.object_key(target, module, path)
+    md5 = hashlib.md5(usedforsecurity=False)
+    etag = await s3.put(
+        d.buckets.http,
+        target,
+        key,
+        _stream(local, md5),
+        size,
+        core.now(),
+        address=address,
+        wait=UPLOAD_SECONDS,
+    )
+    if etag.lower() != md5.hexdigest():
+        raise s3.S3Error("integrity")
+    if await s3.head(d.buckets.http, target, key, core.now(), address=address) != size:
+        raise s3.S3Error("integrity")
+    async with d.db.tenant(tid) as conn:
+        done = await conn.fetchval(
+            "UPDATE storage_items SET state = 'stored', claimed_until = NULL, attempts = 0,"
+            " last_error = NULL, failing_since = NULL, updated_at = now()"
+            " WHERE module = $1 AND path = $2 AND generation = $3 AND state = 'pending'"
+            " RETURNING bytes",
+            module,
+            path,
+            row["generation"],
+        )
+        if done is None:
+            # The module deleted or replaced the file during the upload: its call wins. The
+            # object just written goes, unless a new offer will write the key again anyway.
+            await conn.execute(
+                "INSERT INTO storage_items (module, path, bytes, target_id, state)"
+                " VALUES ($1, $2, 0, $3, 'deleting') ON CONFLICT DO NOTHING",
+                module,
+                path,
+                row["target_id"],
+            )
+            return
+        await conn.execute(
+            "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0) WHERE module = $1",
+            module,
+            done,
+        )
+    # After the commit: a reader that finds the file gone asks for the bucket copy instead.
+    try:
+        os.unlink(local)
+    except FileNotFoundError:
+        pass
+
+
+async def _delete(d: Deps, tid: str, row: Any) -> None:
+    target, address = await _target(d, tid, row["target_id"])
+    key = s3.object_key(target, row["module"], row["path"])
+    await s3.delete(d.buckets.http, target, key, core.now(), address=address)
+    async with d.db.tenant(tid) as conn:
+        await conn.execute(
+            "DELETE FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3"
+            " AND state = 'deleting'",
+            row["module"],
+            row["path"],
+            row["generation"],
+        )
+
+
+async def _failed(d: Deps, tid: str, row: Any, code: str) -> None:
+    async with d.db.tenant(tid) as conn:
+        await conn.execute(
+            "UPDATE storage_items SET attempts = attempts + 1,"
+            " next_try_at = now() + least(60 * power(2, attempts), 3600) * interval '1 second',"
+            " last_error = $4, failing_since = coalesce(failing_since, now()),"
+            " claimed_until = NULL, updated_at = now()"
+            " WHERE module = $1 AND path = $2 AND generation = $3",
+            row["module"],
+            row["path"],
+            row["generation"],
+            code,
+        )
