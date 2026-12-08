@@ -34,7 +34,7 @@ import { applyOverrideEvent } from "./compose/overrides.js";
 import { applyPrefetchEvent, applySoundEvent } from "./moments-sound.js";
 import { applySceneEvent } from "./compose/scenes.js";
 import { httpSources } from "./compose/sources.js";
-import { BundleStore, bundlesDir } from "./pins/bundles.js";
+import { BundleStore, bundlesDir, platformBundle } from "./pins/bundles.js";
 import { keepBundles } from "./pins/store.js";
 import { pinTickRunner } from "./pins/tick.js";
 import { PLAYER_DIR } from "./player.js";
@@ -204,7 +204,7 @@ async function main(): Promise<void> {
   );
   const bundles = new BundleStore({
     dir: bundlesDir(FILES_ROOT),
-    current: config.version,
+    current: await platformBundle(config.version, PLAYER_DIR),
     playerDir: PLAYER_DIR,
   });
   // A failed copy leaves this version served from the image only; pins can still name it.
@@ -238,7 +238,7 @@ async function main(): Promise<void> {
     },
     publicEvent: (host, cookie) => tenants.event(host, cookie),
     sources,
-    bundleVersion: config.version,
+    bundleVersion: bundles.current,
     bundles,
     push,
     // Covers are read as a guest's browser reads them: through the edge, with the event's hostname.
@@ -290,7 +290,7 @@ async function main(): Promise<void> {
     void app.pushHub.refreshAll();
   }, REFRESH_MS);
   await app.listen({ host: "0.0.0.0", port: PORT });
-  log.info({ port: PORT, version: config.version }, "screen started");
+  log.info({ port: PORT, version: config.version, bundle: bundles.current }, "screen started");
   const sweep = setInterval(() => {
     sweepOffline({ db, kv, bus, now: Date.now, log }).catch((err: unknown) => {
       log.warn({ err }, "offline sweep failed");
