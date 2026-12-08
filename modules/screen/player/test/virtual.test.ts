@@ -101,6 +101,28 @@ describe("the virtual screen", () => {
     zone.live.stop();
   });
 
+  it("never reloads itself into the bundle a state names: the Studio's frames stay put", async () => {
+    const newer = screenState({ device: mirror, bundle: { version: "2.0.0" } });
+    const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () => json(200, newer));
+    const reload = vi.fn();
+    document.body.replaceChildren();
+    const zone = new VirtualScreen({
+      fetch: api.fetch,
+      root: document.body,
+      bundle: "1.0.0",
+      zone: "main",
+      portrait: false,
+      reload,
+      reducedMotion: () => false,
+    });
+    await zone.start();
+    api.send("state", { ...newer, state_version: 4, bundle: { version: "3.0.0" } });
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(reload).not.toHaveBeenCalled();
+    expect(api.calls.some((c) => c.includes("/screen/b/"))).toBe(false);
+    zone.live.stop();
+  });
+
   it("says the zone is gone when its stream answers 404, rather than retry", async () => {
     let gone = false;
     const api = new FakeApi()
