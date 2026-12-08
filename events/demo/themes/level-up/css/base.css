@@ -52,6 +52,14 @@
   background: var(--t-grad);
 }
 
+/* Every box's heading in the heading face, bold, the announcement's label too (#1023): the screen
+   draws all of them in the one look these name. */
+.canccu-surface--screen {
+  --canccu-box-heading-font: var(--canccu-font-heading);
+  --canccu-box-heading-size: 1.75rem;
+  --canccu-box-heading-weight: 700;
+}
+
 .canccu-widget__title {
   display: flex;
   align-items: center;

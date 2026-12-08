@@ -128,11 +128,10 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
       };
       const headings = ["graph", "now", "top", "stats", "rail"].map((id) => {
         const shown = [...(box(id)?.querySelectorAll<HTMLElement>(".canccu-widget__title") ?? [])].filter((t) => t.getClientRects().length > 0); // prettier-ignore
-        // A heading fitHeads stepped down to keep its line carries its size inline (fit.ts).
+        // fitHeads steps every heading down together (#1023); only a graph's tracking closes up.
         return shown.map((t) => {
           const s = getComputedStyle(t);
-          const size = t.style.fontSize === "" ? `${s.fontSize} ${s.letterSpacing}` : "fitted";
-          return { face: `${s.fontFamily} ${s.textTransform} ${s.fontWeight}`, size };
+          return { face: `${s.fontFamily} ${s.textTransform} ${s.fontWeight}`, size: s.fontSize };
         });
       });
       const lines = (el: Element) => {
@@ -169,13 +168,11 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
     // Both header boxes: the other boxes' inner padding (2.8 units), whatever the theme says.
     expect(inner).toBeGreaterThan(0);
     for (const side of [...found.logo, ...found.clock]) expect(side).toBeCloseTo(inner, 0);
-    // One heading per box, every one drawn alike: one face, and one size but where the graph's
-    // was stepped down to keep its line.
+    // One heading per box, every one drawn alike: one face and one size, the graph's too.
     expect(found.headings.map((h) => h.length)).toEqual([1, 1, 1, 1, 1]);
     const all = found.headings.flat();
     expect(new Set(all.map((h) => h.face)).size).toBe(1);
-    expect(new Set(all.slice(1).map((h) => h.size)).size).toBe(1);
-    expect([all[1]?.size, "fitted"]).toContain(all[0]?.size);
+    expect(new Set(all.map((h) => h.size)).size).toBe(1);
     // The graph's heading on one line, whole, its peak beside it inside the box.
     expect(found.head).toEqual({ lines: 1, cut: false, beside: true, inside: true });
     // Every name whole, on at most two lines.

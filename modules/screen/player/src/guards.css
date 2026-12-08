@@ -36,6 +36,72 @@
     }
   }
 
+  /*
+   * One heading look in every box (#1023, the PO's rule: one heading style for every widget, in
+   * every theme): a widget's title, the run of show's heading, a graph's, a kicker and an
+   * announcement's label share one face, size and weight on a screen. A theme picks that look
+   * with these custom properties (contracts/theming.md, Advanced mode), not with rules on the
+   * headings: Synthwave's titles in its heading face left the Info box's label in the body face,
+   * and a graph's heading stepped down alone stood smaller than the rest. All step down together
+   * while a graph's heading does not fit its line (`--canccu-heads-fit`, fitHeads in fit.ts),
+   * never under the readable floor (2.5 % of the screen's short side, test/stack/readability.mjs).
+   * A claim's card keeps its own sizes but for its label in a box, which is that box's heading (the
+   * Info box), and the hero draws a claim its own way, as the layout guard reads them
+   * (packages/ui/src/layout-guard.ts).
+   */
+  .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="overlay"],
+      [data-role="full"]
+    )
+    > .canccu-widget:not(.canccu-is-claim)
+    > :is(.canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker),
+  .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="overlay"],
+      [data-role="full"]
+    )
+    > .canccu-widget:not(.canccu-is-claim)
+    > .canccu-widget__head
+    > .canccu-widget__title,
+  .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="overlay"],
+      [data-role="full"]
+    )
+    > .canccu-widget--announcement:not(.canccu-is-claim)
+    > .canccu-widget__level
+    > .canccu-widget__kicker,
+  .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="overlay"],
+      [data-role="full"],
+      [data-role="hero"]
+    )
+    > .canccu-widget.canccu-is-claim
+    > .canccu-widget__kicker,
+  .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="overlay"],
+      [data-role="full"],
+      [data-role="hero"]
+    )
+    > .canccu-widget--announcement.canccu-is-claim
+    > .canccu-widget__level
+    > .canccu-widget__kicker {
+    font-family: var(--canccu-box-heading-font, var(--canccu-font-body)) !important;
+    font-size: max(
+      2.55vmin,
+      calc(var(--canccu-box-heading-size, 3.4 * var(--canccu-u)) * var(--canccu-heads-fit, 1))
+    ) !important;
+    font-weight: var(--canccu-box-heading-weight, 600) !important;
+  }
+
   /* The Dashboard's hero is headless (dashboard.css): its item's name is its heading. */
   .canccu-layout--dashboard
     .canccu-region:not([data-role="header"], [data-role="ticker"])

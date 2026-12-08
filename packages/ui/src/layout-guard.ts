@@ -115,17 +115,20 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
 
   /**
    * A box's heading: the first title, heading or kicker in its top third ("Top games", a graph's
-   * "Online · 24 h"). A claim's card (an announcement, a hot game) has a title of its own size.
+   * "Online · 24 h"). A claim's card (an announcement, a hot game) has a title of its own size: in
+   * a box its label is its heading (#1023, the Info box), and the hero draws a claim its own way.
    */
-  const headingOf = (widget: Element) => {
-    if (widget.classList.contains("canccu-is-claim")) return null;
+  const headingOf = (widget: Element, role: string) => {
+    const claim = widget.classList.contains("canccu-is-claim");
+    if (claim && role === "hero") return null;
     const top = widget.getBoundingClientRect();
+    const kinds = claim
+      ? ".canccu-widget__kicker"
+      : ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker";
     return (
-      [
-        ...widget.querySelectorAll(
-          ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker",
-        ),
-      ].find((h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3) ?? null
+      [...widget.querySelectorAll(kinds)].find(
+        (h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3,
+      ) ?? null
     );
   };
 
@@ -136,7 +139,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     if (widget === undefined || !seen(widget)) continue;
     const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
     const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
-    const heading = headingOf(widget);
+    const heading = headingOf(widget, (region as HTMLElement).dataset.role ?? "");
     const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");
     boxes.push({ id, name, region, widget });
   }
@@ -171,7 +174,10 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     const marks = marksOf(box.widget).filter(seen);
     let edgeHit: Element | undefined;
     for (const el of texts) {
-      const rects = lines(el);
+      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):
+      // whether it may hide them is the cut check's.
+      const own = el.getBoundingClientRect();
+      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)) : lines(el);
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
       if (
@@ -277,7 +283,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
   // and at one height in its box (#1023: Top games' stood lower than the others).
   const heads = boxes.flatMap((box) => {
     const role = (box.region as HTMLElement).dataset.role ?? "";
-    const h = headingOf(box.widget);
+    const h = headingOf(box.widget, role);
     if (h === null || ["ticker", "header", "overlay", "full"].includes(role)) return [];
     const s = css(h);
     const top = topOf(h, box.widget.getBoundingClientRect());

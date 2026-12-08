@@ -80,8 +80,11 @@ export function fitAnnouncements(root: ParentNode): void {
     if (box.dataset.fit === key) continue;
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("canccu-widget--announcement");
+    const inBox = box.matches(IN_BOX);
     const over = () =>
-      box.scrollHeight > box.clientHeight || (across && box.scrollWidth > box.clientWidth);
+      box.scrollHeight > box.clientHeight ||
+      (across && box.scrollWidth > box.clientWidth) ||
+      (inBox && pastFoot(box));
     box.removeAttribute("data-no-details");
     stepDown(box, over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
@@ -91,7 +94,60 @@ export function fitAnnouncements(root: ParentNode): void {
       box.setAttribute("data-no-details", "");
       stepDown(box, over);
     }
+    if (inBox) clampLines(box, over);
     box.dataset.fit = key;
+  }
+}
+
+/** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
+const IN_BOX =
+  '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .canccu-widget--announcement';
+
+/**
+ * Whether the card's parts reach into its padding at its foot: a flex column's scrollHeight does
+ * not count its block-end padding, so a body over it showed through (#1023, the Info box).
+ */
+function pastFoot(box: HTMLElement): boolean {
+  const s = getComputedStyle(box);
+  const foot =
+    box.getBoundingClientRect().bottom -
+    parseFloat(s.borderBottomWidth) -
+    parseFloat(s.paddingBottom);
+  return [...box.children].some(
+    (c) =>
+      c.getClientRects().length > 0 &&
+      getComputedStyle(c).position !== "absolute" &&
+      c.getBoundingClientRect().bottom > foot + 1,
+  );
+}
+
+/**
+ * Still too tall at the floors (#1023: Synthwave's wide face put a heading on three lines and its
+ * body past the box's foot): the body ends in "…" on the last line the box holds, else goes, and
+ * then the title does the same down to one line. The whole text is the ticker's line beside it.
+ */
+function clampLines(box: HTMLElement, over: () => boolean): void {
+  const parts = [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
+    box.querySelector<HTMLElement>(`.canccu-widget__level > ${part}`),
+  );
+  for (const el of parts) {
+    if (el === null) continue;
+    delete el.dataset.clamp;
+    el.style.removeProperty("-webkit-line-clamp");
+  }
+  for (const [i, el] of parts.entries()) {
+    if (el === null || !over()) continue;
+    const s = getComputedStyle(el);
+    const line = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2;
+    let lines = Math.max(1, Math.round(el.getBoundingClientRect().height / line));
+    el.dataset.clamp = "";
+    el.style.setProperty("-webkit-line-clamp", String(lines));
+    while (over() && lines > 1) {
+      lines -= 1;
+      el.style.setProperty("-webkit-line-clamp", String(lines));
+    }
+    // The body gives way whole before the title loses a line; the title keeps one at least.
+    if (over() && i === 0) el.dataset.clamp = "gone";
   }
 }
 
@@ -142,38 +198,52 @@ const FLOOR = 0.0255;
 const STACKED = 0.56;
 
 /**
- * A head fitted to one row, in steps that each hold over a theme's own sizes (Synthwave's heading
- * is in rem), so all inline: the heading and the peak step down together, never under the
- * readable floor; then the peak stacks in two short lines beside the heading ("peak 34 ·" over
- * "Fri 22:00"), the gap halves and the heading's wide tracking closes up. Only a heading still too
- * long then ends in "…" (graphs.css).
+ * Each graph's head fitted to one row (#1006), keeping one heading size on the screen (#1023,
+ * guards.css): first a peak that does not fit stacks in two short lines beside its heading
+ * ("peak 34 ·" over "Fri 22:00") and the gap halves; then every box's heading steps down together
+ * (`--canccu-heads-fit` on the layout), the peaks with them, never under the readable floor; then a
+ * heading still too long closes up its tracking. Only one too long even then ends in "…"
+ * (graphs.css). The peaks step inline, in steps that hold over a theme's own sizes (in rem).
  */
 export function fitHeads(root: ParentNode): void {
-  for (const head of root.querySelectorAll<HTMLElement>(HEADS)) {
-    if (head.clientWidth === 0) continue;
-    const key = `${String(head.clientWidth)}:${measureEpoch()}:${head.textContent}`;
-    if (head.dataset.fit === key) continue;
+  const layout =
+    root instanceof HTMLElement && root.matches(".canccu-layout")
+      ? root
+      : root.querySelector<HTMLElement>(".canccu-layout");
+  if (layout === null) return;
+  const heads = [...layout.querySelectorAll<HTMLElement>(HEADS)].filter((h) => h.clientWidth > 0);
+  // Measured once per heads, their widths and the fonts and sheets; a new step is a new sheet.
+  const keyOf = () =>
+    `${heads.map((h) => `${String(h.clientWidth)}:${h.textContent}`).join("|")}:${measureEpoch()}`;
+  if (layout.dataset.headsFit === keyOf()) return;
+  const before = layout.style.getPropertyValue("--canccu-heads-fit");
+  layout.style.removeProperty("--canccu-heads-fit");
+  for (const head of heads) for (const el of [head, ...head.children]) el.removeAttribute("style");
+  const view = layout.ownerDocument.defaultView;
+  const floor = FLOOR * Math.min(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
+  const parts = heads.flatMap((head) => {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
-    if (title === undefined) continue;
-    const parts = meta === undefined ? [title] : [title, meta];
-    for (const el of [head, ...parts]) el.removeAttribute("style");
-    const view = head.ownerDocument.defaultView;
-    const floor = FLOOR * Math.min(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
-    const sizes = parts.map((el) => parseFloat(getComputedStyle(el).fontSize) || 0);
-    const over = () => title.scrollWidth > title.clientWidth + 1;
-    for (let i = 1; over() && i < STEPS.length; i += 1) {
-      const step = STEPS[i] ?? 1;
-      parts.forEach((el, j) => {
-        const size = sizes[j] ?? 0;
-        el.style.fontSize = `${String(Math.min(size, Math.max(floor, size * step)))}px`;
-      });
-    }
-    if (over() && meta !== undefined) {
-      const width = meta.getBoundingClientRect().width;
-      Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
-      head.style.columnGap = "calc(1 * var(--canccu-u))";
-    }
-    if (over()) title.style.letterSpacing = "0.02em";
-    head.dataset.fit = key;
+    if (title === undefined) return [];
+    const size = meta === undefined ? 0 : parseFloat(getComputedStyle(meta).fontSize) || 0;
+    return [{ head, title, meta, size }];
+  });
+  const over = (p: { title: HTMLElement }) => p.title.scrollWidth > p.title.clientWidth + 1;
+  for (const { head, meta, title } of parts) {
+    if (meta === undefined || !over({ title })) continue;
+    const width = meta.getBoundingClientRect().width;
+    Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
+    head.style.columnGap = "calc(1 * var(--canccu-u))";
   }
+  let step = "";
+  for (let i = 1; parts.some(over) && i < STEPS.length; i += 1) {
+    const factor = STEPS[i] ?? 1;
+    step = String(factor);
+    layout.style.setProperty("--canccu-heads-fit", step);
+    for (const { meta, size } of parts)
+      if (meta !== undefined) meta.style.fontSize = `${String(Math.min(size, Math.max(floor, size * factor)))}px`; // prettier-ignore
+  }
+  for (const p of parts) if (over(p)) p.title.style.letterSpacing = "0.02em";
+  // Every box's heading changed size: the other fits measure again (their keys hold the epoch).
+  if (step !== before) restyled();
+  layout.dataset.headsFit = keyOf();
 }

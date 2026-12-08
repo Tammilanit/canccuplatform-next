@@ -35,6 +35,14 @@
   text-transform: uppercase;
 }
 
+/* Every box's heading in the heading face, bold, the announcement's label too (#1023): the screen
+   draws all of them in the one look these name. */
+.canccu-surface--screen {
+  --canccu-box-heading-font: var(--canccu-font-heading);
+  --canccu-box-heading-size: 1.875rem;
+  --canccu-box-heading-weight: 700;
+}
+
 /* Titles as slanted tabs: the tab is the title's own ground cut on a slant, its letters upright, so
    the readability check reads the text on it. An announcement's headline keeps the platform's
    sizes and floors across a hall (#780), as in Level up. */

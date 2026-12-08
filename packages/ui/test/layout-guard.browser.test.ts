@@ -85,6 +85,10 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     // Wrapped, the clamp's own "…" ends a third line.
     const three = ".canccu-widget__name { white-space: normal; width: 260px; }";
     expect(await problems(box("top_games", 40, 40, "top_games", long), `${clamp} ${three}`)).toEqual([]);
+    // The lines a clamp hides are laid out past it, and drawn nowhere: no edge, no box they leave.
+    const foot = `<p class="canccu-widget__kicker">Info</p><p class="canccu-widget__body" style="position:absolute;left:24px;top:320px;margin:0;width:260px">Teams to the stage desk to check in, then wait.</p>`;
+    const one = ".canccu-widget__body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: clip; }";
+    expect(await problems(box("rail", 40, 40, "announcement", foot, "position:relative;overflow:visible"), one)).toEqual([]);
   }); // prettier-ignore
 
   it("fails text that runs past its box's edge where nothing clips it (#1023)", async () => {
@@ -129,6 +133,9 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
   it("leaves a claim's card out of the headings: an announcement's title is its own size", async () => {
     const claim = `<div class="canccu-region canccu-region--rail" style="left:680px;top:40px;width:600px;height:400px"><div class="canccu-widget canccu-widget--announcement canccu-is-claim canccu-is-active"><p class="canccu-widget__title" style="font-size:68px">Dinner</p></div></div>`;
     expect(await problems(box("top_games", 40, 40, "top_games", TOP) + claim)).toEqual([]);
+    // Its label in a box is the box's heading (#1023: the Info box's label in another face).
+    const label = claim.replace('<p class="canccu-widget__title"', '<p class="canccu-widget__kicker" style="font-family:monospace">Info</p><p class="canccu-widget__title"');
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", TOP) + label))).toEqual(["headings rail"]);
   }); // prettier-ignore
 
   it("fails a header or box whose content runs to its edge", async () => {
