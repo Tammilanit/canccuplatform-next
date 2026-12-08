@@ -19,6 +19,7 @@
 <text x="94" y="327" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">On the platform&#x27;s disk, within the event&#x27;s space.</text>
 <circle cx="76" cy="347" r="8" fill="#0b0d1a" stroke="#616788" stroke-width="1.5"/>
 <text x="94" y="352" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="540" y="352" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
 <text x="94" y="371" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Uploads move there a minute or so after they arrive.</text>
 <text x="68" y="402" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start">Platform space: 2.4 GB of 10 GB used.</text>
 <rect x="68" y="414" width="472" height="8" rx="4" fill="#1f2440"/>
@@ -48,6 +49,7 @@
 <circle cx="636" cy="347" r="8" fill="#0b0d1a" stroke="#3b82f6" stroke-width="1.5"/>
 <circle cx="636" cy="347" r="4" fill="#3b82f6"/>
 <text x="654" y="352" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="1100" y="352" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
 <text x="654" y="371" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Uploads move there a minute or so after they arrive.</text>
 <text x="654" y="400" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Endpoint</text>
 <text x="654" y="419" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Your bucket service&#x27;s address. https only.</text>
@@ -108,6 +110,7 @@
 <circle cx="1196" cy="504" r="8" fill="#0b0d1a" stroke="#3b82f6" stroke-width="1.5"/>
 <circle cx="1196" cy="504" r="4" fill="#3b82f6"/>
 <text x="1214" y="509" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="1660" y="509" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
 <text x="1214" y="528" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Fix the setting and test again, or choose the platform.</text>
 <text x="1214" y="557" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Endpoint</text>
 <text x="1214" y="576" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Your bucket service&#x27;s address. https only.</text>
