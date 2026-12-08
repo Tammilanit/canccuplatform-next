@@ -9,7 +9,7 @@
  * transaction, so a slow provider holds no lock; a refused key still stops the reader.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { NotSignedIn } from "@canccu/kit";
+import { KitError, NotSignedIn } from "@canccu/kit";
 import { eventArchived, notFound, tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { CALLED_IN } from "./model.js";
@@ -21,12 +21,11 @@ import { noteRead, takeReader } from "./reader-key.js";
 import type { ReadResult, Taken } from "./reader-key.js";
 import type { ReadUsage, Reader } from "./reader.js";
 import { ReaderFailed, ReaderKeyRejected } from "./reader.js";
-import { getReceipt, receiptPath, receiptView } from "./receipts.js";
+import { getReceipt, readReceipt, receiptView } from "./receipts.js";
 import type { ReceiptRow } from "./receipts.js";
 import { cannot } from "./conflicts.js";
 import { getOrder, itemsOf } from "./store.js";
 import type { OrderRow } from "./store.js";
-import { readFile } from "node:fs/promises";
 
 /**
  * The provider call, logged however it ends: its outcome, the model's reason, the tokens and the
@@ -84,7 +83,9 @@ export function readerRoutes(app: FastifyInstance, deps: AppDeps): void {
         taken: await takeReader(c, deps, ctx.tenant_id, ctx.time_zone, now, "receipt"),
       };
     });
-    const stored = await readFile(receiptPath(deps.filesRoot, receipt.file));
+    const stored = await readReceipt(deps, receipt.file);
+    if (stored === null)
+      throw new KitError("This receipt photo is gone.", { status: 404, code: "not_found" });
     const { image, type } = await forProvider(stored, receipt.type);
     const { reading } = await counted(deps, taken, (reader) => reader.receipt(image, type));
     // The match names each pizza's person, and the provider may take long: match against the

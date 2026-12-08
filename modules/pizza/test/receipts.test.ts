@@ -254,4 +254,36 @@ describe.skipIf(!DATABASE_URL)("receipts", () => {
     const list = json(await w.call("crew", "GET", `/api/pizza/orders/${id}/receipts`));
     expect(list.receipts).toEqual([]);
   });
+
+  it("is served from the event's bucket once it moved, and deleted there at the anonymisation", async () => {
+    await place();
+    w.files.moves = true;
+    const r = json(await upload("pena", await png(), "image/png"));
+    expect(w.files.offers.map((o) => o.path)).toEqual([`receipts/${r.id as string}.jpg`]);
+    expect(await w.files.moveAll()).toBe(1);
+    const res = await w.call("crew", "GET", `/api/pizza/receipts/${r.id as string}/photo`);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/jpeg");
+    expect((await sharp(res.rawPayload).metadata()).format).toBe("jpeg");
+    await withTenant("demo", () =>
+      handleTenantEvent(w.deps, {
+        id: "e2",
+        type: "tenants.retention.reached",
+        version: 1,
+        time: w.now.toISOString(),
+        source: "tenants",
+        tenant: "demo",
+        data: { data_class: "personal" },
+      }),
+    );
+    expect(w.files.forgotten).toEqual([`demo/receipts/${r.id as string}.jpg`]);
+    expect(w.files.bucket.size).toBe(0);
+  });
+
+  it("offers no receipt whose write failed", async () => {
+    w.files.moves = true;
+    const res = await upload("pena", await png(), "image/png"); // not called in yet: refused
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(w.files.offers).toEqual([]);
+  });
 });

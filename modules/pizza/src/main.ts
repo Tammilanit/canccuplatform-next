@@ -21,6 +21,7 @@ import {
   serviceKeyFromEnv,
   valkeyCheck,
   withTenant,
+  eventFiles,
 } from "@canccu/kit";
 import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
@@ -142,6 +143,7 @@ async function main(): Promise<void> {
     ...base,
     live,
     filesRoot: FILES_ROOT,
+    files: eventFiles(tenantsUrl, service, { root: FILES_ROOT, log }),
     secrets: secretsFromEnv(config.version),
     // CI's stack reads with the fake reader: no run ever calls the provider (the plan).
     readerFor:
@@ -200,6 +202,9 @@ async function main(): Promise<void> {
       const { rows } = await db.global((c) => c.query(`SELECT tenant_id FROM pizza_tenants`, []));
       for (const { tenant_id } of rows as { tenant_id: string }[]) {
         await withTenant(tenant_id, () => db.tenant((c) => dropOldKeys(c, now())));
+        // A receipt whose offer was lost while tenants was down stays on the platform until
+        // offered again (the same file again changes nothing, contracts/tenants.md).
+        await withTenant(tenant_id, () => deps.files.reofferAll());
       }
     })().catch((err: unknown) => {
       log.warn({ err }, "pizza upkeep failed");

@@ -4,7 +4,7 @@
  * only the holder, the crew and the organiser (`pizza.record.read`) see one, and every photo of the
  * event goes at the 12-month anonymisation.
  */
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { KitError, tenantFile } from "@canccu/kit";
@@ -81,9 +81,33 @@ export async function receiptFor(
   return { receipt, order };
 }
 
-/** Every receipt photo of the event, at the anonymisation and when the event is deleted. */
-export async function deleteReceiptFiles(root: string): Promise<void> {
-  await rm(dirname(receiptPath(root, "x")), { recursive: true, force: true });
+/**
+ * Every receipt photo of the event, at the anonymisation and when the event is deleted: `files`
+ * are the receipts' file names, read before their rows go. Each is removed through tenants first,
+ * so a copy in the event's bucket goes too (contracts/tenants.md, Event storage); a tenants that
+ * does not answer fails the whole delete, which the event's handler then runs again.
+ */
+export async function deleteReceiptFiles(
+  deps: Pick<AppDeps, "filesRoot" | "files">,
+  files: string[],
+): Promise<void> {
+  for (const file of files) await deps.files.remove(`receipts/${file}`);
+  await rm(dirname(receiptPath(deps.filesRoot, "x")), { recursive: true, force: true });
+}
+
+/** The receipts' file names, for `deleteReceiptFiles`. */
+export async function receiptFiles(c: SqlClient): Promise<string[]> {
+  const { rows } = await c.query(`SELECT file FROM pizza_receipts`, []);
+  return (rows as { file: string }[]).map((r) => r.file);
+}
+
+/** The photo, wherever it is kept; null when it is gone. */
+export async function readReceipt(deps: AppDeps, file: string): Promise<Buffer | null> {
+  const opened = await deps.files.open(`receipts/${file}`);
+  if (opened === null) return null;
+  const chunks: Buffer[] = [];
+  for await (const chunk of opened.stream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
 }
 
 export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -91,7 +115,10 @@ export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
     // Re-encoded before the order's lock is taken: it is the slow part, and holds nobody up.
     const { photo, type: sent } = photoOf(request.body, request.headers["content-type"]);
     const { image: clean, type } = await cleanPhoto(photo, sent);
-    return write(deps, request, reply, async (c, w) => {
+    // Offered to the event's bucket only once its row committed: a failed write's file is never
+    // moved, so the anonymisation, which deletes the folder, still finds it.
+    const written: { file?: string } = {};
+    const answered = await write(deps, request, reply, async (c, w) => {
       const order = await getOrder(c, request.params.id, true);
       if (order === null) throw notFound();
       authorize("receipt.add", w.caller, facts(w.ctx, w.now, order));
@@ -121,8 +148,12 @@ export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
         { user_id: w.session.userId, name: w.session.userName },
         "receipt_added",
       );
+      written.file = file;
       return ok(receiptView(rows[0] as unknown as ReceiptRow), 201);
     });
+    if (written.file !== undefined)
+      await deps.files.offer(`receipts/${written.file}`, clean.length);
+    return answered;
   });
 
   app.get<{ Params: { id: string } }>("/api/pizza/orders/:id/receipts", async (request) => {
@@ -145,9 +176,8 @@ export function receiptRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { receipt } = await deps.db.tenant((c) =>
       receiptFor(c, deps, request, request.params.id, "receipt.read"),
     );
-    const bytes = await readFile(receiptPath(deps.filesRoot, receipt.file)).catch(() => {
-      throw notFound("receipt");
-    });
+    const bytes = await readReceipt(deps, receipt.file);
+    if (bytes === null) throw notFound("receipt");
     return reply
       .type(receipt.type)
       .header("cache-control", "private, no-store")

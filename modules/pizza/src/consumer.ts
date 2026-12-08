@@ -10,10 +10,10 @@ import type { AppDeps } from "./http.js";
 import { cancel } from "./lifecycle.js";
 import { UNPLACED } from "./model.js";
 import { anonymiseAll, deleteTenantRows, forgetUser, leave } from "./privacy.js";
-import { deleteReceiptFiles } from "./receipts.js";
+import { deleteReceiptFiles, receiptFiles } from "./receipts.js";
 import { menuEntries, ordersWhere } from "./store.js";
 
-type Deps = Pick<AppDeps, "db" | "outbox" | "people" | "now" | "filesRoot">;
+type Deps = Pick<AppDeps, "db" | "outbox" | "people" | "now" | "filesRoot" | "files">;
 
 const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
 
@@ -31,8 +31,9 @@ export async function handleTenantEvent(deps: Deps, e: Event): Promise<void> {
     });
   } else if (e.type === "tenants.retention.reached" && e.data.data_class === "personal") {
     // `presence` is not a class pizza holds; a class it does not know is ignored.
+    const files = await deps.db.tenant((c) => receiptFiles(c));
     await deps.db.tenant((c) => anonymiseAll(c));
-    await deleteReceiptFiles(deps.filesRoot);
+    await deleteReceiptFiles(deps, files);
   } else if (e.type === "tenants.member.left" && userId !== null) {
     await deps.db.tenant((c) => leave(c, deps, userId, now));
   } else if (e.type === "tenants.tenant.cloned") {
@@ -61,13 +62,15 @@ export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
     }
   } else if (e.type === "tenants.tenant.deleted" && typeof e.data.tenant_id === "string") {
     const tenant = e.data.tenant_id;
-    await deps.db.global(async (c) => {
+    const files = await deps.db.global(async (c) => {
       await asTenant(c, tenant);
+      const names = await receiptFiles(c);
       await deleteTenantRows(c);
       await c.query(`DELETE FROM pizza_tenants WHERE tenant_id = $1`, [tenant]);
       await c.query(`DELETE FROM pizza_outbox_tenants WHERE tenant_id = $1`, [tenant]);
+      return names;
     });
-    await withTenant(tenant, () => deleteReceiptFiles(deps.filesRoot));
+    await withTenant(tenant, () => deleteReceiptFiles(deps, files));
   }
 }
 
