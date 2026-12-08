@@ -63,6 +63,9 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ["dashboard-waiting", "dashboard"],
   // The pool boxes with 3, 4 and 8 live widgets, and Playing now in each shape of box (#977).
   ...Object.keys(POOL_HANDS).map((view) => [view, "dashboard"]),
+  // The Match called bar and a full Info that keeps the ticker, over the Dashboard (#983).
+  ["dashboard-claim-overlay", "dashboard"],
+  ["dashboard-claim-full", "dashboard"],
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],

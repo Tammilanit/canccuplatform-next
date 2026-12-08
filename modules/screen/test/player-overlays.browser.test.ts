@@ -107,19 +107,21 @@ describe.skipIf(browser === undefined)("a full-screen card that keeps the ticker
     const page = await open([1920, 1080], keptTicker("bottom"));
     const card = await rectOf(page, ".canccu-region--_full > .canccu-widget");
     const ticker = await rectOf(page, ".canccu-region--ticker");
+    const region = await rectOf(page, ".canccu-region--_full");
     await page.close();
     expect(card.bottom).toBeLessThanOrEqual(ticker.top);
-    // Still edge to edge everywhere else.
-    expect(card.top).toBeLessThanOrEqual(0);
+    // Still past its region towards the screen's other edges (hero.css).
+    expect(card.top).toBeLessThan(region.top);
   });
 
   it("starts under a ticker along the top", async () => {
     const page = await open([1920, 1080], keptTicker("top"));
     const card = await rectOf(page, ".canccu-region--_full > .canccu-widget");
     const ticker = await rectOf(page, ".canccu-region--ticker");
+    const region = await rectOf(page, ".canccu-region--_full");
     await page.close();
     expect(card.top).toBeGreaterThanOrEqual(ticker.bottom);
-    expect(card.bottom).toBeGreaterThanOrEqual(1080);
+    expect(card.bottom).toBeGreaterThan(region.bottom);
   });
 });
 
@@ -144,7 +146,9 @@ async function underBar(page: Page): Promise<string[]> {
     const over = (r: DOMRect) =>
       Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1 &&
       Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1;
-    return [...document.querySelectorAll<HTMLElement>(".canccu-region:not(.canccu-region--_overlay)")]
+    return [
+      ...document.querySelectorAll<HTMLElement>(".canccu-region:not(.canccu-region--_overlay)"),
+    ]
       .filter((region) => getComputedStyle(region).visibility !== "hidden")
       .flatMap((region) =>
         [...region.querySelectorAll(":scope > .canccu-widget")]
@@ -155,40 +159,47 @@ async function underBar(page: Page): Promise<string[]> {
 }
 
 describe.skipIf(browser === undefined)("the Match called bar", () => {
-  const cases: [string, State, [number, number]][] = [
-    ["the Pulse", PULSE.landscape, [1920, 1080]],
-    ["Portrait", PULSE.portrait, [1080, 1920]],
-    ["the Dashboard", DASHBOARD, [1920, 1080]],
-  ];
-  for (const [name, state, size] of cases)
+  // Portrait is too narrow for one line: the names stand on their own, the rest under them.
+  const cases: [string, State, [number, number], string][] = [
+    ["the Pulse", PULSE.landscape, [1920, 1080], "Team Alpha vs Team Gamma · Go to Stage 2 · Voice: Match 7"],
+    ["Portrait", PULSE.portrait, [1080, 1920], "Team Alpha vs Team Gamma / Go to Stage 2 · Voice: Match 7"],
+    ["the Dashboard", DASHBOARD, [1920, 1080], "Team Alpha vs Team Gamma · Go to Stage 2 · Voice: Match 7"],
+  ]; // prettier-ignore
+  for (const [name, state, size, sentence] of cases)
     it(`takes its own room on ${name}: no box's content under it`, async () => {
       const page = await open(size, matchCalled(state));
       const covered = await underBar(page);
       const bar = await rectOf(page, ".canccu-region--_overlay > .canccu-widget");
+      // A line break, or the separator before the rest where it runs on the same line.
       const text = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => {
         const big = w.querySelector(".canccu-widget__big");
         const meta = w.querySelector(".canccu-widget__meta");
-        const before = meta === null ? "" : getComputedStyle(meta, "::before").content;
-        return `${big?.textContent ?? ""} ${before.replace(/^"|"$/g, "")}${meta?.textContent ?? ""}`;
+        if (big === null || meta === null) return "no names or no rest";
+        const below = meta.getBoundingClientRect().top >= big.getBoundingClientRect().bottom - 1;
+        const before = getComputedStyle(meta, "::before").content;
+        const join = below ? " / " : ` ${before === "none" ? "" : before.replace(/^"|"$/g, "")}`;
+        return `${big.textContent}${join}${meta.textContent}`;
       });
       const cut = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
       await page.close();
       expect(covered).toEqual([]);
       expect(bar.bottom).toBeLessThanOrEqual(size[1]);
       expect(cut).toBe(false);
-      expect(text).toBe("Team Alpha vs Team Gamma · Go to Stage 2 · Voice: Match 7");
+      expect(text).toBe(sentence);
     });
 
   it("gives the boxes their room back when it ends", async () => {
     const page = await open([1920, 1080], matchCalled(PULSE.landscape));
     const shrunk = await rectOf(page, ".canccu-region--hero");
-    await page.evaluate(
-      (s) => (window as unknown as { canccuScreen: { draw(s: unknown): void } }).canccuScreen.draw(s),
-      PULSE.landscape,
-    );
+    await page.evaluate((s) => {
+      (window as unknown as { canccuScreen: { draw(s: unknown): void } }).canccuScreen.draw(s);
+    }, PULSE.landscape);
     await tick(page, 0);
     const whole = await rectOf(page, ".canccu-region--hero");
-    const ticker = await page.$eval(".canccu-region--ticker", (e) => getComputedStyle(e).visibility);
+    const ticker = await page.$eval(
+      ".canccu-region--ticker",
+      (e) => getComputedStyle(e).visibility,
+    );
     await page.close();
     expect(whole.bottom).toBeGreaterThan(shrunk.bottom);
     expect(ticker).toBe("visible");
@@ -215,7 +226,8 @@ describe.skipIf(browser === undefined)("a showcase in the hero", () => {
   const spotlight = (state: State): State => {
     const s = structuredClone(state);
     const body = { title: "Grand final on stage", body: "Seats open 20:30 · bring your own headset", level: "info" }; // prettier-ignore
-    for (const r of s.regions) if (r.role === "hero") r.claim = claim(s, "hero", "announcement", body);
+    for (const r of s.regions)
+      if (r.role === "hero") r.claim = claim(s, "hero", "announcement", body);
     return s;
   };
   const cases: [string, State, [number, number]][] = [

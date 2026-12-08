@@ -3,6 +3,7 @@
 // (#520), checked before the shot.
 import { foodFits } from "./food.mjs";
 import { timelineFits } from "./timeline-fit.mjs";
+import { OVERLAY_CHECKS } from "./overlay-shots.mjs";
 
 /** The indexes of the rectangles in `others` that `rect` overlaps by more than a pixel each way. */
 export function overlapping(rect, others) {
@@ -264,4 +265,5 @@ export const CLEAR_CHECKS = {
   "dashboard-showcase-small": showcaseWhole,
   "portrait-showcase": showcaseLarge,
   "ambient-showcase": showcaseLarge,
+  ...OVERLAY_CHECKS,
 };
