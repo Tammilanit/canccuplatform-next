@@ -145,7 +145,19 @@ describe("the built-in layouts", () => {
   });
 
   it("stacks the Pulse's boxes in Portrait, the Right now box between the rail and the venue rail", () => {
-    const counted = { ...facts, stats: { checked_in: 164 } };
+    // The run of show gives the rail its share of the pool (#977), so it stays drawn.
+    const next = {
+      id: "a",
+      title: "Demo Cup",
+      kind: "tournament",
+      starts_at: "2026-03-14T19:00:00Z",
+      ends_at: null,
+      delay_minutes: 0,
+      location: null,
+      visibility: "public",
+    };
+    const agenda = { current: [], next: [next] };
+    const counted = { ...facts, agenda, stats: { checked_in: 164 } };
     const regions = build({ layoutId: null }, { portrait: true, facts: counted });
     expect(areas(regions)).toEqual({
       header: at(1, 1, 3, 2),
@@ -160,10 +172,14 @@ describe("the built-in layouts", () => {
     // The pool's widgets that fit a 1080 × 240 box (#923 D8).
     expect(types(regions).right_now).toEqual(["agenda_now", "food_status", "stats", "voice_rooms"]);
     // With `rotate` the hub QR takes turns in the venue rail instead.
-    const rotating = build({ layoutId: null, hubQr: "rotate" }, { portrait: true });
+    const rotating = build(
+      { layoutId: null, hubQr: "rotate" },
+      { portrait: true, facts: { ...facts, agenda } },
+    );
     expect(areas(rotating).venue_rail).toEqual(at(1, 14, 6, 2));
-    // With nothing counted yet the Right now box waits; no box beside it takes its rows.
+    // With nothing counted yet the Right now box waits, and the rail above takes its rows (#984).
     expect(areas(rotating).right_now).toBeUndefined();
+    expect(areas(rotating).rail).toEqual(at(1, 9, 6, 5));
   });
 
   it("puts Ambient's one line of statistics under its rail", () => {
