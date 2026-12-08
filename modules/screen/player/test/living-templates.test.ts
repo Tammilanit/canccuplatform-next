@@ -100,9 +100,39 @@ describe("the food item in the hero", () => {
     expect(box.querySelector(".canccu-widget__countdown")?.textContent).toBe("00:12:00");
   });
 
+  // #982: two big times stood unlabelled, and the row said the lead's words again.
+  it("labels each time and draws the row's detail beside its status", () => {
+    const box = draw("food_status", {
+      title: "Food",
+      big_label: "Order closes at",
+      big_text: "18:30",
+      countdown_label: "Closes in",
+      countdown_at: "2026-03-14T18:30:00Z",
+      orders: [{ pizzeria_name: "Demo Pizzeria", status_text: "Open · closes 18:30 · 9 pizzas", detail_text: "9 pizzas" }],
+    }); // prettier-ignore
+    expect(box.querySelector(".canccu-widget__lead")?.textContent).toBe("Order closes at18:30");
+    const clock = box.querySelector(".canccu-widget__clock");
+    expect(clock?.querySelector(".canccu-widget__clock-label")?.textContent).toBe("Closes in");
+    expect(clock?.querySelector("time.canccu-widget__countdown")).not.toBeNull();
+    const row = box.querySelector(".canccu-widget__row");
+    expect(row?.querySelector(".canccu-widget__meta")?.textContent).toBe(
+      "Open · closes 18:30 · 9 pizzas",
+    );
+    expect(row?.querySelector(".canccu-widget__detail")?.textContent).toBe("9 pizzas");
+  });
+
+  it("draws no detail where the lead says it all", () => {
+    const box = draw("food_status", {
+      title: "Food",
+      orders: [{ pizzeria_name: "Demo Pizzeria", status_text: "On the way · about 19:31", detail_text: null }],
+    }); // prettier-ignore
+    expect(box.querySelector(".canccu-widget__detail")).toBeNull();
+  });
+
   it("draws neither while no order is open to join or counting down", () => {
     const box = draw("food_status", { title: "Food", orders: [], join: null, countdown_at: null });
     expect(box.querySelector(".canccu-widget__join")).toBeNull();
     expect(box.querySelector(".canccu-widget__countdown")).toBeNull();
+    expect(box.querySelector(".canccu-widget__clock")).toBeNull();
   });
 });

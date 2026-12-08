@@ -19,7 +19,13 @@ type FoodClaim = [
   string,
   { template: string; content: Record<string, unknown>; effect: { name: string } },
 ];
-export const FOOD_CLAIM_OF: Record<"claim-food-long" | "claim-food-on-the-way-long", FoodClaim>;
+export const FOOD_CLAIM_OF: Record<
+  | "claim-food-open-long"
+  | "claim-food-last-call-long"
+  | "claim-food-on-the-way-long"
+  | "claim-food-long",
+  FoodClaim
+>;
 export function withFoodClaim(view: string): <S>(s: S) => S;
 export function measureFood(): FoodMeasure | null;
 export function judgeFood(m: FoodMeasure | null): string[];

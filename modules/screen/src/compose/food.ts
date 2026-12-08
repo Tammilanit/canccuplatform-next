@@ -133,18 +133,21 @@ function shown(o: FoodOrder, nowMs: number): boolean {
 
 /**
  * The first order's time to show large (the screen-energy rule, docs/design amendment 1; #771),
- * with the words of its status line before it, or null when its state has no time to lead with.
+ * with what that time is, and the words of the hero's countdown to it (#982: every big time says
+ * what it is); null when its state has no time to lead with.
  */
 function leadOf(
   x: FoodOrder | undefined,
   time: (iso: string | null) => string | null,
   nowMs: number,
-): { label: string; text: string } | null {
+): { label: string; text: string; countdown: string } | null {
   if (x !== undefined && late(x, nowMs)) return null;
   const at = x?.state === "open" ? x.closes_at : x?.state === "placed" ? x.estimate_at : null;
   const text = time(at ?? null);
   if (text === null) return null;
-  return { label: x?.state === "open" ? "Open · closes" : "On the way · about", text };
+  return x?.state === "open"
+    ? { label: "Order closes at", text, countdown: "Closes in" }
+    : { label: "Arrives about", text, countdown: "Arrives in" };
 }
 
 /**
@@ -198,14 +201,22 @@ export function foodFields(
       join_url: x.state === "open" && o.join !== undefined ? o.join(x.id) : null,
     };
   };
-  const rows = list.map(row);
-  const [first] = rows;
   const head = list[0];
   const lead = leadOf(head, o.time, o.nowMs);
+  // Each fact once (#982): under the pizzeria the box draws `detail_text`, the lead's order only
+  // what its lead leaves out (an open order's count); the ticker's one line has no lead and keeps
+  // `status_text`.
+  const rows = list.map((x, i) => {
+    const r = row(x);
+    if (i > 0 || lead === null) return { ...r, detail_text: r.status_text };
+    return { ...r, detail_text: x.state === "open" ? `${x.pizza_count} pizzas` : null };
+  });
+  const [first] = rows;
   return {
     title: "Food",
     big_label: lead?.label ?? null,
     big_text: lead?.text ?? null,
+    countdown_label: lead?.countdown ?? null,
     state: first?.state,
     seq: first?.seq,
     pizzeria_name: first?.pizzeria_name,
