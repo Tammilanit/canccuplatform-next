@@ -55,9 +55,11 @@ export interface ComposeDeps {
   kv: Kv;
   sources: Sources;
   settings: Settings;
-  bundleVersion: string;
-  /** The kept bundles: a pinned one no longer kept is not what screens load. */
-  bundles: Pick<BundleStore, "available">;
+  /**
+   * The kept bundles: a pinned one no longer kept is not what screens load. `current` is the
+   * platform's, read at every use: a dev deploy moves it while the container runs (#1026).
+   */
+  bundles: Pick<BundleStore, "available" | "current">;
   /** Each zone's state and change log (src/push/store.ts). */
   zones: ZoneStore;
   /** The stage's game art (src/stage/art.ts); none in the pure tests. */

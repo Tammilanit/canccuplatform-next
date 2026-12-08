@@ -114,7 +114,7 @@ export class SessionStream extends Feed<SessionRequest> {
       id: "mirror",
       nowMs: (this.deps.now ?? Date.now)(),
       ctx: this.req.ctx,
-      bundleVersion: this.deps.bundleVersion,
+      bundleVersion: this.deps.bundles.current,
     });
   }
 

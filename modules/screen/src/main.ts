@@ -34,8 +34,8 @@ import { applyOverrideEvent } from "./compose/overrides.js";
 import { applyPrefetchEvent, applySoundEvent } from "./moments-sound.js";
 import { applySceneEvent } from "./compose/scenes.js";
 import { httpSources } from "./compose/sources.js";
-import { BundleStore, bundlesDir, platformBundle } from "./pins/bundles.js";
-import { keepBundles } from "./pins/store.js";
+import { bundlesDir } from "./pins/bundles.js";
+import { platformBundles } from "./pins/deployed.js";
 import { pinTickRunner } from "./pins/tick.js";
 import { PLAYER_DIR } from "./player.js";
 import { REFRESH_MS } from "./push/hub.js";
@@ -202,14 +202,13 @@ async function main(): Promise<void> {
     service,
     log,
   );
-  const bundles = new BundleStore({
-    dir: bundlesDir(FILES_ROOT),
-    current: await platformBundle(config.version, PLAYER_DIR),
+  const { bundles, watch: watchDeploys } = await platformBundles({
+    db,
+    log,
+    version: config.version,
     playerDir: PLAYER_DIR,
-  });
-  // A failed copy leaves this version served from the image only; pins can still name it.
-  await keepBundles({ db, store: bundles }).catch((err: unknown) => {
-    log.warn({ err }, "keeping the player bundles failed");
+    dir: bundlesDir(FILES_ROOT),
+    statusFile: process.env.CANCCU_DEPLOY_STATUS_FILE,
   });
   const app = buildApp({
     service,
@@ -238,7 +237,6 @@ async function main(): Promise<void> {
     },
     publicEvent: (host, cookie) => tenants.event(host, cookie),
     sources,
-    bundleVersion: bundles.current,
     bundles,
     push,
     // Covers are read as a guest's browser reads them: through the edge, with the event's hostname.
@@ -289,6 +287,7 @@ async function main(): Promise<void> {
   const refresh = setInterval(() => {
     void app.pushHub.refreshAll();
   }, REFRESH_MS);
+  const stopDeployWatch = watchDeploys(app.pushHub);
   await app.listen({ host: "0.0.0.0", port: PORT });
   log.info({ port: PORT, version: config.version, bundle: bundles.current }, "screen started");
   const sweep = setInterval(() => {
@@ -361,6 +360,7 @@ async function main(): Promise<void> {
 
   const stop = async (): Promise<void> => {
     clearInterval(sweep);
+    stopDeployWatch();
     clearInterval(refresh);
     clearInterval(upkeep);
     clearInterval(ticker);

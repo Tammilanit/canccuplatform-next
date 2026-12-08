@@ -62,7 +62,7 @@ export class DeviceStream extends Feed<StreamRequest> {
       ctx: this.req.ctx,
       device: this.req.device,
       mirror: this.mirror,
-      bundleVersion: this.deps.bundleVersion,
+      bundleVersion: this.deps.bundles.current,
       sounded: this.sounded,
     });
   }

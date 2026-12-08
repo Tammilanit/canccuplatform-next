@@ -95,7 +95,7 @@ export interface ScreenDeps {
   now?: () => number;
   /** The agenda, tenants and theming reads behind the composed state; none in tests. */
   sources?: Sources;
-  /** The platform version, the bundle `/screen/` loads unless pinned. */
+  /** The platform version, for the default store below; `bundles.current` is what screens load. */
   bundleVersion?: string;
   /** The built player bundle; tests point it at a temporary directory. */
   playerDir?: string;
@@ -230,12 +230,11 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
   app.decorateRequest("deviceToken", null);
   const fanout = deps.push?.fanout ?? new MemoryFanout();
   const zones = deps.push?.zones ?? new MemoryZoneStore(fanout, deps.now);
-  const bundleVersion = deps.bundleVersion ?? "dev";
   const bundles =
     deps.bundles ??
     new BundleStore({
       dir: bundlesDir(deps.filesRoot ?? FILES_ROOT),
-      current: bundleVersion,
+      current: deps.bundleVersion ?? "dev",
       playerDir: deps.playerDir ?? PLAYER_DIR,
     });
   const compose = {
@@ -243,7 +242,6 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
     fanout,
     zones,
     sources: deps.sources ?? noSources,
-    bundleVersion,
     bundles,
     // Every container sends what a failed flush left behind (main.ts's timer).
     outbox: new Outbox(deps.bus, deps.db, deps.log === undefined ? {} : { log: deps.log }),
