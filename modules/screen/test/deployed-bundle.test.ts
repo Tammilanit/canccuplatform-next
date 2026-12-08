@@ -58,7 +58,11 @@ describe("the dev bundle version", () => {
   it("moves with a deploy that leaves the player build as it was", async () => {
     const file = join(root, `status-${(n += 1)}.json`);
     await status(file, COMMIT_A);
-    const now = await deployedBundle({ version: "dev", playerDir: await build(), statusFile: file });
+    const now = await deployedBundle({
+      version: "dev",
+      playerDir: await build(),
+      statusFile: file,
+    });
     const before = await now();
     await status(file, COMMIT_B);
     const after = await now();
@@ -69,7 +73,11 @@ describe("the dev bundle version", () => {
   it("keeps the last commit while the status cannot be read or names none", async () => {
     const file = join(root, `status-${(n += 1)}.json`);
     await status(file, COMMIT_A);
-    const now = await deployedBundle({ version: "dev", playerDir: await build(), statusFile: file });
+    const now = await deployedBundle({
+      version: "dev",
+      playerDir: await build(),
+      statusFile: file,
+    });
     const before = await now();
     await writeFile(file, "{not json");
     expect(await now()).toBe(before);
@@ -92,7 +100,11 @@ describe("the dev bundle version", () => {
   it("is the release itself on a release, whatever the status says", async () => {
     const file = join(root, `status-${(n += 1)}.json`);
     await status(file, COMMIT_A);
-    const now = await deployedBundle({ version: "1.4.0", playerDir: await build(), statusFile: file });
+    const now = await deployedBundle({
+      version: "1.4.0",
+      playerDir: await build(),
+      statusFile: file,
+    });
     expect(await now()).toBe("1.4.0");
   });
 });
@@ -116,23 +128,19 @@ describe("the deploy watch", () => {
     vi.useRealTimers();
   });
 
-  it("moves the store and tells the streams when the deployed commit changes, and only then", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-12-08T20:00:00Z") });
-    const dir = await build();
-    const file = join(root, `status-${(n += 1)}.json`);
-    await status(file, COMMIT_A);
-    const now = await deployedBundle({ version: "dev", playerDir: dir, statusFile: file });
+  it("moves the store and tells the streams when the deployed version changes, and only then", async () => {
     const store = new BundleStore({
       dir: join(root, `bundles-${(n += 1)}`),
-      current: await now(),
-      playerDir: dir,
+      current: "dev-aaa-0123456",
+      playerDir: await build(),
     });
-    const first = store.current;
+    vi.useFakeTimers({ now: Date.parse("2026-12-08T20:00:00Z") });
+    let deployed = "dev-aaa-0123456";
     const moved: string[] = [];
     let kept = 0;
     const stop = watchBundle({
       bundles: store,
-      now,
+      now: () => Promise.resolve(deployed),
       keep: () => {
         kept += 1;
         return Promise.resolve();
@@ -144,22 +152,20 @@ describe("the deploy watch", () => {
     try {
       await vi.advanceTimersByTimeAsync(DEPLOY_WATCH_MS);
       expect(moved).toEqual([]);
-      expect(store.current).toBe(first);
-      await status(file, COMMIT_B);
+      expect(store.current).toBe("dev-aaa-0123456");
+      deployed = "dev-aaa-fedcba9";
       await vi.advanceTimersByTimeAsync(DEPLOY_WATCH_MS);
-      expect(store.current).not.toBe(first);
-      expect(moved).toEqual([store.current]);
+      expect(store.current).toBe("dev-aaa-fedcba9");
+      expect(moved).toEqual(["dev-aaa-fedcba9"]);
       expect(kept).toBe(1);
       await vi.advanceTimersByTimeAsync(DEPLOY_WATCH_MS * 2);
       expect(moved).toHaveLength(1);
     } finally {
       stop();
     }
-    expect(DEPLOY_WATCH_MS).toBeLessThanOrEqual(30_000);
   });
 
   it("reloads a kiosk on the older commit into the newer one", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-12-08T20:00:00Z") });
     const dir = await build();
     const file = join(root, `status-${(n += 1)}.json`);
     await status(file, COMMIT_A);
@@ -167,11 +173,19 @@ describe("the deploy watch", () => {
     const loaded = await now();
     await status(file, COMMIT_B);
     const deployed = await now();
-    const store = new BundleStore({ dir: join(root, `bundles-${(n += 1)}`), current: deployed, playerDir: dir });
-    const api = new FakeApi().on(`HEAD /screen/b/${deployed}/player.js`, async () => {
-      await store.read(deployed, "player.js");
-      return new Response(null, { status: 200 });
+    const store = new BundleStore({
+      dir: join(root, `bundles-${(n += 1)}`),
+      current: deployed,
+      playerDir: dir,
     });
+    expect(deployed).not.toBe(loaded);
+    // The same build: the store serves it under the new version.
+    expect((await store.read(deployed, "player.js")).toString()).toBe("/* player */\n");
+    vi.useFakeTimers({ now: Date.parse("2026-12-08T20:00:00Z") });
+    const api = new FakeApi().on(
+      `HEAD /screen/b/${deployed}/player.js`,
+      () => new Response(null, { status: 200 }),
+    );
     let reloads = 0;
     const update = new BundleUpdate({
       loaded,

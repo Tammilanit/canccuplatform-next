@@ -150,8 +150,7 @@ describe.skipIf(!DATABASE_URL)("compose and the kiosk loader", () => {
       kv: h.kv,
       sources: noSources,
       settings: { ensure: () => Promise.resolve(), get: (_k: string, f: unknown) => f },
-      bundleVersion: "test",
-      bundles: { available: () => Promise.resolve(["test"]) },
+      bundles: { current: "test", available: () => Promise.resolve(["test"]) },
       zones: new MemoryZoneStore(new MemoryFanout()),
       now: () => h.clock.now,
     } as Parameters<typeof refreshZone>[0];

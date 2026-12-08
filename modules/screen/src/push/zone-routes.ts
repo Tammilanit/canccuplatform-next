@@ -79,7 +79,7 @@ export function zoneViewRoutes(
       id: "mirror",
       nowMs: now(),
       ctx,
-      bundleVersion: deps.bundleVersion,
+      bundleVersion: deps.bundles.current,
     });
   });
 
@@ -166,7 +166,7 @@ export function zoneViewRoutes(
         id: "preview",
         nowMs: now(),
         ctx,
-        bundleVersion: deps.bundleVersion,
+        bundleVersion: deps.bundles.current,
       });
     },
   );

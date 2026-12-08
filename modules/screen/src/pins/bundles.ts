@@ -76,12 +76,21 @@ export interface BundleStoreOptions {
 }
 
 export class BundleStore {
-  readonly current: string;
+  /** Moves only on a dev deploy (`moveTo`); the old version is then served from its kept copy. */
+  current: string;
   // Files never change under one version, so each is read once (a failed read is not kept).
   private readonly bytes = new Map<string, Promise<Buffer>>();
 
   constructor(private readonly o: BundleStoreOptions) {
     this.current = o.current;
+  }
+
+  /**
+   * Serves the image's build under `version` from now on (a dev deploy, src/pins/deployed.ts);
+   * `install` then copies it into the store.
+   */
+  moveTo(version: string): void {
+    this.current = version;
   }
 
   /** Copies this version in, unless a container of the same version already did. */

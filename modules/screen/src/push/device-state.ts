@@ -219,7 +219,7 @@ export async function placeDevice(
     ctx,
     device,
     mirror: where.mirror,
-    bundleVersion: deps.bundleVersion,
+    bundleVersion: deps.bundles.current,
     sounded,
   };
   // A mirror of a device shows what the device shows, its preview too; a zone's mirror the live zone.
