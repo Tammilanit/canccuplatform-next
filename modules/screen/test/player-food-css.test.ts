@@ -52,7 +52,7 @@ describe("food.css", () => {
   });
 
   it("marks the box with a pizza in the theme's colours", () => {
-    const mark = rulesOf(`${BOX} .canccu-widget__kicker::before`);
+    const mark = rulesOf(`${BOX} .canccu-widget__title::before`);
     expect(mark).toMatch(/background:\s*var\(--canccu-color-[a-z-]+\);/);
     expect(mark).toMatch(/mask:\s*url\("data:image\/svg\+xml,/);
   });
@@ -71,7 +71,7 @@ describe("food.css", () => {
       new RegExp(
         `font-size:\\s*max\\(${floor} \\* var\\(--canccu-u\\), calc\\(${base} \\* var\\(--canccu-u\\) \\* var\\(--canccu-fit, 1\\)\\)\\);`,
       );
-    expect(rulesOf(`${BOX} .canccu-widget__kicker`)).toMatch(stepped(3.4));
+    expect(rulesOf(`${BOX} .canccu-widget__title`)).toMatch(stepped(3.4));
     expect(rulesOf(`${BOX} .canccu-widget__label`)).toMatch(stepped(3.4));
     expect(rulesOf(`${BOX} .canccu-widget__big`)).toMatch(stepped(7.4, 4.4));
     expect(rulesOf(`${BOX} .canccu-widget__name`)).toMatch(stepped(4.4));
@@ -120,7 +120,7 @@ describe("food.css", () => {
     expect(name).toMatch(/overflow:\s*clip;/);
     expect(name).toMatch(/text-overflow:\s*ellipsis;/);
     expect(name).toMatch(/white-space:\s*nowrap;/);
-    expect(rulesOf(`${TICKER} .canccu-widget__kicker`)).toMatch(
+    expect(rulesOf(`${TICKER} .canccu-widget__title`)).toMatch(
       /font-size:\s*calc\(3\.4 \* var\(--canccu-u\)\);/,
     );
   });

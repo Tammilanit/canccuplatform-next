@@ -23,7 +23,7 @@ import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
-import { fitAnnouncements, fitTyped } from "./fit.js";
+import { fitAnnouncements, fitHeads, fitTyped } from "./fit.js";
 import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { growRows } from "./rows-grow.js";
@@ -243,6 +243,7 @@ export class Screen {
     fitAnnouncements(this.root);
     fitBand(this.root);
     fitTyped(this.root);
+    fitHeads(this.root);
     fitTimelineForm(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);

@@ -110,7 +110,7 @@ describe("the player's default templates", () => {
       big_text: "18:30",
       orders,
     });
-    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("Food");
+    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Food");
     const lead = box.querySelector(".canccu-widget__lead");
     expect(lead?.querySelector(".canccu-widget__label")?.textContent).toBe("Open · closes");
     expect(lead?.querySelector(".canccu-widget__big")?.textContent).toBe("18:30");
@@ -133,7 +133,7 @@ describe("the player's default templates", () => {
       pizzeria_name: "Demo Pizzeria",
       target_at: "2026-01-01T18:30:00Z",
     });
-    expect(claim.querySelector(".canccu-widget__title")?.textContent).toBe("Demo Pizzeria");
+    expect(claim.querySelector(".canccu-widget__headline")?.textContent).toBe("Demo Pizzeria");
     expect(claim.textContent).not.toContain("placed");
     expect(claim.querySelector("time")).toBeNull();
     expect(claim.querySelectorAll(".canccu-widget__row")).toHaveLength(0);
@@ -206,7 +206,7 @@ describe("the player's default templates", () => {
       scale: [{ value: 15 }, { value: 10 }, { value: 5 }, { value: 0 }],
       points: [{ time_text: "14:00", value: 14, level: 9, tick_text: "14:00" }],
     });
-    expect(graph.querySelector(".canccu-widget__kicker")?.textContent).toBe("Online · 24 h");
+    expect(graph.querySelector(".canccu-widget__title")?.textContent).toBe("Online · 24 h");
     expect(graph.textContent).not.toContain("peak");
     expect(graph.querySelectorAll(".canccu-widget__gridline")).toHaveLength(4);
   });

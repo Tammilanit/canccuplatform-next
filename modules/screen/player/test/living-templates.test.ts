@@ -31,7 +31,7 @@ describe("the coming hours", () => {
 
   it("draws each item as a block in its lane, by its start and length, with its time range", () => {
     const box = draw("agenda_timeline", view);
-    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("The coming hours");
+    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("The coming hours");
     expect(box.querySelector(".canccu-widget__subtitle")?.textContent).toBe(
       "Tonight from now to midnight",
     );

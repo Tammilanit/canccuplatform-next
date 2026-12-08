@@ -73,15 +73,25 @@
     min-width: 0;
   }
 
+  /*
+   * A name wraps to a second line rather than be cut (#1006): as a flex box it was cut with no
+   * "…" ("World of Warcraft: F"). Two lines at most, the second ending in "…" only past them.
+   */
   .canccu-widget--top_games .canccu-widget__name {
-    display: flex;
-    align-items: center;
-    gap: calc(0.8 * var(--canccu-u));
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     min-width: 0;
-    overflow: hidden;
+    overflow: clip;
+    overflow-wrap: anywhere;
     font-size: calc(3.6 * var(--canccu-u));
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .canccu-widget--top_games .canccu-widget__name > .canccu-widget__tag {
+    margin-inline-start: calc(0.8 * var(--canccu-u));
+    vertical-align: middle;
   }
 
   .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__rank,

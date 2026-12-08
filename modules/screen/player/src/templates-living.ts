@@ -71,7 +71,7 @@ const MARK = el(
 
 export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   agenda_timeline: [
-    el("p", "kicker", [f("title")]),
+    el("p", "title", [f("title")]),
     sec("subtitle", el("p", "subtitle", [f("subtitle")])),
     el(
       "div",
@@ -99,7 +99,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // Each time with what it is (#982). A row draws both its status, for the ticker's one line, and
   // what it adds to the lead, for the box (food.css shows one).
   food_status: [
-    sec("title", el("p", "kicker", [f("title")])),
+    sec("title", el("p", "title", [f("title")])),
     sec(
       "big_text",
       el("p", "lead", [
@@ -122,7 +122,8 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         sec("detail_text", el("span", "detail", [f("detail_text")])),
       ]),
     ),
-    not("orders", el("p", "title", [f("pizzeria_name")])),
+    // A claim's pizzeria is its headline, under the box's heading (#1006: one heading class).
+    not("orders", el("p", "headline", [f("pizzeria_name")])),
     sec(
       "join",
       el("figure", "join", [img("image_url", "code"), el("figcaption", "caption", [f("label")])]),

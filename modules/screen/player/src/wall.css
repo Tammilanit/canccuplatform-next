@@ -91,7 +91,7 @@
     padding: 0;
   }
 
-  .canccu-layout--ambient .canccu-region--online .canccu-widget__kicker,
+  .canccu-layout--ambient .canccu-region--online .canccu-widget__title,
   .canccu-layout--ambient .canccu-region--online .canccu-widget__stats {
     display: none;
   }

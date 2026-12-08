@@ -206,7 +206,7 @@ describe("the hero's features", () => {
         { time_text: "11:00", value: 231, level: 10 },
       ],
     });
-    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("Today in numbers");
+    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Today in numbers");
     expect(box.querySelector(".canccu-widget__meta")?.textContent).toBe("Saturday, so far");
     expect(box.textContent).toContain("231most online, at 01:30");
     expect(box.textContent).toContain("38photos shared");
@@ -225,7 +225,7 @@ describe("the hero's features", () => {
       peak: { count: 231, time_text: "01:30" },
       points: [{ time_text: "19:00", value: 120, level: 5 }],
     });
-    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("Online · 24 h");
+    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Online · 24 h");
     expect(box.querySelector(".canccu-widget__peak")).toBeNull();
     expect(box.querySelectorAll(".canccu-widget__point--5")).toHaveLength(1);
   });

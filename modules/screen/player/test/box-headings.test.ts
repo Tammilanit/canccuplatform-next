@@ -26,7 +26,6 @@ const BOXES: [string, Record<string, unknown>, string][] = [
   ["activity_graph", { label: "Online · whole event", meta: "peak 34 · Fri 22:00" }, "Online · whole event"], // prettier-ignore
   ["stats", { online: 8 }, "Right now"],
   ["today_numbers", { title: "Today in numbers", day_text: "Saturday" }, "Today in numbers"],
-  ["hot_game", { game: { name: "Demo Game" }, players: 12 }, "Hot right now"],
   ["agenda_timeline", { title: "Coming hours" }, "Coming hours"],
   ["food_status", { title: "Food", pizzeria_name: "Demo Pizzeria" }, "Food"],
   ["finalist_cards", { title: "Finalists" }, "Finalists"],

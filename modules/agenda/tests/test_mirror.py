@@ -66,15 +66,17 @@ async def test_an_added_session_becomes_a_managed_tournament_item(env: Env) -> N
 
 async def test_an_item_takes_the_sessions_own_name(env: Env) -> None:
     # #1006: "Demo Game" alone read as no item on the screens; the session's name says which one.
-    await feed(env, "added", session=session(name="Demo Game Warm-up", label="Warm-up"))
+    named = {**session(), "name": "Demo Game Warm-up", "label": "Warm-up"}
+    await feed(env, "added", session=named)
     (item,) = await items(env)
     assert item["title"] == "Demo Game Warm-up"
 
 
 async def test_a_final_says_final_once(env: Env) -> None:
-    named = session(name="Demo Racer Final", label="Final", is_final=True)
+    named = {**session(is_final=True), "name": "Demo Racer Final", "label": "Final"}
     await feed(env, "added", session=named)
-    await feed(env, "changed", session=session(id="ts_2", name="Demo Game", is_final=True))
+    unlabelled = {**session(id="ts_2", is_final=True), "name": "Demo Game"}
+    await feed(env, "changed", session=unlabelled)
     titles = sorted(i["title"] for i in await items(env))
     assert titles == ["Demo Game final", "Demo Racer Final"]
 

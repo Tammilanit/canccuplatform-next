@@ -354,7 +354,7 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("div", null, [], cls("tourney-bar", "level")),
   ],
   finalist_cards: [
-    el("p", "kicker", [f("title")]),
+    el("p", "title", [f("title")]),
     el("ul", "tourney-cards", [sec("cards", el("li", "tourney-card", CARD))]),
   ],
 };

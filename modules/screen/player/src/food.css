@@ -47,15 +47,15 @@
   }
 
   /* The box's mark (the screen-energy rule, docs/design amendment 1): a pizza in the theme's
-     accent before its kicker, so the box reads as food from across the hall. */
-  .canccu-widget--food_status .canccu-widget__kicker {
+     accent before its heading, so the box reads as food from across the hall. */
+  .canccu-widget--food_status .canccu-widget__title {
     display: flex;
     align-items: center;
     gap: calc(1.2 * var(--canccu-u));
     font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
   }
 
-  .canccu-widget--food_status .canccu-widget__kicker::before {
+  .canccu-widget--food_status .canccu-widget__title::before {
     content: "";
     flex: none;
     width: calc(4.4 * var(--canccu-u));
@@ -98,7 +98,7 @@
 
   /*
    * Moments' pizza claim on the ticker (a layout without a venue rail): one line as the ticker's
-   * own, the box's kicker as its label, then the order's row in the box's words; no lead or QR.
+   * own, the box's heading as its label, then the order's row in the box's words; no lead or QR.
    */
   .canccu-region[data-role="ticker"] > .canccu-widget--food_status {
     flex-direction: row;
@@ -109,7 +109,7 @@
     white-space: nowrap;
   }
 
-  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__kicker {
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__title {
     align-self: stretch;
     display: flex;
     align-items: center;
@@ -199,12 +199,25 @@
 
   .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
     > .canccu-widget--food_status
-    :is(.canccu-widget__kicker, .canccu-widget__label, .canccu-widget__clock-label) {
+    :is(.canccu-widget__title, .canccu-widget__label, .canccu-widget__clock-label) {
     margin: 0;
     font-size: max(
       2.8 * var(--canccu-u),
       calc(min(4.4 * var(--canccu-u), 7cqh) * var(--canccu-fit, 1))
     );
+  }
+
+  /* Food's claim in the hero (Moments' `pizza_placed`): its title is the box's heading (#1006),
+     drawn as a claim's kicker was, never as hero.css's claim headline (its pizzeria is that). */
+  .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
+    > .canccu-widget__title {
+    font-size: calc(4.1 * var(--canccu-u));
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--canccu-color-text-muted);
   }
 
   .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))

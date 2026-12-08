@@ -111,3 +111,48 @@ export function fitTyped(root: ParentNode): void {
     text.dataset.fit = key;
   }
 }
+
+/** The graph's head (#1006): its heading and its peak on one line, whatever the theme's font. */
+const HEADS = ".canccu-widget--activity_graph > .canccu-widget__head";
+/** The readable floor: test/stack/readability.mjs's 2.5 % of the screen's short side, and a hair. */
+const FLOOR = 0.0255;
+/** The peak in two balanced lines takes a little over half its one line's width. */
+const STACKED = 0.56;
+
+/**
+ * A head fitted to one row, in steps that each hold over a theme's own sizes (Synthwave's heading
+ * is in rem), so all inline: the heading and the peak step down together, never under the
+ * readable floor; then the peak stacks in two short lines beside the heading ("peak 34 ·" over
+ * "Fri 22:00"), the gap halves and the heading's wide tracking closes up. Only a heading still too
+ * long then ends in "…" (graphs.css).
+ */
+export function fitHeads(root: ParentNode): void {
+  watchFonts();
+  for (const head of root.querySelectorAll<HTMLElement>(HEADS)) {
+    if (head.clientWidth === 0) continue;
+    const key = `${String(head.clientWidth)}:${String(fontLoads)}:${String(styles)}:${head.textContent}`;
+    if (head.dataset.fit === key) continue;
+    const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
+    if (title === undefined) continue;
+    const parts = meta === undefined ? [title] : [title, meta];
+    for (const el of [head, ...parts]) el.removeAttribute("style");
+    const view = head.ownerDocument.defaultView;
+    const floor = FLOOR * Math.min(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
+    const sizes = parts.map((el) => parseFloat(getComputedStyle(el).fontSize) || 0);
+    const over = () => title.scrollWidth > title.clientWidth + 1;
+    for (let i = 1; over() && i < STEPS.length; i += 1) {
+      const step = STEPS[i] ?? 1;
+      parts.forEach((el, j) => {
+        const size = sizes[j] ?? 0;
+        el.style.fontSize = `${String(Math.min(size, Math.max(floor, size * step)))}px`;
+      });
+    }
+    if (over() && meta !== undefined) {
+      const width = meta.getBoundingClientRect().width;
+      Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
+      head.style.columnGap = "calc(1 * var(--canccu-u))";
+    }
+    if (over()) title.style.letterSpacing = "0.02em";
+    head.dataset.fit = key;
+  }
+}
