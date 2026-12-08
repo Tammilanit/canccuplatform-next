@@ -5,10 +5,11 @@ time zone, counted from the day of the run, so a demo is always current.
 
 The seed adds through the same path as `POST /api/agenda/items`, as its own actor (no user), so
 screens, phones, reminders and Moments see ordinary items. It owns the agenda while every change
-since its last run is its own: then a run on a later day moves the run of show to that day. An
-item added, edited, delayed or removed by anyone else (a person, the tournament module) keeps it
-out. `--force` (resetting the demo event, docs/operations/dev-server.md) removes every item the
-tournament module does not manage and adds the demo run of show again."""
+since its last run is its own or one to an item the tournament module manages (the demo cup's
+sessions, which the tournament's own seed moves, #978): then a run on a later day moves the run of
+show to that day. An item added, edited, delayed or removed by a person keeps it out. `--force`
+(resetting the demo event, docs/operations/dev-server.md) removes every item the tournament module
+does not manage and adds the demo run of show again."""
 
 from __future__ import annotations
 
@@ -71,18 +72,24 @@ def demo_items(today: date, zone: ZoneInfo) -> list[dict[str, Any]]:
 
 
 async def _state(conn: Any) -> tuple[bool, datetime | None]:
-    """Whether anyone else changed the agenda since the seed's last run, and that run's time."""
+    """Whether anyone else changed the agenda since the seed's last run, and that run's time.
+    Changes to the tournament's items do not count, as `--force` keeps those items: the module's
+    own (a removed item's row is gone, so its actor tells) and a person's to one still there."""
     last: datetime | None = await conn.fetchval(
         "SELECT max(at) FROM agenda_changes"
         " WHERE actor_user_id IS NULL AND actor_name = $1 AND action = 'added'",
         SEED.name,
     )
     others = await conn.fetchval(
-        "SELECT EXISTS (SELECT 1 FROM agenda_changes"
-        " WHERE (actor_user_id IS NOT NULL OR actor_name <> $1)"
-        " AND ($2::timestamptz IS NULL OR at > $2))",
+        "SELECT EXISTS (SELECT 1 FROM agenda_changes c"
+        " WHERE (c.actor_user_id IS NOT NULL OR c.actor_name <> $1)"
+        " AND NOT (c.actor_user_id IS NULL AND c.actor_name = $3)"
+        " AND NOT EXISTS (SELECT 1 FROM agenda_items i"
+        " WHERE i.id = c.item_id AND i.managed_by IS NOT NULL)"
+        " AND ($2::timestamptz IS NULL OR c.at > $2))",
         SEED.name,
         last,
+        store.TOURNAMENT.name,
     )
     return bool(others), last
 
@@ -119,7 +126,9 @@ async def seed_demo_agenda(d: Deps, version: str, time_zone: str, *, force: bool
         if not force:
             if others:
                 return HAND_MADE
-            first: datetime | None = min((r["planned_starts_at"] for r in rows), default=None)
+            # The seed's own items: the tournament's may already be on today (#978).
+            own = (r["planned_starts_at"] for r in rows if r["managed_by"] is None)
+            first: datetime | None = min(own, default=None)
             if last is not None and first is not None and first.astimezone(zone).date() == today:
                 return UP_TO_DATE
         for row in rows:
