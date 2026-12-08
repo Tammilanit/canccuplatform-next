@@ -35,6 +35,14 @@ const ENTRIES = [
     why: "Top games cuts a long name with no …",
   },
   {
+    themes: ["daylight"],
+    check: "cut",
+    box: /^top_games$/,
+    view: /^dashboard-graphs$/,
+    issue: "#1006",
+    why: "Top games with each game's peak cuts a short name beside its numbers, with no …",
+  },
+  {
     themes: ["level-up"],
     check: "padding",
     box: /^header/,
