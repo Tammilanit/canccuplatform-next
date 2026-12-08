@@ -21,9 +21,7 @@ const BOXES =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
 const OWN_FIT = [
   ".canccu-is-claim",
-  ...["announcement", "now_playing", "top_games"].map(
-    (type) => `.canccu-widget--${type}`,
-  ),
+  ...["announcement", "now_playing", "top_games"].map((type) => `.canccu-widget--${type}`),
 ].join(", ");
 
 /** The text the box draws, as its nodes: what must stay whole as it grows. */
