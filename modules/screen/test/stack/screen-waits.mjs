@@ -92,6 +92,13 @@ export async function railShowsIdle(page) {
     throw new Error("the rail drew its run of show without a row");
   if ((await page.$(".canccu-region--rail .canccu-widget__zone")) !== null)
     throw new Error("the rail's logo names the zone: a second header, not the event's card");
+  // One logo box at most besides the header's (#984): another box with nothing to show gives its
+  // cells away (contracts/screen.md, Waiting boxes).
+  const logos = await page.$$eval(
+    '.canccu-region:not([data-role="header"]) > .canccu-widget--logo.canccu-is-active',
+    (els) => els.map((el) => el.parentElement?.className ?? ""),
+  );
+  if (logos.length > 1) throw new Error(`${logos.length} boxes show the logo: ${logos.join(", ")}`);
 }
 
 /** The pairing code's expiry is the frame's last line, under the instruction (mockup 05, sheet 9). */

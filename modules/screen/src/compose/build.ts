@@ -15,7 +15,7 @@ import { poolShares } from "./pool-share.js";
 import { shuffled } from "./seeded.js";
 import type { HeaderMode, HubQrMode } from "./parts.js";
 import { grown, traded } from "./showcase.js";
-import { handedOver, isWaiting } from "./waiting.js";
+import { handedOver, isUpright, isWaiting } from "./waiting.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -210,12 +210,13 @@ function settled(
   layout: Layout,
   input: BuildInput,
 ): { placed: readonly LayoutRegion[]; shares: Shares } {
+  const stacked = isUpright(layout);
   const placedWith = (waiting: ReadonlySet<string>): readonly LayoutRegion[] =>
     roomFor(
       swapped.filter((r) => !waiting.has(r.id)),
       swapped.filter((r) => waiting.has(r.id)),
       input,
-    ) ?? handedOver(swapped, waiting);
+    ) ?? handedOver(swapped, waiting, stacked);
   let waiting = new Set<string>();
   for (;;) {
     const placed = placedWith(waiting);
