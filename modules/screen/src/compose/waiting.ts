@@ -39,6 +39,12 @@ export const hasStatisticsBoxes = (layout: Layout): boolean =>
     (r) => r.widgets.length > 0 && r.widgets.every((w) => STATISTICS.has(w.widget)),
   );
 
+/** A layout taller than it is wide (its `aspect`, width:height): a portrait one. */
+export function isUpright(layout: Layout): boolean {
+  const [w, h] = layout.aspect.split(":").map(Number);
+  return h > w;
+}
+
 const rowsMatch = (a: Area, b: Area): boolean => a.row === b.row && a.rows === b.rows;
 
 interface Run {
@@ -64,30 +70,70 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
   return out;
 }
 
+const columnsMatch = (a: Area, b: Area): boolean =>
+  a.column === b.column && a.columns === b.columns;
+
+/** Runs over exactly the same columns that touch one above the other, joined (#984). */
+function stacks(left: readonly Run[]): Run[] {
+  const out: Run[] = [];
+  for (const r of [...left].sort((a, b) => a.area.row - b.area.row)) {
+    const run = out.find(
+      (o) =>
+        o.layer === r.layer &&
+        columnsMatch(o.area, r.area) &&
+        o.area.row + o.area.rows === r.area.row,
+    );
+    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area } });
+    else run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
+  }
+  return out;
+}
+
 /**
  * The drawn regions with the waiting ones' cells handed over: each run to the drawn region of its
  * layer over exactly its rows that touches it on the left, else on the right, else to nobody (the
- * background). Neighbours are found on the areas as they come in, so a region given two runs (one
- * on each side) takes both.
+ * background). On a `stacked` layout (a portrait one, whose boxes span its width, so no run has a
+ * box beside it), the runs left so far join with those above and below them, and each goes to the
+ * drawn region over exactly its columns that touches it above, else below (#984): a blank band
+ * across the screen, or a logo box under the hero, is what the background would show there.
+ * Neighbours are found on the areas as they come in, so a region given two runs (one on each
+ * side) takes both.
  */
 export function handedOver(
   regions: readonly LayoutRegion[],
   waitingIds: ReadonlySet<string>,
+  stacked = false,
 ): readonly LayoutRegion[] {
   if (waitingIds.size === 0) return regions;
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
   const grown = new Map<LayoutRegion, Area>();
+  const left: Run[] = [];
   for (const { layer, area: run } of runs(regions.filter((r) => waitingIds.has(r.id)))) {
     const sameRows = (r: LayoutRegion): boolean =>
       (r.layer ?? 0) === layer && rowsMatch(r.area, run);
     const taker =
       drawn.find((r) => sameRows(r) && r.area.column + r.area.columns === run.column) ??
       drawn.find((r) => sameRows(r) && r.area.column === run.column + run.columns);
+    if (taker === undefined) {
+      left.push({ layer, area: run });
+      continue;
+    }
+    const area = grown.get(taker) ?? taker.area;
+    const start = Math.min(area.column, run.column);
+    const end = Math.max(area.column + area.columns, run.column + run.columns);
+    grown.set(taker, { ...area, column: start, columns: end - start });
+  }
+  for (const { layer, area: run } of stacked ? stacks(left) : []) {
+    const sameColumns = (r: LayoutRegion): boolean =>
+      (r.layer ?? 0) === layer && columnsMatch(r.area, run);
+    const taker =
+      drawn.find((r) => sameColumns(r) && r.area.row + r.area.rows === run.row) ??
+      drawn.find((r) => sameColumns(r) && r.area.row === run.row + run.rows);
     if (taker === undefined) continue;
     const area = grown.get(taker) ?? taker.area;
-    const left = Math.min(area.column, run.column);
-    const right = Math.max(area.column + area.columns, run.column + run.columns);
-    grown.set(taker, { ...area, column: left, columns: right - left });
+    const top = Math.min(area.row, run.row);
+    const foot = Math.max(area.row + area.rows, run.row + run.rows);
+    grown.set(taker, { ...area, row: top, rows: foot - top });
   }
   return drawn.map((r) => {
     const area = grown.get(r);
