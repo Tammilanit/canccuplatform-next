@@ -37,6 +37,8 @@ import "./announce-icons.css";
 import "./announce-motion.css";
 import "./test-pattern.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
+import { BundleUpdate } from "./bundle-update.js";
+import type { Memory } from "./bundle-update.js";
 import { CheckPage } from "./check.js";
 import { OfflineStore } from "./offline.js";
 import { Player } from "./player.js";
@@ -49,6 +51,15 @@ const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce
 // Neither exists outside a secure context (the plain-http IP-mode stack).
 const worker = "serviceWorker" in navigator ? navigator.serviceWorker : undefined;
 const caches = "caches" in globalThis ? globalThis.caches : undefined;
+
+/** The tab's storage, which a reload keeps; reading it throws where the browser forbids it. */
+function tabMemory(): Memory | null {
+  try {
+    return sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 if (body.dataset.page === "zone") {
   const zone = new VirtualScreen({
@@ -110,4 +121,17 @@ if (body.dataset.page === "zone") {
     offline,
   });
   void player.start();
+  // Only the kiosk updates itself: a virtual screen or a Studio preview never reloads on its own.
+  new BundleUpdate({
+    loaded: bundle,
+    fetch: fetchFn,
+    state: () => (player.live.running ? player.state : null),
+    offline: () => player.live.offline,
+    serverNow: () => player.live.heartbeat.serverNow(),
+    now: Date.now,
+    memory: tabMemory(),
+    reload: () => {
+      location.reload();
+    },
+  }).start();
 }

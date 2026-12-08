@@ -87,13 +87,18 @@ interface Rig {
   update: BundleUpdate;
 }
 
-function rig(state: ScreenState | null, mem: Memory | null = memory(), loaded = "1.0.0"): Rig {
+/** `before` runs ahead of the first check, which `start` makes at once. */
+function rig(
+  state: ScreenState | null,
+  mem: Memory | null = memory(),
+  before?: (r: Rig) => void,
+): Rig {
   const api = new FakeApi().on(PROBE, () => new Response(null, { status: 200 }));
   let reloads = 0;
   const box = { current: state };
   const offline = { current: false };
   const host: UpdateHost = {
-    loaded,
+    loaded: "1.0.0",
     fetch: api.fetch,
     state: () => box.current,
     offline: () => offline.current,
@@ -104,9 +109,10 @@ function rig(state: ScreenState | null, mem: Memory | null = memory(), loaded = 
       reloads += 1;
     },
   };
-  const update = new BundleUpdate(host);
-  update.start();
-  return { api, reloads: () => reloads, state: box, offline, update };
+  const r = { api, reloads: () => reloads, state: box, offline, update: new BundleUpdate(host) };
+  before?.(r);
+  r.update.start();
+  return r;
 }
 
 const newer = (over: Partial<ScreenState> = {}): ScreenState =>
@@ -135,7 +141,7 @@ describe("a screen's own update to a new bundle", () => {
     expect(r.api.calls).toContain(PROBE);
     expect(r.reloads()).toBe(1);
     // Kept across the reload, for the loop guard of the page that comes back.
-    expect(JSON.parse(mem.items.get(TRIED_KEY) ?? "null")).toEqual({ version: NEW, at: T0 + 1000 });
+    expect(JSON.parse(mem.items.get(TRIED_KEY) ?? "null")).toEqual({ version: NEW, at: T0 });
   });
 
   it("never reloads for the version it runs already", async () => {
@@ -146,7 +152,9 @@ describe("a screen's own update to a new bundle", () => {
   });
 
   it("waits for a claim to end, and reloads once it has", async () => {
-    const r = make(newer({ regions: [region({ id: "_overlay", role: "overlay", claim: claim() })] }));
+    const r = make(
+      newer({ regions: [region({ id: "_overlay", role: "overlay", claim: claim() })] }),
+    );
     await vi.advanceTimersByTimeAsync(29_000);
     expect(r.reloads()).toBe(0);
     expect(r.api.calls).toEqual([]);
@@ -178,7 +186,9 @@ describe("a screen's own update to a new bundle", () => {
 
   it("reloads after 10 minutes even when no quiet moment comes", async () => {
     const endless = claim({ ends_at: null });
-    const r = make(newer({ regions: [region({ id: "_overlay", role: "overlay", claim: endless })] }));
+    const r = make(
+      newer({ regions: [region({ id: "_overlay", role: "overlay", claim: endless })] }),
+    );
     await vi.advanceTimersByTimeAsync(LATEST_MS - 1000);
     expect(r.reloads()).toBe(0);
     await vi.advanceTimersByTimeAsync(1000);
@@ -229,8 +239,9 @@ describe("a screen's own update to a new bundle", () => {
   });
 
   it("never reloads while offline", async () => {
-    const r = make(newer());
-    r.offline.current = true;
+    const r = make(newer(), memory(), (rr) => {
+      rr.offline.current = true;
+    });
     await vi.advanceTimersByTimeAsync(LATEST_MS * 2);
     expect(r.reloads()).toBe(0);
     expect(r.api.calls).toEqual([]);
@@ -240,9 +251,10 @@ describe("a screen's own update to a new bundle", () => {
   });
 
   it("never reloads into a bundle it cannot fetch, and asks again a minute later", async () => {
-    const r = make(newer());
-    r.api.on(PROBE, () => new Response(null, { status: 404 }));
-    await vi.advanceTimersByTimeAsync(PROBE_EVERY_MS);
+    const r = make(newer(), memory(), (rr) => {
+      rr.api.on(PROBE, () => new Response(null, { status: 404 }));
+    });
+    await vi.advanceTimersByTimeAsync(PROBE_EVERY_MS - 1000);
     expect(r.reloads()).toBe(0);
     expect(r.api.calls.filter((c) => c === PROBE)).toHaveLength(1);
     r.api.on(PROBE, () => new Response(null, { status: 200 }));

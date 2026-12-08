@@ -91,7 +91,7 @@ export async function readAnswer(response: Response): Promise<Answer> {
 
 export async function call(
   fetchFn: Fetch,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "HEAD",
   path: string,
   json?: unknown,
 ): Promise<Answer> {
