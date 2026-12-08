@@ -233,6 +233,7 @@
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3)) {
       display: grid;
+      /* canccu-grid: fixed screen — the stats widget's three numbers as two over one in a box */
       grid-template-columns: 1fr 1fr;
       align-content: space-evenly;
       justify-items: center;
