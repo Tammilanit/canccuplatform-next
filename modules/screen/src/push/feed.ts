@@ -10,6 +10,7 @@ import { withTenant } from "@canccu/kit";
 import type { Bus, Logger, TenantContext } from "@canccu/kit";
 import type { ComposeDeps } from "../compose/state.js";
 import type { RunningPreview } from "../preview/state.js";
+import { noteSentBundle } from "./device-state.js";
 import { keys } from "./store.js";
 import type { Entry, Fanout, Message, Orientation, ZoneRecord } from "./store.js";
 
@@ -195,7 +196,7 @@ export abstract class Feed<R extends FeedRequest = FeedRequest> {
     }
     this.epoch = record?.zone.epoch ?? "0";
     this.version = record?.version ?? 0;
-    this.write({ event: "state", data: placed.state });
+    await this.sendWhole(placed.state);
     // A change published between the build and the subscription above is caught here.
     await this.catchUp();
   }
@@ -247,6 +248,13 @@ export abstract class Feed<R extends FeedRequest = FeedRequest> {
     }
     this.epoch = record.zone.epoch;
     this.version = record.version;
-    this.write({ event: "state", data: this.stateOf(record) });
+    await this.sendWhole(this.stateOf(record));
+  }
+
+  /** A whole `state`; a device's remembers the bundle it names, for the next resume (placeDevice). */
+  private async sendWhole(state: Record<string, unknown>): Promise<void> {
+    const id = this.deviceId;
+    if (id !== null) await noteSentBundle(this.deps, id, state);
+    this.write({ event: "state", data: state });
   }
 }

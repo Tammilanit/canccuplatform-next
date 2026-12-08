@@ -242,4 +242,17 @@ describe.skipIf(!DATABASE_URL)("a paired kiosk after a dev deploy", () => {
     expect(file.statusCode).toBe(200);
     expect(file.headers["cache-control"]).toContain("immutable");
   });
+
+  it("gets a whole state, not a resume, when it reconnects after the version moved", async () => {
+    const { token } = await client.screen();
+    const sse = client.open(token);
+    const first = await sse.next("state");
+    const lastId = first.id;
+    sse.close();
+    h.bundles.moveTo("test-0000abc");
+    const again = client.open(token, lastId);
+    const state = await again.next("state");
+    expect(state.data.bundle).toEqual({ version: "test-0000abc" });
+    again.close();
+  });
 });
