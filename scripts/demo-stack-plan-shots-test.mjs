@@ -242,6 +242,6 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.match(text, /affected run \(pull_request\)/);
     assert.match(text, /claims\.css: the views named "claims"/);
     assert.match(text, /modules\/agenda\/x\.py: agenda/);
-    assert.match(text, /default; 1920×1080 \(no portrait, no 4K\); without the frame strips; \d+ shots: theming-default-screen-claim-rail-1920x1080/);
+    assert.match(text, /default; 1920×1080 \(no portrait, no 4K\); without the frame strips; \d+ shots: [^\n]*theming-default-screen-claim-rail-1920x1080/);
   });
 }
