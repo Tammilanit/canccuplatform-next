@@ -90,7 +90,7 @@
   }
 
   /*
-   * Portrait's Right now is a strip of two rows: each number at the Dashboard's size, with its label
+   * Portrait's Right now is a strip of two rows: each number sized by the box, with its label
    * and peak close under it as in the Dashboard's strip (widgets.css), so the box keeps its padding. Centred with room to
    * spare, its title stood at the box's very edge, closer than any other box's.
    */
@@ -107,9 +107,9 @@
     gap: 0;
   }
 
+  /* The numbers' size comes from the box (box-fill.css, #984). Figures have no descenders: the
+     line box need not reserve room for them. */
   .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__big {
-    font-size: calc(5.5 * var(--canccu-u));
-    /* Figures have no descenders: the line box need not reserve room for them. */
     line-height: 0.9;
   }
 

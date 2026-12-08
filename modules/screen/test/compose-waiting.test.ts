@@ -206,6 +206,45 @@ describe("a box waiting for its source", () => {
     }
     expect(blank).toEqual([]);
   });
+
+  it("leaves no blank band on Portrait (#984): Right now's rows go to the box above", () => {
+    const portrait = (over: Partial<BuildInput>) =>
+      build({ layoutId: null }, { portrait: true, ...over });
+    const next = {
+      id: "a",
+      title: "Demo Cup",
+      kind: "tournament",
+      starts_at: "2026-03-14T19:00:00Z",
+      ends_at: null,
+      delay_minutes: 0,
+      location: null,
+      visibility: "public",
+    };
+    // The run of show gives the rail its share; Right now waits for the bot's counts.
+    const demo = portrait({ facts: { ...facts, agenda: { current: [], next: [next] } } });
+    expect(areas(demo)).toMatchObject({ hero: at(1, 3, 6, 6), rail: at(1, 9, 6, 5) });
+    expect(demo.some((r) => r.id === "right_now")).toBe(false);
+    // Nothing for the rail either: the rail and Right now go to the hero, no logo box below it.
+    const quiet = portrait({});
+    expect(areas(quiet)).toMatchObject({ hero: at(1, 3, 6, 11), venue_rail: at(1, 14, 6, 2) });
+    expect(quiet.some((r) => r.id === "rail" || r.id === "right_now")).toBe(false);
+    for (const regions of [demo, quiet]) {
+      const blank: string[] = [];
+      for (let row = 1; row <= 16; row++)
+        for (let column = 1; column <= 6; column++)
+          if (
+            !regions.some(
+              ({ area: a }) =>
+                column >= a.column &&
+                column < a.column + a.columns &&
+                row >= a.row &&
+                row < a.row + a.rows,
+            )
+          )
+            blank.push(`${column},${row}`);
+      expect(blank).toEqual([]);
+    }
+  });
 });
 
 describe("the hand-over by runs", () => {
@@ -250,6 +289,46 @@ describe("the hand-over by runs", () => {
     expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
       a: at(1, 1, 8, 6),
       top: at(9, 1, 4, 6),
+    });
+  });
+
+  it("stacked (#984): gives a run with no box beside it to the box above, else below", () => {
+    // A portrait layout's boxes span its width: no run there has a box beside it.
+    const regions = [
+      box("hero", at(1, 1, 6, 6)),
+      box("w1", at(1, 7, 6, 3)),
+      box("w2", at(1, 10, 6, 2)),
+      box("venue", at(1, 12, 6, 2)),
+      box("w3", at(1, 14, 6, 2)),
+      box("ticker", at(1, 16, 6, 1)),
+    ];
+    const out = handedOver(regions, new Set(["w1", "w2", "w3"]), true);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+      hero: at(1, 1, 6, 11),
+      venue: at(1, 12, 6, 4),
+      ticker: at(1, 16, 6, 1),
+    });
+    // Not stacked, the runs go to the background as before.
+    expect(handedOver(regions, new Set(["w1", "w2", "w3"])).map((r) => r.area)).toEqual([
+      at(1, 1, 6, 6),
+      at(1, 12, 6, 2),
+      at(1, 16, 6, 1),
+    ]);
+  });
+
+  it("stacked: a box beside the run still goes first, and only exactly its columns take it", () => {
+    const regions = [
+      box("top", at(1, 1, 6, 4)),
+      box("left", at(1, 5, 3, 4)),
+      box("w1", at(4, 5, 3, 4)),
+      box("w2", at(1, 9, 4, 4)),
+      box("foot", at(1, 13, 6, 4)),
+    ];
+    const out = handedOver(regions, new Set(["w1", "w2"]), true);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+      top: at(1, 1, 6, 4),
+      left: at(1, 5, 6, 4),
+      foot: at(1, 13, 6, 4),
     });
   });
 

@@ -1,0 +1,153 @@
+/*
+ * A wide box sets its parts side by side (#984): Portrait's rail (1080 × 360) and its Right now
+ * strip (1080 × 240). Stacked, a widget sized to the box (box-fill.css, #980) is capped by the
+ * box's height and leaves its width empty, so it drew smaller than in a landscape box of the same
+ * area. `data-wide` (fit.ts) marks a box at least 2.2 times as wide as high; the Dashboard keeps
+ * its own showcase shapes (dashboard.css, box-fill.css). In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  /*
+   * The countdown: what and when at the left, "Starts in" and the count at the right, each sized
+   * by the box's height, which the group stacked shared four ways.
+   */
+  .canccu-layout:not(.canccu-layout--dashboard)
+    .canccu-region
+    > .canccu-widget--countdown[data-wide]:not(.canccu-is-claim) {
+    display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the count beside its name */
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    column-gap: calc(4 * var(--canccu-u));
+    row-gap: calc(1 * var(--canccu-u));
+  }
+
+  .canccu-layout:not(.canccu-layout--dashboard)
+    .canccu-region
+    > .canccu-widget--countdown[data-wide]:not(.canccu-is-claim)
+    > * {
+    grid-column: 1;
+  }
+
+  .canccu-layout:not(.canccu-layout--dashboard)
+    .canccu-region
+    > .canccu-widget--countdown[data-wide]:not(.canccu-is-claim)
+    > .canccu-widget__count {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin: 0;
+  }
+
+  .canccu-layout:not(.canccu-layout--dashboard)
+    .canccu-region
+    > .canccu-widget--countdown[data-wide]:not(.canccu-is-claim)
+    .canccu-widget__headline {
+    font-size: max(
+      3.4 * var(--canccu-u),
+      calc(min(9.3 * var(--canccu-u), 20cqh, 6cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-layout:not(.canccu-layout--dashboard)
+    .canccu-region
+    > .canccu-widget--countdown[data-wide]:not(.canccu-is-claim)
+    .canccu-widget__count
+    .canccu-widget__big {
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(30 * var(--canccu-u), 40cqh, 10cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  /*
+   * Right now: its heading at the left, its numbers in a row beside it, each as tall as the box
+   * allows over its label; in a strip (under 25vmin) the heading above them took a third of the
+   * height. Three numbers, or numbers with their peaks, a little smaller.
+   */
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide] {
+    display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the heading beside the numbers */
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: calc(4 * var(--canccu-u));
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    > * {
+    grid-column: 2;
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    > .canccu-widget__title {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    .canccu-widget__stats {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-evenly;
+    align-items: center;
+    margin: 0;
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    .canccu-widget__stat {
+    align-items: center;
+    text-align: center;
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    .canccu-widget__big {
+    font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 44cqh, 14cqw));
+  }
+
+  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats[data-wide]
+    .canccu-widget__stats:is(:has(> :nth-child(3)), :has(.canccu-widget__peak))
+    .canccu-widget__big {
+    font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 36cqh, 10cqw));
+  }
+
+  /* In a strip, a peak wraps at its dot rather than run into its neighbour (box-fill.css). */
+  @container (height < 25vmin) {
+    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats[data-wide]
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 70cqh, 14cqw));
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats[data-wide]
+      .canccu-widget__stats:is(:has(> :nth-child(3)), :has(.canccu-widget__peak))
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 40cqh, 10cqw));
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats[data-wide]
+      .canccu-widget__peak {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}
