@@ -1,7 +1,8 @@
 """What the hub's Play tab says (L1, D10, #948): the urgent "where to go" pinned on top, my matches
 with my team, my room and who I play, and my next sessions, each opening the tournament's My
-sessions. One card under the poster, the same at phone and desktop width (0032). HTML only;
-play_page picks the state."""
+sessions. One card under the poster on a phone (sheet 21); from 1100 px the card takes the page's
+width under a slim poster, my matches beside my sessions (sheet 26, 0032). HTML only; play_page
+picks the state."""
 
 from __future__ import annotations
 
@@ -170,9 +171,15 @@ def sessions(days: list[dict[str, Any]], summary: dict[str, Any], zone: str) -> 
 
 def page(read: dict[str, Any], zone: str) -> str:
     summary = read.get("summary") or {}
+    # The sections in a box of their own: side by side from 1100 px (sheet 26), stacked below it.
     return (
-        where_to_go(summary.get("where_to_go"))
+        '<div class="canccu-play">'
+        + where_to_go(summary.get("where_to_go"))
+        + '<div class="canccu-play__head">'
         + _head("Your matches, your team and where to go.")
+        + "</div>"
+        + '<div class="canccu-play__cols">'
         + matches(read.get("matches") or [])
         + sessions(read.get("days") or [], summary, zone)
+        + "</div></div>"
     )

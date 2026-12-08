@@ -6,6 +6,7 @@ page that says so."""
 from __future__ import annotations
 
 import html
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -151,3 +152,16 @@ async def test_a_match_on_without_a_room_says_it_is_on(env: Env) -> None:
     env.hub.play = member(summary={**SUMMARY, "where_to_go": go})
     text = text_of(await play(env, "u_a"))
     assert "Your match is on now" in text and "your room" not in text
+
+
+async def test_at_desktop_width_my_matches_and_my_sessions_sit_side_by_side(env: Env) -> None:
+    # Sheet 26 (the step 7 plan): at 1280 px the sections stand in two columns, the main one
+    # first; under 1100 px they stack as the phone's card (sheet 21).
+    env.hub.play = member()
+    text = text_of(await play(env, "u_a"))
+    cols = text.index('<div class="canccu-play__cols">')
+    assert cols < text.index("My matches") < text.index("My next sessions")
+    assert text.index("Go to Team 2 now") < cols
+    css = (Path(__file__).parents[1] / "src/canccu_notify/static/notify.css").read_text()
+    wide = css[css.index("@media (min-width: 1100px)") :]
+    assert ".canccu-front:has(.canccu-play)" in wide and ".canccu-play__cols" in wide

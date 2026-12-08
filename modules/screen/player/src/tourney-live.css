@@ -211,6 +211,7 @@
   /* A portrait stage stacks the columns. */
   @container (orientation: portrait) {
     .canccu-widget__tourney-split {
+      /* canccu-grid: fixed screen — the player's or a layout's own grid: a portrait stage, one column */
       grid-template-columns: minmax(0, 1fr);
     }
 
