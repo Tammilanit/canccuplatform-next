@@ -29,6 +29,7 @@ import "./stage-backdrop.css";
 import "./scene.css";
 import "./director.css";
 import "./graphs.css";
+import "./graph-heat.css";
 import "./hero.css";
 import "./announce.css";
 import "./announce-motion.css";

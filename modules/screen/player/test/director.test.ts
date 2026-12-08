@@ -273,7 +273,7 @@ describe("the hero's features", () => {
   it("colours each bar by its top game, with the game's initials and a legend", () => {
     const box = draw("activity_graph", {
       shape: "bars",
-      label: "Online · 24 h · by top game",
+      label: "Online · 24 h",
       points: [
         { time_text: "22:00", value: 40, level: 6, game: 2 },
         { time_text: "23:00", value: 64, level: 10, game: 1, initial: "DG" },
@@ -285,7 +285,11 @@ describe("the hero's features", () => {
     });
     const bars = [...box.querySelectorAll(".canccu-widget__point")];
     expect(bars[0]?.classList).toContain("canccu-widget__point--game-2");
-    expect(bars[1]?.querySelector(".canccu-widget__initial")?.textContent).toBe("DG");
+    // Over its bar, never inside it: text on a bar's colour fails the readability check.
+    const marks = [...box.querySelectorAll(".canccu-widget__marks .canccu-widget__mark")];
+    expect(marks.map((m) => m.textContent)).toEqual(["", "DG"]);
+    expect(marks[1]?.classList).toContain("canccu-widget__mark--10");
+    expect(box.querySelectorAll(".canccu-widget__point .canccu-widget__initial")).toHaveLength(0);
     const legend = [...box.querySelectorAll(".canccu-widget__legend .canccu-widget__legend-game")];
     expect(legend.map((g) => g.textContent)).toEqual(["Demo Game", "Demo Quest"]);
     expect(legend[1]?.classList).toContain("canccu-widget__legend-game--2");
@@ -322,7 +326,7 @@ describe("the hero's features", () => {
       ],
     });
     const rows = [...box.querySelectorAll(".canccu-widget__row")];
-    expect(rows[0]?.querySelector(".canccu-widget__players")?.textContent).toBe(" · peak 18");
+    expect(rows[0]?.querySelector(".canccu-widget__players")?.textContent).toBe("peak 18");
     expect(rows[1]?.querySelector(".canccu-widget__players")).toBeNull();
   });
 

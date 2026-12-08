@@ -110,7 +110,8 @@ describe("the activity graph over the bot's hours", () => {
 
   it("colours each bar by its hour's top game, with a legend and the game's initials on its highest bar", () => {
     const g = graph({ colour: "top_game" });
-    expect(g.label).toBe("Online · 24 h · by top game");
+    // The legend says it is by top game: the label keeps to one line in a third of the screen.
+    expect(g.label).toBe("Online · 24 h");
     const legend = g.games as { name: string; colour: number }[];
     expect(legend.map((l) => l.colour)).toEqual([1, 2, 3, 4]);
     expect(legend[0]?.name).toBe("Demo Game");
@@ -127,7 +128,24 @@ describe("the activity graph over the bot's hours", () => {
         .map((w) => w[0])
         .join(""),
     );
-    expect(initials.map((p) => p.initial).sort()).toEqual(want.sort());
+    // Each game's once; one whose highest bar stands too close to a higher one's goes without.
+    const drawn = initials.map((p) => p.initial as string);
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(drawn.length).toBeGreaterThanOrEqual(3);
+    expect(want).toEqual(expect.arrayContaining(drawn));
+  });
+
+  it("keeps the initials apart: of two games' highest bars close together, the higher keeps its own", () => {
+    const hours = eventHours().map((h, i, all) => {
+      // The last hours' tops side by side, each its game's highest: only every third keeps them.
+      const fromEnd = all.length - 1 - i;
+      return fromEnd < 4 ? { ...h, online: 900 - fromEnd, top_game: GAMES[fromEnd] ?? null } : h;
+    });
+    const { points } = graph({ colour: "top_game" }, { activity: { hours, window_hours: 96 } });
+    const at = points.flatMap((p, i) => (p.initial === undefined ? [] : [i]));
+    for (let k = 1; k < at.length; k++) expect((at[k] ?? 0) - (at[k - 1] ?? 0)).toBeGreaterThanOrEqual(3); // prettier-ignore
+    expect(points.at(-1)?.initial).toBe("DG");
+    expect(points.at(-2)?.initial).toBeUndefined();
   });
 
   it("leaves an hour without the metric's count out: no data is not zero", () => {

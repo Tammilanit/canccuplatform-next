@@ -126,12 +126,15 @@ function cardArt(view: View): HTMLElement | null {
 
 /**
  * What a widget shows, beyond its place in the rotation: a new photo or playlist frame is a new
- * thing, so it fades in; other new data redraws in place.
+ * thing, so it fades in; other new data redraws in place. Each graph is a widget of its own, so
+ * two boxes may show two graphs at once, never the same one (pool-place.ts).
  */
 export function identity(type: string, view: View): string {
   // A new photo, or a new milestone, is a new thing: it pops in rather than redraws in place.
   if (type === "photo" || type === "photo_pop") return JSON.stringify(view.url);
   if (type === "milestone") return JSON.stringify([view.kind, view.value]);
+  // Its label names its metric, window, form and colour (#987).
+  if (type === "activity_graph") return JSON.stringify(view.label);
   if (type === "playlist") {
     const item = view.item as { url?: unknown; started_at?: unknown } | null | undefined;
     return JSON.stringify([item?.url, item?.started_at]);

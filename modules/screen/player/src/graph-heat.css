@@ -1,0 +1,118 @@
+/*
+ * The activity graph's hour by day (design v8 sheet 16; #987; templates-graphs.ts, HEAT), and the
+ * top games' players beside their hours. Colours are the theme's tokens (graphs.css).
+ */
+@layer canccu-base {
+  /*
+   * Hour by day: a row a day, its weekday in a gutter as wide as the scale's, 24 cells beside it,
+   * each the primary over the surface as strong as its level; the busiest ringed in the accent,
+   * the hours to come faint.
+   */
+  .canccu-widget__heat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(0.5 * var(--canccu-u));
+    min-height: 0;
+    padding-top: calc(1.5 * var(--canccu-u));
+  }
+
+  .canccu-widget__heat:not(:has(.canccu-widget__day)) {
+    display: none;
+  }
+
+  .canccu-widget__day {
+    display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a day's 24 hours */
+    grid-template-columns: calc(6 * var(--canccu-u)) repeat(24, minmax(0, 1fr));
+    flex: 1;
+    gap: calc(0.3 * var(--canccu-u));
+    align-items: stretch;
+    max-height: calc(16 * var(--canccu-u));
+    min-height: calc(2 * var(--canccu-u));
+  }
+
+  .canccu-widget__day-name {
+    align-self: center;
+    font-size: calc(3 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__cell {
+    --canccu-heat: 0;
+    border-radius: calc(0.3 * var(--canccu-u));
+    background: color-mix(
+      in srgb,
+      var(--canccu-color-primary) calc(8% + var(--canccu-heat) * 9.2%),
+      var(--canccu-color-surface)
+    );
+  }
+
+  .canccu-widget__cell--none {
+    background: color-mix(in srgb, var(--canccu-color-text-muted) 12%, transparent);
+  }
+
+  .canccu-widget__cell--ahead {
+    background: color-mix(in srgb, var(--canccu-color-text-muted) 12%, transparent);
+    opacity: 0.35;
+  }
+
+  .canccu-widget__cell--peak {
+    outline: max(2px, calc(0.35 * var(--canccu-u))) solid var(--canccu-color-accent);
+    outline-offset: calc(0.1 * var(--canccu-u));
+  }
+
+  .canccu-widget__cell--1 {
+    --canccu-heat: 1;
+  }
+  .canccu-widget__cell--2 {
+    --canccu-heat: 2;
+  }
+  .canccu-widget__cell--3 {
+    --canccu-heat: 3;
+  }
+  .canccu-widget__cell--4 {
+    --canccu-heat: 4;
+  }
+  .canccu-widget__cell--5 {
+    --canccu-heat: 5;
+  }
+  .canccu-widget__cell--6 {
+    --canccu-heat: 6;
+  }
+  .canccu-widget__cell--7 {
+    --canccu-heat: 7;
+  }
+  .canccu-widget__cell--8 {
+    --canccu-heat: 8;
+  }
+  .canccu-widget__cell--9 {
+    --canccu-heat: 9;
+  }
+  .canccu-widget__cell--10 {
+    --canccu-heat: 10;
+  }
+
+  .canccu-widget__heat-hours {
+    display: flex;
+    justify-content: space-between;
+    padding-left: calc(6.3 * var(--canccu-u));
+    font-size: calc(3 * var(--canccu-u));
+    font-variant-numeric: tabular-nums;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--top_games .canccu-widget__meta:has(.canccu-widget__players) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  .canccu-widget--top_games .canccu-widget__players {
+    flex-basis: 100%;
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 500;
+    text-align: end;
+    color: var(--canccu-color-text-muted);
+  }
+}

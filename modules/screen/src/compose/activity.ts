@@ -32,6 +32,8 @@ export const GRAPH_MIN_HOURS = 3;
 /** More bars than this close up: at two days a bar is about a unit wide (director.css). */
 const DENSE_BARS = 48;
 /** The legend's games; every other top game shares the fifth colour. */
+/** Bars between two initials, at least: each is two letters over a bar about a letter wide. */
+const INITIALS_APART = 3;
 const LEGEND_GAMES = 4;
 const HOUR_MS = 3600_000;
 
@@ -56,11 +58,13 @@ export function graphSettings(props: Props): GraphSettings {
 export const drawnLive = (s: GraphSettings): boolean =>
   s.metric !== "games" && s.window === 24 && s.type === "bars" && !s.byGame;
 
-/** "Online · 24 h", "In voice · whole event", "Games · hour by day", "… · by top game". */
+/**
+ * "Online · 24 h", "In voice · whole event", "Games · hour by day". Bars by top game say so in
+ * their legend, so the label keeps to a line in a third of the screen.
+ */
 export function labelOf(s: GraphSettings): string {
   const over = s.window === "event" ? "whole event" : `${String(s.window)} h`;
   const parts = [NAMES[s.metric], s.type === "hour_by_day" ? "hour by day" : over];
-  if (s.byGame && s.type === "bars") parts.push("by top game");
   return parts.join(" · ");
 }
 
@@ -163,7 +167,12 @@ function byGame(points: readonly Point[], bars: readonly Bar[]) {
     const best = highest.get(p.top ?? "");
     if (p.top !== null && colour.has(p.top) && (best === undefined || p.value > (points[best] as Point).value)) highest.set(p.top, i); // prettier-ignore
   });
-  const initials = new Map([...highest.entries()].map(([name, i]) => [i, initialsOf(name)]));
+  // Initials a few bars apart, the highest bars first: closer, two would run into each other.
+  const initials = new Map<number, string>();
+  const byHeight = [...highest.entries()].sort(([, a], [, b]) => (points[b] as Point).value - (points[a] as Point).value); // prettier-ignore
+  for (const [name, i] of byHeight)
+    if ([...initials.keys()].every((j) => Math.abs(i - j) >= INITIALS_APART))
+      initials.set(i, initialsOf(name));
   const coloured = bars.map((b, i) => {
     const top = points[i]?.top ?? null;
     const label = initials.get(i);

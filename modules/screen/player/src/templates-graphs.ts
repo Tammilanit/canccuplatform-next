@@ -16,15 +16,16 @@ const HIDDEN = { "aria-hidden": [t("true")] };
  * The scale and the hours are hidden from a reader: each bar's own label already says its hour
  * and its count. The hours are a row of their own, one cell per bar, not inside the bars: text
  * inside a bar stands on its colour for the readability check and in the tree, though it is drawn
- * under the base. `bar` adds the bar's own parts.
+ * under the base. `bar` adds to each bar's class, `rows` more rows over the bars.
  */
-const graph = (cls: TreeNode[], bar: TreeNode[], inBar: TreeNode[] = []): TreeNode =>
+const graph = (cls: TreeNode[], bar: TreeNode[], rows: TreeNode[] = []): TreeNode =>
   el("div", null, [
     el("div", "scale", [sec("scale", el("span", "gridline", [f("value")]))], HIDDEN),
     el("div", "hours", [sec("points", el("span", "hour", [f("tick_text")]))], HIDDEN),
+    ...rows,
     sec(
       "points",
-      el("span", null, inBar, {
+      el("span", null, [], {
         class: [t("canccu-widget__point canccu-widget__point--"), f("level"), ...bar],
         "aria-label": [f("time_text"), t(": "), f("value")],
       }),
@@ -35,13 +36,29 @@ export const GRAPH: TreeNode = graph([t("canccu-widget__graph")], []);
 
 /**
  * The activity graph's bars or area: its `shape` (`bars`, `dense`, `area`) in the graph's class;
- * per bar its game's colour (1–5) and, on a legend game's highest bar, its initials; per column
- * of the area the level it rises from (the point before it).
+ * per bar its game's colour (1–5); per column of the area the level it rises from (the point
+ * before it). A legend game's initials stand over its highest bar in a row of their own, one cell
+ * per bar lifted to its bar's level, as the hours are under them: text inside a bar would stand
+ * on the bar's colour for the readability check.
  */
 const ACTIVITY_BARS = graph(
   [t("canccu-widget__graph canccu-widget__graph--"), f("shape")],
   [t(" canccu-widget__point--game-"), f("game"), t(" canccu-widget__point--from-"), f("from")],
-  [sec("initial", el("em", "initial", [f("initial")], HIDDEN))],
+  [
+    el(
+      "div",
+      "marks",
+      [
+        sec(
+          "points",
+          el("span", null, [sec("initial", el("em", "initial", [f("initial")]))], {
+            class: [t("canccu-widget__mark canccu-widget__mark--"), f("level")],
+          }),
+        ),
+      ],
+      HIDDEN,
+    ),
+  ],
 );
 
 /** The legend under bars coloured by top game: each game's name in its colour. */

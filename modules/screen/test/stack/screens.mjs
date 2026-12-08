@@ -62,6 +62,7 @@ import {
   FOOD_VIEWS,
   FOOD_SIZES,
   landscapeOf,
+  themedLayoutViews,
   NEW_VIEWS,
   SURGE_MS,
   STAGE_FADE_MS,
@@ -138,10 +139,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           for (const view of LAYOUTS)
             if (!leanSkips(theme, view))
               await attempt(nameOf(theme, view, size), () => layoutShot(theme, view, size));
-        for (const view of ["dashboard-showcase", "dashboard-chat"])
-          await attempt(nameOf(theme, view, HD[0]), () =>
-            layoutShot(theme, "dashboard", HD[0], view),
-          );
+        for (const [view, id] of themedLayoutViews(theme))
+          await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
         if (theme === "default")
           for (const [view, id] of DEFAULT_LAYOUT_VIEWS)
             await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
