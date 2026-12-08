@@ -5,6 +5,7 @@ import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS } from "./announce-levels.mjs";
 import { MOTION_VIEWS, STAGE_VIEWS } from "./handed-stage.mjs";
 import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
 import { POP_VIEWS } from "./handed-pops.mjs";
+import { GRAPH_THEMES, GRAPH_VIEWS } from "./graph-shots.mjs";
 import { POOL_HANDS } from "./pool-shots.mjs";
 
 export const THEMES = [
@@ -61,6 +62,8 @@ export const FOOD_VIEWS = [
   "claim-food-long",
 ];
 export const FOOD_SIZES = [...HD, UHD[0]];
+/** The views whose shot waits for no rail: none drawn, a claim in it, or a takeover over it. */
+export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full"];
 /** The built-ins besides the Pulse and Portrait: 16:9 each, so drawn landscape only. */
 export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
 /** The default theme's other views of those layouts at 1080p: each view and its layout. */
@@ -73,9 +76,19 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ["dashboard-waiting", "dashboard"],
   // The pool boxes with 3, 4 and 8 live widgets, and Playing now in each shape of box (#977).
   ...Object.keys(POOL_HANDS).map((view) => [view, "dashboard"]),
+  // The Match called bar and a full Info that keeps the ticker, over the Dashboard (#983).
+  ["dashboard-claim-overlay", "dashboard"],
+  ["dashboard-claim-full", "dashboard"],
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],
+];
+/** Each theme's views of a built-in layout at 1080p beyond the layouts: each view and its layout. */
+export const themedLayoutViews = (theme) => [
+  ["dashboard-showcase", "dashboard"],
+  ["dashboard-chat", "dashboard"],
+  // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
+  ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
 ];
 // Level-up's 4K is the Pulse's and the frames' only: its other layouts set fixed sizes in rem.
 export const landscapeOf = (theme) =>
@@ -113,8 +126,7 @@ export function planned() {
     out.push(nameOf(theme, "coming-hours", HD[0]));
     for (const size of landscapeOf(theme))
       for (const view of LAYOUTS) if (!leanSkips(theme, view)) out.push(nameOf(theme, view, size));
-    out.push(nameOf(theme, "dashboard-showcase", HD[0]));
-    out.push(nameOf(theme, "dashboard-chat", HD[0]));
+    for (const [view] of themedLayoutViews(theme)) out.push(nameOf(theme, view, HD[0]));
     for (const v of ANNOUNCE_THEMES.includes(theme) ? ANNOUNCE_VIEWS : [])
       for (const size of v.sizes) out.push(nameOf(theme, v.view, size));
     if (LIVING_THEMES.includes(theme))

@@ -1,5 +1,11 @@
 // The zone editor's photo wall settings (contracts/screen.md, Photos), split from studio-zone.js.
 
+/** The settings show while the box lists a photo (src/studio/widget-settings.ts). */
+export function showWall(r, entries) {
+  const wall = r.querySelector("[data-photo-wall]");
+  if (wall) wall.hidden = !entries.some((e) => e.widget === "photo");
+}
+
 /**
  * The box's entries with the photo wall's settings on each `photo` entry: only the props that
  * differ from the wall's defaults (contracts/screen.md, Photos), so an untouched wall saves none.

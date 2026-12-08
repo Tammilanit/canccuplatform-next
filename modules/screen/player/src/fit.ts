@@ -56,17 +56,30 @@ export function fitAnnouncements(root: ParentNode): void {
     // Measured once per text, box size and font set; the player's tick brings a fresh measure.
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(fontLoads)}:${String(styles)}:${box.textContent}`;
     if (box.dataset.fit === key) continue;
-    let i = 0;
-    box.style.setProperty("--canccu-fit", "1");
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("canccu-widget--announcement");
     const over = () =>
       box.scrollHeight > box.clientHeight || (across && box.scrollWidth > box.clientWidth);
-    while (over() && i < STEPS.length - 1) {
-      i += 1;
-      box.style.setProperty("--canccu-fit", String(STEPS[i]));
+    box.removeAttribute("data-no-details");
+    stepDown(box, over);
+    // Still too tall at the last step: the card gives up its details line ("Posted just now",
+    // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
+    // again without it.
+    if (over() && !across && box.querySelector(".canccu-widget__details") !== null) {
+      box.setAttribute("data-no-details", "");
+      stepDown(box, over);
     }
     box.dataset.fit = key;
+  }
+}
+
+/** The largest step at which `over` is false, else the last. */
+function stepDown(box: HTMLElement, over: () => boolean): void {
+  let i = 0;
+  box.style.setProperty("--canccu-fit", "1");
+  while (over() && i < STEPS.length - 1) {
+    i += 1;
+    box.style.setProperty("--canccu-fit", String(STEPS[i]));
   }
 }
 

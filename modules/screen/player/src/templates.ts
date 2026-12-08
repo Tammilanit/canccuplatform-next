@@ -6,6 +6,7 @@
 import type { TreeNode } from "./tree.js";
 import { ANNOUNCEMENT } from "./announce-template.js";
 import { GAMES_TEMPLATES } from "./templates-games.js";
+import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
 import { LIVING_TEMPLATES } from "./templates-living.js";
 import { POP_TEMPLATES } from "./templates-pops.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
@@ -85,30 +86,6 @@ const CODE_BAR: TreeNode = sec(
     }),
   ),
 );
-
-/**
- * A graph's hours as bars (the Dashboard's activity graph, "Today in numbers"): a template holds
- * no styles, so each bar's height out of 10 against the scale's top travels in its class, and the
- * look spaces the scale's gridlines evenly from the top down to 0 (director.css). The scale and the
- * hours are hidden from a reader: each bar's own label already says its hour and its count. The
- * hours are a row of their own, one cell per bar, not inside the bars: text inside a bar stands on
- * its colour for the readability check and in the tree, though it is drawn under the base.
- */
-const GRAPH: TreeNode = el("div", "graph", [
-  el("div", "scale", [sec("scale", el("span", "gridline", [f("value")]))], {
-    "aria-hidden": [t("true")],
-  }),
-  el("div", "hours", [sec("points", el("span", "hour", [f("tick_text")]))], {
-    "aria-hidden": [t("true")],
-  }),
-  sec(
-    "points",
-    el("span", null, [], {
-      class: [t("canccu-widget__point canccu-widget__point--"), f("level")],
-      "aria-label": [f("time_text"), t(": "), f("value")],
-    }),
-  ),
-]);
 
 /** One of "Today in numbers" (sheet 13): the number big, what it counts under it. */
 const figure = (field: string, label: TreeNode[]): TreeNode =>
@@ -267,8 +244,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     ]),
     GRAPH,
   ],
-  // The day's peak is Right now's (#918): the graph shows its scale, which always holds it.
-  activity_graph: [el("p", "kicker", [f("label")]), GRAPH],
+  activity_graph: ACTIVITY_GRAPH,
   // Right now (sheet 10); `still` is Ambient's one line, "N still online" (wall.css).
   stats: [
     el("p", "kicker", [t("Right now")]),

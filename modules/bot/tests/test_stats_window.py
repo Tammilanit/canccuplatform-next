@@ -124,6 +124,7 @@ async def test_detected_games_are_named_only_while_there_is_no_catalogue(env: En
             "application_id": "900",
             "name": "Rocket Game",
             "player_hours": 2.0,
+            "peak_players": 2,
             "previous_rank": None,
         }
     ]
@@ -193,11 +194,22 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
                 "application_id": "900",
                 "name": "Rocket Game",
                 "player_hours": 1.5,
+                "peak_players": 2,
                 "previous_rank": None,
             }
         ],
         "others_hours": 0.5,
         "counts_from": None,
+        "hours": [
+            {
+                "hour": "2026-11-27T09:00:00Z",
+                "online": None,
+                "in_voice": None,
+                "messages": None,
+                "player_hours": 2.0,
+                "top_game": "Rocket Game",
+            }
+        ],
         "total_hours": 2.0,
     }
 

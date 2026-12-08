@@ -1,0 +1,326 @@
+/*
+ * The activity graph as design v8 sheet 16 draws it (#987; contracts/screen.md, Widgets:
+ * `activity_graph`; templates-graphs.ts): its head (label, and its peak or busiest hour), the bars
+ * closed up over days, the area, the bars by top game with their legend and initials, and
+ * "Collecting…" in Studio's preview; hour by day is graph-heat.css's. The bars themselves, the scale and the hours are
+ * director.css's. Colours are the theme's tokens; the games' colours derive from them (sheet 1:
+ * nothing new is a token), the third and fourth turned round the hue wheel from the primary, so
+ * the four stay apart in every theme.
+ */
+@layer canccu-base {
+  .canccu-widget--activity_graph {
+    --canccu-game-1: var(--canccu-color-primary);
+    --canccu-game-2: var(--canccu-color-accent);
+    --canccu-game-3: oklch(from var(--canccu-color-primary) l c calc(h + 120));
+    --canccu-game-4: oklch(from var(--canccu-color-primary) l c calc(h + 240));
+    --canccu-game-5: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--activity_graph .canccu-widget__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(2 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-widget--activity_graph .canccu-widget__head .canccu-widget__meta {
+    flex: none;
+    margin: 0;
+    font-size: calc(3 * var(--canccu-u));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__collecting {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    margin: 0;
+    font-size: calc(4 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  /* Over more than two days a bar is about a unit wide: no gaps, no rounded tops. */
+  :is(.canccu-widget__graph--dense, .canccu-widget__graph--area),
+  :is(.canccu-widget__graph--dense, .canccu-widget__graph--area)
+    :is(.canccu-widget__hours, .canccu-widget__marks) {
+    gap: 0;
+  }
+
+  .canccu-widget__graph--dense .canccu-widget__point {
+    border-radius: 0;
+  }
+
+  /*
+   * The area: each column is the whole graph's height, cut from the level of the point before it
+   * (its `from` class) to its own (its level class), so the columns join into one shape; a band
+   * along the same cut is its line. Levels count tenths of the scale's top, as the bars' do.
+   */
+  .canccu-widget--activity_graph .canccu-widget__graph--area .canccu-widget__point {
+    --canccu-cut-from: calc(100% - var(--canccu-from, 0) * 10%);
+    --canccu-cut-to: calc(100% - var(--canccu-to, 0) * 10%);
+    --canccu-line: max(1px, calc(0.25 * var(--canccu-u)));
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::before,
+  .canccu-widget__graph--area .canccu-widget__point::after {
+    content: "";
+    position: absolute;
+    /* A pixel over the next column, and opaque: two see-through edges side by side leave a seam. */
+    inset: 0 -1px 0 0;
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::before {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--canccu-color-primary) 55%, var(--canccu-color-surface)),
+      color-mix(in srgb, var(--canccu-color-primary) 8%, var(--canccu-color-surface))
+    );
+    clip-path: polygon(0 var(--canccu-cut-from), 100% var(--canccu-cut-to), 100% 100%, 0 100%);
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::after {
+    background: var(--canccu-color-primary);
+    clip-path: polygon(
+      0 calc(var(--canccu-cut-from) - var(--canccu-line)),
+      100% calc(var(--canccu-cut-to) - var(--canccu-line)),
+      100% calc(var(--canccu-cut-to) + var(--canccu-line)),
+      0 calc(var(--canccu-cut-from) + var(--canccu-line))
+    );
+  }
+
+  .canccu-widget__point--from-0 {
+    --canccu-from: 0;
+  }
+  .canccu-widget__point--from-1 {
+    --canccu-from: 1;
+  }
+  .canccu-widget__point--from-2 {
+    --canccu-from: 2;
+  }
+  .canccu-widget__point--from-3 {
+    --canccu-from: 3;
+  }
+  .canccu-widget__point--from-4 {
+    --canccu-from: 4;
+  }
+  .canccu-widget__point--from-5 {
+    --canccu-from: 5;
+  }
+  .canccu-widget__point--from-6 {
+    --canccu-from: 6;
+  }
+  .canccu-widget__point--from-7 {
+    --canccu-from: 7;
+  }
+  .canccu-widget__point--from-8 {
+    --canccu-from: 8;
+  }
+  .canccu-widget__point--from-9 {
+    --canccu-from: 9;
+  }
+  .canccu-widget__point--from-10 {
+    --canccu-from: 10;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--0 {
+    --canccu-to: 0;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--1 {
+    --canccu-to: 1;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--2 {
+    --canccu-to: 2;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--3 {
+    --canccu-to: 3;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--4 {
+    --canccu-to: 4;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--5 {
+    --canccu-to: 5;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--6 {
+    --canccu-to: 6;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--7 {
+    --canccu-to: 7;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--8 {
+    --canccu-to: 8;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--9 {
+    --canccu-to: 9;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--10 {
+    --canccu-to: 10;
+  }
+
+  /* Bars by top game: each in its game's colour, the newest too. */
+  .canccu-widget--activity_graph
+    :is(
+      .canccu-widget__point--game-1,
+      .canccu-widget__point--game-2,
+      .canccu-widget__point--game-3,
+      .canccu-widget__point--game-4,
+      .canccu-widget__point--game-5
+    ) {
+    background: var(--canccu-game);
+  }
+
+  .canccu-widget__point--game-1 {
+    --canccu-game: var(--canccu-game-1);
+  }
+  .canccu-widget__point--game-2 {
+    --canccu-game: var(--canccu-game-2);
+  }
+  .canccu-widget__point--game-3 {
+    --canccu-game: var(--canccu-game-3);
+  }
+  .canccu-widget__point--game-4 {
+    --canccu-game: var(--canccu-game-4);
+  }
+  .canccu-widget__point--game-5 {
+    --canccu-game: var(--canccu-game-5);
+  }
+
+  /*
+   * The initials' row: over the bars' own box, laid out as the bars are, so each cell stands over
+   * its bar; an initial is lifted to its bar's top (its level), and the graph makes room above
+   * the scale's top for one over a full bar.
+   */
+  .canccu-widget__graph:has(.canccu-widget__initial) {
+    --canccu-graph-top: calc(4.5 * var(--canccu-u));
+  }
+
+  .canccu-widget__marks {
+    position: absolute;
+    inset: var(--canccu-graph-top) 0 var(--canccu-graph-hours)
+      calc(var(--canccu-graph-gutter) + var(--canccu-u));
+    display: flex;
+    gap: calc(0.5 * var(--canccu-u));
+  }
+
+  .canccu-widget__mark {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .canccu-widget__initial {
+    position: absolute;
+    bottom: calc(var(--canccu-mark, 0) * 10%);
+    left: 50%;
+    translate: -50% calc(-0.4 * var(--canccu-u));
+    font-size: calc(3 * var(--canccu-u));
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--canccu-color-text);
+  }
+
+  /* The first and last initials hang inside the marks' box, not centred on a one-unit bar: centred,
+     they run into the scale's labels on the left and the box's padding on the right. */
+  .canccu-widget__mark:first-child > .canccu-widget__initial {
+    left: 0;
+    translate: 0 calc(-0.4 * var(--canccu-u));
+  }
+  .canccu-widget__mark:last-child > .canccu-widget__initial {
+    left: auto;
+    right: 0;
+    translate: 0 calc(-0.4 * var(--canccu-u));
+  }
+
+  .canccu-widget__mark--0 {
+    --canccu-mark: 0;
+  }
+  .canccu-widget__mark--1 {
+    --canccu-mark: 1;
+  }
+  .canccu-widget__mark--2 {
+    --canccu-mark: 2;
+  }
+  .canccu-widget__mark--3 {
+    --canccu-mark: 3;
+  }
+  .canccu-widget__mark--4 {
+    --canccu-mark: 4;
+  }
+  .canccu-widget__mark--5 {
+    --canccu-mark: 5;
+  }
+  .canccu-widget__mark--6 {
+    --canccu-mark: 6;
+  }
+  .canccu-widget__mark--7 {
+    --canccu-mark: 7;
+  }
+  .canccu-widget__mark--8 {
+    --canccu-mark: 8;
+  }
+  .canccu-widget__mark--9 {
+    --canccu-mark: 9;
+  }
+  .canccu-widget__mark--10 {
+    --canccu-mark: 10;
+  }
+
+  /* Under a legend the bars are shorter: the scale names its top and zero, its rules stay. */
+  .canccu-widget--activity_graph:has(.canccu-widget__legend-game)
+    .canccu-widget__gridline:not(:first-child, :last-child) {
+    visibility: hidden;
+  }
+
+  .canccu-widget--activity_graph:has(.canccu-widget__legend-game) .canccu-widget__gridline::after {
+    visibility: visible;
+  }
+
+  .canccu-widget__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(0.6 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    margin-top: calc(1.2 * var(--canccu-u));
+    font-size: calc(3 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__legend:not(:has(.canccu-widget__legend-game)) {
+    display: none;
+  }
+
+  .canccu-widget__legend-game {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-u));
+    white-space: nowrap;
+  }
+
+  .canccu-widget__legend-game::before {
+    content: "";
+    width: calc(2 * var(--canccu-u));
+    height: calc(2 * var(--canccu-u));
+    border-radius: calc(0.4 * var(--canccu-u));
+    background: var(--canccu-game);
+  }
+
+  .canccu-widget__legend-game--1 {
+    --canccu-game: var(--canccu-game-1);
+  }
+  .canccu-widget__legend-game--2 {
+    --canccu-game: var(--canccu-game-2);
+  }
+  .canccu-widget__legend-game--3 {
+    --canccu-game: var(--canccu-game-3);
+  }
+  .canccu-widget__legend-game--4 {
+    --canccu-game: var(--canccu-game-4);
+  }
+}

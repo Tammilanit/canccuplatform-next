@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
 import type { RegionView } from "../src/compose/build.js";
 import { poolShares } from "../src/compose/pool-share.js";
-import { ALL_LIVE, liveFacts } from "./pool-facts.js";
+import { ALL_LIVE, botHours, liveFacts } from "./pool-facts.js";
 import type { LiveType } from "./pool-facts.js";
 
 const POOLED = new Set(["hero", "online", "voice", "top_games", "right_now", "rail"]);
@@ -134,5 +134,34 @@ describe("the screen shots' pool boxes (test/stack/pool-shots.mjs)", () => {
       [...played(r)],
     ]);
     expect(POOL_BOXES[n]).toEqual(composed);
+  });
+});
+
+describe("the activity graphs in the pool (#987)", () => {
+  const graphs = (r: RegionView | undefined) =>
+    new Set(
+      (r?.order ?? [])
+        .map((i) => r?.widgets[i])
+        .filter((w) => w?.widget === "activity_graph")
+        .map((w) => w?.view.label),
+    );
+  const build = (layoutId: string, facts = liveFacts(ALL_LIVE)) =>
+    buildRegions({ zone: { key: "main", layoutId, regions: {} }, windowLayoutId: null, themeLayouts: [], portrait: false, facts }).regions; // prettier-ignore
+  const FIVE = ["Online · 24 h", "In voice · 24 h", "Chat · 24 h", "Online · whole event", "Games · hour by day"]; // prettier-ignore
+
+  it("rotates several graphs in one Dashboard box, each skipped under three hours", () => {
+    // No chat counted yet: its graph waits, the other four take turns.
+    const online = build("dashboard").find((r) => r.id === "online");
+    expect(graphs(online)).toEqual(new Set(FIVE.filter((l) => l !== "Chat · 24 h")));
+    const chat = liveFacts(ALL_LIVE);
+    chat.presence = { ...chat.presence, online: chat.presence?.online ?? [], in_voice: chat.presence?.in_voice ?? [], messages: chat.presence?.online ?? [] }; // prettier-ignore
+    expect(graphs(build("dashboard", chat).find((r) => r.id === "online"))).toEqual(new Set(FIVE));
+    const short = { ...liveFacts(ALL_LIVE), activity: { hours: botHours(2), window_hours: 96 } };
+    expect(graphs(build("dashboard", short).find((r) => r.id === "online"))).toEqual(new Set(["Online · 24 h", "In voice · 24 h"])); // prettier-ignore
+  });
+
+  it("rotates them in a Pulse box too", () => {
+    const all = build("pulse").map(graphs);
+    expect(all.some((g) => g.size === 4)).toBe(true);
   });
 });
