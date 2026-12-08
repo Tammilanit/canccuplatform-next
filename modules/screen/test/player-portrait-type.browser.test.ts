@@ -54,9 +54,72 @@ function entries(): Map<string, Entry> {
   for (const r of regions)
     for (const w of r.widgets)
       if (w.widget === "stats" || w.widget === "voice_rooms") out.set(w.widget, w);
+  // The demo's run of show: what runs now beside a delayed next, each its own column in portrait.
+  const agenda = out.get("agenda_now");
+  if (agenda !== undefined) {
+    const item = (id: string, name: string, state: string, more: Record<string, unknown>) => ({
+      id,
+      name,
+      state,
+      ends_text: null,
+      ends_at: null,
+      delay_minutes: 0,
+      kind: "other",
+      ...more,
+    });
+    const items = [
+      item("a", "Dinner", "now", {
+        starts_text: "10:30",
+        ends_text: "11:55",
+        starts_at: "2026-11-25T10:30:00Z",
+        ends_at: "2026-11-25T11:55:00Z",
+        location: "Café",
+      }),
+      item("b", "Demo Game Cup, semis", "next", {
+        starts_text: "12:15",
+        starts_at: "2026-11-25T12:15:00Z",
+        delay_minutes: 15,
+        location: "Stage",
+      }),
+    ];
+    out.set("agenda_demo", { ...agenda, view: { ...agenda.view, items, later: [] } });
+  }
   return out;
 }
 const ENTRIES = entries();
+
+/**
+ * The lines a widget's text stands on, across the box and each piece's own, summed (box-grow.ts
+ * counts them the same way).
+ */
+function linesIn(w: Element): number[] {
+  const count = (spans: [number, number][]): number => {
+    spans.sort((a, b) => a[0] - b[0]);
+    let lines = 0;
+    let foot = -Infinity;
+    for (const [top, bottom] of spans) {
+      if ((top + bottom) / 2 > foot) {
+        lines += 1;
+        foot = bottom;
+      } else foot = Math.max(foot, bottom);
+    }
+    return lines;
+  };
+  const range = document.createRange();
+  const all: [number, number][] = [];
+  let wraps = 0;
+  const walk = document.createTreeWalker(w, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+    if ((n.textContent ?? "").trim() === "" || n.parentElement?.checkVisibility() !== true)
+      continue;
+    range.selectNodeContents(n);
+    const own: [number, number][] = [];
+    for (const r of range.getClientRects()) if (r.height > 0) own.push([r.top, r.bottom]);
+    wraps += count(own);
+    all.push(...own);
+  }
+  return [count(all), wraps];
+}
 
 interface Drawn {
   /** The font size of each kind of text the widget draws, by its class. */
@@ -65,14 +128,21 @@ interface Drawn {
   biggest: number;
   over: boolean;
   clipped: string[];
+  /** The lines its text stands on (across the box, each piece's), and at the screen's unit. */
+  lines: number[];
+  plainLines: number[];
 }
 
-/** `type` alone in region `box` of the `kind` fixture, drawn at `size`. */
+/**
+ * `type` alone in region `box` of the `kind` fixture, drawn at `size`; with `rows`, the box that
+ * tall (the rail with Right now's rows, which Portrait gives it while Right now waits).
+ */
 async function drawn(
   kind: "landscape" | "portrait",
   size: [number, number],
   box: string,
   type: string,
+  rows?: number,
 ): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES[kind]);
@@ -80,12 +150,18 @@ async function drawn(
   const entry = ENTRIES.get(type);
   if (entry === undefined) throw new Error(`no ${type} entry`);
   // The player keeps a type in one box at a time (turns.ts): the others leave it out.
+  const drawnType = entry.widget;
   for (const r of state.regions) {
     if (r.id === box) Object.assign(r, { widgets: [entry], order: [0], rotation: "sequence" });
-    else if (r.widgets.some((w) => w.widget === type)) {
-      r.widgets = r.widgets.filter((w) => w.widget !== type);
+    else if (r.widgets.some((w) => w.widget === drawnType)) {
+      r.widgets = r.widgets.filter((w) => w.widget !== drawnType);
       r.order = r.widgets.map((_, i) => i);
     }
+  }
+  if (rows !== undefined) {
+    const grown = state.regions.find((r) => r.id === box) as Region;
+    grown.area = { ...grown.area, rows };
+    state.regions = state.regions.filter((r) => r.id !== "right_now");
   }
   const page = await screenPage(browser, code, size, Date.parse(state.time));
   await draw(page, state);
@@ -93,7 +169,8 @@ async function drawn(
   await page.waitForTimeout(800);
   await tick(page, 0);
   await tick(page, 0);
-  const out = await page.$eval(`.canccu-region--${box} > .canccu-widget--${type}`, (w) => {
+  const sel = `.canccu-region--${box} > .canccu-widget--${drawnType}`;
+  const out = await page.$eval(sel, (w) => {
     const sizes: Record<string, number> = {};
     let smallest = Infinity;
     let biggest = 0;
@@ -112,8 +189,17 @@ async function drawn(
     return { sizes, smallest, biggest, over };
   });
   const { samples } = await page.evaluate(collectSamples);
+  const count = `(${linesIn.toString()})(document.querySelector(${JSON.stringify(sel)}))`;
+  const lines = await page.evaluate<number[]>(count);
+  await page.$eval(sel, (w: HTMLElement) => w.style.removeProperty("--canccu-u"));
+  const plainLines = await page.evaluate<number[]>(count);
   await page.close();
-  return { ...out, clipped: samples.filter((s) => s.clipped).map((s) => s.text) };
+  return {
+    ...out,
+    clipped: samples.filter((s) => s.clipped).map((s) => s.text),
+    lines,
+    plainLines,
+  };
 }
 
 /** The header's and the ticker's type, by class. */
@@ -131,20 +217,28 @@ async function bands(kind: "landscape" | "portrait", size: [number, number]) {
     date: await px(".canccu-widget--clock .canccu-widget__meta"),
     ticker: await px(".canccu-widget--ticker .canccu-widget__run"),
   };
+  const nameCut = await page.$eval(
+    ".canccu-widget--logo .canccu-widget__name",
+    (el) => el.scrollWidth > el.clientWidth + 1,
+  );
   const { samples } = await page.evaluate(collectSamples);
   await page.close();
-  return { ...out, clipped: samples.filter((s) => s.clipped).map((s) => s.text) };
+  return { ...out, nameCut, clipped: samples.filter((s) => s.clipped).map((s) => s.text) };
 }
 
 const HD: [number, number] = [1080, 1920];
 const LANDSCAPE: [number, number] = [1920, 1080];
 
 describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_000 }, () => {
-  it("draws the header and the ticker 4/3 larger than landscape, and nothing cut", async () => {
+  it("draws the ticker 4/3 larger than landscape, the header larger as its name allows", async () => {
     const wide = await bands("landscape", LANDSCAPE);
     const tall = await bands("portrait", HD);
-    for (const part of ["name", "time", "date", "ticker"] as const)
-      expect(tall[part], part).toBeCloseTo((wide[part] * 4) / 3, 0);
+    expect(tall.ticker).toBeCloseTo((wide.ticker * 4) / 3, 0);
+    expect(tall.time).toBeGreaterThan(wide.time * 1.2);
+    expect(tall.date).toBeGreaterThan(wide.date * 1.2);
+    // The event's name is never cut short to grow.
+    expect(tall.name).toBeGreaterThanOrEqual(wide.name - 0.5);
+    expect(tall.nameCut).toBe(false);
     expect(tall.clipped).toEqual([]);
     // 4K is the same screen: every size doubles.
     const uhd = await bands("portrait", [2160, 3840]);
@@ -161,21 +255,38 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["right_now", "stats", "rail"],
     ["right_now", "voice_rooms", "rail"],
     ["right_now", "agenda_now", "rail"],
+    ["right_now", "agenda_demo", "rail"],
+    ["rail", "agenda_demo", "rail"],
     ["venue_rail", "venue_info", "venue_rail"],
   ];
   it.each(CASES)("draws %s's %s no smaller than landscape's, whole", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
     const tall = await drawn("portrait", HD, box, type);
     expect(tall.over).toBe(false);
+    // Larger type never wraps a line the screen's own unit kept whole.
+    expect(tall.lines[0]).toBeLessThanOrEqual(tall.plainLines[0]);
+    expect(tall.lines[1]).toBeLessThanOrEqual(tall.plainLines[1]);
     expect(tall.clipped).toEqual([]);
     expect(tall.smallest).toBeGreaterThanOrEqual(27);
     for (const [part, px] of Object.entries(wide.sizes))
       if (part in tall.sizes) expect(tall.sizes[part], part).toBeGreaterThanOrEqual(px - 0.5);
   });
 
+  // The rail with Right now's rows (5 rows), as the demo's Pulse draws it before the bot's counts.
+  it.each(["agenda_demo", "agenda_now", "stats", "voice_rooms"])(
+    "keeps the rail's %s whole in its taller box",
+    async (type) => {
+      const tall = await drawn("portrait", HD, "rail", type, 5);
+      expect(tall.over).toBe(false);
+      expect(tall.clipped).toEqual([]);
+      expect(tall.lines[0]).toBeLessThanOrEqual(tall.plainLines[0]);
+      expect(tall.lines[1]).toBeLessThanOrEqual(tall.plainLines[1]);
+    },
+  );
+
   it.each([
     ["right_now", "stats", "rail"],
-    ["rail", "agenda_now", "rail"],
+    ["rail", "stats", "rail"],
     ["venue_rail", "venue_info", "venue_rail"],
   ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);

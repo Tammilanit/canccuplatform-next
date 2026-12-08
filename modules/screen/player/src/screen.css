@@ -100,12 +100,12 @@
   }
 
   /*
-   * Portrait's bands are 4/3 landscape's in height (a 1920 px screen over 16 rows against 1080 px
-   * over 12), so its event name, clock and ticker take 4/3 the type and fill their band as
-   * landscape's do (#984): at the screen's own unit they read as a fraction of the hero's.
+   * Portrait's ticker is 4/3 landscape's in height (a 1920 px screen over 16 rows against 1080 px
+   * over 12), so its line takes 4/3 the type and fills its band as landscape's does (#984); the
+   * header grows as the boxes do, as far as its event name allows (box-grow.ts).
    */
   @container canccu-layout (aspect-ratio < 1) {
-    .canccu-region:is([data-role="header"], [data-role="ticker"]) {
+    .canccu-region[data-role="ticker"] {
       --canccu-band-u: calc(var(--canccu-u) * 4 / 3);
     }
   }

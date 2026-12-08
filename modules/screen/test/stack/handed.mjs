@@ -225,10 +225,19 @@ export function withCounts(s) {
   // A box of `stats` alone in the layout that the server drew picks from the pool (#923), so it
   // may turn to another widget for longer than the shot waits: held on its counts (#966).
   const own = new Set(s.layout.regions.filter((r) => r.widgets.length > 0 && r.widgets.every((w) => w.widget === "stats")).map((r) => r.id)); // prettier-ignore
+  // A box that took a waiting box's cells (Portrait's rail over Right now's rows, #984) has its
+  // layout area back once the counts come, as the server composes it then.
+  const overlaps = (a, b) =>
+    a.column < b.column + b.columns && b.column < a.column + a.columns &&
+    a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
+  const ownArea = (r) => {
+    const laid = s.layout.regions.find((l) => l.id === r.id);
+    return laid !== undefined && back.some((b) => overlaps(b.area, r.area)) ? laid.area : r.area;
+  };
   const regions = s.regions.map((r) =>
     own.has(r.id) && r.widgets.some((w) => w.widget !== "stats")
-      ? { ...r, widgets: [stats], order: [0] }
-      : { ...r, widgets: r.widgets.map(counted) },
+      ? { ...r, area: ownArea(r), widgets: [stats], order: [0] }
+      : { ...r, area: ownArea(r), widgets: r.widgets.map(counted) },
   );
   return { ...s, regions: [...regions, ...back] };
 }
