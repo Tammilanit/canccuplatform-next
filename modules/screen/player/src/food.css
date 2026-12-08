@@ -79,6 +79,41 @@
     font-size: max(4.4 * var(--canccu-u), calc(7.4 * var(--canccu-u) * var(--canccu-fit, 1)));
   }
 
+  /*
+   * A wide, short box (fit.ts marks it): Portrait's venue rail, a claim across a portrait screen.
+   * Stacked, its four lines fill the height while half the width stays empty, so the type cannot
+   * grow with the box (#984). The lead stands at the right instead, its words over its time,
+   * beside the kicker and the orders. The lead spans the venue rail's two orders and the kicker.
+   * Spacing comes from margins, not row gaps, so the rows a short list leaves empty add no space.
+   */
+  .canccu-region > .canccu-widget--food_status[data-wide] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: safe center;
+    align-items: center;
+    column-gap: calc(3 * var(--canccu-u));
+    row-gap: 0;
+  }
+
+  .canccu-widget--food_status[data-wide] > * {
+    grid-column: 1;
+  }
+
+  .canccu-widget--food_status[data-wide] > .canccu-widget__kicker {
+    margin-block-end: calc(1 * var(--canccu-u));
+  }
+
+  .canccu-widget--food_status[data-wide] > .canccu-widget__lead {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    text-align: end;
+  }
+
+  .canccu-widget--food_status[data-wide] .canccu-widget__label {
+    display: block;
+    margin-inline-end: 0;
+  }
+
   /* A row per order, its pizzeria and its state under it, most urgent first as the server orders
      them. A long name wraps, never cut: the box's fit makes room for it (#775). */
   .canccu-widget--food_status .canccu-widget__row {
