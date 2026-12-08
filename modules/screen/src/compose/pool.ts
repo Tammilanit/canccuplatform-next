@@ -33,7 +33,12 @@ export const POOL: readonly PoolWidget[] = [
   { widget: "top_games", kind: "games", min: at(480, 360) },
   { widget: "hot_game", kind: "games", min: at(640, 450) },
   { widget: "stats", kind: "people", min: at(480, 180) },
+  // The event's life as several graphs that take turns (#987, sheet 16); each waits under 3 hours.
   { widget: "activity_graph", kind: "people", min: at(640, 360) },
+  { widget: "activity_graph", kind: "people", min: at(640, 360), props: { metric: "in_voice" } },
+  { widget: "activity_graph", kind: "people", min: at(640, 360), props: { metric: "messages" } },
+  { widget: "activity_graph", kind: "people", min: at(640, 360), props: { window: "event", type: "area" } }, // prettier-ignore
+  { widget: "activity_graph", kind: "people", min: at(640, 360), props: { metric: "games", window: "event", type: "hour_by_day" } }, // prettier-ignore
   { widget: "voice_rooms", kind: "people", min: at(480, 240) },
   { widget: "today_numbers", kind: "people", min: at(640, 450) },
   { widget: "photo", kind: "media", min: at(640, 450) },

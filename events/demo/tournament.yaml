@@ -1,6 +1,8 @@
 # The demo event's tournament (step 7, O7): the dev server's tournament module seeds it
-# (modules/tournament/src/dev-seed.ts) into an event with no tournament yet. Placeholder content
-# only. Times are minutes from the seed's run, so the sessions are always ahead on the dev server.
+# (modules/tournament/src/dev-seed.ts) into an event with no tournament yet, and moves it to the
+# new days on a later day's run while nobody changed it by hand. Placeholder content only. Each
+# session starts on `day` (0 today, 1 tomorrow, of the seed's run) at `at`, the event's local time,
+# beside the run of show's tournament blocks (modules/agenda/src/canccu_agenda/dev_seed.py).
 tournaments:
   - name: Demo Game Cup
     sessions:
@@ -8,7 +10,8 @@ tournaments:
       - game: Demo Game
         label: Warm-up
         mode: one_match
-        starts_in_minutes: 60
+        day: 0
+        at: "17:00"
       # A bracket: teams of 2, double elimination, best of 1, the final best of 3.
       - game: Demo Arena
         label: 2v2
@@ -18,11 +21,13 @@ tournaments:
         best_of: 1
         final_best_of: 3
         match_minutes: 15
-        starts_in_minutes: 150
+        day: 0
+        at: "18:30"
       # The grand final: solo, no bracket, three rounds; its players are the confirmed finalists.
       - game: Demo Racer
         label: Final
         mode: solo_rounds
         rounds: 3
         is_final: true
-        starts_in_minutes: 300
+        day: 1
+        at: "12:00"

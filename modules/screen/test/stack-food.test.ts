@@ -80,7 +80,29 @@ describe("the food box's fit check", () => {
     expect(row?.status_text).toBe(`Pizza is here · collect at ${row?.pickup ?? ""}`);
     expect(row?.pizzeria_name.length).toBeGreaterThanOrEqual(36);
     const way = FOOD_CLAIM_OF["claim-food-on-the-way-long"][1].content;
-    expect(way).toMatchObject({ big_label: "On the way · about", big_text: "23:18" });
+    expect(way).toMatchObject({ big_label: "Arrives about", big_text: "23:18" });
+    expect(way.orders).toEqual([expect.objectContaining({ detail_text: null })]);
+  });
+
+  // #982: every food state in the rail, as the server words it (src/compose/food.ts).
+  it("shows the rail every food state: open, last call, on the way, here", () => {
+    expect(Object.keys(FOOD_CLAIM_OF).sort()).toEqual([
+      "claim-food-last-call-long",
+      "claim-food-long",
+      "claim-food-on-the-way-long",
+      "claim-food-open-long",
+    ]);
+    for (const view of ["claim-food-open-long", "claim-food-last-call-long"]) {
+      const open = FOOD_CLAIM_OF[view as keyof typeof FOOD_CLAIM_OF][1].content;
+      expect(open).toMatchObject({ state: "open", big_label: "Order closes at" });
+      const [row] = open.orders as { status_text: string; detail_text: string | null }[];
+      expect(row?.status_text).toMatch(/ · 12 pizzas$/);
+      expect(row?.detail_text).toBe("12 pizzas");
+    }
+    const here = FOOD_CLAIM_OF["claim-food-long"][1].content;
+    expect(here.orders).toEqual([
+      expect.objectContaining({ detail_text: (here.orders as { status_text: string }[])[0]?.status_text }),
+    ]); // prettier-ignore
     for (const [role, placed] of Object.values(FOOD_CLAIM_OF)) {
       expect(role).toBe("venue_rail");
       // As Moments' `pizza` rule sends it, with the cue whose frame the check measures.

@@ -5,94 +5,10 @@
  * a drag that moved nothing, the region map once a box lists nothing, the photo wall's seconds, a
  * zone whose layout is gone, a handle drag the browser cancels, and a hidden hero box.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { Element, HTMLButtonElement, HTMLElement, HTMLInputElement, Window } from "happy-dom";
+import type { Element, HTMLButtonElement, HTMLElement, HTMLInputElement } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
-import { CLIENT_KEYS, translator } from "../src/studio/messages.js";
-import type { ViewContext } from "../src/studio/views.js";
-import { zoneEditorView, type Zone } from "../src/studio/zone-views.js";
-
-// The environment's globals, typed by happy-dom: this module's compiler has no DOM library.
-const win = globalThis as unknown as Window;
-const { document } = win;
-const t = translator("en");
-const STUDIO_JS = readFileSync(join(import.meta.dirname, "../static/studio.js"), "utf8");
-// A plain script has no types, so the path stays a value rather than a module to look up.
-const SCRIPT = "../static/studio-zone.js";
-const c: ViewContext = {
-  t,
-  rights: new Set(["screen.zones.write"]),
-  nowMs: 0,
-  timeZone: "UTC",
-  startUrl: null,
-};
-
-const zone = (extra: Partial<Zone> = {}): Zone => ({
-  key: "main",
-  name: "Main",
-  layout_id: "pulse",
-  regions: {},
-  regions_by_layout: {},
-  pool: { exclude: [] },
-  header: null,
-  hub_qr: "always",
-  screen_name: "auto",
-  hero_region: null,
-  grow_for_showcase: false,
-  motion_level: null,
-  ticker_speed: null,
-  smoothness: "smooth",
-  sound: { enabled: false, device_id: null },
-  revision: 3,
-  ...extra,
-});
-
-interface Call {
-  method: string;
-  url: string;
-  body: Record<string, unknown>;
-}
-
-/** The zone page with its scripts run, as a browser loads it. */
-async function open(z: Zone, edit: string | null = null) {
-  const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
-  document.body.innerHTML = `<script type="application/json" id="canccu-studio-text">${text}</script>
-    <p class="canccu-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
-  win.eval(STUDIO_JS);
-  const calls: Call[] = [];
-  // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.
-  Object.assign((win as unknown as { canccuStudio: object }).canccuStudio, {
-    api: (method: string, url: string, body: Record<string, unknown>) => {
-      // The running previews' notice reads them as the page opens (studio-screen-preview.js).
-      if (method === "GET")
-        return Promise.resolve({ ok: true, status: 200, data: { previews: [] } });
-      calls.push({ method, url, body });
-      // The preview frame is cut from this page, so a preview's answer must not reach it.
-      if (url.endsWith("/preview"))
-        return Promise.resolve({ ok: false, status: 400, data: { error: { code: "x" } } });
-      return Promise.resolve({ ok: true, status: 200, data: { revision: z.revision + 1 } });
-    },
-    reloadWith: vi.fn(),
-  });
-  vi.resetModules();
-  await import(/* @vite-ignore */ SCRIPT);
-  const form = document.querySelector("form[data-zone]") as HTMLElement;
-  return {
-    form,
-    calls,
-    notice: document.querySelector(".canccu-studio-notice") as HTMLElement,
-    region: (id: string) => form.querySelector(`[data-region="${id}"]`) as HTMLElement,
-    changes: () =>
-      [...form.querySelectorAll("[data-changes] li")].map((li) => li.textContent.trim()),
-    submit: async () => {
-      form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    },
-  };
-}
+import type { Zone } from "../src/studio/zone-views.js";
+import { document, open, t, win, zone } from "./studio-zone-page.js";
 
 afterEach(() => {
   document.body.innerHTML = "";

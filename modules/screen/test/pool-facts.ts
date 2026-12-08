@@ -19,6 +19,17 @@ const item = (id: string, title: string, inMinutes: number, kind = "other"): Age
 
 const hours = (values: number[]) => values.map((value, i) => ({ time_text: `${i}:00`, value }));
 
+/** The bot's last `n` hours to now (#987): the whole event's and the games' graphs read them. */
+export const botHours = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    hour: new Date(POOL_NOW.getTime() - (n - 1 - i) * 3600_000).toISOString(),
+    online: 20 + (i % 6),
+    in_voice: 4 + (i % 3),
+    messages: null,
+    player_hours: 3 + (i % 4),
+    top_game: GAMES[i % 3] ?? null,
+  }));
+
 const GAMES = [
   "Planet Crafter",
   "Counter-Strike 2",
@@ -84,6 +95,7 @@ export function liveFacts(live: readonly LiveType[], games = 6): ZoneFacts {
     presence: has("activity_graph")
       ? { online: hours([20, 24, 18, 12, 9, 14, 22, 25]), in_voice: hours([4, 6, 5, 3, 2, 4]) }
       : null,
+    activity: has("activity_graph") ? { hours: botHours(30), window_hours: 96 } : null,
     voice: has("voice_rooms")
       ? {
           rooms: [

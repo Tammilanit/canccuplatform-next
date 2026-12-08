@@ -101,6 +101,15 @@ async function zoneReady(page) {
   if (problems.length > 0) throw new Error(problems.slice(0, 4).join("; "));
 }
 
+async function waitForFrame(page, suffix) {
+  for (let i = 0; i < 50; i += 1) {
+    const found = page.frames().find((f) => f.url().endsWith(suffix));
+    if (found !== undefined) return found;
+    await page.waitForTimeout(200);
+  }
+  return undefined;
+}
+
 /**
  * The PO's check of #900 C: the preview is the zone at 1920 × 1080 scaled down whole. The frame is
  * drawn 1:1 (its scale taken off; the page inside does not reflow) and both are shot at the same
@@ -120,7 +129,8 @@ async function previewMatches(page, out, name) {
     null,
     { timeout: 10_000 },
   ); // prettier-ignore
-  const frame = page.frames().find((f) => f.url().endsWith(ZONE));
+  // The iframe's src is set before its navigation commits: wait for the frame, not just the attribute.
+  const frame = await waitForFrame(page, ZONE);
   if (frame === undefined)
     throw new Error("the Studio draws no screen preview of the main zone");
   await Promise.all([drawn(frame), drawn(zone)]);

@@ -36,9 +36,9 @@ import {
   withMotion,
   withStage,
 } from "./handed-stage.mjs";
+import { withComingHours } from "./coming-hours.mjs";
 import {
   CLAIM_OF,
-  withComingHours,
   withHeroItemOnly,
   withCounts,
   withOneScreen,
@@ -62,10 +62,12 @@ import {
   FOOD_VIEWS,
   FOOD_SIZES,
   landscapeOf,
+  themedLayoutViews,
   NEW_VIEWS,
   SURGE_MS,
   STAGE_FADE_MS,
   nameOf,
+  RAIL_FREE,
 } from "./screen-views.mjs";
 import {
   layout,
@@ -138,10 +140,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           for (const view of LAYOUTS)
             if (!leanSkips(theme, view))
               await attempt(nameOf(theme, view, size), () => layoutShot(theme, view, size));
-        for (const view of ["dashboard-showcase", "dashboard-chat"])
-          await attempt(nameOf(theme, view, HD[0]), () =>
-            layoutShot(theme, "dashboard", HD[0], view),
-          );
+        for (const [view, id] of themedLayoutViews(theme))
+          await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
         if (theme === "default")
           for (const [view, id] of DEFAULT_LAYOUT_VIEWS)
             await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
@@ -345,11 +345,11 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await page.goto(at("/screen/"));
       if (view === "archived") await page.waitForSelector(".canccu-frame--archived");
       else await layout(page, size);
-      // A showcase pauses Right now (#447), the pool's views move it (#977): no numbers to keep apart.
-      if (view.startsWith("dashboard") && view !== "dashboard-showcase" && !(view in POOL_DRAWN))
+      // A showcase pauses Right now (#447), the pool moves it (#977), a takeover hides it (#983).
+      if (/^dashboard(?!-showcase$|-claim-full$)/.test(view) && !(view in POOL_DRAWN))
         await statsApart(page);
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
-      if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
+      if (/^dashboard(-coming-hours(-short)?)?$/.test(view)) await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
       const drawn = NEW_VIEWS[view] ?? EXTRA_DRAWN[view] ?? POOL_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
@@ -387,8 +387,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
             p,
             ANNOUNCE_VIEWS.find((v) => v.view === view),
           );
-      } else if (!["archived", "claim-rail", "claim-takeover", ...RAIL_HELD].includes(view))
-        settled = railSettled;
+      } else if (![...RAIL_FREE, ...RAIL_HELD].includes(view)) settled = railSettled;
       await settled(page);
       if (showcase) await CLEAR_CHECKS[view]?.(page);
       await playing(nameOf(theme, view, size), page);

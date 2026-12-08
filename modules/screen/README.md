@@ -74,6 +74,17 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/../..:$PWD/../.." -
   mcr.microsoft.com/playwright:v1.64.1-noble npx vitest run browser
 ```
 
+## Editing screen.css
+
+`player/src/screen.css` has four traps that review found more than once (#993): each is a rule written for one box that reaches further than meant. The safe pattern for each:
+
+- **Clip on a flex child** (#798): `overflow: clip` leaves a `.canccu-widget` child at `min-height: auto`, so a long headline pushes the card apart; give every clipping flex or grid child `min-height: 0` (`min-width: 0` across).
+- **Container queries in the bands** (#798): the header and ticker regions are size containers, so an unnamed `@container` or a `cq` unit inside them reads the band; name the container (`@container canccu-layout (…)`) or use a plain selector (`.canccu-region[data-role="header"] > …`).
+- **`color-mix()`** (#832): an older kiosk keeps a declaration holding `var()` it cannot compute and draws no background; a solid colour first, the `color-mix()` only inside `@supports (background: color-mix(in srgb, red 50%, transparent))`.
+- **Fades on a card's children** (#988): a slot rule that reaches any child (`.canccu-slot--out > …`) fades `.canccu-widget__art` with the text; exclude it, `> :not(.canccu-widget__art)`.
+
+`player/test/screen-css.test.ts` reads the sheet and fails on the last two: a `color-mix()` outside an `@supports` that tests it, and a slot selector that reaches any child without excluding the art. The first two need a browser: the player's Chromium test and the CI shots catch them.
+
 ## Soak and load
 
 The stack tests in `test/stack/` (#310, step 3 plan O1–O3) run against a running stack, where a device stream may open: in the screen container, or a browser in its network namespace, since the venue IP check lets a screen in only from the venue's addresses (the loopback there). `scripts/demo-stack-test` runs them on the CI stack, which has two events ([docs/ci.md](../../docs/ci.md#demo-stack)): `push-latency.mjs`, `load.mjs` (100 screens over the two events) and the soak, accelerated. `measure.mjs` holds the budgets' arithmetic, tested in `test/stack-measure.test.ts`.

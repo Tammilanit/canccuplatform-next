@@ -28,14 +28,15 @@ function foodStages(s, start) {
   const join = { url: "https://demo.example/pizza/orders/po_3", label: "Join the order", image_url: qrImage(s) }; // prettier-ignore
   const closes = start + 12 * 60_000;
   const eta = start + 3 * STEP_S * 1000 + 15 * 60_000;
-  const order = (state, status_text) => ({ state, seq: 3, pizzeria_name: "Demo Pizzeria", status_text }); // prettier-ignore
+  const order = (state, status_text, detail_text) => ({ state, seq: 3, pizzeria_name: "Demo Pizzeria", status_text, detail_text }); // prettier-ignore
   const open = (title, closesAt) => ({
     title,
     state: "open",
     pizzeria_name: "Demo Pizzeria",
-    big_label: "Open · closes",
+    big_label: "Order closes at",
     big_text: hm(s, closesAt),
-    orders: [order("open", `Open · closes ${hm(s, closesAt)} · 9 pizzas`)],
+    countdown_label: "Closes in",
+    orders: [order("open", `Open · closes ${hm(s, closesAt)} · 9 pizzas`, "9 pizzas")],
     countdown_at: at(closesAt),
     join,
   });
@@ -48,9 +49,10 @@ function foodStages(s, start) {
       title: "On the way",
       state: "placed",
       pizzeria_name: "Demo Pizzeria",
-      big_label: "On the way · about",
+      big_label: "Arrives about",
       big_text: hm(s, eta),
-      orders: [order("placed", `On the way · about ${hm(s, eta)}`)],
+      countdown_label: "Arrives in",
+      orders: [order("placed", `On the way · about ${hm(s, eta)}`, null)],
       countdown_at: at(eta),
       join: null,
     }),

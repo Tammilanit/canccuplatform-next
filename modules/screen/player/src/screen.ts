@@ -24,10 +24,11 @@ import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements, fitTyped } from "./fit.js";
-import { fitTimelineAxis } from "./timeline-fit.js";
+import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
+import { fitBand, placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -64,6 +65,12 @@ interface Drawn {
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
 
+/** An overlay claim on the screen now: one waiting under a takeover it ranks below is not. */
+function barShown(state: ScreenState, now: number, takeover: boolean): boolean {
+  const bar = claimOf(state.regions.find((r) => r.role === "overlay")?.claim);
+  return bar !== null && (!bar.hidden || !takeover) && claimShown(bar, now) !== null;
+}
+
 export class Screen {
   root: HTMLElement = document.createElement("main");
   private layoutKey = "";
@@ -92,6 +99,7 @@ export class Screen {
       this.root = document.createElement("main");
       this.root.className = `canccu-layout canccu-layout--${layout.id}`;
       this.root.style.setProperty("--canccu-layout-ratio", String(ratioOf(layout.aspect)));
+      this.root.toggleAttribute("data-portrait", ratioOf(layout.aspect) < 1);
       // canccu-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
       this.root.style.setProperty("grid-template-columns", grid(layout.grid.columns));
       this.root.style.setProperty("grid-template-rows", grid(layout.grid.rows));
@@ -168,11 +176,7 @@ export class Screen {
     const { el } = drawn;
     if (r.role === null) delete el.dataset.role;
     else el.dataset.role = r.role;
-    const a = r.area;
-    el.style.setProperty(
-      "grid-area",
-      `${String(a.row)} / ${String(a.column)} / span ${String(a.rows)} / span ${String(a.columns)}`,
-    );
+    // Its cells: placeRegions, on the tick that follows.
     el.style.setProperty("z-index", String(r.layer));
   }
 
@@ -200,6 +204,7 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = full.keep_ticker === true ? "ticker" : "";
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
+    placeRegions(this.root, drawns, state.layout?.grid.rows ?? 12, barShown(state, now, takeover));
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
@@ -231,7 +236,9 @@ export class Screen {
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     fitAnnouncements(this.root);
+    fitBand(this.root);
     fitTyped(this.root);
+    fitTimelineForm(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
     fitAgendaRows(this.root);

@@ -43,7 +43,20 @@ def game(name: str, app: str, player_hours: float, previous_rank: int | None) ->
         "application_id": app,
         "name": name,
         "player_hours": player_hours,
+        "peak_players": 2,
         "previous_rank": previous_rank,
+    }
+
+
+def screen_hour(back: int, top_game: str, player_hours: float, counted: bool) -> dict[str, Any]:
+    """An hour of the screens' series (#987): `counted` with test_stats.hour's counts."""
+    return {
+        "hour": (HOUR - timedelta(hours=back)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "online": 3 if counted else None,
+        "in_voice": 2 if counted else None,
+        "messages": 1 if counted else None,
+        "player_hours": player_hours,
+        "top_game": top_game,
     }
 
 
@@ -120,6 +133,10 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
             "games": OWN_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
+            "hours": [
+                screen_hour(4, "Mid Game", 2.0, False),
+                screen_hour(1, "Rocket Game", 1.0, True),
+            ],
             "total_hours": 3.0,
         },
         {
@@ -128,6 +145,11 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
             "games": DEFAULT_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
+            "hours": [
+                screen_hour(8, "Trial Game", 10.0, True),
+                screen_hour(4, "Mid Game", 2.0, False),
+                screen_hour(1, "Rocket Game", 1.0, True),
+            ],
         },
     ),
     "Overview": (

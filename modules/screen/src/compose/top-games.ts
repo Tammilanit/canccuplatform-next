@@ -43,7 +43,15 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
   const games = answer.games.map((g, i) => {
     const rank = i + 1;
     const level = leader > 0 ? Math.max(1, Math.round((10 * g.player_hours) / leader)) : 1;
-    const row = { game_id: g.game_id, name: g.name, rank, hours: shown(g.player_hours), level };
+    const row = {
+      game_id: g.game_id,
+      name: g.name,
+      rank,
+      hours: shown(g.player_hours),
+      level,
+      // Hours × players (#987): the most at once beside the hours; absent from an older bot.
+      ...(g.peak_players === undefined ? {} : { peak_players: g.peak_players }),
+    };
     if (g.previous_rank === null) return { ...row, tag: "new" };
     const moved = g.previous_rank - rank;
     if (moved === 0) return { ...row, move: "flat" };

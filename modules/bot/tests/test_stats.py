@@ -107,9 +107,21 @@ async def test_top_games_by_player_hours_from_the_catalogue_only(env: Env) -> No
     async with env.client() as c:
         body = (await c.get("/api/bot/stats")).json()
     assert body["top_games"] == [
-        {"game_id": "g2", "name": "Block Builder", "player_hours": 2.5, "previous_rank": None},
+        {
+            "game_id": "g2",
+            "name": "Block Builder",
+            "player_hours": 2.5,
+            "peak_players": 2,
+            "previous_rank": None,
+        },
         # An hour ago only its 08:00 hour was in: first then.
-        {"game_id": "g1", "name": "Demo Quest", "player_hours": 2.0, "previous_rank": 1},
+        {
+            "game_id": "g1",
+            "name": "Demo Quest",
+            "player_hours": 2.0,
+            "peak_players": 2,
+            "previous_rank": 1,
+        },
     ]
     assert body["since"] is None
 

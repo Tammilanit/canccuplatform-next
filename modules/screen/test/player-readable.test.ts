@@ -14,6 +14,7 @@ const SHEETS = [
   "rail.css",
   "food.css",
   "claims.css",
+  "overlay.css",
   "announce.css",
 ] as const;
 const looks = SHEETS.map(read).join("\n");

@@ -3,6 +3,7 @@
 // (#520), checked before the shot.
 import { foodFits } from "./food.mjs";
 import { timelineFits } from "./timeline-fit.mjs";
+import { OVERLAY_CHECKS } from "./overlay-shots.mjs";
 
 /** The indexes of the rectangles in `others` that `rect` overlaps by more than a pixel each way. */
 export function overlapping(rect, others) {
@@ -252,16 +253,22 @@ export async function venueOnOneLine(page) {
 
 /** Each view's check, run once it has drawn. */
 export const CLEAR_CHECKS = {
-  "claim-food-long": foodFits,
+  "claim-food-open-long": foodFits,
+  "claim-food-last-call-long": foodFits,
   "claim-food-on-the-way-long": foodFits,
+  "claim-food-long": foodFits,
   "photo-pop": popKeepsBand,
   "portrait-right-now": rightNowFits,
   "claim-hero": surgingSince,
   // Pinned on the coming hours (handed.mjs, withComingHours), so they are drawn at any hour.
   "coming-hours": timelineFits,
-  "dashboard-coming-hours": timelineFits,
+  // The Dashboard's narrow hero: the day schedule for the run of show's names, the line for short
+  // ones (#981).
+  "dashboard-coming-hours": (page) => timelineFits(page, "list"),
+  "dashboard-coming-hours-short": (page) => timelineFits(page, "line"),
   "dashboard-showcase": panelFilled,
   "dashboard-showcase-small": showcaseWhole,
   "portrait-showcase": showcaseLarge,
   "ambient-showcase": showcaseLarge,
+  ...OVERLAY_CHECKS,
 };

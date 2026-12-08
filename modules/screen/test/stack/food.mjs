@@ -12,8 +12,11 @@ const PICKUP = "the long table by the stage, left of the bar, under the screen b
 /** Moments' `pizza.placed` cue, as its catalogue sends it: the frame the check measures. */
 const CUE = { name: "pop", hold_seconds: 60, fade_seconds: 10 };
 
-/** A `pizza_placed` claim drawn as the food box draws its order: the server's foodFields view. */
-function placed(state, lead, status) {
+/**
+ * A `pizza_placed` claim drawn as the food box draws its order: the server's foodFields view, its
+ * kicker Moments' title (the last call's "Last call") where it has one.
+ */
+function placed(state, lead, status, { title = "Food", detail = status } = {}) {
   const order = {
     state,
     seq: 7,
@@ -26,9 +29,10 @@ function placed(state, lead, status) {
     people_count: 9,
     holder_name: null,
     status_text: status,
+    detail_text: detail,
   };
   const content = {
-    title: "Food",
+    title,
     big_label: lead?.[0] ?? null,
     big_text: lead?.[1] ?? null,
     state,
@@ -43,13 +47,27 @@ function placed(state, lead, status) {
   return ["venue_rail", { ...claim("venue_rail", "pizza_placed", content), effect: CUE }];
 }
 
+// Every food state in the rail (#982): open, last call, on the way, here.
 export const FOOD_CLAIM_OF = {
-  "claim-food-long": placed("arrived", null, `Pizza is here · collect at ${PICKUP}`),
+  "claim-food-open-long": placed(
+    "open",
+    ["Order closes at", "18:30"],
+    "Open · closes 18:30 · 12 pizzas",
+    { detail: "12 pizzas" },
+  ),
+  "claim-food-last-call-long": placed(
+    "open",
+    ["Order closes at", "18:30"],
+    "Open · closes 18:30 · 12 pizzas",
+    { title: "Last call", detail: "12 pizzas" },
+  ),
   "claim-food-on-the-way-long": placed(
     "placed",
-    ["On the way · about", "23:18"],
+    ["Arrives about", "23:18"],
     "On the way · about 23:18",
+    { detail: null },
   ),
+  "claim-food-long": placed("arrived", null, `Pizza is here · collect at ${PICKUP}`),
 };
 
 /** The state with the view's claim in its region. */

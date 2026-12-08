@@ -82,7 +82,9 @@ async function run(state: ScreenState): Promise<Run> {
       if (now !== "" && list.at(-1)?.type !== now) list.push({ type: now, at: s });
       turns.set(r.id, list);
     }
-    for (const [type, boxes] of where) {
+    for (const [type, drawnIn] of where) {
+      // One box fading from one graph to the next draws the type twice in itself (#987): fine.
+      const boxes = [...new Set(drawnIn)];
       if (boxes.length > 1 && live.has(type)) problems.push(`${String(s)}s ${type} in ${boxes.join(", ")}`); // prettier-ignore
     }
     const unshown = [...live].filter((t) => !where.has(t));

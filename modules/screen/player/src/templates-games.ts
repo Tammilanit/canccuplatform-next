@@ -65,6 +65,9 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
                 class: [t("canccu-widget__move canccu-widget__move--"), f("move")],
               }),
             ),
+            // Hours × players (#987): the most at once in the window, under its hours, so the
+            // name keeps its width in a third of the screen.
+            sec("peak_players", el("span", "players", [t("peak "), f("peak_players")])),
           ]),
         ]),
       ),

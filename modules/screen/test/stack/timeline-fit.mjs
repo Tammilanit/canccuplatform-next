@@ -1,6 +1,7 @@
 // The coming hours keep their words apart (#785): no two hour times on the axis touch, and no
 // block's label leaves the room the server gave it, in every theme (player/src/timeline-fit.ts, timeline.css). A
-// theme's font changes how wide a time is, so the check runs on the page, as drawn.
+// theme's font changes how wide a time is, so the check runs on the page, as drawn. No label is
+// cut (#981): where the line would cut one, the box shows the day schedule, whose rows are whole.
 
 /** The indexes of the boxes (left-to-right) that touch the one before them. */
 export function touchingNext(boxes, gap = 1) {
@@ -23,9 +24,9 @@ export function outsideBlock(pairs) {
 /**
  * Run on a page whose hero holds the coming hours (handed.mjs, `withComingHours`), so the line is
  * there at any hour: a page without it fails, since a check that passes without looking proves
- * nothing.
+ * nothing. A shot that is for one form (`line` or `list`) fails on the other.
  */
-export async function timelineFits(page) {
+export async function timelineFits(page, form) {
   // Attached, not visible: a tick is 0 px wide and its time runs out of it (timeline.css), so
   // Playwright never counts it as visible.
   await page
@@ -40,6 +41,34 @@ export async function timelineFits(page) {
       getComputedStyle(widget.querySelector(".canccu-widget__tick")).fontSize,
     );
     const rect = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    const shown = (e) => getComputedStyle(e).display !== "none";
+    // Cut by its own box: a clamp's hidden lines (whole lines, so more than half a letter's
+    // height), or an ellipsis.
+    const cutOff = (e) =>
+      e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
+      e.scrollWidth > e.clientWidth + 1;
+    const nameOf = (e) => e.querySelector(".canccu-widget__name")?.textContent ?? "";
+    if (widget.dataset.form === "list") {
+      const box = widget.getBoundingClientRect();
+      const outside = (e) => {
+        const r = e.getBoundingClientRect();
+        return r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1;
+      };
+      const rows = [...widget.querySelectorAll(".canccu-widget__slot")].filter(shown);
+      if (rows.length === 0)
+        return { form: "list", times: [], pairs: [], cut: ["no row at all"], size };
+      const cut = rows.filter((row) => [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cutOff(e) || outside(e))); // prettier-ignore
+      return { form: "list", times: [], pairs: [], cut: cut.map(nameOf), size };
+    }
+    const cut = [...widget.querySelectorAll(".canccu-widget__span")]
+      .filter(
+        (span) =>
+          shown(span) &&
+          [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+            .filter(shown)
+            .some(cutOff),
+      ) // prettier-ignore
+      .map(nameOf);
     const times = [...widget.querySelectorAll(".canccu-widget__tick")]
       .filter((t) => getComputedStyle(t).visibility !== "hidden")
       .map((t) => {
@@ -71,9 +100,18 @@ export async function timelineFits(page) {
       const name = span.querySelector(".canccu-widget__name")?.textContent ?? "";
       return text.map((t) => ({ name, block: rect(span.getBoundingClientRect()), text: t }));
     });
-    return { times, pairs, size };
+    return { form: "line", times, pairs, cut, size };
   });
   if (found === null) throw new Error("the coming hours left the page before they were checked");
+  if (form !== undefined && found.form !== form)
+    throw new Error(`the coming hours' box shows the ${found.form}, not the ${form}`);
+  if (found.form === "list") {
+    if (found.cut.length > 0)
+      throw new Error(`the coming hours' schedule cuts a row: ${found.cut.join(", ")}`);
+    return;
+  }
+  if (found.cut.length > 0)
+    throw new Error(`the coming hours' line cuts a label: ${found.cut.join(", ")}`);
   if (found.times.length > 0 && touchingNext(found.times, found.size * 0.3).length > 0)
     throw new Error("the coming hours' times on the axis run into each other");
   const out = outsideBlock(found.pairs);
