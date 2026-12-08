@@ -62,8 +62,15 @@ function tell(
 const roomNamed = (w: Work, key: string | null, given?: string | null) =>
   key === null ? null : { room_key: key, name: given ?? w.l.s.rooms[key] ?? key };
 
+/**
+ * Presence data is kept only until the session finishes or is cancelled (contracts/tournament.md),
+ * so a late or re-sent answer or roster after that writes nothing back.
+ */
+const over = (w: Work) => w.l.s.status === "finished" || w.l.s.status === "cancelled";
+
 /** The screen's list after Announce: this match's not-in-voice players replace its earlier ones. */
 async function keepMissing(w: Work, matchId: string | null, rows: Missing[]): Promise<void> {
+  if (over(w)) return;
   const kept = (w.l.s.not_in_voice as unknown as Missing[]).filter((m) => m.match_id !== matchId);
   await w.c.query(`UPDATE tournament_sessions SET not_in_voice = $2 WHERE id = $1`, [
     w.l.s.id,
@@ -125,6 +132,7 @@ export async function rosterTaken(w: Work, data: Data): Promise<void> {
       return r.status === status && p !== null ? [p] : [];
     });
   if (roster.kind === "lobby") {
+    if (over(w)) return;
     const kept = {
       captured_at: str(roster.captured_at) ?? w.now.toISOString(),
       present: names("present").map((p) => p.name),
