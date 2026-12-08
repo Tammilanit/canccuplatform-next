@@ -5,8 +5,8 @@
   member of the event reads it, and a guest as the info-page mode allows (contracts/tenants.md,
   Info pages): Screen's `stats` widget follows that mode, and this is the same data.
 - `GET /internal/bot/stats/games?tenant_id=`: the same top games for the screens' `top_games`,
-  with the minutes never named, and the reset and the oldest count kept, which Screen's peaks and
-  graphs follow too.
+  with the minutes never named, the reset and the oldest count kept, which Screen's peaks and
+  graphs follow too, and the last week by the hour for the activity graphs (hourly.py).
 - `POST` and `DELETE /api/bot/stats/since`: "Start the statistics from now" and its undo, the
   event admin's, kept as the bot's setting `stats_since` in admin's settings (play_time.py)."""
 
@@ -23,6 +23,7 @@ from starlette.routing import Route
 from .access import client_ip, deps, event_admin, is_member, tenant_of
 from .counts import iso
 from .deps import Deps
+from .hourly import hourly
 from .play_time import MAX_WINDOW_HOURS, Window, hours_of, played_since, top_games, window
 from .presence_paths import screen_event
 
@@ -121,6 +122,7 @@ async def screen_games(request: Request) -> Response:
         "games": top,
         "others_hours": hours_of(others),
         "counts_from": None if first is None else iso(first),
+        "hours": await hourly(d, tenant, w, end),
     }
     # The total counts from the reset, which a defaulted window does not know: it would count a
     # trial the organiser reset away, and Screen keeps a mark it reached for good (#973).

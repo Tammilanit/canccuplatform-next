@@ -41,11 +41,11 @@ WITH folded AS (
   SELECT hour FROM bot_counts_hour WHERE hour >= $1 AND hour + interval '1 hour' <= $2
   UNION SELECT hour FROM bot_activity_hour WHERE hour >= $1 AND hour + interval '1 hour' <= $2
 )
-SELECT name, application_id, sum(minutes)::bigint AS minutes FROM (
-  SELECT name, application_id, player_minutes AS minutes FROM bot_activity_hour
-  WHERE hour IN (SELECT hour FROM folded)
+SELECT name, application_id, sum(minutes)::bigint AS minutes, max(peak) AS peak FROM (
+  SELECT name, application_id, player_minutes AS minutes, peak_players AS peak
+  FROM bot_activity_hour WHERE hour IN (SELECT hour FROM folded)
   UNION ALL
-  SELECT a->>'name', a->>'application_id', (a->>'players')::int
+  SELECT a->>'name', a->>'application_id', (a->>'players')::int, (a->>'players')::int
   FROM bot_counts_minute m, jsonb_array_elements(m.activities) AS a
   WHERE m.minute >= $1 AND m.minute < $2
     AND date_trunc('hour', m.minute) NOT IN (SELECT hour FROM folded)
@@ -114,7 +114,9 @@ async def window(d: Deps) -> Window:
 @dataclass
 class Tally:
     games: list[dict[str, Any]] = field(default_factory=list)
-    """Most player-minutes first: `key`, `game_id`, `application_id`, `name`, `minutes`."""
+    """Most player-minutes first: `key`, `game_id`, `application_id`, `name`, `minutes`, `peak`
+    (the most players at once of any one spelling: two spellings played in one minute are two
+    activities the bot cannot tell apart from two minutes)."""
     others: int = 0
     """Player-minutes of activities never named (free text)."""
 
@@ -125,19 +127,28 @@ def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
     out = Tally()
     for row in rows:
         name, app_id, minutes = str(row["name"]), row["application_id"], int(row["minutes"])
+        peak = int(row.get("peak") or 0)
         game = place(name, app_id, games)
         if game == HIDDEN:
             continue
         if isinstance(game, dict):
             key = f"game:{game['id']}"
             entry = named.setdefault(
-                key, {"key": key, "game_id": game["id"], "application_id": None, "minutes": 0}
+                key,
+                {
+                    "key": key,
+                    "game_id": game["id"],
+                    "application_id": None,
+                    "minutes": 0,
+                    "peak": 0,
+                },
             )
             entry["name"] = str(game["name"])
         elif app_id and not games:
             key = f"app:{app_id}"
             entry = named.setdefault(
-                key, {"key": key, "game_id": None, "application_id": app_id, "minutes": 0}
+                key,
+                {"key": key, "game_id": None, "application_id": app_id, "minutes": 0, "peak": 0},
             )
             # A detected game is named as most of its minutes spell it.
             spelling = spelled.setdefault(key, {})
@@ -146,6 +157,7 @@ def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
             out.others += minutes
             continue
         entry["minutes"] += minutes
+        entry["peak"] = max(entry["peak"], peak)
     for key, spelling in spelled.items():
         named[key]["name"] = max(spelling.items(), key=lambda s: (s[1], s[0]))[0]
     out.games = sorted(named.values(), key=lambda g: (-g["minutes"], g["name"].casefold()))
@@ -192,6 +204,7 @@ async def top_games(
         if g["game_id"] is None:
             entry["application_id"] = g["application_id"]
         entry["player_hours"] = hours_of(g["minutes"])
+        entry["peak_players"] = g["peak"]
         entry["previous_rank"] = ranks.get(g["key"])
         top.append(entry)
     rest = sum(g["minutes"] for g in now.games[TOP_GAMES:])
