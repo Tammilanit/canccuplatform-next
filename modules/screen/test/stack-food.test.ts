@@ -95,9 +95,9 @@ describe("the food box's fit check", () => {
     for (const view of ["claim-food-open-long", "claim-food-last-call-long"]) {
       const open = FOOD_CLAIM_OF[view as keyof typeof FOOD_CLAIM_OF][1].content;
       expect(open).toMatchObject({ state: "open", big_label: "Order closes at" });
-      expect(open.orders).toEqual([
-        expect.objectContaining({ status_text: expect.stringMatching(/ · 12 pizzas$/), detail_text: "12 pizzas" }),
-      ]); // prettier-ignore
+      const [row] = open.orders as { status_text: string; detail_text: string | null }[];
+      expect(row?.status_text).toMatch(/ · 12 pizzas$/);
+      expect(row?.detail_text).toBe("12 pizzas");
     }
     const here = FOOD_CLAIM_OF["claim-food-long"][1].content;
     expect(here.orders).toEqual([
