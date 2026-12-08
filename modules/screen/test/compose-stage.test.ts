@@ -178,6 +178,19 @@ describe("the stage", () => {
     expect(v.landscape.regions[0]?.claim?.content.card_art).toBeUndefined();
   });
 
+  it("puts the tournament session's game art behind its phase on the whole stage (#948)", async () => {
+    const session = { id: "ts_1", game: { id: "g_4", name: "Demo Game", art_url: "/games/covers/g_4.webp" } }; // prettier-ignore
+    const v = views([
+      region("_full", { claim: claimOf("tournament", { kind: "lobby", session }) }),
+    ]);
+    const { covers } = await stageOf({ ...base, views: v, art: cache(["/games/covers/g_4.webp"]) });
+    expect(v.landscape.regions[0]?.claim?.content.card_art).toEqual({
+      url: "/games/covers/g_4.webp",
+      veil: veilOf(base.colors, INFO.cover),
+    });
+    expect(covers).toEqual([`/games/covers/g_4.webp=${INFO.id}`]);
+  });
+
   it("leaves the art out where the cover cannot be read", async () => {
     const v = views([region("hero", { widgets: [widget("hot_game", hot("g_1", NOW - 1_000))] })]);
     const { stage } = await stageOf({ ...base, views: v, art: cache([]) });
