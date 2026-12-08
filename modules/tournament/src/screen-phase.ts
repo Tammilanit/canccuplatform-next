@@ -8,6 +8,7 @@
 import type { Loaded } from "./store.js";
 import type { RunMatch } from "./types.js";
 import { isBracket } from "./views.js";
+import { roundOver } from "./screen-extras.js";
 
 export type Kind =
   | "champion"
@@ -85,7 +86,10 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
     const revealed = ms((s.reveal as { at?: string } | null)?.at);
     if (isBracket(s) && now - revealed < REVEAL_HOLD_MS) return { kind: "reveal", l };
     const scoring = run.matches.find((m) => m.state === "scoring");
-    if (!isBracket(s) && scoring !== undefined) return { kind: "scoring", l, match: scoring };
+    // A bracket's round shows as scoring once none of its matches is still played (the plan's
+    // "Match over"); until then the bracket stays live.
+    if (scoring !== undefined && (!isBracket(s) || roundOver(run)))
+      return { kind: "scoring", l, match: scoring };
     return { kind: "live", l };
   }
   if (done(l, "announce")) return { kind: "called", l };

@@ -243,6 +243,11 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     // A match's reveal plays over the bracket first, for its hold.
     expect((await feed()).phase).toMatchObject({ kind: "reveal", match_id: `m_${s.run_id}_1` });
     w.now = at(6);
+    // Match 2's first game to its second side: the screen shows each side's games won.
+    const m2 = runOf(s.run_id).matches[1] as RunView["matches"][number];
+    m2.games = [{ number: 1, result: [m2.sides[1]?.side_id ?? "", m2.sides[0]?.side_id ?? ""] }];
+    runOf(s.run_id).revision += 1;
+    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
     const f = await feed();
     expect(f.phase).toMatchObject({
       kind: "live",
@@ -250,7 +255,22 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
       mode: "bracket",
       round: 1,
       rounds: 2,
+      matches: [
+        { state: "scored", live: false, teams: [{ score: null }, { score: null }] },
+        {
+          state: "playing",
+          live: true,
+          teams: [
+            { name: "Player 3", score: 0 },
+            { name: "Player 4", score: 1 },
+          ],
+        },
+      ],
     });
+    // The final as the plan draws it beside the bracket: its best of and its planned start.
+    const final = (f.phase as { final: { best_of: number; at: string } }).final;
+    expect(final.best_of).toBeGreaterThanOrEqual(1);
+    expect(Date.parse(final.at)).toBeGreaterThan(Date.parse(s.starts_at));
     expect(f.progress).toMatchObject({
       round: 1,
       rounds: 2,
@@ -304,6 +324,55 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     w.now = new Date(w.now.getTime() + 5 * 60_000 + 1);
     expect((await feed()).phase?.kind).not.toBe("reveal");
+  });
+
+  test("a bracket round over: scoring with every match of the round tagged", async () => {
+    const s = await createSession(w, {
+      mode: "team_best_of_n",
+      team_size: 1,
+      template: "single_elimination",
+      label: "Cup",
+    });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const run = runOf(s.run_id);
+    for (const m of run.matches) m.state = "scoring";
+    run.revision += 1;
+    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
+    expect((await feed()).phase).toMatchObject({
+      kind: "scoring",
+      matches: [
+        { label: "Round 1 · Match 1", state: "scoring" },
+        { label: "Round 1 · Match 2", state: "scoring" },
+      ],
+    });
+    // One still playing: the round is not over, the bracket stays live.
+    const first = run.matches[0];
+    if (first !== undefined) first.state = "playing";
+    run.revision += 1;
+    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
+    expect((await feed()).phase).toMatchObject({ kind: "live" });
+  });
+
+  test("the reveal names where the winner goes on and the MVP's stat", async () => {
+    const s = await createSession(w, { label: "Heat" });
+    await signUp(w, s.id, "p1", "p2", "p3");
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    const { rows } = await pool.query(`SELECT reveal FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
+    const kept = (rows[0] as { reveal: { results: { players: { game_stats: unknown }[] }[] } }).reveal; // prettier-ignore
+    const p1 = kept.results[0]?.players[0];
+    if (p1 !== undefined) p1.game_stats = { kills: 24, deaths: 3, assists: 5, score: null };
+    const award = { person: { user_id: "u_p1", name: "Player 1" }, name: "MVP", points: 1 };
+    await pool.query(`UPDATE tournament_sessions SET reveal = $2 WHERE id = $1`, [
+      s.id,
+      JSON.stringify({ ...kept, awards: [award] }),
+    ]);
+    expect((await feed()).phase).toMatchObject({
+      kind: "reveal",
+      advances_to: null,
+      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills" }],
+    });
   });
 
   test("between sessions the race to the final, with the cut and who is closest to it", async () => {
@@ -385,6 +454,8 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
       hype: "after",
       card: { name: "Player 1", points: 3, best: { place: "1st" } },
       photo_url: null,
+      // The other finalists by the final's ranks, cheered at the champion's sides.
+      podium: [{ place: "2nd", name: "Player 2", initial: "P" }],
     });
     expect(f.finalists).toBeNull();
   });

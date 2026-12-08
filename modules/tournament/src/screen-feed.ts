@@ -21,10 +21,18 @@ import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 import { isBracket, sessionName, sessionView } from "./views.js";
 import type { Missing } from "./where-to-go.js";
+import {
+  advancesTo,
+  awardStat,
+  finalOf,
+  place,
+  podiumOf,
+  roundsOf,
+  scoreOf,
+  scoringMatches,
+} from "./screen-extras.js";
 
 const DAY = 24 * 3_600_000;
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
 const named = (names: string[]) => names.map((name) => ({ name }));
 /** The finalists' and the champion's slot photos (D9): only the winner's has one. */
 const WINNER_SLOT = "winner";
@@ -53,7 +61,8 @@ function sides(run: RunView, m: RunMatch) {
 
 function bracketMatch(run: RunView, m: RunMatch) {
   const winner = m.sides.find((x) => x.side_id === m.winner)?.name ?? null;
-  return { label: m.label, round: m.round, state: m.state, teams: sides(run, m), winner };
+  const teams = sides(run, m).map((t, i) => ({ ...t, score: scoreOf(m, m.sides[i]?.side_id ?? "") })); // prettier-ignore
+  return { label: m.label, round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
 }
 
 function cardView(card: PlayerCard, photoUrl: string | null) {
@@ -188,9 +197,9 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
       if (run === null) return {};
       if (isBracket(l.s)) {
         const round = Math.max(1, ...run.rounds.map((r) => r.number));
-        const rounds = run.format?.rounds.length ?? round;
         const matches = run.matches.map((m) => bracketMatch(run, m));
-        return { mode: "bracket", round, rounds, matches, not_in_voice: missingContent(l) };
+        const [rounds, final] = [roundsOf(run), finalOf(l, run)];
+        return { mode: "bracket", round, rounds, matches, final, not_in_voice: missingContent(l) };
       }
       const m = run.matches[0];
       const lobby = l.s.rooms.lobby ?? null;
@@ -206,12 +215,14 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
           x.match === undefined || run === null
             ? null
             : { label: x.match.label, sides: sides(run, x.match) },
+        matches: run === null ? [] : scoringMatches(run, isBracket(l.s), x.match),
       };
     case "reveal": {
       const r = l.s.reveal ?? {};
       const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
       return {
         match_id: r.match_id ?? null,
+        advances_to: advancesTo(run, r.match_id),
         results: list(r.results)
           .filter((x) => typeof x.rank === "number")
           .sort((a, b) => (a.rank as number) - (b.rank as number))
@@ -220,6 +231,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
           name: (a.person as { name?: string } | undefined)?.name ?? "",
           award: a.name,
           points: a.points,
+          stat: awardStat(r.results, a.person),
         })),
         moves: list(r.moves).map((m) => {
           const before = m.before as number | null;
@@ -241,7 +253,11 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
     case "finalists":
       return { cards: season.finalists };
     case "champion":
-      return { card: await finalCards(c, l, season), photo_url: season.winnerPhoto };
+      return {
+        card: await finalCards(c, l, season),
+        photo_url: season.winnerPhoto,
+        podium: podiumOf(l.s.results),
+      };
   }
 }
 
