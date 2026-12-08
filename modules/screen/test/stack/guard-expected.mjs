@@ -16,7 +16,8 @@ const ALL = [
 
 /**
  * Each entry: the themes, the rule (`check`), the boxes (a RegExp on the region id) and views
- * (a RegExp on the view) it covers, the issue that fixes it and what breaks.
+ * (a RegExp on the view) it covers, the issue that fixes it and what breaks; `strict: false` for
+ * one that shows only at some hours of the run.
  */
 const ENTRIES = [
   {
@@ -26,7 +27,7 @@ const ENTRIES = [
     why: "the boxes' headings are two classes, which these themes draw in two fonts or sizes",
   },
   {
-    themes: ALL,
+    themes: ALL.filter((t) => t !== "arcade"),
     check: "cut",
     box: /^top_games$/,
     view: /long-names/,
@@ -41,12 +42,25 @@ const ENTRIES = [
     why: "the header's logo runs to its box's edge",
   },
   {
-    themes: ALL,
+    // Arcade's title steps down with the player's fit, and fits (#1007).
+    themes: ALL.filter((t) => t !== "arcade"),
     check: /^(cut|padding)$/,
     box: /^rail$/,
     view: /^portrait-claim-rail$/,
     issue: "the PR's Follow-up",
     why: "an announcement in the portrait rail is taller than its box at the title's readability floor",
+  },
+  {
+    // Only while the next item is over an hour away and its name takes two lines: the run of show
+    // is placed around the hour the run starts (day.mjs), so `strict: false` keeps a run at another
+    // hour from asking for the entry to go.
+    themes: ["synthwave"],
+    check: "padding",
+    box: /^hero$/,
+    view: /^dashboard-claim-overlay$/,
+    strict: false,
+    issue: "the PR's Follow-up",
+    why: "the hero the Match called bar shortens holds a two-line name and an hours-long count only to its edge",
   },
 ]; // prettier-ignore
 

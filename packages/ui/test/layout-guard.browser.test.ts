@@ -5,7 +5,7 @@
  */
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { layoutProblems, layoutSummary } from "../src/layout-guard.js";
+import { layoutProblems, layoutSummary, screenStill } from "../src/layout-guard.js";
 import type { LayoutProblem } from "../src/layout-guard.js";
 import { launch } from "./chromium.js";
 
@@ -114,6 +114,24 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(await problems(crawl, css)).toEqual([]);
     // The same line held still is cut.
     expect(checks(await problems(crawl.replace("animation:crawl 20s linear infinite", ""), css))).toEqual(["cut ticker"]);
+  }); // prettier-ignore
+
+  it("calls a screen still only once no box is mid-turn and no short animation runs", async () => {
+    if (browser === undefined) throw new Error("the suite runs only with a browser");
+    const page = await browser.newPage();
+    const still: () => boolean = screenStill;
+    try {
+      const css = "@keyframes rise { from { transform: translateY(40px); } to { transform: none; } }";
+      await page.setContent(`<style>${css}</style><div class="canccu-slot--out"></div><div id="card"></div><div style="animation:rise 20s linear infinite">crawl</div><div style="animation:rise 60s linear">turn bar</div>`);
+      expect(await page.evaluate(still)).toBe(false);
+      await page.evaluate(() => document.querySelector(".canccu-slot--out")?.remove());
+      expect(await page.evaluate(still)).toBe(true);
+      await page.evaluate(() => document.getElementById("card")?.setAttribute("style", "animation:rise 1.5s linear"));
+      expect(await page.evaluate(still)).toBe(false);
+      await expect.poll(() => page.evaluate(still), { timeout: 5000 }).toBe(true);
+    } finally {
+      await page.close();
+    }
   }); // prettier-ignore
 
   it("says what breaks in a few lines, each box once", () => {

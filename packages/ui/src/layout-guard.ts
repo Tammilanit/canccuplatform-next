@@ -254,6 +254,25 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
   return problems;
 }
 
+/**
+ * Whether the screen in `doc` is still, so its layout can be judged: no box mid-turn, where the
+ * outgoing and incoming widgets lie over each other, and nothing a fade, flap or a theme's entrance
+ * still moves. Those take a second or two; what runs longer or for ever (a turn's bar filling, the
+ * ticker's crawl, a glow) is part of the screen. Closes over nothing, as `layoutProblems`.
+ */
+export function screenStill(doc: Document = document): boolean {
+  if (doc.querySelector(".canccu-slot--in, .canccu-slot--out") !== null) return false;
+  return doc.getAnimations().every((a) => {
+    const t = a.effect?.getComputedTiming();
+    return (
+      a.playState !== "running" ||
+      t === undefined ||
+      t.iterations === Infinity ||
+      !(Number(t.duration) < 3000)
+    );
+  });
+}
+
 /** What breaks, in a few short lines for the Theme studio's preview (#1007). */
 export function layoutSummary(problems: LayoutProblem[]): string[] {
   const named = (check: LayoutCheck) => [

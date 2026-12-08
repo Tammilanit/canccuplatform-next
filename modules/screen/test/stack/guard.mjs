@@ -2,7 +2,7 @@
 // Dashboard's fixtures at 1920×1080 and 2560×1440, and the portrait layout's at 1080×1920, each
 // checked by packages/ui's layoutProblems in the page. No PNG: only the checks, so the run stays
 // cheap. A failure names the theme, the size, the view and the element.
-import { layoutProblems } from "../../../../packages/ui/src/layout-guard.ts";
+import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
 import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
 import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
@@ -83,6 +83,8 @@ async function still(page, drawn) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(800);
   await page.waitForFunction(drawnWhole, undefined, { timeout: 20_000, polling: 250 });
+  // A theme's entrance (Arcade's cards) moves a box after its turn: judged once it has ended.
+  await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
 }
 
 /**
@@ -139,7 +141,7 @@ export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes =
     }
     // A failure expected until its issue merges, which no view of its theme showed: the entry goes.
     for (const e of EXPECTED)
-      if (themes.includes(e.theme) && !seen.has(e))
+      if (themes.includes(e.theme) && e.strict !== false && !seen.has(e))
         fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
   } finally {
     await saveZone(demo, "main", { layout_id: null }).catch(() => undefined);
