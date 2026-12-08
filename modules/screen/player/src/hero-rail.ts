@@ -106,9 +106,12 @@ export function joinHeroAndRail<P extends Part>(
   const hero = heroCountdownOf(shown);
   // The run of show without the hero's item, and what comes after next behind it: the look shows
   // the first rows (rail.css), so the rail's Next is the first item the hero does not show.
+  // `later` is filtered too: a hero of a later item (tonight's highlight, with the next item in its
+  // chip) is among what comes after next, and Coming next listed it under the next item (#1006).
+  const shows = (r: Row) => hero !== undefined && isItem(r, hero.view);
   const without = (view: View): View => {
-    const later = rowsIn(view.later);
-    const kept = rowsOf(view).filter((r) => hero === undefined || !isItem(r, hero.view));
+    const later = rowsIn(view.later).filter((r) => !shows(r));
+    const kept = rowsOf(view).filter((r) => !shows(r));
     if (kept.length === rowsOf(view).length && later.length === 0) return view;
     const ids = new Set(kept.map((r) => r.id));
     const items = [...kept, ...later.filter((r) => !ids.has(r.id))];

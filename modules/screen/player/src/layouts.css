@@ -99,7 +99,7 @@
     gap: calc(0.6 * var(--canccu-u));
   }
 
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__kicker {
+  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__title {
     line-height: 1;
   }
 

@@ -60,15 +60,15 @@
   }
 
   /*
-   * Right now: its kicker at the left, its numbers in a row beside it, each as tall as the box
-   * allows over its label; in a strip (under 25vmin) the kicker above them took a third of the
+   * Right now: its heading at the left, its numbers in a row beside it, each as tall as the box
+   * allows over its label; in a strip (under 25vmin) the heading above them took a third of the
    * height. Three numbers, or numbers with their peaks, a little smaller.
    */
   :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
     .canccu-region:not([data-role="hero"])
     > .canccu-widget--stats[data-wide] {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the kicker beside the numbers */
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the heading beside the numbers */
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
     align-items: center;
@@ -85,7 +85,7 @@
   :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
     .canccu-region:not([data-role="hero"])
     > .canccu-widget--stats[data-wide]
-    > .canccu-widget__kicker {
+    > .canccu-widget__title {
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: start;

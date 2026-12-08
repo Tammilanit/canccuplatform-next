@@ -15,13 +15,15 @@ const ZONE = "/screen/zones/main";
 const STUDIO = "/theming/studio/";
 /**
  * The looks of #900's Done when: each preset and the scheme the PO named; and #918's, the PO's
- * Synthwave on the main zone switched to the Dashboard (its layout third, named in the shots).
+ * Synthwave on the main zone switched to the Dashboard (its layout third, named in the shots),
+ * beside the default look's Dashboard (#1006: what no theme can break, in both).
  */
 const LOOKS = [
   ["synthwave", "sunset"],
   ["default", "night"],
   ["arcade", "cabinet"],
   ["synthwave", "sunset", "dashboard"],
+  ["default", "night", "dashboard"],
 ];
 const SIZES = [
   HD,

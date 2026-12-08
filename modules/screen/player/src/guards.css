@@ -1,0 +1,46 @@
+/*
+ * What no theme can break (#1006, the PO's rule: themes may style the boxes, but they must not be
+ * able to break them; contracts/theming.md, Advanced mode). A theme's CSS compiles into
+ * `@layer canccu-theme`, after this one, and wins every plain rule here; an `!important` in this
+ * first layer outranks every later layer, its `!important` too, as packages/ui's safety rules do.
+ * So only these few: each keeps a box whole, and the built-in look's own sheets stay plain, for a
+ * theme to restyle (test/player-readable.test.ts).
+ */
+@layer canccu-base {
+  /* Both header boxes keep the other boxes' inner padding: Synthwave drew the header as boxes,
+     and the PO saw the logo and the clock run to their edges at 2560 × 1440. */
+  .canccu-region[data-role="header"] > .canccu-widget {
+    padding-inline: calc(2.8 * var(--canccu-band-u)) !important;
+  }
+
+  /* The graph's heading stays one line with its peak beside it (graphs.css, fit.ts). */
+  .canccu-widget--activity_graph > .canccu-widget__head {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .canccu-widget--activity_graph > .canccu-widget__head > .canccu-widget__title {
+    white-space: nowrap !important;
+  }
+
+  /* A name in the lists wraps rather than be cut; the Dashboard's one-line strips beside a grown
+     hero keep their line and its "…" (dashboard.css). */
+  @container not ((aspect-ratio > 2) and (height < 25vmin)) {
+    .canccu-widget:is(
+        .canccu-widget--now_playing,
+        .canccu-widget--top_games,
+        .canccu-widget--voice_rooms
+      )
+      .canccu-widget__name {
+      white-space: normal !important;
+    }
+  }
+
+  /* The Dashboard's hero is headless (dashboard.css): its item's name is its heading. */
+  .canccu-layout--dashboard
+    .canccu-region:not([data-role="header"], [data-role="ticker"])
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > .canccu-widget__kicker {
+    display: none !important;
+  }
+}

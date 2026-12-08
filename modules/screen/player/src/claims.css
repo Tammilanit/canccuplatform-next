@@ -384,3 +384,19 @@
   block-size: 100%;
   object-fit: contain;
 }
+
+@layer canccu-base {
+  /* A full announcement's column (announce.css, the aside): its boxes keep their heading a
+     heading (#1006). It is a box's `__title`, which the card's rules draw as its headline. */
+  .canccu-region--_full
+    > .canccu-widget.canccu-is-claim
+    .canccu-widget__aside
+    .canccu-widget__title {
+    font-size: calc(4.1 * var(--canccu-u));
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--canccu-color-text-muted);
+  }
+}

@@ -47,7 +47,8 @@
   /*
    * Tonight's highlight, which the zone's pool gives every box here (#923), says so on the
    * Pulse's larger hero only: in these boxes its "Tonight on stage" line put the count under the
-   * hero's rotation bar and ran out of the rail. The showcase strips below leave it out too.
+   * hero's rotation bar and ran out of the rail. The showcase strips below leave it out too. So
+   * the Dashboard's hero is headless in every theme (guards.css, #1006).
    */
   .canccu-layout--dashboard
     .canccu-region:not([data-role="header"], [data-role="ticker"])
