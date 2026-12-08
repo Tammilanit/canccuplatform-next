@@ -25,6 +25,12 @@ const FEATURES = [
   "bracket",
   "tournament_progress",
   "finalist_cards",
+  "player_spotlight",
+  "stat_highlight",
+  "rivalry",
+  "climber",
+  "session_recap",
+  "best_moments",
   "hot_game",
   "today_numbers",
 ];

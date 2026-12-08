@@ -68,6 +68,7 @@ export function poolPlan(
       .map((o) => o.closes_at as string),
     home: source.widgets.map((e) => poolKey(e.widget, e.props)),
     exclude: ctx.exclude,
+    hero: role === "hero",
   };
   const entries = fitting.map((p): WidgetEntry => ({
     widget: p.widget,
