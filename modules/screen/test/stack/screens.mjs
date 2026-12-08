@@ -22,7 +22,7 @@ import {
   stripNamesCountdown,
 } from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
-import { EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
+import { EXTRA_CHECKS, EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
 import { ALL_DASHBOARD_HANDS, POOL_DRAWN } from "./pool-shots.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
@@ -390,6 +390,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       } else if (![...RAIL_FREE, ...RAIL_HELD].includes(view)) settled = railSettled;
       await settled(page);
       if (showcase) await CLEAR_CHECKS[view]?.(page);
+      await EXTRA_CHECKS[view]?.(page);
       await playing(nameOf(theme, view, size), page);
       await close();
     }

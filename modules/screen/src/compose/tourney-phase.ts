@@ -131,6 +131,8 @@ function reveal(fields: Data): Data {
     line: parts.length > 0 ? parts.join(" · ") : null,
     mvp: list(fields.awards)[0] ?? null,
     moves,
+    // The standings card once, the moves in it: a section over a list repeats its whole body.
+    moved: moves.length > 0 ? true : null,
   };
 }
 
@@ -187,7 +189,11 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
       next: i + 1 < names.length ? names.slice(i + 1).join(", ") : null,
     }));
   }
-  if (kind === "champion" && fields.card != null) own.card = cardOf(fields.card);
+  if (kind === "champion" && fields.card != null) {
+    // The Winner photo the crew took wins over the card's own; the template reads the card's.
+    const card = cardOf(fields.card);
+    own.card = { ...card, photo_url: fields.photo_url ?? card.photo_url ?? null };
+  }
   // After Announce: who is not in voice yet, and the room to join (U22).
   const away = list(fields.not_in_voice);
   own.voice = away.length > 0 ? { people: away } : null;

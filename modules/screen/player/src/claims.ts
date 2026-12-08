@@ -31,6 +31,8 @@ export interface ClaimState {
   expires_at: string | null;
   /** A takeover that leaves the ticker drawn (#780); absent otherwise. */
   keep_ticker?: true;
+  /** The header stays drawn above the takeover (#948, Screen's tournament claim). */
+  keep_header?: true;
   /** Moments' cue picture (cues.ts); absent from a claim without one. */
   effect?: unknown;
   /** A full-screen announcement's nearby content (#780): a widget's `{ widget, view }`. */

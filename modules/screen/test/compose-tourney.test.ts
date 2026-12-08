@@ -282,7 +282,9 @@ describe("the tournament's hero claim", () => {
     const champ = feed({ kind: "champion", hype: "after", card: { name: "Nova", badges: [] }, podium }); // prettier-ignore
     const own = (tourneyClaim(facts(champ))?.content as Record<string, any>).champion;
     expect(own.podium).toEqual(podium);
-    expect(own.card).toMatchObject({ name: "Nova" });
+    expect(own.card).toMatchObject({ name: "Nova", photo_url: null });
+    const photo = feed({ kind: "champion", card: { name: "Nova" }, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
+    expect((tourneyClaim(facts(photo))?.content as Record<string, any>).champion.card.photo_url).toBe("/api/tournament/photos/p1"); // prettier-ignore
   });
 });
 
