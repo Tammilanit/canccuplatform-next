@@ -10,7 +10,7 @@ import { overflows } from "./rows-fit.js";
 
 const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games, .canccu-widget--voice_rooms";
 /** The list's unit at most three times a full list's: one row's count then reads as a stat. */
-const SCALES = [3, 2.6, 2.2, 1.9, 1.6, 1.4, 1.2];
+const SCALES = [3, 2.6, 2.2, 1.9, 1.8, 1.6, 1.4, 1.2];
 
 /**
  * A name cut at its end or broken over more lines than it may take: a grown row says all of it,
