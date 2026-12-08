@@ -59,6 +59,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           el("span", "meta", [
             f("hours"),
             t(" h"),
+            // Hours × players (#987): the most at once in the window, beside its hours.
+            sec("peak_players", el("span", "players", [t(" · peak "), f("peak_players")])),
             sec(
               "move",
               el("span", null, [f("moved")], {

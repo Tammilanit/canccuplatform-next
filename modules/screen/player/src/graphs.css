@@ -1,0 +1,343 @@
+/*
+ * The activity graph as design v8 sheet 16 draws it (#987; contracts/screen.md, Widgets:
+ * `activity_graph`; templates-graphs.ts): its head (label, and its peak or busiest hour), the bars
+ * closed up over days, the area, the bars by top game with their legend, hour by day, and
+ * "Collecting…" in Studio's preview. The bars themselves, the scale and the hours are
+ * director.css's. Colours are the theme's tokens; the games' colours derive from them (sheet 1:
+ * nothing new is a token), the third and fourth turned round the hue wheel from the primary, so
+ * the four stay apart in every theme.
+ */
+@layer canccu-base {
+  .canccu-widget--activity_graph {
+    --canccu-game-1: var(--canccu-color-primary);
+    --canccu-game-2: var(--canccu-color-accent);
+    --canccu-game-3: oklch(from var(--canccu-color-primary) l c calc(h + 120));
+    --canccu-game-4: oklch(from var(--canccu-color-primary) l c calc(h + 240));
+    --canccu-game-5: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--activity_graph .canccu-widget__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(2 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-widget--activity_graph .canccu-widget__head .canccu-widget__meta {
+    flex: none;
+    margin: 0;
+    font-size: calc(3 * var(--canccu-u));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__collecting {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    margin: 0;
+    font-size: calc(4 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  /* Over more than two days a bar is about a unit wide: no gaps, no rounded tops. */
+  :is(.canccu-widget__graph--dense, .canccu-widget__graph--area),
+  :is(.canccu-widget__graph--dense, .canccu-widget__graph--area) .canccu-widget__hours {
+    gap: 0;
+  }
+
+  .canccu-widget__graph--dense .canccu-widget__point {
+    border-radius: 0;
+  }
+
+  /*
+   * The area: each column is the whole graph's height, cut from the level of the point before it
+   * (its `from` class) to its own (its level class), so the columns join into one shape; a band
+   * along the same cut is its line. Levels count tenths of the scale's top, as the bars' do.
+   */
+  .canccu-widget--activity_graph .canccu-widget__graph--area .canccu-widget__point {
+    --canccu-cut-from: calc(100% - var(--canccu-from, 0) * 10%);
+    --canccu-cut-to: calc(100% - var(--canccu-to, 0) * 10%);
+    --canccu-line: max(1px, calc(0.25 * var(--canccu-u)));
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::before,
+  .canccu-widget__graph--area .canccu-widget__point::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::before {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--canccu-color-primary) 55%, transparent),
+      color-mix(in srgb, var(--canccu-color-primary) 8%, transparent)
+    );
+    clip-path: polygon(0 var(--canccu-cut-from), 100% var(--canccu-cut-to), 100% 100%, 0 100%);
+  }
+
+  .canccu-widget__graph--area .canccu-widget__point::after {
+    background: var(--canccu-color-primary);
+    clip-path: polygon(
+      0 calc(var(--canccu-cut-from) - var(--canccu-line)),
+      100% calc(var(--canccu-cut-to) - var(--canccu-line)),
+      100% calc(var(--canccu-cut-to) + var(--canccu-line)),
+      0 calc(var(--canccu-cut-from) + var(--canccu-line))
+    );
+  }
+
+  .canccu-widget__point--from-0 {
+    --canccu-from: 0;
+  }
+  .canccu-widget__point--from-1 {
+    --canccu-from: 1;
+  }
+  .canccu-widget__point--from-2 {
+    --canccu-from: 2;
+  }
+  .canccu-widget__point--from-3 {
+    --canccu-from: 3;
+  }
+  .canccu-widget__point--from-4 {
+    --canccu-from: 4;
+  }
+  .canccu-widget__point--from-5 {
+    --canccu-from: 5;
+  }
+  .canccu-widget__point--from-6 {
+    --canccu-from: 6;
+  }
+  .canccu-widget__point--from-7 {
+    --canccu-from: 7;
+  }
+  .canccu-widget__point--from-8 {
+    --canccu-from: 8;
+  }
+  .canccu-widget__point--from-9 {
+    --canccu-from: 9;
+  }
+  .canccu-widget__point--from-10 {
+    --canccu-from: 10;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--0 {
+    --canccu-to: 0;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--1 {
+    --canccu-to: 1;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--2 {
+    --canccu-to: 2;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--3 {
+    --canccu-to: 3;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--4 {
+    --canccu-to: 4;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--5 {
+    --canccu-to: 5;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--6 {
+    --canccu-to: 6;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--7 {
+    --canccu-to: 7;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--8 {
+    --canccu-to: 8;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--9 {
+    --canccu-to: 9;
+  }
+  .canccu-widget__graph--area .canccu-widget__point--10 {
+    --canccu-to: 10;
+  }
+
+  /* Bars by top game: each in its game's colour, the newest too; initials over the highest. */
+  .canccu-widget--activity_graph .canccu-widget__point:is([class*="__point--game-"]) {
+    position: relative;
+    background: var(--canccu-game, var(--canccu-game-5));
+  }
+
+  .canccu-widget__point--game-1 {
+    --canccu-game: var(--canccu-game-1);
+  }
+  .canccu-widget__point--game-2 {
+    --canccu-game: var(--canccu-game-2);
+  }
+  .canccu-widget__point--game-3 {
+    --canccu-game: var(--canccu-game-3);
+  }
+  .canccu-widget__point--game-4 {
+    --canccu-game: var(--canccu-game-4);
+  }
+  .canccu-widget__point--game-5 {
+    --canccu-game: var(--canccu-game-5);
+  }
+
+  .canccu-widget__initial {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    translate: -50% calc(-0.4 * var(--canccu-u));
+    font-size: calc(2.6 * var(--canccu-u));
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--canccu-color-text);
+  }
+
+  .canccu-widget__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(0.6 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    margin-top: calc(1.2 * var(--canccu-u));
+    font-size: calc(3 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__legend:not(:has(.canccu-widget__legend-game)) {
+    display: none;
+  }
+
+  .canccu-widget__legend-game {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-u));
+    white-space: nowrap;
+  }
+
+  .canccu-widget__legend-game::before {
+    content: "";
+    width: calc(2 * var(--canccu-u));
+    height: calc(2 * var(--canccu-u));
+    border-radius: calc(0.4 * var(--canccu-u));
+    background: var(--canccu-game);
+  }
+
+  .canccu-widget__legend-game--1 {
+    --canccu-game: var(--canccu-game-1);
+  }
+  .canccu-widget__legend-game--2 {
+    --canccu-game: var(--canccu-game-2);
+  }
+  .canccu-widget__legend-game--3 {
+    --canccu-game: var(--canccu-game-3);
+  }
+  .canccu-widget__legend-game--4 {
+    --canccu-game: var(--canccu-game-4);
+  }
+
+  /*
+   * Hour by day: a row a day, its weekday in a gutter as wide as the scale's, 24 cells beside it,
+   * each the primary over the surface as strong as its level; the busiest ringed in the accent,
+   * the hours to come faint.
+   */
+  .canccu-widget__heat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(0.5 * var(--canccu-u));
+    min-height: 0;
+    padding-top: calc(1.5 * var(--canccu-u));
+  }
+
+  .canccu-widget__heat:not(:has(.canccu-widget__day)) {
+    display: none;
+  }
+
+  .canccu-widget__day {
+    display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a day's 24 hours */
+    grid-template-columns: calc(6 * var(--canccu-u)) repeat(24, minmax(0, 1fr));
+    flex: 1;
+    gap: calc(0.3 * var(--canccu-u));
+    align-items: stretch;
+    max-height: calc(7 * var(--canccu-u));
+    min-height: calc(2 * var(--canccu-u));
+  }
+
+  .canccu-widget__day-name {
+    align-self: center;
+    font-size: calc(2.8 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__cell {
+    --canccu-heat: 0;
+    border-radius: calc(0.3 * var(--canccu-u));
+    background: color-mix(
+      in srgb,
+      var(--canccu-color-primary) calc(8% + var(--canccu-heat) * 9.2%),
+      var(--canccu-color-surface)
+    );
+  }
+
+  .canccu-widget__cell--none {
+    background: color-mix(in srgb, var(--canccu-color-border) 40%, transparent);
+  }
+
+  .canccu-widget__cell--ahead {
+    background: color-mix(in srgb, var(--canccu-color-border) 40%, transparent);
+    opacity: 0.35;
+  }
+
+  .canccu-widget__cell--peak {
+    outline: max(2px, calc(0.35 * var(--canccu-u))) solid var(--canccu-color-accent);
+    outline-offset: calc(0.1 * var(--canccu-u));
+  }
+
+  .canccu-widget__cell--1 {
+    --canccu-heat: 1;
+  }
+  .canccu-widget__cell--2 {
+    --canccu-heat: 2;
+  }
+  .canccu-widget__cell--3 {
+    --canccu-heat: 3;
+  }
+  .canccu-widget__cell--4 {
+    --canccu-heat: 4;
+  }
+  .canccu-widget__cell--5 {
+    --canccu-heat: 5;
+  }
+  .canccu-widget__cell--6 {
+    --canccu-heat: 6;
+  }
+  .canccu-widget__cell--7 {
+    --canccu-heat: 7;
+  }
+  .canccu-widget__cell--8 {
+    --canccu-heat: 8;
+  }
+  .canccu-widget__cell--9 {
+    --canccu-heat: 9;
+  }
+  .canccu-widget__cell--10 {
+    --canccu-heat: 10;
+  }
+
+  .canccu-widget__heat-hours {
+    display: flex;
+    justify-content: space-between;
+    padding-left: calc(6.3 * var(--canccu-u));
+    font-size: calc(2.6 * var(--canccu-u));
+    font-variant-numeric: tabular-nums;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--top_games .canccu-widget__players {
+    font-weight: 500;
+    color: var(--canccu-color-text-muted);
+  }
+}
