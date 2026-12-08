@@ -215,7 +215,8 @@ async def put(
         content=stream,
         wait=wait,
     )
-    return response.headers.get("etag", "").strip('"')
+    etag: str = response.headers.get("etag", "")
+    return etag.strip('"')
 
 
 async def head(
