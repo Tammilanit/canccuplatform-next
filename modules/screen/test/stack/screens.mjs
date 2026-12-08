@@ -23,6 +23,7 @@ import {
 } from "./dashboard.mjs";
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
+import { ALL_DASHBOARD_HANDS, POOL_DRAWN } from "./pool-shots.mjs";
 import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -37,7 +38,6 @@ import {
 } from "./handed-stage.mjs";
 import {
   CLAIM_OF,
-  DASHBOARD_HANDS,
   withComingHours,
   withHeroItemOnly,
   withCounts,
@@ -75,7 +75,6 @@ import {
   railShowsIdle,
   settle,
 } from "./screen-waits.mjs";
-
 import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS, annSettled } from "./announce-levels.mjs";
 
 export { THEMES, planned } from "./screen-views.mjs";
@@ -279,8 +278,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
      */
     async function layoutShot(theme, id, size, view = id) {
       await saveZone(demo, "main", { layout_id: id });
-      if (DASHBOARD_HANDS[view] !== undefined)
-        return handed(theme, view, size, DASHBOARD_HANDS[view]);
+      const hands = ALL_DASHBOARD_HANDS[view];
+      if (hands !== undefined) return handed(theme, view, size, hands);
       if (view === "ambient-takeover") return handed(theme, view, size, withTakeover);
       if (view === "ambient-online") return handed(theme, view, size, withCounts);
       if (view === "ambient-showcase") return handed(theme, view, size, withHeroShowcase);
@@ -346,12 +345,13 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await page.goto(at("/screen/"));
       if (view === "archived") await page.waitForSelector(".canccu-frame--archived");
       else await layout(page, size);
-      // A showcase pauses Right now, the Dashboard's one `stats` box (#447): no numbers to keep apart.
-      if (view.startsWith("dashboard") && view !== "dashboard-showcase") await statsApart(page);
+      // A showcase pauses Right now (#447), the pool's views move it (#977): no numbers to keep apart.
+      if (view.startsWith("dashboard") && view !== "dashboard-showcase" && !(view in POOL_DRAWN))
+        await statsApart(page);
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
       if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
-      const drawn = NEW_VIEWS[view] ?? EXTRA_DRAWN[view];
+      const drawn = NEW_VIEWS[view] ?? EXTRA_DRAWN[view] ?? POOL_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
       // A showcase's checks measure its hero once the claim has faded in and its fonts are in.
       const showcase = view.includes("showcase");

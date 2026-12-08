@@ -76,6 +76,18 @@ describe("the turn indicator", () => {
     expect(off.querySelector(".canccu-rotation")).toBeNull();
   });
 
+  it("draws one dot per widget, however often the pool's cycle brings it (#977)", () => {
+    // Weight 2 brings widget 0 twice a cycle: three places, two widgets, two dots.
+    const hero = region("hero", { order: [0, 1, 0], widgets: [ticker("a"), ticker("b")] });
+    const root = new Screen(host).draw(state([hero]));
+    const dots = [...root.querySelectorAll(".canccu-rotation__dot")];
+    expect(dots).toHaveLength(2);
+    expect(dots.filter((d) => d.classList.contains("canccu-is-active"))).toHaveLength(1);
+    // One widget only, however often: nothing to mark.
+    const one = region("hero", { order: [0, 0], widgets: [ticker("a")] });
+    expect(new Screen(host).draw(state([one])).querySelector(".canccu-rotation")).toBeNull();
+  });
+
   it("follows a queue jump: the surging game shows and its minute fills the line", () => {
     const since = new Date(T0 - 26_000).toISOString();
     const hero = region("hero", {

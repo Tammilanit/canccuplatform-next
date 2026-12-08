@@ -3,6 +3,7 @@
 // views: the hero's features in turn with the thin line, a surge jumping the queue with the ring,
 // and two boxes that would turn together pushed three seconds apart.
 import { graphsScaled, turnsSettled } from "./dashboard.mjs";
+import { dayTextOf } from "../../src/compose/day-text.ts";
 import { graphOf } from "../../src/compose/graph.ts";
 import { GAME, TILES, hoursFrom, unitsOf } from "./handed.mjs";
 
@@ -16,15 +17,18 @@ const feature = (widget, view, dwell) => ({
   view: { qr: null, stale: false, empty: false, ...view },
 });
 
-/** "Today in numbers" as the server composes it at wind-down, with a day of sample counts. */
-const TODAY = {
+/**
+ * "Today in numbers" as the server composes it at wind-down, with a day of sample counts: its day
+ * the server's, in the event's zone at `nowMs`, so a shot never names another (#985).
+ */
+export const todayView = (timeZone, nowMs) => ({
   title: "Today in numbers",
-  day_text: "Saturday",
+  day_text: dayTextOf(nowMs, timeZone),
   online_peak: { count: 231, at: "2026-03-14T23:30:00Z", time_text: "01:30" },
   photos: 38,
   // In the Pulse hero, 8 of 12 columns wide.
   ...graphOf(hoursFrom(10, [40, 62, 88, 120, 150, 171, 160, 198, 231, 212]), unitsOf(8)),
-};
+});
 
 /** Each strip: its view, its frames, and the gap before each frame after the first. */
 export const DIRECTOR_STRIPS = [
@@ -44,7 +48,7 @@ function features(s, dwell, since) {
   return {
     highlight: feature("countdown", { ...next, chip: null, highlight: true }, dwell),
     photo: feature("photo", { ...TILES[0], featured: false, featured_until: null, tiles: TILES }, dwell),
-    today: feature("today_numbers", TODAY, dwell),
+    today: feature("today_numbers", todayView(s.tenant.time_zone, Date.now()), dwell),
     surge: feature("hot_game", { game: GAME, players: 14, since }, dwell),
   }; // prettier-ignore
 }

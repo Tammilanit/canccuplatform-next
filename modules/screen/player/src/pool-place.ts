@@ -3,7 +3,9 @@
  * own rule (turns.ts, onePlace), the other boxes are taken larger first, then in the layout's
  * order; a box whose turn shows a widget a box before it shows goes on to its next turn that none
  * shows, of another kind than its own previous turn where it can, else to its idle choice. On the
- * screen's clock from the state alone, so every screen of a zone agrees.
+ * screen's clock from the state alone, so every screen of a zone agrees. A box still in the turn
+ * it started (`fixed`, screen.ts) keeps it and goes first (#977): the others place around it, so
+ * no box changes mid-turn because another box turned.
  */
 import { idleOf } from "./idle.js";
 import { positionOf } from "./rotation.js";
@@ -58,17 +60,30 @@ export function placedOnce(
   state: ScreenState,
   turn: (r: Region, index: number) => Choice,
   now: number,
+  fixed: ReadonlySet<number> = new Set(),
 ): Choice[] {
   const out = [...choices];
   // A pool widget by its content: two photos of the wall differ, two of one source do not.
   const shown = new Set<string>();
   const same = (type: string, view: Record<string, unknown>) => `${type}:${identity(type, view)}`;
+  const boxes = (r: Region) => r.role !== "full" && r.role !== "overlay";
+  for (const i of fixed) {
+    const c = out[i];
+    const r = regions[i];
+    if (typeof c === "object" && c !== null && r !== undefined && boxes(r))
+      shown.add(same(c.type, c.view));
+  }
   for (const i of priority(regions)) {
     const r = regions[i] as Region;
     const c = out[i];
-    if (typeof c !== "object" || c === null || r.role === "full" || r.role === "overlay") continue;
+    if (fixed.has(i) || typeof c !== "object" || c === null || !boxes(r)) continue;
     const at = turnOf(c);
     if (KINDS[c.type] === undefined) continue;
+    // An idle choice showing what a box before it shows (the next item's countdown) is the logo.
+    if (at === null && c.key.startsWith("idle:") && shown.has(same(c.type, c.view))) {
+      out[i] = idleOf({ ...r, idle: "logo" }, state);
+      continue;
+    }
     if (at === null || !shown.has(same(c.type, c.view))) {
       shown.add(same(c.type, c.view));
       continue;

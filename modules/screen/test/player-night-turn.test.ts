@@ -17,6 +17,9 @@ import { placeDay } from "./stack/day.mjs";
 
 const HOUR_MS = 3600_000;
 
+const playsLine = (r: { order: number[]; widgets: { widget: string }[] }): boolean =>
+  r.order.some((i) => r.widgets[i]?.widget === "agenda_timeline");
+
 /** The stack fixture's run of show (day.mjs) as the agenda module gives it, seeded at `seeded`. */
 function demoAgenda(seeded: number): AgendaItem[] {
   return placeDay(seeded).map((p, n) => ({
@@ -79,7 +82,8 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     "$layoutId in $timeZone: composed into the hero's order, window and subtitle agreeing",
     ({ at, timeZone, layoutId }) => {
       const nowMs = Date.parse(at);
-      const hero = compose(nowMs, timeZone, layoutId).regions.find((r) => r.role === "hero");
+      // The box whose share holds the run of show (#977): the hero or another of the pool.
+      const hero = compose(nowMs, timeZone, layoutId).regions.find(playsLine);
       const index = hero?.widgets.findIndex((w) => w.widget === "agenda_timeline") ?? -1;
       expect(hero?.order).toContain(index);
       const view = hero?.widgets[index]?.view as Record<string, unknown>;
@@ -97,7 +101,7 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     const nowMs = Date.parse(c.at);
     vi.useFakeTimers({ now: nowMs });
     const { layout, regions } = compose(nowMs, c.timeZone, c.layoutId);
-    const hero = regions.find((r) => r.role === "hero");
+    const hero = regions.find(playsLine);
     const lapMs = (hero?.order ?? []).reduce(
       (sum, i) => sum + (hero?.widgets[i]?.dwell_seconds ?? 0) * 1000,
       0,
@@ -117,7 +121,7 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     } as unknown as ScreenState;
     const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
     const root = screen.draw(state);
-    const active = ".canccu-region--hero > .canccu-widget--agenda_timeline.canccu-is-active";
+    const active = `.canccu-region--${hero?.id ?? "hero"} > .canccu-widget--agenda_timeline.canccu-is-active`;
     let turned = root.querySelector(active) !== null;
     // One lap and the choreographer's few seconds: the line's turn comes in it, wherever it starts.
     for (let s = 0; s <= lapMs / 1000 + 5 && !turned; s++) {

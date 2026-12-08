@@ -75,6 +75,12 @@ describe("the sources' reads", () => {
         json(200, { available: true, as_of: null, games: [{ game_id: null, name: null, player_count: 4 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=broken")) {
         json(200, { since: null, window_hours: 96, games: [{ game_id: "g1", name: "Demo Arena" }], others_hours: 0 }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=defaulted")) {
+        json(200, { window_hours: 96, window_defaulted: true, games: [], others_hours: 0 }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=bad-flag")) {
+        json(200, { since: null, window_hours: 96, window_defaulted: "no", games: [], others_hours: 0 }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=no-since")) {
+        json(200, { window_hours: 96, window_defaulted: false, games: [], others_hours: 0 }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=bad-total")) {
         json(200, { since: null, window_hours: 96, games: [], others_hours: 0, total_hours: "12" }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games")) {
@@ -200,6 +206,10 @@ describe("the sources' reads", () => {
     expect(await sources().botGameHours("broken")).toBeNull();
     // A total that is no number of hours would mark a milestone of NaN (#960).
     expect(await sources().botGameHours("bad-total")).toBeNull();
+    // A defaulted window has no reset to say (#990); only then may `since` be absent.
+    expect(await sources().botGameHours("defaulted")).toMatchObject({ window_defaulted: true });
+    expect(await sources().botGameHours("bad-flag")).toBeNull();
+    expect(await sources().botGameHours("no-since")).toBeNull();
   });
 
   it("refuses a playing answer with an entry that is no count", async () => {

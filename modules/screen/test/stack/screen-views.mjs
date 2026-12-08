@@ -5,6 +5,7 @@ import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS } from "./announce-levels.mjs";
 import { MOTION_VIEWS, STAGE_VIEWS } from "./handed-stage.mjs";
 import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
 import { EXTRA_VIEWS } from "./handed-extra.mjs";
+import { POOL_HANDS } from "./pool-shots.mjs";
 
 export const THEMES = [
   "terminal",
@@ -60,6 +61,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ["dashboard-coming-hours", "dashboard"],
   ["dashboard-showcase-small", "dashboard"],
   ["dashboard-waiting", "dashboard"],
+  // The pool boxes with 3, 4 and 8 live widgets, and Playing now in each shape of box (#977).
+  ...Object.keys(POOL_HANDS).map((view) => [view, "dashboard"]),
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],

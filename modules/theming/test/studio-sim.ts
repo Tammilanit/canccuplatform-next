@@ -86,10 +86,10 @@ export interface Fault {
 }
 
 export interface Hooks {
-  /** A request is sent; `base` is the version a write names. */
-  request?: (method: string, url: string) => void;
+  /** A request is sent, with its JSON body. */
+  request?: (method: string, url: string, body?: string) => void;
   /** The server is about to store a write that names `base`. */
-  write?: (base: number) => void;
+  write?: (base: number, method: string, url: string) => void;
   reload?: () => void;
 }
 
@@ -97,6 +97,8 @@ export interface WorldOptions {
   kind: Kind;
   version?: number;
   css?: string;
+  /** Advanced's editor holds a file the theme does not name yet. */
+  newFile?: boolean;
   faults: (method: string, url: string) => Fault;
   /** How long the stand-in previews take after a redraw; undefined: they never load. */
   previews: () => number | undefined;
@@ -119,7 +121,7 @@ export class World {
 
   constructor(private readonly o: WorldOptions) {
     this.hooks = o.hooks ?? {};
-    this.server = new Server(o.kind, o.version ?? 3, o.css ?? "/* published */");
+    this.server = new Server(o.kind, o.version ?? 3, o.css ?? "/* published */", o.newFile);
     this.window = new Window({ url: `http://localhost/theming/studio/${o.kind}` });
     const w = this.window as unknown as Record<string, unknown>;
     w.setTimeout = this.clock.setTimeout;
@@ -195,7 +197,7 @@ export class World {
             .slice(0, 200)}`
         : "";
     this.say(`→ ${method} ${path} (${fault.kind})${sent}`);
-    this.hooks.request?.(method, url);
+    this.hooks.request?.(method, url, typeof init.body === "string" ? init.body : undefined);
     this.inflight += 1;
     return new Promise((resolve, reject) => {
       const answer = (fn: () => void) => () => {
@@ -233,7 +235,7 @@ export class World {
           : undefined;
     if (this.dead) return { status: 0 };
     const base = this.server.baseOf(method, url, body);
-    if (base === this.server.d.version) this.hooks.write?.(base);
+    if (base === this.server.d.version) this.hooks.write?.(base, method, url);
     return this.server.handle(method, url, body);
   }
 
@@ -267,6 +269,19 @@ export class World {
   blur(name: string): void {
     const el = this.doc.querySelector(`[name="${name}"]`);
     if (el !== null) this.fire(el, "change");
+  }
+  /** A logo picked in Make it yours's file field. */
+  pickLogo(name: string, content: string): void {
+    const input = this.doc.querySelector<HTMLInputElement>('input[name="logo_file"]');
+    if (input === null) return;
+    const list = new this.window.FileList();
+    list.push(new this.window.File([content], name, { type: "image/png" }));
+    (input as unknown as { files: unknown }).files = list;
+    this.fire(input, "input", "change");
+  }
+  /** The logo field's picked file, if any. */
+  get logoPicked(): string | undefined {
+    return this.doc.querySelector<HTMLInputElement>('input[name="logo_file"]')?.files?.[0]?.name;
   }
   saveCss(text: string): void {
     const form = this.doc.querySelector<HTMLFormElement>('form[data-action="editor"]');
