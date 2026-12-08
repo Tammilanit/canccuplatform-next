@@ -96,6 +96,7 @@
     > .canccu-widget--stats[data-wide]
     .canccu-widget__stats {
     flex-direction: row;
+    flex-wrap: nowrap;
     justify-content: space-evenly;
     align-items: center;
     margin: 0;
@@ -124,6 +125,7 @@
     font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 36cqh, 10cqw));
   }
 
+  /* In a strip, a peak wraps at its dot rather than run into its neighbour (box-fill.css). */
   @container (height < 25vmin) {
     :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
       .canccu-region:not([data-role="hero"])
@@ -137,7 +139,15 @@
       > .canccu-widget--stats[data-wide]
       .canccu-widget__stats:is(:has(> :nth-child(3)), :has(.canccu-widget__peak))
       .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 50cqh, 10cqw));
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 40cqh, 10cqw));
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats[data-wide]
+      .canccu-widget__peak {
+      white-space: normal;
+      text-align: center;
     }
   }
 }
