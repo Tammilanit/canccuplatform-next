@@ -39,7 +39,9 @@ async def _write_and_offer(env: Env, path: str = PATH, data: bytes = DATA) -> No
             json={"module": "screen", "bytes": len(data)},
         )
         assert r.status_code == 200, r.text
-    r = await call(env, "screen", "offer", "alpha", {"module": "screen", "path": path, "bytes": len(data)})
+    r = await call(
+        env, "screen", "offer", "alpha", {"module": "screen", "path": path, "bytes": len(data)}
+    )
     assert r.json() == {"moves": True}
 
 
