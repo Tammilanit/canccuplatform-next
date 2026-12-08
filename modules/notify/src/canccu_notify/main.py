@@ -184,6 +184,7 @@ async def serve() -> None:
             agenda_url,
             httpx.AsyncClient(timeout=2.0),
             os.environ.get("CANCCU_MOMENTS_URL", "http://moments:8080"),
+            os.environ.get("CANCCU_TOURNAMENT_URL", "http://tournament:8080"),
         ),
         users=UsersReader(os.environ["CANCCU_TENANTS_URL"], identity),
         crew=CrewReader(config.admin_url, identity),

@@ -27,6 +27,8 @@ export const POOL: readonly PoolWidget[] = [
   { widget: "food_status", kind: "food", min: at(480, 240) },
   { widget: "leaderboard", kind: "tournament", min: at(480, 360) },
   { widget: "bracket", kind: "tournament", min: at(960, 540) },
+  { widget: "tournament_progress", kind: "tournament", min: at(480, 240) },
+  { widget: "finalist_cards", kind: "tournament", min: at(960, 540) },
   { widget: "now_playing", kind: "games", min: at(480, 360) },
   { widget: "top_games", kind: "games", min: at(480, 360) },
   { widget: "hot_game", kind: "games", min: at(640, 450) },

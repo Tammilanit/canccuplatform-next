@@ -45,9 +45,11 @@ Each topic type has an event-wide part, a personal part, or both. An attendee op
 | | | | `pizza.share.ready`, `pizza.share.changed`, `pizza.share.paid` (a person's share of the order's money, #703; never an amount) | personal: `data.user_ids`, or `data.user_id` for `paid` (never the payer) | by `data.settle_to` and `data.reason` | no |
 | | | | `pizza.reminder.triggered` (a stalled order's holder and the crew; the hand-out nudge, D12; the payment reminder, #703) | personal: `data.user_id` (the one person it is for) | one trigger per `data.kind` (and `data.role` for `not_paid`) | no |
 | | | | `pizza.reader.stopped` (the AI reader stopped on a refused key or an empty account, #789) | personal: `data.user_ids` (the crew) | one trigger per `data.reason` | no |
-| `tournament` | tournament | event: event (off, off); personal: user (on, off) | `tournament.registration.opened` (provisional) | event: `public` | — | no |
-| | | | `tournament.match.called` (provisional) | personal: `data.user_ids` (each player of the match) | — | yes |
-| | | | `tournament.checkin.opened` (provisional) | personal: `data.user_ids` (each registered player) | — | no |
+| `tournament` | tournament | event: event (off, off); personal: user (on, off) | `tournament.registration.opened`, `tournament.registration.reopened` (additive, #948) | event: `public` | — | no |
+| | | | `tournament.registration.last_call` (additive, #948) | event: `public`; personal: `data.user_ids` (who asked to be reminded) | two triggers, `audience` in `dedupe_by`, so both are sent | no |
+| | | | `tournament.match.called` | personal: `data.user_ids` (each player of the match) | — | yes |
+| | | | `tournament.player.where_to_go` (additive, #948, D11) | personal: `data.user_ids` (the one player not in voice) | one text with the team, one without (solo), each naming the room, or none when `data.room` is null; expires after 60 minutes | yes |
+| | | | (`tournament.checkin.opened` is not registered: check-in is presence in the tournament, D6) | | | |
 | `play` | games | personal: user (on, off) | `games.session.invited` (provisional) | `data.user_id` | — | no |
 | `game` | games | personal: entity `game` (on, off) | `games.surge.started` | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`) | the surge threshold and cool-down are the games module's settings ([games.md](games.md#surges)) | no |
 | | | | `games.lfg.opened` (provisional, once LFG exists) | followers of `data.game.id` among current members | — | no |
@@ -212,6 +214,25 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
    "url": "/pizza/integrations"}]}
 ```
 
+The `tournament` registration in full, as the tournament module sends it (D11, #948; [tournament.md](tournament.md#events-version-1)). Its pages are the tournament's My sessions (`/tournament/`) and the hub's Play tab (`/notify/play`). The last call's two triggers carry `audience` in `dedupe_by`, so its event-wide and personal notifications are kept apart; where to go is urgent, one text for a team and one for a solo player:
+
+```json
+{"key": "tournament", "owner": "tournament", "title": "Tournament",
+ "description": "Sign-ups, last calls, your matches and where to go",
+ "parts": {"event": {"scope": "event", "channels": ["push", "discord_dm"], "defaults": {"push": false, "discord_dm": false}}, "personal": {"scope": "user", "channels": ["push", "discord_dm"], "defaults": {"push": true, "discord_dm": false}}},
+ "triggers": [
+  {"event": "tournament.registration.opened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up open: {data.session.name}", "body": "Starts at {data.session.starts_at|time}", "url": "/tournament/", "expires_at": "data.session.registration_closes_at"},
+  {"event": "tournament.registration.reopened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up reopened: {data.session.name}", "body": "Open until {data.until|time}", "url": "/tournament/", "expires_at": "data.until"},
+  {"event": "tournament.registration.last_call", "part": "event", "audience": {"value": "public"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "Sign-up closes at {data.closes_at|time}", "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.registration.last_call", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "You asked to be reminded: sign-up closes at {data.closes_at|time}", "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.match.called", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "urgent": true, "title": "Your match is called: {data.match.label}", "body": "{data.session.name}: join your room now", "url": "/notify/play"},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name}: you play for {data.team}", "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name} is starting: join the room", "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join your team's room", "body": "{data.session.name}: you play for {data.team}", "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join the room", "body": "{data.session.name} is starting", "url": "/notify/play", "expires_after_minutes": 60}
+]}
+```
+
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).
 
 ## Topic registry
@@ -320,6 +341,7 @@ The hub is a static PWA served by Notify under `/notify/`, reached from the Puls
 | Channels per topic, followed games | Members | This API (`/api/notify/me`, follows); the games for the follow list from the games API ([games.md](games.md)) |
 | Your order | Members | The pizza contract: the caller's own orders and their status |
 | Your matches, match check-in | Members | The tournament contract: the caller's matches; check-in through `tournament:<ref>` codes here, only for sessions with check-in on ([events.md](events.md#tournament)) |
+| Play (`/notify/play`, additive, #948, L1, D10): the urgent "where to go" pinned on top, my matches with my team, my room and who I play, my next sessions (each opening My sessions) | Members (a guest is asked to sign in, a signed-in non-member to join); off while `tournament.enabled` is off | The tournament contract: `GET /api/tournament/me/summary`, `GET /api/tournament/me/matches` and `GET /api/tournament/me/sessions`, read with the attendee's session ([tournament.md](tournament.md#sign-up-solo-members-only)); on the front door as the Play task |
 | Now playing: who plays which game, who is in voice | Members | The bot's read API ([bot.md](bot.md#who-plays-what)); the bus carries only counts |
 | Check-in at arrival | Members | This API (`arrival`) |
 | Join the event, from its own link or QR code (`/notify/join#code=<join_code>`) | Signed-in users; the page signs a guest in first | The tenants API: `POST /api/tenants/me/membership` with the code ([tenants.md](tenants.md#joining-the-event)) |

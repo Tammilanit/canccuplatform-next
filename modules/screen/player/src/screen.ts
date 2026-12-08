@@ -38,6 +38,7 @@ import { applySmoothness, fadeMs } from "./smoothness.js";
 import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
+import { countUps, dealFinalists } from "./tourney-motion.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -202,7 +203,8 @@ export class Screen {
     // A takeover hides every region but itself and the overlay (screen.css), until it ends here.
     const full = claimOf(state.regions.find((r) => r.role === "full")?.claim);
     const takeover = full !== null && !full.hidden && claimShown(full, now) !== null;
-    if (takeover) this.root.dataset.takeover = full.keep_ticker === true ? "ticker" : "";
+    // Space-separated, so a look matches each with `~=`: what stays drawn beside it (claims.css).
+    if (takeover) this.root.dataset.takeover = keptBy(full);
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
     placeRegions(this.root, drawns, state.layout?.grid.rows ?? 12, barShown(state, now, takeover));
@@ -229,6 +231,8 @@ export class Screen {
       }
     }
     fillCountdowns(this.root, now);
+    dealFinalists(this.root, now);
+    countUps(this.root, motion === "none");
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
     const hype = life.hype?.phase as string | undefined;
@@ -367,4 +371,11 @@ export class Screen {
     if (shown.transition !== undefined) el.classList.add(`canccu-step--${shown.transition}`);
     return el;
   }
+}
+
+/** What a takeover leaves drawn: the ticker (#780), the header (#948), neither (""). */
+function keptBy(full: { keep_ticker?: true; keep_header?: true }): string {
+  return [full.keep_ticker === true ? "ticker" : "", full.keep_header === true ? "header" : ""]
+    .filter((x) => x !== "")
+    .join(" ");
 }

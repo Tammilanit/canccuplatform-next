@@ -26,6 +26,8 @@ import { buildApp } from "./app.js";
 import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
+import { handleBotEvent } from "./where-to-go.js";
+import { registerTopic } from "./topic.js";
 import { FakeReader } from "./fake-reader.js";
 import type { AppDeps } from "./http.js";
 import { dropOldKeys } from "./idempotency.js";
@@ -154,6 +156,11 @@ async function main(): Promise<void> {
   });
   // The runs of the sessions report on each event's own matches stream (design section 12).
   listener.subscribeTenants(["matches"], (event) => handleMatchesEvent(deps, event));
+  // The bot's answers to the runs' moves: who was not in voice at Announce (where-to-go.ts).
+  listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
+
+  // Without it Notify knows no `tournament` topic: no last call, no "where to go" (#948).
+  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const app = buildApp(deps);
   await app.listen({ host: "0.0.0.0", port: PORT });

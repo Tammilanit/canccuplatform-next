@@ -31,7 +31,7 @@ tags:
 - name: scoring
   description: Scoring a match, score screens and the reader, corrections after publishing.
 - name: me
-  description: My sessions and the privacy export and delete.
+  description: My sessions, my matches and the summary, and the privacy export and delete.
 - name: health
   description: Health.
 security:
@@ -109,6 +109,10 @@ paths:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1clone
   /api/tournament/me/sessions:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me~1sessions
+  /api/tournament/me/matches:
+    $ref: tournament/play.openapi.yaml#/~1api~1tournament~1me~1matches
+  /api/tournament/me/summary:
+    $ref: tournament/play.openapi.yaml#/~1api~1tournament~1me~1summary
   /api/tournament/me/export:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me~1export
   /api/tournament/me:

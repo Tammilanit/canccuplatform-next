@@ -74,7 +74,14 @@ describe("logo.css, a logo in the ticker band", () => {
 
 describe("claims.css, a takeover that keeps the ticker running (#780)", () => {
   it("shows the ticker regions again under it, after the rule that hides every region", () => {
-    const keep = '.canccu-layout[data-takeover="ticker"] > .canccu-region[data-role="ticker"]';
+    // `~=`: the tournament's claim keeps the header too, "ticker header" (#948).
+    const keep = '.canccu-layout[data-takeover~="ticker"] > .canccu-region[data-role="ticker"]';
+    expect(rulesOf(keep)).toMatch(/visibility:\s*visible;/);
+    expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".canccu-layout[data-takeover]"));
+  });
+
+  it("shows the header again above the tournament's phase (#948)", () => {
+    const keep = '.canccu-layout[data-takeover~="header"] > .canccu-region[data-role="header"]';
     expect(rulesOf(keep)).toMatch(/visibility:\s*visible;/);
     expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".canccu-layout[data-takeover]"));
   });

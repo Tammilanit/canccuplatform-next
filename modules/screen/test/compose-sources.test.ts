@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { ServiceIdentity } from "@canccu/kit";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { httpSources } from "../src/compose/sources.js";
 import { laterOf } from "../src/compose/agenda-rows.js";
 import type { AgendaItem } from "../src/compose/widgets.js";
@@ -25,6 +25,8 @@ describe("the sources' reads", () => {
   let itemsFail = false;
   // Entries that are not items, which the agenda's read must skip, as a test sets them.
   let itemsJunk: unknown[] = [];
+  // Whether the tournament's screen read fails, as a test sets it.
+  let tourneyFail = false;
   const allItems = [
     { id: "i1", title: "Semis", starts_at: "2026-03-14T19:30:00Z", visibility: "public", status: "scheduled" },
     { id: "i2", title: "Final", starts_at: "2026-03-14T21:15:00Z", visibility: "public", status: "scheduled", location: "Stage", zone: "main hall" },
@@ -34,7 +36,8 @@ describe("the sources' reads", () => {
     server = createServer((request, response) => {
       const header = request.headers["x-canccu-service"];
       const module =
-        /^\/internal\/(agenda|theming|notify|bot)\//.exec(request.url ?? "")?.[1] ?? "tenants";
+        /^\/internal\/(agenda|theming|notify|bot|tournament)\//.exec(request.url ?? "")?.[1] ??
+        "tenants";
       let caller: string | null;
       try {
         caller = audience(module).verify(typeof header === "string" ? header : null);
@@ -92,6 +95,9 @@ describe("the sources' reads", () => {
         json(200, { since: "2026-01-01T10:00:00Z", window_hours: 96, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 2.5, peak_players: 6, previous_rank: 1 }], others_hours: 0.5, total_hours: 14.25, hours: [HOUR_ROW, { ...HOUR_ROW, player_hours: "2" }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/voice")) {
         json(200, { available: false, as_of: null, channels: [] });
+      } else if (request.url?.startsWith("/internal/tournament/screen")) {
+        if (tourneyFail) json(500, { error: { code: "internal", message: "no" } });
+        else json(200, { phase: { kind: "lobby" }, bracket: null, leaderboard: null, progress: null, finalists: null, changes_at: null }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/theming/current")) {
         json(200, { revision: 3, tokens_css_url: "/t.css", css_url: null, logo_url: null });
       } else {
@@ -225,6 +231,25 @@ describe("the sources' reads", () => {
     expect(await sources().botPlaying("broken")).toBeNull();
     // A Discord-detected game is keyed by its application id (#916): one that is no id is refused.
     expect(await sources().botPlaying("bad-app")).toBeNull();
+  });
+
+  it("keeps the tournament's last good answer for a short time, so a slow read keeps the phase", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-14T19:00:00Z") });
+    try {
+      const s = httpSources({ agenda: base, tenants: base, theming: base, notify: base, bot: base, tournament: base }, screen); // prettier-ignore
+      tourneyFail = false;
+      expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
+      tourneyFail = true;
+      vi.setSystemTime(new Date("2026-03-14T19:00:25Z"));
+      expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
+      // Another event never gets it.
+      expect(await s.tournamentScreen?.("other")).toBeNull();
+      vi.setSystemTime(new Date("2026-03-14T19:00:31Z"));
+      expect(await s.tournamentScreen?.("demo")).toBeNull();
+    } finally {
+      tourneyFail = false;
+      vi.useRealTimers();
+    }
   });
 
   it("answers null on a refusal and says so in the log", async () => {

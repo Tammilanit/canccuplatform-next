@@ -9,6 +9,7 @@ import { GAMES_TEMPLATES } from "./templates-games.js";
 import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
 import { LIVING_TEMPLATES } from "./templates-living.js";
 import { POP_TEMPLATES } from "./templates-pops.js";
+import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
 
 /** A QR widget's own code: the view-model is the QR itself. */
@@ -283,6 +284,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   ...GAMES_TEMPLATES,
   ...LIVING_TEMPLATES,
   ...POP_TEMPLATES,
+  ...TOURNEY_TEMPLATES,
 };
 
 interface ThemeTemplate {

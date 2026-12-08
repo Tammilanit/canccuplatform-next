@@ -23,6 +23,8 @@ const FEATURES = [
   "stats",
   "milestone",
   "bracket",
+  "tournament_progress",
+  "finalist_cards",
   "hot_game",
   "today_numbers",
 ];

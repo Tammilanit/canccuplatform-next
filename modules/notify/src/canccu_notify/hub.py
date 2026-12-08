@@ -10,6 +10,7 @@ read would. These rows are extras: a module that does not answer leaves its row 
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -25,10 +26,12 @@ class HubReader:
         agenda_url: str,
         http: httpx.AsyncClient,
         moments_url: str = "http://moments:8080",
+        tournament_url: str = "http://tournament:8080",
     ) -> None:
         self.tenants = tenants_url.rstrip("/")
         self.agenda = agenda_url.rstrip("/")
         self.moments = moments_url.rstrip("/")
+        self.tournament = tournament_url.rstrip("/")
         self.http = http
 
     async def _get(
@@ -76,3 +79,36 @@ class HubReader:
         if not isinstance(kinds, list):
             return None
         return [k for k in kinds if isinstance(k, dict) and isinstance(k.get("key"), str)]
+
+    async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]:
+        """The Play tab's three reads as the person (contracts/tournament.md, My matches and the
+        summary; My sessions). `state`: `ok`, `signed_out`, `not_a_member` or `down`."""
+        if not cookie:
+            return {"state": "signed_out"}
+        headers = {"host": host, "cookie": cookie}
+        paths = ("me/summary", "me/matches", "me/sessions")
+        try:
+            answers = await asyncio.gather(
+                *(
+                    self.http.get(f"{self.tournament}/api/tournament/{p}", headers=headers)
+                    for p in paths
+                )
+            )
+        except httpx.HTTPError as exc:
+            log.info("play tab left without the tournament: %s", exc)
+            return {"state": "down"}
+        first = answers[0].status_code
+        if first in (401, 403):
+            return {"state": "signed_out" if first == 401 else "not_a_member"}
+        try:
+            bodies = [a.raise_for_status().json() for a in answers]
+        except (httpx.HTTPError, ValueError) as exc:
+            log.info("play tab left without the tournament: %s", exc)
+            return {"state": "down"}
+        summary, matches, sessions = bodies
+        return {
+            "state": "ok",
+            "summary": summary,
+            "matches": matches.get("matches", []),
+            "days": sessions.get("days", []),
+        }
