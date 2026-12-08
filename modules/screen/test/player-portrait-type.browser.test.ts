@@ -92,7 +92,7 @@ const ENTRIES = entries();
  * The lines a widget's text stands on, across the box and each piece's own, summed (box-grow.ts
  * counts them the same way).
  */
-function linesIn(w: Element): number[] {
+function linesIn(w: Element): [number, number] {
   const count = (spans: [number, number][]): number => {
     spans.sort((a, b) => a[0] - b[0]);
     let lines = 0;
@@ -129,8 +129,8 @@ interface Drawn {
   over: boolean;
   clipped: string[];
   /** The lines its text stands on (across the box, each piece's), and at the screen's unit. */
-  lines: number[];
-  plainLines: number[];
+  lines: [number, number];
+  plainLines: [number, number];
 }
 
 /**
@@ -190,9 +190,9 @@ async function drawn(
   });
   const { samples } = await page.evaluate(collectSamples);
   const count = `(${linesIn.toString()})(document.querySelector(${JSON.stringify(sel)}))`;
-  const lines = await page.evaluate<number[]>(count);
+  const lines = await page.evaluate<[number, number]>(count);
   await page.$eval(sel, (w: HTMLElement) => w.style.removeProperty("--canccu-u"));
-  const plainLines = await page.evaluate<number[]>(count);
+  const plainLines = await page.evaluate<[number, number]>(count);
   await page.close();
   return {
     ...out,
