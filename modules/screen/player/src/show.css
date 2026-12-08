@@ -1,0 +1,302 @@
+/*
+ * The evening's stories (#950; sheet 24's Evening views): the spotlight on the player card
+ * (tourney-card.css), the stat highlight, the rivalry, the climber, the recap and the best
+ * moments, from a rail box up to the hero. Type in `--canccu-u` as every widget's: nothing under
+ * 3.4u, names 5.5u. In `canccu-base`, so a theme restyles any of it.
+ */
+@layer canccu-base {
+  /*
+   * The hype curve's hero (sheet 27, C): a story there is drawn half again as large as in a rail
+   * box. A factor of its own, as a widget cannot restate the registered `--canccu-u` from itself.
+   */
+  :is(
+    .canccu-widget--player_spotlight,
+    .canccu-widget--stat_highlight,
+    .canccu-widget--rivalry,
+    .canccu-widget--climber,
+    .canccu-widget--session_recap,
+    .canccu-widget--best_moments
+  ) {
+    --canccu-show-k: 1;
+  }
+
+  .canccu-region[data-role="hero"]
+    > :is(
+      .canccu-widget--player_spotlight,
+      .canccu-widget--stat_highlight,
+      .canccu-widget--rivalry,
+      .canccu-widget--climber,
+      .canccu-widget--session_recap,
+      .canccu-widget--best_moments
+    ) {
+    --canccu-show-k: 1.5;
+  }
+
+  /* A deck shows one item at a time (tourney-motion.ts), centred in what the title leaves. */
+  .canccu-widget__show-deck {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .canccu-widget__show-deal {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: calc(1.2 * var(--canccu-show-k) * var(--canccu-u));
+    text-align: center;
+  }
+
+  .canccu-widget__show-deal.canccu-is-on {
+    display: flex;
+  }
+
+  .canccu-widget .canccu-widget__show-headline {
+    font-family: var(--canccu-font-display);
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: var(--canccu-color-accent);
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  /* The spotlight: the face beside the name, the badges and the points (sheet 24, 4). */
+  .canccu-widget__show-spot {
+    display: flex;
+    align-items: center;
+    gap: calc(2.4 * var(--canccu-show-k) * var(--canccu-u));
+    max-width: 100%;
+  }
+
+  .canccu-widget__show-spot .canccu-widget__tourney-face {
+    flex: none;
+    width: calc(13 * var(--canccu-show-k) * var(--canccu-u));
+    box-shadow: 0 0 calc(3 * var(--canccu-show-k) * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-color-accent) 45%, transparent);
+  }
+
+  .canccu-widget__show-spot-lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(0.8 * var(--canccu-show-k) * var(--canccu-u));
+    min-width: 0;
+    text-align: left;
+  }
+
+  .canccu-widget__show-spot-lines .canccu-widget__tourney-name {
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-spot-lines .canccu-widget__tourney-badges {
+    justify-content: flex-start;
+  }
+
+  .canccu-widget__show-spot-lines .canccu-widget__tourney-badges li {
+    font-size: calc(3.5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-spot-lines .canccu-widget__tourney-points {
+    font-size: calc(3.5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-spot-lines .canccu-widget__tourney-points strong {
+    font-size: calc(5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  /* A number first, then who and where (stat highlight, climber, a moment). */
+  .canccu-widget .canccu-widget__show-kicker {
+    font-size: calc(4 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 700;
+    color: var(--canccu-color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .canccu-widget .canccu-widget__show-value {
+    font-family: var(--canccu-font-display);
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 700;
+    line-height: 1.05;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  .canccu-widget__show-value strong {
+    font-size: calc(11 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 800;
+    color: var(--canccu-color-accent);
+  }
+
+  .canccu-widget .canccu-widget__show-who {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1.2 * var(--canccu-show-k) * var(--canccu-u));
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 700;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .canccu-widget__show-avatar {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.4em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: calc(0.25 * var(--canccu-show-k) * var(--canccu-u)) solid var(--canccu-color-accent);
+    background: var(--canccu-color-surface);
+    font-family: var(--canccu-font-display);
+    font-size: 0.8em;
+    line-height: 1;
+  }
+
+  .canccu-widget .canccu-widget__show-session,
+  .canccu-widget .canccu-widget__show-line {
+    font-size: calc(4 * var(--canccu-show-k) * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+    text-align: center;
+  }
+
+  /* The climber's places gained: ▲ in the theme's "up" colour, as a trend arrow is. */
+  .canccu-widget--climber .canccu-widget__show-value {
+    margin-top: auto;
+    font-size: calc(8 * var(--canccu-show-k) * var(--canccu-u));
+    color: var(--canccu-color-status-ok);
+    text-align: center;
+  }
+
+  .canccu-widget--climber .canccu-widget__show-value strong {
+    color: inherit;
+  }
+
+  .canccu-widget--climber .canccu-widget__show-line {
+    margin-bottom: auto;
+  }
+
+  /* The rivalry: the two face to face, their wins big, "vs" between (sheet 24's index). */
+  .canccu-widget__show-versus {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(2.4 * var(--canccu-show-k) * var(--canccu-u));
+    min-height: 0;
+  }
+
+  .canccu-widget .canccu-widget__show-rival {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-show-k) * var(--canccu-u));
+    min-width: 0;
+    text-align: center;
+  }
+
+  .canccu-widget__show-rival .canccu-widget__show-avatar {
+    font-size: calc(7 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-rival-name {
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 700;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .canccu-widget__show-wins {
+    font-family: var(--canccu-font-display);
+    font-size: calc(8 * var(--canccu-show-k) * var(--canccu-u));
+    line-height: 1;
+    color: var(--canccu-color-accent);
+  }
+
+  .canccu-widget__show-vs {
+    font-family: var(--canccu-font-display);
+    font-size: calc(4.4 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--canccu-color-primary);
+  }
+
+  /* The recap: the podium as rows, then the awards and the session's best stat. */
+  .canccu-widget--session_recap .canccu-widget__show-session {
+    text-align: left;
+  }
+
+  .canccu-widget .canccu-widget__show-podium,
+  .canccu-widget .canccu-widget__show-awards {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.8 * var(--canccu-show-k) * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .canccu-widget__show-podium li {
+    display: flex;
+    align-items: center;
+    gap: calc(1.4 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-podium .canccu-widget__show-place {
+    flex: none;
+    min-width: 2.6em;
+    font-size: calc(4 * var(--canccu-show-k) * var(--canccu-u));
+    font-weight: 700;
+    color: var(--canccu-color-primary);
+  }
+
+  .canccu-widget__show-podium .canccu-widget__show-avatar {
+    font-size: calc(5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-podium .canccu-widget__show-rival-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .canccu-widget__show-podium .canccu-widget__show-wins {
+    font-size: calc(5.5 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  .canccu-widget__show-podium li:first-child .canccu-widget__show-rival-name {
+    color: var(--canccu-color-accent);
+  }
+
+  .canccu-widget .canccu-widget__show-awards {
+    margin-top: auto;
+    font-size: calc(4 * var(--canccu-show-k) * var(--canccu-u));
+  }
+
+  /* Best moments: the tournament's photo beside the dealt moment, when it has one. */
+  .canccu-widget__show-moments {
+    flex: 1;
+    display: flex;
+    gap: calc(2.4 * var(--canccu-show-k) * var(--canccu-u));
+    min-height: 0;
+  }
+
+  .canccu-widget__show-photo {
+    flex: 1 1 0;
+    min-width: 0;
+    object-fit: cover;
+    border-radius: var(--canccu-card-radius);
+  }
+
+  .canccu-widget__show-moments .canccu-widget__show-deck {
+    flex: 1 1 0;
+  }
+}

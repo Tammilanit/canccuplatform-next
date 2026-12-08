@@ -9,6 +9,7 @@ import type { Layout } from "../src/compose/layouts.js";
 import { jumpAt } from "../src/compose/director.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
+import { SHOW_TYPES } from "../src/compose/show.js";
 
 const NOW = new Date("2026-01-01T12:00:07Z");
 
@@ -182,8 +183,11 @@ describe("the builder", () => {
       regions: { hero: { skip_empty: false, dwell_seconds: 20 } },
     };
     const hero = buildRegions(input({ zone })).regions.find((r) => r.id === "hero");
-    // Every pool widget the hero fits takes part, empty or not (#923 D4).
-    expect(new Set(hero?.order)).toEqual(new Set(hero?.widgets.map((_, i) => i)));
+    // Every pool widget the hero fits takes part, empty or not (#923 D4), but the evening's
+    // stories, which the hype curve keeps out of the hero while no session is near (#950).
+    const show = new Set<string>(SHOW_TYPES);
+    const taking = hero?.widgets.flatMap((w, i) => (show.has(w.widget) ? [] : [i]));
+    expect(new Set(hero?.order)).toEqual(new Set(taking));
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 

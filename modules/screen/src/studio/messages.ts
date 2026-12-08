@@ -17,6 +17,7 @@ import { POOL_CLIENT_KEYS, POOL_EN } from "./pool-messages.js";
 import { ROTATION_CLIENT_KEYS, ROTATION_EN } from "./rotation-messages.js";
 import { TICKER_EN } from "./ticker-messages.js";
 import { TIPS_EN } from "./tips-messages.js";
+import { WIDGET_NAMES_EN } from "./widget-names.js";
 
 const EN = {
   ...CONTENT_EN,
@@ -33,6 +34,7 @@ const EN = {
   ...ROTATION_EN,
   ...POOL_EN,
   ...TICKER_EN,
+  ...WIDGET_NAMES_EN,
   "studio.title": "Screen studio",
   "studio.page": "the Screen studio",
   "studio.back": "Back to the Screen studio",
@@ -232,31 +234,6 @@ const EN = {
   "zone.delete": "Delete zone",
   "zone.delete_confirm": "Delete the zone {zone}?",
 
-  "widget.playlist": "Playlist",
-  "widget.photo": "Photo",
-  "widget.agenda_now": "Now and next",
-  "widget.countdown": "Countdown",
-  "widget.clock": "Clock",
-  "widget.logo": "Logo",
-  "widget.qr": "QR code",
-  "widget.venue_info": "Venue info",
-  "widget.checkin_qr": "Check-in QR",
-  "widget.ticker": "Ticker",
-  "widget.hot_game": "Hot game",
-  "widget.bracket": "Bracket",
-  "widget.tournament_progress": "Tournament progress",
-  "widget.finalist_cards": "The finalists",
-  "widget.food_status": "Food status",
-  "widget.embed": "Theme embed",
-  "widget.today_numbers": "Today in numbers",
-  "widget.activity_graph": "Activity graph",
-  "widget.voice_rooms": "Voice rooms",
-  "widget.stats": "Right now",
-  "widget.now_playing": "Now playing",
-  "widget.top_games": "Top games",
-  "widget.milestone": "Milestone",
-  "widget.photo_pop": "New photo pop",
-  "widget.next_chip": "Next starts in",
   "region.header": "Header",
   "region.hero": "Hero",
   "region.rail": "Side rail",

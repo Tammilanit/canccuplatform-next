@@ -2,7 +2,8 @@
  * The venue screen's read (#948; contracts/tournament.md, The screens' read): Screen calls
  * `GET /internal/tournament/screen` as a module whenever a `tournament.*` event moves and at
  * `changes_at`, and draws the hero's phase (screen-phase.ts) and the `bracket`, `leaderboard`,
- * `tournament_progress` and `finalist_cards` widgets from it. Everything here is event-wide and
+ * `tournament_progress` and `finalist_cards` widgets from it, and the evening's stories
+ * (show-feed.ts, #950). Everything here is event-wide and
  * public (names are visible in every tournament list, L7 B); lists are of objects, since a screen
  * template cannot draw a list of plain strings.
  */
@@ -11,11 +12,12 @@ import { withTenant } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
-import { playerCards } from "./player-card.js";
-import type { PlayerCard } from "./player-card.js";
+import { cardView, playerCards } from "./player-card.js";
 import { standingsOf } from "./points.js";
 import { HYPE, changesAt, pick, raceTime, sessionPhase } from "./screen-phase.js";
 import type { Candidate } from "./screen-phase.js";
+import { showFeed } from "./show-feed.js";
+import { showOf } from "./show.js";
 import { loadSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
@@ -25,7 +27,6 @@ import {
   advancesTo,
   awardStat,
   finalOf,
-  place,
   podiumOf,
   revealScore,
   roundsOf,
@@ -64,17 +65,6 @@ function bracketMatch(run: RunView, m: RunMatch) {
   const winner = m.sides.find((x) => x.side_id === m.winner)?.name ?? null;
   const teams = sides(run, m).map((t, i) => ({ ...t, score: scoreOf(m, m.sides[i]?.side_id ?? "") })); // prettier-ignore
   return { label: m.label, round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
-}
-
-function cardView(card: PlayerCard, photoUrl: string | null) {
-  return {
-    name: card.name,
-    initial: Array.from(card.name.trim())[0]?.toUpperCase() ?? "?",
-    badges: card.badges.map((text) => ({ text })),
-    points: card.points,
-    best: card.best === null ? null : { place: place(card.best.place), session: card.best.session },
-    photo_url: photoUrl,
-  };
 }
 
 type Standings = Awaited<ReturnType<typeof standingsOf>>;
@@ -344,6 +334,10 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
   const board = shown === undefined ? undefined : season(shown);
   const finalSeason = final === undefined ? undefined : season(final);
   const next = changesAt(sessions, now);
+  const show =
+    shown === undefined || board === undefined
+      ? showOf({ rows: [], since: now, standings: [], before: [], momentPhoto: null })
+      : await showFeed(c, shown.s.tournament_id, board.standings, now);
   return {
     phase,
     bracket: bracketOf(running ?? latest),
@@ -365,6 +359,8 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
       final === undefined || finalSeason === undefined || finalSeason.finalists.length === 0
         ? null
         : { title: "The finalists", final: sessionRef(final), cards: finalSeason.finalists },
+    // The evening's stories (#950): spotlights, stat highlights, rivalry, climber, recap, moments.
+    ...show,
     changes_at: next === null ? null : new Date(next).toISOString(),
   };
 }

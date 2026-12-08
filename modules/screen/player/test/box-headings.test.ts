@@ -29,6 +29,13 @@ const BOXES: [string, Record<string, unknown>, string][] = [
   ["agenda_timeline", { title: "Coming hours" }, "Coming hours"],
   ["food_status", { title: "Food", pizzeria_name: "Demo Pizzeria" }, "Food"],
   ["finalist_cards", { title: "Finalists" }, "Finalists"],
+  // The evening's stories (#950): each box's heading is the one shared title too.
+  ["player_spotlight", { title: "Spotlight" }, "Spotlight"],
+  ["stat_highlight", { title: "Tonight's numbers" }, "Tonight's numbers"],
+  ["rivalry", { title: "Rivalry" }, "Rivalry"],
+  ["climber", { title: "Biggest climber" }, "Biggest climber"],
+  ["session_recap", { title: "Recap" }, "Recap"],
+  ["best_moments", { title: "Best moments" }, "Best moments"],
 ];
 
 describe("a box's heading", () => {

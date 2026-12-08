@@ -106,7 +106,7 @@ export interface ExtraEntry {
 export async function standingsOf(
   c: SqlClient,
   tournamentId: string,
-  o: { withoutLast?: boolean; without?: string; extra?: ExtraEntry[] } = {},
+  o: { withoutLast?: boolean; without?: string | string[]; extra?: ExtraEntry[] } = {},
 ): Promise<StandingRow[]> {
   const t = await mustTournament(c, tournamentId);
   // The standings as they were before the latest finished session: the trend arrows' other end.
@@ -123,13 +123,15 @@ export async function standingsOf(
               )
             ).rows[0] as { id: string } | undefined
           )?.id ?? null);
+  // Several sessions left out at once: the screens' climber reads the standings before the evening.
+  const skipped = skip === null ? [] : Array.isArray(skip) ? skip : [skip];
   const { rows } = await c.query(
     `SELECT p.user_id, p.discord_user_id, p.name, p.rank, p.points FROM tournament_points p
      JOIN tournament_sessions s ON s.tenant_id = p.tenant_id AND s.id = p.session_id
      WHERE s.tournament_id = $1 AND s.status = 'finished' AND NOT s.is_final AND p.user_id IS NOT NULL
-       AND ($2::text IS NULL OR s.id <> $2)
+       AND NOT (s.id = ANY($2::text[]))
      ORDER BY s.starts_at, p.position`,
-    [tournamentId, skip],
+    [tournamentId, skipped],
   );
   const finalists = await c.query(
     `SELECT user_id FROM tournament_finalists WHERE tournament_id = $1 AND user_id IS NOT NULL`,

@@ -10,6 +10,7 @@
 import type { TenantContext } from "@canccu/kit";
 import type { Override } from "./claims.js";
 import type { ZoneFacts } from "./widgets.js";
+import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 
 type Data = Record<string, unknown>;
@@ -21,6 +22,13 @@ export interface TourneyFeed {
   leaderboard: Data | null;
   progress: Data | null;
   finalists: Data | null;
+  /** The evening's stories (#950, show.ts); absent from a tournament that does not send them. */
+  spotlights?: Data | null;
+  stat_highlights?: Data | null;
+  rivalry?: Data | null;
+  climber?: Data | null;
+  recap?: Data | null;
+  best_moments?: Data | null;
   changes_at: string | null;
 }
 
@@ -119,7 +127,7 @@ export function tourneyFields(type: string, facts: ZoneFacts): Data | null | und
         ? null
         : { ...feed.finalists, cards: list(feed.finalists.cards).map(cardOf) };
     default:
-      return undefined;
+      return showFields(type, feed);
   }
 }
 

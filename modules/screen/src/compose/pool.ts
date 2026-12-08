@@ -29,6 +29,14 @@ export const POOL: readonly PoolWidget[] = [
   { widget: "bracket", kind: "tournament", min: at(960, 540) },
   { widget: "tournament_progress", kind: "tournament", min: at(480, 240) },
   { widget: "finalist_cards", kind: "tournament", min: at(960, 540) },
+  // The evening's stories (#950): from a rail up; the hype curve keeps them out of the hero until
+  // their session is live (pool-weights.ts).
+  { widget: "player_spotlight", kind: "tournament", min: at(640, 450) },
+  { widget: "stat_highlight", kind: "tournament", min: at(640, 360) },
+  { widget: "rivalry", kind: "tournament", min: at(640, 360) },
+  { widget: "climber", kind: "tournament", min: at(640, 360) },
+  { widget: "session_recap", kind: "tournament", min: at(640, 450) },
+  { widget: "best_moments", kind: "tournament", min: at(640, 450) },
   { widget: "now_playing", kind: "games", min: at(480, 360) },
   { widget: "top_games", kind: "games", min: at(480, 360) },
   { widget: "hot_game", kind: "games", min: at(640, 450) },
