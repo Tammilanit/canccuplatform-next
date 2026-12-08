@@ -105,6 +105,54 @@ describe("fitting an announcement to its box", () => {
   });
 });
 
+// #983: in Portrait's hero the label and "Posted just now" stood on the card's border, the text
+// too tall for the box at the last step and the PO's floors.
+describe("an announcement too tall at its last step", () => {
+  /** A card of `box` px whose text needs `need` px at full size, and its details line 60 px more. */
+  function withDetails(box: number, need: number): HTMLElement {
+    const root = document.createElement("main");
+    root.innerHTML =
+      '<section class="canccu-region"><div class="canccu-widget canccu-widget--announcement">' +
+      '<p class="canccu-widget__title">A long title</p><p class="canccu-widget__details">Posted just now</p></div></section>';
+    const el = root.querySelector<HTMLElement>(".canccu-widget--announcement") as HTMLElement;
+    const fit = () => Number(el.style.getPropertyValue("--canccu-fit") || "1");
+    Object.defineProperty(el, "clientHeight", { get: () => box });
+    Object.defineProperty(el, "clientWidth", { get: () => 400 });
+    Object.defineProperty(el, "scrollHeight", {
+      get: () => need * fit() + (el.hasAttribute("data-no-details") ? 0 : 60),
+    });
+    return root;
+  }
+  const cardOf = (root: HTMLElement) =>
+    root.querySelector<HTMLElement>(".canccu-widget--announcement") as HTMLElement;
+
+  it("drops its details line and fits again, at the largest step that then fits", () => {
+    const root = withDetails(200, 360);
+    fitAnnouncements(root);
+    expect(cardOf(root).hasAttribute("data-no-details")).toBe(true);
+    expect(fitOf(root)).toBe("0.5");
+    const roomier = withDetails(230, 360);
+    fitAnnouncements(roomier);
+    expect(cardOf(roomier).hasAttribute("data-no-details")).toBe(true);
+    expect(fitOf(roomier)).toBe("0.6");
+  });
+
+  it("keeps the details line while a step fits with it, and gets it back when the text shrinks", () => {
+    const root = withDetails(200, 200);
+    fitAnnouncements(root);
+    expect(cardOf(root).hasAttribute("data-no-details")).toBe(false);
+    expect(fitOf(root)).toBe("0.6");
+    const m = withDetails(200, 360);
+    fitAnnouncements(m);
+    expect(cardOf(m).hasAttribute("data-no-details")).toBe(true);
+    (cardOf(m).querySelector(".canccu-widget__title") as HTMLElement).textContent = "Short";
+    Object.defineProperty(cardOf(m), "scrollHeight", { get: () => 100 });
+    fitAnnouncements(m);
+    expect(cardOf(m).hasAttribute("data-no-details")).toBe(false);
+    expect(fitOf(m)).toBe("1");
+  });
+});
+
 describe("fitting a storyboard step in the hero (#625)", () => {
   /** A claimed step of `type` whose words need `wide` px across at full size in a 500 px box. */
   function step(type: string, wide: number, claim = true): HTMLElement {
