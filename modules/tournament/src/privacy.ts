@@ -11,6 +11,8 @@ import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mine } from "./privacy-export.js";
 import { lockedNow, syncEntrants } from "./sessions.js";
+import { gameKeyOf } from "./scoring.js";
+import type { ScreenRead } from "./scoring-sheet.js";
 import { onSession } from "./store.js";
 import type { SessionRow } from "./types.js";
 import { forgetPresence } from "./where-to-go.js";
@@ -20,7 +22,7 @@ const REMOVED = "Removed player";
 /**
  * The same JSON with every person of `user` as the removed one, ids gone (the run, results).
  * `entrants` are the user's entrant ids in the run: a solo side (a run's match side or placement)
- * names its player but carries only entrant ids.
+ * names its player but carries only entrant ids. A sheet's row of theirs loses its in-game name.
  */
 function scrub(value: unknown, user: string, entrants: string[] = []): unknown {
   if (Array.isArray(value))
@@ -29,12 +31,20 @@ function scrub(value: unknown, user: string, entrants: string[] = []): unknown {
   const o = value as Record<string, unknown>;
   if (o.user_id === user) return { ...o, user_id: null, discord_user_id: null, name: REMOVED };
   const out = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scrub(v, user, entrants)]));
-  // A Result's own name is its side's: a solo player's is theirs.
+  // A sheet's row: a solo side is named after its player, and the in-game name is theirs too.
+  const person = o.person as { user_id?: unknown; name?: unknown } | null | undefined;
+  if (person?.user_id === user) {
+    if ("side_name" in o && o.side_name === person.name) out.side_name = REMOVED;
+    if ("screen_name" in o) out.screen_name = null;
+  }
+  // A Result's own name is its side's: a solo player's is theirs. A solo side is its entrant, so a
+  // side shown by its id alone (a scoring answer's match) is theirs too.
   const solo =
     o.team_id === null &&
     ((Array.isArray(o.people) &&
       (o.people as { user_id?: unknown }[]).some((p) => p.user_id === user)) ||
-      (Array.isArray(o.entrant_ids) && o.entrant_ids.some((e) => entrants.includes(e as string))));
+      (Array.isArray(o.entrant_ids) && o.entrant_ids.some((e) => entrants.includes(e as string))) ||
+      (typeof o.side_id === "string" && entrants.includes(o.side_id)));
   if (solo && "name" in o) out.name = REMOVED;
   return out;
 }
@@ -44,69 +54,76 @@ const entrantsOf = (run: unknown, user: string): string[] =>
     .filter((e) => e.user_id === user)
     .map((e) => e.id);
 
-/** Where the person's names and Discord ids are kept: table, user id column, value column. */
-const KNOWN_AS: [string, string, string][] = [
-  ...["registrations", "points", "finalists", "interests", "join_requests"].flatMap(
-    (t): [string, string, string][] => [
-      [`tournament_${t}`, "user_id", "name"],
-      [`tournament_${t}`, "user_id", "discord_user_id"],
-    ],
-  ),
-  ["tournament_history", "actor_user_id", "actor_name"],
-  ["tournament_result_versions", "actor_user_id", "actor_name"],
-  ["tournament_screens", "uploaded_by_user_id", "uploaded_by_name"],
-  ["tournament_reader", "set_by_user_id", "set_by_name"],
-];
+const lower = (s: string) => s.trim().toLowerCase();
+const isMap = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The person's names and Discord ids, read before the delete clears them. */
-async function knownAs(c: SqlClient, user: string): Promise<string[]> {
-  const { rows } = await c.query(
-    KNOWN_AS.map(([t, id, v]) => `SELECT ${v} AS v FROM ${t} WHERE ${id} = $1`).join(" UNION "),
-    [user],
-  );
-  return (rows as { v: unknown }[])
-    .map((r) => r.v)
-    .filter((v): v is string => typeof v === "string" && v !== "" && v !== REMOVED);
+/**
+ * The person's in-game names as an answer ties them to their id: their sheet row's screen name and
+ * the names a link points at them. An answer is one match's, so one game's, where a name stands for
+ * one person (contracts/tournament.md, In-game names). Read before `scrub` clears the row.
+ */
+function gameNamesIn(value: unknown, user: string, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const x of value) gameNamesIn(x, user, found);
+  if (!isMap(value)) return found;
+  const person = value.person;
+  if (isMap(person) && person.user_id === user && typeof value.screen_name === "string")
+    found.add(lower(value.screen_name));
+  if (isMap(value.links))
+    for (const [name, to] of Object.entries(value.links)) if (to === user) found.add(lower(name));
+  for (const v of Object.values(value)) gameNamesIn(v, user, found);
+  return found;
 }
 
-/** The JSON with each of the person's names, ids and keys (`p:<user id>`) taken out. */
-function unname(value: unknown, user: string, known: string[]): unknown {
-  if (typeof value === "string")
-    return value === user || known.includes(value) ? REMOVED : value.replaceAll(user, "removed");
-  if (Array.isArray(value)) return value.map((x) => unname(x, user, known));
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [unname(k, user, known), unname(v, user, known)]),
+/**
+ * The scrubbed answer with the person's id, keys (`p:<user id>`), links and in-game names taken
+ * out. Found by id, never by a display name: names are not unique, and a namesake or a team
+ * called the same keeps theirs (#1013).
+ */
+function unname(value: unknown, user: string, names: Set<string>): unknown {
+  const unid = (s: string) => (s === user ? REMOVED : s.replaceAll(user, "removed"));
+  if (typeof value === "string") return unid(value);
+  if (Array.isArray(value)) return value.map((x) => unname(x, user, names));
+  if (!isMap(value)) return value;
+  const out: Record<string, unknown> = Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [unid(k), unname(v, user, names)]),
   );
+  if (isMap(value.links))
+    out.links = Object.fromEntries(Object.entries(value.links).filter(([, to]) => to !== user));
+  // A read's player row ({ name, place, stats }) and the AI's suggestion for a player name them
+  // in-game; a team's suggestion (`dominating`) names the team.
+  const player = "stats" in value || ("grounds" in value && value.kind !== "dominating");
+  if (player && typeof value.name === "string" && names.has(lower(value.name))) out.name = REMOVED;
+  return out;
 }
 
 /**
  * A write's answer is kept 24 hours for its retry (idempotency.ts). The person's own keys go; an
  * answer another caller was given keeps its key, so their retry still answers, without the person.
  */
-async function forgetKeys(c: SqlClient, user: string, known: string[]): Promise<void> {
+async function forgetKeys(c: SqlClient, user: string, entrants: string[]): Promise<void> {
   await c.query(`DELETE FROM tournament_idempotency WHERE caller = $1`, [`user:${user}`]);
   const { rows } = await c.query(
-    `SELECT caller, key, body FROM tournament_idempotency
-     WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) n WHERE strpos(body::text, n) > 0)`,
-    [[user, ...known]],
+    `SELECT caller, key, body FROM tournament_idempotency WHERE strpos(body::text, $1) > 0`,
+    [user],
   );
   for (const r of rows as { caller: string; key: string; body: unknown }[])
     await c.query(`UPDATE tournament_idempotency SET body = $3 WHERE caller = $1 AND key = $2`, [
       r.caller,
       r.key,
-      JSON.stringify(unname(scrub(r.body, user), user, known)),
+      JSON.stringify(unname(scrub(r.body, user, entrants), user, gameNamesIn(r.body, user))),
     ]);
 }
 
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
-  const known = await knownAs(c, user);
   await forgetPresence(c, user);
   const { rows } = await c.query(
     `SELECT DISTINCT s.id FROM tournament_sessions s LEFT JOIN tournament_registrations r ON r.tenant_id = s.tenant_id AND r.session_id = s.id
      WHERE r.user_id = $1 OR s.run::text LIKE '%' || $1 || '%' OR s.results::text LIKE '%' || $1 || '%' OR s.reveal::text LIKE '%' || $1 || '%'`,
     [user],
   );
+  // The person's entrant ids in every run: a solo side in a saved answer names them by these.
+  const entrants: string[] = [];
   for (const { id } of rows as { id: string }[]) {
     await onSession(deps, c, id, { user_id: user, name: REMOVED }, async (w) => {
       const s: SessionRow = w.l.s;
@@ -131,6 +148,7 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
       const run: unknown = (now[0] as { run: unknown } | undefined)?.run ?? null;
       // The loaded run still lists a sign-up that syncEntrants just took out of the newer one.
       const ids = [...new Set([...entrantsOf(s.run, user), ...entrantsOf(run, user)])];
+      entrants.push(...ids);
       await w.c.query(
         `UPDATE tournament_sessions SET run = $2, results = $3, reveal = $4 WHERE id = $1`,
         [
@@ -188,9 +206,45 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
     [user],
   );
   await forgetScoring(c, user);
-  await forgetKeys(c, user, known);
+  await forgetKeys(c, user, entrants);
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);
+}
+
+/**
+ * A score screen's read names its players in-game (contracts/README.md, Privacy): the person's
+ * names go from the reads of their game, where a name stands for one person; the row's place and
+ * stats stay with the match's result.
+ */
+async function forgetGameNames(c: SqlClient, user: string): Promise<void> {
+  const { rows: own } = await c.query(
+    `SELECT game_key, name FROM tournament_game_names WHERE user_id = $1`,
+    [user],
+  );
+  const names = new Map<string, string[]>();
+  for (const r of own as { game_key: string; name: string }[])
+    names.set(r.game_key, [...(names.get(r.game_key) ?? []), lower(r.name)]);
+  const { rows } = await c.query(
+    `SELECT sc.id, sc.read, s.game_id, s.game_name FROM tournament_screens sc
+     JOIN tournament_sessions s ON s.tenant_id = sc.tenant_id AND s.id = sc.session_id
+     WHERE sc.read IS NOT NULL AND EXISTS (SELECT 1 FROM tournament_game_names g
+       WHERE g.user_id = $1 AND strpos(lower(sc.read::text), lower(g.name)) > 0)`,
+    [user],
+  );
+  for (const r of rows as ({ id: string; read: ScreenRead } & Pick<
+    SessionRow,
+    "game_id" | "game_name"
+  >)[]) {
+    const mine = names.get(gameKeyOf(r)) ?? [];
+    const players = r.read.players.map((p) =>
+      mine.includes(lower(p.name)) ? { ...p, name: REMOVED } : p,
+    );
+    await c.query(`UPDATE tournament_screens SET read = $2 WHERE id = $1`, [
+      r.id,
+      JSON.stringify({ ...r.read, players }),
+    ]);
+  }
+  await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
 }
 
 /**
@@ -198,7 +252,7 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
  * sender removed; the sheets' and the result versions' people become the removed one.
  */
 async function forgetScoring(c: SqlClient, user: string): Promise<void> {
-  await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
+  await forgetGameNames(c, user);
   await c.query(
     `UPDATE tournament_screens SET uploaded_by_user_id = NULL, uploaded_by_name = $2 WHERE uploaded_by_user_id = $1`,
     [user, REMOVED],
@@ -248,20 +302,7 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
     d.awards = (d.awards ?? []).map((a) => ({ ...a, key: key(a.key) }));
     // A placements match's taps name the walk-in's row too.
     d.placed = (d.placed ?? []).map(key);
-    // A solo side is named after its player, and the in-game name is theirs too.
-    const own = r.published as {
-      rows?: {
-        person: { user_id: string | null; name: string } | null;
-        side_name: string;
-        screen_name: string | null;
-      }[];
-    } | null;
-    for (const x of own?.rows ?? [])
-      if (x.person?.user_id === user) {
-        if (x.side_name === x.person.name) x.side_name = REMOVED;
-        x.screen_name = null;
-      }
-    const p = scrub(own, user) as {
+    const p = scrub(r.published, user) as {
       rows?: { key: string }[];
       awards?: { key: string }[];
       order?: string[];

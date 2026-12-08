@@ -64,8 +64,11 @@ export interface ScreenRow {
   created_at: Date;
 }
 
-export const gameKey = (l: Loaded): string =>
-  l.s.game_id ?? `name:${l.s.game_name.trim().toLowerCase()}`;
+/** The game a session's in-game names belong to: the catalogue id, else the name in lower case. */
+export const gameKeyOf = (s: { game_id: string | null; game_name: string }): string =>
+  s.game_id ?? `name:${s.game_name.trim().toLowerCase()}`;
+
+export const gameKey = (l: Loaded): string => gameKeyOf(l.s);
 
 /**
  * The run as matches has it now (its games and rooms), else as the last event left it here. A
