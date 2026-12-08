@@ -8,6 +8,7 @@ import { aroundNow } from "./day.mjs";
 import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
+import { OVERLAY_HANDS } from "./overlay-shots.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 
@@ -124,5 +125,5 @@ export const POOL_DRAWN = {
   ...GRAPH_DRAWN,
 }; // prettier-ignore
 
-/** The handed views of the built-in layouts, the pool's and the graphs' with them (screens.mjs). */
-export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS, ...GRAPH_HANDS };
+/** The Dashboard's handed views, the pool's, the graphs' and the overlays' with them (screens.mjs). */
+export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS, ...GRAPH_HANDS, ...OVERLAY_HANDS };
