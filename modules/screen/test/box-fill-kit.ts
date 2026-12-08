@@ -1,0 +1,336 @@
+/// <reference lib="dom" />
+/**
+ * A widget drawn in one box of a built-in layout, in Chromium, and how it fills that box (#980):
+ * the widest band of the box's inner area that nothing is drawn in, down and across, the shares
+ * of its parts and their type sizes. The tests of player-box-fill and player-box-sparse hold each
+ * widget to one balanced composition at every box size, with full and with sparse data.
+ */
+import { readFile } from "node:fs/promises";
+import type { Browser, Page } from "playwright-core";
+import { buildRegions } from "../src/compose/build.js";
+import { ALL_LIVE, POOL_NOW, liveFacts, playing } from "./pool-facts.js";
+import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
+import type { Bundle } from "./player-browser.js";
+
+type Json = Record<string, unknown>;
+interface Region extends Json {
+  id: string;
+  role: string | null;
+  area: Json;
+  order: number[];
+  rotation: string;
+  widgets: unknown[];
+  claim: unknown;
+}
+interface State extends Json {
+  time: string;
+  regions: Region[];
+}
+
+const fixture = async (name: string): Promise<unknown> =>
+  JSON.parse(await readFile(new URL(`fixtures/${name}`, import.meta.url), "utf8")) as unknown;
+const PULSE = ((await fixture("pulse-states.json")) as { landscape: State }).landscape;
+const DASHBOARD = (await fixture("dashboard-state.json")) as State;
+
+/**
+ * One font on every machine (as player-venue-info's): the screen's `system-ui` is another face on
+ * the CI runner, and the sizes here are measured against the box.
+ */
+const FONT = fontFace("level-up", "exo-2-500.woff2", "t-body").then(
+  (face) => `${face}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}`,
+); // prettier-ignore
+
+/** The boxes a widget lands in, at 1920 × 1080: the layout, the region's id, role and cells. */
+export const BOXES = {
+  "Pulse hero": { base: "pulse", id: "hero", role: "hero", area: null },
+  "Pulse rail": { base: "pulse", id: "rail", role: "rail", area: null },
+  "Dashboard box": {
+    base: "dashboard",
+    id: "right_now",
+    role: null,
+    area: { column: 5, row: 7, columns: 4, rows: 5 },
+  },
+  "Dashboard hero": { base: "dashboard", id: "hero", role: "hero", area: null },
+  "Dashboard grown box": {
+    base: "dashboard",
+    id: "right_now",
+    role: null,
+    area: { column: 5, row: 2, columns: 8, rows: 5 },
+  },
+} as const;
+export type Box = keyof typeof BOXES;
+
+const NOW = POOL_NOW.getTime();
+const at = (ms: number): string => new Date(NOW + ms).toISOString();
+const QR = (
+  PULSE.regions.find((r) => r.id === "venue_rail-2")?.widgets[0] as { view: { image_url: string } }
+).view.image_url;
+/** The demo game's cover (test/stack/handed.mjs keyArt, in short): card art 16:9. */
+const COVER = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#343c66"/><path d="M0 124 46 94l32 16 44-42 36 30 40-40 38 36 34-18 50 32v72H0Z" fill="#b98cff"/></svg>',
+).toString("base64")}`;
+export const GAME = { id: "g_1", name: "Demo Game", cover_url: COVER };
+
+/** A widget's composed entry with `view`. */
+export const entry = (widget: string, view: Json): Json => ({
+  widget,
+  template: null,
+  embed: null,
+  dwell_seconds: 3600,
+  stale_after_seconds: null,
+  view: { qr: null, stale: false, empty: false, ...view },
+});
+
+/** A claim of Moments' in the region of `role`, started a second ago (test/stack/handed.mjs). */
+export const claim = (role: string, template: string, content: Json): Json => ({
+  override_id: `ov_${role}`,
+  hidden: false,
+  role,
+  rank: 80,
+  template,
+  content,
+  steps: null,
+  sound: null,
+  on_end: "resume",
+  starts_at: at(-1000),
+  ends_at: null,
+  expires_at: null,
+});
+
+/** The views of the box fixes, with full data as the demo stack has it. */
+export const VIEWS = {
+  countdown: () =>
+    entry("countdown", {
+      label: "Demo Game Cup, semis",
+      target_at: at(3600_000 + 11_000),
+      ends_text: "20:30",
+      kind: "tournament",
+      description: null,
+      game: null,
+      chip: null,
+    }),
+  hot_game: () => entry("hot_game", { game: GAME, players: 14, since: at(-60_000) }),
+  food: () =>
+    entry("food_status", {
+      title: "Food",
+      big_label: "Order closes at",
+      big_text: "18:11",
+      countdown_label: "Closes in",
+      countdown_at: at(11 * 60_000),
+      state: "open",
+      seq: 1,
+      pizzeria_name: "Demo Pizzeria",
+      target_at: at(11 * 60_000),
+      orders: [
+        {
+          state: "open",
+          seq: 1,
+          pizzeria_name: "Demo Pizzeria",
+          status_text: "Open · closes 18:11 · 9 pizzas",
+          detail_text: "9 pizzas",
+        },
+      ],
+      join: { url: "https://demo.example/pizza/orders/o1", label: "Join the order", image_url: QR },
+    }),
+  stats: () =>
+    entry("stats", { online: 187, online_trend: "up", in_voice: 46, in_voice_trend: "down" }),
+} satisfies Record<string, () => Json>;
+
+/** The Dashboard pool's entries as compose gives them, with `games` games and rooms playing. */
+export function poolEntry(type: string, rows: number): Json {
+  const facts = { ...liveFacts(ALL_LIVE, rows), playing: playing(rows) };
+  const { regions } = buildRegions({
+    zone: { key: "main", layoutId: "dashboard", regions: {} },
+    windowLayoutId: null,
+    themeLayouts: [],
+    portrait: false,
+    facts,
+  });
+  const found = regions.flatMap((r) => r.widgets).find((w) => w.widget === type);
+  if (found === undefined) throw new Error(`the pool has no ${type}`);
+  const out = structuredClone(found) as unknown as { view: Json };
+  const view = out.view;
+  if (Array.isArray(view.games)) view.games = view.games.slice(0, rows);
+  if (Array.isArray(view.rooms)) view.rooms = view.rooms.slice(0, rows);
+  return { ...out, dwell_seconds: 3600 };
+}
+
+/** What a box holds: a widget's entry in its rotation, or a claim over it. */
+export type Holds = { entry: Json } | { claim: Json };
+
+function stateFor(box: Box, holds: Holds): State {
+  const shape = BOXES[box];
+  const state = structuredClone(shape.base === "pulse" ? PULSE : DASHBOARD);
+  state.time = POOL_NOW.toISOString();
+  // A Dashboard box of no role: the rail's region moved and renamed, as compose names a box.
+  const r =
+    state.regions.find((x) => x.id === shape.id) ?? state.regions.find((x) => x.id === "rail");
+  if (r === undefined) throw new Error(`the ${shape.base} state has no ${shape.id}`);
+  r.id = shape.id;
+  r.role = shape.role;
+  if (shape.area !== null) r.area = shape.area;
+  if ("entry" in holds) {
+    r.widgets = [holds.entry];
+    r.order = [0];
+    r.rotation = "sequence";
+    r.claim = null;
+  } else {
+    r.claim = holds.claim;
+  }
+  // The other boxes keep their own: nothing in them repeats what this box shows.
+  for (const other of state.regions)
+    if (other !== r && ["hero", "rail", "right_now"].includes(other.id)) {
+      other.widgets = [];
+      other.order = [];
+      other.claim = null;
+      (other as Json).idle_view = null;
+    }
+  return state;
+}
+
+/** A part of the box as drawn: its rectangle, its type size and its classes. */
+export interface Part {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  size: number;
+  classes: string;
+}
+
+export interface Filled {
+  /** The widest empty band down the box's inner area, as a share of its height. */
+  emptyDown: number;
+  /** The widest empty band across it, as a share of its width. */
+  emptyAcross: number;
+  /** The inner area's width and height, and the screen's unit (screen.css). */
+  width: number;
+  height: number;
+  unit: number;
+  /** The drawn parts: each text's lines, and each image. */
+  parts: Part[];
+}
+
+let browser: Browser | undefined;
+let code: Bundle | undefined;
+
+/** Chromium and the player's bundle, once; undefined where no browser starts. */
+export async function start(): Promise<Browser | undefined> {
+  browser ??= await launch();
+  if (browser !== undefined) code ??= await bundle();
+  return browser;
+}
+
+export async function stop(): Promise<void> {
+  await browser?.close();
+  browser = undefined;
+}
+
+/** `holds` drawn in `box`, settled, and `fn` run on the page. */
+export async function inBox<T>(box: Box, holds: Holds, fn: (page: Page) => Promise<T>): Promise<T> {
+  if (browser === undefined || code === undefined) throw new Error("no browser");
+  const page = await screenPage(browser, code, [1920, 1080], NOW, await FONT);
+  try {
+    await draw(page, stateFor(box, holds));
+    await page.waitForTimeout(400);
+    await tick(page, 0);
+    return await fn(page);
+  } finally {
+    await page.close();
+  }
+}
+
+/** How the shown widget of `box` fills it. */
+export const filled = (box: Box, holds: Holds): Promise<Filled> =>
+  inBox(box, holds, (page) => measure(page, BOXES[box].id));
+
+/** The widget the region `id` shows (its claim, else its turn), measured in the page. */
+export function measure(page: Page, id: string): Promise<Filled> {
+  return page.evaluate((regionId) => {
+    const region = document.querySelector(`.canccu-region--${regionId}`);
+    const w =
+      region?.querySelector(":scope > .canccu-widget.canccu-is-claim") ??
+      region?.querySelector(":scope > .canccu-widget.canccu-is-active") ??
+      region?.querySelector(":scope > .canccu-widget");
+    if (w === null || w === undefined) throw new Error(`the region ${regionId} shows no widget`);
+    const cs = getComputedStyle(w);
+    const box = w.getBoundingClientRect();
+    const inner = {
+      left: box.left + parseFloat(cs.paddingLeft),
+      right: box.right - parseFloat(cs.paddingRight),
+      top: box.top + parseFloat(cs.paddingTop),
+      bottom: box.bottom - parseFloat(cs.paddingBottom),
+    };
+    // A box's art, the theme's glow band and the motion layers lie under or over the whole box:
+    // they are its ground, not its content.
+    const ground = ".canccu-widget__art, .canccu-widget__band--theme, .canccu-fx-layer";
+    const parts: {
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+      size: number;
+      classes: string;
+    }[] = [];
+    const rect = (r: DOMRect, size: number, classes: string) => ({
+      left: r.left,
+      right: r.right,
+      top: r.top,
+      bottom: r.bottom,
+      size,
+      classes,
+    });
+    for (const el of [w, ...w.querySelectorAll("*")]) {
+      if (el.closest(ground) !== null) continue;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      const classes = el.getAttribute("class") ?? "";
+      if (el instanceof HTMLImageElement || el instanceof SVGSVGElement) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) parts.push(rect(r, size, classes));
+        continue;
+      }
+      for (const n of el.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE || (n.textContent ?? "").trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.width > 0) parts.push(rect(r, size, classes));
+      }
+      // A mark drawn by CSS alone (a trend arrow's `::before`): its own box.
+      if (el.childNodes.length === 0 && getComputedStyle(el, "::before").content !== "none") {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) parts.push(rect(r, size, classes));
+      }
+    }
+    const widest = (lo: number, hi: number, spans: [number, number][]): number => {
+      let reach = lo;
+      let gap = 0;
+      for (const [a, b] of spans.sort((x, y) => x[0] - y[0])) {
+        gap = Math.max(gap, Math.min(a, hi) - reach);
+        reach = Math.max(reach, b);
+      }
+      return Math.max(gap, hi - reach) / (hi - lo);
+    };
+    const unit = parseFloat(getComputedStyle(w).getPropertyValue("--canccu-u"));
+    return {
+      emptyDown: widest(
+        inner.top,
+        inner.bottom,
+        parts.map((p) => [p.top, p.bottom]),
+      ),
+      emptyAcross: widest(
+        inner.left,
+        inner.right,
+        parts.map((p) => [p.left, p.right]),
+      ),
+      width: inner.right - inner.left,
+      height: inner.bottom - inner.top,
+      unit,
+      parts,
+    };
+  }, id);
+}
+
+/** The parts whose classes hold `name` (a `canccu-widget__<name>`). */
+export const partsOf = (f: Filled, name: string): Part[] =>
+  f.parts.filter((p) => p.classes.split(/\s+/).includes(`canccu-widget__${name}`));
