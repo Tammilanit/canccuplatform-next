@@ -12,6 +12,9 @@ const screen = new ServiceIdentity({ module: "screen", key: KEY });
 // Each called module checks the header against its own name, as the kit does there.
 const audience = (module: string) => new ServiceIdentity({ module, key: KEY });
 
+/** An hour of the bot's week for the screens (contracts/bot.md, For the screens; #987). */
+const HOUR_ROW = { hour: "2026-01-01T11:00:00Z", online: 9, in_voice: 2, messages: null, player_hours: 2.5, top_game: "Rocket Game" }; // prettier-ignore
+
 describe("the sources' reads", () => {
   let server: Server;
   let base: string;
@@ -75,6 +78,8 @@ describe("the sources' reads", () => {
         json(200, { available: true, as_of: null, games: [{ game_id: null, name: null, player_count: 4 }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=broken")) {
         json(200, { since: null, window_hours: 96, games: [{ game_id: "g1", name: "Demo Arena" }], others_hours: 0 }); // prettier-ignore
+      } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=bad-peak")) {
+        json(200, { since: null, window_hours: 96, games: [{ game_id: "g1", name: "Demo Arena", player_hours: 1, peak_players: -1, previous_rank: null }], others_hours: 0 }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=defaulted")) {
         json(200, { window_hours: 96, window_defaulted: true, games: [], others_hours: 0 }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=bad-flag")) {
@@ -84,7 +89,7 @@ describe("the sources' reads", () => {
       } else if (request.url?.startsWith("/internal/bot/stats/games?tenant_id=bad-total")) {
         json(200, { since: null, window_hours: 96, games: [], others_hours: 0, total_hours: "12" }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/stats/games")) {
-        json(200, { since: "2026-01-01T10:00:00Z", window_hours: 96, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 2.5, previous_rank: 1 }], others_hours: 0.5, total_hours: 14.25 }); // prettier-ignore
+        json(200, { since: "2026-01-01T10:00:00Z", window_hours: 96, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 2.5, peak_players: 6, previous_rank: 1 }], others_hours: 0.5, total_hours: 14.25, hours: [HOUR_ROW, { ...HOUR_ROW, player_hours: "2" }] }); // prettier-ignore
       } else if (request.url?.startsWith("/internal/bot/presence/voice")) {
         json(200, { available: false, as_of: null, channels: [] });
       } else if (request.url?.startsWith("/internal/theming/current")) {
@@ -204,6 +209,10 @@ describe("the sources' reads", () => {
     expect(hours?.games[0]).toMatchObject({ name: "Rocket Game", player_hours: 2.5, previous_rank: 1 }); // prettier-ignore
     expect(seen.at(-1)).toMatchObject({ path: "/internal/bot/stats/games?tenant_id=alpha", caller: "screen" }); // prettier-ignore
     expect(await sources().botGameHours("broken")).toBeNull();
+    expect(await sources().botGameHours("bad-peak")).toBeNull();
+    // The week by the hour keeps its well-formed hours only: the top games beside it stay (#987).
+    expect(hours?.games[0]?.peak_players).toBe(6);
+    expect(hours?.hours).toEqual([HOUR_ROW]);
     // A total that is no number of hours would mark a milestone of NaN (#960).
     expect(await sources().botGameHours("bad-total")).toBeNull();
     // A defaulted window has no reset to say (#990); only then may `since` be absent.

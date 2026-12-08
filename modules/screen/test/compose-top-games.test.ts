@@ -5,6 +5,9 @@
  * which the peaks and graphs follow too.
  */
 import { withTenant } from "@canccu/kit";
+import type { TenantContext } from "@canccu/kit";
+import { contentFacts } from "../src/compose/content.js";
+import type { ContentDeps } from "../src/compose/content.js";
 import { describe, expect, it } from "vitest";
 import {
   countedSince,
@@ -197,5 +200,44 @@ describe("the statistics' reset", () => {
     const first = "2026-03-14T17:32:00Z";
     expect(countsFromMs({ ...answer([]), since, counts_from: first })).toBe(at(first));
     expect(countsFromMs({ ...answer([]), counts_from: null })).toBe(Infinity);
+  });
+});
+
+describe("the bot's hours for the activity graphs (#987)", () => {
+  const ctx = { tenant_id: "alpha", flags: {}, time_zone: "UTC" } as unknown as TenantContext;
+  const hour = { hour: "2026-03-14T17:00:00Z", online: 9, in_voice: 2, messages: 4, player_hours: 2.5, top_game: "Demo Game" }; // prettier-ignore
+  const deps = (reply: BotGameHours | null): ContentDeps =>
+    ({ kv: new MemoryKv(() => T0), sources: { ...noSources, botGameHours: () => Promise.resolve(reply) } }) as unknown as ContentDeps; // prettier-ignore
+  const read = (d: ContentDeps, used: string[]) =>
+    withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(used), [], T0, true));
+
+  it("come with the top games' read to a zone that draws a graph, and a minute later again", async () => {
+    const { facts, changesAt } = await read(deps({ ...answer([]), hours: [hour] }), ["activity_graph"]); // prettier-ignore
+    expect(facts.activity).toEqual({ hours: [hour], window_hours: 96 });
+    expect(changesAt).toBe(T0 + 60_000);
+  });
+
+  it("are none while the bot does not answer, and an older bot's answer has no hours", async () => {
+    expect((await read(deps(null), ["activity_graph"])).facts.activity).toBeNull();
+    expect((await read(deps(answer([])), ["activity_graph"])).facts.activity).toEqual({ hours: [], window_hours: 96 }); // prettier-ignore
+    expect((await read(deps(answer([])), ["top_games"])).facts.activity).toBeUndefined();
+  });
+
+  it("put each game's peak players on the top games", () => {
+    const view = topGamesView(answer([{ ...game("Demo Game", 12, 1), peak_players: 9 }, game("Demo Quest", 4, 2)])); // prettier-ignore
+    const games = view?.games as Record<string, unknown>[];
+    expect(games[0]?.peak_players).toBe(9);
+    expect(games[1]).not.toHaveProperty("peak_players");
+  });
+});
+
+describe("a preview's graphs (#987)", () => {
+  it("say they are collecting in a preview, which writes nothing, and never on a screen", async () => {
+    const ctx = { tenant_id: "alpha", flags: {}, time_zone: "UTC" } as unknown as TenantContext;
+    const deps = { kv: new MemoryKv(() => T0), sources: noSources } as unknown as ContentDeps;
+    const read = (writes: boolean) =>
+      withTenant("alpha", () => contentFacts(deps, ctx, "main", new Set(["activity_graph"]), [], T0, writes)); // prettier-ignore
+    expect((await read(false)).facts.collecting).toBe(true);
+    expect((await read(true)).facts.collecting).toBeUndefined();
   });
 });

@@ -62,6 +62,16 @@ describe("one widget once a screen", () => {
     expect(types(out)).toEqual(["stats", "photo"]);
   });
 
+  it("tells two graphs apart by what they draw, but never shows one graph twice (#987)", () => {
+    const graph = (label: string) => w("activity_graph", 40, { label });
+    const big = region("online", null, [graph("Online · 24 h")], 8);
+    const voice = region("voice", null, [graph("In voice · whole event")]);
+    const again = region("right_now", null, [graph("Online · 24 h")]);
+    const out = placedOnce([big, voice, again], [turn(big, 0), turn(voice, 0), turn(again, 0)], state, turn, 0); // prettier-ignore
+    expect(types(out).slice(0, 2)).toEqual(["activity_graph", "activity_graph"]);
+    expect(typeof out[2] === "object" && out[2]?.key.startsWith("idle:")).toBe(true);
+  });
+
   it("falls back to the box's idle choice when nothing is left, and leaves claims alone", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = region("voice", null, [w("stats")]);

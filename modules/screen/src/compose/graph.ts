@@ -57,17 +57,23 @@ function tickHoursOf(unitsWide: number): number | undefined {
  * The scale and bars of `hours` in a box `unitsWide` units wide (compose/layouts.ts, unitsWide):
  * no scale over no hours, since no data is not zero, and the newest hour named when none of the
  * step falls among a few hours, or the box has room for no step, so a graph always says when it is.
+ * `days`: a graph longer than a day names the hours that start a day instead, by these labels (a
+ * weekday), as many as have room (#987).
  */
 export function graphOf(
   hours: readonly Hour[],
   unitsWide: number,
+  days?: readonly (string | undefined)[],
 ): { scale: { value: number }[]; points: Bar[] } {
   if (hours.length === 0) return { scale: [], points: [] };
   const scale = scaleOf(Math.max(0, ...hours.map((h) => h.value)));
   const top = scale[0] as number;
   const every = tickHoursOf(unitsWide);
-  const named = hours.map(
-    (h) => every !== undefined && Number.parseInt(h.time_text, 10) % every === 0,
+  const label = (h: Hour, i: number) => (days === undefined ? h.time_text : days[i]);
+  const named = hours.map((h, i) =>
+    days === undefined
+      ? every !== undefined && Number.parseInt(h.time_text, 10) % every === 0
+      : days[i] !== undefined,
   );
   if (!named.includes(true)) named[named.length - 1] = true;
   spaceByBar(named, (unitsWide - GRAPH_CHROME_UNITS) / hours.length);
@@ -76,7 +82,7 @@ export function graphOf(
     value: h.value,
     level: Math.round((10 * h.value) / top),
     // An absent label, never an undefined one: the fingerprint and the player read the same JSON.
-    ...(named[i] ? { tick_text: h.time_text } : {}),
+    ...(named[i] ? { tick_text: label(h, i) ?? h.time_text } : {}),
   }));
   return { scale: scale.map((value) => ({ value })), points };
 }

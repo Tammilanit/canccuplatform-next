@@ -250,4 +250,90 @@ describe("the hero's features", () => {
     expect(cells.map((c) => c.textContent)).toEqual(["", "18:00"]);
     expect(box.querySelectorAll(".canccu-widget__point .canccu-widget__hour")).toHaveLength(0);
   });
+
+  // Sheet 16 (#987): the same graph as an area, hour by day, coloured by top game, collecting.
+  it("draws an area: each column rises from the point before it, its shape in the graph's class", () => {
+    const box = draw("activity_graph", {
+      type: "area",
+      shape: "area",
+      label: "In voice · whole event",
+      meta: "peak 64 · Fri 23:00",
+      points: [
+        { time_text: "22:00", value: 40, level: 6, from: 6 },
+        { time_text: "23:00", value: 64, level: 10, from: 6, tick_text: "Fri" },
+      ],
+    });
+    expect(box.querySelector(".canccu-widget__graph--area")).not.toBeNull();
+    expect(box.querySelector(".canccu-widget__meta")?.textContent).toBe("peak 64 · Fri 23:00");
+    const last = box.querySelectorAll(".canccu-widget__point")[1];
+    expect(last?.classList).toContain("canccu-widget__point--from-6");
+    expect(last?.classList).toContain("canccu-widget__point--10");
+  });
+
+  it("colours each bar by its top game, with the game's initials and a legend", () => {
+    const box = draw("activity_graph", {
+      shape: "bars",
+      label: "Online · 24 h",
+      points: [
+        { time_text: "22:00", value: 40, level: 6, game: 2 },
+        { time_text: "23:00", value: 64, level: 10, game: 1, initial: "DG" },
+      ],
+      games: [
+        { name: "Demo Game", colour: 1 },
+        { name: "Demo Quest", colour: 2 },
+      ],
+    });
+    const bars = [...box.querySelectorAll(".canccu-widget__point")];
+    expect(bars[0]?.classList).toContain("canccu-widget__point--game-2");
+    // Over its bar, never inside it: text on a bar's colour fails the readability check.
+    const marks = [...box.querySelectorAll(".canccu-widget__marks .canccu-widget__mark")];
+    expect(marks.map((m) => m.textContent)).toEqual(["", "DG"]);
+    expect(marks[1]?.classList).toContain("canccu-widget__mark--10");
+    expect(box.querySelectorAll(".canccu-widget__point .canccu-widget__initial")).toHaveLength(0);
+    const legend = [...box.querySelectorAll(".canccu-widget__legend .canccu-widget__legend-game")];
+    expect(legend.map((g) => g.textContent)).toEqual(["Demo Game", "Demo Quest"]);
+    expect(legend[1]?.classList).toContain("canccu-widget__legend-game--2");
+  });
+
+  it("draws hour by day: a row a day, a cell an hour with its level and state", () => {
+    const cells = (n: number) => Array.from({ length: 24 }, (_, h) => ({ level: h === n ? 10 : 2, state: h === n ? "peak" : "past" })); // prettier-ignore
+    const box = draw("activity_graph", {
+      type: "hour_by_day",
+      label: "Games · hour by day",
+      meta: "busiest Sat 01:00",
+      scale: [],
+      points: [],
+      days: [
+        { day_text: "Fri", cells: cells(-1) },
+        { day_text: "Sat", cells: cells(1) },
+      ],
+    });
+    const days = [...box.querySelectorAll(".canccu-widget__heat .canccu-widget__day")];
+    expect(days.map((d) => d.querySelector(".canccu-widget__day-name")?.textContent)).toEqual(["Fri", "Sat"]); // prettier-ignore
+    expect(days[1]?.querySelectorAll(".canccu-widget__cell")).toHaveLength(24);
+    const peak = days[1]?.querySelectorAll(".canccu-widget__cell")[1];
+    expect(peak?.classList).toContain("canccu-widget__cell--peak");
+    expect(peak?.classList).toContain("canccu-widget__cell--10");
+    expect([...box.querySelectorAll(".canccu-widget__heat-hours span")].map((h) => h.textContent)).toEqual(["00", "06", "12", "18", "24"]); // prettier-ignore
+  });
+
+  it("draws each top game's hours with its most players at once: hours × players", () => {
+    const box = draw("top_games", {
+      window_hours: 96,
+      games: [
+        { name: "Demo Game", rank: 1, hours: 412, level: 10, peak_players: 18, move: "flat" },
+        { name: "Demo Quest", rank: 2, hours: 233, level: 6, move: "flat" },
+      ],
+    });
+    const rows = [...box.querySelectorAll(".canccu-widget__row")];
+    expect(rows[0]?.querySelector(".canccu-widget__players")?.textContent).toBe("peak 18");
+    expect(rows[1]?.querySelector(".canccu-widget__players")).toBeNull();
+  });
+
+  it("says Collecting… while a graph has under three hours, in Studio's preview", () => {
+    const box = draw("activity_graph", { label: "Games · 24 h", collecting: true, scale: [], points: [] }); // prettier-ignore
+    expect(box.querySelector(".canccu-widget__collecting")?.textContent).toBe("Collecting…");
+    const bars = draw("activity_graph", { label: "Online · 24 h", points: [{ time_text: "19:00", value: 1, level: 5 }] }); // prettier-ignore
+    expect(bars.querySelector(".canccu-widget__collecting")).toBeNull();
+  });
 });

@@ -5,15 +5,17 @@
  */
 import type { MotionPhase } from "./motion.js";
 import { dayTextOf } from "./day-text.js";
+import { GRAPH_MIN_HOURS, botGraphFields, collectingView, drawnLive, graphSettings, labelOf } from "./activity.js"; // prettier-ignore
+import type { GraphSettings } from "./activity.js";
+import type { BotHour } from "./bot-hours.js";
 import { graphOf } from "./graph.js";
 import type { Hour } from "./graph.js";
+import type { Props } from "./layouts.js";
 import type { AgendaItem } from "./widgets.js";
 
 /** The kinds the day's phase calls its peak (Motion and burn-in drift): the evening's big items. */
 const BIG_KINDS = new Set(["tournament", "ceremony"]);
 const HIGHLIGHT_AHEAD_MS = 12 * 3600_000;
-/** Fewer hours than this are not yet a graph (widgets.md: "Collecting…"); the box waits. */
-const GRAPH_MIN_HOURS = 3;
 
 /** The zone's next tournament or ceremony of the next 12 hours; `items` are its phase items. */
 export function highlightOf(items: readonly AgendaItem[], nowMs: number): AgendaItem | null {
@@ -56,8 +58,15 @@ export interface Presence {
 export interface FeatureFacts {
   now: Date;
   timeZone: string;
+  /** The zone's day phase (Motion and burn-in drift): "Today in numbers" plays at wind-down. */
   phase?: MotionPhase;
+  /** The graphs' hours and the peaks of the last 24 hours (stats.ts, presenceFacts). */
   presence?: Presence | null;
+  /** The bot's hours (bot-hours.ts) and the event's statistics window; null: no answer. */
+  activity?: { hours: BotHour[]; window_hours: number } | null;
+  /** A Studio preview: a graph still collecting says so instead of waiting (#987). */
+  collecting?: boolean;
+  /** Photos shared in the last 24 hours; absent while the wall is off or not read. */
   photosToday?: number | null;
 }
 
@@ -84,29 +93,40 @@ export function todayFields(
   };
 }
 
-const METRICS = {
-  online: { label: "Online · 24 h", peak: "online_peak" },
-  in_voice: { label: "In voice · 24 h", peak: "in_voice_peak" },
-  messages: { label: "Chat · 24 h", peak: "messages_peak" },
-} as const;
-
 /**
- * The activity graph (`props.metric`: `online`, the default, `in_voice` or `messages`) of the last
- * 24 hours, in a box `unitsWide` units wide. Each bar of `messages` is its hour's total.
+ * The activity graph (`props`: its metric, window, type and colour; activity.ts) in a box
+ * `unitsWide` units wide. The plain 24-hour bars of online, voice and chat are Screen's own
+ * counts, each bar of `messages` its hour's total; every other graph is the bot's hours. Under
+ * three hours it waits, and Studio's preview says "Collecting…" instead (`facts.collecting`).
  */
 export function graphFields(
-  metric: unknown,
+  props: Props,
   facts: FeatureFacts,
   unitsWide: number,
 ): Record<string, unknown> | null {
-  const key = metric === "in_voice" || metric === "messages" ? metric : "online";
+  const s = graphSettings(props);
+  const found = drawnLive(s) ? liveGraph(s, facts, unitsWide) : botGraph(s, facts, unitsWide);
+  return found ?? (facts.collecting === true ? collectingView(s) : null);
+}
+
+const PEAKS = { online: "online_peak", in_voice: "in_voice_peak", messages: "messages_peak" } as const; // prettier-ignore
+
+function liveGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
+  const key = s.metric === "games" ? "online" : s.metric;
   const hours = facts.presence?.[key] ?? [];
   if (hours.length < GRAPH_MIN_HOURS) return null;
-  const peak = facts.presence?.[METRICS[key].peak];
+  const peak = facts.presence?.[PEAKS[key]];
   return {
     metric: key,
-    label: METRICS[key].label,
+    type: s.type,
+    label: labelOf(s),
     ...(peak === undefined ? {} : { peak }),
     ...graphOf(hours, unitsWide),
   };
+}
+
+function botGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
+  const a = facts.activity;
+  if (a == null) return null;
+  return botGraphFields(s, a.hours, a.window_hours, facts.timeZone, facts.now.getTime(), unitsWide);
 }

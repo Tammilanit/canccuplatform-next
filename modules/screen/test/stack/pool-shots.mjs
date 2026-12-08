@@ -5,6 +5,7 @@
 // answer.
 import { timelineFields } from "../../src/compose/timeline.ts";
 import { aroundNow } from "./day.mjs";
+import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
@@ -113,13 +114,21 @@ export const POOL_HANDS = {
   ),
 }; // prettier-ignore
 
-/** What each view draws before its shot. */
-export const POOL_DRAWN = Object.fromEntries(
-  Object.keys(POOL_HANDS).map((view) => [
-    view,
-    view.includes("playing") ? ".canccu-widget--now_playing .canccu-widget__row" : ".canccu-region--rail .canccu-widget",
-  ]),
-); // prettier-ignore
+/** What each view draws before its shot, the graphs' boxes' too (#987). */
+export const POOL_DRAWN = {
+  ...Object.fromEntries(
+    Object.keys(POOL_HANDS).map((view) => [
+      view,
+      view.includes("playing") ? ".canccu-widget--now_playing .canccu-widget__row" : ".canccu-region--rail .canccu-widget",
+    ]),
+  ),
+  ...GRAPH_DRAWN,
+}; // prettier-ignore
 
-/** The Dashboard's handed views, the pool's and the overlays' with them (screens.mjs). */
-export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS, ...OVERLAY_HANDS };
+/** The Dashboard's handed views, the pool's, the graphs' and the overlays' with them (screens.mjs). */
+export const ALL_DASHBOARD_HANDS = {
+  ...DASHBOARD_HANDS,
+  ...POOL_HANDS,
+  ...GRAPH_HANDS,
+  ...OVERLAY_HANDS,
+};
