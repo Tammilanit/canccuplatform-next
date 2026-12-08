@@ -54,6 +54,22 @@ function watchFonts(): void {
   });
 }
 
+const BOXES =
+  '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
+
+/**
+ * A box at least 2.2 times as wide as high is wide (`data-wide`): there its widget sets its parts
+ * side by side (food.css, box-wide.css, #984), which stacked would fill the height and leave the
+ * width empty. Set before the fits, which measure that shape. A container query cannot do it: a
+ * box cannot query its own size. Landscape's widest boxes beside the hero, a claim at about 1.9,
+ * stay stacked.
+ */
+export function markWide(root: ParentNode): void {
+  for (const box of root.querySelectorAll<HTMLElement>(BOXES))
+    if (box.clientHeight > 0)
+      box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
+}
+
 export function fitAnnouncements(root: ParentNode): void {
   watchFonts();
   for (const box of root.querySelectorAll<HTMLElement>(FITTED)) {
@@ -66,10 +82,6 @@ export function fitAnnouncements(root: ParentNode): void {
     const across = !box.classList.contains("canccu-widget--announcement");
     const over = () =>
       box.scrollHeight > box.clientHeight || (across && box.scrollWidth > box.clientWidth);
-    // A food box this wide for its height puts its lead beside its orders (food.css, #984).
-    // Landscape's widest, a claim at about 1.9, stays stacked.
-    if (box.matches(FOOD))
-      box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
     box.removeAttribute("data-no-details");
     stepDown(box, over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",

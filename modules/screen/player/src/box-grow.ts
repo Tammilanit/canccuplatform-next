@@ -6,8 +6,9 @@
  * of the screen's (the portrait row's height over landscape's, as the ticker has it, screen.css),
  * the largest step at which it still shows all it showed at the screen's unit: no more lines,
  * nothing past its box or its turn marks, no text cut short, no row folded away. Widgets that fit
- * their boxes themselves keep the screen's unit: the announcements and claims (fit.ts) and the
- * lists of games (rows-fit.ts), whose rows would otherwise trade places with the bigger type.
+ * their boxes themselves keep the screen's unit: the announcements and claims (fit.ts), the lists
+ * (rows-fit.ts, rows-grow.ts), whose rows would otherwise trade places with the bigger type, and
+ * the widgets whose type the box sizes (#980: box-fill.css, the food box outside the venue rail).
  * The food box (fit.ts) and the coming hours (timeline-fit.ts) only ever step down, so they grow
  * here like the rest: a grown step that would make the hours fold a label away or the food text
  * wrap further shows less than at the screen's unit, and is refused. So does Moments' pizza claim,
@@ -22,7 +23,12 @@ const BOXES =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
 const OWN_FIT = [
   ".canccu-is-claim:not(.canccu-widget--food_status)",
-  ...["announcement", "now_playing", "top_games"].map((type) => `.canccu-widget--${type}`),
+  ...["announcement", "now_playing", "top_games", "voice_rooms", "countdown", "hot_game"].map(
+    (type) => `.canccu-widget--${type}`,
+  ),
+  // Sized by their box (box-fill.css, food.css, #980): the box decides, a step would fight it.
+  ".canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats",
+  '.canccu-region:is([data-role="rail"], :not([data-role])) > .canccu-widget--food_status',
 ].join(", ");
 
 /** The text the box draws, as its nodes: what must stay whole as it grows. */

@@ -150,17 +150,28 @@
    * Right now (sheet 10) in a box beside the hero, the rail or a Dashboard box: the numbers share
    * the box, centred, each as large as its share allows, side by side in a wide box and one over
    * the other in a squarer one, so they no longer sit small at the box's top over an empty foot.
-   * The hero keeps hero-fill.css's rows, a lone number wall.css's, Portrait and Ambient their own
-   * (layouts.css, wall.css), and a strip beside a grown hero its two rows (widgets.css).
+   * The hero keeps hero-fill.css's rows, a lone number wall.css's, Ambient its own (wall.css), and
+   * a strip beside a grown hero its two rows (widgets.css). Portrait's boxes take these too (#984):
+   * its rail is a wide box like the Dashboard's; its Right now strip, under 25vmin, has its own.
    */
-  :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+  :is(
+      .canccu-layout--pulse,
+      .canccu-layout--pulse_portrait,
+      .canccu-layout--dashboard,
+      .canccu-layout--split
+    )
     .canccu-region:not([data-role="hero"])
     > .canccu-widget--stats {
     container-type: size;
   }
 
   @container not ((aspect-ratio > 2) and (height < 25vmin)) {
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__stats {
@@ -173,7 +184,12 @@
       margin: 0;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__stat {
@@ -181,7 +197,12 @@
       text-align: center;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__big {
@@ -189,7 +210,12 @@
       line-height: 1;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       :is(.canccu-widget__meta, .canccu-widget__peak) {
@@ -199,21 +225,36 @@
 
   /* A wide box: the numbers side by side, a third of the width each when there are three. */
   @container (aspect-ratio >= 1.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__stats {
       flex-direction: row;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__big {
       font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 34cqh, 18cqw));
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3))
@@ -228,7 +269,12 @@
    * and one over another, each with its peak, ran out of its row (hero-fill.css's three rows).
    */
   @container (aspect-ratio >= 0.8) and (aspect-ratio < 2.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3)) {
@@ -239,7 +285,12 @@
       justify-items: center;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3))
@@ -247,7 +298,12 @@
       grid-column: 1 / -1;
     }
 
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3))
@@ -256,7 +312,12 @@
     }
 
     /* Each with its peak under it: a line more a row, so the numbers a little smaller. */
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3)):has(.canccu-widget__peak)
@@ -269,7 +330,12 @@
      * 4-column hero, made it run past the cell and get cut. It wraps at its dot, which keeps its
      * size (wall.css) and its floor, instead of being cut.
      */
-    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
       .canccu-region
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3))

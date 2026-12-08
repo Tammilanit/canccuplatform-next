@@ -281,6 +281,48 @@
     );
   }
 
+  /*
+   * A wide box sized by the box (Portrait's Right now strip, #984): the lead beside the orders
+   * (above), each part sized by the box's height, which stacked they shared, read from the left.
+   */
+  .canccu-region:is([data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status[data-wide] {
+    text-align: start;
+  }
+
+  .canccu-region:is([data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status[data-wide]
+    > .canccu-widget__lead {
+    align-items: flex-end;
+  }
+
+  .canccu-region:is([data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status[data-wide]
+    :is(.canccu-widget__kicker, .canccu-widget__label, .canccu-widget__detail) {
+    font-size: max(
+      2.8 * var(--canccu-u),
+      calc(min(4.4 * var(--canccu-u), 17cqh) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region:is([data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status[data-wide]
+    .canccu-widget__big {
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(12 * var(--canccu-u), 50cqh, 12cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region:is([data-role="rail"], :not([data-role]))
+    > .canccu-widget--food_status[data-wide]
+    .canccu-widget__name {
+    font-size: max(
+      2.8 * var(--canccu-u),
+      calc(min(6 * var(--canccu-u), 26cqh, 5cqw) * var(--canccu-fit, 1))
+    );
+  }
+
   /* In the hero the countdown is the largest, and the lead's time a step down from it. */
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__big {
     font-size: max(
