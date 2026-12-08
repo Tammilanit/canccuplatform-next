@@ -45,9 +45,9 @@ describe("food.css", () => {
     expect(rulesOf(`${BOX} .canccu-widget__big`)).not.toMatch(/display:\s*block;/);
     const clock = `.canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__clock`;
     expect(rulesOf(clock)).toMatch(/display:\s*none;/);
-    expect(rulesOf(`.canccu-region[data-role="hero"] > ${BOX} .canccu-widget__clock-label`)).toMatch(
-      /color:\s*var\(--canccu-color-text-muted\);/,
-    );
+    expect(
+      rulesOf(`.canccu-region[data-role="hero"] > ${BOX} .canccu-widget__clock-label`),
+    ).toMatch(/color:\s*var\(--canccu-color-text-muted\);/);
   });
 
   it("marks the box with a pizza in the theme's colours", () => {
