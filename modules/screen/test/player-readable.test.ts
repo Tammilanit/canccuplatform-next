@@ -16,6 +16,8 @@ const SHEETS = [
   "claims.css",
   "overlay.css",
   "announce.css",
+  "box-fill.css",
+  "sparse-lists.css",
 ] as const;
 const looks = SHEETS.map(read).join("\n");
 /** The rules alone: the comments name what the rules must not hold. */
@@ -41,8 +43,17 @@ describe("the screen's stylesheet", () => {
           size,
         );
       const plain = /^calc\(([\d.]+) \* var\(--canccu-(?:ann-)?u\)\)$/.exec(size);
-      expect(stepped ?? plain, size).not.toBeNull();
-      expect(Number((stepped ?? plain)?.[1]), size).toBeGreaterThanOrEqual(2.6);
+      // A size fitted to its box (#980) is capped by the box (`cqh`, `cqw`, a share of its
+      // number's `em`), never under its floor in the unit: a small box, or a theme's container
+      // inside the widget, shrinks it no further than that.
+      const boxed = /^max\(([\d.]+) \* var\(--canccu-(?:ann-)?u\), (.+)\)$/.exec(size);
+      const cap = (boxed?.[2] ?? "")
+        .replace(/var\(--canccu-(?:ann-)?u\)|var\(--canccu-fit, 1\)|\b(?:min|calc)\(/g, "")
+        .replace(/[\d.]+(?:cqh|cqw|em)?/g, "");
+      const capped = boxed !== null && /^[\s()*/,]*$/.test(cap) ? boxed : null;
+      const found = stepped ?? plain ?? capped;
+      expect(found, size).not.toBeNull();
+      expect(Number(found?.[1]), size).toBeGreaterThanOrEqual(2.6);
       if (stepped !== null) expect(Number(stepped[2]), size).toBeGreaterThanOrEqual(2.6);
     }
   });
@@ -56,7 +67,13 @@ describe("the screen's stylesheet", () => {
     const band = String.raw`--canccu-u: min\(var\(--canccu-band-u\), 100cqh / 6\.2\)`;
     expect(css).toMatch(new RegExp(`\\[data-role="ticker"\\]\\) > \\* \\{\\s*${band};\\s*\\}`));
     const others = rules.replace(/--canccu-u: 1cqmin/, "").replace(new RegExp(band), "");
-    expect(others).not.toMatch(/\dcq(min|w|h|i|b|max)\b/);
+    expect(others).not.toMatch(/--canccu-(?:ann-)?u:[^;]*\dcq/);
+    // Text reads its box (#980) only above a floor in the unit (the sizes' test above); a size
+    // that reads a container with no floor would shrink with a theme's own container.
+    for (const [, size] of others.matchAll(/font-size:\s*([^;]+);/g)) {
+      if (/\dcq(min|w|h|i|b|max)\b/.test(size ?? ""))
+        expect(size).toMatch(/^max\(\s*[\d.]+ \* var/);
+    }
   });
 
   it("sits in the platform's base layer, so a theme's CSS overrides it without !important", () => {
@@ -77,8 +94,14 @@ describe("the screen's stylesheet", () => {
       selector: (m[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim(),
       body: m[2] ?? "",
     }));
+    // The widget's own rules: those whose subject is the widget, not a part inside it.
+    const subjects = (selector: string): string[] => {
+      let flat = selector.replace(/\s+/g, " ");
+      while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, "");
+      return flat.split(",").map((s) => s.trim());
+    };
     const widgetRules = rules.filter((r) =>
-      /\.canccu-region\s*>\s*\.canccu-widget/.test(r.selector),
+      subjects(r.selector).some((s) => /\.canccu-region ?> ?\.canccu-widget[^\s>+~]*$/.test(s)),
     );
     expect(widgetRules.some((r) => r.selector.includes("--playlist"))).toBe(true);
     expect(widgetRules.some((r) => r.selector.includes("--embed"))).toBe(true);

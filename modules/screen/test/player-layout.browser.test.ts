@@ -142,7 +142,8 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
     await page.evaluate(() => {
       const p = document.createElement("p");
       p.textContent = "gjpqy";
-      p.style.cssText = "margin:0;overflow:hidden;font-size:80px;line-height:0.75";
+      // flex: none — the hero is a flex column, which would squash the probe to a sliver.
+      p.style.cssText = "flex:none;margin:0;overflow:hidden;font-size:80px;line-height:0.75";
       document.querySelector(".canccu-region--hero > .canccu-widget")?.append(p);
     });
     expect(await cut(page)).toEqual([expect.stringContaining('"gjpqy"')]);

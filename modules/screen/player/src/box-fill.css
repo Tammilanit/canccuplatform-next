@@ -1,0 +1,281 @@
+/*
+ * Every widget fills its box as one balanced composition (#980): its parts grouped, the group
+ * centred, and its main thing sized to the box, so no box is half empty and nothing is pinned to
+ * one edge with a void beside it, from a Dashboard box (640 × 450 at 1080p) to the Pulse hero
+ * (1280 × 900). Each widget here is a size container: its type is the screen's unit, capped by
+ * the box (`cqh`, `cqw`), never over what the box holds. In `canccu-base`, so a theme restyles it.
+ * The Dashboard's strips beside a grown hero keep their own one-line shape (dashboard.css), whose
+ * rules outweigh these; claims drawn large keep hero.css's.
+ */
+@layer canccu-base {
+  /*
+   * The countdown: its kicker, name, start and count as one group in the middle of the box, the
+   * digits the largest (sheets 9 and 10), "Starts in" over them. Before, the name sat at the top
+   * and the count at the foot with an empty middle, and in the Pulse hero the theme's glow band
+   * took the upper two thirds; that band is now the card's ground behind the group.
+   */
+  .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) {
+    container-type: size;
+    justify-content: center;
+  }
+
+  .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) > .canccu-widget__when {
+    flex-grow: 0;
+  }
+
+  .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) .canccu-widget__headline {
+    flex: none;
+    -webkit-line-clamp: 2;
+    font-size: max(
+      3.4 * var(--canccu-u),
+      calc(min(9.3 * var(--canccu-u), 13cqh, 10cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) > .canccu-widget__count {
+    margin-top: calc(1 * var(--canccu-u));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: max(3.4 * var(--canccu-u), min(4.4 * var(--canccu-u), 6cqh));
+  }
+
+  /*
+   * "00:00:00" across about three quarters of the box in the demo themes' figures; a wider display
+   * font (Arcade's, a whole em a figure) steps the count and the name down to fit (fit.ts).
+   */
+  .canccu-region
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    .canccu-widget__count
+    .canccu-widget__big {
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(30 * var(--canccu-u), 28cqh, 16cqw) * var(--canccu-fit, 1))
+    );
+    line-height: 1;
+  }
+
+  /*
+   * A wide box (the Dashboard's 1280 × 450, the Hero layout's panel) centres the group across too:
+   * its digits are capped by the box's height, and a group at the left left half the box empty.
+   * Not a strip beside a grown hero, which keeps its one-line shape (dashboard.css).
+   */
+  @container (aspect-ratio > 2) and (height >= 25vmin) {
+    .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) {
+      align-items: center;
+      text-align: center;
+    }
+
+    .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) > .canccu-widget__count {
+      align-items: center;
+    }
+  }
+
+  /* With the game's art as a band at the top, the group is centred in the room under it. */
+  .canccu-region
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > .canccu-widget__band:not(.canccu-widget__band--theme) {
+    margin-bottom: auto;
+  }
+
+  .canccu-region
+    > .canccu-widget--countdown:not(.canccu-is-claim):has(
+      > .canccu-widget__band:not(.canccu-widget__band--theme)
+    )
+    > :last-child {
+    margin-bottom: auto;
+  }
+
+  /* The theme's glow (stage.css) lies under the whole card, the group over it. */
+  .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > .canccu-widget__band--theme {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border-radius: inherit;
+  }
+
+  .canccu-region[data-role="hero"]
+    > .canccu-widget--countdown:not(.canccu-is-claim)
+    > :not(.canccu-widget__band--theme, .canccu-widget__art, .canccu-fx-layer) {
+    position: relative;
+  }
+
+  /*
+   * An announcement in a box of its own (the rail, a venue rail, a Dashboard box): its title and
+   * body scale with the box instead of keeping the rail's 68 px over a half-empty card, never under
+   * the PO's floors (announce.css: 6 and 3.5 of the screen's height) and stepping down for a long
+   * text (fit.ts). The hero, the full screen and the ticker keep announce.css's sizes.
+   */
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement {
+    container-type: size;
+  }
+
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    .canccu-widget__title {
+    font-size: max(
+      6 * var(--canccu-ann-u),
+      calc(min(14 * var(--canccu-ann-u), 26cqh, 19cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    .canccu-widget__body {
+    font-size: max(
+      3.5 * var(--canccu-ann-u),
+      calc(min(7 * var(--canccu-ann-u), 11cqh, 8cqw) * var(--canccu-fit, 1))
+    );
+  }
+
+  /*
+   * Right now (sheet 10) in a box beside the hero, the rail or a Dashboard box: the numbers share
+   * the box, centred, each as large as its share allows, side by side in a wide box and one over
+   * the other in a squarer one, so they no longer sit small at the box's top over an empty foot.
+   * The hero keeps hero-fill.css's rows, a lone number wall.css's, Portrait and Ambient their own
+   * (layouts.css, wall.css), and a strip beside a grown hero its two rows (widgets.css).
+   */
+  :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+    .canccu-region:not([data-role="hero"])
+    > .canccu-widget--stats {
+    container-type: size;
+  }
+
+  @container not ((aspect-ratio > 2) and (height < 25vmin)) {
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__stats {
+      flex: 1 1 auto;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: space-evenly;
+      align-items: center;
+      min-height: 0;
+      margin: 0;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__stat {
+      align-items: center;
+      text-align: center;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 22cqh, 26cqw));
+      line-height: 1;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      :is(.canccu-widget__meta, .canccu-widget__peak) {
+      font-size: max(3.4 * var(--canccu-u), min(4.4 * var(--canccu-u), 6cqh));
+    }
+  }
+
+  /* A wide box: the numbers side by side, a third of the width each when there are three. */
+  @container (aspect-ratio >= 1.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__stats {
+      flex-direction: row;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 34cqh, 18cqw));
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region:not([data-role="hero"])
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 30cqh, 12cqw));
+    }
+  }
+
+  /*
+   * Three numbers in a box not much wider than high (the Pulse rail, a Dashboard box, a hero): two
+   * over one, so they take the box's height and width; in a row they sat small over an empty foot,
+   * and one over another, each with its peak, ran out of its row (hero-fill.css's three rows).
+   */
+  @container (aspect-ratio >= 0.8) and (aspect-ratio < 2.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3)) {
+      display: grid;
+      /* canccu-grid: fixed screen — the stats widget's three numbers as two over one in a box */
+      grid-template-columns: 1fr 1fr;
+      align-content: space-evenly;
+      justify-items: center;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 24cqh, 20cqw));
+    }
+
+    /* Each with its peak under it: a line more a row, so the numbers a little smaller. */
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3)):has(.canccu-widget__peak)
+      .canccu-widget__big {
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 19cqh, 20cqw));
+    }
+
+    /*
+     * A peak ("peak 64 · 23:00") is one line in a cell of half the box: a wide display font, or a
+     * 4-column hero, made it run past the cell and get cut. It wraps at its dot, which keeps its
+     * size (wall.css) and its floor, instead of being cut.
+     */
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__peak {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}

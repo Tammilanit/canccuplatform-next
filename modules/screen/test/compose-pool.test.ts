@@ -177,6 +177,19 @@ describe("which boxes take the pool", () => {
     expect(both).toContain("stats");
   });
 
+  // #980: the demo's entrance zone sets only its hero's check-in QR, and its rail was bare
+  // background above the Wi-Fi. The rail takes the pool and, with nothing live, its logo.
+  it("never leaves a zone's rail bare when the zone sets only its hero", () => {
+    const entrance: Partial<ZoneSetup> = { key: "entrance", regions: { hero: { widgets: [{ widget: "checkin_qr" }], idle: "next" } } }; // prettier-ignore
+    const quiet = facts({ agenda: { current: [], next: [] }, stats: null });
+    for (const f of [facts(), quiet]) {
+      const rail = regionOf(build(entrance, { facts: f }), "rail");
+      expect(rail?.widgets.length).toBeGreaterThan(0);
+      expect(rail?.idle).toBe("logo");
+    }
+    expect(played(regionOf(build(entrance), "rail"))).toContain("agenda_now");
+  });
+
   it("leaves the header, the ticker, the venue rail and Ambient their own lists", () => {
     const regions = build();
     expect(regionOf(regions, "venue_rail")?.widgets.map((x) => x.widget)).not.toContain("stats");
