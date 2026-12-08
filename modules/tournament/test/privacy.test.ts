@@ -113,6 +113,8 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       history: [],
       game_names: [],
       score_screens: [],
+      presence: [],
+      crew_actions: [],
     });
     const cached = await pool.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [open.id]);
     expect(JSON.stringify((cached.rows[0] as { run: unknown }).run)).not.toContain(
