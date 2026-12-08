@@ -62,11 +62,18 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(cut[0]?.element).toContain('canccu-widget__name "Demo Quest');
     expect(cut[0]?.name).toBe("Top games");
     expect(await problems(box("top_games", 40, 40, "top_games", long), ".canccu-widget__name { text-overflow: ellipsis; }")).toEqual([]);
+    // A flex box draws no "…" whatever its text-overflow says (Arcade's names, #1006).
+    const flex = ".canccu-widget__name { text-overflow: ellipsis; display: flex; }";
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", long), flex))).toEqual(["cut top_games"]);
   }); // prettier-ignore
 
   it("fails text a box around it cuts off at its foot", async () => {
     const tall = `<p class="canccu-widget__title">Voice rooms</p><div style="height:60px;overflow:hidden"><p style="margin:0">Lobby</p><p style="margin:0">Match 3 · Team A</p><p style="margin:0">Match 3 · Team B</p></div>`;
     expect(checks(await problems(box("voice", 40, 40, "voice_rooms", tall)))).toEqual(["cut voice"]);
+    // A text whose own box hides its second line; a tall font standing over one line is no cut.
+    const two = (height: number) => `<p class="canccu-widget__title">Up next</p><p style="margin:0;width:200px;height:${String(height)}px;line-height:34px;overflow:hidden">Demo Game Cup, semis</p>`;
+    expect(checks(await problems(box("hero", 40, 40, "countdown", two(34))))).toEqual(["cut hero"]);
+    expect(await problems(box("hero", 40, 40, "countdown", two(68)))).toEqual([]);
   }); // prettier-ignore
 
   it("fails content out of its box and off the screen", async () => {

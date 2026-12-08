@@ -27,7 +27,7 @@ const ENTRIES = [
     why: "the boxes' headings are two classes, which these themes draw in two fonts or sizes",
   },
   {
-    themes: ALL.filter((t) => t !== "arcade"),
+    themes: ALL,
     check: "cut",
     box: /^top_games$/,
     view: /long-names/,

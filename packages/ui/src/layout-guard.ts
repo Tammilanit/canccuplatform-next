@@ -77,6 +77,14 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     endless.some((t) => t.contains(el));
 
   /**
+   * Whether a box draws "…" where it cuts its text: `text-overflow: ellipsis` on a block box, or a
+   * line clamp on a `-webkit-box`. A flex or grid box draws none, whatever its text-overflow says.
+   */
+  const dots = (s: CSSStyleDeclaration) =>
+    (s.textOverflow === "ellipsis" && !/flex|grid/.test(s.display)) ||
+    (s.webkitLineClamp !== "none" && s.display.includes("-webkit-box"));
+
+  /**
    * Each line of `el`'s own text, and `el` itself for an image. A line's box holds the font's whole
    * ascent and descent, well above and below its letters: its middle 60 % is where they are.
    */
@@ -157,13 +165,13 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       const rects = lines(el);
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
-      const ellipsis = s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none";
+      const ellipsis = dots(s);
       if (
         clips(el) &&
         !ellipsis &&
-        // A tall font's glyphs stand a little above and below its line: a quarter of its size.
+        // A tall font's glyphs stand above and below a tight line; a hidden line takes a whole one.
         (el.scrollWidth > el.clientWidth + SLACK ||
-          el.scrollHeight > el.clientHeight + parseFloat(s.fontSize) / 4)
+          el.scrollHeight > el.clientHeight + parseFloat(s.fontSize) / 2)
       ) {
         add("cut", box, el, `its text is ${String(el.scrollWidth)}×${String(el.scrollHeight)} in a box of ${String(el.clientWidth)}×${String(el.clientHeight)}`); // prettier-ignore
         continue;
@@ -178,7 +186,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         if (!clips(a)) continue;
         const clip = a.getBoundingClientRect();
         const sa = css(a);
-        const ends = sa.textOverflow === "ellipsis" || sa.webkitLineClamp !== "none";
+        const ends = dots(sa);
         if (!ends && rects.some((r) => !inside(r, clip))) {
           add("cut", box, el, `${label(a)} cuts it off`);
           cut = true;
