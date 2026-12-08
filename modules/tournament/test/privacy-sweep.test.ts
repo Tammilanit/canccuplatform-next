@@ -1,7 +1,7 @@
 // The privacy sweep (#1010): one person, seeded through the module's real flows as player, walk-in
 // and crew, then `DELETE /api/tournament/me`. Every text and jsonb column of the schema (read from
-// information_schema by the kit, never a hand list) is searched for their user id, Discord id and
-// name, so a column added later is covered without editing this test.
+// information_schema by the kit, never a hand list) is searched for their user id, Discord id,
+// name and in-game name, so a column added later is covered without editing this test.
 import type pg from "pg";
 import type { LightMyRequestResponse } from "fastify";
 import { ServiceIdentity } from "@canccu/kit";
@@ -30,7 +30,9 @@ import { lockRoster, lockedHeat, player, png, runOf, sideOf, upload } from "./sc
 
 const WHO = "p4242";
 const PERSON = { user_id: `u_${WHO}`, discord_user_id: discordOf(WHO), name: nameOf(WHO) };
-const VALUES = [PERSON.user_id, PERSON.discord_user_id, PERSON.name];
+// Personal data too (contracts/README.md, Privacy), and unlike any other text the seed stores.
+const GAME_NAME = "Zephyr_Q42";
+const VALUES = [PERSON.user_id, PERSON.discord_user_id, PERSON.name, GAME_NAME];
 
 let pool: pg.Pool;
 let w: World;
@@ -77,14 +79,17 @@ async function teamSession() {
   return s;
 }
 
-/** A solo heat the person plays, sends a score screen to, and scores and corrects as crew. */
+/**
+ * A solo heat the person plays, sends a score screen to, and scores and corrects as crew. Another
+ * crew member presses Score ready, so their saved answer shows the person's in-game name.
+ */
 async function scoredHeat() {
   const { s, base } = await lockedHeat(w, [WHO, "p1", "p2"]);
   lockRoster(w, s, [WHO, "p1", "p2"]);
   await ok(w.call(WHO, "PUT", "/api/tournament/reader", { enabled: true }));
   await ok(w.call(WHO, "PUT", "/api/tournament/reader/key", { api_key: "sk-test-key-0123456789-abcd" })); // prettier-ignore
   w.reader.screen = {
-    players: [player("NOVA_x", 1, { kills: 7 }), player("Player 1", 2), player("Player 2", 3)],
+    players: [player(GAME_NAME, 1, { kills: 7 }), player("Player 1", 2), player("Player 2", 3)],
     teams: [],
   };
   const sent = json(await ok(upload(w, WHO, `${base}/score-screens`, await png()), 201)).screen as {
@@ -95,12 +100,12 @@ async function scoredHeat() {
   const [me, a, b] = [WHO, "p1", "p2"].map((p) => sideOf(w, s, p)) as [string, string, string];
   await ok(
     w.call(WHO, "PUT", `${base}/scoring`, {
-      links: { nova_x: PERSON.user_id },
+      links: { [GAME_NAME.toLowerCase()]: PERSON.user_id },
       games: [[me, a, b]],
       awards: [{ key: `e:${me}`, award_id: null, name: "MVP", points: 1 }],
     }),
   );
-  await ok(w.call(WHO, "POST", `${base}/scoring/ready`, {}));
+  expect((await ok(w.call("mika", "POST", `${base}/scoring/ready`, {}))).body).toContain(GAME_NAME);
   await ok(
     w.call(WHO, "POST", `/api/tournament/sessions/${s.id}/corrections`, {
       reason: "The screen was misread",
@@ -113,7 +118,7 @@ async function scoredHeat() {
   return s;
 }
 
-/** A solo heat of others where the person walks in and is scored from the Lock roster. */
+/** A solo heat of others where the person walks in, is scored from the Lock roster, and scores it. */
 async function walkIn() {
   const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
   lockRoster(w, s, ["p1", "p2", "p3"], [WHO]);
@@ -126,7 +131,8 @@ async function walkIn() {
       awards: [{ key, award_id: null, name: "Best play", points: 1 }],
     }),
   );
-  await ok(w.call("mika", "POST", `${base}/scoring/ready`, {}));
+  // The person presses Score ready, so the sheet names them as its last editor.
+  await ok(w.call(WHO, "POST", `${base}/scoring/ready`, {}));
   return s;
 }
 
@@ -280,7 +286,7 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
     ]);
   });
 
-  test("after the delete no table or column holds the person's id, Discord id or name", async () => {
+  test("after the delete no table or column holds the person's id, Discord id, name or in-game name", async () => {
     await ok(w.call(WHO, "DELETE", "/api/tournament/me"), 204);
     const left = await findStoredValues(pool, { tablePrefix: "tournament_", values: VALUES });
     expect(left.map((h) => `${h.table}.${h.column} holds ${h.value}`)).toEqual([]);

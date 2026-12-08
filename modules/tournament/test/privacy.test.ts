@@ -185,4 +185,49 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     );
     expect(by.rows[0]).toEqual({ n: 0 });
   });
+
+  test("delete: matches the caller by id, never by name: a namesake, a team and another game's in-game name stay (#1013)", async () => {
+    const mine = await createSession(w);
+    const other = await createSession(w, { game: { id: null, name: "Other Game" }, label: "Other" }); // prettier-ignore
+    await signUp(w, mine.id, "p1");
+    const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [mine.id]); // prettier-ignore
+    const tenant = (rows[0] as { tenant_id: string }).tenant_id;
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', 'Ace', now()), ($1, 'u_p9', 'name:other game', 'Ace', now())`,
+      [tenant],
+    );
+    const read = { players: [{ name: "Ace", team: null, place: 1, stats: { kills: 3 }, unsure: false }], teams: [] }; // prettier-ignore
+    for (const [id, session] of [
+      ["sc_mine", mine.id],
+      ["sc_other", other.id],
+    ])
+      await pool.query(
+        `INSERT INTO tournament_screens (tenant_id, id, session_id, match_id, file, bytes, content_type, source, uploaded_by_name, state, read, created_at)
+         VALUES ($1, $2, $3, $3 || '-m1', 'f.png', 1, 'image/png', 'crew', 'Lead', 'saved', $4, now())`,
+        [tenant, id, session, JSON.stringify(read)],
+      );
+    const p = (id: string, name: string) => ({ user_id: id, discord_user_id: "1", name });
+    const answer = { people: [p("u_p1", "Player 1"), p("u_p9", "Player 1")], teams: [{ team_id: "tm_1", name: "Player 1" }], points: { "Player 1": 3 } }; // prettier-ignore
+    await pool.query(
+      `INSERT INTO tournament_idempotency (tenant_id, caller, key, at, status, body) VALUES ($1, 'user:u_lead', 'k-1', now(), 200, $2)`,
+      [tenant, JSON.stringify(answer)],
+    );
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const kept = await pool.query(`SELECT body FROM tournament_idempotency WHERE key = 'k-1'`);
+    expect((kept.rows[0] as { body: unknown }).body).toEqual({
+      ...answer,
+      people: [
+        { user_id: null, discord_user_id: null, name: "Removed player" },
+        p("u_p9", "Player 1"),
+      ],
+    });
+    const screens = await pool.query(`SELECT id, read FROM tournament_screens ORDER BY id`);
+    expect(
+      screens.rows.map((r: { id: string; read: typeof read }) => [r.id, r.read.players[0]?.name]),
+    ).toEqual([
+      ["sc_mine", "Removed player"],
+      ["sc_other", "Ace"],
+    ]);
+  });
 });
