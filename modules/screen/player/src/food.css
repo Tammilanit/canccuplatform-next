@@ -88,6 +88,7 @@
    */
   .canccu-region > .canccu-widget--food_status[data-wide] {
     display: grid;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the lead beside the orders */
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: safe center;
     align-items: center;
