@@ -10,14 +10,20 @@ import type { SqlClient } from "@canccu/kit";
 import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mine } from "./privacy-export.js";
+import {
+  REMOVED,
+  forgetReads,
+  gameNamesIn,
+  gameNamesOf,
+  lower,
+  unname,
+  unnameKey,
+} from "./privacy-names.js";
+import type { GameNames } from "./privacy-names.js";
 import { lockedNow, syncEntrants } from "./sessions.js";
-import { gameKeyOf } from "./scoring.js";
-import type { ScreenRead } from "./scoring-sheet.js";
 import { onSession } from "./store.js";
 import type { SessionRow } from "./types.js";
 import { forgetPresence } from "./where-to-go.js";
-
-const REMOVED = "Removed player";
 
 /**
  * The same JSON with every person of `user` as the removed one, ids gone (the run, results).
@@ -54,65 +60,37 @@ const entrantsOf = (run: unknown, user: string): string[] =>
     .filter((e) => e.user_id === user)
     .map((e) => e.id);
 
-const lower = (s: string) => s.trim().toLowerCase();
-const isMap = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * The person's in-game names as an answer ties them to their id: their sheet row's screen name and
- * the names a link points at them. An answer is one match's, so one game's, where a name stands for
- * one person (contracts/tournament.md, In-game names). Read before `scrub` clears the row.
- */
-function gameNamesIn(value: unknown, user: string, found = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) for (const x of value) gameNamesIn(x, user, found);
-  if (!isMap(value)) return found;
-  const person = value.person;
-  if (isMap(person) && person.user_id === user && typeof value.screen_name === "string")
-    found.add(lower(value.screen_name));
-  if (isMap(value.links))
-    for (const [name, to] of Object.entries(value.links)) if (to === user) found.add(lower(name));
-  for (const v of Object.values(value)) gameNamesIn(v, user, found);
-  return found;
-}
-
-/**
- * The scrubbed answer with the person's id, keys (`p:<user id>`), links and in-game names taken
- * out. Found by id, never by a display name: names are not unique, and a namesake or a team
- * called the same keeps theirs (#1013).
- */
-function unname(value: unknown, user: string, names: Set<string>): unknown {
-  const unid = (s: string) => (s === user ? REMOVED : s.replaceAll(user, "removed"));
-  if (typeof value === "string") return unid(value);
-  if (Array.isArray(value)) return value.map((x) => unname(x, user, names));
-  if (!isMap(value)) return value;
-  const out: Record<string, unknown> = Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [unid(k), unname(v, user, names)]),
-  );
-  if (isMap(value.links))
-    out.links = Object.fromEntries(Object.entries(value.links).filter(([, to]) => to !== user));
-  // A read's player row ({ name, place, stats }) and the AI's suggestion for a player name them
-  // in-game; a team's suggestion (`dominating`) names the team.
-  const player = "stats" in value || ("grounds" in value && value.kind !== "dominating");
-  if (player && typeof value.name === "string" && names.has(lower(value.name))) out.name = REMOVED;
-  return out;
-}
-
 /**
  * A write's answer is kept 24 hours for its retry (idempotency.ts). The person's own keys go; an
  * answer another caller was given keeps its key, so their retry still answers, without the person.
  */
-async function forgetKeys(c: SqlClient, user: string, entrants: string[]): Promise<void> {
+async function forgetKeys(
+  c: SqlClient,
+  user: string,
+  entrants: string[],
+  names: GameNames,
+): Promise<void> {
   await c.query(`DELETE FROM tournament_idempotency WHERE caller = $1`, [`user:${user}`]);
+  // jsonb's text escapes a quote or backslash in a name: look for the escaped form.
   const { rows } = await c.query(
-    `SELECT caller, key, body FROM tournament_idempotency WHERE strpos(body::text, $1) > 0`,
-    [user],
+    `SELECT caller, key, body FROM tournament_idempotency
+     WHERE strpos(body::text, $1) > 0 OR EXISTS (SELECT 1 FROM unnest($2::text[]) n WHERE strpos(lower(body::text), n) > 0)`,
+    [user, [...names.all].map((n) => JSON.stringify(n).slice(1, -1))],
   );
-  for (const r of rows as { caller: string; key: string; body: unknown }[])
+  for (const r of rows as { caller: string; key: string; body: unknown }[]) {
+    // A scoring answer is one match's: the names that stand for the person there.
+    const at = r.body as { session?: { id?: unknown }; match?: { id?: unknown } } | null;
+    const match = at?.match?.id;
+    const session = at?.session?.id;
+    const tied = gameNamesIn(r.body, user);
+    if (typeof match === "string" && typeof session === "string")
+      for (const n of names.of(match, session)) tied.add(n);
     await c.query(`UPDATE tournament_idempotency SET body = $3 WHERE caller = $1 AND key = $2`, [
       r.caller,
       r.key,
-      JSON.stringify(unname(scrub(r.body, user, entrants), user, gameNamesIn(r.body, user))),
+      JSON.stringify(unname(scrub(r.body, user, entrants), user, tied)),
     ]);
+  }
 }
 
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
@@ -205,71 +183,21 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
     `UPDATE tournament_photos SET uploaded_by_user_id = NULL WHERE uploaded_by_user_id = $1`,
     [user],
   );
-  await forgetScoring(c, user);
-  await forgetKeys(c, user, entrants);
+  // Read before the scoring part drops the person's links and names.
+  const names = await gameNamesOf(c, user);
+  await forgetScoring(c, user, names);
+  await forgetKeys(c, user, entrants, names);
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);
-}
-
-/**
- * A score screen's read names its players in-game (contracts/README.md, Privacy): the person's
- * names go from the reads of their game, where a name stands for one person; the row's place and
- * stats stay with the match's result.
- */
-async function forgetGameNames(c: SqlClient, user: string): Promise<void> {
-  // A person has one name per game in the table, but a link the crew set earlier in another match
-  // may still tie an older name to them: those names, by match, come from the sheets' links.
-  const { rows: sheets } = await c.query(
-    `SELECT match_id, decisions->'links' AS links FROM tournament_sheets
-     WHERE jsonb_typeof(decisions->'links') = 'object'`,
-    [],
-  );
-  const linked = new Map<string, string[]>();
-  for (const r of sheets as { match_id: string; links: Record<string, string> }[]) {
-    const ns = Object.entries(r.links)
-      .filter(([, to]) => to === user)
-      .map(([n]) => lower(n));
-    if (ns.length > 0) linked.set(r.match_id, ns);
-  }
-  const { rows: own } = await c.query(
-    `SELECT game_key, name FROM tournament_game_names WHERE user_id = $1`,
-    [user],
-  );
-  const names = new Map<string, string[]>();
-  for (const r of own as { game_key: string; name: string }[])
-    names.set(r.game_key, [...(names.get(r.game_key) ?? []), lower(r.name)]);
-  // Compared as parsed values: the read's text form escapes quotes and backslashes in a name.
-  const { rows } = await c.query(
-    `SELECT sc.id, sc.match_id, sc.read, s.game_id, s.game_name FROM tournament_screens sc
-     JOIN tournament_sessions s ON s.tenant_id = sc.tenant_id AND s.id = sc.session_id
-     WHERE sc.read IS NOT NULL AND jsonb_typeof(sc.read->'players') = 'array' AND (
-       sc.match_id = ANY($2::text[]) OR EXISTS (
-         SELECT 1 FROM jsonb_array_elements(sc.read->'players') p, tournament_game_names g
-         WHERE g.user_id = $1 AND lower(btrim(p->>'name')) = lower(btrim(g.name))))`,
-    [user, [...linked.keys()]],
-  );
-  for (const r of rows as ({ id: string; match_id: string; read: ScreenRead } & Pick<
-    SessionRow,
-    "game_id" | "game_name"
-  >)[]) {
-    const mine = [...(names.get(gameKeyOf(r)) ?? []), ...(linked.get(r.match_id) ?? [])];
-    const players = r.read.players.map((p) =>
-      mine.includes(lower(p.name)) ? { ...p, name: REMOVED } : p,
-    );
-    await c.query(`UPDATE tournament_screens SET read = $2 WHERE id = $1`, [
-      r.id,
-      JSON.stringify({ ...r.read, players }),
-    ]);
-  }
-  await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
 }
 
 /**
  * Scoring's part (#128): the in-game names go; a score screen stays with its match's result, its
  * sender removed; the sheets' and the result versions' people become the removed one.
  */
-async function forgetScoring(c: SqlClient, user: string): Promise<void> {
-  await forgetGameNames(c, user);
+async function forgetScoring(c: SqlClient, user: string, names: GameNames): Promise<void> {
+  await forgetReads(c, names);
+  await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
   await c.query(
     `UPDATE tournament_screens SET uploaded_by_user_id = NULL, uploaded_by_name = $2 WHERE uploaded_by_user_id = $1`,
     [user, REMOVED],
@@ -297,17 +225,22 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
     ),
   );
   const removedKey = `p:removed_${n + 1}`;
-  const key = (k: string) => (k === `p:${user}` ? removedKey : k);
+  // A sheet holds the person by id, or by a row keyed by one of their names (`s:<name>`).
   const { rows } = await c.query(
-    `SELECT match_id, decisions, published FROM tournament_sheets
-     WHERE decisions::text LIKE '%' || $1 || '%' OR published::text LIKE '%' || $1 || '%'`,
-    [user],
+    `SELECT match_id, session_id, decisions, published FROM tournament_sheets
+     WHERE decisions::text LIKE '%' || $1 || '%' OR published::text LIKE '%' || $1 || '%'
+       OR decisions->'rows' ?| $2::text[]
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(published->'rows') = 'array' THEN published->'rows' ELSE '[]'::jsonb END) x WHERE x->>'key' = ANY($2::text[]))`,
+    [user, [...names.all].map((n) => `s:${n}`)],
   );
   for (const r of rows as {
     match_id: string;
+    session_id: string;
     decisions: Record<string, unknown>;
     published: unknown;
   }[]) {
+    const mine = names.of(r.match_id, r.session_id);
+    const key = (k: string) => (k === `p:${user}` ? removedKey : unnameKey(k, mine));
     const d = scrub(r.decisions, user) as {
       rows?: Record<string, unknown>;
       links?: Record<string, string>;
@@ -320,13 +253,19 @@ async function forgetScoring(c: SqlClient, user: string): Promise<void> {
     // A placements match's taps name the walk-in's row too.
     d.placed = (d.placed ?? []).map(key);
     const p = scrub(r.published, user) as {
-      rows?: { key: string }[];
+      rows?: { key: string; screen_name?: string | null }[];
       awards?: { key: string }[];
       order?: string[];
     } | null;
     if (p !== null) {
       p.order = (p.order ?? []).map(key);
-      p.rows = (p.rows ?? []).map((x) => ({ ...x, key: key(x.key) }));
+      p.rows = (p.rows ?? []).map((x) => ({
+        ...x,
+        key: key(x.key),
+        ...(typeof x.screen_name === "string" && mine.has(lower(x.screen_name))
+          ? { screen_name: REMOVED }
+          : {}),
+      }));
       p.awards = (p.awards ?? []).map((x) => ({ ...x, key: key(x.key) }));
     }
     await c.query(
