@@ -20,6 +20,8 @@ export const GROUPS = [
   "bot",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
   "dev-seed",
+  // Not a surface: the layout guard's checks of every shipped theme, no shot (#1007).
+  "guard",
 ];
 
 /** The groups a `--groups a,b` option names; a typo fails the run rather than skip its shots. */
@@ -74,6 +76,8 @@ export const SHARDS = [
   { shard: "tournament", groups: ["tournament"] },
   // The dev seed's run of show, order and story would change every other shard's pages.
   { shard: "dev-seed", groups: ["dev-seed"] },
+  // Every shipped theme in three sizes, about 15 minutes: no other shard has room for it.
+  { shard: "guard", groups: ["guard"] },
 ];
 
 // What a changed path needs, first match wins (a `*` also matches `/`): `docs` (no stack),
@@ -116,9 +120,10 @@ const MAP = [
   // The crew page shows the runs and presses their buttons.
   ["modules/matches/*", ["tournament"]],
   ["modules/screen-render/*", ["screens"]],
-  // The player: the screens' own page, whose shots a file is named for (demo-stack-shots.mjs).
-  // The Moments and Theme studio pages that show it run nightly (#835).
-  ["modules/screen/player/*", ["screens"]],
+  // The player: the screens' own page, whose shots a file is named for (demo-stack-shots.mjs),
+  // and its templates, which the layout guard checks in every theme (#1007). The Moments and
+  // Theme studio pages that show it run nightly (#835).
+  ["modules/screen/player/*", ["screens", "guard"]],
   ["modules/screen/*", ["screens", "screen-studio"]],
   ["modules/bot/*", ["bot"]],
   ["modules/*", []],

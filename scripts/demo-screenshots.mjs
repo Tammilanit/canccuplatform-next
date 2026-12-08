@@ -103,13 +103,9 @@ import {
   pagesListed,
   troubleListed,
 } from "./demo-screenshots-pages.mjs";
-import {
-  bookOnly,
-  cookieOn,
-  firstLine,
-  sequencer,
-  shooter,
-} from "./demo-screenshots-shot.mjs";
+// prettier-ignore
+import { bookOnly, cookieOn, firstLine, sequencer, shooter } from "./demo-screenshots-shot.mjs";
+import { guardListed, guardRun } from "../modules/screen/test/stack/guard.mjs";
 import {
   DRAFT,
   LIGHT,
@@ -209,6 +205,7 @@ if (opts["dry-run"]) {
         ]
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
+    ...(want("guard") ? guardListed() : []),
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -334,6 +331,8 @@ try {
       fail(`the screens' themes: ${firstLine(err)}`);
     }
   }
+  // Every shipped theme's layout checked, no shot (#1007): it ends on the theme the screens end on.
+  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {
     // After the screens, so the zone plays the fixture's run of show.

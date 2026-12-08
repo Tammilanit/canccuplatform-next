@@ -108,6 +108,18 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
         ],
       }),
   );
+  // The layout guard (#1007) runs on a PR that touches the player, its templates or a theme.
+  check("a player change runs the screens and the layout guard, not the Screen studio", () =>
+    assert.deepEqual(pr("modules/screen/player/src/templates.ts").shards, [
+      { shard: "screens", groups: "screens" },
+      { shard: "guard", groups: "guard" },
+    ]),
+  );
+  check("a theme change and the guard itself are the full run, guard and all", () => {
+    for (const path of ["events/demo/themes/synthwave/css/synthwave.css", "packages/ui/src/layout-guard.ts"])
+      assert.ok(pr(path).shards.some((s) => s.shard === "guard"), path);
+    assert.ok(!pr("modules/screen/src/zones.ts").shards.some((s) => s.shard === "guard"));
+  }); // prettier-ignore
   check(
     "a module without pages gets its API tests and the platform smoke, no shots",
     () =>
