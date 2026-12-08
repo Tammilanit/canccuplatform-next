@@ -68,6 +68,8 @@ export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
 export const DEFAULT_LAYOUT_VIEWS = [
   // The Dashboard's narrow hero held on the coming hours (handed.mjs, withComingHours).
   ["dashboard-coming-hours", "dashboard"],
+  // The same with short names, which keep the line in its small box (#981).
+  ["dashboard-coming-hours-short", "dashboard"],
   ["dashboard-showcase-small", "dashboard"],
   ["dashboard-waiting", "dashboard"],
   // The pool boxes with 3, 4 and 8 live widgets, and Playing now in each shape of box (#977).

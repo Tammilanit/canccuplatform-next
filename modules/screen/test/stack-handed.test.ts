@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { withComingHours } from "./stack/coming-hours.mjs";
 import {
-  withComingHours,
   withCounts,
   withHeroShowcase,
   withPhoto,
@@ -137,6 +137,20 @@ describe("withComingHours", () => {
   it("leaves the other boxes as they are", () => {
     const before = pulse();
     expect(withComingHours(before).regions[1]).toBe(before.regions[1]);
+  });
+
+  // A small box keeps the line where the names fit (#981): the short names' shot shows it.
+  it("hands short names when asked, at their items' times, in two lanes", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-03-14T15:05:00Z") });
+    type Item = { name: string; starts_at: string; row: number };
+    const items = (short: boolean) =>
+      (withComingHours(pulse(), short).regions[0]?.widgets.at(-1)?.view as { items: Item[] }).items;
+    const long = items(false);
+    const short = items(true);
+    expect(short.length).toBeGreaterThan(1);
+    expect(short.every((i) => i.name.length <= 6 && i.row <= 2)).toBe(true);
+    const times = long.map((i) => i.starts_at);
+    expect(short.every((i) => times.includes(i.starts_at))).toBe(true);
   });
 });
 
