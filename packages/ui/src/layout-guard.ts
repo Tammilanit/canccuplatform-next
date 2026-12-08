@@ -193,7 +193,9 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         if (!clips(a)) continue;
         const clip = a.getBoundingClientRect();
         const sa = css(a);
-        const across = rects.some((r) => r.left < clip.left - SLACK || r.right > clip.right + SLACK);
+        const across = rects.some(
+          (r) => r.left < clip.left - SLACK || r.right > clip.right + SLACK,
+        );
         const down = rects.some((r) => r.top < clip.top - SLACK || r.bottom > clip.bottom + SLACK);
         if ((across && !dotsAcross(sa)) || (down && !dotsDown(sa))) {
           add("cut", box, el, `${label(a)} cuts it off`);

@@ -13,30 +13,11 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, themeCss } from "./player-browser.js";
+import { bundle, draw, launch, plainCss, screenPage, synthwaveCss } from "./player-browser.js";
 
 const STATE = JSON.parse(
   await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
 ) as Record<string, unknown> & { time: string };
-
-const FONTS = new URL("../../theming/fonts/audiowide-titillium/", import.meta.url);
-const face = async (file: string, family: string, weight: number) => {
-  const bytes = await readFile(new URL(file, FONTS));
-  return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`;
-};
-/** The platform's Synth pair, Synthwave's: pinned, so the browser's own fonts do not decide. */
-const PAIR = Promise.all([
-  face("audiowide-400.woff2", "t-heading", 400),
-  face("titillium-web-400.woff2", "t-body", 400),
-  face("titillium-web-700.woff2", "t-body", 700),
-]).then((faces) => faces.join(""));
-
-const SYNTHWAVE_TOKENS =
-  ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading";' +
-  "--canccu-color-background:#120724;--canccu-color-surface:#1f0d3a;--canccu-color-border:#4a2a7a;" +
-  "--canccu-color-text:#fbefff;--canccu-color-text-muted:#c9b3e6;--canccu-color-primary:#ff4fd8;" +
-  "--canccu-color-accent:#22e4ff;--canccu-box-opacity:0.8}";
-const DEFAULT_TOKENS = ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}'; // prettier-ignore
 
 /** A theme taking away what the system guards, with plain rules as any theme writes them. */
 const BREAKER =
@@ -118,8 +99,8 @@ async function page(
   highlight = false,
 ): Promise<Page> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const theme = look === "synthwave" ? SYNTHWAVE_TOKENS + (await themeCss("synthwave", ["synthwave.css"])) : DEFAULT_TOKENS; // prettier-ignore
-  const css = (await PAIR) + theme + (breaker ? BREAKER : "");
+  const extra = breaker ? BREAKER : "";
+  const css = look === "synthwave" ? await synthwaveCss(extra) : await plainCss(extra);
   const p = await screenPage(browser, code, size, T, css);
   await draw(p, dashboard(highlight));
   await p.waitForTimeout(300);
