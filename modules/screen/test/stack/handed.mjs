@@ -144,13 +144,23 @@ export function withHeroItemOnly(s) {
  * line is empty late at night, and in the hero's rotation it waits its turn; held here, the axis
  * and label check (timeline-fit.mjs) looks at a timeline whatever the hour.
  */
-export function withComingHours(s) {
+/** The run of show's names cut short, so a small box keeps its line (#981, `…-short` shots). */
+const SHORT_NAMES = {
+  Dinner: "Food",
+  "Demo Game Cup, semis": "Semis",
+  "Board games corner": "Games",
+  "Pub quiz": "Quiz",
+  "Demo Game Cup, grand final": "Final",
+};
+
+export function withComingHours(s, short = false) {
   const hero = s.regions.find((r) => r.role === "hero");
   if (hero === undefined) throw new Error("the demo zone has no hero for the coming hours");
   const now = Date.now();
   const time = (iso) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: s.tenant.time_zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(iso)); // prettier-ignore
-  const fields = timelineFields(aroundNow(now), {
+  const agenda = aroundNow(now).map((i) => (short ? { ...i, title: SHORT_NAMES[i.title] ?? i.title } : i)); // prettier-ignore
+  const fields = timelineFields(agenda, {
     nowMs: now,
     timeZone: s.tenant.time_zone,
     zoneKey: s.zone?.key,
@@ -327,6 +337,7 @@ export const DASHBOARD_HANDS = {
   "dashboard-chat": withChat,
   "dashboard-showcase": (s) => withShowcase(withStats(s)),
   "dashboard-coming-hours": (s) => withComingHours(withStats(s)),
+  "dashboard-coming-hours-short": (s) => withComingHours(withStats(s), true),
   "dashboard-showcase-small": (s) => withSmallShowcase(withStats(s)),
 };
 

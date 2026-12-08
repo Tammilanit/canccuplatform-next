@@ -24,9 +24,9 @@ export function outsideBlock(pairs) {
 /**
  * Run on a page whose hero holds the coming hours (handed.mjs, `withComingHours`), so the line is
  * there at any hour: a page without it fails, since a check that passes without looking proves
- * nothing.
+ * nothing. A shot that is for one form (`line` or `list`) fails on the other.
  */
-export async function timelineFits(page) {
+export async function timelineFits(page, form) {
   // Attached, not visible: a tick is 0 px wide and its time runs out of it (timeline.css), so
   // Playwright never counts it as visible.
   await page
@@ -100,6 +100,8 @@ export async function timelineFits(page) {
     return { form: "line", times, pairs, cut, size };
   });
   if (found === null) throw new Error("the coming hours left the page before they were checked");
+  if (form !== undefined && found.form !== form)
+    throw new Error(`the coming hours' box shows the ${found.form}, not the ${form}`);
   if (found.form === "list") {
     if (found.cut.length > 0)
       throw new Error(`the coming hours' schedule cuts a row: ${found.cut.join(", ")}`);

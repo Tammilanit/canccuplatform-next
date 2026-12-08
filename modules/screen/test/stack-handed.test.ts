@@ -138,6 +138,22 @@ describe("withComingHours", () => {
     const before = pulse();
     expect(withComingHours(before).regions[1]).toBe(before.regions[1]);
   });
+
+  // A small box keeps the line where the names fit (#981): the short names' shot shows it.
+  it("hands short names when asked, at the same times", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-03-14T15:05:00Z") });
+    const items = (short: boolean) =>
+      (
+        withComingHours(pulse(), short).regions[0]?.widgets.at(-1)?.view as {
+          items: { name: string; starts_at: string }[];
+        }
+      ).items;
+    const long = items(false);
+    const short = items(true);
+    expect(short.map((i) => i.starts_at)).toEqual(long.map((i) => i.starts_at));
+    expect(short.every((i) => i.name.length <= 6)).toBe(true);
+    expect(long.some((i) => i.name.length > 6)).toBe(true);
+  });
 });
 
 describe("withCounts", () => {

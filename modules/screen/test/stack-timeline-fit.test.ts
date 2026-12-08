@@ -69,4 +69,12 @@ describe("the coming hours' check on a page", () => {
     const page = drawn({ form: "list", size: 28, times: [], pairs: [], cut: ["Pub quiz"] });
     await expect(timelineFits(page)).rejects.toThrow("schedule cuts a row: Pub quiz");
   });
+
+  // Each shot that names its form fails on the other (#981): a list where the line should stay.
+  it("fails when the box shows another form than the shot is for", async () => {
+    const list = drawn({ form: "list", size: 28, times: [], pairs: [], cut: [] });
+    await expect(timelineFits(list, "line")).rejects.toThrow("shows the list, not the line");
+    const line = drawn({ form: "line", size: 28, times: [], pairs: [], cut: [] });
+    await expect(timelineFits(line, "line")).resolves.toBeUndefined();
+  });
 });

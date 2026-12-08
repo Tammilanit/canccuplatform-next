@@ -17,7 +17,7 @@ export function withComingHours<
     zone?: { key: string };
     regions: (Region & { area?: { columns: number } })[];
   },
->(s: S): S;
+>(s: S, short?: boolean): S;
 /** A box `columns` of 12 wide in the look's unit, as layouts.ts's `unitsWide` counts it. */
 export function unitsOf(columns: number): number;
 export function withCounts<

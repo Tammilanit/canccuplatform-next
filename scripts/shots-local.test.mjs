@@ -228,7 +228,7 @@ test("--changed picks the screen shots a changed file is named for, and says wha
   const views = (out) => [...new Set(out.shots.map((s) => s.name.replace(/^theming-.+?-screen-|-\d+x\d+.*$/g, "")))].sort();
   // The announcement drawn on the Dashboard is a dashboard view too.
   assert.deepEqual(views(run(["modules/screen/player/src/dashboard.css"])), [
-    "ann-important-dashboard", "dashboard", "dashboard-chat", "dashboard-coming-hours",
+    "ann-important-dashboard", "dashboard", "dashboard-chat", "dashboard-coming-hours", "dashboard-coming-hours-short",
     ...[5, 8].flatMap((n) => ["box", "hero", "rail", "wide"].map((s) => `dashboard-playing-${n}-${s}`)),
     "dashboard-pool-3", "dashboard-pool-4", "dashboard-pool-8",
     "dashboard-showcase", "dashboard-showcase-small", "dashboard-waiting",
