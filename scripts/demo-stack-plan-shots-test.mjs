@@ -116,7 +116,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
-    for (const n of names) assert.match(n, /^theming-default-screen-claim-[a-z-]+-1920x1080$/);
+    for (const n of names) assert.match(n, /^theming-default-screen-(?:dashboard-)?claim-[a-z-]+-1920x1080$/);
     assert.deepEqual(names, /--shots (\S+)/.exec(out.select)[1].split(","));
   });
   check("a theme's own files run every view in that theme only; the theming module one theme", () => {

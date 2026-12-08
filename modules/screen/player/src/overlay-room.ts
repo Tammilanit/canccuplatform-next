@@ -53,7 +53,6 @@ export function placeRegions(
         rows,
       )
     : null;
-  // canccu-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
   const template = rowsOf(rows, room !== null && rows > 1);
   if (root.style.getPropertyValue("grid-template-rows") !== template)
     root.style.setProperty("grid-template-rows", template);
