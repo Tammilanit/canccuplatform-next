@@ -14,6 +14,7 @@ import { boxPixels } from "../compose/pool.js";
 import { nameOf } from "./messages.js";
 import { fitsPart, fittingTypes, modeOf, modesPart, offersPool } from "./pool-views.js";
 import type { BoxMode } from "./pool-views.js";
+import { graphPart } from "./graph-settings.js";
 import type { ViewContext } from "./views.js";
 import {
   labelled,
@@ -258,7 +259,7 @@ export function regionPart(
       />
       <label class="canccu-field__label" for="${f}-skip">${t("zone.skip_empty")}</label>
     </div>
-    ${photoWallPart(c, r.id, r.entries)}`;
+    ${photoWallPart(c, r.id, r.entries)}${graphPart(c, r.id, r.entries)}`;
   // A box that keeps its list follows the layout's widgets until the crew makes them its own.
   const follows = html`<div class="canccu-field canccu-field--check">
     <input

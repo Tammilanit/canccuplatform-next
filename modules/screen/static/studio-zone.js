@@ -7,7 +7,8 @@
 import { boxEditor } from "./studio-layout.js";
 import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js";
 import { showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
-import { withWall } from "./studio-wall.js";
+import { showGraph, withGraph } from "./studio-graph.js";
+import { showWall, withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
 (() => {
@@ -48,9 +49,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
         ? say("zone.widget_chip")
         : say("zone.widget_dwell", { seconds: dwellOf(r) });
     }
-    // The photo wall's settings show while the box lists a photo (src/studio/widget-settings.ts).
-    const wall = r.querySelector("[data-photo-wall]");
-    if (wall) wall.hidden = !entriesOf(r).some((e) => e.widget === "photo");
+    for (const show of [showWall, showGraph]) show(r, entriesOf(r));
     const tile = form.querySelector(`[data-pick="${CSS.escape(r.dataset.region)}"] [data-shows]`);
     if (tile) tileText(tile, r, say);
   }
@@ -191,10 +190,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       const id = r.dataset.region;
       const s = { ...(box.regions[id] || {}) };
       const listed = entriesOf(r);
-      const entries = withWall(r, listed);
-      // A wall setting on the layout's widgets makes them the box's own, so the setting is kept.
+      const entries = withGraph(r, withWall(r, listed));
+      // A wall or graph setting on the layout's widgets makes them the box's own, so it is kept.
       const changedWall = canonical(entries) !== canonical(listed);
-      // Automatic or pinned, a pool box has no list: the wall's fields are out of sight then.
+      // Automatic or pinned, a pool box has no list: the settings are out of sight then.
       if (!hasOwnList(r) && (modeOf(r) !== null || !changedWall)) delete s.widgets;
       else s.widgets = entries;
       const set = (name, value, fallback) => {
