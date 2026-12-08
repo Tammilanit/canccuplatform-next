@@ -10,7 +10,8 @@
  * lists of games (rows-fit.ts), whose rows would otherwise trade places with the bigger type.
  * The food box (fit.ts) and the coming hours (timeline-fit.ts) only ever step down, so they grow
  * here like the rest: a grown step that would make the hours fold a label away or the food text
- * wrap further shows less than at the screen's unit, and is refused.
+ * wrap further shows less than at the screen's unit, and is refused. So does Moments' pizza claim,
+ * which draws as the food box does, across a portrait screen's width (`claim-food-long`).
  */
 import { measureEpoch } from "./fit.js";
 import { overflows } from "./rows-fit.js";
@@ -20,7 +21,7 @@ const STEPS = [4 / 3, 1.25, 1.17, 1.08];
 const BOXES =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
 const OWN_FIT = [
-  ".canccu-is-claim",
+  ".canccu-is-claim:not(.canccu-widget--food_status)",
   ...["announcement", "now_playing", "top_games"].map((type) => `.canccu-widget--${type}`),
 ].join(", ");
 

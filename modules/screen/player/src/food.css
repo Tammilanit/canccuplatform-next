@@ -115,6 +115,25 @@
     margin-inline-end: 0;
   }
 
+  /* With no time to lead ("Pizza is here"), the kicker stands at the left instead, beside the
+     pizzeria and its note, so a long pickup note has the box's height to itself. */
+  .canccu-region > .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) {
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: the kicker beside the orders */
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) > * {
+    grid-column: 2;
+  }
+
+  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead))
+    > .canccu-widget__kicker {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: start;
+    margin: 0;
+  }
+
   /* A row per order, its pizzeria and its state under it, most urgent first as the server orders
      them. A long name wraps, never cut: the box's fit makes room for it (#775). */
   .canccu-widget--food_status .canccu-widget__row {
