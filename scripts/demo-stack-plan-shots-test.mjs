@@ -116,7 +116,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
-    for (const n of names) assert.match(n, /^theming-default-screen-claim-[a-z-]+-1920x1080$/);
+    for (const n of names) assert.match(n, /^theming-default-screen-(?:dashboard-)?claim-[a-z-]+-1920x1080$/);
     assert.deepEqual(names, /--shots (\S+)/.exec(out.select)[1].split(","));
   });
   check("a theme's own files run every view in that theme only; the theming module one theme", () => {
@@ -242,6 +242,6 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.match(text, /affected run \(pull_request\)/);
     assert.match(text, /claims\.css: the views named "claims"/);
     assert.match(text, /modules\/agenda\/x\.py: agenda/);
-    assert.match(text, /default; 1920×1080 \(no portrait, no 4K\); without the frame strips; \d+ shots: theming-default-screen-claim-rail-1920x1080/);
+    assert.match(text, /default; 1920×1080 \(no portrait, no 4K\); without the frame strips; \d+ shots: [^\n]*theming-default-screen-claim-rail-1920x1080/);
   });
 }

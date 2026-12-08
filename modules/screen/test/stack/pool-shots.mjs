@@ -7,6 +7,7 @@ import { timelineFields } from "../../src/compose/timeline.ts";
 import { aroundNow } from "./day.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
+import { OVERLAY_HANDS } from "./overlay-shots.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 
@@ -120,5 +121,5 @@ export const POOL_DRAWN = Object.fromEntries(
   ]),
 ); // prettier-ignore
 
-/** The Dashboard's handed views, the pool's with them (screens.mjs). */
-export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS };
+/** The Dashboard's handed views, the pool's and the overlays' with them (screens.mjs). */
+export const ALL_DASHBOARD_HANDS = { ...DASHBOARD_HANDS, ...POOL_HANDS, ...OVERLAY_HANDS };

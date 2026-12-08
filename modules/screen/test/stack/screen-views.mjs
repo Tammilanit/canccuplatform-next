@@ -61,6 +61,8 @@ export const FOOD_VIEWS = [
   "claim-food-long",
 ];
 export const FOOD_SIZES = [...HD, UHD[0]];
+/** The views whose shot waits for no rail: none drawn, a claim in it, or a takeover over it. */
+export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full"];
 /** The built-ins besides the Pulse and Portrait: 16:9 each, so drawn landscape only. */
 export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
 /** The default theme's other views of those layouts at 1080p: each view and its layout. */
@@ -73,6 +75,9 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ["dashboard-waiting", "dashboard"],
   // The pool boxes with 3, 4 and 8 live widgets, and Playing now in each shape of box (#977).
   ...Object.keys(POOL_HANDS).map((view) => [view, "dashboard"]),
+  // The Match called bar and a full Info that keeps the ticker, over the Dashboard (#983).
+  ["dashboard-claim-overlay", "dashboard"],
+  ["dashboard-claim-full", "dashboard"],
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],
