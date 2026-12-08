@@ -26,7 +26,10 @@
   .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) .canccu-widget__headline {
     flex: none;
     -webkit-line-clamp: 2;
-    font-size: calc(min(calc(9.3 * var(--canccu-u)), 13cqh, 10cqw) * var(--canccu-fit, 1));
+    font-size: max(
+      3.4 * var(--canccu-u),
+      calc(min(9.3 * var(--canccu-u), 13cqh, 10cqw) * var(--canccu-fit, 1))
+    );
   }
 
   .canccu-region > .canccu-widget--countdown:not(.canccu-is-claim) > .canccu-widget__count {
@@ -34,7 +37,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
-    font-size: max(3.4 * var(--canccu-u), min(calc(4.4 * var(--canccu-u)), 6cqh));
+    font-size: max(3.4 * var(--canccu-u), min(4.4 * var(--canccu-u), 6cqh));
   }
 
   /*
@@ -45,7 +48,10 @@
     > .canccu-widget--countdown:not(.canccu-is-claim)
     .canccu-widget__count
     .canccu-widget__big {
-    font-size: calc(min(calc(30 * var(--canccu-u)), 28cqh, 16cqw) * var(--canccu-fit, 1));
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(30 * var(--canccu-u), 28cqh, 16cqw) * var(--canccu-fit, 1))
+    );
     line-height: 1;
   }
 
@@ -179,7 +185,7 @@
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__big {
-      font-size: min(calc(16 * var(--canccu-u)), 22cqh, 26cqw);
+      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 22cqh, 26cqw));
       line-height: 1;
     }
 
@@ -204,7 +210,7 @@
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats
       .canccu-widget__big {
-      font-size: min(calc(16 * var(--canccu-u)), 34cqh, 18cqw);
+      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 34cqh, 18cqw));
     }
 
     :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
@@ -212,7 +218,7 @@
       > .canccu-widget--stats
       .canccu-widget__stats:has(> :nth-child(3))
       .canccu-widget__big {
-      font-size: min(calc(14 * var(--canccu-u)), 30cqh, 12cqw);
+      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 30cqh, 12cqw));
     }
   }
 }

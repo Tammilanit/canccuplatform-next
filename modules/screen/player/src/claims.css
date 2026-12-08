@@ -255,12 +255,15 @@
   }
 
   .canccu-widget--hot_game > .canccu-widget__big {
-    font-size: calc(min(calc(13 * var(--canccu-u)), 15cqh, 11cqw) * var(--canccu-fit, 1));
+    font-size: max(
+      4.4 * var(--canccu-u),
+      calc(min(13 * var(--canccu-u), 15cqh, 11cqw) * var(--canccu-fit, 1))
+    );
     line-height: 1.05;
   }
 
   .canccu-widget--hot_game .canccu-widget__meta {
-    font-size: max(3.4 * var(--canccu-u), min(calc(5.5 * var(--canccu-u)), 6cqh));
+    font-size: max(3.4 * var(--canccu-u), min(5.5 * var(--canccu-u), 6cqh));
   }
 
   /* Under its players, quieter (sheet 15): since when the game surges. */

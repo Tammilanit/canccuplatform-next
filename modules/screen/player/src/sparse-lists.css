@@ -1,0 +1,145 @@
+/*
+ * A list with few rows fills its box (#980): one or two games playing, top games or voice rooms
+ * drew a full list's rows at the top of the box over an empty foot (the PO's live screen: one
+ * game in a 1280 × 450 box). The rows share the box's height, grown into it a step at a time
+ * (rows-grow.ts, on games.css's list unit), and a lone row is a card, its name over its count as
+ * large as a stat. A full list fills the box anyway, and these rules change nothing for it. In
+ * `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  .canccu-region
+    > .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms
+    ) {
+    container-type: size;
+  }
+
+  .canccu-region
+    > .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms
+    )
+    > .canccu-widget__body {
+    flex: 1 1 auto;
+    justify-content: space-evenly;
+  }
+
+  .canccu-region
+    > .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms
+    )
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(1 * var(--canccu-u));
+    text-align: center;
+  }
+
+  .canccu-region
+    > .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms
+    )
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child
+    .canccu-widget__meta {
+    font-size: calc(9.3 * var(--canccu-u));
+    line-height: 1;
+  }
+
+  /*
+   * A lone game or room in a box over twice as wide as high (the Dashboard's grown box) says its
+   * name and its count on one line: over each other, the height capped both and left the sides
+   * empty.
+   */
+  @container (aspect-ratio > 2) and (height >= 25vmin) {
+    .canccu-region
+      > .canccu-widget:is(.canccu-widget--now_playing, .canccu-widget--voice_rooms)
+      > .canccu-widget__body
+      > .canccu-widget__row:only-child {
+      flex-direction: row;
+      justify-content: center;
+      align-items: baseline;
+      gap: calc(4 * var(--canccu-u));
+    }
+  }
+
+  /* One top game is the leader: its rank says nothing, its bar is full. */
+  .canccu-widget--top_games
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child
+    .canccu-widget__rank {
+    display: none;
+  }
+
+  .canccu-widget--top_games
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child
+    .canccu-widget__game {
+    justify-items: center;
+    width: 100%;
+  }
+
+  /*
+   * Two top games: a name beside its rank and hours has half the room a lone one has, so it may
+   * take two lines rather than stay small on one (rows-grow.ts allows the second line here).
+   */
+  .canccu-widget--top_games > .canccu-widget__body:not(:has(> :nth-child(3))) .canccu-widget__name {
+    white-space: normal;
+    text-overflow: clip;
+    text-wrap: balance;
+  }
+
+  /*
+   * Two voice rooms are two cards, each its name over its count, side by side in a wide box and
+   * one over the other in a tall one: a room's name is a word or two, and as a list row it left
+   * the box's middle empty between the name and its count. A strip beside a grown hero keeps its
+   * line (dashboard.css).
+   */
+  @container not ((aspect-ratio > 2) and (height < 25vmin)) {
+    .canccu-region
+      > .canccu-widget--voice_rooms
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(0.5 * var(--canccu-u));
+      text-align: center;
+    }
+
+    .canccu-region
+      > .canccu-widget--voice_rooms
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      .canccu-widget__meta {
+      font-size: calc(7 * var(--canccu-u));
+      line-height: 1;
+    }
+  }
+
+  @container (aspect-ratio >= 1.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
+    .canccu-region
+      > .canccu-widget--voice_rooms
+      > .canccu-widget__body:has(> :nth-child(2):last-child) {
+      flex-direction: row;
+      align-items: center;
+      gap: calc(4 * var(--canccu-u));
+    }
+
+    .canccu-region
+      > .canccu-widget--voice_rooms
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+}

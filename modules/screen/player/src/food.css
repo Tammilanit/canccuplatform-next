@@ -240,6 +240,10 @@
     align-items: center;
   }
 
+  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock-label {
+    color: var(--canccu-color-text-muted);
+  }
+
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__countdown {
     font-family: var(--canccu-font-display, inherit);
     font-size: max(
