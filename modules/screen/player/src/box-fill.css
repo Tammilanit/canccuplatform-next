@@ -326,6 +326,50 @@
     }
 
     /*
+     * Two rows of number, label and peak fill a box about 600 × 360 only just: a theme whose
+     * lines are taller (Daylight's 1.2 on a wide face wraps each peak onto two) pushed the third
+     * number's label past the box's foot and got it cut (#1007). The rows' lines and gaps give
+     * way before anything is cut; the sizes keep their floor.
+     */
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3)) {
+      row-gap: calc(0.4 * var(--canccu-u));
+    }
+
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__stat {
+      gap: calc(0.2 * var(--canccu-u));
+    }
+
+    :is(
+        .canccu-layout--pulse,
+        .canccu-layout--pulse_portrait,
+        .canccu-layout--dashboard,
+        .canccu-layout--split
+      )
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      :is(.canccu-widget__meta, .canccu-widget__peak) {
+      line-height: 1.1;
+    }
+
+    /*
      * A peak ("peak 64 · 23:00") is one line in a cell of half the box: a wide display font, or a
      * 4-column hero, made it run past the cell and get cut. It wraps at its dot, which keeps its
      * size (wall.css) and its floor, instead of being cut.

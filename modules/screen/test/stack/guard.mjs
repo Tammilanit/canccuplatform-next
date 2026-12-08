@@ -1,0 +1,151 @@
+// The layout guard's CI run (#1007, docs/ci.md#tiers, group `guard`): every shipped theme on the
+// Dashboard's fixtures at 1920×1080 and 2560×1440, and the portrait layout's at 1080×1920, each
+// checked by packages/ui's layoutProblems in the page. No PNG: only the checks, so the run stays
+// cheap. A failure names the theme, the size, the view and the element.
+import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
+import { withComingHours } from "./coming-hours.mjs";
+import { drawnWhole } from "./dashboard.mjs";
+import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
+import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
+import { CLAIM_OF, DASHBOARD_HANDS, holdStream, withStats } from "./handed.mjs";
+import { OVERLAY_HANDS } from "./overlay-shots.mjs";
+import { POOL_DRAWN, POOL_HANDS } from "./pool-shots.mjs";
+import { handStates, screenPages } from "./screen-pages.mjs";
+import { THEMES } from "./screen-views.mjs";
+import { layout } from "./screen-waits.mjs";
+import { storiesOff } from "./stories.mjs";
+import { EXPECTED, expectedOf } from "./guard-expected.mjs";
+
+const LANDSCAPE = [
+  [1920, 1080],
+  [2560, 1440],
+];
+const PORTRAIT = [1080, 1920];
+
+/** A claim of mockup 04 in the state `s`, as screens.mjs hands it. */
+const claimed = (view) => (s) => {
+  const [role, placed] = CLAIM_OF[view];
+  return { ...s, regions: s.regions.map((r) => (r.role === role ? { ...r, claim: placed } : r)) };
+};
+
+/**
+ * Playing now (in Right now's box) and Top games with a long first name, as real games have
+ * ("World of Warcraft: F", cut with no "…", #1006).
+ */
+const LONG = "Demo Quest: The Long Winter Campaign";
+const longNames = (s) => {
+  const named = POOL_HANDS["dashboard-playing-5-box"](s);
+  const long = (w) =>
+    Array.isArray(w.view?.games)
+      ? { ...w, view: { ...w.view, games: w.view.games.map((g, i) => (i === 0 ? { ...g, name: LONG } : g)) } }
+      : w; // prettier-ignore
+  return { ...named, regions: named.regions.map((r) => ({ ...r, widgets: r.widgets.map(long) })) };
+};
+
+/**
+ * The views, each with what it is handed and what it draws before it is checked: the Dashboard's
+ * pool with 3, 4 and 8 live widgets, Playing now with 5 and 8 games in each shape of box, the
+ * coming hours, the graphs and the claims; in portrait, where the Dashboard is not drawn, the same
+ * content in the portrait layout.
+ */
+const DASHBOARD = [
+  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], POOL_DRAWN[view]]),
+  ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
+  ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
+  ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
+  ["dashboard-graphs", GRAPH_HANDS["dashboard-graphs"], GRAPH_DRAWN["dashboard-graphs"]],
+  ...Object.entries(OVERLAY_HANDS).map(([view, hands]) => [view, hands, null]),
+  ["dashboard-claim-rail", (s) => claimed("claim-rail")(withStats(s)), null],
+  // A hero claim on the Dashboard grows the hero beside two boxes (src/compose/showcase.ts).
+  ["dashboard-showcase", DASHBOARD_HANDS["dashboard-showcase"], ".canccu-region--hero > .canccu-widget.canccu-is-claim"],
+]; // prettier-ignore
+const PORTRAIT_VIEWS = [
+  ["portrait", (s) => s, ".canccu-region--rail .canccu-widget"],
+  ["portrait-coming-hours", withComingHours, ".canccu-widget--agenda_timeline"],
+  ["portrait-graphs", GRAPH_HANDS["pulse-graphs"], GRAPH_DRAWN["pulse-graphs"]],
+  ...["claim-rail", "claim-hero", "claim-overlay", "claim-takeover"].map((view) => [`portrait-${view}`, claimed(view), null]),
+]; // prettier-ignore
+
+export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
+export const viewsOf = (size) => (size[1] > size[0] ? PORTRAIT_VIEWS : DASHBOARD);
+
+/** Every check of the run, by name, for the dry run. */
+export const guardListed = (themes = THEMES) =>
+  themes.flatMap((theme) =>
+    GUARD_SIZES.flatMap((size) =>
+      viewsOf(size).map(([view]) => `  guard ${theme} ${size.join("×")} ${view}`),
+    ),
+  );
+
+/** A view drawn whole, its fonts in, nothing mid-turn. */
+async function still(page, drawn) {
+  if (drawn) await page.waitForSelector(drawn, { timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+  await page.waitForFunction(drawnWhole, undefined, { timeout: 20_000, polling: 250 });
+  // A theme's entrance (Arcade's cards) moves a box after its turn: judged once it has ended.
+  await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
+}
+
+/**
+ * The run: each theme published, then each size on one page of the main zone's screen, which is
+ * handed each view in turn. `report(theme, size, view, problems)` gets every view's problems.
+ */
+export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes = THEMES }) {
+  const back = [await storiesOff(demo)];
+  let device;
+  const { open, attempt } = screenPages({ browser, cookieOn, fail });
+  const seen = new Set();
+  try {
+    back.push(await seedScreens(demo, Date.now(), { portrait: true }));
+    device = await demo.pair("Layout guard", "main");
+    for (const theme of themes) {
+      await publishTheme(demo, theme);
+      for (const size of GUARD_SIZES) {
+        const portrait = size[1] > size[0];
+        await saveZone(demo, "main", { layout_id: portrait ? null : "dashboard" });
+        await attempt(`guard ${theme} ${size.join("×")}`, async () => {
+          const { page, close } = await open(size, device.cookie);
+          // The server picks the layout of the orientation the heartbeat reports: played first as
+          // it is, then handed each view.
+          await page.goto(at("/screen/"));
+          await layout(page, size);
+          await holdStream(page);
+          let hand = (s) => s;
+          const { unhanded } = await handStates(page, close, (s) => hand(s));
+          for (const [view, make, drawn] of viewsOf(size)) {
+            const name = `${theme} ${size.join("×")} ${view}`;
+            hand = make;
+            try {
+              await Promise.race([
+                (async () => {
+                  await page.goto(at("/screen/"));
+                  await layout(page, size);
+                  await still(page, drawn);
+                })(),
+                unhanded,
+              ]);
+              const problems = await page.evaluate(layoutProblems);
+              const { open: left, hit } = expectedOf(theme, size, view, problems);
+              for (const e of hit) seen.add(e);
+              if (left.length === 0) ok(`guard ${name}`);
+              else
+                fail(`guard ${name}: ${left.length} problems\n      ${left.slice(0, 6).map((p) => `${p.check}: ${p.box} ${p.element}: ${p.detail}`).join("\n      ")}`); // prettier-ignore
+            } catch (err) {
+              fail(`guard ${name}: ${String(err?.message ?? err).split("\n")[0]}`);
+            }
+          }
+          await close();
+        });
+      }
+    }
+    // A failure expected until its issue merges, which no view of its theme showed: the entry goes.
+    for (const e of EXPECTED)
+      if (themes.includes(e.theme) && e.strict !== false && !seen.has(e))
+        fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
+  } finally {
+    await saveZone(demo, "main", { layout_id: null }).catch(() => undefined);
+    if (device) await demo.revoke(device.id).catch(() => undefined);
+    for (const step of back.reverse()) await step();
+  }
+}

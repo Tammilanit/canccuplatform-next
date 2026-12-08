@@ -1,0 +1,313 @@
+/// <reference lib="dom" />
+/**
+ * The screens' layout guard (#1007): what a theme must never do to a screen's boxes, checked in
+ * the browser on a rendered screen. The demo stack's guard run (modules/screen/test/stack/
+ * guard.mjs) evaluates `layoutProblems` in each screen page, and the Theme studio's preview
+ * (modules/theming/static/studio-guard.js) runs it on its screen frame and shows `layoutSummary`.
+ * Playwright sends a function's text to the page, so `layoutProblems` closes over nothing.
+ */
+
+/** Which rule a problem breaks. */
+export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks";
+
+export interface LayoutProblem {
+  check: LayoutCheck;
+  /** The box's region id, e.g. `top_games`. */
+  box: string;
+  /** The box as a person reads it: its heading's words, else its widget type. */
+  name: string;
+  /** The element: its first class and the start of its text. */
+  element: string;
+  detail: string;
+}
+
+/**
+ * Every problem of the screen drawn in `doc` now. A box is a drawn region of `.canccu-layout` and
+ * the widget it shows; content is its text, line by line, and its images.
+ */
+export function layoutProblems(doc: Document = document): LayoutProblem[] {
+  const layout = doc.querySelector(".canccu-layout");
+  if (layout === null) return [];
+  const view = doc.defaultView;
+  if (view === null) return [];
+  const screen = layout.getBoundingClientRect();
+  const short = Math.min(screen.width, screen.height);
+  // A pixel of rounding either way, and the share of the short side a box keeps clear inside.
+  const SLACK = 1;
+  const EDGE = Math.max(3, short * 0.004);
+  type Rect = { left: number; right: number; top: number; bottom: number };
+  const problems: LayoutProblem[] = [];
+
+  const css = (el: Element) => view.getComputedStyle(el);
+  const seen = (el: Element) =>
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const words = (el: Element) => el.textContent.replace(/\s+/g, " ").trim();
+  const label = (el: Element) => {
+    const cls = [...el.classList][0] ?? el.tagName.toLowerCase();
+    const text = words(el);
+    return text === "" ? cls : `${cls} "${text.length > 28 ? `${text.slice(0, 27)}…` : text}"`;
+  };
+  const overlap = (a: Rect, b: Rect) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > SLACK &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > SLACK;
+  const inside = (a: Rect, b: Rect) =>
+    a.left >= b.left - SLACK &&
+    a.right <= b.right + SLACK &&
+    a.top >= b.top - SLACK &&
+    a.bottom <= b.bottom + SLACK;
+  const clips = (el: Element) => {
+    const s = css(el);
+    return s.overflowX !== "visible" || s.overflowY !== "visible";
+  };
+  /**
+   * Text that moves on purpose, and so runs past its box at times: a stepping line that shows one
+   * at a time, and what an endless animation moves along (the ticker's crawl, a theme's own); an
+   * endless glow or pulse moves nothing.
+   */
+  const MOVES = ["transform", "translate", "left", "right", "marginLeft", "offsetDistance"];
+  const endless = doc.getAnimations().flatMap((a) => {
+    const effect = a.effect as KeyframeEffect | null;
+    const target = effect?.target;
+    if (a.playState !== "running" || effect?.getTiming().iterations !== Infinity) return [];
+    const moves = effect.getKeyframes().some((k) => MOVES.some((m) => m in k));
+    // A pseudo-element's motion (Arcade's body::before roll) reports its originating element as the
+    // target but moves no real text. nodeType, not instanceof: the Studio hands in an iframe's
+    // document, whose nodes are of another realm. An ancestor of the layout would exempt the screen.
+    const pseudo = (effect as KeyframeEffect & { pseudoElement?: string | null }).pseudoElement;
+    if (!moves || pseudo != null || target?.nodeType !== 1) return [];
+    return layout.contains(target) && target !== layout ? [target] : [];
+  });
+  const moving = (el: Element) =>
+    el.closest('[data-fit="step"], [data-fit="crawl"]') !== null ||
+    endless.some((t) => t.contains(el));
+
+  /**
+   * Whether a box draws "…" where it cuts its text: `text-overflow: ellipsis` on a block box, or a
+   * line clamp on a `-webkit-box`. A flex or grid box draws none, whatever its text-overflow says.
+   */
+  const dots = (s: CSSStyleDeclaration) =>
+    (s.textOverflow === "ellipsis" && !/flex|grid/.test(s.display)) ||
+    (s.webkitLineClamp !== "none" && s.display.includes("-webkit-box"));
+
+  /**
+   * Each line of `el`'s own text, and `el` itself for an image. A line's box holds the font's whole
+   * ascent and descent, well above and below its letters: its middle 60 % is where they are.
+   */
+  const lines = (el: Element): Rect[] => {
+    if (el.tagName === "IMG") return [el.getBoundingClientRect()];
+    const out: Rect[] = [];
+    for (const node of el.childNodes) {
+      if (node.nodeType !== 3 || (node.textContent ?? "").trim() === "") continue;
+      const range = doc.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width === 0 || r.height === 0) continue;
+        const pad = r.height * 0.2;
+        out.push({ left: r.left, right: r.right, top: r.top + pad, bottom: r.bottom - pad });
+      }
+    }
+    return out;
+  };
+
+  /**
+   * A box's heading: the first title, heading or kicker in its top third ("Top games", a graph's
+   * "Online · 24 h"). A claim's card (an announcement, a hot game) has a title of its own size.
+   */
+  const headingOf = (widget: Element) => {
+    if (widget.classList.contains("canccu-is-claim")) return null;
+    const top = widget.getBoundingClientRect();
+    return (
+      [
+        ...widget.querySelectorAll(
+          ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker",
+        ),
+      ].find((h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3) ?? null
+    );
+  };
+
+  const boxes: { id: string; name: string; region: Element; widget: Element }[] = [];
+  for (const region of layout.querySelectorAll(":scope > .canccu-region")) {
+    if ((region as HTMLElement).hidden || !seen(region)) continue;
+    const widget = [...region.querySelectorAll(":scope > .canccu-widget.canccu-is-active")].at(-1);
+    if (widget === undefined || !seen(widget)) continue;
+    const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
+    const heading = headingOf(widget);
+    const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");
+    boxes.push({ id, name, region, widget });
+  }
+
+  const add = (
+    check: LayoutCheck,
+    box: { id: string; name: string },
+    el: Element,
+    detail: string,
+  ) => problems.push({ check, box: box.id, name: box.name, element: label(el), detail });
+
+  const marksOf = (widget: Element) => [
+    ...widget.querySelectorAll(
+      ".canccu-rotation__bar, .canccu-rotation__dot, .canccu-rotation--ring, [role=progressbar], progress",
+    ),
+  ];
+
+  for (const box of boxes) {
+    const role = (box.region as HTMLElement).dataset.role ?? "";
+    const card = box.widget.getBoundingClientRect();
+    // A full-screen card and an overlay's bar are drawn over the layout, by their own measure.
+    const over = box.id.startsWith("_") || role === "full" || role === "overlay";
+    const frame = over ? card : box.region.getBoundingClientRect();
+    if (!over && !inside(card, frame)) add("outside", box, box.widget, "its card reaches out of its place"); // prettier-ignore
+    const texts = [...box.widget.querySelectorAll("*")].filter(
+      (el) =>
+        seen(el) &&
+        !moving(el) &&
+        (el.tagName === "IMG" ||
+          [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")),
+    );
+    const marks = marksOf(box.widget).filter(seen);
+    let edgeHit: Element | undefined;
+    for (const el of texts) {
+      const rects = lines(el);
+      // Cut inside its own box: more text than the box shows, and no "…" to say so.
+      const s = css(el);
+      const ellipsis = dots(s);
+      if (
+        clips(el) &&
+        !ellipsis &&
+        // A tall font's glyphs stand above and below a tight line; a hidden line takes a whole one.
+        (el.scrollWidth > el.clientWidth + SLACK ||
+          el.scrollHeight > el.clientHeight + parseFloat(s.fontSize) / 2)
+      ) {
+        add("cut", box, el, `its text is ${String(el.scrollWidth)}×${String(el.scrollHeight)} in a box of ${String(el.clientWidth)}×${String(el.clientHeight)}`); // prettier-ignore
+        continue;
+      }
+      // Cut by a box around it: a line that runs past an ancestor that clips it.
+      let cut = false;
+      for (
+        let a = el.parentElement;
+        a !== null && a !== box.region.parentElement;
+        a = a.parentElement
+      ) {
+        if (!clips(a)) continue;
+        const clip = a.getBoundingClientRect();
+        const sa = css(a);
+        const ends = dots(sa);
+        if (!ends && rects.some((r) => !inside(r, clip))) {
+          add("cut", box, el, `${label(a)} cuts it off`);
+          cut = true;
+          break;
+        }
+      }
+      if (cut) continue;
+      if (rects.some((r) => !inside(r, frame))) {
+        add("outside", box, el, "it reaches out of its box");
+        continue;
+      }
+      if (rects.some((r) => !inside(r, screen))) {
+        add("outside", box, el, "it reaches off the screen");
+        continue;
+      }
+      // The box's inner padding: content at its edge.
+      const near = rects.some(
+        (r) =>
+          r.left - card.left < EDGE ||
+          card.right - r.right < EDGE ||
+          r.top - card.top < EDGE ||
+          card.bottom - r.bottom < EDGE,
+      );
+      // An image as big as its box (a photo, a cover) is the box's own ground, not its content.
+      const fills =
+        el.tagName === "IMG" &&
+        rects.some(
+          (r) => r.right - r.left >= card.width * 0.9 && r.bottom - r.top >= card.height * 0.5,
+        );
+      if (near && !fills) edgeHit ??= el;
+      // A progress bar or turn dots over text.
+      for (const m of marks) {
+        const mr = m.getBoundingClientRect();
+        if (
+          rects.some((r) => {
+            const h = Math.min(r.bottom, mr.bottom) - Math.max(r.top, mr.top);
+            return overlap(r, mr) && h > Math.min(r.bottom - r.top, mr.height) / 3;
+          })
+        ) {
+          add("marks", box, el, `${label(m)} lies over it`);
+          break;
+        }
+      }
+    }
+    if (edgeHit !== undefined && role !== "ticker")
+      add("padding", box, edgeHit, `it runs to within ${EDGE.toFixed(0)} px of its box's edge`);
+    // The marks over each other.
+    for (let i = 0; i < marks.length; i++) {
+      for (let j = i + 1; j < marks.length; j++) {
+        const [a, b] = [marks[i], marks[j]];
+        if (a === undefined || b === undefined || a.contains(b) || b.contains(a)) continue;
+        if (overlap(a.getBoundingClientRect(), b.getBoundingClientRect()))
+          add("marks", box, a, `it lies over ${label(b)}`);
+      }
+    }
+  }
+
+  // One look for every box heading: the first heading of each box, in family, size and weight.
+  const heads = boxes.flatMap((box) => {
+    const role = (box.region as HTMLElement).dataset.role ?? "";
+    const h = headingOf(box.widget);
+    if (h === null || ["ticker", "header", "overlay", "full"].includes(role)) return [];
+    const s = css(h);
+    return [{ box, h, look: `${s.fontFamily} ${s.fontSize} ${s.fontWeight}` }];
+  });
+  const looks = new Map<string, number>();
+  for (const { look } of heads) looks.set(look, (looks.get(look) ?? 0) + 1);
+  if (looks.size > 1) {
+    const usual = [...looks].sort((a, b) => b[1] - a[1])[0]?.[0];
+    for (const { box, h, look } of heads)
+      if (look !== usual) add("headings", box, h, `its heading is ${look}, the others ${String(usual)}`); // prettier-ignore
+  }
+  return problems;
+}
+
+/**
+ * Whether the screen in `doc` is still, so its layout can be judged: no box mid-turn, where the
+ * outgoing and incoming widgets lie over each other, and nothing a fade, flap or a theme's entrance
+ * still moves. Those take a second or two; what runs longer or for ever (a turn's bar filling, the
+ * ticker's crawl, a glow) is part of the screen. Closes over nothing, as `layoutProblems`.
+ */
+export function screenStill(doc: Document = document): boolean {
+  if (doc.querySelector(".canccu-slot--in, .canccu-slot--out") !== null) return false;
+  return doc.getAnimations().every((a) => {
+    const t = a.effect?.getComputedTiming();
+    return (
+      a.playState !== "running" ||
+      t === undefined ||
+      t.iterations === Infinity ||
+      !(Number(t.duration) < 3000)
+    );
+  });
+}
+
+/** What breaks, in a few short lines for the Theme studio's preview (#1007). */
+export function layoutSummary(problems: LayoutProblem[]): string[] {
+  const named = (check: LayoutCheck) => [
+    ...new Set(problems.filter((p) => p.check === check).map((p) => p.name)),
+  ];
+  const list = (names: string[]) =>
+    names.length === 1
+      ? (names[0] ?? "")
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+  const lines: string[] = [];
+  const heads = named("headings");
+  if (heads.length > 0)
+    lines.push(`Headings differ in ${String(heads.length)} ${heads.length === 1 ? "box" : "boxes"}: ${list(heads)}`); // prettier-ignore
+  const say: [LayoutCheck, string][] = [
+    ["cut", "Text is cut in"],
+    ["outside", "Content spills out of"],
+    ["padding", "Content touches the edge of"],
+    ["marks", "Turn marks cover text in"],
+  ];
+  for (const [check, words] of say) {
+    const names = named(check);
+    if (names.length > 0) lines.push(`${words} ${list(names)}`);
+  }
+  return lines;
+}

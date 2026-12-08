@@ -109,6 +109,8 @@ MEDIA=modules/screen/test/fixtures/media
 mkdir -p "$work/scripts" "$work/$STACK" "$work/$MEDIA" "$work/events/demo/assets" "$OUT" && out=$(cd "$OUT" && pwd) || exit 2
 cp scripts/demo-screenshots*.mjs "$work/scripts/" \
   && cp "$STACK"/*.mjs "$work/$STACK/" || exit 2
+# The layout guard the screens' guard run evaluates in each page (#1007), the Theme studio's too.
+mkdir -p "$work/packages/ui/src" && cp packages/ui/src/layout-guard.ts "$work/packages/ui/src/" || exit 2
 # The graphs handed to the page take their scale and hours from the server's own rule (#527), the
 # coming hours their columns and lanes (#785), and "Today in numbers" its day (#985); timeline.ts
 # imports only types.

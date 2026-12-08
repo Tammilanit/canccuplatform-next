@@ -247,6 +247,9 @@
     if (event.data.id !== awaited) return;
     clearTimeout(unanswered);
     screenShown = true;
+    // The layout guard looks at each version the screen has drawn (studio-guard.js, #1007).
+    screenFrame.dataset.drawn = String(awaited);
+    screenFrame.dispatchEvent(new Event("canccu-screen-drawn"));
     check();
   });
 

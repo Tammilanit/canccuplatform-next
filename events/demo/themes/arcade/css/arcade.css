@@ -88,9 +88,11 @@
   font-family: var(--canccu-font-heading);
   font-size: 2.425rem;
 }
+/* Stepped down with the player's fit (--canccu-fit) like the built-in size, so a long title stays
+   in a rail's card (#1007). */
 .canccu-surface--screen .canccu-widget--announcement .canccu-widget__title {
   font-family: var(--canccu-font-heading);
-  font-size: 7.15rem;
+  font-size: calc(7.15rem * var(--canccu-fit, 1));
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -164,4 +166,11 @@
   margin-top: 8px;
   font-size: 2.425rem;
   color: var(--canccu-color-text-muted);
+}
+
+/* The countdown group (name, start, digits) in a card of the Dashboard's hero: the player's fit
+   (--canccu-fit) steps its headline and digits down further, so the group stays inside the card's
+   padding; the small labels keep their size (#1007). Stable classes only. */
+.canccu-surface--screen .canccu-region[data-role="hero"] > .canccu-widget--countdown {
+  --canccu-fit: 0.65 !important;
 }
