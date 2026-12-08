@@ -5,7 +5,8 @@
 // answer.
 import { timelineFields } from "../../src/compose/timeline.ts";
 import { aroundNow } from "./day.mjs";
-import { DASHBOARD_HANDS, SAMPLE, inBox, unitsOf } from "./handed.mjs";
+import { unitsOf } from "./coming-hours.mjs";
+import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 

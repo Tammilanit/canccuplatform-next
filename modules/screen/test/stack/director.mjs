@@ -5,7 +5,8 @@
 import { graphsScaled, turnsSettled } from "./dashboard.mjs";
 import { dayTextOf } from "../../src/compose/day-text.ts";
 import { graphOf } from "../../src/compose/graph.ts";
-import { GAME, TILES, hoursFrom, unitsOf } from "./handed.mjs";
+import { unitsOf } from "./coming-hours.mjs";
+import { GAME, TILES, hoursFrom } from "./handed.mjs";
 
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const feature = (widget, view, dwell) => ({

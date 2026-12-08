@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
 import { aroundNow } from "./stack/day.mjs";
-import { unitsOf } from "./stack/handed.mjs";
+import { unitsOf } from "./stack/coming-hours.mjs";
 import { STAGE_FRAMES, withStageLife } from "./stack/living-stage.mjs";
 
 const hm = (zone: string) => (iso: string) =>

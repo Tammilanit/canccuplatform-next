@@ -4,7 +4,8 @@
 // day comes from the event's time zone, handed so that its clock reads the frame's hour now.
 import { timelineFields } from "../../src/compose/timeline.ts";
 import { turnsSettled } from "./dashboard.mjs";
-import { keyArt, unitsOf } from "./handed.mjs";
+import { unitsOf } from "./coming-hours.mjs";
+import { keyArt } from "./handed.mjs";
 
 /** The game's art as the server sends it, blurred; the demo cover stands in (handed-stage.mjs). */
 const blurred = keyArt(18);

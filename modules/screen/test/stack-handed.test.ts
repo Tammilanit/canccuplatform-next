@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { withComingHours } from "./stack/coming-hours.mjs";
 import {
-  withComingHours,
   withCounts,
   withHeroShowcase,
   withPhoto,

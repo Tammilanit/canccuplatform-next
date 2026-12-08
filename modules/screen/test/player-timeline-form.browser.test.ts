@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
 import { aroundNow } from "./stack/day.mjs";
-import { unitsOf } from "./stack/handed.mjs";
+import { unitsOf } from "./stack/coming-hours.mjs";
 import type { Page } from "playwright-core";
 import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
 
