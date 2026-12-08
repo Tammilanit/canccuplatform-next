@@ -68,7 +68,7 @@ function claim(state: State, role: string, template: string, content: unknown, e
 const MATCH = {
   label: "Team Alpha vs Team Gamma",
   game_name: "Go to Stage 2 · Voice: Match 7",
-  teams: [],
+  teams: [] as { name: string; names: string[] }[],
 };
 
 async function open(size: [number, number], state: State): Promise<Page> {
@@ -126,14 +126,14 @@ describe.skipIf(browser === undefined)("a full-screen card that keeps the ticker
 });
 
 /** The Match called bar in `state`'s overlay; the Dashboard's trimmed fixture lacks the region. */
-function matchCalled(state: State): State {
+function matchCalled(state: State, match: typeof MATCH = MATCH): State {
   const s = structuredClone(state);
   if (!s.regions.some((r) => r.id === "_overlay")) {
     const overlay = PULSE.landscape.regions.find((r) => r.id === "_overlay");
     if (overlay === undefined) throw new Error("the fixture has no _overlay");
     s.regions.push(structuredClone(overlay));
   }
-  for (const r of s.regions) if (r.id === "_overlay") r.claim = claim(s, "overlay", "match_called", MATCH); // prettier-ignore
+  for (const r of s.regions) if (r.id === "_overlay") r.claim = claim(s, "overlay", "match_called", match); // prettier-ignore
   return s;
 }
 
@@ -187,6 +187,30 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
       expect(cut).toBe(false);
       expect(text).toBe(sentence);
     });
+
+  it("grows its row for a third line (two named teams, long labels): nothing is cut", async () => {
+    const long = {
+      label: "The Wandering Thunderbolts of Northern Finland vs The Midnight Sun Marmots",
+      game_name: "Go to Stage 2 · Voice: Match 7",
+      teams: [
+        { name: "The Wandering Thunderbolts of Northern Finland", names: [] },
+        { name: "The Midnight Sun Marmots", names: [] },
+      ],
+    };
+    for (const [state, size] of [
+      [PULSE.landscape, [1920, 1080]],
+      [PULSE.portrait, [1080, 1920]],
+      // A 9:16 layout letterboxed on a landscape display is portrait too.
+      [PULSE.portrait, [1920, 1080]],
+    ] as [State, [number, number]][]) {
+      const page = await open(size, matchCalled(state, long));
+      const cut = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
+      const covered = await underBar(page);
+      await page.close();
+      expect(cut, size.join("x")).toBe(false);
+      expect(covered, size.join("x")).toEqual([]);
+    }
+  });
 
   it("gives the boxes their room back when it ends", async () => {
     const page = await open([1920, 1080], matchCalled(PULSE.landscape));

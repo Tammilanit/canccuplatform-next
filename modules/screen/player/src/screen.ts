@@ -28,7 +28,7 @@ import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
-import { placeRegions } from "./overlay-room.js";
+import { fitBand, placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -99,6 +99,7 @@ export class Screen {
       this.root = document.createElement("main");
       this.root.className = `canccu-layout canccu-layout--${layout.id}`;
       this.root.style.setProperty("--canccu-layout-ratio", String(ratioOf(layout.aspect)));
+      this.root.toggleAttribute("data-portrait", ratioOf(layout.aspect) < 1);
       // canccu-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
       this.root.style.setProperty("grid-template-columns", grid(layout.grid.columns));
       this.root.style.setProperty("grid-template-rows", grid(layout.grid.rows));
@@ -235,6 +236,7 @@ export class Screen {
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     fitAnnouncements(this.root);
+    fitBand(this.root);
     fitTyped(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
