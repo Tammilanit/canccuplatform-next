@@ -94,6 +94,25 @@ function entries(): Map<string, Entry> {
       { nowMs: Date.parse(STATES.portrait.time), time: () => "05:00", names: false },
     );
     out.set("food_status", { ...food, view: { ...food.view, ...view } });
+    // Pizza is here, with no time to lead and the longest pickup note pizza takes: the state of
+    // the strip the issue's shot shows (`claim-food-long`, test/stack/food.mjs).
+    const name = "Pizzeria Napoletana della Nonna Maria";
+    const here = `Pizza is here · collect at the long table by the stage, left of the bar, under the screen by the side door.`;
+    const [row] = (view?.orders ?? []) as Record<string, unknown>[];
+    out.set("food_here", {
+      ...food,
+      view: {
+        ...food.view,
+        ...view,
+        big_label: null,
+        big_text: null,
+        state: "arrived",
+        pizzeria_name: name,
+        orders: [
+          { ...row, state: "arrived", pizzeria_name: name, status_text: here, detail_text: here },
+        ],
+      },
+    });
   }
   // The demo's run of show: what runs now beside a delayed next, each its own column in portrait.
   const agenda = out.get("agenda_now");
@@ -336,6 +355,7 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     // box here; the half-width venue rail has landscape's rail's area and less height, so it
     // holds landscape's size (the case above) and has no room to grow.
     ["right_now", "food_status", "venue_rail"],
+    ["right_now", "food_here", "venue_rail"],
     ["rail", "agenda_timeline", "rail"],
   ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
