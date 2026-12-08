@@ -118,6 +118,24 @@ function entries(): Map<string, Entry> {
       },
     });
   }
+  // Right now with all three counts and their peaks, as the bot sends them (test/stack/handed.mjs,
+  // SAMPLE): the fullest it gets.
+  const stats = out.get("stats");
+  if (stats !== undefined)
+    out.set("stats_full", {
+      ...stats,
+      view: {
+        ...stats.view,
+        members: 1240,
+        online: 218,
+        in_voice: 38,
+        checked_in: 164,
+        online_trend: "up",
+        in_voice_trend: "flat",
+        online_peak: { count: 231, at: "2026-03-14T23:30:00Z", time_text: "01:30" },
+        in_voice_peak: { count: 64, at: "2026-03-14T21:00:00Z", time_text: "23:00" },
+      },
+    });
   // The demo's run of show: what runs now beside a delayed next, each its own column in portrait.
   const agenda = out.get("agenda_now");
   if (agenda !== undefined) {
@@ -327,6 +345,8 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["rail", "stats", PULSE, "rail"],
     ["rail", "voice_rooms", PULSE, "rail"],
     ["right_now", "stats", DASH, "rail"],
+    ["right_now", "stats_full", DASH, "rail"],
+    ["rail", "stats_full", PULSE, "rail"],
     ["right_now", "voice_rooms", DASH, "rail"],
     ["right_now", "agenda_now", DASH, "rail"],
     ["right_now", "agenda_demo", DASH, "rail"],
