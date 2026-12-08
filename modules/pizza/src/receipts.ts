@@ -4,7 +4,7 @@
  * only the holder, the crew and the organiser (`pizza.record.read`) see one, and every photo of the
  * event goes at the 12-month anonymisation.
  */
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { KitError, tenantFile } from "@canccu/kit";
@@ -99,6 +99,24 @@ export async function deleteReceiptFiles(
 export async function receiptFiles(c: SqlClient): Promise<string[]> {
   const { rows } = await c.query(`SELECT file FROM pizza_receipts`, []);
   return (rows as { file: string }[]).map((r) => r.file);
+}
+
+/**
+ * Offers again the receipts that rows name and that are still on the platform (a lost offer).
+ * Never the whole tree: a file whose write failed has no row, must not move, and so is still
+ * found by the anonymisation's folder delete.
+ */
+export async function reofferReceipts(
+  deps: Pick<AppDeps, "filesRoot" | "files">,
+  c: SqlClient,
+): Promise<void> {
+  for (const file of await receiptFiles(c)) {
+    const size = await stat(receiptPath(deps.filesRoot, file)).then(
+      (s) => s.size,
+      () => null,
+    );
+    if (size !== null) await deps.files.offer(`receipts/${file}`, size);
+  }
 }
 
 /** The photo, wherever it is kept; null when it is gone. */

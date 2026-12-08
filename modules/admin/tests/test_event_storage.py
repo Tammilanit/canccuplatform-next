@@ -79,6 +79,7 @@ async def test_storage_section_not_set(world: World, caplog: pytest.LogCaptureFi
     assert re.search(r'name=storage_kind value="platform" checked', page)
     assert not re.search(r'name=storage_kind value="s3" checked', page)
     assert "Platform space: 1.2 GB of 2 GB used." in page
+    assert '<progress class="canccu-meter"' in page
     assert 'name="endpoint" value=""' in page and 'name="bucket" value=""' in page
 
 

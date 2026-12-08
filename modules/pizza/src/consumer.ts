@@ -32,8 +32,10 @@ export async function handleTenantEvent(deps: Deps, e: Event): Promise<void> {
   } else if (e.type === "tenants.retention.reached" && e.data.data_class === "personal") {
     // `presence` is not a class pizza holds; a class it does not know is ignored.
     const files = await deps.db.tenant((c) => receiptFiles(c));
-    await deps.db.tenant((c) => anonymiseAll(c));
+    // Forgotten before the rows go: a failed forget leaves the rows, so the bus retry finds the
+    // names again and the photos in the bucket (card digits, M3) never outlive their rows.
     await deleteReceiptFiles(deps, files);
+    await deps.db.tenant((c) => anonymiseAll(c));
   } else if (e.type === "tenants.member.left" && userId !== null) {
     await deps.db.tenant((c) => leave(c, deps, userId, now));
   } else if (e.type === "tenants.tenant.cloned") {
@@ -62,15 +64,18 @@ export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
     }
   } else if (e.type === "tenants.tenant.deleted" && typeof e.data.tenant_id === "string") {
     const tenant = e.data.tenant_id;
+    // Forgotten first, for the same reason as the anonymisation: the rows name the files.
     const files = await deps.db.global(async (c) => {
       await asTenant(c, tenant);
-      const names = await receiptFiles(c);
+      return receiptFiles(c);
+    });
+    await withTenant(tenant, () => deleteReceiptFiles(deps, files));
+    await deps.db.global(async (c) => {
+      await asTenant(c, tenant);
       await deleteTenantRows(c);
       await c.query(`DELETE FROM pizza_tenants WHERE tenant_id = $1`, [tenant]);
       await c.query(`DELETE FROM pizza_outbox_tenants WHERE tenant_id = $1`, [tenant]);
-      return names;
     });
-    await withTenant(tenant, () => deleteReceiptFiles(deps, files));
   }
 }
 

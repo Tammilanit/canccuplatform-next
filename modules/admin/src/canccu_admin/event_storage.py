@@ -104,8 +104,8 @@ def _usage(data: EventData) -> str:
     used, quota = int(storage["used_bytes"]), int(storage["quota_bytes"])
     space = (
         f"<p>Platform space: {esc(size(used))} of {esc(size(quota))} used.</p>"
-        f'<progress max="{quota}" value="{min(used, quota)}" aria-label="Platform space used">'
-        "</progress>"
+        f'<progress class="canccu-meter" max="{quota}" value="{min(used, quota)}" '
+        'aria-label="Platform space used"></progress>'
     )
     remote = storage.get("remote")
     if not remote:

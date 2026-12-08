@@ -4,13 +4,14 @@
  * event in the files volume, seen only by the holder, the crew and the organiser, and deleted at
  * the 12-month anonymisation.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { withTenant } from "@canccu/kit";
 import { handleTenantEvent } from "../src/consumer.js";
+import { reofferReceipts } from "../src/receipts.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -278,6 +279,43 @@ describe.skipIf(!DATABASE_URL)("receipts", () => {
     );
     expect(w.files.forgotten).toEqual([`demo/receipts/${r.id as string}.jpg`]);
     expect(w.files.bucket.size).toBe(0);
+  });
+
+  it("is forgotten in the bucket on the retry when the first forget failed", async () => {
+    await place();
+    w.files.moves = true;
+    const r = json(await upload("pena", await png(), "image/png"));
+    await w.files.moveAll();
+    const retention = {
+      id: "e3",
+      type: "tenants.retention.reached",
+      version: 1,
+      time: w.now.toISOString(),
+      source: "tenants",
+      tenant: "demo",
+      data: { data_class: "personal" },
+    };
+    const remove = w.files.remove.bind(w.files);
+    w.files.remove = () => Promise.reject(new Error("tenants_unavailable"));
+    await expect(withTenant("demo", () => handleTenantEvent(w.deps, retention))).rejects.toThrow(
+      "tenants_unavailable",
+    );
+    expect(w.files.bucket.size).toBe(1);
+    w.files.remove = remove;
+    await withTenant("demo", () => handleTenantEvent(w.deps, retention));
+    expect(w.files.forgotten).toEqual([`demo/receipts/${r.id as string}.jpg`]);
+    expect(w.files.bucket.size).toBe(0);
+  });
+
+  it("offers again only the receipts a row names, never an orphan file", async () => {
+    await place();
+    await upload("pena", await png(), "image/png");
+    const dir = join(w.filesRoot, "demo", "pizza", "receipts");
+    writeFileSync(join(dir, "orphan.jpg"), "x");
+    w.files.offers.length = 0;
+    await withTenant("demo", () => w.deps.db.tenant((c) => reofferReceipts(w.deps, c)));
+    expect(w.files.offers.map((o) => o.path)).toHaveLength(1);
+    expect(w.files.offers.some((o) => o.path.includes("orphan"))).toBe(false);
   });
 
   it("offers no receipt whose write failed", async () => {

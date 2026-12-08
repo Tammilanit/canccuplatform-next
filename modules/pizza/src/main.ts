@@ -34,6 +34,7 @@ import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropOldKeys } from "./idempotency.js";
 import { everySessionIsMember, tenantsPeople } from "./people.js";
 import { Scheduler, TICK_MS } from "./scheduler.js";
+import { reofferReceipts } from "./receipts.js";
 import { settingsReader } from "./settings.js";
 import { registerTopic } from "./topic.js";
 
@@ -204,7 +205,7 @@ async function main(): Promise<void> {
         await withTenant(tenant_id, () => db.tenant((c) => dropOldKeys(c, now())));
         // A receipt whose offer was lost while tenants was down stays on the platform until
         // offered again (the same file again changes nothing, contracts/tenants.md).
-        await withTenant(tenant_id, () => deps.files.reofferAll());
+        await withTenant(tenant_id, () => db.tenant((c) => reofferReceipts(deps, c)));
       }
     })().catch((err: unknown) => {
       log.warn({ err }, "pizza upkeep failed");

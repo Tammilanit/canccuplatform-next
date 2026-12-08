@@ -230,3 +230,30 @@ async def test_mover_failure_does_not_stop_ip_timers(
     await timers.run_due(env.deps)  # does not raise
     async with env.db.tenant("alpha") as conn:
         assert await conn.fetchval("SELECT ip_check_disabled_until FROM tenants") is None
+
+
+async def test_stale_batch_does_not_drop_a_row_another_container_stored(env: Env) -> None:
+    await _event(env)
+    await _write_and_offer(env)
+    async with env.db.tenant("alpha") as conn:
+        stale = await conn.fetchrow("SELECT * FROM storage_items")
+    await mover.run_due(env.deps)  # container B moved it and unlinked the local file
+    await mover._upload(env.deps, "alpha", stale)  # container A's stale batch reaches it
+    [row] = await items(env, "alpha")
+    assert row["state"] == "stored"
+
+
+async def test_stale_delete_spares_a_file_offered_again(env: Env) -> None:
+    await _event(env)
+    await _write_and_offer(env)
+    await mover.run_due(env.deps)
+    await call(env, "screen", "forget", "alpha", {"module": "screen", "path": PATH})
+    async with env.db.tenant("alpha") as conn:
+        stale = await conn.fetchrow("SELECT * FROM storage_items")
+    await _write_and_offer(env)  # the same bytes again: the row is pending
+    env.bucket.methods().clear()
+    await mover._delete(env.deps, "alpha", stale)
+    assert "DELETE" not in env.bucket.methods()
+    assert env.bucket.objects == {f"ev/screen/{PATH}": DATA}
+    [row] = await items(env, "alpha")
+    assert row["state"] == "pending"

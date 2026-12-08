@@ -49,7 +49,9 @@ async def run_due(d: Deps, *, batch: int = 8) -> None:
                 " RETURNING module, path, bytes, generation, target_id, state",
                 batch,
             )
-        for row in rows:
+        for i, row in enumerate(rows):
+            if not await _renew(d, tid, rows[i:]):
+                continue  # the claim lapsed and another container may hold the row now
             try:
                 if row["state"] == "pending":
                     await _upload(d, tid, row)
@@ -60,6 +62,23 @@ async def run_due(d: Deps, *, batch: int = 8) -> None:
             except Exception:  # one bad row never stops the others; it is retried
                 log.exception("moving a file failed", extra={"tenant": tid})
                 await _failed(d, tid, row, "failed")
+
+
+async def _renew(d: Deps, tid: str, rows: list[Any]) -> bool:
+    """Extends the claim of this batch's unfinished rows before each row, so the claim never
+    lapses under a batch that takes longer than it (8 uploads of up to UPLOAD_SECONDS each).
+    False when the first row's claim already lapsed: it is left to whoever claimed it since."""
+    async with d.db.tenant(tid) as conn:
+        kept = await conn.fetch(
+            "UPDATE storage_items SET claimed_until = now() + interval '" + CLAIM + "'"
+            " WHERE claimed_until > now() AND (module, path, generation) IN"
+            " (SELECT * FROM unnest($1::text[], $2::text[], $3::bigint[]))"
+            " RETURNING module, path",
+            [r["module"] for r in rows],
+            [r["path"] for r in rows],
+            [r["generation"] for r in rows],
+        )
+    return any((k["module"], k["path"]) == (rows[0]["module"], rows[0]["path"]) for k in kept)
 
 
 async def _target(d: Deps, tid: str, target_id: int) -> tuple[s3.Target, str]:
@@ -90,7 +109,8 @@ async def _upload(d: Deps, tid: str, row: Any) -> None:
         # repair recount stays right, as the bytes were never released here.
         async with d.db.tenant(tid) as conn:
             await conn.execute(
-                "DELETE FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3",
+                "DELETE FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3"
+                " AND state = 'pending'",  # another container may have stored it meanwhile
                 module,
                 path,
                 row["generation"],
@@ -149,8 +169,20 @@ async def _upload(d: Deps, tid: str, row: Any) -> None:
 async def _delete(d: Deps, tid: str, row: Any) -> None:
     target, address = await _target(d, tid, row["target_id"])
     key = s3.object_key(target, row["module"], row["path"])
-    await s3.delete(d.buckets.http, target, key, core.now(), address=address)
     async with d.db.tenant(tid) as conn:
+        # Locked and re-read first: a new offer of the same path (screen's names are content
+        # hashes) may have made the row pending again, and its object must not be deleted. The
+        # lock also holds that offer back until the delete is done.
+        still = await conn.fetchval(
+            "SELECT 1 FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3"
+            " AND state = 'deleting' FOR UPDATE",
+            row["module"],
+            row["path"],
+            row["generation"],
+        )
+        if still is None:
+            return
+        await s3.delete(d.buckets.http, target, key, core.now(), address=address)
         await conn.execute(
             "DELETE FROM storage_items WHERE module = $1 AND path = $2 AND generation = $3"
             " AND state = 'deleting'",
