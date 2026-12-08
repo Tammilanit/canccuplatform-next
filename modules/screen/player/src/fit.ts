@@ -62,7 +62,8 @@ export function fitAnnouncements(root: ParentNode): void {
       box.scrollHeight > box.clientHeight || (across && box.scrollWidth > box.clientWidth);
     // A food box this wide for its height puts its lead beside its orders (food.css, #984).
     // Landscape's widest, a claim at about 1.9, stays stacked.
-    if (box.matches(FOOD)) box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
+    if (box.matches(FOOD))
+      box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
     box.removeAttribute("data-no-details");
     stepDown(box, over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
