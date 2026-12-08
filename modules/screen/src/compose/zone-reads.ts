@@ -1,9 +1,12 @@
 /**
  * What a zone's state reads of its devices: the zone a device draws, and whether its header names
- * the zone (contracts/screen.md, Composed state).
+ * the zone, its row and the layout its schedule picks (contracts/screen.md, Composed state).
  */
 import type { SqlClient } from "@canccu/kit";
 import type { ZoneRow } from "./state.js";
+import { loadAgendaItems } from "../content/agenda.js";
+import { resolveWinner } from "../schedule/winner.js";
+import { loadWindows } from "../tick/content.js";
 
 /** The zone a device draws, and whether it only mirrors it (one hop: a mirror of a mirror shows nothing). */
 export async function placement(
@@ -41,4 +44,33 @@ export async function showsName(
      WHERE zone_key IS NOT NULL OR mirror_device_id IS NOT NULL OR mirror_zone_key IS NOT NULL`,
   );
   return ((rows[0] as { n: number } | undefined)?.n ?? 0) >= 2;
+}
+
+export async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
+  const { rows } = await c.query(
+    `SELECT key, name, layout_id, regions, regions_by_layout, pool, header, hub_qr, screen_name, hero_region, grow_for_showcase,
+       motion_level, ticker_speed, smoothness, sound, epoch
+     FROM screen_zones WHERE key = $1`,
+    [key],
+  );
+  return (rows[0] as ZoneRow | undefined) ?? null;
+}
+
+export async function windowLayoutId(
+  c: SqlClient,
+  zone: string,
+  tz: string,
+  at: Date,
+): Promise<string | null> {
+  const [windows, agendaItems, priorities] = await Promise.all([
+    loadWindows(c, zone),
+    loadAgendaItems(c),
+    c.query("SELECT id, priority FROM screen_playlists"),
+  ]);
+  const playlistPriorities = new Map(
+    priorities.rows.map((r) => [r.id as string, r.priority as number]),
+  );
+  return (
+    resolveWinner({ windows, timeZone: tz, agendaItems, playlistPriorities }, at)?.layoutId ?? null
+  );
 }

@@ -95,8 +95,10 @@ export function kindOf(agenda: AgendaNow | null): string | null {
   return agenda?.current.find((i) => i.visibility === "public")?.kind ?? null;
 }
 
-/** The cover a card shows: a hot game's, and a countdown's game's. */
+/** The cover a card shows: a hot game's, a countdown's game's, a tournament session's game's art. */
 function coverOf(type: string, view: Record<string, unknown>): unknown {
+  // The tournament's phase fills the stage over its game's art (#948; sheet 24, every frame).
+  if (type === "tournament") return objectOr(objectOr(view.session)?.game)?.art_url ?? null;
   if (type !== "hot_game" && type !== "countdown") return null;
   return objectOr(view.game)?.cover_url ?? null;
 }

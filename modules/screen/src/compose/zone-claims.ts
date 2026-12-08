@@ -17,7 +17,7 @@ export interface ZoneView extends Placement {
   layout: Layout;
 }
 
-/** The layer that draws a kept ticker above `_full` (layer 10) and `_overlay` (11). */
+/** The layer that draws a kept ticker or header above `_full` (layer 10) and `_overlay` (11). */
 const KEPT_TICKER_LAYER = 12;
 
 /**
@@ -81,31 +81,46 @@ function finished(
   let out = regions.map((r) =>
     r === full && aside != null ? { ...r, claim: { ...claim, aside } } : r,
   );
-  if (o.keep_ticker) out = keptTicker(out, layout);
+  if (o.keep_ticker || o.keep_header === true) out = keptEdges(out, layout, o);
   return out;
 }
 
 /**
- * `_full` gives up a ticker's rows where the ticker runs along the grid's whole top or bottom edge;
- * any other ticker is drawn above it, since `_full` can only shrink to a rectangle.
+ * `_full` gives up the rows of a kept ticker (#780) or header (#948) where it runs along the grid's
+ * whole top or bottom edge; any other kept one is drawn above it, since `_full` can only shrink to
+ * a rectangle.
  */
-function keptTicker(regions: RegionView[], layout: Layout): RegionView[] {
+function keptEdges(regions: RegionView[], layout: Layout, o: Override): RegionView[] {
   const { columns, rows } = layout.grid;
-  const tickers = regions.filter((r) => r.role === "ticker");
-  if (tickers.length === 0) return regions;
-  const edge = tickers.length === 1 ? tickers[0] : undefined;
-  const a = edge?.area;
-  const wide = a !== undefined && a.column === 1 && a.columns === columns;
-  const top = wide && a.row === 1;
-  const bottom = wide && a.row + a.rows - 1 === rows;
+  let [first, last] = [1, rows];
+  const above = new Set<string>();
+  const kept = [
+    ["ticker", o.keep_ticker],
+    ["header", o.keep_header === true],
+  ] as const;
+  for (const [role, keep] of kept) {
+    const found = regions.filter((r) => r.role === role);
+    if (!keep || found.length === 0) continue;
+    // A `separate` header is split into a region per part (parts.ts): together they are its area.
+    // A ticker counts only alone, as before #948.
+    const a = role === "ticker" && found.length > 1 ? undefined : spanOf(found);
+    const wide = a !== undefined && a.column === 1 && a.columns === columns;
+    if (wide && a.row === 1) first = Math.max(first, a.rows + 1);
+    else if (wide && a.row + a.rows - 1 === rows) last = Math.min(last, a.row - 1);
+    else above.add(role);
+  }
   return regions.map((r) => {
-    if (r.id === "_full" && a !== undefined && (top || bottom)) {
-      const area = top
-        ? { column: 1, row: a.rows + 1, columns, rows: rows - a.rows }
-        : { column: 1, row: 1, columns, rows: rows - a.rows };
-      return { ...r, area };
-    }
-    if (r.role === "ticker" && !(top || bottom)) return { ...r, layer: KEPT_TICKER_LAYER };
+    if (r.id === "_full" && (first > 1 || last < rows))
+      return { ...r, area: { column: 1, row: first, columns, rows: last - first + 1 } };
+    if (r.role !== null && above.has(r.role)) return { ...r, layer: KEPT_TICKER_LAYER };
     return r;
   });
+}
+
+/** The rectangle around the regions' areas. */
+function spanOf(found: RegionView[]): RegionView["area"] {
+  const [c0, r0] = [Math.min(...found.map((r) => r.area.column)), Math.min(...found.map((r) => r.area.row))]; // prettier-ignore
+  const c1 = Math.max(...found.map((r) => r.area.column + r.area.columns));
+  const r1 = Math.max(...found.map((r) => r.area.row + r.area.rows));
+  return { column: c0, row: r0, columns: c1 - c0, rows: r1 - r0 };
 }

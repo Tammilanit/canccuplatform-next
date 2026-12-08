@@ -1040,6 +1040,10 @@ components:
           type: boolean
           enum: [true]
           description: On a placed `full` claim whose override keeps the ticker running (additive, #780); absent otherwise.
+        keep_header:
+          type: boolean
+          enum: [true]
+          description: On a placed `full` claim that keeps the header drawn (additive, #948; only Screen's own tournament claim, contracts/screen.md, The tournament's hero); absent otherwise.
         aside:
           type: object
           description: |

@@ -13,9 +13,12 @@ SECONDARY = "canccu-button canccu-button--secondary canccu-button--lg canccu-but
 PRIMARY = "canccu-button canccu-button--primary canccu-button--lg canccu-button--block"
 
 # The attendees' pages that exist, each with the flag that switches its module off (#745: one
-# `<module>.enabled` per module, on by default). The run of show, venue info and the tournament
-# have no attendee page yet; each joins this list with its page.
-PUBLIC_PAGES = (("pizza", "/pizza/", "food", "Food", "Group orders, and when the food is here"),)
+# `<module>.enabled` per module, on by default). The run of show and venue info
+# have no attendee page yet; each joins this list with its page. Play is the hub's own tab (#948).
+PUBLIC_PAGES = (
+    ("pizza", "/pizza/", "food", "Food", "Group orders, and when the food is here"),
+    ("tournament", "/notify/play", "flag", "Play", "Your matches, your team and where to go"),
+)
 
 
 def _state(ico: str, title: str, text: str) -> str:

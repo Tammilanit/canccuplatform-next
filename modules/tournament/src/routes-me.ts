@@ -9,6 +9,7 @@ import type { AppDeps } from "./http.js";
 import { mustSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import { sessionView } from "./views.js";
+import { playRoutes } from "./routes-me-play.js";
 
 const MINUTE = 60_000;
 /** A bracket or rounds session without an end counts this long for overlaps (screen.md's peak rule does the same). */
@@ -92,4 +93,5 @@ export function meRoutes(app: FastifyInstance, deps: AppDeps): void {
     const zone = tenantOf(request).time_zone;
     return { days: await deps.db.tenant((c) => mySessions(c, session.userId, zone, deps.now())) };
   });
+  playRoutes(app, deps);
 }

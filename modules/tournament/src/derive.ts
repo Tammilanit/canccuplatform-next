@@ -14,6 +14,7 @@ import { onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor, MatchRow, RunMatch, RunView } from "./types.js";
 import { keepVersion } from "./versions.js";
+import { resent, rosterTaken } from "./where-to-go.js";
 import { isBracket, matchView, singleMatchId, teamOf } from "./views.js";
 
 const RUN: Actor = { user_id: null, name: "the run" };
@@ -210,7 +211,8 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
       if (run === null || l.s.status === "finished") return;
       const results = await settleSession(w, run);
       await w.c.query(
-        `UPDATE tournament_sessions SET status = 'finished', results = $2 WHERE id = $1`,
+        // The lobby's presence data goes with the session's end (migration 004).
+        `UPDATE tournament_sessions SET status = 'finished', results = $2, lobby_roster = NULL, not_in_voice = '[]' WHERE id = $1`,
         [l.s.id, JSON.stringify(results)],
       );
       if (!isBracket(l.s)) {
@@ -262,6 +264,12 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
       return;
     case "matches.run.delayed":
       await shiftTimes(w, data.minutes as number);
+      return;
+    case "matches.run.messages_requested":
+      resent(w, data);
+      return;
+    case "matches.run.roster_captured":
+      await rosterTaken(w, data);
       return;
     default:
       if (data.run !== undefined) w.touch();

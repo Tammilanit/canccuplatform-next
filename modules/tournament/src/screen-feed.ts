@@ -1,0 +1,387 @@
+/**
+ * The venue screen's read (#948; contracts/tournament.md, The screens' read): Screen calls
+ * `GET /internal/tournament/screen` as a module whenever a `tournament.*` event moves and at
+ * `changes_at`, and draws the hero's phase (screen-phase.ts) and the `bracket`, `leaderboard`,
+ * `tournament_progress` and `finalist_cards` widgets from it. Everything here is event-wide and
+ * public (names are visible in every tournament list, L7 B); lists are of objects, since a screen
+ * template cannot draw a list of plain strings.
+ */
+import type { FastifyInstance } from "fastify";
+import { withTenant } from "@canccu/kit";
+import type { SqlClient } from "@canccu/kit";
+import { installServiceIdentity } from "@canccu/kit/fastify";
+import type { AppDeps } from "./http.js";
+import { playerCards } from "./player-card.js";
+import type { PlayerCard } from "./player-card.js";
+import { standingsOf } from "./points.js";
+import { HYPE, changesAt, pick, raceTime, sessionPhase } from "./screen-phase.js";
+import type { Candidate } from "./screen-phase.js";
+import { loadSession } from "./store.js";
+import type { Loaded } from "./store.js";
+import type { RunMatch, RunView } from "./types.js";
+import { isBracket, sessionName, sessionView } from "./views.js";
+import type { Missing } from "./where-to-go.js";
+import {
+  advancesTo,
+  awardStat,
+  finalOf,
+  place,
+  podiumOf,
+  revealScore,
+  roundsOf,
+  scoreOf,
+  scoringMatches,
+} from "./screen-extras.js";
+
+const DAY = 24 * 3_600_000;
+const named = (names: string[]) => names.map((name) => ({ name }));
+/** The finalists' and the champion's slot photos (D9): only the winner's has one. */
+const WINNER_SLOT = "winner";
+
+function sessionRef(l: Loaded) {
+  const v = sessionView(l);
+  return {
+    id: v.id,
+    name: v.name,
+    game: v.game,
+    starts_at: v.starts_at,
+    is_final: v.is_final,
+    tournament: v.tournament,
+  };
+}
+
+const entrantName = (run: RunView, id: string) =>
+  run.entrants.find((e) => e.id === id)?.name ?? "Removed player";
+
+function sides(run: RunView, m: RunMatch) {
+  return m.sides.map((x) => {
+    const names = x.entrant_ids.map((id) => entrantName(run, id));
+    return { name: x.name, names, members: named(names) };
+  });
+}
+
+function bracketMatch(run: RunView, m: RunMatch) {
+  const winner = m.sides.find((x) => x.side_id === m.winner)?.name ?? null;
+  const teams = sides(run, m).map((t, i) => ({ ...t, score: scoreOf(m, m.sides[i]?.side_id ?? "") })); // prettier-ignore
+  return { label: m.label, round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
+}
+
+function cardView(card: PlayerCard, photoUrl: string | null) {
+  return {
+    name: card.name,
+    initial: Array.from(card.name.trim())[0]?.toUpperCase() ?? "?",
+    badges: card.badges.map((text) => ({ text })),
+    points: card.points,
+    best: card.best === null ? null : { place: place(card.best.place), session: card.best.session },
+    photo_url: photoUrl,
+  };
+}
+
+type Standings = Awaited<ReturnType<typeof standingsOf>>;
+
+interface Season {
+  standings: Standings;
+  finalSize: number;
+  finalists: ReturnType<typeof cardView>[];
+  winnerPhoto: string | null;
+}
+
+async function seasonOf(c: SqlClient, l: Loaded): Promise<Season> {
+  const id = l.s.tournament_id;
+  const standings = await standingsOf(c, id);
+  const confirmed = await c.query(
+    `SELECT user_id, name FROM tournament_finalists WHERE tournament_id = $1 ORDER BY position`,
+    [id],
+  );
+  const people = confirmed.rows as { user_id: string | null; name: string }[];
+  const photo = await c.query(
+    `SELECT id FROM tournament_photos WHERE tournament_id = $1 AND slot = $2`,
+    [id, WINNER_SLOT],
+  );
+  const photoId = (photo.rows[0] as { id: string } | undefined)?.id;
+  return {
+    standings,
+    finalSize: l.t.settings.final_size,
+    finalists: (await playerCards(c, id, people)).map((card) => cardView(card, null)),
+    winnerPhoto: photoId === undefined ? null : `/api/tournament/photos/${photoId}`,
+  };
+}
+
+function lobbyContent(l: Loaded) {
+  const roster = l.s.lobby_roster;
+  return {
+    room: l.s.rooms.lobby === undefined ? null : { name: l.s.rooms.lobby },
+    present: named(roster?.present ?? []),
+    missing: named(roster?.missing ?? []),
+    waiting_count: roster === null ? null : roster.missing.length,
+    roster_at: roster?.captured_at ?? null,
+    registered: roster === null ? named(l.registrations.map((r) => r.name)) : [],
+  };
+}
+
+function teamsContent(run: RunView, rooms: Record<string, string>) {
+  return run.teams.map((t) => ({
+    name: t.name,
+    room: rooms[`team:${t.id}`] ?? null,
+    members: named(t.members.map((m) => entrantName(run, m.entrant_id))),
+  }));
+}
+
+const missingContent = (l: Loaded) =>
+  (l.s.not_in_voice as Missing[]).map(({ name, team, room }) => ({ name, team, room }));
+
+async function finalCards(c: SqlClient, l: Loaded, season: Season) {
+  const results = (l.s.results ?? []) as {
+    rank: number | null;
+    name: string;
+    user_ids?: string[];
+  }[];
+  const first = results.find((r) => r.rank === 1);
+  if (first === undefined) return null;
+  const [card] = await playerCards(c, l.s.tournament_id, [
+    { user_id: first.user_ids?.[0] ?? null, name: first.name },
+  ]);
+  return card === undefined ? null : cardView(card, season.winnerPhoto);
+}
+
+function raceContent(season: Season) {
+  const cut = season.standings[season.finalSize - 1]?.points ?? 0;
+  const rows = season.standings.slice(0, season.finalSize + 4).map((r) => {
+    const inFinal = r.rank <= season.finalSize;
+    return {
+      rank: r.rank,
+      name: r.person.name,
+      points: r.points,
+      in_final: inFinal,
+      ...(inFinal ? {} : { points_to_cut: Math.max(1, cut - r.points) }),
+    };
+  });
+  return { final_size: season.finalSize, cut_points: cut, rows };
+}
+
+/** The phase's own fields (contracts/tournament.md, The screens' read). */
+async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
+  const { l } = x;
+  const run = l.s.run;
+  switch (x.kind) {
+    case "last_call": {
+      const v = sessionView(l);
+      const closes = l.s.registration_reopened_until ?? l.s.registration_closes_at;
+      return {
+        closes_at: new Date(closes).toISOString(),
+        registered_count: v.registered_count,
+        places: v.places,
+        join_path: "/tournament/",
+      };
+    }
+    case "lobby":
+      return lobbyContent(l);
+    case "teams":
+      return {
+        teams: run === null ? [] : teamsContent(run, l.s.rooms),
+        not_in_voice: missingContent(l),
+      };
+    case "called":
+      return {
+        matches:
+          run === null
+            ? []
+            : [
+                {
+                  label: l.matches[0]?.label ?? l.s.game_name,
+                  teams: teamsContent(run, l.s.rooms),
+                },
+              ],
+        not_in_voice: missingContent(l),
+      };
+    case "live": {
+      if (run === null) return {};
+      if (isBracket(l.s)) {
+        const round = Math.max(1, ...run.rounds.map((r) => r.number));
+        const matches = run.matches.map((m) => bracketMatch(run, m));
+        const [rounds, final] = [roundsOf(run), finalOf(l, run)];
+        return { mode: "bracket", round, rounds, matches, final, not_in_voice: missingContent(l) };
+      }
+      const m = run.matches[0];
+      const lobby = l.s.rooms.lobby ?? null;
+      return {
+        mode: "match",
+        match: m === undefined ? null : { label: m.label, sides: sides(run, m) },
+        room: lobby,
+      };
+    }
+    case "scoring":
+      return {
+        match:
+          x.match === undefined || run === null
+            ? null
+            : { label: x.match.label, sides: sides(run, x.match) },
+        matches: run === null ? [] : scoringMatches(run, isBracket(l.s), x.match),
+      };
+    case "reveal": {
+      const r = l.s.reveal ?? {};
+      const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+      return {
+        match_id: r.match_id ?? null,
+        advances_to: advancesTo(run, r.match_id),
+        score: revealScore(run, r.match_id),
+        results: list(r.results)
+          .filter((x) => typeof x.rank === "number")
+          .sort((a, b) => (a.rank as number) - (b.rank as number))
+          .map((x) => ({ rank: x.rank, name: x.name, points: x.points })),
+        awards: list(r.awards).map((a) => ({
+          name: (a.person as { name?: string } | undefined)?.name ?? "",
+          award: a.name,
+          points: a.points,
+          stat: awardStat(r.results, a.person),
+        })),
+        moves: list(r.moves).map((m) => {
+          const before = m.before as number | null;
+          const after = m.after as number;
+          const move =
+            before === null ? "new" : after < before ? "up" : after > before ? "down" : "flat";
+          return {
+            name: (m.person as { name?: string } | undefined)?.name ?? "",
+            before,
+            after,
+            points: m.points,
+            move,
+          };
+        }),
+      };
+    }
+    case "race":
+      return raceContent(season);
+    case "finalists":
+      return { cards: season.finalists };
+    case "champion":
+      return {
+        card: await finalCards(c, l, season),
+        photo_url: season.winnerPhoto,
+        podium: podiumOf(l.s.results),
+      };
+  }
+}
+
+function progressOf(l: Loaded | undefined) {
+  const run = l?.s.run;
+  if (l === undefined || run == null || !isBracket(l.s) || run.state !== "locked") return null;
+  const round = Math.max(1, ...run.rounds.map((r) => r.number));
+  const rounds = run.format?.rounds.length ?? round;
+  const total =
+    run.format?.rounds.reduce((a, r) => a + (r.groups?.length ?? 1), 0) ?? run.matches.length;
+  const doneCount = run.matches.filter((m) => m.state === "scored").length;
+  return {
+    title: sessionName(l.s),
+    session: { id: l.s.id, name: sessionName(l.s) },
+    round,
+    rounds,
+    matches_done: doneCount,
+    matches_total: total,
+    teams_left: sessionView(l).teams_left,
+    text: `Round ${String(round)} of ${String(rounds)} · ${String(doneCount)} of ${String(total)} matches done`,
+  };
+}
+
+function bracketOf(l: Loaded | undefined) {
+  const run = l?.s.run;
+  if (l === undefined || run == null || run.matches.length === 0) return null;
+  return {
+    title: sessionName(l.s),
+    session: { id: l.s.id, game_name: l.s.game_name, status: l.s.status },
+    matches: run.matches.map((m) => bracketMatch(run, m)),
+  };
+}
+
+export async function screenFeed(c: SqlClient, nowDate: Date) {
+  const now = nowDate.getTime();
+  const { rows } = await c.query(
+    `SELECT id FROM tournament_sessions WHERE status <> 'cancelled' AND starts_at BETWEEN $1 AND $2 ORDER BY starts_at, id`,
+    [new Date(now - DAY), new Date(now + DAY)],
+  );
+  const sessions: Loaded[] = [];
+  for (const { id } of rows as { id: string }[]) {
+    const l = await loadSession(c, id);
+    if (l !== null) sessions.push(l);
+  }
+  // The final is looked up on its own: the race and the finalists play while it is days ahead,
+  // past the day window the per-session phases need.
+  const { rows: finals } = await c.query(
+    `SELECT id FROM tournament_sessions WHERE is_final AND status NOT IN ('finished', 'cancelled') ORDER BY starts_at, id LIMIT 1`,
+  );
+  const finalId = (finals as { id: string }[])[0]?.id;
+  const final =
+    finalId === undefined
+      ? undefined
+      : (sessions.find((l) => l.s.id === finalId) ?? (await loadSession(c, finalId)) ?? undefined);
+  const seasons = new Map<string, Season>();
+  for (const l of final === undefined ? sessions : [...sessions, final])
+    if (!seasons.has(l.s.tournament_id)) seasons.set(l.s.tournament_id, await seasonOf(c, l));
+  const season = (l: Loaded) => seasons.get(l.s.tournament_id) as Season;
+  const candidates = sessions.flatMap((l) => {
+    const x = sessionPhase(l, now, season(l).finalists.length > 0);
+    return x === null ? [] : [x];
+  });
+  // The race plays between sessions, for the tournament whose final is still ahead.
+  if (final !== undefined && season(final).standings.length > 0 && raceTime(sessions, now))
+    candidates.push({ kind: "race", l: final });
+  const chosen = pick(candidates);
+  const phase =
+    chosen === null
+      ? null
+      : {
+          kind: chosen.kind,
+          hype: HYPE[chosen.kind],
+          // The run's purpose decides the flows: these are a tournament session's, never a mini
+          // tournament's (step 7 plan, The split).
+          purpose: "tournament_session",
+          session: sessionRef(chosen.l),
+          ...(await phaseContent(c, chosen, season(chosen.l))),
+        };
+  const running = sessions.find((l) => l.s.run?.state === "locked");
+  const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
+  const shown = chosen?.l ?? running ?? latest ?? sessions[0];
+  const board = shown === undefined ? undefined : season(shown);
+  const finalSeason = final === undefined ? undefined : season(final);
+  const next = changesAt(sessions, now);
+  return {
+    phase,
+    bracket: bracketOf(running ?? latest),
+    leaderboard:
+      board === undefined || board.standings.length === 0 || shown === undefined
+        ? null
+        : {
+            title: `${shown.t.name} standings`,
+            tournament_id: shown.s.tournament_id,
+            rows: board.standings.slice(0, 10).map((r) => ({
+              rank: r.rank,
+              name: r.person.name,
+              points: r.points,
+              is_finalist: r.is_finalist,
+            })),
+          },
+    progress: progressOf(running),
+    finalists:
+      final === undefined || finalSeason === undefined || finalSeason.finalists.length === 0
+        ? null
+        : { title: "The finalists", final: sessionRef(final), cards: finalSeason.finalists },
+    changes_at: next === null ? null : new Date(next).toISOString(),
+  };
+}
+
+type Query = { Querystring: { tenant_id?: string } };
+
+/** Module calls by the service name: the event in `tenant_id`, the kit's service identity. */
+export function screenFeedRoutes(app: FastifyInstance, deps: AppDeps): void {
+  void app.register((scope, _opts, done) => {
+    installServiceIdentity(scope, deps.service, { prefix: "/internal/tournament/" });
+    scope.get<Query>("/internal/tournament/screen", async (request, reply) => {
+      const id = request.query.tenant_id ?? "";
+      const ctx = id === "" ? null : await deps.tenants.byId(id);
+      if (ctx === null)
+        return reply.code(404).send({ error: { code: "not_found", message: "No such event." } });
+      return withTenant(ctx.tenant_id, () => deps.db.tenant((c) => screenFeed(c, deps.now())));
+    });
+    done();
+  });
+}

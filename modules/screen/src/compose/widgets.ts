@@ -4,14 +4,15 @@
  */
 import qrcode from "qrcode-generator";
 import { graphFields, todayFields } from "./features.js";
-import { foodFields } from "./food.js";
+import { foodView } from "./food-view.js";
 import { timelineFields } from "./timeline.js";
 import type { FoodOrder } from "./food.js";
-import type { Override } from "./claims.js";
 import type { FeatureFacts } from "./features.js";
 import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
+import { tourneyFields } from "./tourney.js";
+import type { TourneyFeed } from "./tourney.js";
 
 export type View = Record<string, unknown> & { qr: Qr | null; stale: boolean; empty: boolean };
 export interface Qr {
@@ -62,6 +63,8 @@ export interface ZoneFacts extends FeatureFacts {
   timelineFrom?: number;
   /** The zone's key: the coming hours show its items and those of no zone. */
   zoneKey?: string;
+  /** The tournament's screens' read (tourney.ts); null: off, or no answer. */
+  tourney?: TourneyFeed | null;
 }
 
 /** Notify's rotating code (contracts/notify.md, Check-in by the rotating QR). */
@@ -137,45 +140,8 @@ function clockText(at: Date, timeZone: string, part: "time" | "date"): string {
   return new Intl.DateTimeFormat("en-GB", options).format(at);
 }
 
-const textOf = (iso: string | null, facts: ZoneFacts): string | null =>
+export const textOf = (iso: string | null, facts: ZoneFacts): string | null =>
   iso === null ? null : clockText(new Date(iso), facts.timeZone, "time");
-
-/** The order's page in the hub, where a phone joins it (the hero's QR, #787 D1). */
-const joinUrl = (facts: ZoneFacts, id: string): string => `${facts.origin}/pizza/orders/${id}`;
-
-function foodView(
-  orders: FoodOrder[],
-  facts: ZoneFacts,
-  names: boolean,
-): Record<string, unknown> | null {
-  const view = foodFields(orders, {
-    nowMs: facts.now.getTime(),
-    time: (iso) => textOf(iso, facts),
-    names,
-    join: (id) => joinUrl(facts, id),
-  });
-  if (view === null) return null;
-  const open = (view.orders as { join_url: string | null }[]).find((x) => x.join_url !== null);
-  const join =
-    open?.join_url == null
-      ? null
-      : { url: open.join_url, label: "Join the order", image_url: qrImage(open.join_url) };
-  return { ...view, join };
-}
-
-/**
- * A `pizza_placed` claim (Moments' `pizza` rule) drawn as the food box draws its order (#771), so
- * the screen tells an order's state in one set of words and never the API's state name. Its order
- * is the box's of the same number and pizzeria (a number is unique within its event day); while
- * the box has none (the order over, or not read yet) the claim keeps Moments' content.
- */
-export function foodClaim(o: Override, facts: ZoneFacts): Override {
-  if (o.template !== "pizza_placed" || facts.food === undefined) return o;
-  const { seq, pizzeria_name } = o.content;
-  const mine = facts.food.orders.filter((x) => x.seq === seq && x.pizzeria_name === pizzeria_name);
-  const view = mine.length === 0 ? null : foodView(mine, facts, facts.food.names);
-  return view === null ? o : { ...o, content: view };
-}
 
 /** The agenda's screen read already leaves non-public items out; the filter keeps a screen public if one slips in. */
 const publicOnly = (items: AgendaItem[]): AgendaItem[] =>
@@ -362,8 +328,8 @@ function fields(
       return found === undefined ? null : { frame_url: found.frame_url, logo_url: facts.logoUrl };
     }
     default:
-      // The feeds of later steps and the claim-only templates: no source on main yet.
-      return null;
+      // The tournament's feeds (tourney.ts); later steps' feeds and claim-only templates: none.
+      return tourneyFields(type, facts) ?? null;
   }
 }
 

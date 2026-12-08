@@ -158,7 +158,13 @@ describe("the built-in layouts", () => {
       ticker: at(1, 16, 6, 1),
     });
     // The pool's widgets that fit a 1080 × 240 box (#923 D8).
-    expect(types(regions).right_now).toEqual(["agenda_now", "food_status", "stats", "voice_rooms"]);
+    expect(types(regions).right_now).toEqual([
+      "agenda_now",
+      "food_status",
+      "tournament_progress",
+      "stats",
+      "voice_rooms",
+    ]);
     // With `rotate` the hub QR takes turns in the venue rail instead.
     const rotating = build({ layoutId: null, hubQr: "rotate" }, { portrait: true });
     expect(areas(rotating).venue_rail).toEqual(at(1, 14, 6, 2));

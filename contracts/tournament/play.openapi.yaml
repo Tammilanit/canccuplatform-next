@@ -1,0 +1,128 @@
+# The hub's Play tab reads (contracts/tournament.md, Sign-up: My matches and the summary; #948).
+/api/tournament/me/matches:
+  get:
+    tags:
+    - me
+    operationId: myMatches
+    summary: My matches, with my team, my room and who I play
+    responses:
+      '200':
+        description: The caller's matches in sessions not finished or cancelled.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                matches:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      session:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          starts_at:
+                            type: string
+                            format: date-time
+                          status:
+                            type: string
+                          game:
+                            type: object
+                        required: [id, name, starts_at, status]
+                      match:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          label:
+                            type: string
+                          round:
+                            type: integer
+                          state:
+                            type: string
+                            enum: [waiting, called, playing, scoring, done]
+                        required: [id, label, round, state]
+                      team:
+                        type: [object, 'null']
+                        description: Null in solo, and until the teams are made or the run locked.
+                        properties:
+                          name:
+                            type: string
+                          mates:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Named'
+                      room:
+                        type: [object, 'null']
+                        properties:
+                          name:
+                            type: string
+                      opponents:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Named'
+                      urgent:
+                        type: boolean
+                        description: From the call until the match is scored.
+                    required: [session, match, team, room, opponents, urgent]
+              required: [matches]
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+/api/tournament/me/summary:
+  get:
+    tags:
+    - me
+    operationId: mySummary
+    summary: My next session, where to go now and the sessions open to me
+    responses:
+      '200':
+        description: The Play tab's summary.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                next:
+                  type: [object, 'null']
+                  properties:
+                    session:
+                      type: object
+                where_to_go:
+                  type: [object, 'null']
+                  description: The first urgent match.
+                  properties:
+                    session_id:
+                      type: string
+                    session_name:
+                      type: string
+                    match_label:
+                      type: string
+                    team:
+                      type: [string, 'null']
+                    room:
+                      type: [string, 'null']
+                registered_count:
+                  type: integer
+                open_count:
+                  type: integer
+                closing_soon_count:
+                  type: integer
+              required: [next, where_to_go, registered_count, open_count, closing_soon_count]
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+components:
+  schemas:
+    Named:
+      type: object
+      properties:
+        name:
+          type: string
+      required: [name]

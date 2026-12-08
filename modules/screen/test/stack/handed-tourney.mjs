@@ -1,0 +1,207 @@
+// The tournament on the whole stage (#948; plan-screen-phases.svg, sheets 24 and 27), handed to
+// the main zone's Pulse as screens.mjs hands its other views: each phase as the claim
+// src/compose/tourney.ts builds of the tournament's screens' read, here with demo names, between
+// the header and the ticker as compose places it (`_full`, rows 2 to 11, both kept), over the
+// game's art. The claim's content is written out, as the stack runs no TypeScript but types-only
+// files; test/compose-tourney.test.ts and test/player-tourney.test.ts hold the same shapes.
+import { keyArt } from "./handed.mjs";
+
+const inMs = (ms) => new Date(Date.now() + ms).toISOString();
+const MIN = 60_000;
+const names = (...list) => list.map((name) => ({ name }));
+const SESSION = {
+  id: "ts_demo",
+  name: "Demo Arena 5v5",
+  game: { id: "g_1", name: "Demo Game" },
+  starts_at: inMs(-10 * MIN),
+  is_final: false,
+  tournament: { id: "t_demo", name: "Demo Game Cup" },
+};
+const FINAL = { ...SESSION, id: "ts_final", name: "The final", is_final: true };
+const colored = (teams) => teams.map((t, i) => ({ ...t, color: (i % 4) + 1 }));
+const TEAMS = colored([
+  { name: "Team Alpha", room: "Team Alpha", members: names("Nova", "Pike", "Player Two", "Player Five", "Player One") }, // prettier-ignore
+  { name: "Team Bravo", room: "Team Bravo", members: names("Kestrel", "Player Three", "Player Eight", "Player Ten", "Player Six") }, // prettier-ignore
+  { name: "Team Charlie", room: "Team Charlie", members: names("Juno", "Player Four", "Player Twelve", "Player Fifteen", "Player Sixteen") }, // prettier-ignore
+  { name: "Team Delta", room: "Team Delta", members: names("Player Seven", "Player Nine", "Player Thirteen", "Player Fourteen", "Player Eleven") }, // prettier-ignore
+]);
+const AWAY = {
+  people: [
+    { name: "Pike", team: "Team Alpha", room: "Team Alpha" },
+    { name: "Juno", team: "Team Charlie", room: "Team Charlie" },
+  ],
+};
+const side = (name, won, score) => ({ name, won, score });
+const COLUMNS = [
+  { number: 1, label: "Round 1", matches: [
+    { label: "Match 1", round: 1, state: "scored", live: false, winner: "Team Alpha", teams: [side("Team Alpha", "won", 13), side("Team Bravo", "lost", 9)] },
+    { label: "Match 2", round: 1, state: "scored", live: false, winner: "Team Delta", teams: [side("Team Charlie", "lost", 11), side("Team Delta", "won", 13)] },
+  ] },
+  { number: 2, label: "Round 2", matches: [
+    { label: "Match 3", round: 2, state: "playing", live: true, winner: null, teams: [side("Team Alpha", "open", 1), side("Team Delta", "open", 0)] },
+    { label: "Match 4", round: 2, state: "playing", live: true, winner: null, teams: [side("Team Bravo", "open", null), side("Team Charlie", "open", null)] },
+  ] },
+]; // prettier-ignore
+const STANDINGS = [
+  { rank: 1, name: "Kestrel", points: 11 },
+  { rank: 2, name: "Juno", points: 10 },
+  { rank: 3, name: "Nova", points: 9 },
+  { rank: 4, name: "Pike", points: 7 },
+  { rank: 5, name: "Player Two", points: 6 },
+];
+// A 3:4 portrait drawn as the player's photo: the page takes data: images (player/src/tree.ts).
+const PORTRAIT = `data:image/svg+xml;base64,${Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#f6c453"/><stop offset="1" stop-color="#7a3cff"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="150" cy="150" r="70" fill="#fff" fill-opacity=".45"/><rect x="60" y="250" width="180" height="150" rx="70" fill="#fff" fill-opacity=".45"/></svg>`,
+).toString("base64")}`;
+const card = (name, points, badges, place = "1st") => ({
+  name,
+  initial: name[0],
+  // The first three, as tourney.ts keeps a card's badges to one row.
+  badges: badges.slice(0, 3).map((text) => ({ text })),
+  points,
+  best: { place, session: "Demo Arena 5v5 · Saturday evening" },
+  photo_url: null,
+});
+const CARDS = [
+  card("Nova", 14, ["MVP ×1", "5 podiums", "3-win streak", "First win"]),
+  card("Kestrel", 12, ["2 podiums", "Clutch"], "2nd"),
+  card("Juno", 11, ["Best play"], "1st"),
+  card("Pike", 8, ["First win"], "3rd"),
+];
+const race = (rank, name, points, zone, bar) => ({ rank, name, points, zone, bar, initial: name[0], in_final: zone === "in" }); // prettier-ignore
+
+/** Each phase's hype, its session and its own fields, as tourney.ts hands them to the template. */
+function phases() {
+  // From the hand's own time, so the last call shows the minutes it has left (never 00:00).
+  const teamsAt = inMs(6 * MIN + 20_000);
+  return {
+    last_call: ["building", SESSION, { closes_at: inMs(7 * MIN + 30_000), registered_count: 14, places: 20, bar: 14, join_path: "/tournament/" }], // prettier-ignore
+    lobby: ["live", { ...SESSION, starts_at: teamsAt }, { room: { name: "Tournament lobby" }, here: { count: 14, of: 20 }, bar: 14, teams_at: teamsAt, waiting: { count: 6 }, signed_up: null, missing: names("Pike", "Juno", "Player Nine", "Player Ten", "Player Twelve", "Player Fifteen") }], // prettier-ignore
+    teams: ["live", SESSION, { teams: TEAMS, voice: AWAY }],
+    called: ["live", SESSION, { matches: [{ label: "Demo Arena 5v5 · Match 1", teams: TEAMS.slice(0, 2) }], voice: AWAY }], // prettier-ignore
+    live: ["live", SESSION, { mode: "bracket", bracket: true, round: 2, rounds: 3, steps: [{ state: "done" }, { state: "now" }, { state: "next" }], done_text: "2 of 5 matches done", columns: COLUMNS, final: { best_of: 3, at: inMs(70 * MIN), at_text: "21:10", teams: [] }, voice: null }], // prettier-ignore
+    scoring: ["live", SESSION, { matches: [{ text: "Team Alpha vs Team Delta", state: "scoring" }, { text: "Team Bravo vs Team Charlie", state: "scoring" }], board: { rows: STANDINGS } }], // prettier-ignore
+    reveal: ["after", SESSION, {
+      winner: { rank: 1, name: "Team Alpha", points: 3 },
+      line: "13 to 9 · into the final",
+      mvp: { name: "Nova", award: "MVP", points: 1, stat: "24 kills" },
+      moved: true,
+      moves: [
+        { name: "Nova", before_text: "3rd", after_text: "1st", delta: 2, move: "up" },
+        { name: "Kestrel", before_text: "1st", after_text: "2nd", delta: 1, move: "down" },
+      ],
+    }], // prettier-ignore
+    race: ["building", FINAL, { final_size: 4, cut_label: "The cut · top 4", callout: "Player Nine needs 1 point to take 4th", rows: [
+      race(1, "Player Five", 14, "in", 20),
+      race(2, "Demo Player", 12, "in", 17),
+      race(3, "Player Two", 11, "in", 16),
+      race(4, "Player Seven", 8, "in", 11),
+      race(5, "Player Nine", 7, "cut", 10),
+      race(6, "Player Three", 6, "out", 9),
+    ] }], // prettier-ignore
+    finalists: ["building", FINAL, { cards: CARDS.map((c, i) => ({ ...c, index: i + 1, of: CARDS.length, next: i + 1 < CARDS.length ? CARDS.slice(i + 1).map((x) => x.name).join(", ") : null })) }], // prettier-ignore
+    champion: ["after", FINAL, { card: { ...CARDS[0], photo_url: PORTRAIT }, podium: [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }, { place: "4th", name: "Pike", initial: "P" }] }], // prettier-ignore
+  };
+}
+const KICKERS = {
+  last_call: "Last call",
+  lobby: "Lobby open",
+  teams: "The teams",
+  called: "Match called",
+  live: "Live",
+  scoring: "Match over",
+  reveal: "Results",
+  race: "Race to the final",
+  finalists: "Finalist",
+  champion: "Champion",
+};
+const KINDS = Object.keys(KICKERS);
+const viewOf = (kind) => `tourney-${kind.replace("_", "-")}`;
+
+export const TOURNEY_VIEWS = KINDS.map(viewOf);
+
+/** What each view draws before its shot: the phase's own section on the whole stage. */
+export const TOURNEY_DRAWN = Object.fromEntries(
+  KINDS.map((kind) => [
+    viewOf(kind),
+    `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`,
+  ]),
+);
+
+/**
+ * No name or line cut anywhere on the stage (the fix round's rule): no box whose text runs past
+ * its edge, no ellipsis, and no text past the stage's foot or under the next box (a phase too tall
+ * for its stage); long names wrap. Run once the phase has come in.
+ */
+export async function noCutText(page) {
+  const cut = await page.$$eval(".canccu-region--_full .canccu-widget__tourney *", (els) => {
+    const stage = document.querySelector(".canccu-region--_full .canccu-widget--tournament");
+    const foot = stage.getBoundingClientRect().bottom;
+    const body = document.querySelector(".canccu-region--_full .canccu-widget__tourney-body");
+    const tall = body && body.scrollHeight > body.clientHeight + 1 ? ["the phase: taller than its stage"] : []; // prettier-ignore
+    return els
+      .filter((el) => {
+        const s = getComputedStyle(el);
+        if (s.display === "none" || s.visibility === "hidden" || el.closest("[hidden]"))
+          return false;
+        const text = [...el.childNodes].some(
+          (n) => n.nodeType === 3 && n.textContent.trim() !== "",
+        );
+        if (!text) return false;
+        return (
+          s.textOverflow === "ellipsis" ||
+          el.scrollWidth > el.clientWidth + 1 ||
+          el.getBoundingClientRect().bottom > foot + 1
+        );
+      })
+      .map((el) => `${el.className}: ${el.textContent.trim()}`)
+      .concat(tall);
+  });
+  if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
+}
+
+export function withTourney(view) {
+  const kind = KINDS.find((k) => view === viewOf(k));
+  return (s) => {
+    const [hype, session, own] = phases()[kind];
+    // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
+    // sign-up page's, as the stack has no tournament to point at.
+    const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
+    const content = {
+      kind,
+      look: kind.replace("_", "-"),
+      hype,
+      kicker: KICKERS[kind],
+      title: session.name,
+      game_name: "Demo Game",
+      session,
+      [kind]: own,
+      qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url } : null, // prettier-ignore
+      // The game's art under the server's veil (src/compose/stage.ts, Card backgrounds).
+      card_art: { url: keyArt(), veil: 0.72 },
+    };
+    const claim = {
+      override_id: `tournament:${session.id}:${kind}`,
+      hidden: false,
+      role: "full",
+      rank: 50,
+      template: "tournament",
+      content,
+      steps: null,
+      sound: null,
+      on_end: "resume",
+      starts_at: session.starts_at,
+      ends_at: null,
+      expires_at: null,
+      keep_ticker: true,
+      keep_header: true,
+    };
+    // Between the header and the ticker, as compose keeps both (src/compose/zone-claims.ts).
+    const top = Math.max(...s.regions.filter((r) => r.role === "header").map((r) => r.area.row + r.area.rows)); // prettier-ignore
+    const foot = Math.min(...s.regions.filter((r) => r.role === "ticker").map((r) => r.area.row));
+    const regions = s.regions.map((r) =>
+      r.role === "full" ? { ...r, claim, area: { ...r.area, row: top, rows: foot - top } } : r,
+    );
+    return { ...s, regions };
+  };
+}

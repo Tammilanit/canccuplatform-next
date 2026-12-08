@@ -48,6 +48,11 @@ export interface Override {
   hero_min_share: number | null;
   /** The ticker keeps running under it at full screen (#780). */
   keep_ticker: boolean;
+  /**
+   * The header stays drawn above it at full screen: Screen's own tournament claim only (#948),
+   * never an override's field, so Moments' takeovers keep the whole screen.
+   */
+  keep_header?: boolean;
   /** `source.module`: a pizza-sourced announcement shows the food box beside it (#780). */
   source_module: string | null;
   /** `source.ref`: an announcement's card and its ticker line share it (#899). */
@@ -80,6 +85,8 @@ export interface Claim {
   effect?: Effect;
   /** Only when true (#780): the player leaves the ticker drawn under this takeover. */
   keep_ticker?: true;
+  /** Only when true (#948): the player leaves the header drawn above this takeover. */
+  keep_header?: true;
   /** A full-screen announcement's nearby content (#780, zone-claims.ts); absent otherwise. */
   aside?: { widget: string; view: Record<string, unknown> };
 }
@@ -373,5 +380,6 @@ function claimOf(o: Override, role: Role, hidden: boolean): Claim {
     expires_at: o.expires_at,
     ...(o.effect === null ? {} : { effect: o.effect }),
     ...(role === "full" && o.keep_ticker ? { keep_ticker: true as const } : {}),
+    ...(role === "full" && o.keep_header === true ? { keep_header: true as const } : {}),
   };
 }

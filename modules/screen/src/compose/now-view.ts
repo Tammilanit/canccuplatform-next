@@ -17,6 +17,7 @@ export const NOW_TYPES = new Set([
   "hot_game",
   "bracket",
   "leaderboard",
+  "tournament_progress",
   "announcement",
   "ticker",
   "food_status",

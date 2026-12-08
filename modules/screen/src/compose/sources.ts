@@ -13,6 +13,8 @@ import { laterOf } from "./agenda-rows.js";
 import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
 import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
+import type { TourneySource } from "./tourney.js";
+import { tourneyRead } from "./sources-tourney.js";
 
 export interface ThemeNow {
   revision: number;
@@ -92,7 +94,7 @@ export interface BotGameHours {
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
-export interface Sources {
+export interface Sources extends TourneySource {
   agendaNow(tenantId: string, zoneKey: string): Promise<AgendaNow | null>;
   /** The event's whole run of show, read each time: the Studio's "what plays at…" (#267). */
   agendaItems(tenantId: string): Promise<AgendaItem[] | null>;
@@ -128,6 +130,7 @@ export interface SourceUrls {
   theming: string;
   notify: string;
   bot: string;
+  tournament?: string;
 }
 
 const READ_TIMEOUT_MS = 1500;
@@ -362,6 +365,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       if (ok && body.hours !== undefined) body.hours = botHoursOf(body.hours);
       return ok ? body : null;
     },
+    tournamentScreen: tourneyRead((path) => read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))), // prettier-ignore
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {
         host,

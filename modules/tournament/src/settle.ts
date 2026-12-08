@@ -196,6 +196,12 @@ export async function reveal(
     [w.l.s.tournament_id],
   );
   const version = (rows[0] as { leaderboard_version: number }).leaderboard_version;
+  // The venue screen holds the reveal a few minutes (screen-feed.ts), from this copy.
+  const kept = { match_id: matchId, results, awards, moves, at: w.now.toISOString() };
+  await w.c.query(`UPDATE tournament_sessions SET reveal = $2 WHERE id = $1`, [
+    w.l.s.id,
+    JSON.stringify(kept),
+  ]);
   w.emit("tournament.result.revealed", () => ({
     match_id: matchId,
     results,
