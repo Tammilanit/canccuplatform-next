@@ -9,6 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
+import { foodFields } from "../src/compose/food.js";
 import { collectSamples } from "./stack/readability.mjs";
 import { ALL_LIVE, liveFacts } from "./pool-facts.js";
 import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
@@ -67,6 +68,33 @@ function entries(): Map<string, Entry> {
   for (const r of regions)
     for (const w of r.widgets)
       if (["stats", "voice_rooms", "agenda_timeline"].includes(w.widget)) out.set(w.widget, w);
+  // The food box in the server's words now (#982: the lead labelled, the count under the
+  // pizzeria), which the fixture predates.
+  const food = out.get("food_status");
+  if (food !== undefined) {
+    const at = "2026-11-26T05:00:00.000Z";
+    const view = foodFields(
+      [
+        {
+          id: "o1",
+          seq: 1,
+          state: "open",
+          pizzeria_name: "Demo Pizzeria",
+          target_at: at,
+          closes_at: at,
+          estimate_at: null,
+          pickup: null,
+          holder_name: "Alex",
+          pizza_count: 5,
+          people_count: 5,
+          placed_at: null,
+          arrived_at: null,
+        },
+      ],
+      { nowMs: Date.parse(STATES.portrait.time), time: () => "05:00", names: false },
+    );
+    out.set("food_status", { ...food, view: { ...food.view, ...view } });
+  }
   // The demo's run of show: what runs now beside a delayed next, each its own column in portrait.
   const agenda = out.get("agenda_now");
   if (agenda !== undefined) {
