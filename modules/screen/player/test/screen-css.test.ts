@@ -62,7 +62,9 @@ describe("screen.css", () => {
 
   it("never fades a card's art with its text", () => {
     expect(fadeSelectorsHidingArt(SCREEN_CSS)).toEqual([]);
-    const slotChildren = cssWalk(SCREEN_CSS).selectors.filter((s) => /\.canccu-slot--[\w-]+\s*>/.test(s));
+    const slotChildren = cssWalk(SCREEN_CSS).selectors.filter((s) =>
+      /\.canccu-slot--[\w-]+\s*>/.test(s),
+    );
     expect(slotChildren.length).toBeGreaterThan(0);
   });
 });
