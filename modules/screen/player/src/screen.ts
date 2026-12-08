@@ -28,6 +28,7 @@ import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
+import { placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -63,6 +64,12 @@ interface Drawn {
 }
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
+
+/** An overlay claim on the screen now: one waiting under a takeover it ranks below is not. */
+function barShown(state: ScreenState, now: number, takeover: boolean): boolean {
+  const bar = claimOf(state.regions.find((r) => r.role === "overlay")?.claim);
+  return bar !== null && (!bar.hidden || !takeover) && claimShown(bar, now) !== null;
+}
 
 export class Screen {
   root: HTMLElement = document.createElement("main");
@@ -168,11 +175,7 @@ export class Screen {
     const { el } = drawn;
     if (r.role === null) delete el.dataset.role;
     else el.dataset.role = r.role;
-    const a = r.area;
-    el.style.setProperty(
-      "grid-area",
-      `${String(a.row)} / ${String(a.column)} / span ${String(a.rows)} / span ${String(a.columns)}`,
-    );
+    // Its cells: placeRegions, on the tick that follows.
     el.style.setProperty("z-index", String(r.layer));
   }
 
@@ -200,6 +203,7 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = full.keep_ticker === true ? "ticker" : "";
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
+    placeRegions(this.root, drawns, state.layout?.grid.rows ?? 12, barShown(state, now, takeover));
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
