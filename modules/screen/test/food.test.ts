@@ -5,83 +5,21 @@
  * first, with the first order's fields at the top as before; it is empty when nothing is, a
  * called-in order leaves it after 3 hours, and holder names follow the event's setting.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { newId, withTenant } from "@canccu/kit";
 import type { Event } from "@canccu/kit";
-import { applyFoodEvent } from "../src/compose/food.js";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
-import { DATABASE_URL, TENANTS, call, context, harness } from "./helpers.js";
+import { DATABASE_URL, TENANTS, call, context } from "./helpers.js";
 import type { Harness } from "./helpers.js";
-
-const NOW = "2026-01-01T17:00:00Z";
-const person = (name: string) => ({ user_id: `u_${name}`, discord_user_id: null, name });
-
-function order(id: string, over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    id,
-    seq: Number(id.slice(3)),
-    state: "open",
-    pizzeria: { id: "pz_1", name: "Demo Pizzeria" },
-    target_at: "2026-01-01T17:30:00Z",
-    closes_at: "2026-01-01T17:30:00Z",
-    estimate_at: null,
-    pickup: null,
-    holder: person("Demo Player"),
-    pizza_count: 9,
-    people_count: 7,
-    opened_at: "2026-01-01T16:40:00Z",
-    closed_at: null,
-    placed_at: null,
-    arrived_at: null,
-    done_at: null,
-    revision: 1,
-    ...over,
-  };
-}
-
-interface Widget {
-  widget: string;
-  view: Record<string, unknown>;
-}
+import { NOW, foodSuite, order } from "./food-suite.js";
 
 describe.skipIf(!DATABASE_URL)("food on the screens", () => {
+  const s = foodSuite();
+  const { apply, box } = s;
   let h: Harness;
-
-  beforeAll(async () => {
-    h = await harness();
-    h.sources.event = { name: "Demo Event" };
-    h.sources.agenda = { current: [], next: [] };
-    // The event's default zones are made at its first read.
-    await call(h, "GET", "/api/screen/zones", { session: "admin" });
+  beforeAll(() => {
+    h = s.h;
   });
-  afterAll(async () => {
-    await h.close();
-  });
-  beforeEach(async () => {
-    h.clock.now = Date.parse(NOW);
-    h.settings.alpha = {};
-    await withTenant("alpha", () => h.db.tenant((c) => c.query("DELETE FROM screen_food_orders")));
-  });
-
-  const pizza = (type: string, data: Record<string, unknown>): Event => ({
-    id: newId(),
-    type,
-    version: 1,
-    time: new Date(h.clock.now).toISOString(),
-    source: "pizza",
-    tenant: "alpha",
-    data: { actor_user_id: null, ...data },
-  });
-  const apply = (type: string, data: Record<string, unknown>) =>
-    withTenant("alpha", () => applyFoodEvent(h.db, pizza(type, data)));
-  const box = async () => {
-    const res = await call(h, "GET", "/api/screen/now?zone=main", { host: "alpha.test" });
-    expect(res.statusCode).toBe(200);
-    const regions = res.json<{ regions: { widgets: Widget[] }[] }>().regions;
-    const found = regions.flatMap((r) => r.widgets).find((w) => w.widget === "food_status");
-    expect(found).toBeDefined();
-    return found?.view ?? {};
-  };
 
   it("lists what is open or on the way, most urgent first, the first order on top (D2)", async () => {
     await apply("pizza.order.opened", { order: order("po_2") });
@@ -120,98 +58,6 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
         estimate_at: "2026-01-01T17:31:00Z",
         status_text: "On the way · about 17:31",
       }),
-    ]);
-  });
-
-  it("puts an order that is here first, with whom to collect it from", async () => {
-    await apply("pizza.order.opened", { order: order("po_2") });
-    await apply("pizza.order.arrived", {
-      order: order("po_1", { state: "arrived", arrived_at: "2026-01-01T16:55:00Z", revision: 6 }),
-      user_ids: ["u_a"],
-      people: [],
-    });
-    const v = await box();
-    expect(v).toMatchObject({ seq: 1, state: "arrived" });
-    expect((v.orders as { status_text: string }[])[0]?.status_text).toBe(
-      "Pizza is here · collect from Demo Player",
-    );
-  });
-
-  // #771: the attendee's page and the notice say the pickup place; the box said the holder's name.
-  it("says where to collect it when the holder named a place, whatever the names setting", async () => {
-    await apply("pizza.order.arrived", {
-      order: order("po_1", {
-        state: "arrived",
-        arrived_at: "2026-01-01T16:55:00Z",
-        pickup: "Entrance table",
-        revision: 6,
-      }),
-      user_ids: [],
-      people: [],
-    });
-    const rows = async () => (await box()).orders as { status_text: string }[];
-    expect((await rows())[0]?.status_text).toBe("Pizza is here · collect at Entrance table");
-    h.settings.alpha = { food_holder_names: false };
-    expect((await rows())[0]?.status_text).toBe("Pizza is here · collect at Entrance table");
-  });
-
-  // #771, the screen-energy rule: the first order's time, large, with its words small beside it.
-  // #982: each big time says what it is, the countdown's too.
-  it("leads with the first order's close or estimate time, nothing to lead with otherwise", async () => {
-    await apply("pizza.order.opened", { order: order("po_1") });
-    expect(await box()).toMatchObject({
-      big_label: "Order closes at",
-      big_text: "17:30",
-      countdown_label: "Closes in",
-    });
-    await apply("pizza.order.placed", {
-      order: order("po_1", {
-        state: "placed",
-        placed_at: "2026-01-01T16:31:00Z",
-        estimate_at: "2026-01-01T17:31:00Z",
-        revision: 4,
-      }),
-    });
-    expect(await box()).toMatchObject({
-      big_label: "Arrives about",
-      big_text: "17:31",
-      countdown_label: "Arrives in",
-    });
-    await apply("pizza.order.arrived", {
-      order: order("po_1", { state: "arrived", arrived_at: "2026-01-01T16:55:00Z", revision: 6 }),
-      user_ids: [],
-      people: [],
-    });
-    expect(await box()).toMatchObject({ big_label: null, big_text: null, countdown_label: null });
-  });
-
-  // #982: the hero said "Open · closes 13:58" over the time and again under the pizzeria.
-  it("says each fact once: the lead's row keeps only what the lead leaves out", async () => {
-    await apply("pizza.order.opened", { order: order("po_2") });
-    await apply("pizza.order.placed", {
-      order: order("po_1", {
-        state: "placed",
-        pizzeria: { id: "pz_2", name: "Demo Trattoria" },
-        placed_at: "2026-01-01T16:31:00Z",
-        estimate_at: "2026-01-01T17:31:00Z",
-        revision: 4,
-      }),
-    });
-    const rows = async () =>
-      (await box()).orders as { status_text: string; detail_text: string | null }[];
-    expect(await rows()).toEqual([
-      expect.objectContaining({ detail_text: "9 pizzas" }),
-      expect.objectContaining({ detail_text: "On the way · about 17:31" }),
-    ]);
-    await apply("pizza.order.cancelled", {
-      order: order("po_2", { state: "cancelled", revision: 9 }),
-      reason: "cancelled",
-    });
-    expect(await rows()).toEqual([expect.objectContaining({ detail_text: null })]);
-    // Late, it has no lead: its row says it all.
-    h.clock.now = Date.parse("2026-01-01T17:32:00Z");
-    expect(await rows()).toEqual([
-      expect.objectContaining({ detail_text: "On the way · running late" }),
     ]);
   });
 
@@ -284,24 +130,6 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
     const v = await box();
     expect(v).toMatchObject({ seq: 1, state: "arrived", holder_name: null });
     expect(JSON.stringify(v)).not.toContain("Demo Player");
-  });
-
-  it('says an order on the way is late once its estimate has passed, never "about" it (#918)', async () => {
-    await apply("pizza.order.placed", {
-      order: order("po_1", {
-        state: "placed",
-        placed_at: "2026-01-01T16:31:00Z",
-        estimate_at: "2026-01-01T17:31:00Z",
-        revision: 4,
-      }),
-    });
-    h.clock.now = Date.parse("2026-01-01T17:32:00Z");
-    expect(await box()).toMatchObject({
-      big_label: null,
-      big_text: null,
-      countdown_at: null,
-      orders: [expect.objectContaining({ status_text: "On the way · running late" })],
-    });
   });
 
   it("shows nothing of Food while Food is off: no box, no claim, no ticker line (#918)", async () => {
