@@ -217,6 +217,20 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
  * stats stay with the match's result.
  */
 async function forgetGameNames(c: SqlClient, user: string): Promise<void> {
+  // A person has one name per game in the table, but a link the crew set earlier in another match
+  // may still tie an older name to them: those names, by match, come from the sheets' links.
+  const { rows: sheets } = await c.query(
+    `SELECT match_id, decisions->'links' AS links FROM tournament_sheets
+     WHERE jsonb_typeof(decisions->'links') = 'object'`,
+    [],
+  );
+  const linked = new Map<string, string[]>();
+  for (const r of sheets as { match_id: string; links: Record<string, string> }[]) {
+    const ns = Object.entries(r.links)
+      .filter(([, to]) => to === user)
+      .map(([n]) => lower(n));
+    if (ns.length > 0) linked.set(r.match_id, ns);
+  }
   const { rows: own } = await c.query(
     `SELECT game_key, name FROM tournament_game_names WHERE user_id = $1`,
     [user],
@@ -224,18 +238,21 @@ async function forgetGameNames(c: SqlClient, user: string): Promise<void> {
   const names = new Map<string, string[]>();
   for (const r of own as { game_key: string; name: string }[])
     names.set(r.game_key, [...(names.get(r.game_key) ?? []), lower(r.name)]);
+  // Compared as parsed values: the read's text form escapes quotes and backslashes in a name.
   const { rows } = await c.query(
-    `SELECT sc.id, sc.read, s.game_id, s.game_name FROM tournament_screens sc
+    `SELECT sc.id, sc.match_id, sc.read, s.game_id, s.game_name FROM tournament_screens sc
      JOIN tournament_sessions s ON s.tenant_id = sc.tenant_id AND s.id = sc.session_id
-     WHERE sc.read IS NOT NULL AND EXISTS (SELECT 1 FROM tournament_game_names g
-       WHERE g.user_id = $1 AND strpos(lower(sc.read::text), lower(g.name)) > 0)`,
-    [user],
+     WHERE sc.read IS NOT NULL AND jsonb_typeof(sc.read->'players') = 'array' AND (
+       sc.match_id = ANY($2::text[]) OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(sc.read->'players') p, tournament_game_names g
+         WHERE g.user_id = $1 AND lower(btrim(p->>'name')) = lower(btrim(g.name))))`,
+    [user, [...linked.keys()]],
   );
-  for (const r of rows as ({ id: string; read: ScreenRead } & Pick<
+  for (const r of rows as ({ id: string; match_id: string; read: ScreenRead } & Pick<
     SessionRow,
     "game_id" | "game_name"
   >)[]) {
-    const mine = names.get(gameKeyOf(r)) ?? [];
+    const mine = [...(names.get(gameKeyOf(r)) ?? []), ...(linked.get(r.match_id) ?? [])];
     const players = r.read.players.map((p) =>
       mine.includes(lower(p.name)) ? { ...p, name: REMOVED } : p,
     );

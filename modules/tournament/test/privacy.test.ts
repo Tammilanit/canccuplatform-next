@@ -230,4 +230,38 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       ["sc_other", "Ace"],
     ]);
   });
+
+  test("delete: an older linked in-game name and a name with a quote or backslash leave the reads (#1013)", async () => {
+    const mine = await createSession(w);
+    await signUp(w, mine.id, "p1");
+    const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [mine.id]); // prettier-ignore
+    const tenant = (rows[0] as { tenant_id: string }).tenant_id;
+    const odd = 'Ace\\1 "x"';
+    // Only the latest name is in the table; the earlier one lives in match 1's sheet link.
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', $2, now())`,
+      [tenant, odd],
+    );
+    const player = (name: string) => ({ name, team: null, place: 1, stats: {}, unsure: false });
+    for (const [id, m, name] of [
+      ["sc_1", "m1", "Zephyr_Q4Z"],
+      ["sc_2", "m2", odd],
+    ] as [string, string, string][])
+      await pool.query(
+        `INSERT INTO tournament_screens (tenant_id, id, session_id, match_id, file, bytes, content_type, source, uploaded_by_name, state, read, created_at)
+         VALUES ($1, $2, $3, $4, 'f.png', 1, 'image/png', 'crew', 'Lead', 'saved', $5, now())`,
+        [tenant, id, mine.id, m, JSON.stringify({ players: [player(name)], teams: [] })],
+      );
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, updated_at)
+       VALUES ($1, 'm1', $2, $3, now())`,
+      [tenant, mine.id, JSON.stringify({ rows: {}, links: { Zephyr_Q4Z: "u_p1" } })],
+    );
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const out = await pool.query(`SELECT read FROM tournament_screens ORDER BY id`);
+    expect(
+      out.rows.map((r: { read: { players: { name: string }[] } }) => r.read.players[0]?.name),
+    ).toEqual(["Removed player", "Removed player"]);
+  });
 });
