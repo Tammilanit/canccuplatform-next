@@ -27,6 +27,7 @@ import {
   finalOf,
   place,
   podiumOf,
+  revealScore,
   roundsOf,
   scoreOf,
   scoringMatches,
@@ -223,6 +224,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
       return {
         match_id: r.match_id ?? null,
         advances_to: advancesTo(run, r.match_id),
+        score: revealScore(run, r.match_id),
         results: list(r.results)
           .filter((x) => typeof x.rank === "number")
           .sort((a, b) => (a.rank as number) - (b.rank as number))

@@ -268,7 +268,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
       ],
     });
     // The final as the plan draws it beside the bracket: its best of and its planned start.
-    const final = (f.phase as { final: { best_of: number; at: string } }).final;
+    const final = (f.phase as unknown as { final: { best_of: number; at: string } }).final;
     expect(final.best_of).toBeGreaterThanOrEqual(1);
     expect(Date.parse(final.at)).toBeGreaterThan(Date.parse(s.starts_at));
     expect(f.progress).toMatchObject({
@@ -355,9 +355,18 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
   });
 
   test("the reveal names where the winner goes on and the MVP's stat", async () => {
-    const s = await createSession(w, { label: "Heat" });
-    await signUp(w, s.id, "p1", "p2", "p3");
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, label: "Heat" });
+    await signUp(w, s.id, "p1", "p2");
     await w.matches.lock(s.run_id);
+    // A best of three to the first side, two games to one.
+    const m = runOf(s.run_id).matches[0] as RunView["matches"][number];
+    const [one, two] = [m.sides[0]?.side_id ?? "", m.sides[1]?.side_id ?? ""];
+    m.games = [
+      [one, two],
+      [two, one],
+      [one, two],
+    ].map((result, i) => ({ number: i + 1, result }));
+    m.winner = one;
     await w.matches.settle(s.run_id);
     const { rows } = await pool.query(`SELECT reveal FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
     const kept = (rows[0] as { reveal: { results: { players: { game_stats: unknown }[] }[] } }).reveal; // prettier-ignore
@@ -371,6 +380,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     expect((await feed()).phase).toMatchObject({
       kind: "reveal",
       advances_to: null,
+      score: { winner: 2, other: 1 },
       awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills" }],
     });
   });

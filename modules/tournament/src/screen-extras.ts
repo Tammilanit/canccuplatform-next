@@ -46,7 +46,8 @@ export function roundOver(run: RunView): boolean {
 /** The matches a scoring phase lists: a bracket's current round, else the session's one match. */
 export function scoringMatches(run: RunView, bracket: boolean, match: RunMatch | undefined) {
   const list = bracket ? run.matches.filter((m) => m.round === currentRound(run)) : [match];
-  return list.flatMap((m) =>
+  return list.flatMap(
+    (m) =>
     m === undefined ? [] : [{ label: m.label, state: m.state, sides: m.sides.map((s) => ({ name: s.name })) }], // prettier-ignore
   );
 }
@@ -58,6 +59,21 @@ export function advancesTo(run: RunView | null, matchId: unknown): string | null
   const rounds = roundsOf(run);
   if (m.round >= rounds) return null;
   return m.round + 1 === rounds ? "the final" : `round ${String(m.round + 1)}`;
+}
+
+/**
+ * The score of a revealed match between two sides ("13 to 9" on the plan, here games won): the
+ * winner's and the other's, from the match the reveal is about; null for more than two sides or
+ * before a game was entered.
+ */
+export function revealScore(run: RunView | null, matchId: unknown) {
+  // A session's one match goes by `<session id>-m1` in the tournament, not by the run's id.
+  const one = run?.matches.length === 1 ? run.matches[0] : undefined;
+  const m = run?.matches.find((x) => x.id === matchId) ?? one;
+  if (m == null || m.sides.length !== 2 || m.winner === null) return null;
+  const other = m.sides.find((x) => x.side_id !== m.winner)?.side_id ?? "";
+  const [won, lost] = [scoreOf(m, m.winner), scoreOf(m, other)];
+  return won === null || lost === null ? null : { winner: won, other: lost };
 }
 
 type Data = Record<string, unknown>;
