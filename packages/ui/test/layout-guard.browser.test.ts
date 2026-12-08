@@ -55,6 +55,14 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(await problems(box("top_games", 40, 40, "top_games", TOP) + box("online", 680, 40, "activity_graph", GRAPH))).toEqual([]);
   }); // prettier-ignore
 
+  it("still reports a cut name beside an endless pseudo-element roll on the body", async () => {
+    const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';
+    const roll = `body::before { content: ""; position: fixed; inset: 0; pointer-events: none; animation: roll 9s linear infinite; }
+      @keyframes roll { from { transform: translateY(0); } to { transform: translateY(10px); } }`;
+    const list = await problems(box("top_games", 40, 40, "top_games", long), roll);
+    expect(checks(list)).toContain("cut top_games");
+  }); // prettier-ignore
+
   it("fails a name cut with no …, and passes it cut with one", async () => {
     const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';
     const cut = await problems(box("top_games", 40, 40, "top_games", long));

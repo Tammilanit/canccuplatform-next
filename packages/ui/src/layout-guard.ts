@@ -70,7 +70,12 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     const target = effect?.target;
     if (a.playState !== "running" || effect?.getTiming().iterations !== Infinity) return [];
     const moves = effect.getKeyframes().some((k) => MOVES.some((m) => m in k));
-    return moves && target instanceof Element ? [target] : [];
+    // A pseudo-element's motion (Arcade's body::before roll) reports its originating element as the
+    // target but moves no real text. nodeType, not instanceof: the Studio hands in an iframe's
+    // document, whose nodes are of another realm. An ancestor of the layout would exempt the screen.
+    const pseudo = (effect as KeyframeEffect & { pseudoElement?: string | null }).pseudoElement;
+    if (!moves || pseudo != null || target?.nodeType !== 1) return [];
+    return layout.contains(target) && target !== layout ? [target] : [];
   });
   const moving = (el: Element) =>
     el.closest('[data-fit="step"], [data-fit="crawl"]') !== null ||

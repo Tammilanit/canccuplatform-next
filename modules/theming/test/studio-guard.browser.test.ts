@@ -56,6 +56,26 @@ describe.skipIf(browser === undefined)(
       ]);
     });
 
+    it("does not flag an endless crawl inside a clipping box, as the screens' own run does not", async () => {
+      await heldDraft(s);
+      const crawl = `<style>@keyframes c { from { transform: translateX(0); } to { transform: translateX(-3000px); } }</style><div style="overflow:hidden;width:300px"><div style="white-space:nowrap;width:max-content;animation:c 90s linear infinite">${"Crawling line of text ".repeat(20)}</div></div>`;
+      const { page } = await openStudio(
+        s,
+        { main: zoneState("Main", null, []) },
+        {
+          ack: true,
+          screen: screen("Demo Game", "30px").replace(
+            "</div></div></div>",
+            `${crawl}</div></div></div>`,
+          ),
+        },
+      );
+      await expect
+        .poll(() => page.locator("[data-layout-guard]").getAttribute("data-checked"))
+        .toBe("1");
+      expect(await page.locator("[data-layout-guard]").isVisible()).toBe(false);
+    });
+
     it("shows nothing for a screen drawn well", async () => {
       await heldDraft(s);
       const { page } = await openStudio(
