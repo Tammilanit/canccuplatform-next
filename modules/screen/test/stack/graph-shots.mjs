@@ -3,7 +3,8 @@
 // them (the demo stack has no bot, handed.mjs). The views follow src/compose/activity.ts, which
 // test/compose-activity.test.ts holds to its contract; the scale and named hours are graph.ts's own.
 import { graphOf } from "../../src/compose/graph.ts";
-import { SAMPLE, unitsOf } from "./handed.mjs";
+import { SAMPLE } from "./handed.mjs";
+import { unitsOf } from "./coming-hours.mjs";
 
 /** Sheet 16's four themes, as the built-in themes draw them: Default, Light, Demo night, Hostile. */
 export const GRAPH_THEMES = ["default", "daylight", "synthwave", "terminal"];
