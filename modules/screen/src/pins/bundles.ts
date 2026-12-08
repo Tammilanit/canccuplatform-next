@@ -4,7 +4,7 @@
  * runs any more, and `/screen/b/<version>/` serves it from here. The store keeps the last 5
  * versions, the platform's own and every one a pin names or a timed pin restores (`prune`).
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { platformFilesDir } from "@canccu/kit";
@@ -34,6 +34,34 @@ export async function heldBundle(
   pinned: string | null,
 ): Promise<string | null> {
   return pinned !== null && (await bundles.available()).includes(pinned) ? pinned : null;
+}
+
+/** What a kiosk loads from this container: the bundle and the worker that caches it. */
+const BUILD_FILES = [...BUNDLE_FILES.keys(), "sw.js"];
+
+/**
+ * The bundle version this container serves: the platform version, except on `dev`, which every
+ * dev deploy shares, so a kiosk would never see a new one (#1024). There it is `dev-` and a hash
+ * of the player build, which every container of one image agrees on, and which changes exactly
+ * when the files a kiosk would reload into do. A dev server without the build stays `dev`.
+ */
+export async function platformBundle(version: string, playerDir: string): Promise<string> {
+  if (version !== "dev") return version;
+  const hash = createHash("sha256");
+  let found = false;
+  for (const file of BUILD_FILES) {
+    const bytes = await readFile(join(playerDir, file)).catch((err: unknown) => {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw err;
+    });
+    // Each file framed by its name and length, so bytes moved between files hash anew.
+    hash.update(`${file}\0${bytes === null ? "-" : bytes.length}\0`);
+    if (bytes !== null) {
+      found = true;
+      hash.update(bytes);
+    }
+  }
+  return found ? `dev-${hash.digest("hex").slice(0, 12)}` : version;
 }
 
 export function bundlesDir(filesRoot: string): string {
