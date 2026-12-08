@@ -30,7 +30,7 @@ async function feed() {
     headers: { host: "tournament:8080", ...SCREEN.headers("tournament") },
   });
   expect(r.statusCode).toBe(200);
-  return r.json<{ phase: Record<string, unknown> | null; finalists: unknown }>();
+  return r.json<{ phase: Record<string, unknown> | null; finalists: unknown } & Record<string, unknown>>(); // prettier-ignore
 }
 
 const runOf = (id: string) => w.matches.runs.get(id) as RunView;
@@ -155,5 +155,56 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
       podium: [{ place: "2nd", name: "Player 2", initial: "P" }],
     });
     expect(f.finalists).toBeNull();
+  });
+  test("the evening's stories from two finished sessions (#950)", async () => {
+    const one = await createSession(w, { label: "One" });
+    await signUp(w, one.id, "p1", "p2", "p3");
+    await w.matches.lock(one.run_id);
+    await w.matches.settle(one.run_id, [2, 1, 3]);
+    const two = await createSession(w, { label: "Two", starts_at: at(100).toISOString() });
+    await signUp(w, two.id, "p1", "p2", "p3");
+    await w.matches.lock(two.run_id);
+    await w.matches.settle(two.run_id, [1, 2, 3]);
+    await pool.query(
+      `UPDATE tournament_points SET game_stats = '{"kills": 24}' WHERE session_id = $1 AND user_id = 'u_p1'`,
+      [two.id],
+    );
+    w.now = at(130);
+    const f = await feed();
+    expect(f.rivalry).toMatchObject({ a: { name: "Player 1", wins: 1 }, played: 2, text: "1–1 tonight" }); // prettier-ignore
+    expect(f.stat_highlights).toMatchObject({
+      cards: [{ title: "Most kills tonight", name: "Player 1", text: "24 kills", session: "Demo Game Two" }], // prettier-ignore
+    });
+    expect(f.recap).toMatchObject({
+      session: { id: two.id, name: "Demo Game Two" },
+      podium: [{ place: "1st", name: "Player 1" }, { place: "2nd", name: "Player 2" }, { place: "3rd" }], // prettier-ignore
+    });
+    // Each of the two winners won for the first time tonight; Player 3's evening has no story.
+    const cards = (f.spotlights as { cards: { name: string; headline: string }[] }).cards;
+    expect(cards.map((c) => [c.name, c.headline]).sort()).toEqual([
+      ["Player 1", "First win ever"],
+      ["Player 2", "First win ever"],
+    ]);
+    const moments = f.best_moments as { photo_url: string | null; moments: { headline: string }[] };
+    expect(moments.photo_url).toBeNull();
+    expect(moments.moments.map((m) => m.headline)).toEqual([
+      "Player 1 takes 1st",
+      "24 kills",
+      "Player 2 takes 1st",
+    ]);
+    // Nobody stood anywhere before the evening: no one climbed.
+    expect(f.climber).toBeNull();
+    // A player who deleted their data is in no story (D16).
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const after = await feed();
+    const stories = [
+      "spotlights",
+      "stat_highlights",
+      "rivalry",
+      "climber",
+      "recap",
+      "best_moments",
+    ];
+    expect(JSON.stringify(stories.map((k) => after[k]))).not.toContain("Player 1");
   });
 });

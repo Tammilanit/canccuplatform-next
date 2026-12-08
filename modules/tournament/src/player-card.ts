@@ -6,6 +6,7 @@
  */
 import type { SqlClient } from "@canccu/kit";
 import { standingsOf } from "./points.js";
+import { place } from "./screen-extras.js";
 
 export interface PlayerCard {
   user_id: string | null;
@@ -103,4 +104,16 @@ export async function playerCards(
       p.user_id === null ? [] : (byUser.get(p.user_id) ?? []),
     );
   });
+}
+
+/** A card as the screens draw it (contracts/tournament.md, The screens' read). */
+export function cardView(card: PlayerCard, photoUrl: string | null) {
+  return {
+    name: card.name,
+    initial: Array.from(card.name.trim())[0]?.toUpperCase() ?? "?",
+    badges: card.badges.map((text) => ({ text })),
+    points: card.points,
+    best: card.best === null ? null : { place: place(card.best.place), session: card.best.session },
+    photo_url: photoUrl,
+  };
 }
