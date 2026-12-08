@@ -27,6 +27,7 @@ const EVENT = Array.from({ length: 50 }, (_, i) => {
     time_text: `${String(hour).padStart(2, "0")}:00`,
     online,
     in_voice: Math.round(online / 4),
+    messages: Math.round(online * 1.5 + 30 * Math.cos(i / 2)),
     games: Math.round(online / 3),
     top: GAMES[i % 7 < 3 ? 0 : i % 5] ?? GAMES[0],
   };
@@ -122,7 +123,7 @@ const BOXES = {
     voice: () => widget(bars(LAST_DAY, "games", "Games · 24 h", 4)),
     top_games: () => TOP_GAMES,
     right_now: () => widget(hourByDay()),
-    rail: () => widget(bars(EVENT, "online", "Online · 50 h", 4)),
+    rail: () => widget(bars(EVENT, "messages", "Chat · 50 h", 4)),
   },
   "pulse-graphs": {
     hero: () => widget(hourByDay()),
