@@ -45,6 +45,16 @@ const SPAN = el(
   },
 );
 
+// The same items as a day schedule (amendment 4), time · name · place, for a box whose line would
+// cut a name or leave an item out: the player picks the form once it is laid out (timeline-fit.ts).
+const SLOT = el("li", "slot", [
+  el("span", "starts", [f("starts_text")]),
+  el("span", "what", [
+    el("strong", "name", [f("name")]),
+    sec("place", el("span", "where", [f("place")])),
+  ]),
+]);
+
 const MARK = el(
   "p",
   null,
@@ -83,6 +93,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       ],
       { class: [t("canccu-widget__track canccu-widget__track--h"), f("hours")] },
     ),
+    el("ol", "schedule", [sec("items", SLOT)]),
   ],
   // The lead, then a row per order (D2), in the server's words; never the API's state (#771).
   // Each time with what it is (#982). A row draws both its status, for the ticker's one line, and

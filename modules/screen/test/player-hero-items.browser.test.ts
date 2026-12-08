@@ -249,6 +249,19 @@ describe.skipIf(browser === undefined)("the coming hours' now line", { timeout: 
         const page = await screenPage(browser, code, size, first + 15 * 60_000, "");
         await draw(page, state);
         await tick(page, 0);
+        // A box whose line would cut a label or leave an item out draws the day schedule (#981):
+        // no line there to cross any text, and the schedule in its place.
+        const list = await page.$eval(".canccu-widget--agenda_timeline", (w) => {
+          const shown = (sel: string) => (w.querySelector(sel)?.getClientRects().length ?? 0) > 0;
+          return (w as HTMLElement).dataset.form === "list"
+            ? { line: shown(".canccu-widget__now"), schedule: shown(".canccu-widget__schedule") }
+            : null;
+        });
+        if (list !== null) {
+          expect(list).toEqual({ line: false, schedule: true });
+          await page.close();
+          return;
+        }
         const crossings = await page.evaluate(() => {
           const line = document.querySelector(".canccu-widget__now");
           if (line === null) return null;

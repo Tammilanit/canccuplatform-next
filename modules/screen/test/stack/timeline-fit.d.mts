@@ -7,4 +7,4 @@ interface Extent {
 }
 export function touchingNext(boxes: Extent[], gap?: number): number[];
 export function outsideBlock(pairs: { name: string; block: Extent; text: Extent }[]): string[];
-export function timelineFits(page: unknown): Promise<void>;
+export function timelineFits(page: unknown, form?: "line" | "list"): Promise<void>;

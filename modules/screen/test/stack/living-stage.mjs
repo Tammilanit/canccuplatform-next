@@ -2,7 +2,9 @@
 // living.mjs hands its own: the background over a day (morning, the evening's peak, late night)
 // and the hype low and high. Each frame is its own state, the page reloaded for it: the time of
 // day comes from the event's time zone, handed so that its clock reads the frame's hour now.
+import { timelineFields } from "../../src/compose/timeline.ts";
 import { turnsSettled } from "./dashboard.mjs";
+import { unitsOf } from "./coming-hours.mjs";
 import { keyArt } from "./handed.mjs";
 
 /** The game's art as the server sends it, blurred; the demo cover stands in (handed-stage.mjs). */
@@ -30,14 +32,30 @@ function zoneAt(hour) {
   return offset === 0 ? "Etc/GMT" : `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`;
 }
 
+/**
+ * The coming hours as the server composes them in `zone` (#981): the server wrote the line's hour
+ * times in the event's own zone, so a frame that moves the clock draws it again from its items,
+ * which keep their instants, as do its food marks. Without it the morning and the late night showed the afternoon's line.
+ */
+function lineIn(w, area, zone) {
+  if (w.widget !== "agenda_timeline" || w.view.empty || area === undefined) return w;
+  const time = (iso) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(iso)); // prettier-ignore
+  const items = w.view.items.map((i, n) => ({ id: `ai_${n}`, title: i.name, kind: i.kind, starts_at: i.starts_at, ends_at: i.ends_at, delay_minutes: 0, location: i.place, visibility: "public", status: "scheduled", zone: null })); // prettier-ignore
+  const fields = timelineFields(items, { nowMs: Date.now(), timeZone: zone, zoneKey: undefined, unitsWide: unitsOf(area.columns), orders: w.view.marks.map((m) => ({ state: "open", closes_at: m.at })), time }); // prettier-ignore
+  return fields === null ? w : { ...w, view: { ...w.view, ...fields } };
+}
+
 export function withStageLife(view) {
   frame = 0;
   return (s) => {
     const f = STAGE_FRAMES[view][frame];
     const stage = s.display?.stage ?? { phase: "build_up", kind: null, tint: null };
+    const zone = zoneAt(f.hour);
     return {
       ...s,
-      tenant: { ...s.tenant, time_zone: zoneAt(f.hour) },
+      tenant: { ...s.tenant, time_zone: zone },
+      regions: s.regions.map((r) => ({ ...r, widgets: r.widgets.map((w) => lineIn(w, r.area, zone)) })),
       // One look a frame: a look with no cycle, so the frame shows the one it is named for.
       theme: { ...s.theme, backdrop: { looks: [f.look], game_art: true, daylight: true, hype: true } },
       display: {

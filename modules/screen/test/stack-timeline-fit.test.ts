@@ -40,4 +40,41 @@ describe("the coming hours' check on a page", () => {
     await expect(timelineFits(page)).rejects.toThrow("left the page");
     expect(page.waitForSelector).toHaveBeenCalledWith(expect.any(String), { state: "attached" });
   });
+
+  const drawn = (found: unknown) => ({
+    evaluate: vi.fn(() => Promise.resolve(found)),
+    waitForSelector: vi.fn(() => Promise.resolve()),
+  });
+  const zero = box(0, 0, 0, 0);
+
+  // #981: no ellipsis and no clamp where the line is kept.
+  it("fails when the line cuts a label", async () => {
+    const page = drawn({
+      form: "line",
+      size: 28,
+      times: [],
+      pairs: [],
+      cut: ["Board games corner"],
+    });
+    await expect(timelineFits(page)).rejects.toThrow("cuts a label: Board games corner");
+  });
+
+  // The schedule hides the line, whose times then all stand at 0 (#981).
+  it("checks the day schedule's rows, not the line it hides", async () => {
+    const page = drawn({ form: "list", size: 28, times: [zero, zero], pairs: [], cut: [] });
+    await expect(timelineFits(page)).resolves.toBeUndefined();
+  });
+
+  it("fails when the day schedule cuts a row", async () => {
+    const page = drawn({ form: "list", size: 28, times: [], pairs: [], cut: ["Pub quiz"] });
+    await expect(timelineFits(page)).rejects.toThrow("schedule cuts a row: Pub quiz");
+  });
+
+  // Each shot that names its form fails on the other (#981): a list where the line should stay.
+  it("fails when the box shows another form than the shot is for", async () => {
+    const list = drawn({ form: "list", size: 28, times: [], pairs: [], cut: [] });
+    await expect(timelineFits(list, "line")).rejects.toThrow("shows the list, not the line");
+    const line = drawn({ form: "line", size: 28, times: [], pairs: [], cut: [] });
+    await expect(timelineFits(line, "line")).resolves.toBeUndefined();
+  });
 });

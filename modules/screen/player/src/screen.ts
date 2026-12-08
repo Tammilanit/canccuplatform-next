@@ -24,7 +24,7 @@ import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements, fitTyped } from "./fit.js";
-import { fitTimelineAxis } from "./timeline-fit.js";
+import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
@@ -232,6 +232,7 @@ export class Screen {
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     fitAnnouncements(this.root);
     fitTyped(this.root);
+    fitTimelineForm(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
     fitAgendaRows(this.root);
