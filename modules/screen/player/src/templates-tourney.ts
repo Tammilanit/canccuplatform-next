@@ -309,17 +309,21 @@ const AFTER: TreeNode[] = [
   ),
   sec(
     "champion",
-    el("h1", "tourney-champ-title", [t("Champion")]),
+    // Two columns (PO, 2026-12-06): the 3:4 portrait, then the crowned title and the card; the
+    // others smaller along the foot of the right column (sheet 24, 6).
     sec(
       "card",
+      el("div", "tourney-portrait", [
+        // The Winner photo the crew took, else the card's own, else the initial (compose).
+        sec("photo_url", img("photo_url", "tourney-photo", [f("name")])),
+        not("photo_url", el("span", "tourney-initial", [f("initial")])),
+      ]),
       el("div", "tourney-champ", [
         el("span", "tourney-crown", [], { "aria-hidden": [t("true")] }),
-        el("div", "tourney-face", [
-          // The Winner photo the crew took, else the card's own, else the initial.
-          sec("photo_url", img("photo_url", "tourney-photo", [f("name")])),
-          not("photo_url", el("span", "tourney-initial", [f("initial")])),
-        ]),
+        el("h1", "tourney-champ-title", [t("Champion")]),
         el("p", "tourney-champ-name", [f("name")]),
+        // The card's badges, season points and best result.
+        ...CARD.slice(2),
       ]),
     ),
     el("ul", "tourney-podium", [

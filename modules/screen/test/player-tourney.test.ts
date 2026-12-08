@@ -172,7 +172,42 @@ describe("the tournament's phases on the whole stage", () => {
     el.remove();
   });
 
-  it("crowns the champion with the Winner photo, the others at the sides", () => {
+  it("draws the champion in two columns: the 3:4 portrait, then the crowned title and the card", () => {
+    const card = {
+      name: "Nova",
+      initial: "N",
+      badges: [{ text: "MVP ×1" }, { text: "3 podiums" }],
+      points: 14,
+      best: { place: "1st", session: "Demo Arena 5v5" },
+      photo_url: "/api/tournament/photos/card",
+    };
+    const podium = [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }]; // prettier-ignore
+    const el = drawn({ kind: "champion", hype: "after", card, podium, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
+    const body = el.querySelector(".canccu-widget__tourney-body");
+    expect([...(body?.children ?? [])].map((c) => c.className)).toEqual([
+      "canccu-widget__tourney-portrait",
+      "canccu-widget__tourney-champ",
+      "canccu-widget__tourney-podium",
+    ]);
+    // The Winner photo wins over the card's own.
+    expect(el.querySelector(".canccu-widget__tourney-portrait img")?.getAttribute("src")).toBe("/api/tournament/photos/p1"); // prettier-ignore
+    const champ = ".canccu-widget__tourney-champ";
+    expect(el.querySelector(`${champ} .canccu-widget__tourney-crown`)).not.toBeNull();
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-title`)).toEqual(["Champion"]);
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-name`)).toEqual(["Nova"]);
+    expect(texts(el, `${champ} .canccu-widget__tourney-badges li`)).toEqual([
+      "MVP ×1",
+      "3 podiums",
+    ]);
+    expect(texts(el, `${champ} .canccu-widget__tourney-points strong`)).toEqual(["14"]);
+    expect(texts(el, `${champ} .canccu-widget__tourney-best`)).toEqual(["Best: 1st · Demo Arena 5v5"]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tourney-podium li")).toEqual([
+      "K2nd · Kestrel",
+      "J3rd · Juno",
+    ]);
+  });
+
+  it("puts the champion's initial in the portrait when no photo was taken", () => {
     const card = {
       name: "Nova",
       initial: "N",
@@ -181,15 +216,9 @@ describe("the tournament's phases on the whole stage", () => {
       best: null,
       photo_url: null,
     };
-    const podium = [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }]; // prettier-ignore
-    const el = drawn({ kind: "champion", hype: "after", card, podium, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-champ-title")).toEqual(["Champion"]);
-    expect(el.querySelector(".canccu-widget__tourney-champ img")?.getAttribute("src")).toBe("/api/tournament/photos/p1"); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-champ-name")).toEqual(["Nova"]);
-    expect(texts(el, ".canccu-widget__tourney-podium li")).toEqual([
-      "K2nd · Kestrel",
-      "J3rd · Juno",
-    ]);
+    const el = drawn({ kind: "champion", hype: "after", card, podium: [], photo_url: null });
+    expect(el.querySelector(".canccu-widget__tourney-portrait img")).toBeNull();
+    expect(texts(el, ".canccu-widget__tourney-portrait .canccu-widget__tourney-initial")).toEqual(["N"]); // prettier-ignore
   });
 
   it("puts the sign-up QR on the last call, its kind a class with a hyphen", () => {

@@ -1,37 +1,63 @@
 /*
- * The tournament's finale and its motion (#948; sheet 24, 6): the champion with the crown and the
- * others at the sides, the confetti of the reveal and the champion, and the motion sheet 24 gives
+ * The tournament's finale and its motion (#948; sheet 24, 6): the champion in two columns over the
+ * others, the confetti of the reveal and the champion, and the motion sheet 24 gives
  * every phase: slide-ins, bars that grow, the finalist's deal, slams and glow. At the `none` level
  * nothing moves; at `calm` the phases fade in and the confetti hangs still; at `moderate`
  * everything plays. Units and layer as tourney.css.
  */
 @layer canccu-base {
-  /* The champion (sheet 24, 6): CHAMPION in gold, the crown, the face, the others at the sides. */
+  /* The champion (sheet 24, 6): the gold glow behind the portrait. */
   .canccu-widget__tourney--champion::before {
     content: "";
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      ellipse at 50% 55%,
+      ellipse at 25% 50%,
       color-mix(in srgb, var(--canccu-tourney-gold) 24%, transparent),
       transparent 70%
     );
   }
 
+  /* Two columns (PO, 2026-12-06): the portrait, then the title and the card over the others. */
   .canccu-widget__tourney--champion .canccu-widget__tourney-body {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the champion between the others */
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-rows: auto 1fr 1fr;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a portrait beside its lines */
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto;
     align-items: center;
-    justify-items: center;
-    gap: calc(1 * var(--canccu-u)) calc(4 * var(--canccu-u));
+    gap: calc(2 * var(--canccu-u)) calc(6 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-portrait {
+    grid-row: 1 / -1;
+    height: calc(50 * var(--canccu-u));
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    border-radius: var(--canccu-card-radius, var(--canccu-radius));
+    border: calc(0.6 * var(--canccu-u)) solid var(--canccu-tourney-gold);
+    background: var(--canccu-color-surface);
+    box-shadow: 0 0 calc(6 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-tourney-gold) 40%, transparent);
+  }
+
+  .canccu-widget__tourney-portrait .canccu-widget__tourney-initial {
+    font-size: calc(24 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(1.4 * var(--canccu-u));
+    min-width: 0;
   }
 
   .canccu-widget__tourney-champ-title {
-    grid-column: 1 / -1;
+    margin: 0;
     font-family: var(--canccu-font-display);
-    font-size: calc(14 * var(--canccu-u));
+    font-size: calc(13 * var(--canccu-u));
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -41,70 +67,73 @@
       color-mix(in srgb, var(--canccu-tourney-gold) 50%, transparent);
   }
 
-  .canccu-widget__tourney-champ {
-    grid-column: 2;
-    grid-row: 2 / span 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(1.4 * var(--canccu-u));
-  }
-
   .canccu-widget__tourney-crown {
-    width: calc(16 * var(--canccu-u));
-    height: calc(5 * var(--canccu-u));
-    margin-bottom: calc(-1 * var(--canccu-u));
+    width: calc(13 * var(--canccu-u));
+    height: calc(4 * var(--canccu-u));
     background: var(--canccu-tourney-gold);
     clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%);
   }
 
-  .canccu-widget__tourney-champ .canccu-widget__tourney-face {
-    width: calc(27 * var(--canccu-u));
-    border-width: calc(0.6 * var(--canccu-u));
-  }
-
-  .canccu-widget__tourney-champ .canccu-widget__tourney-initial {
-    font-size: calc(15 * var(--canccu-u));
-  }
-
   .canccu-widget__tourney-champ-name {
+    margin: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
     font-family: var(--canccu-font-display);
-    font-size: calc(11 * var(--canccu-u));
+    font-size: calc(9 * var(--canccu-u));
     font-weight: 700;
-    line-height: 1;
+    line-height: 1.05;
   }
 
+  /* The badges in one row (the card's own wrap, sheet 08). */
+  .canccu-widget__tourney-champ .canccu-widget__tourney-badges {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-badges li {
+    border-color: var(--canccu-tourney-gold);
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-points {
+    font-size: calc(4 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-points strong {
+    font-size: calc(7 * var(--canccu-u));
+    color: var(--canccu-tourney-gold);
+  }
+
+  .canccu-widget__tourney-champ .canccu-widget__tourney-best {
+    font-size: calc(4 * var(--canccu-u));
+  }
+
+  /* The others, smaller, along the foot of the right column. */
   .canccu-widget__tourney-podium {
-    display: contents;
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(1.6 * var(--canccu-u)) calc(4 * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .canccu-widget__tourney-podium li {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: calc(1 * var(--canccu-u));
-    font-size: calc(4.6 * var(--canccu-u));
+    gap: calc(1.2 * var(--canccu-u));
+    font-size: calc(3.6 * var(--canccu-u));
     font-weight: 700;
   }
 
-  .canccu-widget__tourney-podium li:nth-child(1) {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-  }
-  .canccu-widget__tourney-podium li:nth-child(2) {
-    grid-column: 3;
-    grid-row: 2;
-    align-self: end;
-  }
-  .canccu-widget__tourney-podium li:nth-child(3) {
-    grid-column: 3;
-    grid-row: 3;
-    align-self: start;
+  .canccu-widget__tourney-podium p {
+    margin: 0;
   }
 
   .canccu-widget__tourney-podium .canccu-widget__tourney-avatar {
-    width: calc(10 * var(--canccu-u));
-    font-size: calc(5 * var(--canccu-u));
+    width: calc(7 * var(--canccu-u));
+    font-size: calc(3.6 * var(--canccu-u));
   }
 
   /* Confetti at the reveal and the champion: two layers of pieces in the theme's colours. */
