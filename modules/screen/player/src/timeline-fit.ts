@@ -85,7 +85,8 @@ export function fitTimelineForm(root: ParentNode): void {
     if (slots.length > 0 && !lineFits(widget)) {
       widget.dataset.form = "list";
       // One row always stays: the first item says the most.
-      while (overflows(widget) && slots.length > 1) (slots.pop() as HTMLElement).classList.add(SLOT_OFF);
+      while (overflows(widget) && slots.length > 1)
+        (slots.pop() as HTMLElement).classList.add(SLOT_OFF);
     }
     widget.dataset.formFit = key;
   }

@@ -100,7 +100,8 @@ async function drawIn(area: Area, size: [number, number], short = false): Promis
   const drawn = await page.evaluate(() => {
     const widget = document.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
     if (widget === null) throw new Error("the coming hours were not drawn");
-    const shown = (e: Element) => getComputedStyle(e).display !== "none" && e.getClientRects().length > 0;
+    const shown = (e: Element) =>
+      getComputedStyle(e).display !== "none" && e.getClientRects().length > 0;
     const cut = (e: Element) =>
       e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
     const box = widget.getBoundingClientRect();
@@ -115,9 +116,13 @@ async function drawIn(area: Area, size: [number, number], short = false): Promis
         .some((e) => cut(e) || outside(e)),
     }));
     const rows = [...widget.querySelectorAll(".canccu-widget__slot")].filter(shown).map((row) => ({
-      text: [...row.querySelectorAll(".canccu-widget__starts, .canccu-widget__name, .canccu-widget__where")]
+      text: [
+        ...row.querySelectorAll(
+          ".canccu-widget__starts, .canccu-widget__name, .canccu-widget__where",
+        ),
+      ]
         .filter(shown)
-        .map((c) => c.textContent?.trim())
+        .map((c) => c.textContent.trim())
         .join(" · "),
       cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
     }));
