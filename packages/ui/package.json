@@ -12,6 +12,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./layout-guard.js": {
+      "types": "./dist/layout-guard.d.ts",
+      "default": "./dist/layout-guard.js"
+    },
     "./ui.css": "./ui.css"
   },
   "files": [
