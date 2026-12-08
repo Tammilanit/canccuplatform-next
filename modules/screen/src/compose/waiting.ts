@@ -41,7 +41,7 @@ export const hasStatisticsBoxes = (layout: Layout): boolean =>
 
 /** A layout taller than it is wide (its `aspect`, width:height): a portrait one. */
 export function isUpright(layout: Layout): boolean {
-  const [w, h] = layout.aspect.split(":").map(Number);
+  const [w = 0, h = 0] = layout.aspect.split(":").map(Number);
   return h > w;
 }
 
