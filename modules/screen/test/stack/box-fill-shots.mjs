@@ -68,6 +68,8 @@ const WIDGETS = {
     const { others, ...rest } = SAMPLE.top_games;
     return entry("top_games", { ...rest, games, ...(rows < 12 ? {} : { others }) });
   },
+  announcement: () =>
+    entry("announcement", { title: "Dinner is served", body: "Café, until 19:15", level: "info" }),
   voice_rooms: (_s, rows = 4) => entry("voice_rooms", { rooms: SAMPLE.voice_rooms.rooms.slice(0, rows) }), // prettier-ignore
 };
 
@@ -93,6 +95,11 @@ const BOXES = {
   "dashboard-fill": {
     hero: put("now_playing"), online: put("hot_game"), voice: put("food"),
     top_games: put("stats"), right_now: put("countdown"), rail: put("voice_rooms"),
+  }, // prettier-ignore
+  // The announcement in a box of no role (box-fill.css), beside the hero's and the rail's.
+  "dashboard-fill-announcement": {
+    hero: put("countdown"), online: put("announcement"), voice: put("voice_rooms"),
+    top_games: put("top_games"), right_now: put("stats"), rail: put("hot_game"),
   }, // prettier-ignore
   "dashboard-fill-lists": {
     hero: put("countdown"), online: put("now_playing"), voice: put("voice_rooms"),
