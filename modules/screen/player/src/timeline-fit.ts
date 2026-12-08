@@ -4,6 +4,8 @@
  * each other where a plain one's do not) and on the box, which only the browser knows. So when
  * two neighbours touch, every other hour's time is dropped (its tick stays), and then every third.
  */
+import { overflows } from "./rows-fit.js";
+
 const AXIS = ".canccu-widget--agenda_timeline .canccu-widget__axis";
 const OFF = "canccu-widget__tick--off";
 /** The air left between two times, in em: half a letter's height, so two reads as two. */
@@ -38,5 +40,68 @@ export function fitTimelineAxis(root: ParentNode): void {
       if (!touching(ticks)) break;
     }
     axis.dataset.fit = key;
+  }
+}
+
+/**
+ * The coming hours never show a cut name (#981): the line's labels wrap inside their room, but
+ * how much room a name needs depends on the theme's font and the box, which only the browser
+ * knows. So once the line is laid out, a label that a clamp or an ellipsis cuts, one a small box
+ * leaves out (its third lane), or a line that runs past the box turns the widget into its day
+ * schedule (timeline.css, `data-form="list"`); its rows the box has no room for fold from the last.
+ */
+const WIDGET = ".canccu-widget--agenda_timeline";
+const SLOT_OFF = "canccu-widget__slot--off";
+
+const shown = (e: Element): boolean => getComputedStyle(e).display !== "none";
+/**
+ * Cut by its own box: a clamped name's hidden lines, or a range's ellipsis. A clamp hides whole
+ * lines, so under half a letter's height is a face's metrics in a one-line box (2 px at 4K), not a cut.
+ */
+const cut = (e: Element): boolean =>
+  e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
+  e.scrollWidth > e.clientWidth + 1;
+
+function lineFits(widget: HTMLElement): boolean {
+  if (overflows(widget)) return false;
+  const bottom = widget.getBoundingClientRect().bottom;
+  return [...widget.querySelectorAll(".canccu-widget__span")].every(
+    (span) =>
+      shown(span) &&
+      span.getBoundingClientRect().bottom <= bottom + 1 &&
+      [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+        .filter(shown)
+        .every((part) => !cut(part)),
+  );
+}
+
+/**
+ * How many web fonts are in: a face that arrives after the fit (a theme's own) makes the labels
+ * wider without changing the box or its text.
+ */
+function fontsIn(doc: Document): number {
+  let n = 0;
+  doc.fonts.forEach((face) => {
+    if (face.status === "loaded") n += 1;
+  });
+  return n;
+}
+
+export function fitTimelineForm(root: ParentNode): void {
+  for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
+    // Not laid out yet: it waits for a tick on the page.
+    if (widget.clientHeight === 0) continue;
+    const key = `${String(widget.clientWidth)}x${String(widget.clientHeight)}:${String(fontsIn(widget.ownerDocument))}:${widget.textContent}`;
+    if (widget.dataset.formFit === key) continue;
+    delete widget.dataset.form;
+    const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
+    for (const slot of slots) slot.classList.remove(SLOT_OFF);
+    if (slots.length > 0 && !lineFits(widget)) {
+      widget.dataset.form = "list";
+      // One row always stays: the first item says the most.
+      while (overflows(widget) && slots.length > 1)
+        (slots.pop() as HTMLElement).classList.add(SLOT_OFF);
+    }
+    widget.dataset.formFit = key;
   }
 }

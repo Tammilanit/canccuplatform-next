@@ -36,9 +36,9 @@ import {
   withMotion,
   withStage,
 } from "./handed-stage.mjs";
+import { withComingHours } from "./coming-hours.mjs";
 import {
   CLAIM_OF,
-  withComingHours,
   withHeroItemOnly,
   withCounts,
   withOneScreen,
@@ -350,7 +350,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (/^dashboard(?!-showcase$|-claim-full$)/.test(view) && !(view in POOL_DRAWN))
         await statsApart(page);
       if (view === "dashboard" || view === "dashboard-chat") await graphsScaled(page);
-      if (view === "dashboard" || view === "dashboard-coming-hours") await heroInItsBox(page);
+      if (/^dashboard(-coming-hours(-short)?)?$/.test(view)) await heroInItsBox(page);
       // #443's views draw what they are named for before the shot.
       const drawn = NEW_VIEWS[view] ?? POP_DRAWN[view] ?? POOL_DRAWN[view];
       if (drawn !== undefined) await page.waitForSelector(drawn, { timeout: 30_000 });
