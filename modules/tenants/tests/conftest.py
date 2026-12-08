@@ -15,16 +15,17 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import Bus, Health, ServiceIdentity
+from canccu_kit import Bus, Health, SecretBox, ServiceIdentity
 from canccu_kit.errors import NotSignedIn
 from canccu_kit.rights import Session, session_id_from_cookie
 from canccu_kit.testing import MemoryStreamStore, require_test_database_url
+from fake_s3 import FakeS3
 
 from canccu_tenants.app import create_app
 from canccu_tenants.caller import Caller
 from canccu_tenants.core import Files
 from canccu_tenants.db import Db
-from canccu_tenants.deps import Deps
+from canccu_tenants.deps import Buckets, Deps
 from canccu_tenants.users import AdminUser
 
 URL = os.environ.get("CANCCU_DATABASE_URL")
@@ -76,6 +77,9 @@ class Env:
     txt: dict[str, list[str]]
     app: Any
     users: FakeAdminUsers
+    bucket: FakeS3
+    addresses: dict[str, list[str]]
+    """Host → the addresses the address guard's resolver answers (default: one public one)."""
 
     def client(self, host: str, app: Any = None) -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -178,6 +182,12 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
     async def lookup(name: str) -> list[str]:
         return txt.get(name, [])
 
+    bucket = FakeS3()
+    addresses: dict[str, list[str]] = {}
+
+    async def resolve(host: str) -> list[str]:
+        return addresses.get(host, ["1.1.1.1"])
+
     deps = Deps(
         db=db,
         bus=Bus(store, "tenants"),
@@ -188,6 +198,11 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
         platform_domain="example.test",
         reserved_hosts=frozenset({SUPERADMIN_HOST, "signin.example.test"}),
         users=users,
+        buckets=Buckets(
+            box=SecretBox({1: os.urandom(32)}, 1),
+            http=bucket.client(),
+            resolve=resolve,
+        ),
     )
     app = create_app(
         deps,
@@ -195,5 +210,5 @@ async def env(tmp_path: Path) -> AsyncIterator[Env]:
         [SUPERADMIN_HOST, "signin.example.test"],
         service=ServiceIdentity("tenants", SERVICE_KEY),
     )
-    yield Env(db, deps, rights, store, txt, app, users)
+    yield Env(db, deps, rights, store, txt, app, users, bucket, addresses)
     await db.close()

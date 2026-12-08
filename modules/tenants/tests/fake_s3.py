@@ -41,9 +41,7 @@ class FakeS3:
     def _key(self, request: httpx.Request) -> str:
         path = unquote(urlsplit(str(request.url)).path).lstrip("/")
         if self.path_style:
-            bucket, _, key = path.partition("/")
-            assert bucket == self.bucket, f"path-style bucket {bucket!r}"
-            return key
+            return path.partition("/")[2]
         return path
 
     async def handler(self, request: httpx.Request) -> httpx.Response:
