@@ -71,13 +71,17 @@ async function forgetKeys(
   names: GameNames,
 ): Promise<void> {
   await c.query(`DELETE FROM tournament_idempotency WHERE caller = $1`, [`user:${user}`]);
-  // jsonb's text escapes a quote or backslash in a name: look for the escaped form.
+  // The names are lowercased in JS, so the answers are too: SQL's lower() follows the database's
+  // collation, and under C it leaves an Ä as it is (#1021). JSON escapes a quote or backslash in a
+  // name: look for the escaped form.
+  const escaped = [...names.all].map((n) => JSON.stringify(n).slice(1, -1));
   const { rows } = await c.query(
-    `SELECT caller, key, body FROM tournament_idempotency
-     WHERE strpos(body::text, $1) > 0 OR EXISTS (SELECT 1 FROM unnest($2::text[]) n WHERE strpos(lower(body::text), n) > 0)`,
-    [user, [...names.all].map((n) => JSON.stringify(n).slice(1, -1))],
+    `SELECT caller, key, body FROM tournament_idempotency WHERE strpos(body::text, $1) > 0 OR $2`,
+    [user, escaped.length > 0],
   );
   for (const r of rows as { caller: string; key: string; body: unknown }[]) {
+    const text = JSON.stringify(r.body);
+    if (!text.includes(user) && !escaped.some((n) => lower(text).includes(n))) continue;
     // A scoring answer is one match's: the names that stand for the person there.
     const at = r.body as { session?: { id?: unknown }; match?: { id?: unknown } } | null;
     const match = at?.match?.id;

@@ -60,8 +60,35 @@ const TABLES = [
 
 export const TRUNCATE = `TRUNCATE ${TABLES.filter((t) => t !== "tournament_migrations").join(", ")}`;
 
-export async function freshDatabase(): Promise<pg.Pool> {
+/**
+ * The tests' database beside `*_test`, named `*_c_test`, whose default collation is C: there
+ * Postgres's `lower()` leaves a non-ASCII letter as it is, so a name lowercased in JS and one
+ * lowercased in SQL no longer meet (#1021). Made once, like the test database itself.
+ */
+async function cCollated(): Promise<string> {
   const admin = new pg.Client({ connectionString: DATABASE_URL });
+  await admin.connect();
+  try {
+    await requireTestDatabase(admin);
+    const { rows } = await admin.query(
+      `SELECT regexp_replace(current_database(), '_test$', '_c_test') AS name`,
+    );
+    const name = (rows[0] as { name: string }).name;
+    const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
+    if (made.rowCount === 0)
+      await admin.query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'`);
+    const url = new URL(DATABASE_URL ?? "");
+    url.pathname = `/${name}`;
+    return url.toString();
+  } finally {
+    await admin.end();
+  }
+}
+
+/** `collation: "C"` runs on the C-collated database (`cCollated`) instead of the test one. */
+export async function freshDatabase(o: { collation?: "C" } = {}): Promise<pg.Pool> {
+  const url = o.collation === "C" ? await cCollated() : DATABASE_URL;
+  const admin = new pg.Client({ connectionString: url });
   await admin.connect();
   try {
     await requireTestDatabase(admin);
@@ -70,7 +97,7 @@ export async function freshDatabase(): Promise<pg.Pool> {
   } finally {
     await admin.end();
   }
-  return new pg.Pool({ connectionString: DATABASE_URL, max: 20 });
+  return new pg.Pool({ connectionString: url, max: 20 });
 }
 
 const ctx = (id: string, o: Partial<TenantContext> = {}): TenantContext => ({
@@ -119,8 +146,11 @@ const RIGHTS: Record<string, string[]> = {
 export const grantRights = (who: string, rights: string[]) => {
   RIGHTS[who] = rights;
 };
+/** Display names a test file gives its people instead of the made-up one (the privacy sweep). */
+export const NAMES: Record<string, string> = {};
 export const nameOf = (who: string) =>
-  /^p\d+$/.test(who) ? `Player ${who.slice(1)}` : who.charAt(0).toUpperCase() + who.slice(1);
+  NAMES[who] ??
+  (/^p\d+$/.test(who) ? `Player ${who.slice(1)}` : who.charAt(0).toUpperCase() + who.slice(1));
 export const discordOf = (who: string) =>
   `1000000000000${String(Number(who.replace(/\D/g, "") || "0")).padStart(5, "0")}`;
 

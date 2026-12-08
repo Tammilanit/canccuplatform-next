@@ -1,6 +1,6 @@
 /** What the scoring tests share: a locked session, its roster, a score screen and the reader on. */
 import sharp from "sharp";
-import { createSession, signUp } from "./helpers.js";
+import { createSession, nameOf, signUp } from "./helpers.js";
 import type { SessionJson, World } from "./helpers.js";
 import type { RunView } from "../src/types.js";
 
@@ -63,7 +63,7 @@ export function lockRoster(w: World, s: SessionJson, present: string[], possible
         })),
         ...possible.map((p) => ({
           entrant_id: null,
-          person: { user_id: `u_${p}`, discord_user_id: null, name: `Player ${p.slice(1)}` },
+          person: { user_id: `u_${p}`, discord_user_id: null, name: nameOf(p) },
           status: "possible",
           room_key: "lobby",
           dwell_seconds: 650,

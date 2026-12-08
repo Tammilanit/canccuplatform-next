@@ -21,6 +21,7 @@ import {
   freshDatabase,
   grantRights,
   json,
+  NAMES,
   nameOf,
   signUp,
   world,
@@ -32,14 +33,24 @@ import { handleBotEvent } from "../src/where-to-go.js";
 import { lockRoster, lockedHeat, player, png, runOf, sideOf, upload } from "./scoring-world.js";
 
 const WHO = "p4242";
+// Capitals outside ASCII, which Postgres's lower() leaves as they are under a C collation (#1021):
+// the sweep runs on such a database, and looks for each name lowercased too.
+NAMES[WHO] = "Äijä Pöllö";
 const PERSON = { user_id: `u_${WHO}`, discord_user_id: discordOf(WHO), name: nameOf(WHO) };
 // Personal data too (contracts/README.md, Privacy), and unlike any other text the seed stores.
-const GAME_NAME = "Zephyr_Q42";
+const GAME_NAME = "ÖRKKI_Q42";
 // Their in-game name before it: jsonb's text escapes its quote and backslash, so the sweep looks
 // for that escaped form too.
 const OLD_NAME = 'Ze"ph\\yr';
 const OLD_NAMES = [OLD_NAME, JSON.stringify(OLD_NAME).slice(1, -1)];
-const VALUES = [PERSON.user_id, PERSON.discord_user_id, PERSON.name, GAME_NAME, ...OLD_NAMES];
+const VALUES = [
+  ...new Set(
+    [PERSON.user_id, PERSON.discord_user_id, PERSON.name, GAME_NAME, ...OLD_NAMES].flatMap((v) => [
+      v,
+      v.toLowerCase(),
+    ]),
+  ),
+];
 
 let pool: pg.Pool;
 let w: World;
@@ -162,6 +173,28 @@ async function scoredHeat() {
     }),
   );
   return s;
+}
+
+/**
+ * A solo heat of others whose score screen shows the person's in-game name: they sat in for a
+ * player. Nobody links the name, so its row is keyed by it, and the crew's saved answer holds the
+ * person by that name, never by their id.
+ */
+async function satIn() {
+  const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
+  lockRoster(w, s, ["p1", "p2", "p3"]);
+  w.reader.screen = { players: [player("Player 1", 1), player(GAME_NAME, 2), player("Player 3", 3)], teams: [] }; // prettier-ignore
+  const shot = await ok(upload(w, "mika", `${base}/score-screens`, await png()), 201);
+  const sent = json(shot).screen as { id: string };
+  await ok(w.call("mika", "POST", `/api/tournament/score-screens/${sent.id}/read`, {}));
+  const sides = ["p1", "p2", "p3"].map((p) => sideOf(w, s, p));
+  await ok(
+    w.call("mika", "PUT", `${base}/scoring`, {
+      rows: { [`e:${sides[1]}`]: { status: "played" }, [`s:${GAME_NAME.toLowerCase()}`]: { status: "skip" } }, // prettier-ignore
+      games: [sides],
+    }),
+  );
+  await ok(w.call("mika", "POST", `${base}/scoring/ready`, {}));
 }
 
 /** A solo heat of others where the person walks in, is scored from the Lock roster, and scores it. */
@@ -289,13 +322,14 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
   let before: StoredValue[] = [];
 
   beforeAll(async () => {
-    pool = await freshDatabase();
+    pool = await freshDatabase({ collation: "C" });
     await pool.query(TRUNCATE);
     w = await world(pool);
     grantRights(WHO, [SETTINGS, CREW, RUN_READ, RUN_MANAGE, "admin.integrations.write"]);
     const team = await teamSession();
     await earlierName();
     await scoredHeat();
+    await satIn();
     const walked = await walkIn();
     expect(runOf(w, walked).entrants.map((e) => e.user_id)).not.toContain(PERSON.user_id);
     await finals(team.tournament_id);
