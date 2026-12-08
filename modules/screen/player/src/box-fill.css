@@ -128,7 +128,7 @@
     .canccu-widget__title {
     font-size: max(
       6 * var(--canccu-ann-u),
-      calc(min(10.4 * var(--canccu-ann-u), 20cqh, 16cqw) * var(--canccu-fit, 1))
+      calc(min(14 * var(--canccu-ann-u), 26cqh, 19cqw) * var(--canccu-fit, 1))
     );
   }
 
@@ -142,7 +142,7 @@
     .canccu-widget__body {
     font-size: max(
       3.5 * var(--canccu-ann-u),
-      calc(min(5 * var(--canccu-ann-u), 9cqh, 7cqw) * var(--canccu-fit, 1))
+      calc(min(7 * var(--canccu-ann-u), 11cqh, 8cqw) * var(--canccu-fit, 1))
     );
   }
 
