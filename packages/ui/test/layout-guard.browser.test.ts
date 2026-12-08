@@ -75,6 +75,24 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(checks(await problems(box("top_games", 40, 40, "top_games", long), flex))).toEqual(["cut top_games"]);
   }); // prettier-ignore
 
+  it("fails a name a line clamp cuts across, with no …, and passes it clamped at its foot (#1023)", async () => {
+    // Live, Synthwave at 2560: "World of Warcraft: F", one line cut mid-letter in a clamped box.
+    const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';
+    const clamp = ".canccu-widget__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: clip; }";
+    const across = await problems(box("top_games", 40, 40, "top_games", long), `${clamp} .canccu-widget__name { white-space: nowrap; }`);
+    expect(checks(across)).toEqual(["cut top_games"]);
+    expect(across[0]?.detail).toContain("in a box of");
+    // Wrapped, the clamp's own "…" ends a third line.
+    const three = ".canccu-widget__name { white-space: normal; width: 260px; }";
+    expect(await problems(box("top_games", 40, 40, "top_games", long), `${clamp} ${three}`)).toEqual([]);
+  }); // prettier-ignore
+
+  it("fails text that runs past its box's edge where nothing clips it (#1023)", async () => {
+    // Live: an Info box's body ran over its bottom border ("check in.").
+    const info = `<p class="canccu-widget__kicker">Info</p><p style="position:absolute;left:24px;top:384px;margin:0">Teams to the stage desk to check in.</p>`;
+    expect(checks(await problems(box("rail", 40, 40, "announcement", info, "position:relative;overflow:visible")))).toEqual(["outside rail"]);
+  }); // prettier-ignore
+
   it("fails text a box around it cuts off at its foot", async () => {
     const tall = `<p class="canccu-widget__title">Voice rooms</p><div style="height:60px;overflow:hidden"><p style="margin:0">Lobby</p><p style="margin:0">Match 3 · Team A</p><p style="margin:0">Match 3 · Team B</p></div>`;
     expect(checks(await problems(box("voice", 40, 40, "voice_rooms", tall)))).toEqual(["cut voice"]);
@@ -100,6 +118,12 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(odd[0]?.name).toBe("Online · 24 h");
     expect(checks(await problems(two, ".canccu-widget__kicker { font-family: monospace; }"))).toEqual(["headings online"]);
     expect(checks(await problems(two, ".canccu-widget__kicker { font-weight: 400; }"))).toEqual(["headings online"]);
+    // Live, #1023: Top games' heading stood lower in its box than the others in theirs.
+    const low = await problems(two, ".canccu-widget--top_games .canccu-widget__title { margin-top: 22px; }");
+    expect(checks(low)).toEqual(["headings top_games"]);
+    expect(low[0]?.detail).toContain("px below");
+    // A theme's tab around a heading (a pixel or two of padding) moves no heading.
+    expect(await problems(two, ".canccu-widget__kicker { padding-top: 2px; }")).toEqual([]);
   }); // prettier-ignore
 
   it("leaves a claim's card out of the headings: an announcement's title is its own size", async () => {
