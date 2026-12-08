@@ -50,15 +50,6 @@ const ENTRIES = [
     why: "the header's logo runs to its box's edge",
   },
   {
-    // Arcade's title steps down with the player's fit, and fits (#1007).
-    themes: ALL.filter((t) => t !== "arcade"),
-    check: /^(cut|padding)$/,
-    box: /^rail$/,
-    view: /^portrait-claim-rail$/,
-    issue: "the PR's Follow-up",
-    why: "an announcement in the portrait rail is taller than its box at the title's readability floor",
-  },
-  {
     // Only while the next item is over an hour away and its name takes two lines: the run of show
     // is placed around the hour the run starts (day.mjs), so `strict: false` keeps a run at another
     // hour from asking for the entry to go.
