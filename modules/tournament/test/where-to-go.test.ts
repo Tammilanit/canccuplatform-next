@@ -126,6 +126,33 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     expect((await rows()).not_in_voice).toEqual([]);
   });
 
+  test("an answer that knows no room for the key still tells the player, with room null", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    await asked(s.run_id, "rq_noroom");
+    await moved("rq_noroom", [{ ...runOf(s.run_id).entrants[2], team: "Team 2", room: null }]);
+    // Notify's topic then sends its room-less text (contracts/notify.md).
+    expect(sent()).toEqual([
+      expect.objectContaining({ user_ids: ["u_p3"], team: "Team 2", room: null }),
+    ]);
+  });
+
+  test("a late answer after the session was cancelled keeps no presence data", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    await asked(s.run_id, "rq_late");
+    runOf(s.run_id).state = "cancelled";
+    await w.matches.emit(s.run_id, "matches.run.cancelled", { reason: "No server." });
+    await moved("rq_late", [{ ...runOf(s.run_id).entrants[2], team: "Team 2", room: null }]);
+    const { rows } = await pool.query(
+      `SELECT status, not_in_voice FROM tournament_sessions WHERE id = $1`,
+      [s.id],
+    );
+    expect(rows[0]).toEqual({ status: "cancelled", not_in_voice: [] });
+  });
+
   test("the people knob's re-send: the message again, with the room's name", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
     await signUp(w, s.id, "p1", "p2");
@@ -182,5 +209,28 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
         room: { room_key: "lobby", name: "Demo Game lobby" },
       }),
     ]);
+  });
+
+  test("a late lobby roster after the session finished keeps no names", async () => {
+    const s = await createSession(w, { label: "Heat" });
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    const [a] = runOf(s.run_id).entrants;
+    await w.matches.emit(s.run_id, "matches.run.roster_captured", {
+      run_id: s.run_id,
+      roster: {
+        id: "ro_late",
+        kind: "lobby",
+        source: "bot",
+        captured_at: w.now.toISOString(),
+        rows: [{ entrant_id: a?.id, person: a, status: "present", room_key: "lobby" }],
+      },
+    });
+    const { rows } = await pool.query(
+      `SELECT status, lobby_roster FROM tournament_sessions WHERE id = $1`,
+      [s.id],
+    );
+    expect(rows[0]).toEqual({ status: "finished", lobby_roster: null });
   });
 });

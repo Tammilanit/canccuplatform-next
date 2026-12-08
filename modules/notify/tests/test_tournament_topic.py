@@ -91,6 +91,21 @@ def test_where_to_go_is_urgent_with_the_team_and_room() -> None:
     assert solo.body == "Demo Game 5v5 is starting: join the room"
 
 
+def test_where_to_go_without_a_room_names_none() -> None:
+    # The bot may know no room for the key (contracts/bot.md): the text then names none.
+    [team] = made("tournament.player.where_to_go", {**where("u_a"), "room": None})
+    assert (team.urgent, team.title, team.body) == (
+        True,
+        "Your match is called: join your team's room",
+        "Demo Game 5v5: you play for Team 2",
+    )
+    [solo] = made("tournament.player.where_to_go", {**where("u_a", team=None), "room": None})
+    assert (solo.title, solo.body) == (
+        "Your match is called: join the room",
+        "Demo Game 5v5 is starting",
+    )
+
+
 async def test_where_to_go_follows_each_players_channels(env: Env) -> None:
     env.users.discord.update({"u_a": DISCORD, "u_b": "2", "u_c": "3"})
     await env.register(tournament())

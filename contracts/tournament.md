@@ -127,7 +127,7 @@ Applied by the run's `revision`, each `matches.*` event once (E12). The additive
 - `tournament.registration.reopened`: `session` (Session), `until` (time), `actor_user_id`. Event-wide, `public`.
 - `tournament.registration.last_call`: `session` (Session), `closes_at` (time), `user_ids` and `people`: who asked to be reminded and has not joined. `session` event-wide, `public`; `user_ids`, `people` personal.
 - `tournament.join_request.created`: `session_id`, `request_id`, `person` (Person). Audience: crew.
-- `tournament.player.where_to_go`: `session` (Session), `reason` (`announce`, `lock` or `resend`), `match_id` (null for the session's one match), `user_ids` (the one player), `person` (Person), `team` (the team's name, null in solo) and `room` (`room_key`, `name`: where to go). Personal; Notify's `tournament` topic sends it urgent, through each player's channels ([notify.md](notify.md#topics)).
+- `tournament.player.where_to_go`: `session` (Session), `reason` (`announce`, `lock` or `resend`), `match_id` (null for the session's one match), `user_ids` (the one player), `person` (Person), `team` (the team's name, null in solo) and `room` (`room_key`, `name`: where to go; null when the bot knows no room for the key, additive). Personal; Notify's `tournament` topic sends it urgent, through each player's channels ([notify.md](notify.md#topics)).
 - `tournament.result.revealed`: `session` (Session), `match_id` (null for a bracket session's end), `results`, `awards` (each `person`, `name`, `points`), `moves` (each `person`, `before` and `after` rank, `points`; empty for a bracket match and the final), `leaderboard_version`. Event-wide, `public`.
 
 ## Errors

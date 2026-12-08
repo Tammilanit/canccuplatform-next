@@ -80,26 +80,34 @@ export const TOURNAMENT_TOPIC = {
       body: "{data.session.name}: join your room now",
       url: "/notify/play",
     },
-    personalWhere(
-      [{ field: "data.team", op: "exists" }],
-      "{data.session.name}: you play for {data.team}",
-    ),
-    personalWhere(
-      [{ field: "data.team", op: "eq", value: null }],
-      "{data.session.name} is starting: join the room",
-    ),
+    personalWhere("exists", "Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"), // prettier-ignore
+    personalWhere("solo", "Go to {data.room.name} now", "{data.session.name} is starting: join the room"), // prettier-ignore
+    // The bot may know no room for the key (contracts/bot.md): the text then names none.
+    personalWhere("exists", "Your match is called: join your team's room", "{data.session.name}: you play for {data.team}", null), // prettier-ignore
+    personalWhere("solo", "Your match is called: join the room", "{data.session.name} is starting", null), // prettier-ignore
   ],
 };
 
-/** Where to go: urgent, one text for a team, one for a solo player (the lobby). */
-function personalWhere(where: Condition[], body: string) {
+/**
+ * Where to go: urgent; a team player's text or a solo player's (the lobby), each with the room
+ * or, when the event's `room` is null, without it.
+ */
+function personalWhere(team: "exists" | "solo", title: string, body: string, room?: null) {
+  const where: Condition[] = [
+    team === "exists"
+      ? { field: "data.team", op: "exists" }
+      : { field: "data.team", op: "eq", value: null },
+    room === null
+      ? { field: "data.room", op: "eq", value: null }
+      : { field: "data.room", op: "exists" },
+  ];
   return {
     event: "tournament.player.where_to_go",
     part: "personal",
     recipients: { user_field: "data.user_ids" },
     where,
     urgent: true,
-    title: "Go to {data.room.name} now",
+    title,
     body,
     url: "/notify/play",
     expires_after_minutes: 60,
