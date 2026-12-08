@@ -13,7 +13,8 @@ import { laterOf } from "./agenda-rows.js";
 import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
 import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
-import type { TourneyFeed, TourneySource } from "./tourney.js";
+import type { TourneySource } from "./tourney.js";
+import { tourneyRead } from "./sources-tourney.js";
 
 export interface ThemeNow {
   revision: number;
@@ -364,11 +365,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       if (ok && body.hours !== undefined) body.hours = botHoursOf(body.hours);
       return ok ? body : null;
     },
-    tournamentScreen: async (tenantId) => {
-      const path = `/internal/tournament/screen?tenant_id=${encodeURIComponent(tenantId)}`;
-      const body = (await read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))) as TourneyFeed | null; // prettier-ignore
-      return body === null || typeof body !== "object" || !("phase" in body) ? null : body;
-    },
+    tournamentScreen: tourneyRead((path) => read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))), // prettier-ignore
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {
         host,
