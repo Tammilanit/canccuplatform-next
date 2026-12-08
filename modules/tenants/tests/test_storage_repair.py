@@ -36,9 +36,15 @@ async def test_repair_sets_the_modules_count_whatever_the_quota(env: Env) -> Non
         "quota_bytes": 100,
         "used_bytes": 540,
         "modules": {"screen": 500, "theming": 40},
+        "remote": None,
     }
     assert lower.json()["modules"] == {"screen": 7, "theming": 40}
-    assert zero.json() == {"quota_bytes": 100, "used_bytes": 40, "modules": {"theming": 40}}
+    assert zero.json() == {
+        "quota_bytes": 100,
+        "used_bytes": 40,
+        "modules": {"theming": 40},
+        "remote": None,
+    }
 
 
 async def test_repair_works_in_every_status(env: Env) -> None:

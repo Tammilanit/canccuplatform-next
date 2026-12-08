@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS storage_items (
   next_try_at timestamptz NOT NULL DEFAULT now(),
   claimed_until timestamptz,
   last_error text,
+  failing_since timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, module, path),
   FOREIGN KEY (tenant_id, target_id) REFERENCES storage_targets (tenant_id, id)

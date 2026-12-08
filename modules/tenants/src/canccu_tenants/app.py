@@ -15,6 +15,7 @@ from . import (
     internal,
     registry,
     storage,
+    storage_items,
     users,
     venue_info,
     venues,
@@ -35,6 +36,7 @@ def create_app(
     private = Starlette(
         routes=internal.ROUTES
         + storage.INTERNAL_ROUTES
+        + storage_items.INTERNAL_ROUTES
         + venue_info.INTERNAL_ROUTES
         + users.INTERNAL_ROUTES
     )
