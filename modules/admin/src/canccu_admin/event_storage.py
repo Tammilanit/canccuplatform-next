@@ -129,7 +129,7 @@ def _chip(data: EventData, target: Mapping[str, Any]) -> str:
     if remote.get("failing_since"):
         since = _when(remote["failing_since"], zone)
         return status_chip(
-            "warn", f"Can't reach · since {since}", "New files wait on the platform."
+            "degraded", f"Can't reach · since {since}", "New files wait on the platform."
         )
     tested = f" · tested {_when(target['tested_at'], zone)}" if target.get("tested_at") else ""
     return status_chip("ok", f"Connected{tested}", "New files move to the event's bucket.")
