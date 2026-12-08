@@ -171,11 +171,19 @@ export function joinedShown(
   choices: readonly Choice[],
   state: ScreenState,
   now: number,
+  fixed: ReadonlySet<number> = new Set(),
 ): Choice[] {
   // News first, then the hero's one place, then one widget once a screen (#923 D10, D11).
   const turn = (r: Region, i: number): Choice => turnShown(r, i, state, now) ?? null;
   const newsed = newsTurns(regions, choices, state.zone?.key ?? "", now, turn);
-  const placed = placedOnce(regions, onePlace(regions, newsed, state, now), state, turn, now);
+  const placed = placedOnce(
+    regions,
+    onePlace(regions, newsed, state, now),
+    state,
+    turn,
+    now,
+    fixed,
+  );
   const joined = joinHeroAndRail(
     placed.map((s, i) => {
       const r = regions[i];
@@ -190,6 +198,10 @@ export function joinedShown(
     const own = placed[i];
     const emptied =
       part?.view.empty === true && !(typeof own === "object" && own?.view.empty === true);
-    return emptied ? idleOf(r, state, hero) : (part ?? own ?? null);
+    const shown = emptied ? idleOf(r, state, hero) : (part ?? own ?? null);
+    // A ticker with no line of its own hides (#977): its logo only repeated the header's name.
+    const idleTicker =
+      r.role === "ticker" && typeof shown === "object" && shown?.key === "idle:logo";
+    return idleTicker ? "collapse" : shown;
   });
 }

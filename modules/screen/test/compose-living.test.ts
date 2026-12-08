@@ -109,13 +109,19 @@ describe("the idle rotation's items (D1, D4)", () => {
       food: { orders: [order()], names: false },
       stats: { members: 40, online: 12, in_voice: 3 },
     });
-    const region = buildRegions({ ...input(), facts: f }).regions.find((r) => r.id === "hero");
-    const types = region?.order.map((i) => region.widgets[i]?.widget) ?? [];
-    // The PO's items are the hero's own picks, twice a cycle among the pool (#923 D7); the
-    // empty ones are skipped.
+    const regions = buildRegions({ ...input(), facts: f }).regions;
+    const played = (id: string) => {
+      const r = regions.find((x) => x.id === id);
+      return r?.order.map((i) => r.widgets[i]?.widget) ?? [];
+    };
+    const types = played("hero");
+    // The PO's items are the hero's own picks, twice a cycle among the pool (#923 D7), each in
+    // the hero or, as its share of the pool, the rail (#977); the empty ones are skipped.
     for (const own of ["countdown", "agenda_timeline", "food_status", "stats"]) {
-      expect(types.filter((t) => t === own)).toHaveLength(2);
+      const inHero = types.filter((t) => t === own).length;
+      expect(inHero === 2 || (inHero === 0 && played("rail").includes(own)), own).toBe(true);
     }
+    expect(types.length).toBeGreaterThan(0);
     expect(types).not.toContain("photo");
   });
 });

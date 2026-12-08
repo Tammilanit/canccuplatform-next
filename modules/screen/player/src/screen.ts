@@ -18,7 +18,7 @@ import { StageLayer, lifeOf } from "./stage.js";
 import type { BackdropView } from "./stage.js";
 import { idleOf } from "./idle.js";
 import type { Shown } from "./idle.js";
-import { Choreographer, paced } from "./pacing.js";
+import { Choreographer } from "./pacing.js";
 import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
@@ -26,12 +26,14 @@ import { fitTickers, speedOf } from "./ticker.js";
 import { fitAnnouncements, fitTyped } from "./fit.js";
 import { fitTimelineAxis } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
+import { fitAboveMarks } from "./marks-room.js";
+import { placedShown } from "./placement.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
 import { enterSlot } from "./slots.js";
 import { applySmoothness, fadeMs } from "./smoothness.js";
-import { heldShown, joinedShown, turnIndexOf, turnShown } from "./turns.js";
+import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
@@ -56,6 +58,8 @@ interface Drawn {
   next: { index: number | null; until: number } | null;
   /** The hero's rotation marks while it rotates (mockup 02): a bar and a dot per widget. */
   marks: HTMLElement | null;
+  /** When the clock's turn ends that the box chose what it shows for (placement.ts). */
+  turnEnd: number;
 }
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
@@ -153,6 +157,7 @@ export class Screen {
         claim: null,
         next: null,
         marks: null,
+        turnEnd: Number.NaN,
       };
       this.regions.set(r.id, drawn);
       this.root.append(el);
@@ -195,32 +200,16 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = full.keep_ticker === true ? "ticker" : "";
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
-    const regions = drawns.map((d) => d.state);
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
-    // What each box would show were its change let through, for the choreographer to pace.
-    const wanted = joinedShown(regions, chosen, state, now);
-    const released = this.pace.release(
-      drawns.flatMap((d, i) => (paced(d.shown, wanted[i]) ? [d.state.id] : [])),
-      now,
+    const zoneKey = state.zone?.key ?? "";
+    const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
+    const shown = placedShown(drawns, chosen, turnEnds, state, now, (ids) =>
+      this.pace.release(ids, now),
     );
-    // A change the choreographer holds back keeps the box on its turn, with that turn's fresh
-    // view; the hero and the rail are then joined on what the boxes show, so an item the hero
-    // shows is never on the rail as well, nor off both.
-    const held = drawns.map((d, i) =>
-      d.shown !== null && paced(d.shown, wanted[i]) && released !== d.state.id
-        ? heldShown(d.state, d.shown, state, now)
-        : undefined,
-    );
-    const shown = held.every((h) => h === undefined)
-      ? wanted
-      : joinedShown(
-          regions,
-          chosen.map((c, i) => (held[i] === undefined ? c : (held[i] ?? null))),
-          state,
-          now,
-        );
     for (const [i, drawn] of drawns.entries()) {
       const next = shown[i] ?? null;
+      if (typeof next !== "object" || next?.key !== drawn.shown?.key)
+        drawn.turnEnd = turnEnds[i] ?? Number.NaN;
       this.show(drawn, next, motion);
       // A step's own cue picture wins over the claim's, from the step's start (#114).
       applyCue(drawn.el, (typeof next === "object" ? next?.cue : undefined) ?? drawn.claim, now);
@@ -246,6 +235,7 @@ export class Screen {
     fitTimelineAxis(this.root);
     fitGameRows(this.root);
     fitAgendaRows(this.root);
+    fitAboveMarks(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
       const { x, y } = driftAt(now);
@@ -333,14 +323,15 @@ export class Screen {
       // New data for what is already shown: redraw it in place, with no fade.
       const fresh = this.widgetOf(next, templates, media);
       drawn.slot?.replaceChildren(...fresh.childNodes);
-      // Keep a fade that is still waiting for its images (`canccu-slot--in`), or it pops in.
+      // Keep a fade still under way (`canccu-slot--in`, waiting for its images, and its content's
+      // `--hold` and `--show`, slots.ts), or it pops in.
       if (drawn.slot !== null) {
-        const fading = drawn.slot.classList.contains("canccu-slot--in");
+        const fading = [...drawn.slot.classList].filter((c) => c.startsWith("canccu-slot--"));
         drawn.slot.className = `${fresh.className} canccu-is-active`;
         // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
         delete drawn.slot.dataset.rowsFit;
         delete drawn.slot.dataset.others;
-        if (fading) drawn.slot.classList.add("canccu-slot--in");
+        drawn.slot.classList.add(...fading);
       }
       return;
     }

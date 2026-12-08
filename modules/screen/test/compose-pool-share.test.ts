@@ -1,0 +1,138 @@
+/**
+ * Each pool box's own share of the live pool (contracts/screen.md, The pool, Shares; #977): one
+ * widget in one box only, decided by compose, and a box with no share gives its room away.
+ */
+import { describe, expect, it } from "vitest";
+import { buildRegions } from "../src/compose/build.js";
+import type { RegionView } from "../src/compose/build.js";
+import { poolShares } from "../src/compose/pool-share.js";
+import { ALL_LIVE, liveFacts } from "./pool-facts.js";
+import type { LiveType } from "./pool-facts.js";
+
+const POOLED = new Set(["hero", "online", "voice", "top_games", "right_now", "rail"]);
+
+function dashboard(live: readonly LiveType[], layoutId = "dashboard"): RegionView[] {
+  return buildRegions({
+    zone: { key: "main", layoutId, regions: {} },
+    windowLayoutId: null,
+    themeLayouts: [],
+    portrait: false,
+    facts: liveFacts(live),
+  }).regions.filter((r) => !r.id.startsWith("_"));
+}
+const played = (r: RegionView) => new Set(r.order.map((i) => r.widgets[i]?.widget ?? ""));
+const pooled = (regions: RegionView[]) => regions.filter((r) => POOLED.has(r.id));
+
+describe("the pool's shares", () => {
+  it.each([3, 4, 6, 8])("gives each of %i live widgets to one Dashboard box only", (n) => {
+    const regions = pooled(dashboard(ALL_LIVE.slice(0, n)));
+    const seen: string[] = [];
+    for (const r of regions) {
+      expect(played(r).size, r.id).toBeGreaterThan(0);
+      seen.push(...played(r));
+    }
+    expect(seen.sort()).toEqual([...new Set(seen)].sort());
+  });
+
+  it("plays every live widget somewhere, its own box's pick there first", () => {
+    const regions = dashboard(ALL_LIVE);
+    const all = new Set(pooled(regions).flatMap((r) => [...played(r)]));
+    for (const t of ALL_LIVE) expect(all, t).toContain(t);
+    const box = (id: string) => regions.find((r) => r.id === id) as RegionView;
+    expect(played(box("voice"))).toContain("voice_rooms");
+    expect(played(box("top_games"))).toContain("top_games");
+    expect(played(box("right_now"))).toContain("stats");
+    expect(played(box("online"))).toContain("activity_graph");
+  });
+
+  it("lets a box with no share wait and hand its cells to its neighbour", () => {
+    // Four live widgets for six boxes: Voice gives its cells to Online, Top games to Right now,
+    // never a box on its logo all evening.
+    const regions = dashboard(["countdown", "agenda_now", "agenda_timeline", "stats"]);
+    const ids = regions.map((r) => r.id);
+    expect(ids).not.toContain("voice");
+    expect(ids).not.toContain("top_games");
+    const area = (id: string) => regions.find((r) => r.id === id)?.area;
+    expect(area("online")).toMatchObject({ column: 5, columns: 8, rows: 5 });
+    expect(area("right_now")).toMatchObject({ column: 1, columns: 8, rows: 5 });
+    for (const r of pooled(regions)) expect(played(r).size, r.id).toBeGreaterThan(0);
+  });
+
+  it("keeps a box with no share drawn when no box can take its cells", () => {
+    // Nothing live at all: the rail stays beside the grown hero rather than leave a hole.
+    const ids = dashboard([]).map((r) => r.id);
+    expect(ids).toContain("hero");
+    expect(ids).toContain("rail");
+  });
+
+  it("gives the Pulse's hero and rail shares of their own", () => {
+    const regions = dashboard(["countdown", "agenda_now", "stats", "agenda_timeline"], "pulse");
+    const hero = played(regions.find((r) => r.id === "hero") as RegionView);
+    const rail = played(regions.find((r) => r.id === "rail") as RegionView);
+    expect(rail).toContain("agenda_now");
+    expect([...hero].filter((t) => rail.has(t))).toEqual([]);
+  });
+});
+
+describe("the draft", () => {
+  const area = (columns: number) => ({ column: 1, row: 1, columns, rows: 5 });
+  const live = (...types: string[]) => types.map((type) => ({ type, kind: type }));
+
+  it("gives a widget only one box fits to that box, and own picks to their boxes", () => {
+    const shares = poolShares([
+      { id: "hero", hero: true, area: area(8), home: ["stats"], live: live("playlist", "stats") },
+      { id: "a", hero: false, area: area(4), home: ["stats"], live: live("stats", "photo") },
+      { id: "b", hero: false, area: area(4), home: [], live: live("stats", "photo") },
+    ]);
+    expect(shares.get("hero")).toEqual(new Set(["playlist"]));
+    expect(shares.get("a")).toEqual(new Set(["stats"]));
+    expect(shares.get("b")).toEqual(new Set(["photo"]));
+  });
+
+  it("is the same for the same boxes, whatever else", () => {
+    const boxes = [
+      { id: "x", hero: false, area: area(4), home: [], live: live("a", "b", "c") },
+      { id: "y", hero: false, area: area(4), home: [], live: live("a", "b", "c") },
+    ];
+    expect(poolShares(boxes)).toEqual(poolShares(boxes));
+    const sizes = [...poolShares(boxes).values()].map((s) => s.size).sort();
+    expect(sizes).toEqual([1, 2]);
+  });
+});
+
+describe("widgets a box outside the pool plays (#977)", () => {
+  it("are no pool box's share, as the player shows one widget per screen", () => {
+    const regions = buildRegions({
+      zone: {
+        key: "main",
+        layoutId: "dashboard",
+        regions: { online: { widgets: [{ widget: "stats" }] } },
+      },
+      windowLayoutId: null,
+      themeLayouts: [],
+      portrait: false,
+      facts: liveFacts(ALL_LIVE),
+    }).regions.filter((r) => !r.id.startsWith("_"));
+    expect(played(regions.find((r) => r.id === "online") as RegionView)).toEqual(
+      new Set(["stats"]),
+    );
+    for (const r of pooled(regions).filter((b) => b.id !== "online")) {
+      expect(played(r), r.id).not.toContain("stats");
+    }
+    const rightNow = regions.find((r) => r.id === "right_now");
+    if (rightNow !== undefined) expect(played(rightNow).size).toBeGreaterThan(0);
+  });
+});
+
+describe("the screen shots' pool boxes (test/stack/pool-shots.mjs)", () => {
+  it.each([3, 4, 8] as const)("are what compose gives with %i live widgets", async (n) => {
+    const { POOL_BOXES } = await import("./stack/pool-shots.mjs");
+    const composed = pooled(dashboard(ALL_LIVE.slice(0, n))).map((r) => [
+      r.id,
+      r.role,
+      r.area,
+      [...played(r)],
+    ]);
+    expect(POOL_BOXES[n]).toEqual(composed);
+  });
+});

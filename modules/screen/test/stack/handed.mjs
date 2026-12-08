@@ -185,14 +185,14 @@ const ONLINE = hoursFrom(19, [96, 80, 61, 44, 30, 22, 25, 41, 70, 104, 132, 151,
 const CHAT = hoursFrom(19, [64, 41, 22, 9, 4, 2, 1, 3, 8, 17, 30, 42, 51, 58, 63, 77, 92, 104, 126, 118, 97, 88, 90, 112]); // prettier-ignore
 
 /** A widget as its box `area` draws it: the activity graph's scale and hours by its width. */
-function inBox(w, area) {
+export function inBox(w, area) {
   if (w.widget !== "activity_graph") return w;
   const hours = w.view.metric === "messages" ? CHAT : ONLINE;
   return { ...w, view: { ...w.view, ...graphOf(hours, unitsOf(area.columns)) } };
 }
 
 /** Sample statistics as the bot's data will bring them (#389), with sheet 10's trend arrows. */
-const SAMPLE = {
+export const SAMPLE = {
   stats: {
     members: 1240, online: 218, in_voice: 38, checked_in: 164,
     members_trend: "flat", online_trend: "up", in_voice_trend: "flat",

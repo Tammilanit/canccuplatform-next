@@ -118,7 +118,7 @@
    * labels the rows itself (NOW, NEXT), so the view has no heading then; a showcase strip's one
    * line keeps its label. Elsewhere the heading stays out (rail.css).
    */
-  @container (aspect-ratio <= 2) {
+  @container not ((aspect-ratio > 2) and (height < 25vmin)) {
     .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing,
     .canccu-layout--dashboard
       .canccu-region
@@ -154,9 +154,11 @@
   /*
    * While a showcase grows the hero (contracts/screen.md, The hero role and the showcase), the
    * other boxes stack beside it, each a wide strip of two rows: one line of what it shows. The
-   * header and the ticker are wide strips anyway and keep their own look.
+   * header and the ticker are wide strips anyway and keep their own look. Only a real strip, low
+   * as two of the grid's twelve rows: a box wide by a hand-over (Online over Voice's cells,
+   * 1280 × 450) keeps its rows, where "Playing now" showed 1 of 6 games (#977).
    */
-  @container (aspect-ratio > 2) {
+  @container (aspect-ratio > 2) and (height < 25vmin) {
     .canccu-layout--dashboard
       .canccu-region:not([data-role="header"], [data-role="ticker"])
       > .canccu-widget {

@@ -153,14 +153,15 @@ const played = (r: RegionView | undefined) => (r?.order ?? []).map((i) => r?.wid
 const regionOf = (regions: RegionView[], id: string) => regions.find((r) => r.id === id);
 
 describe("which boxes take the pool", () => {
-  it("fills a new zone's hero and rail from the pool, by the Director", () => {
+  it("fills a new zone's hero and rail from the pool, by the Director, a share each", () => {
     const regions = build();
     const rail = regionOf(regions, "rail");
     expect(rail?.rotation).toBe("director");
     expect(played(rail)).toContain("agenda_now");
-    expect(played(regionOf(regions, "hero"))).toEqual(
-      expect.arrayContaining(["countdown", "agenda_now", "stats"]),
-    );
+    // One widget in one box only (#977): the rail's run of show is not the hero's too.
+    const hero = played(regionOf(regions, "hero"));
+    expect(hero).toEqual(expect.arrayContaining(["countdown", "stats"]));
+    expect(hero).not.toContain("agenda_now");
   });
 
   it("skips Right now while all its counts are 0, so the Pulse rail plays another widget", () => {
@@ -170,8 +171,9 @@ describe("which boxes take the pool", () => {
       expect(played(rail)).not.toContain("stats");
       expect(played(rail).length).toBeGreaterThan(0);
     }
-    const one = facts({ stats: { online: 0, in_voice: 0, checked_in: 1 } });
-    expect(played(regionOf(build({}, { facts: one }), "rail"))).toContain("stats");
+    const one = build({}, { facts: facts({ stats: { online: 0, in_voice: 0, checked_in: 1 } }) });
+    const both = [...played(regionOf(one, "rail")), ...played(regionOf(one, "hero"))];
+    expect(both).toContain("stats");
   });
 
   it("leaves the header, the ticker, the venue rail and Ambient their own lists", () => {
@@ -222,15 +224,15 @@ describe("which boxes take the pool", () => {
     expect(ids).not.toContain("online");
   });
 
-  it("lets the statistics boxes take the pool all together or not at all", () => {
-    // Four live widgets (the coming hours too) for three drawing boxes: one to spare, for three
-    // waiting boxes. One box taking it would stretch Right now over Top games' cells, a run of
-    // show drawn as a strip in a box made for three; so all three wait and the hero grows.
+  it("lets a statistics box with no share of the pool give its cells to its neighbour", () => {
+    // Four live widgets (the coming hours too) for six boxes (#977): Online takes the run of
+    // show and Voice's cells, Right now Top games' cells; no box shows its logo all evening.
     const next = facts().agenda?.next ?? [];
     const regions = build({ layoutId: "dashboard" }, { facts: facts({ timeline: next }) });
-    expect(played(regionOf(regions, "hero"))).toContain("agenda_timeline");
+    expect(played(regionOf(regions, "online"))).toContain("agenda_timeline");
     const ids = regions.map((r) => r.id);
-    for (const id of ["online", "voice", "top_games"]) expect(ids).not.toContain(id);
-    expect(regionOf(regions, "hero")?.area).toMatchObject({ columns: 8, rows: 10 });
+    for (const id of ["voice", "top_games"]) expect(ids).not.toContain(id);
+    expect(regionOf(regions, "online")?.area).toMatchObject({ columns: 8, rows: 5 });
+    expect(regionOf(regions, "right_now")?.area).toMatchObject({ columns: 8, rows: 5 });
   });
 });

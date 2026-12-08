@@ -34,11 +34,10 @@ export function syncMarks(
   zoneKey: string,
   now: number,
 ): HTMLElement | null {
+  // One dot per widget, not per place: a pool cycle brings a weight-2 widget twice (#977).
+  const plain = [...new Set(region.order)].sort((x, y) => x - y);
   const at =
-    shown !== null &&
-    region.role === "hero" &&
-    region.order.length > 1 &&
-    region.indicator !== "off"
+    shown !== null && region.role === "hero" && plain.length > 1 && region.indicator !== "off"
       ? shownAt(region, zoneKey, now)
       : null;
   if (at === null || at.index === null) {
@@ -48,11 +47,11 @@ export function syncMarks(
   let marks = current;
   const ring = region.indicator === "ring";
   if (
-    marks?.childElementCount !== region.order.length + 1 ||
+    marks?.childElementCount !== plain.length + 1 ||
     marks.classList.contains("canccu-rotation--ring") !== ring
   ) {
     marks?.remove();
-    marks = rotationMarks(region.order.length, ring);
+    marks = rotationMarks(plain.length, ring);
     el.append(marks);
   }
   const dwellMs = (region.widgets[at.index]?.dwell_seconds ?? 0) * 1000;
@@ -64,7 +63,6 @@ export function syncMarks(
   else if (turnMs > 0) setGlide(marks, "--canccu-progress", at.until - turnMs, at.until, now);
   else holdGlide(marks, "--canccu-progress", 0);
   // The dots follow the place order, so a shuffled cycle still lights the widget it shows.
-  const plain = [...region.order].sort((x, y) => x - y);
   marks.querySelectorAll(".canccu-rotation__dot").forEach((dot, i) => {
     dot.classList.toggle("canccu-is-active", plain[i] === shown);
   });

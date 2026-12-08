@@ -37,11 +37,12 @@ function build(zone: Partial<ZoneSetup> = {}, over: Partial<BuildInput> = {}): R
 }
 
 /**
- * Dashboard's statistics boxes kept drawn: their source is not on main yet (#389), so with the
- * default idle they would leave the composed state (compose-waiting.test.ts).
+ * Dashboard's boxes kept drawn: their source is not on main yet (#389), and the rail has no share
+ * of an empty pool (#977), so with the default idle they would leave the composed state
+ * (compose-waiting.test.ts).
  */
 const DRAWN = Object.fromEntries(
-  ["online", "voice", "top_games", "right_now"].map((id) => [id, { idle: "blank" }]),
+  ["online", "voice", "top_games", "right_now", "rail"].map((id) => [id, { idle: "blank" }]),
 );
 
 const at = (column: number, row: number, columns: number, rows: number): Area => ({

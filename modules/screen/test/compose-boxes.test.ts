@@ -107,7 +107,9 @@ describe("placedBoxes", () => {
 
 describe("the composed state", () => {
   it("draws the zone's boxes, before the parts split the header", () => {
-    expect(areas(build({ regions: GROWN }))).toEqual({
+    // `idle: blank` keeps the rail drawn with no share of an empty pool (#977).
+    const kept = { ...GROWN, rail: { ...GROWN.rail, idle: "blank" } };
+    expect(areas(build({ regions: kept }))).toEqual({
       header: at(1, 1, 6, 1),
       "header-2": at(7, 1, 6, 1),
       hero: at(1, 2, 8, 10),
@@ -140,7 +142,13 @@ describe("the composed state", () => {
     const hidden = build({ layoutId: "dashboard", regions: { hero: { hidden: true } } });
     expect(hidden.some((r) => r.role === "hero")).toBe(false);
     const blank = { idle: "blank" };
-    const regions = { online: { hidden: true }, voice: blank, top_games: blank, right_now: blank };
+    const regions = {
+      online: { hidden: true },
+      voice: blank,
+      top_games: blank,
+      right_now: blank,
+      rail: blank,
+    };
     const grown = build({ layoutId: "dashboard", regions }, { showcase: "grow" });
     expect(areas(grown)).toMatchObject({ hero: at(1, 2, 8, 10), voice: at(9, 2, 4, 5) });
     expect(areas(grown)).toMatchObject({ rail: at(9, 7, 4, 5) });

@@ -77,7 +77,21 @@ describe("a box waiting for its source", () => {
 
   it("grows the hero as for a showcase while Right now is drawn (the demo before the bot's data)", () => {
     // A 12×5 hero strip lost its label and time, and Right now spread one number over 8×5 (v8 rule 5).
-    expect(areas(build({ regions: { right_now: { idle: "blank" } } }))).toMatchObject({
+    // The demo's run of show gives the rail its share of the pool (#977), so it stays drawn.
+    const next = {
+      id: "a",
+      title: "Demo Cup",
+      kind: "tournament",
+      starts_at: "2026-03-14T19:00:00Z",
+      ends_at: null,
+      delay_minutes: 0,
+      location: null,
+      visibility: "public",
+    };
+    const demo = { ...facts, agenda: { current: [], next: [next] } };
+    expect(
+      areas(build({ regions: { right_now: { idle: "blank" } } }, { facts: demo })),
+    ).toMatchObject({
       hero: at(1, 2, 8, 10),
       right_now: at(9, 2, 4, 5),
       rail: at(9, 7, 4, 5),
@@ -87,12 +101,10 @@ describe("a box waiting for its source", () => {
   it("hands over by runs when the hero's growth would pause a box still drawn", () => {
     const blank = { idle: "blank" };
     const regions = build({ regions: { online: blank, voice: blank, top_games: blank } });
-    expect(areas(regions)).toMatchObject({
-      hero: at(1, 2, 4, 5),
-      top_games: at(1, 7, 8, 5),
-      rail: at(9, 7, 4, 5),
-    });
+    // The rail, with no share of an empty pool, goes with Right now (#977).
+    expect(areas(regions)).toMatchObject({ hero: at(1, 2, 4, 5), top_games: at(1, 7, 12, 5) });
     expect(regions.some((r) => r.id === "right_now")).toBe(false);
+    expect(regions.some((r) => r.id === "rail")).toBe(false);
   });
 
   it("counts a zone's unset idle, logo and an unknown value the same", () => {
@@ -175,7 +187,9 @@ describe("a box waiting for its source", () => {
         { id: "online", area: at(7, 2, 6, 10), widgets: [{ widget: "stats" }] },
       ],
     };
-    const regions = build({ layoutId: "narrow" }, { themeLayouts: [narrow] });
+    // The rail keeps a list of its own: a pool box with no share would give its cells away too.
+    const own = { rail: { widgets: [{ widget: "clock" }] } };
+    const regions = build({ layoutId: "narrow", regions: own }, { themeLayouts: [narrow] });
     expect(areas(regions)).toEqual({ hero: at(1, 2, 2, 10), rail: at(3, 2, 10, 10) });
     const blank: string[] = [];
     for (let row = 2; row < 12; row++) {
