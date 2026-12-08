@@ -31,8 +31,8 @@ URL = os.environ.get("CANCCU_DATABASE_URL")
 SERVICE_KEY = b"tenants-tests-service-key-0123456789"
 SUPERADMIN_HOST = "super.example.test"
 TABLES = (
-    "storage_counts, audit, venue_info, tenant_flags, event_admins, hostnames, tenants, venues,"
-    " users"
+    "storage_items, storage_targets, storage_counts, audit, venue_info, tenant_flags,"
+    " event_admins, hostnames, tenants, venues, users"
 )
 
 
