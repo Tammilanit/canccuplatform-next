@@ -196,3 +196,15 @@
     transition: none;
   }
 }
+
+/* The layout guard's warning under the screen preview (#1007). */
+.canccu-studio-guard {
+  margin-top: var(--canccu-gap);
+}
+.canccu-studio-guard[hidden] {
+  display: none;
+}
+.canccu-studio-guard__list {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}

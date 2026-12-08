@@ -87,6 +87,7 @@ async function studioPage(
       <script src="${STUDIO}static/studio-form.js" defer></script>
       <script src="${STUDIO}static/studio-live.js" defer></script>
       <script src="${STUDIO}static/studio-previews.js" defer></script>
+      <script src="${STUDIO}static/studio-guard.js" type="module"></script>
       <script src="${STUDIO}static/studio-screen.js" defer></script>
       <script src="${STUDIO}static/studio-advanced.js" defer></script>
       <script src="${STUDIO}static/studio-editor.js" defer></script>
@@ -159,7 +160,15 @@ const STATIC_TYPES: Record<string, string> = {
   "studio-live.js": "text/javascript; charset=utf-8",
   "studio-form.js": "text/javascript; charset=utf-8",
   "preview-live.js": "text/javascript; charset=utf-8",
+  "studio-guard.js": "text/javascript; charset=utf-8",
+  "layout-guard.js": "text/javascript; charset=utf-8",
   "pairs.css": "text/css; charset=utf-8",
+};
+
+/** packages/ui's own files the Studio serves: its stylesheet, and the screens' layout guard (#1007). */
+const UI_FILES: Record<string, string> = {
+  "ui.css": "@canccu/ui/ui.css",
+  "layout-guard.js": "@canccu/ui/layout-guard.js",
 };
 
 /**
@@ -180,11 +189,11 @@ function staticFile(name: string): Promise<Buffer> {
   if (name === "pairs.css") return Promise.resolve(PAIRS_CSS);
   let bytes = staticFiles.get(name);
   if (bytes === undefined) {
-    // ui.css is packages/ui's own, so the Studio looks like every other admin page.
+    // ui.css is packages/ui's own, so the Studio looks like every other admin page, and so is the
+    // layout guard, so its preview checks a screen as CI's guard run does.
+    const ui = Object.hasOwn(UI_FILES, name) ? UI_FILES[name] : undefined;
     const path =
-      name === "ui.css"
-        ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
-        : new URL(name, STATIC);
+      ui === undefined ? new URL(name, STATIC) : createRequire(import.meta.url).resolve(ui);
     // A failed read is forgotten, so the next request tries again instead of failing forever.
     bytes = readFile(path).catch((err: unknown) => {
       staticFiles.delete(name);

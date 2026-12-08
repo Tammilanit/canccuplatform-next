@@ -3,7 +3,7 @@
  * The screen preview's stand-ins for the Studio's browser tests (studio-preview.browser.test.ts,
  * studio-publish.browser.test.ts): screen's API and its virtual screen as the screen module
  * answers them; the stand-in player keeps what the Studio posts it, and acknowledges it only when
- * told to.
+ * told to. `screen` is what it draws, for the layout guard (#1007).
  */
 import type { Page, Route } from "playwright-core";
 import { expect } from "vitest";
@@ -83,7 +83,7 @@ export type Posted = {
 export async function openStudio(
   s: Suite,
   states: Record<string, unknown>,
-  o: { ack?: boolean; names?: Record<string, string> } = {},
+  o: { ack?: boolean; names?: Record<string, string>; screen?: string } = {},
 ): Promise<{ page: Page; posted: (zone: string) => Promise<Posted | undefined> }> {
   const page = await (await s.context()).newPage();
   const keys = Object.keys(states);
@@ -105,7 +105,7 @@ export async function openStudio(
     await page.route(`**/screen/zones/${key}`, (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: `<body><script>addEventListener("message", (e) => { if (e.data?.type !== "canccu-screen-preview") return; window.posted = e.data; ${ack} });</script></body>`,
+        body: `<body>${o.screen ?? ""}<script>addEventListener("message", (e) => { if (e.data?.type !== "canccu-screen-preview") return; window.posted = e.data; ${ack} });</script></body>`,
       }),
     );
   }

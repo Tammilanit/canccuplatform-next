@@ -104,6 +104,23 @@ const frameSwitch = html`<span
   )}</span
 >`;
 
+/**
+ * What the screen preview breaks (#1007): static/studio-guard.js runs the screens' layout guard on
+ * the drawn screen and lists it here. A warning only: Publish stays open.
+ */
+const guardNotice = html`<div
+  class="canccu-notice canccu-notice--warn canccu-studio-guard"
+  role="status"
+  data-layout-guard
+  hidden
+>
+  <div class="canccu-notice__body">
+    <p class="canccu-notice__title">This look breaks the screen's layout</p>
+    <ul class="canccu-studio-guard__list" data-layout-guard-list></ul>
+    <p class="canccu-small">Publishing still works, but every screen will show it like this.</p>
+  </div>
+</div>`;
+
 export function previewColumn(state: StudioState): Html {
   const v = state.draft?.draft_version;
   return html`<section
@@ -116,7 +133,7 @@ export function previewColumn(state: StudioState): Html {
         >${v === undefined ? "What the event shows now" : "Follows your changes live"}</span
       >
     </p>
-    ${frameSwitch}${screenFrame(state, v)}${chips(state)}
+    ${frameSwitch}${screenFrame(state, v)}${guardNotice}${chips(state)}
     <div class="canccu-studio-previews__row">${HUBS.map((hub) => hubFrame(hub, v))}</div>
     ${v === undefined ? "" : screenButton}
   </section>`;
