@@ -114,9 +114,10 @@ const guardNotice = html`<div
   data-layout-guard
   hidden
 >
+  ${icon("warn")}
   <div class="canccu-notice__body">
     <p class="canccu-notice__title">This look breaks the screen's layout</p>
-    <ul class="canccu-studio-guard__list" data-layout-guard-list></ul>
+    <ul class="canccu-studio-problems" data-layout-guard-list></ul>
     <p class="canccu-small">Publishing still works, but every screen will show it like this.</p>
   </div>
 </div>`;

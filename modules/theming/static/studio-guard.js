@@ -31,9 +31,24 @@ if (notice !== null && list !== null && frame !== null) {
     notice.dataset.checked = "1";
   };
 
+  /*
+   * Mid-turn, a box's outgoing and incoming widgets lie over each other and a fade or flap still
+   * moves them: only a still screen is looked at, as CI's guard run waits for one. A fade or flap
+   * takes a second or two; what runs longer (a turn's bar filling, the ticker's crawl, a glow) is
+   * part of the screen.
+   */
+  const still = (doc) =>
+    doc.querySelector(".canccu-slot--in, .canccu-slot--out") === null &&
+    doc.getAnimations().every((a) => {
+      const t = a.effect?.getComputedTiming();
+      return (
+        a.playState !== "running" || t?.iterations === Infinity || !(Number(t?.duration) < 3000)
+      );
+    });
+
   const look = () => {
     const doc = frame.contentDocument;
-    if (doc === null) return;
+    if (doc === null || !still(doc)) return;
     for (const p of layoutProblems(doc)) found.set(`${p.check} ${p.box} ${p.element}`, p);
     show();
     if (Date.now() - started > FOR_MS) clearInterval(timer);

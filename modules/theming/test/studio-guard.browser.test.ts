@@ -38,6 +38,24 @@ describe.skipIf(browser === undefined)(
       await expect.poll(() => publish.isDisabled()).toBe(false);
     });
 
+    it("looks only at a still screen: not while a box's widgets cross", async () => {
+      await heldDraft(s);
+      // Mid-turn for five seconds: the outgoing widget still on the page (player/src/slots.ts).
+      const turning = `<div class="canccu-slot--out" id="out"></div><script>setTimeout(() => document.getElementById("out").remove(), 5000)</script>`;
+      const { page } = await openStudio(
+        s,
+        { main: zoneState("Main", null, []) },
+        { ack: true, screen: screen("Demo Quest: The Long Winter Campaign", "30px") + turning },
+      );
+      const notice = page.locator("[data-layout-guard]");
+      await page.waitForTimeout(3000);
+      expect(await notice.getAttribute("data-checked")).toBeNull();
+      await expect.poll(() => notice.isVisible(), { timeout: 15_000 }).toBe(true);
+      expect(await page.locator("[data-layout-guard-list] li").allTextContents()).toEqual([
+        "Text is cut in Top games",
+      ]);
+    });
+
     it("shows nothing for a screen drawn well", async () => {
       await heldDraft(s);
       const { page } = await openStudio(
