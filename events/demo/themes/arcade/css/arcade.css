@@ -88,9 +88,11 @@
   font-family: var(--canccu-font-heading);
   font-size: 2.425rem;
 }
+/* Stepped down with the player's fit (--canccu-fit) like the built-in size, so a long title stays
+   in a rail's card (#1007). */
 .canccu-surface--screen .canccu-widget--announcement .canccu-widget__title {
   font-family: var(--canccu-font-heading);
-  font-size: 7.15rem;
+  font-size: calc(7.15rem * var(--canccu-fit, 1));
   line-height: 1.2;
   text-transform: uppercase;
 }
