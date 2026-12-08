@@ -263,5 +263,19 @@
       .canccu-widget__big {
       font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 19cqh, 20cqw));
     }
+
+    /*
+     * A peak ("peak 64 · 23:00") is one line in a cell of half the box: a wide display font, or a
+     * 4-column hero, made it run past the cell and get cut. It wraps at its dot, which keeps its
+     * size (wall.css) and its floor, instead of being cut.
+     */
+    :is(.canccu-layout--pulse, .canccu-layout--dashboard, .canccu-layout--split)
+      .canccu-region
+      > .canccu-widget--stats
+      .canccu-widget__stats:has(> :nth-child(3))
+      .canccu-widget__peak {
+      white-space: normal;
+      text-align: center;
+    }
   }
 }
