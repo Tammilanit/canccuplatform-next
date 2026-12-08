@@ -304,8 +304,18 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
     const l = await loadSession(c, id);
     if (l !== null) sessions.push(l);
   }
+  // The final is looked up on its own: the race and the finalists play while it is days ahead,
+  // past the day window the per-session phases need.
+  const { rows: finals } = await c.query(
+    `SELECT id FROM tournament_sessions WHERE is_final AND status NOT IN ('finished', 'cancelled') ORDER BY starts_at, id LIMIT 1`,
+  );
+  const finalId = (finals as { id: string }[])[0]?.id;
+  const final =
+    finalId === undefined
+      ? undefined
+      : (sessions.find((l) => l.s.id === finalId) ?? (await loadSession(c, finalId)) ?? undefined);
   const seasons = new Map<string, Season>();
-  for (const l of sessions)
+  for (const l of final === undefined ? sessions : [...sessions, final])
     if (!seasons.has(l.s.tournament_id)) seasons.set(l.s.tournament_id, await seasonOf(c, l));
   const season = (l: Loaded) => seasons.get(l.s.tournament_id) as Season;
   const candidates = sessions.flatMap((l) => {
@@ -313,7 +323,6 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
     return x === null ? [] : [x];
   });
   // The race plays between sessions, for the tournament whose final is still ahead.
-  const final = sessions.find((l) => l.s.is_final && l.s.status !== "finished");
   if (final !== undefined && season(final).standings.length > 0 && raceTime(sessions, now))
     candidates.push({ kind: "race", l: final });
   const chosen = pick(candidates);

@@ -359,4 +359,23 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
       ],
     });
   });
+
+  test("the race plays while the final is days ahead, outside the read's day window", async () => {
+    const t = await createSession(w, { label: "One" });
+    await signUp(w, t.id, "p1", "p2", "p3");
+    await w.matches.lock(t.run_id);
+    await w.matches.settle(t.run_id);
+    await createSession(w, {
+      label: "Final",
+      is_final: true,
+      starts_at: at(2 * 24 * 60).toISOString(),
+      registration_closes_at: at(2 * 24 * 60 - 60).toISOString(),
+    });
+    w.now = at(10);
+    expect((await feed()).phase).toMatchObject({
+      kind: "race",
+      session: { is_final: true },
+      rows: [{ rank: 1, name: "Player 1" }, { rank: 2 }, { rank: 3 }],
+    });
+  });
 });
