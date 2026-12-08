@@ -24,6 +24,7 @@ import type { Db } from "../src/db.js";
 import { requireDevice } from "../src/device-access.js";
 import { sweepOffline } from "../src/health.js";
 import { MemoryKv } from "../src/kv.js";
+import { BundleStore, bundlesDir } from "../src/pins/bundles.js";
 import { dispatchOnce, sweepLeases } from "../src/render/dispatch.js";
 import type { DispatchDeps } from "../src/render/dispatch.js";
 import type { RenderDeps } from "../src/render/jobs.js";
@@ -79,6 +80,8 @@ export interface Harness {
   files: MemoryEventFiles;
   /** The player's built files, which a test may take away. */
   playerDir: string;
+  /** The app's bundle store, version `test`, kept in `filesRoot`. */
+  bundles: BundleStore;
   /** What the fake oEmbed answers for YouTube probes. */
   oembedStatus: { value: number };
   /** What the fake agenda, tenants and theming answer the composed state; null is "down". */
@@ -149,6 +152,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
   await writeFile(join(playerDir, "player.js"), "export {};\n");
   await writeFile(join(playerDir, "player.css"), "body {}\n");
   await writeFile(join(playerDir, "sw.js"), "self;\n");
+  const bundles = new BundleStore({ dir: bundlesDir(filesRoot), current: "test", playerDir });
   const oembedStatus = { value: 200 };
   const covers: Record<string, Buffer> = {};
   const coverReads: string[] = [];
@@ -243,6 +247,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
     now: () => clock.now,
     bundleVersion: "test",
     playerDir,
+    bundles,
     streamPingMs: 200,
     publicEvent: (host, cookie) => {
       const e = publicEvents[host ?? ""] ?? null;
@@ -315,6 +320,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
     filesRoot,
     files,
     playerDir,
+    bundles,
     oembedStatus,
     sources: fake,
     publicEvents,

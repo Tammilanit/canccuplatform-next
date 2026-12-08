@@ -194,6 +194,11 @@ export class PushHub {
     }
   }
 
+  /** The platform's bundle moved (src/pins/deployed.ts): every stream here gets a whole state. */
+  replaceAll(): void {
+    for (const set of this.streams.values()) for (const s of set) void s.replace();
+  }
+
   /** Main runs it every REFRESH_MS. */
   async refreshAll(): Promise<void> {
     for (const tenant of [...this.streams.keys()]) {

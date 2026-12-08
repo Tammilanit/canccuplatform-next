@@ -4,6 +4,7 @@
  * moves once per change, whichever container or request saw the change first.
  */
 import { isDeepStrictEqual } from "node:util";
+import { tenantKey } from "@canccu/kit";
 import type { TenantContext } from "@canccu/kit";
 import type { DeviceRow } from "../db.js";
 import { NO_THEME, composeZone, isPortrait, placement, themeView } from "../compose/state.js";
@@ -180,6 +181,25 @@ export function assemble(
   };
 }
 
+/** Longer than any outage a kiosk rides out; past it the next connect gets a whole state. */
+const SENT_BUNDLE_TTL_MS = 7 * 24 * 3600 * 1000;
+const sentBundleKey = (deviceId: string) => tenantKey("screen", "device", deviceId, "sent-bundle");
+
+/**
+ * Remember the bundle version of the whole `state` a device was sent. A resume sends only the
+ * zone's missed changes, which name a bundle only when the pin moves, so a deploy that moved the
+ * platform's bundle meanwhile would never reach a kiosk that reconnects with `Last-Event-ID`.
+ */
+export async function noteSentBundle(
+  deps: ComposeDeps,
+  deviceId: string,
+  state: unknown,
+): Promise<void> {
+  const version = (state as { bundle?: { version?: unknown } }).bundle?.version;
+  if (typeof version !== "string") return;
+  await deps.kv.set(sentBundleKey(deviceId), version, SENT_BUNDLE_TTL_MS).catch(() => undefined);
+}
+
 export interface Placed {
   zoneKey: string | null;
   mirror: boolean;
@@ -219,7 +239,7 @@ export async function placeDevice(
     ctx,
     device,
     mirror: where.mirror,
-    bundleVersion: deps.bundleVersion,
+    bundleVersion: deps.bundles.current,
     sounded,
   };
   // A mirror of a device shows what the device shows, its preview too; a zone's mirror the live zone.
@@ -229,15 +249,18 @@ export async function placeDevice(
       ? null
       : await previewed(deps, ctx, host, { owner, record, orientation, side });
   const changed = owner !== null && (await previewChanged(deps.kv, owner).catch(() => true));
+  const state =
+    shown?.state ?? assemble(record, orientation, { ...side, ...(fallback ? { fallback } : {}) });
+  const sent = await deps.kv.get(sentBundleKey(device.id)).catch(() => null);
+  const named = (state as { bundle: { version: string } }).bundle.version;
   return {
     zoneKey: record === null ? null : where.zoneKey,
     mirror: where.mirror,
     orientation,
     record,
-    state:
-      shown?.state ?? assemble(record, orientation, { ...side, ...(fallback ? { fallback } : {}) }),
+    state,
     preview: shown?.preview ?? null,
-    resumable: shown === null && !changed,
+    resumable: shown === null && !changed && sent === named,
     sounded,
   };
 }

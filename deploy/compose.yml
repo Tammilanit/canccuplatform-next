@@ -165,10 +165,17 @@ services:
       CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
       # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
       CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      # setup/deploy's deployed commit, folded into a dev build's bundle version, so every dev
+      # deploy reloads the paired screens (#1026).
+      CANCCU_DEPLOY_STATUS_FILE: /run/canccu-deploy/status.json
     volumes:
       - files:/files
       # Only to connect to the renderer: read-only, and nothing in it is read or followed.
       - render-socket:/run/canccu-render:ro
+      - type: volume
+        source: deploy-status
+        target: /run/canccu-deploy
+        read_only: true
     depends_on:
       <<: [*after-db, *after-files]
       # Started first, so the empty volume takes the renderer image's directory and owner; screen

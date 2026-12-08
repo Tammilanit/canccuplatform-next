@@ -77,8 +77,6 @@ export interface StudioDeps extends Omit<ContentDeps, "now"> {
   bundles: BundleStore;
   /** The module's own settings: simulate's break gap, for "what plays at…". */
   settings: Settings;
-  /** The platform's bundle version, for the zone editor's look at what its screens play. */
-  bundleVersion?: string | undefined;
   log?: Logger | undefined;
   /**
    * Names the event in the shell's header; without it the header shows what the tenant says. The
@@ -250,7 +248,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
         // What the zone plays now and what switches its layout: the page draws without them.
         const { log, ...rest } = deps;
         const live = await readEditorLive(
-          { ...rest, bundleVersion: deps.bundleVersion ?? "dev", ...(log ? { log } : {}) },
+          { ...rest, ...(log ? { log } : {}) },
           ctx,
           request.headers.host ?? "",
           zone,
