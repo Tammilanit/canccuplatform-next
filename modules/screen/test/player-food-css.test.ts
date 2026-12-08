@@ -28,10 +28,26 @@ describe("food.css", () => {
     expect(read("main.ts")).toContain('import "./food.css";');
   });
 
-  it("hides the first row's status after a lead, never another row's", () => {
-    const after = rulesOf(`${BOX} .canccu-widget__lead + .canccu-widget__row .canccu-widget__meta`);
-    expect(after).toMatch(/display:\s*none;/);
-    expect(rulesOf(`${BOX} .canccu-widget__meta`)).toBe("");
+  // #982: in the hero the countdown stood between the lead and the first row, so a rule on the
+  // lead's next sibling missed it and the status said the lead's words again. The server says
+  // what each row adds (`detail_text`); the box draws that, the ticker's one line the status.
+  it("draws each row's detail in the box and its status only on the ticker", () => {
+    expect(rules).not.toMatch(/__lead\s*\+/);
+    const box = `.canccu-region:not([data-role="ticker"]) > ${BOX}`;
+    expect(rulesOf(`${box} .canccu-widget__meta`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${TICKER} .canccu-widget__detail`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${BOX} .canccu-widget__row .canccu-widget__detail`)).toMatch(/font-size:/);
+  });
+
+  // #982: "On the way · about" over 14:02 and a bare 15:05: each time says what it is, on its line.
+  it("sets each time's label on the line of its time, and the countdown's only in the hero", () => {
+    expect(rulesOf(`${BOX} .canccu-widget__label`)).not.toMatch(/display:\s*block;/);
+    expect(rulesOf(`${BOX} .canccu-widget__big`)).not.toMatch(/display:\s*block;/);
+    const clock = `.canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__clock`;
+    expect(rulesOf(clock)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`.canccu-region[data-role="hero"] > ${BOX} .canccu-widget__clock-label`)).toMatch(
+      /color:\s*var\(--canccu-color-text-muted\);/,
+    );
   });
 
   it("marks the box with a pizza in the theme's colours", () => {

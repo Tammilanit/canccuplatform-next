@@ -156,9 +156,14 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
   });
 
   // #771, the screen-energy rule: the first order's time, large, with its words small beside it.
+  // #982: each big time says what it is, the countdown's too.
   it("leads with the first order's close or estimate time, nothing to lead with otherwise", async () => {
     await apply("pizza.order.opened", { order: order("po_1") });
-    expect(await box()).toMatchObject({ big_label: "Open · closes", big_text: "17:30" });
+    expect(await box()).toMatchObject({
+      big_label: "Order closes at",
+      big_text: "17:30",
+      countdown_label: "Closes in",
+    });
     await apply("pizza.order.placed", {
       order: order("po_1", {
         state: "placed",
@@ -167,13 +172,47 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
         revision: 4,
       }),
     });
-    expect(await box()).toMatchObject({ big_label: "On the way · about", big_text: "17:31" });
+    expect(await box()).toMatchObject({
+      big_label: "Arrives about",
+      big_text: "17:31",
+      countdown_label: "Arrives in",
+    });
     await apply("pizza.order.arrived", {
       order: order("po_1", { state: "arrived", arrived_at: "2026-01-01T16:55:00Z", revision: 6 }),
       user_ids: [],
       people: [],
     });
-    expect(await box()).toMatchObject({ big_label: null, big_text: null });
+    expect(await box()).toMatchObject({ big_label: null, big_text: null, countdown_label: null });
+  });
+
+  // #982: the hero said "Open · closes 13:58" over the time and again under the pizzeria.
+  it("says each fact once: the lead's row keeps only what the lead leaves out", async () => {
+    await apply("pizza.order.opened", { order: order("po_2") });
+    await apply("pizza.order.placed", {
+      order: order("po_1", {
+        state: "placed",
+        pizzeria: { id: "pz_2", name: "Demo Trattoria" },
+        placed_at: "2026-01-01T16:31:00Z",
+        estimate_at: "2026-01-01T17:31:00Z",
+        revision: 4,
+      }),
+    });
+    const rows = async () =>
+      (await box()).orders as { status_text: string; detail_text: string | null }[];
+    expect(await rows()).toEqual([
+      expect.objectContaining({ detail_text: "9 pizzas" }),
+      expect.objectContaining({ detail_text: "On the way · about 17:31" }),
+    ]);
+    await apply("pizza.order.cancelled", {
+      order: order("po_2", { state: "cancelled", revision: 9 }),
+      reason: "cancelled",
+    });
+    expect(await rows()).toEqual([expect.objectContaining({ detail_text: null })]);
+    // Late, it has no lead: its row says it all.
+    h.clock.now = Date.parse("2026-01-01T17:32:00Z");
+    expect(await rows()).toEqual([
+      expect.objectContaining({ detail_text: "On the way · running late" }),
+    ]);
   });
 
   // #771: Moments' `pizza` rule claimed a region that said "placed" and a countdown beside the box.
@@ -223,7 +262,7 @@ describe.skipIf(!DATABASE_URL)("food on the screens", () => {
     expect(content).toMatchObject({
       title: "Food",
       state: "placed",
-      big_label: "On the way · about",
+      big_label: "Arrives about",
       big_text: "17:31",
       orders: [expect.objectContaining({ seq: 1, status_text: "On the way · about 17:31" })],
     });
