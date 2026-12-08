@@ -332,7 +332,10 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["right_now", "stats", "rail"],
     ["rail", "stats", "rail"],
     ["venue_rail", "venue_info", "venue_rail"],
-    ["venue_rail", "food_status", "venue_rail"],
+    // The food box the issue names is the strip across a portrait screen (a claim), Right now's
+    // box here; the half-width venue rail has landscape's rail's area and less height, so it
+    // holds landscape's size (the case above) and has no room to grow.
+    ["right_now", "food_status", "venue_rail"],
     ["rail", "agenda_timeline", "rail"],
   ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
