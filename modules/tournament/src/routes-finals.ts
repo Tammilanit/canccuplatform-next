@@ -10,7 +10,14 @@ import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
 import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
-import { cleanPhoto, photoBodies, readPhoto, removePhoto, writePhoto } from "./photos.js";
+import {
+  cleanPhoto,
+  discardPhoto,
+  photoBodies,
+  readPhoto,
+  removePhoto,
+  writePhoto,
+} from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
 import { syncEntrants } from "./sessions.js";
 import { mustSession, mustTournament, newId, onSession, remember } from "./store.js";
@@ -65,8 +72,8 @@ export async function seatFinalists(
 
 async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
   if (old === undefined) return;
-  await removePhoto(deps.filesDir, old.file);
-  await releaseHeld(deps.storage, old.bytes, deps.log);
+  // A photo in the event's bucket left the quota when it moved: only a local one is released.
+  await releaseHeld(deps.storage, await removePhoto(deps.files, old.file), deps.log);
 }
 
 export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -215,14 +222,14 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
       const id = newId("ph");
       const file = `${id}.${clean.ext}`;
       try {
-        await writePhoto(deps.filesDir, file, clean.image);
+        await writePhoto(deps, file, clean.image);
         await c.query(
           `INSERT INTO tournament_photos (id, tournament_id, slot, file, type, bytes, uploaded_by_user_id, created_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
           [id, t.id, slot, file, clean.type, clean.image.length, session.userId, deps.now()],
         );
       } catch (err) {
-        await removePhoto(deps.filesDir, file);
+        await discardPhoto(deps, file);
         await releaseHeld(deps.storage, clean.image.length, deps.log);
         throw err;
       }
@@ -258,7 +265,7 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
       return rows[0] as { file: string; type: string } | undefined;
     });
     if (row === undefined) throw notFound("photo");
-    const bytes = await readPhoto(deps.filesDir, row.file);
+    const bytes = await readPhoto(deps.files, row.file);
     return reply.type(row.type).header("cache-control", "public, max-age=300").send(bytes);
   });
 }

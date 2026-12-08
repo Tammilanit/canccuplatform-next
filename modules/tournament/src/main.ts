@@ -17,7 +17,9 @@ import {
   postgresCheck,
   runMigrations,
   serviceKeyFromEnv,
+  eventFiles,
   tenantsStorage,
+  tenantsWithFiles,
   valkeyCheck,
   withTenant,
 } from "@canccu/kit";
@@ -135,6 +137,7 @@ async function main(): Promise<void> {
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,
+    files: eventFiles(tenantsUrl, service, { root: FILES_DIR, log }),
     storage: tenantsStorage(tenantsUrl, service),
     series: tenantsSeries(tenantsUrl),
     secrets: secretsFromEnv(config.version),
@@ -198,6 +201,10 @@ async function main(): Promise<void> {
           }),
         );
       }
+      // An offer lost while tenants was down leaves a picture on the platform: offer them all
+      // again (the same file again changes nothing, contracts/tenants.md, Event storage).
+      for (const tenant of await tenantsWithFiles(FILES_DIR, "tournament"))
+        await withTenant(tenant, () => deps.files.reofferAll());
     })().catch((err: unknown) => {
       log.warn({ err }, "tournament upkeep failed");
     });

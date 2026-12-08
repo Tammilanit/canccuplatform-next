@@ -23,7 +23,7 @@ import {
 import type { AppDeps } from "./http.js";
 import { crewOk } from "./matches-client.js";
 import { asPerson } from "./pages/kit.js";
-import { cleanPhoto, readPhoto, removePhoto, writePhoto } from "./photos.js";
+import { cleanPhoto, discardPhoto, readPhoto, writePhoto } from "./photos.js";
 import { ReaderFailed, ReaderKeyRejected } from "./reader.js";
 import { noteRead, takeReader } from "./reader-key.js";
 import { decisionsOf, matchCtx, screenView } from "./scoring.js";
@@ -76,7 +76,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
         const file = `${id}.${clean.ext}`;
         const base = `${ctx.run.id}/matches/${ctx.m.id}/screenshots`;
         try {
-          await writePhoto(deps.filesDir, file, clean.image, "screens");
+          await writePhoto(deps, file, clean.image, "screens");
           const made = crewOk(
             await deps.matches.asCrew(
               who,
@@ -119,7 +119,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
           );
           return { status: 201, body: { screen: screenView(rows[0] as unknown as ScreenRow) } };
         } catch (err) {
-          await removePhoto(deps.filesDir, file, "screens");
+          await discardPhoto(deps, file, "screens");
           await releaseHeld(deps.storage, clean.image.length, deps.log);
           throw err;
         }
@@ -132,7 +132,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
     const session = await signedIn(deps, request);
     const s = await deps.db.tenant((c) => screenOf(c, request.params.screen));
     if (s.uploaded_by_user_id !== session.userId) await crew(deps, request, [CREW]);
-    const bytes = await readPhoto(deps.filesDir, s.file, "screens");
+    const bytes = await readPhoto(deps.files, s.file, "screens");
     return reply.type(s.content_type).header("cache-control", "private, no-store").send(bytes);
   });
 
@@ -150,7 +150,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       return (rows[0] as { game_name: string }).game_name;
     });
     // The file first: a read that cannot start must not use one of the day's reads.
-    const image = await readPhoto(deps.filesDir, s.file, "screens");
+    const image = await readPhoto(deps.files, s.file, "screens");
     const taken = await deps.db.tenant((c) => takeReader(c, deps, t.tenant_id, t.time_zone, s.id));
     const started = Date.now();
     try {

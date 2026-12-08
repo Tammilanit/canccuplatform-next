@@ -8,6 +8,8 @@ import type { SqlClient } from "./db.js";
 import type { StreamEntries, StreamEntry, StreamStore } from "./store.js";
 import { withTenant } from "./tenant.js";
 
+export { MemoryEventFiles } from "./testing-event-files.js";
+
 export interface XAddCall {
   stream: string;
   fields: Record<string, string>;

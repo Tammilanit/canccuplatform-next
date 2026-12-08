@@ -11,6 +11,7 @@ import type {
   ServiceIdentity,
   Session,
   SqlClient,
+  EventFiles,
   StorageQuota,
   TenantContext,
   TenantResolver,
@@ -60,6 +61,8 @@ export interface AppDeps {
   members: Members;
   /** The shared files volume's root (`/files`); the champions' photos go under `<tenant>/tournament/`. */
   filesDir: string;
+  /** The event's files that may move to its own bucket (photos and score screens, #949). */
+  files: EventFiles;
   /** The event's storage quota, which the champions' photos count against. */
   storage: StorageQuota;
   /** The events of the request's event's series, as the caller sees them (the clone's check). */

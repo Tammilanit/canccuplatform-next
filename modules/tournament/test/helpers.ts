@@ -17,7 +17,7 @@ import {
   runMigrations,
 } from "@canccu/kit";
 import type { Event, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
@@ -189,6 +189,8 @@ export const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000)
 
 export interface World {
   pool: pg.Pool;
+  /** The event's files; `moves` and `moveAll()` stand in for an event with its own bucket. */
+  files: MemoryEventFiles;
   app: FastifyInstance;
   store: MemoryStreamStore;
   deps: AppDeps;
@@ -243,6 +245,8 @@ export async function world(pool: pg.Pool): Promise<World> {
       );
     },
   };
+  const filesDir = await mkdtemp(join(tmpdir(), "tournament-files-"));
+  const files = new MemoryEventFiles("tournament", filesDir);
   const deps: AppDeps = {
     db,
     outbox,
@@ -256,7 +260,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     games,
     people: (userId) => Promise.resolve({ discord_user_id: discordOf(userId) }),
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
-    filesDir: await mkdtemp(join(tmpdir(), "tournament-files-")),
+    filesDir,
+    files,
     series: (_host, cookie) =>
       Promise.resolve(
         cookie.includes("canccu_session=lead")
@@ -295,6 +300,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     );
   return Object.assign(w, {
     pool,
+    files,
     app,
     store,
     deps,
