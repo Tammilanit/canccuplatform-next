@@ -5,6 +5,7 @@
 !packages/ui/ui.css
 !events/demo/profile.yaml
 !events/demo/assets
+!docs/operations/event-bucket.md
 !modules/admin
 **/.venv
 **/__pycache__
