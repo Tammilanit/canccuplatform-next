@@ -10,6 +10,8 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { ServiceIdentity } from "@canccu/kit";
 import { laterOf } from "./agenda-rows.js";
+import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
+import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
 
 export interface ThemeNow {
@@ -76,6 +78,8 @@ export interface BotGameHours {
     application_id?: string;
     name: string;
     player_hours: number;
+    /** The most players at once in the window; absent from an older bot (#987). */
+    peak_players?: number;
     previous_rank: number | null;
   }[];
   others_hours: number;
@@ -83,6 +87,8 @@ export interface BotGameHours {
   counts_from?: string | null;
   /** The player-hours from the reset on, every activity; absent from an older bot (#960). */
   total_hours?: number;
+  /** The last week by the hour, its well-formed hours only; absent from an older bot (#987). */
+  hours?: BotHour[];
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
@@ -353,6 +359,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
           : body.since === null || typeof body.since === "string") &&
         (body.counts_from == null || typeof body.counts_from === "string") &&
         (body.total_hours === undefined || hoursOf(body.total_hours));
+      if (ok && body.hours !== undefined) body.hours = botHoursOf(body.hours);
       return ok ? body : null;
     },
     event: async (host) => {
@@ -370,14 +377,6 @@ function playingEntry(entry: unknown): boolean {
   const app = application_id === undefined || (typeof application_id === "string" && application_id !== ""); // prettier-ignore
   const count = typeof player_count === "number" && Number.isInteger(player_count) && player_count >= 0; // prettier-ignore
   return text(game_id) && app && text(name) && count;
-}
-
-const hoursOf = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v) && v >= 0;
-
-function gameHours(entry: unknown): boolean {
-  const { game_id, name, player_hours, previous_rank } = (entry ?? {}) as Record<string, unknown>;
-  const rank = previous_rank === null || (typeof previous_rank === "number" && previous_rank >= 1);
-  return (game_id === null || typeof game_id === "string") && typeof name === "string" && hoursOf(player_hours) && rank; // prettier-ignore
 }
 
 /** Nothing reachable: what tests and a stack without the other modules get. */

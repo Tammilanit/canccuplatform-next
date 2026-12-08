@@ -205,6 +205,14 @@ export async function contentFacts(
     facts.topGames = hours.answer === null ? null : topGamesView(hours.answer);
     if (hours.changesAt !== null) changes.push(hours.changesAt);
   }
+  // A preview (it writes nothing) is Studio's: a graph still collecting says so there (#987).
+  if (used.has("activity_graph") && !writes) facts.collecting = true;
+  // The graphs beyond Screen's own 24 hours of counts read the bot's week by the hour (#987).
+  if (used.has("activity_graph") && hours !== null) {
+    const a = hours.answer;
+    facts.activity = a === null ? null : { hours: a.hours ?? [], window_hours: a.window_hours };
+    if (hours.changesAt !== null) changes.push(hours.changesAt);
+  }
   if (used.has("stats") || graphs) {
     const counts = await readCounts(deps.kv, nowMs);
     // Chat only for the activity graph: "Today in numbers" draws the online hours alone.

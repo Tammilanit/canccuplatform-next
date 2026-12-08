@@ -8,9 +8,8 @@ import { foodFields } from "./food.js";
 import { timelineFields } from "./timeline.js";
 import type { FoodOrder } from "./food.js";
 import type { Override } from "./claims.js";
-import type { Presence } from "./features.js";
+import type { FeatureFacts } from "./features.js";
 import type { Props } from "./layouts.js";
-import type { MotionPhase } from "./motion.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
 
@@ -21,10 +20,11 @@ export interface Qr {
   image_url: string;
 }
 
-/** What the server read from the other modules for one zone; `null` where a read failed. */
-export interface ZoneFacts {
-  now: Date;
-  timeZone: string;
+/**
+ * What the server read from the other modules for one zone; `null` where a read failed. The graphs'
+ * facts (the counts, the bot's hours, the phase) are the features' (features.ts, FeatureFacts).
+ */
+export interface ZoneFacts extends FeatureFacts {
   /** `https://<primary hostname>`, or the request's own origin in IP mode. */
   origin: string;
   eventName: string;
@@ -52,14 +52,8 @@ export interface ZoneFacts {
   milestone?: Record<string, unknown> | null;
   /** The theme's embeds (contracts/theming.md, Embeds). */
   embeds?: { name: string; frame_url: string }[];
-  /** The zone's day phase (Motion and burn-in drift): "Today in numbers" plays at wind-down. */
-  phase?: MotionPhase;
   /** Tonight's highlight (features.ts, highlightOf); null: none ahead. */
   highlight?: AgendaItem | null;
-  /** The graphs' hours and the peaks of the last 24 hours (stats.ts, presenceFacts). */
-  presence?: Presence | null;
-  /** Photos shared in the last 24 hours; absent while the wall is off or not read. */
-  photosToday?: number | null;
   /** The pizza orders not over (food.ts), and whether the box names their holders (L8). */
   food?: { orders: FoodOrder[]; names: boolean };
   /** The day's agenda items, for the coming hours (`agenda_timeline`); absent: none read. */
@@ -311,7 +305,7 @@ function fields(
     case "today_numbers":
       return todayFields(facts, unitsWide);
     case "activity_graph":
-      return graphFields(props.metric, facts, unitsWide);
+      return graphFields(props, facts, unitsWide);
     case "venue_info": {
       if (facts.venue === null) return null;
       const wifi = facts.venue.wifi
