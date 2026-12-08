@@ -7,7 +7,6 @@ import { graphFields, todayFields } from "./features.js";
 import { foodView } from "./food-view.js";
 import { timelineFields } from "./timeline.js";
 import type { FoodOrder } from "./food.js";
-import type { Override } from "./claims.js";
 import type { FeatureFacts } from "./features.js";
 import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
