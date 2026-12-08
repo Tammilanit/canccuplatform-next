@@ -1,6 +1,6 @@
 /**
- * The hub's privacy page (contracts/README.md, Privacy; D16): everything the tournament holds on
- * the caller at this event, and its deletion. Sign-ups to sessions not yet locked go (and the
+ * The hub's privacy page (contracts/README.md, Privacy; D16): the export (privacy-export.ts) and the
+ * deletion of everything the tournament holds on the caller at this event. Sign-ups to sessions not yet locked go (and the
  * runs' entrants with them); a locked or finished session keeps the caller's place, points and
  * finalist row as "Removed player", so counts, points and totals stay.
  */
@@ -9,6 +9,7 @@ import type { FastifyInstance } from "fastify";
 import type { SqlClient } from "@canccu/kit";
 import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
+import { mine } from "./privacy-export.js";
 import { lockedNow, syncEntrants } from "./sessions.js";
 import { onSession } from "./store.js";
 import type { SessionRow } from "./types.js";
@@ -16,57 +17,90 @@ import { forgetPresence } from "./where-to-go.js";
 
 const REMOVED = "Removed player";
 
-async function mine(c: SqlClient, user: string) {
-  const q = async (sql: string) => (await c.query(sql, [user])).rows;
-  return {
-    registrations: await q(
-      `SELECT session_id, name, state, added_by, registered_at FROM tournament_registrations WHERE user_id = $1 ORDER BY registered_at`,
-    ),
-    interests: await q(
-      `SELECT session_id, created_at FROM tournament_interests WHERE user_id = $1 ORDER BY created_at`,
-    ),
-    join_requests: await q(
-      `SELECT id, session_id, state, created_at, decided_at FROM tournament_join_requests WHERE user_id = $1 ORDER BY created_at`,
-    ),
-    results: await q(
-      `SELECT session_id, rank, side_name, points_placing, awards, points, no_show, game_stats, sources
-       FROM tournament_points WHERE user_id = $1 ORDER BY session_id, position`,
-    ),
-    game_names: await q(
-      `SELECT game_key AS game, name, linked_at FROM tournament_game_names WHERE user_id = $1 ORDER BY game_key`,
-    ),
-    score_screens: await q(
-      `SELECT id, session_id, match_id, source, state, created_at FROM tournament_screens
-       WHERE uploaded_by_user_id = $1 ORDER BY created_at, id`,
-    ),
-    finalists: await q(
-      `SELECT tournament_id, position, name, confirmed_at FROM tournament_finalists WHERE user_id = $1 ORDER BY tournament_id`,
-    ),
-    history: await q(
-      `SELECT tournament_id, session_id, action, reason, at, data FROM tournament_history
-       WHERE actor_user_id = $1 OR data->'user_ids' ? $1 ORDER BY at, id`,
-    ),
-  };
-}
-
-/** The same JSON with every person of `user` as the removed one, ids gone (the run, results). */
-function scrub(value: unknown, user: string): unknown {
-  if (Array.isArray(value)) return value.map((x) => scrub(x, user)).filter((x) => x !== user);
+/**
+ * The same JSON with every person of `user` as the removed one, ids gone (the run, results).
+ * `entrants` are the user's entrant ids in the run: a solo side (a run's match side or placement)
+ * names its player but carries only entrant ids.
+ */
+function scrub(value: unknown, user: string, entrants: string[] = []): unknown {
+  if (Array.isArray(value))
+    return value.map((x) => scrub(x, user, entrants)).filter((x) => x !== user);
   if (typeof value !== "object" || value === null) return value;
   const o = value as Record<string, unknown>;
   if (o.user_id === user) return { ...o, user_id: null, discord_user_id: null, name: REMOVED };
-  const out = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scrub(v, user)]));
+  const out = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scrub(v, user, entrants)]));
   // A Result's own name is its side's: a solo player's is theirs.
-  if (
-    Array.isArray(o.people) &&
+  const solo =
     o.team_id === null &&
-    (o.people as { user_id?: unknown }[]).some((p) => p.user_id === user)
-  )
-    out.name = REMOVED;
+    ((Array.isArray(o.people) &&
+      (o.people as { user_id?: unknown }[]).some((p) => p.user_id === user)) ||
+      (Array.isArray(o.entrant_ids) && o.entrant_ids.some((e) => entrants.includes(e as string))));
+  if (solo && "name" in o) out.name = REMOVED;
   return out;
 }
 
+const entrantsOf = (run: unknown, user: string): string[] =>
+  ((run as { entrants?: { id: string; user_id: string | null }[] } | null)?.entrants ?? [])
+    .filter((e) => e.user_id === user)
+    .map((e) => e.id);
+
+/** Where the person's names and Discord ids are kept: table, user id column, value column. */
+const KNOWN_AS: [string, string, string][] = [
+  ...["registrations", "points", "finalists", "interests", "join_requests"].flatMap(
+    (t): [string, string, string][] => [
+      [`tournament_${t}`, "user_id", "name"],
+      [`tournament_${t}`, "user_id", "discord_user_id"],
+    ],
+  ),
+  ["tournament_history", "actor_user_id", "actor_name"],
+  ["tournament_result_versions", "actor_user_id", "actor_name"],
+  ["tournament_screens", "uploaded_by_user_id", "uploaded_by_name"],
+  ["tournament_reader", "set_by_user_id", "set_by_name"],
+];
+
+/** The person's names and Discord ids, read before the delete clears them. */
+async function knownAs(c: SqlClient, user: string): Promise<string[]> {
+  const { rows } = await c.query(
+    KNOWN_AS.map(([t, id, v]) => `SELECT ${v} AS v FROM ${t} WHERE ${id} = $1`).join(" UNION "),
+    [user],
+  );
+  return (rows as { v: unknown }[])
+    .map((r) => r.v)
+    .filter((v): v is string => typeof v === "string" && v !== "" && v !== REMOVED);
+}
+
+/** The JSON with each of the person's names, ids and keys (`p:<user id>`) taken out. */
+function unname(value: unknown, user: string, known: string[]): unknown {
+  if (typeof value === "string")
+    return value === user || known.includes(value) ? REMOVED : value.replaceAll(user, "removed");
+  if (Array.isArray(value)) return value.map((x) => unname(x, user, known));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [unname(k, user, known), unname(v, user, known)]),
+  );
+}
+
+/**
+ * A write's answer is kept 24 hours for its retry (idempotency.ts). The person's own keys go; an
+ * answer another caller was given keeps its key, so their retry still answers, without the person.
+ */
+async function forgetKeys(c: SqlClient, user: string, known: string[]): Promise<void> {
+  await c.query(`DELETE FROM tournament_idempotency WHERE caller = $1`, [`user:${user}`]);
+  const { rows } = await c.query(
+    `SELECT caller, key, body FROM tournament_idempotency
+     WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) n WHERE strpos(body::text, n) > 0)`,
+    [[user, ...known]],
+  );
+  for (const r of rows as { caller: string; key: string; body: unknown }[])
+    await c.query(`UPDATE tournament_idempotency SET body = $3 WHERE caller = $1 AND key = $2`, [
+      r.caller,
+      r.key,
+      JSON.stringify(unname(scrub(r.body, user), user, known)),
+    ]);
+}
+
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
+  const known = await knownAs(c, user);
   await forgetPresence(c, user);
   const { rows } = await c.query(
     `SELECT DISTINCT s.id FROM tournament_sessions s LEFT JOIN tournament_registrations r ON r.tenant_id = s.tenant_id AND r.session_id = s.id
@@ -95,19 +129,21 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
         s.id,
       ]);
       const run: unknown = (now[0] as { run: unknown } | undefined)?.run ?? null;
+      // The loaded run still lists a sign-up that syncEntrants just took out of the newer one.
+      const ids = [...new Set([...entrantsOf(s.run, user), ...entrantsOf(run, user)])];
       await w.c.query(
         `UPDATE tournament_sessions SET run = $2, results = $3, reveal = $4 WHERE id = $1`,
         [
           s.id,
-          run === null ? null : JSON.stringify(scrub(run, user)),
-          s.results === null ? null : JSON.stringify(scrub(s.results, user)),
-          s.reveal === null ? null : JSON.stringify(scrub(s.reveal, user)),
+          run === null ? null : JSON.stringify(scrub(run, user, ids)),
+          s.results === null ? null : JSON.stringify(scrub(s.results, user, ids)),
+          s.reveal === null ? null : JSON.stringify(scrub(s.reveal, user, ids)),
         ],
       );
       for (const m of w.l.matches.filter((x) => x.results !== null))
         await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
           m.id,
-          JSON.stringify(scrub(m.results, user)),
+          JSON.stringify(scrub(m.results, user, ids)),
         ]);
       w.touch();
     });
@@ -152,6 +188,7 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
     [user],
   );
   await forgetScoring(c, user);
+  await forgetKeys(c, user, known);
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);
 }

@@ -207,7 +207,7 @@ The kit writes nothing to disk. Its only in-memory items are the rights cache (â
 
 ## Tests for modules
 
-`@canccu/kit/testing` exports `MemoryStreamStore`, an in-memory `StreamStore` that records every `xadd` call, and `requireTestDatabase(client)`, which rejects unless the client is connected to a database whose name ends in `_test`; module tests call it before they drop or empty tables ([docs/ci.md](../../docs/ci.md#modules)).
+`@canccu/kit/testing` exports `MemoryStreamStore`, an in-memory `StreamStore` that records every `xadd` call, and `requireTestDatabase(client)`, which rejects unless the client is connected to a database whose name ends in `_test`; module tests call it before they drop or empty tables ([docs/ci.md](../../docs/ci.md#modules)). `findStoredValues(client, { tablePrefix, values })` is the privacy sweep: it reads every text, varchar, char, json and jsonb column (and arrays of them) of the module's tables from `information_schema` and answers each table and column that still holds one of the values, case-insensitively, so a privacy delete test covers a column added later without anyone editing it; the client must see every row (a superuser or BYPASSRLS).
 
 ## Check
 
