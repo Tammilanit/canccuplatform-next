@@ -195,7 +195,11 @@ export async function heroInItsBox(page) {
     const box = card.getBoundingClientRect();
     const top = box.top + parseFloat(getComputedStyle(card).paddingTop) - 1;
     const bar = hero.querySelector(":scope > .canccu-rotation")?.getBoundingClientRect().top ?? Infinity;
+    // The theme's glow band drawn as the card's ground (box-fill.css, #980) lies under all of
+    // it, padding and turn marks too; what is drawn on the card keeps in the box.
+    const ground = (el) => el.matches(".canccu-widget__band--theme") && getComputedStyle(el).position === "absolute";
     return [...card.children]
+      .filter((el) => !ground(el))
       .map((el) => [el.className, el.getBoundingClientRect()])
       .filter(([, r]) => r.height > 0 && (r.top < top || r.bottom > bar + 1))
       .map(([name, r]) => `${name}: ${Math.round(r.top)}–${Math.round(r.bottom)} px, box from ${Math.round(top)}, bar at ${Math.round(bar)}`);

@@ -115,6 +115,10 @@ const RIGHTS: Record<string, string[]> = {
   // An event admin with the integrations right only (the reader's key).
   admin: ["admin.integrations.write"],
 };
+/** Gives `who` rights in this test file: a player who is also crew (the privacy sweep). */
+export const grantRights = (who: string, rights: string[]) => {
+  RIGHTS[who] = rights;
+};
 export const nameOf = (who: string) =>
   /^p\d+$/.test(who) ? `Player ${who.slice(1)}` : who.charAt(0).toUpperCase() + who.slice(1);
 export const discordOf = (who: string) =>

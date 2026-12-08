@@ -32,6 +32,9 @@ import "./scene.css";
 import "./director.css";
 import "./graphs.css";
 import "./graph-heat.css";
+import "./box-fill.css";
+import "./sparse-lists.css";
+import "./box-wide.css";
 import "./hero.css";
 // After hero.css: the tournament draws its claim its own way, not as the centred block.
 import "./tourney.css";

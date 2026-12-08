@@ -5,7 +5,7 @@
  * `--canccu-fit`, which claims.css and hero.css multiply into the type sizes, so a theme keeps its
  * own scale. A storyboard's step at hero size (hero.css, #625) steps down the same way, also while
  * a word runs out across its box: a sting's one word at 230 px is wider than a narrow hero; and so
- * does the food box (food.css).
+ * do the food box (food.css), and a countdown and a hot game in any box (box-fill.css, claims.css).
  */
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 const FOOD = ".canccu-widget--food_status";
@@ -20,12 +20,24 @@ const FITTED = [
     (type) => `.canccu-widget--${type}.canccu-is-claim`,
   ),
   `.canccu-region:not([data-role="ticker"]) > ${FOOD}`,
+  // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
+  // less room than its shape (the Dashboard hero's turn marks), steps them down.
+  ...["countdown", "hot_game"].map(
+    (type) =>
+      `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
+  ),
 ].join(", ");
 
 /** Web fonts loaded so far: a late font reflows the text, so every box is measured again. */
 let fontLoads = 0;
 /** The look's sheets swapped so far (theme-sheets.ts): new sheets reflow the text too, #900 C. */
 let styles = 0;
+
+/** What a box's measure depends on besides its text and size: the fonts and sheets so far. */
+export function measureEpoch(): string {
+  watchFonts();
+  return `${String(fontLoads)}:${String(styles)}`;
+}
 
 /** Say that the look's sheets changed: every box is measured again on its next fit. */
 export function restyled(): void {
@@ -40,6 +52,22 @@ function watchFonts(): void {
   fonts.addEventListener("loadingdone", () => {
     fontLoads += 1;
   });
+}
+
+const BOXES =
+  '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
+
+/**
+ * A box at least 2.2 times as wide as high is wide (`data-wide`): there its widget sets its parts
+ * side by side (food.css, box-wide.css, #984), which stacked would fill the height and leave the
+ * width empty. Set before the fits, which measure that shape. A container query cannot do it: a
+ * box cannot query its own size. Landscape's widest boxes beside the hero, a claim at about 1.9,
+ * stay stacked.
+ */
+export function markWide(root: ParentNode): void {
+  for (const box of root.querySelectorAll<HTMLElement>(BOXES))
+    if (box.clientHeight > 0)
+      box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
 }
 
 export function fitAnnouncements(root: ParentNode): void {

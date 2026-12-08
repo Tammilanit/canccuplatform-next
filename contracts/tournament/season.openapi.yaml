@@ -688,6 +688,40 @@
                   description: The score screens the caller sent.
                   items:
                     type: object
+                history:
+                  type: array
+                  description: The history rows the caller acted in or that name them (a tie-break,
+                    the finalists).
+                  items:
+                    type: object
+                presence:
+                  type: array
+                  description: 'Per session, the screens'' presence data: `lobby` (`present`, `missing`
+                    or null), `lobby_captured_at` and the caller''s `not_in_voice` rows.'
+                  items:
+                    type: object
+                crew_actions:
+                  type: array
+                  description: What the caller did as crew where the row keeps who did it.
+                  items:
+                    type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                        - join_request.decided
+                        - finalists.confirmed
+                        - photo.uploaded
+                        - sheet.updated
+                        - result.version
+                        - reader_key.set
+                      session_id:
+                        type: [string, 'null']
+                      ref:
+                        type: [string, 'null']
+                      at:
+                        type: [string, 'null']
+                        format: date-time
               required:
               - registrations
               - interests

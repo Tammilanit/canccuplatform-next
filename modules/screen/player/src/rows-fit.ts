@@ -132,6 +132,8 @@ export function fitGameRows(root: ParentNode): void {
       }
     };
     box.style.removeProperty("--canccu-rows-scale");
+    // Grown for a size before (rows-grow.ts): at this size it is the fit's scale again.
+    delete box.dataset.rowsGrown;
     delete box.dataset.rowsTight;
     // "Playing now": the rows at full size as many as fit, at least five; then the five drawn
     // closer, and a size down at a time while readable, until they fit, as a box of three games

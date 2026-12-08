@@ -17,11 +17,20 @@
    * side, test/stack/readability.mjs). The unit is taken at the box, so the list's own scaled
    * unit never refers to itself.
    */
-  .canccu-widget--now_playing {
+  .canccu-widget:is(
+    .canccu-widget--now_playing,
+    .canccu-widget--top_games,
+    .canccu-widget--voice_rooms
+  ) {
     --canccu-rows-u: var(--canccu-u);
   }
 
-  .canccu-widget--now_playing > .canccu-widget__body {
+  .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms
+    )
+    > .canccu-widget__body {
     --canccu-u: calc(var(--canccu-rows-u) * var(--canccu-rows-scale, 1));
   }
 

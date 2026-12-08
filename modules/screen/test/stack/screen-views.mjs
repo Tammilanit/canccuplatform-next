@@ -7,6 +7,7 @@ import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
 import { EXTRA_VIEWS } from "./handed-extra.mjs";
 import { GRAPH_THEMES, GRAPH_VIEWS } from "./graph-shots.mjs";
 import { POOL_HANDS } from "./pool-shots.mjs";
+import { FILL_VIEWS } from "./box-fill-shots.mjs";
 
 export const THEMES = [
   "terminal",
@@ -79,6 +80,9 @@ export const DEFAULT_LAYOUT_VIEWS = [
   // The Match called bar and a full Info that keeps the ticker, over the Dashboard (#983).
   ["dashboard-claim-overlay", "dashboard"],
   ["dashboard-claim-full", "dashboard"],
+  // Each widget filling its box in the Pulse's hero and rail and in Dashboard boxes, with full
+  // and sparse data (#980).
+  ...FILL_VIEWS,
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],
