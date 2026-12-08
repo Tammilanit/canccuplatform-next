@@ -80,14 +80,17 @@ async def offer(request: Request) -> Response:
 
 async def forget(request: Request) -> Response:
     """`local: true`: the file is on the platform (never offered, or still waiting), so the
-    module deletes it and releases its bytes as before. `local: false`: it is in the bucket (its
-    bytes were released when it moved); the mover deletes it there, retried until it goes."""
+    module deletes it. `local: false`: it is in the bucket; the mover deletes it there, retried
+    until it goes. Either way the module releases the file's bytes as before: a file in the bucket
+    left the count when it moved, so its bytes are counted again here first. Modules then never
+    need to know where a file was (screen releases in its delete's transaction, before it calls
+    this)."""
     d, tid = deps(request), storage._tenant_query(request)
     module, path, _ = _item(await body_of(request), sized=False)
     storage._check_owner(request, module)
     async with d.db.tenant(tid) as conn:
         row = await conn.fetchrow(
-            "SELECT state FROM storage_items WHERE module = $1 AND path = $2 FOR UPDATE",
+            "SELECT state, bytes FROM storage_items WHERE module = $1 AND path = $2 FOR UPDATE",
             module,
             path,
         )
@@ -99,6 +102,13 @@ async def forget(request: Request) -> Response:
                 "DELETE FROM storage_items WHERE module = $1 AND path = $2", module, path
             )
             return JSONResponse({"local": True})
+        if row["state"] == "stored":
+            await conn.execute(
+                "INSERT INTO storage_counts (module, bytes) VALUES ($1, $2) ON CONFLICT"
+                " (tenant_id, module) DO UPDATE SET bytes = storage_counts.bytes + EXCLUDED.bytes",
+                module,
+                row["bytes"],
+            )
         await conn.execute(
             "UPDATE storage_items SET state = 'deleting', generation = generation + 1,"
             " attempts = 0, next_try_at = now(), claimed_until = NULL, updated_at = now()"

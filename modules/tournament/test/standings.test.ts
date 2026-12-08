@@ -282,6 +282,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     })
       .jpeg()
       .toBuffer();
+    const before = w.reserved;
     const put = await w.app.inject({
       method: "PUT",
       url: `/api/tournament/tournaments/${t}/photos/winner`,
@@ -298,7 +299,6 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
       ["demo", "photos"],
     ]);
     expect(await w.files.moveAll()).toBe(1);
-    const reserved = w.reserved;
     const page = json(await w.call(null, "GET", `/api/tournament/tournaments/${t}/champions`));
     const photo = (page.photos as { url: string }[])[0];
     const img = await w.call(null, "GET", photo?.url ?? "");
@@ -308,7 +308,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     expect(del.statusCode).toBe(204);
     expect(w.files.forgotten).toHaveLength(1);
     expect(w.files.bucket.size).toBe(0);
-    // Its bytes left the quota when it moved: the delete releases nothing more.
-    expect(w.reserved).toBe(reserved);
+    // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
+    expect(w.reserved).toBe(before);
   });
 });

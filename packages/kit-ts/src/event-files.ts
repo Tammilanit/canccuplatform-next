@@ -34,7 +34,11 @@ export interface EventFiles {
   offer(path: string, bytes: number): Promise<void>;
   /** The local file, else the bucket copy; null when it is in neither. */
   open(path: string): Promise<OpenedFile | null>;
-  /** Deletes the file wherever it is; `localBytes` is what the caller releases from the quota. */
+  /**
+   * Deletes the file wherever it is; `localBytes` is what it took on the platform (0 for a file in
+   * the bucket). The caller releases what it reserved, as before: tenants counts a moved file's
+   * bytes again when it is forgotten, so the release balances either way.
+   */
   remove(path: string): Promise<{ localBytes: number }>;
   /** A local path to the file, downloaded to `tmp/remote-…` when it moved: the caller deletes that. */
   localCopy(path: string): Promise<string>;

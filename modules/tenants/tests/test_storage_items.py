@@ -94,6 +94,32 @@ async def test_forget_stored_turns_deleting(env: Env) -> None:
     assert r.json() == {"local": False}
     [row] = await items(env, "alpha")
     assert (row["state"], row["generation"]) == ("deleting", 2)
+    # Counted again, so the module's release, as for a local file, balances.
+    async with env.db.tenant("alpha") as conn:
+        assert (
+            await conn.fetchval("SELECT bytes FROM storage_counts WHERE module = 'screen'") == 120
+        )
+    again = await call(env, "screen", "forget", "alpha", {"module": "screen", "path": FILE["path"]})
+    assert again.json() == {"local": False}
+    async with env.db.tenant("alpha") as conn:
+        assert (
+            await conn.fetchval("SELECT bytes FROM storage_counts WHERE module = 'screen'") == 120
+        )
+
+
+async def test_repair_leaves_out_moved_files(env: Env) -> None:
+    await _event(env)
+    await call(env, "screen", "offer", "alpha", FILE)
+    await call(env, "screen", "offer", "alpha", FILE | {"path": "b.png", "bytes": 30})
+    async with env.db.tenant("alpha") as conn:
+        await conn.execute("UPDATE storage_items SET state = 'stored' WHERE path = 'b.png'")
+    async with env.module("screen") as c:
+        r = await c.put(
+            "/internal/tenants/storage/modules/screen",
+            params={"tenant_id": "alpha"},
+            json={"bytes": 150},
+        )
+    assert r.json()["modules"] == {"screen": 120}
 
 
 async def test_read_url_for_stored_row(env: Env) -> None:

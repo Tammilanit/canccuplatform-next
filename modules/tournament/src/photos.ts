@@ -122,13 +122,13 @@ export async function readPhoto(
   return Buffer.concat(chunks);
 }
 
-/** Deletes the picture wherever it is; answers the bytes to release (0 once it moved). */
+/** Deletes the picture wherever it is (contracts/tenants.md, Event storage). */
 export async function removePhoto(
   files: EventFiles,
   file: string,
   kind: Kind = "photos",
-): Promise<number> {
-  return (await files.remove(relative(kind, file))).localBytes;
+): Promise<void> {
+  await files.remove(relative(kind, file));
 }
 
 /**

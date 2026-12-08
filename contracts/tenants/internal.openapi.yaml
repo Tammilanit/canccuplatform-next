@@ -393,10 +393,10 @@
     operationId: forgetStorageItem
     summary: Delete a file that may be in the event's bucket
     description: |
-      A module calls it before it deletes a file. `local: true`: the file is on the platform (never offered, or
-      still waiting), so the module deletes it and releases its bytes as before. `local: false`: it is in the
-      bucket; its bytes were already released, and the mover deletes it there, retried until it goes. Internal
-      network only.
+      A module calls it when it deletes a file. `local: true`: the file is on the platform (never offered, or
+      still waiting), so the module deletes it. `local: false`: it is in the bucket, and the mover deletes it
+      there, retried until it goes. Either way the module releases the file's bytes as before: a file in the
+      bucket left the count when it moved, so its bytes are counted again here first. Internal network only.
     security:
       - {}
     requestBody:

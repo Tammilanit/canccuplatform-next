@@ -72,8 +72,9 @@ export async function seatFinalists(
 
 async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
   if (old === undefined) return;
-  // A photo in the event's bucket left the quota when it moved: only a local one is released.
-  await releaseHeld(deps.storage, await removePhoto(deps.files, old.file), deps.log);
+  // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
+  await removePhoto(deps.files, old.file);
+  await releaseHeld(deps.storage, old.bytes, deps.log);
 }
 
 export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {

@@ -155,11 +155,18 @@ async def set_count(request: Request) -> Response:
     _check_owner(request, module)
     async with d.db.tenant(tid) as conn:
         row = await _quota(conn, tid)
+        # A module counts its files by its own rows, which still name the files that moved to
+        # the event's bucket; those take no platform space (contracts/tenants.md, Event storage).
+        moved = await conn.fetchval(
+            "SELECT coalesce(sum(bytes), 0)::bigint FROM storage_items"
+            " WHERE module = $1 AND state = 'stored'",
+            module,
+        )
         await conn.execute(
             "INSERT INTO storage_counts (module, bytes) VALUES ($1, $2) ON CONFLICT"
             " (tenant_id, module) DO UPDATE SET bytes = EXCLUDED.bytes",
             module,
-            size,
+            max(size - moved, 0),
         )
         return JSONResponse(await usage(conn, row["storage_quota_bytes"]))
 
