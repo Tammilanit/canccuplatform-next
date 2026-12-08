@@ -94,7 +94,7 @@ export class MemoryEventFiles implements EventFiles {
     return copy;
   }
 
-  async reofferAll(): Promise<number> {
+  async reofferAll(under?: string): Promise<number> {
     const top = tenantFilesDir(this.module, this.root);
     let count = 0;
     const walk = async (dir: string): Promise<void> => {
@@ -107,7 +107,7 @@ export class MemoryEventFiles implements EventFiles {
         }
       }
     };
-    await walk(top);
+    await walk(under === undefined ? top : tenantFile(this.module, under, this.root));
     return count;
   }
 }

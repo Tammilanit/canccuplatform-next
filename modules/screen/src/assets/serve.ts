@@ -2,13 +2,14 @@
  * `GET /api/screen/files/{file}` (contracts/screen.md, Content and scheduling): for the event's
  * devices and for sessions with `screen.content.read`. The name must resolve to a file row of
  * the current tenant, and the path is built from that row, never joined from the request.
- * Byte ranges are served, so a screen can resume a video at its bookmark.
+ * Byte ranges are served, so a screen can resume a video at its bookmark. A file that moved to the
+ * event's own bucket (contracts/tenants.md, Event storage) is streamed through here whole: the
+ * bucket is never shown to a screen, and a range then starts the file again.
  */
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { errorBody } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
+import type { EventFiles, RightsChecker } from "@canccu/kit";
 import type { Db } from "../db.js";
 import { requireDevice } from "../device-access.js";
 import { DEVICE_COOKIE, cookie, needs, notFound } from "../http.js";
@@ -60,7 +61,7 @@ export function contentAccess(
 
 export function fileRoutes(
   app: FastifyInstance,
-  deps: { db: Db; rights: RightsChecker; filesRoot: string },
+  deps: { db: Db; rights: RightsChecker; filesRoot: string; files: EventFiles },
 ): void {
   const access = contentAccess(app, deps);
 
@@ -74,16 +75,23 @@ export function fileRoutes(
       return rows[0] as { name: string; mime_type: string } | undefined;
     });
     if (row === undefined) throw notFound();
-    const path = filePath(deps.filesRoot, row.name);
-    const size = (await stat(path).catch(() => null))?.size;
-    if (size === undefined) throw notFound();
-    const range = parseRange(request.headers.range, size);
+    // An open handle keeps reading if the mover deletes the file meanwhile (unlink semantics).
+    const handle = await open(filePath(deps.filesRoot, row.name), "r").catch(() => null);
     void reply
       .header("content-type", row.mime_type)
       .header("cache-control", "private, max-age=31536000, immutable")
-      .header("accept-ranges", "bytes")
       .header("x-content-type-options", "nosniff");
+    if (handle === null) {
+      const moved = await deps.files.open(`files/${row.name}`);
+      if (moved === null) throw notFound();
+      if (moved.size >= 0) void reply.header("content-length", moved.size);
+      return reply.send(moved.stream);
+    }
+    const { size } = await handle.stat();
+    const range = parseRange(request.headers.range, size);
+    void reply.header("accept-ranges", "bytes");
     if (range === "unsatisfiable") {
+      await handle.close();
       return reply
         .status(416)
         .header("content-range", `bytes */${size}`)
@@ -91,13 +99,13 @@ export function fileRoutes(
         .send(errorBody("invalid_request", "The range is outside the file."));
     }
     if (range === null) {
-      return reply.header("content-length", size).send(createReadStream(path));
+      return reply.header("content-length", size).send(handle.createReadStream());
     }
     const [start, end] = range;
     return reply
       .status(206)
       .header("content-range", `bytes ${start}-${end}/${size}`)
       .header("content-length", end - start + 1)
-      .send(createReadStream(path, { start, end }));
+      .send(handle.createReadStream({ start, end }));
   });
 }

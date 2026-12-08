@@ -42,8 +42,11 @@ export interface EventFiles {
   remove(path: string): Promise<{ localBytes: number }>;
   /** A local path to the file, downloaded to `tmp/remote-…` when it moved: the caller deletes that. */
   localCopy(path: string): Promise<string>;
-  /** Offers every file of the module's tree again (not `tmp/`): the repair for a lost offer. */
-  reofferAll(): Promise<number>;
+  /**
+   * Offers every file of the module's tree again (not `tmp/`), or only those under `under`
+   * (screen's `files`, not its renders): the repair for a lost offer.
+   */
+  reofferAll(under?: string): Promise<number>;
 }
 
 export interface EventFilesOptions {
@@ -198,7 +201,7 @@ export function eventFiles(
       return copy;
     },
 
-    async reofferAll() {
+    async reofferAll(under) {
       const top = tenantFilesDir(module, root);
       let count = 0;
       const walk = async (dir: string): Promise<void> => {
@@ -219,7 +222,7 @@ export function eventFiles(
           }
         }
       };
-      await walk(top.replace(/\/$/, ""));
+      await walk(under === undefined ? top.replace(/\/$/, "") : tenantFile(module, under, root));
       return count;
     },
   };

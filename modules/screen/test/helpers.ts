@@ -16,7 +16,7 @@ import {
   runMigrations,
 } from "@canccu/kit";
 import type { PublicEvent, SettingValue, StorageQuota } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
 import type { Audit, AuditEntry } from "../src/audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "../src/db.js";
@@ -75,6 +75,8 @@ export interface Harness {
   /** The fake quota itself, for calls made outside a request. */
   quota: StorageQuota;
   filesRoot: string;
+  /** The event's files; `moves` and `moveAll()` stand in for an event with its own bucket. */
+  files: MemoryEventFiles;
   /** The player's built files, which a test may take away. */
   playerDir: string;
   /** What the fake oEmbed answers for YouTube probes. */
@@ -142,6 +144,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
   const adminSettings: Record<string, Record<string, SettingValue>> = {};
   const storage = { used: {} as Record<string, number>, quota: {} as Record<string, number> };
   const filesRoot = await mkdtemp(join(tmpdir(), "canccu-screen-files-"));
+  const files = new MemoryEventFiles("screen", filesRoot);
   const playerDir = await mkdtemp(join(tmpdir(), "canccu-screen-player-"));
   await writeFile(join(playerDir, "player.js"), "export {};\n");
   await writeFile(join(playerDir, "player.css"), "body {}\n");
@@ -233,6 +236,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
         adminSettings[requireTenant()]?.[key] ?? fallback,
     },
     storage: quota,
+    files,
     renderQueue: queue,
     filesRoot,
     fetch: () => Promise.resolve(new Response("{}", { status: oembedStatus.value })),
@@ -287,6 +291,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
     queue,
     bus,
     storage: quota,
+    files,
     filesRoot,
     now: () => clock.now,
   };
@@ -308,6 +313,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
     storage,
     quota,
     filesRoot,
+    files,
     playerDir,
     oembedStatus,
     sources: fake,

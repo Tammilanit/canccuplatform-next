@@ -6,7 +6,7 @@
  */
 import { rm } from "node:fs/promises";
 import { holdCount, releaseHeld, requireTenant, tenantFile } from "@canccu/kit";
-import type { Bus, Logger, SqlClient, StorageQuota } from "@canccu/kit";
+import type { Bus, EventFiles, Logger, SqlClient, StorageQuota } from "@canccu/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import { newId } from "../http.js";
@@ -19,6 +19,8 @@ export interface RenderDeps {
   bus: Bus;
   storage: StorageQuota;
   filesRoot: string;
+  /** A deck in the event's own bucket is copied to the volume for its render (#949). */
+  files: EventFiles;
   now: () => number;
   log?: Logger;
 }

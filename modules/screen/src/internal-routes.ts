@@ -6,11 +6,11 @@
  * by the service name, so they name the event in `tenant_id` and need the kit's service identity
  * (app.ts installs it for `/internal/screen/`); no Caddy route reaches them.
  */
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { open } from "node:fs/promises";
+import type { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
-import type { TenantResolver } from "@canccu/kit";
+import type { EventFiles, TenantResolver } from "@canccu/kit";
 import { filePath } from "./assets/files.js";
 import { ASSET_SELECT, fileUrl, viewAsset } from "./assets/store.js";
 import type { AssetRow } from "./assets/store.js";
@@ -34,7 +34,7 @@ export function energyOf(z: Pick<ZoneComposed, "phase" | "display" | "scene">): 
 
 export function internalRoutes(
   app: FastifyInstance,
-  deps: ComposeDeps & { tenants: TenantResolver; filesRoot: string },
+  deps: ComposeDeps & { tenants: TenantResolver; filesRoot: string; files: EventFiles },
 ): void {
   const event = async (tenant: string | undefined) => {
     const ctx = tenant === undefined || tenant === "" ? null : await deps.tenants.byId(tenant);
@@ -123,16 +123,19 @@ export function internalRoutes(
           return rows[0] as unknown as AssetRow | undefined;
         });
         if (row?.kind !== "image" || row.file === null || row.mime_type === null) return null;
-        const path = filePath(deps.filesRoot, row.file);
-        const size = (await stat(path).catch(() => null))?.size;
-        return size === undefined ? null : { path, size, mime: row.mime_type };
+        const handle = await open(filePath(deps.filesRoot, row.file), "r").catch(() => null);
+        const opened: { stream: Readable; size: number } | null =
+          handle === null
+            ? await deps.files.open(`files/${row.file}`)
+            : { stream: handle.createReadStream(), size: (await handle.stat()).size };
+        return opened === null ? null : { ...opened, mime: row.mime_type };
       });
       if (found === null) throw notFound();
+      if (found.size >= 0) void reply.header("content-length", found.size);
       return reply
         .header("content-type", found.mime)
-        .header("content-length", found.size)
         .header("x-content-type-options", "nosniff")
-        .send(createReadStream(found.path));
+        .send(found.stream);
     },
   );
 }

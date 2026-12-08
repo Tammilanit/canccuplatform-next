@@ -7,7 +7,7 @@
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { lockCount, tenantFile, tenantKey, tenantsWithFiles, withTenant } from "@canccu/kit";
-import type { Logger, StorageQuota } from "@canccu/kit";
+import type { EventFiles, Logger, StorageQuota } from "@canccu/kit";
 import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import { lockFiles } from "./files.js";
@@ -22,6 +22,7 @@ export interface UpkeepDeps {
   db: Db;
   storage: StorageQuota;
   filesRoot: string;
+  files: EventFiles;
   log?: Logger;
 }
 
@@ -108,6 +109,9 @@ export async function upkeepAll(deps: UpkeepDeps & { kv: Kv; periodMs?: number }
           deps.log?.warn({ err, tenant_id: tenant }, "sweeping screen's files failed");
         }
         await recount(deps);
+        // An offer lost while tenants was down leaves a file on the platform: offer the stored
+        // files again (the same file again changes nothing). Renders never move (#949, Q2 A).
+        await deps.files.reofferAll("files");
       });
     } catch (err) {
       // One event's failure never holds back the others'.

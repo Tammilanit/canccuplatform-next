@@ -17,6 +17,7 @@ import type {
   Logger,
   RightsChecker,
   ServiceIdentity,
+  EventFiles,
   StorageQuota,
   StreamStore,
   TenantResolver,
@@ -85,6 +86,8 @@ export interface ScreenDeps {
   health: Health;
   settings: Settings;
   storage: StorageQuota;
+  /** Uploads that may move to the event's own bucket (#949; contracts/tenants.md, Event storage). */
+  files: EventFiles;
   /** The shared files volume; tests point it at a temporary directory. */
   filesRoot?: string;
   ffprobe?: Ffprobe;
@@ -289,7 +292,11 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
     },
   });
   if (deps.service !== undefined)
-    internalRoutes(app, { ...compose, filesRoot: deps.filesRoot ?? FILES_ROOT });
+    internalRoutes(app, {
+      ...compose,
+      filesRoot: deps.filesRoot ?? FILES_ROOT,
+      files: deps.files,
+    });
   zoneViewRoutes(app, {
     ...push,
     rights: deps.rights,

@@ -32,7 +32,7 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
       ).rows[0]?.n,
     );
   const inAlpha = <T>(fn: () => Promise<T>) => withTenant("alpha", fn);
-  const deps = () => ({ db: h.db, storage: h.quota, filesRoot: h.filesRoot });
+  const deps = () => ({ db: h.db, storage: h.quota, files: h.files, filesRoot: h.filesRoot });
 
   it("sets the count to the files, the renders and the running jobs' reservations", async () => {
     const res = await upload(h, "/api/screen/assets", await png(7), "a.png", { session: "admin" });
@@ -238,6 +238,18 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
     expect(existsSync(join(tmp, `render-${job}-2`))).toBe(true);
     expect(existsSync(join(tmp, `render-${job}-1`))).toBe(false);
     expect(existsSync(join(tmp, "render-gone-job-1"))).toBe(false);
+  });
+
+  it("offers the stored files again, never the renders", async () => {
+    const renders = withTenant("alpha", () => tenantFile("screen", "renders/as_x/1", h.filesRoot));
+    await mkdir(renders, { recursive: true });
+    await writeFile(join(renders, "1.png"), "slide");
+    const before = h.files.offers.length;
+    await upkeepAll({ ...deps(), kv: h.kv, periodMs: 1 });
+    const offered = h.files.offers.slice(before).map((o) => o.path);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.every((p) => p.startsWith("files/"))).toBe(true);
+    h.clock.now += 2; // past this run's claim, so the next test's run is due
   });
 
   it("runs each event's upkeep once per period, across containers", async () => {

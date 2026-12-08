@@ -274,6 +274,30 @@ describe.skipIf(!DATABASE_URL)("assets", () => {
     expect(nothing).toEqual({ name: "Nothing.png", asset_ids: [] });
   });
 
+  it("serves a file that moved to the event's bucket, and deletes it there", async () => {
+    h.files.moves = true;
+    try {
+      const asset = (await add(await png(11), "moved.png")).json<Asset>();
+      const name = asset.url.split("/").at(-1) ?? "";
+      expect(h.files.offers.at(-1)).toMatchObject({ tenant: "alpha", path: `files/${name}` });
+      const counted = h.storage.used.alpha ?? 0;
+      expect(await h.files.moveAll()).toBe(1);
+      expect(existsSync(join(h.filesRoot, "alpha", "screen", "files", name))).toBe(false);
+      const res = await call(h, "GET", asset.url, { session: "content" });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toBe("image/png");
+      expect(res.rawPayload.length).toBe(asset.size_bytes);
+      const gone = await call(h, "DELETE", `/api/screen/assets/${asset.id}`, { session: "admin" });
+      expect(gone.statusCode).toBe(204);
+      expect(h.files.forgotten).toContain(`alpha/files/${name}`);
+      expect(h.files.bucket.size).toBe(0);
+      // Released as for a local file: tenants counts a moved file's bytes again when it goes.
+      expect(h.storage.used.alpha).toBe(counted - (asset.size_bytes ?? 0));
+    } finally {
+      h.files.moves = false;
+    }
+  });
+
   it("serves a file to sessions with screen.content.read and the event's devices only", async () => {
     const asset = (await add(await png(5), "serve.png")).json<Asset>();
     const get = (c: Parameters<typeof call>[3]) => call(h, "GET", asset.url, c);

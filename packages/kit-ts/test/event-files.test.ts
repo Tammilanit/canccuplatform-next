@@ -205,5 +205,7 @@ describe("eventFiles", () => {
       { module: "screen", path: "assets/a.png", bytes: 1 },
       { module: "screen", path: "photos/x/b.jpg", bytes: 2 },
     ]);
+    expect(await withTenant("alpha", () => f.reofferAll("photos"))).toBe(1);
+    expect(t.calls.at(-1)?.body).toEqual({ module: "screen", path: "photos/x/b.jpg", bytes: 2 });
   });
 });
