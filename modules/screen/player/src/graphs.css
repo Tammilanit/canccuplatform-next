@@ -227,6 +227,18 @@
     color: var(--canccu-color-text);
   }
 
+  /* The first and last initials hang inside the marks' box, not centred on a one-unit bar: centred,
+     they run into the scale's labels on the left and the box's padding on the right. */
+  .canccu-widget__mark:first-child > .canccu-widget__initial {
+    left: 0;
+    translate: 0 calc(-0.4 * var(--canccu-u));
+  }
+  .canccu-widget__mark:last-child > .canccu-widget__initial {
+    left: auto;
+    right: 0;
+    translate: 0 calc(-0.4 * var(--canccu-u));
+  }
+
   .canccu-widget__mark--0 {
     --canccu-mark: 0;
   }

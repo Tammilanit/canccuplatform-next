@@ -59,12 +59,13 @@ export const drawnLive = (s: GraphSettings): boolean =>
   s.metric !== "games" && s.window === 24 && s.type === "bars" && !s.byGame;
 
 /**
- * "Online · 24 h", "In voice · whole event", "Games · hour by day". Bars by top game say so in
- * their legend, so the label keeps to a line in a third of the screen.
+ * "Online · 24 h", "In voice · whole event", "Games · hour by day", "Online · 24 h · by top game".
+ * The player keys a graph by its label, so the colouring is part of the graph's identity.
  */
 export function labelOf(s: GraphSettings): string {
   const over = s.window === "event" ? "whole event" : `${String(s.window)} h`;
   const parts = [NAMES[s.metric], s.type === "hour_by_day" ? "hour by day" : over];
+  if (s.byGame) parts.push("by top game");
   return parts.join(" · ");
 }
 

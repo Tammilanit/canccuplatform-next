@@ -1,7 +1,7 @@
 /**
  * The activity graph's settings with the selected box (design v8 sheet 16, "Activity graph"; #987):
  * what it shows, over what, as what, and each bar by its hour's top game. studio-graph.js writes
- * them to every `activity_graph` entry of the box and shows the part only while the box lists one.
+ * them to the first `activity_graph` entry of the box and shows the part only while the box lists one.
  */
 import { attrs, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";

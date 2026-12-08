@@ -110,8 +110,7 @@ describe("the activity graph over the bot's hours", () => {
 
   it("colours each bar by its hour's top game, with a legend and the game's initials on its highest bar", () => {
     const g = graph({ colour: "top_game" });
-    // The legend says it is by top game: the label keeps to one line in a third of the screen.
-    expect(g.label).toBe("Online · 24 h");
+    expect(g.label).toBe("Online · 24 h · by top game");
     const legend = g.games as { name: string; colour: number }[];
     expect(legend.map((l) => l.colour)).toEqual([1, 2, 3, 4]);
     expect(legend[0]?.name).toBe("Demo Game");

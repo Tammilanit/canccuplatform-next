@@ -70,4 +70,18 @@ describe("the activity graph's settings", () => {
     };
     expect([value("graph_metric"), value("graph_window"), value("graph_hours"), value("graph_type")]).toEqual(["in_voice", "custom", "72", "area"]); // prettier-ignore
   });
+
+  it("saves a box of two different graphs unchanged: the second keeps its own props", async () => {
+    const widgets = [
+      { widget: "activity_graph", props: { metric: "in_voice" } },
+      { widget: "activity_graph", props: { window: "event", type: "area" } },
+    ];
+    const { region, calls, submit } = await open(
+      zone({ layout_id: "dashboard", regions: { online: { widgets } } }),
+    );
+    ownList(region("online"));
+    await submit();
+    const regions = calls[0]?.body.regions as Regions;
+    expect(regions.online?.widgets).toEqual(widgets);
+  });
 });
