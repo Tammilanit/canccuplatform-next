@@ -3,7 +3,16 @@
 // which issue, and goes once that issue merges. A full run fails on an entry a theme no longer
 // needs, so a fixed rule cannot stay hidden behind it.
 
-const ALL = ["terminal", "level-up", "esports", "arcade", "synthwave", "cozy-lan", "daylight", "default"];
+const ALL = [
+  "terminal",
+  "level-up",
+  "esports",
+  "arcade",
+  "synthwave",
+  "cozy-lan",
+  "daylight",
+  "default",
+];
 
 /**
  * Each entry: the themes, the rule (`check`), the boxes (a RegExp on the region id) and views
@@ -42,7 +51,9 @@ const ENTRIES = [
 ]; // prettier-ignore
 
 /** One entry per theme, so a full run names each theme that no longer needs its entry. */
-export const EXPECTED = ENTRIES.flatMap(({ themes, ...e }) => themes.map((theme) => ({ ...e, theme })));
+export const EXPECTED = ENTRIES.flatMap(({ themes, ...e }) =>
+  themes.map((theme) => ({ ...e, theme })),
+);
 
 const matches = (rule, value) => (rule instanceof RegExp ? rule.test(value) : rule === value);
 
