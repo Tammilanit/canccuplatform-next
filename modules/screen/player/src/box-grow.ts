@@ -6,9 +6,11 @@
  * of the screen's (the portrait row's height over landscape's, as the ticker has it, screen.css),
  * the largest step at which it still shows all it showed at the screen's unit: no more lines,
  * nothing past its box or its turn marks, no text cut short, no row folded away. Widgets that fit
- * their boxes themselves keep the screen's unit: the announcements, claims and food box (fit.ts),
- * the coming hours (timeline-fit.ts) and the lists of games (rows-fit.ts), whose rows would
- * otherwise trade places with the bigger type.
+ * their boxes themselves keep the screen's unit: the announcements and claims (fit.ts) and the
+ * lists of games (rows-fit.ts), whose rows would otherwise trade places with the bigger type.
+ * The food box (fit.ts) and the coming hours (timeline-fit.ts) only ever step down, so they grow
+ * here like the rest: a grown step that would make the hours fold a label away or the food text
+ * wrap further shows less than at the screen's unit, and is refused.
  */
 import { measureEpoch } from "./fit.js";
 import { overflows } from "./rows-fit.js";
@@ -19,7 +21,7 @@ const BOXES =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .canccu-widget';
 const OWN_FIT = [
   ".canccu-is-claim",
-  ...["announcement", "food_status", "agenda_timeline", "now_playing", "top_games"].map(
+  ...["announcement", "now_playing", "top_games"].map(
     (type) => `.canccu-widget--${type}`,
   ),
 ].join(", ");

@@ -53,7 +53,7 @@ function entries(): Map<string, Entry> {
   });
   for (const r of regions)
     for (const w of r.widgets)
-      if (w.widget === "stats" || w.widget === "voice_rooms") out.set(w.widget, w);
+      if (["stats", "voice_rooms", "agenda_timeline"].includes(w.widget)) out.set(w.widget, w);
   // The demo's run of show: what runs now beside a delayed next, each its own column in portrait.
   const agenda = out.get("agenda_now");
   if (agenda !== undefined) {
@@ -259,6 +259,8 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["right_now", "agenda_demo", "rail"],
     ["rail", "agenda_demo", "rail"],
     ["venue_rail", "venue_info", "venue_rail"],
+    ["venue_rail", "food_status", "venue_rail"],
+    ["rail", "agenda_timeline", "rail"],
   ];
   it.each(CASES)("draws %s's %s no smaller than landscape's, whole", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
@@ -289,6 +291,8 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["right_now", "stats", "rail"],
     ["rail", "stats", "rail"],
     ["venue_rail", "venue_info", "venue_rail"],
+    ["venue_rail", "food_status", "venue_rail"],
+    ["rail", "agenda_timeline", "rail"],
   ])("grows %s's %s with the room its box has", async (box, type, wideBox) => {
     const wide = await drawn("landscape", LANDSCAPE, wideBox, type);
     const tall = await drawn("portrait", HD, box, type);
