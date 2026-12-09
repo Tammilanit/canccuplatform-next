@@ -58,3 +58,5 @@ class Deps:
     run-of-show posts and the DMs go through its queue."""
     catalogue: Callable[[str], Awaitable[list[dict[str, Any]]]] = games_catalogue
     """catalogue.games_catalogue: the event's games, for the stats' top games."""
+    dev: bool = False
+    """A dev host (`CANCCU_VERSION` `dev`): DMs only to the event's dev allowlist (dev_dms.py)."""

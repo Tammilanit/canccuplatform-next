@@ -22,6 +22,14 @@ settings:
     help: "Set by Start the statistics from now on the Discord page. Empty: from the bot's first count."
     example: "2026-03-14T18:00:00Z"
     default: ""
+  # The Discord page's dev DM allowlist writes it (contracts/bot.md, Direct messages; #1038).
+  - key: dev_dm_allowlist
+    type: list
+    label: Who gets DMs on a dev host (Discord user ids)
+    short: Dev DM allowlist
+    help: "Only on a dev host: the bot sends DMs to these Discord accounts and drops every other one. Empty: nobody. A release host ignores it."
+    example: "100000000000000701, 100000000000000702"
+    default: []
 groups:
   - id: announcements
     label: Announcements in Discord
@@ -31,3 +39,7 @@ groups:
     label: Statistics on the screens
     description: What the screens' top games, peaks and graphs count.
     keys: [stats_window_hours, stats_since]
+  - id: dev_dms
+    label: Direct messages on a dev host
+    description: Who a test on the real Discord server may send DMs to.
+    keys: [dev_dm_allowlist]

@@ -101,3 +101,13 @@ async def test_a_release_host_shows_no_allowlist(env: Env) -> None:
     await ready(env)
     env.deps.settings = FakeSettings({"dev_dm_allowlist": [PO]})
     assert "Direct messages on this dev host" not in (await page(env, "/")).text
+
+
+async def test_an_unread_allowlist_says_nobody_gets_a_dm_until_admin_answers(env: Env) -> None:
+    await bound(env)
+    await ready(env)
+    env.deps.dev, env.deps.settings = True, FakeSettings(down=True)
+    r = await page(env, "/")
+    assert r.status_code == 200 and page_problems(r.text) == []
+    section = words(r).split("Direct messages on this dev host", 1)[1]
+    assert "Until it does, nobody gets a DM." in section and API not in r.text

@@ -17,6 +17,7 @@ from . import (
     clone,
     connection,
     credentials,
+    dev_dms,
     guild,
     page_web,
     pages,
@@ -49,6 +50,7 @@ def create_app(
         *purposes.ROUTES,
         *setup_check.ROUTES,
         *stats.ROUTES,
+        *dev_dms.ROUTES,
         *pages.ROUTES,
         *page_web.ROUTES,
     ]

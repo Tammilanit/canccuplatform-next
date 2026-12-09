@@ -21,6 +21,7 @@ from canccu_kit import Event
 from canccu_kit.access import TenantContext
 
 from .deps import Deps
+from .dev_dms import allowed
 from .guard import guarded, is_event_url, strip_foreign_links
 
 log = logging.getLogger("canccu_bot.dms")
@@ -74,6 +75,9 @@ class Dms:
             return  # another container holds the event's client and sends it
         if client.status["status"] != "ready":
             log.info("a DM of %s dropped: the client is %s", tenant, client.status["status"])
+            return
+        if not await allowed(self._d, user):  # never the id: the log names nobody
+            log.info("a DM of %s dropped: not on the dev DM allowlist", tenant)
             return
         look = None if self._d.look is None else await self._d.look.of(ctx)
         host = ctx["primary_hostname"]

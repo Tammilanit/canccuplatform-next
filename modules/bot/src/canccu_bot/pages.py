@@ -17,6 +17,7 @@ from . import server as live
 from .access import deps
 from .deps import Deps
 from .guild import ended_key
+from .page_dms import section as dev_dms
 from .page_overview import Overview, cards, edge, history, unbind_form
 from .page_stats import statistics
 from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
@@ -89,7 +90,8 @@ async def start(request: Request) -> Response:
         conn, counted, json.loads(kept) if kept else None, _counts(d, view), ended, d.now()
     )
     body = answer_notice(request) + edge(view, o, conn) + cards(view, o)
-    body += await _statistics(d, view) + history(view, o) + unbind_form(view, conn)
+    body += await _statistics(d, view) + await dev_dms(d, view)
+    body += history(view, o) + unbind_form(view, conn)
     # An archived event's server is read no more: its other tabs would only bounce to here.
     tab = None if view.archived else "/"
     return render(request, view, body, description=_about(conn), tab=tab)
