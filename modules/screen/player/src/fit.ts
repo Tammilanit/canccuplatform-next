@@ -86,6 +86,8 @@ export function fitAnnouncements(root: ParentNode): void {
       (across && box.scrollWidth > box.clientWidth) ||
       (inBox && pastFoot(box));
     box.removeAttribute("data-no-details");
+    // The last fit's clamps would let a larger step pass (a hidden body adds no height).
+    if (inBox) clampParts(box).forEach(clearClamp);
     stepDown(box, over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
@@ -126,15 +128,21 @@ function pastFoot(box: HTMLElement): boolean {
  * body past the box's foot): the body ends in "…" on the last line the box holds, else goes, and
  * then the title does the same down to one line. The whole text is the ticker's line beside it.
  */
-function clampLines(box: HTMLElement, over: () => boolean): void {
-  const parts = [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
+function clampParts(box: HTMLElement): (HTMLElement | null)[] {
+  return [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
     box.querySelector<HTMLElement>(`.canccu-widget__level > ${part}`),
   );
-  for (const el of parts) {
-    if (el === null) continue;
-    delete el.dataset.clamp;
-    el.style.removeProperty("-webkit-line-clamp");
-  }
+}
+
+function clearClamp(el: HTMLElement | null): void {
+  if (el === null) return;
+  delete el.dataset.clamp;
+  el.style.removeProperty("-webkit-line-clamp");
+}
+
+function clampLines(box: HTMLElement, over: () => boolean): void {
+  const parts = clampParts(box);
+  parts.forEach(clearClamp);
   for (const [i, el] of parts.entries()) {
     if (el === null || !over()) continue;
     const s = getComputedStyle(el);

@@ -12,7 +12,15 @@ import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
-import { bundle, draw, launch, plainCss, screenPage, synthwaveCss } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  launch,
+  plainCss,
+  screenPage,
+  synthwaveCss,
+  tick,
+} from "./player-browser.js";
 
 const STATE = JSON.parse(
   await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
@@ -107,4 +115,22 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
       expect(body.shown).toBe(true);
     },
   );
+
+  it("a refit of the Info box comes back to the fit of a fresh one", async () => {
+    const railFit = (p: Page) =>
+      p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => ({
+        fit: getComputedStyle(box).getPropertyValue("--canccu-fit"),
+        clamps: [...box.querySelectorAll("[data-clamp]")].map((e) => `${e.className}:${e.getAttribute("data-clamp") ?? ""}`), // prettier-ignore
+      }));
+    const p = await drawn("synthwave", [1920, 1080]);
+    const fresh = await railFit(p);
+    // A font load or a restyle drops the cached key; the last fit's clamps are still on the text.
+    await p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => {
+      (box as HTMLElement).dataset.fit = "";
+    });
+    await tick(p, 0);
+    const refit = await railFit(p);
+    await p.close();
+    expect(refit).toEqual(fresh);
+  });
 });
