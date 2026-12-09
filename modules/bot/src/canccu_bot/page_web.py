@@ -64,6 +64,7 @@ DONE = {
     "unbound": "The server is unbound. The bot serves it no more.",
     "stats_reset": "The statistics count from this minute. Nothing was deleted.",
     "stats_cleared": "The statistics count from the bot's first count again.",
+    "dms_listed": "Saved. On this dev host only the accounts listed get DMs.",
 }
 ERRORS = {
     "token_invalid": "Discord refused that token. Copy it again from the Developer Portal.",

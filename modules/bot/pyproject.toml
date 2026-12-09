@@ -21,6 +21,9 @@ dev = [
   "pytest-asyncio==1.4.1.post1",
   "ruff==0.17.3",
   "mypy==2.4.1",
+  # tests/test_flags_declared.py reads contracts/flags.yaml.
+  "pyyaml==6.0.3",
+  "types-PyYAML==6.0.12.20261103",
 ]
 
 [tool.hatch.metadata]

@@ -5,12 +5,14 @@ order Notify asked, by the container that holds the client; nothing kept when it
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 from canccu_kit import Event
 from conftest import API, NOW, SHARED_ID, Env
+from fakes import FakeSettings
 from test_framework import FakeLook
 from test_guild import bound
 
@@ -193,3 +195,42 @@ async def test_a_dm_asked_while_the_last_one_finishes_is_still_sent(mail: Mail) 
     await mail.ask(mail.member, "third")
     await asyncio.wait_for(mail.dms.settle(), 5)
     assert mail.got(mail.member) == ["first", "second", "third"]
+
+
+async def test_on_a_dev_host_only_the_allowlist_gets_dms(
+    mail: Mail, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#1038: a test on the real server reaches only the people the crew lead listed."""
+    d = mail.dms._d
+    d.dev, d.settings = True, FakeSettings({"dev_dm_allowlist": [mail.member]})
+    with caplog.at_level(logging.INFO, "canccu_bot.dms"):
+        await mail.ask(mail.member, "for the tester")
+        await mail.ask(mail.other, "for an attendee")
+        await mail.dms.settle()
+    assert mail.got(mail.member) == ["for the tester"]
+    assert mail.got(mail.other) == []
+    assert "not on the dev DM allowlist" in caplog.text and mail.other not in caplog.text
+
+
+async def test_on_a_dev_host_without_an_allowlist_nobody_gets_a_dm(mail: Mail) -> None:
+    d = mail.dms._d
+    d.dev, d.settings = True, FakeSettings()
+    await mail.ask(mail.member, "nobody listed")
+    await mail.dms.settle()
+    assert mail.env.discord.requests == []
+
+
+async def test_on_a_dev_host_unread_settings_send_nothing(mail: Mail) -> None:
+    """Admin not answering is no allowlist: closed, never open to everyone."""
+    d = mail.dms._d
+    d.dev, d.settings = True, FakeSettings({"dev_dm_allowlist": [mail.member]}, down=True)
+    await mail.ask(mail.member, "admin is down")
+    await mail.dms.settle()
+    assert mail.got(mail.member) == []
+
+
+async def test_a_release_host_ignores_the_allowlist(mail: Mail) -> None:
+    mail.dms._d.settings = FakeSettings({"dev_dm_allowlist": [mail.member]})
+    await mail.ask(mail.other, "everyone as Notify asks")
+    await mail.dms.settle()
+    assert mail.got(mail.other) == ["everyone as Notify asks"]

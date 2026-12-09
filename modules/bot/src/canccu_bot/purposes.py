@@ -52,8 +52,8 @@ class Purpose:
     crew_only: bool = False
 
 
-# The tournament module (step 7) declares `tournament.enabled`; until then no event carries it,
-# and a flag the event's context does not carry counts as off (contracts/bot.md).
+# A flag the event's context does not carry counts as off (contracts/bot.md): each one here is
+# declared in contracts/flags.yaml (tests/test_flags_declared.py).
 CATALOGUE = (
     Purpose("announcements", "channel", None, "announcements", POST, SEND_MESSAGES),
     Purpose("now_and_next", "channel", None, "now-and-next", POST | PIN_MESSAGES, SEND_MESSAGES),
