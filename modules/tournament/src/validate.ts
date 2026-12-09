@@ -43,7 +43,9 @@ export function httpsLink(b: Body, field: string, max: number): string | null | 
   }
   if (url?.protocol !== "https:" || url.hostname === "")
     throw invalid(field, "must be an https link");
-  return v;
+  // The normalised form: a stored "Https:host/x" would miss notify's startswith("https://") and
+  // resolve as a relative href on the pages.
+  return url.href;
 }
 
 export function int(b: Body, field: string, min: number, max: number, fallback?: number): number {

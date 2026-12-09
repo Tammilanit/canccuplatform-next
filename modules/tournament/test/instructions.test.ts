@@ -65,6 +65,17 @@ describe.skipIf(!DATABASE_URL)("the instructions link", () => {
     w = await world(pool);
   });
 
+  test("the API stores the normalised https:// form of a link", async () => {
+    const s = await createSession(w);
+    for (const raw of ["Https://demo.example/rules", "https:demo.example/rules"]) {
+      const r = await w.call("lead", "PATCH", `/api/tournament/sessions/${s.id}`, {
+        instructions_url: raw,
+      });
+      expect(r.statusCode).toBe(200);
+      expect(sessionOf(r).instructions_url).toBe("https://demo.example/rules");
+    }
+  });
+
   test("the API keeps an https link, clears it with null, and refuses anything else", async () => {
     const s = await createSession(w, { instructions_url: LINK });
     expect(s.instructions_url).toBe(LINK);
