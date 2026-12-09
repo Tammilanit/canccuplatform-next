@@ -34,7 +34,6 @@
 
   .canccu-widget__day-name {
     align-self: center;
-    font-size: calc(3 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
@@ -97,7 +96,6 @@
     display: flex;
     justify-content: space-between;
     padding-left: calc(6.3 * var(--canccu-u));
-    font-size: calc(3 * var(--canccu-u));
     font-variant-numeric: tabular-nums;
     color: var(--canccu-color-text-muted);
   }

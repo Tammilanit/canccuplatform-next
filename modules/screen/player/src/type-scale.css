@@ -183,7 +183,11 @@
         .canccu-widget__hour,
         .canccu-widget__tick,
         .canccu-widget__range,
-        .canccu-widget__now-pill
+        .canccu-widget__now-pill,
+        .canccu-widget__legend,
+        .canccu-widget__initial,
+        .canccu-widget__day-name,
+        .canccu-widget__heat-hours
       ) {
       font-size: var(--canccu-type-meta) !important;
     }
