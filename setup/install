@@ -57,11 +57,13 @@ else
 fi
 
 # Notify does not start without these (modules/notify/README.md, Environment), and without the
-# bot-admin key no command in Discord acts for anyone (contracts/admin.md). Only an empty or
-# missing value is filled, never a set one: a new secrets key loses the stored secrets, and a new
-# VAPID key every phone's push subscription.
+# bot-admin key no command in Discord acts for anyone (contracts/admin.md). Without the service key
+# the modules trust each other on compose's public placeholder (#1062). Only an empty or missing
+# value is filled, never a set one: a new secrets key loses the stored secrets, a new VAPID key
+# every phone's push subscription, and a new service key needs every module restarted at once.
 newsecretskey() { k=$(openssl rand -base64 32) || return 1; echo "1:$k"; }
 newbotadminkey() { openssl rand -hex 32; }
+newservicekey() { openssl rand -hex 32; }
 fillsecret() {  # <name> <generator>
   [ -e "$env" ] && grep -qE "^$1=.+" "$env" && return 0
   step "generate $1 in $env"
@@ -76,6 +78,7 @@ fillsecret() {  # <name> <generator>
 fillsecret CANCCU_SECRETS_KEY newsecretskey
 fillsecret CANCCU_NOTIFY_VAPID_PRIVATE_KEY newvapidkey
 fillsecret CANCCU_BOT_ADMIN_KEY newbotadminkey
+fillsecret CANCCU_SERVICE_KEY newservicekey
 
 if [ "$boot" = 1 ]; then
   # The units bake in this path and read deploy/.env only, so validate exactly that, first:
