@@ -43,7 +43,7 @@
    * with these custom properties (contracts/theming.md, Advanced mode), not with rules on the
    * headings: Synthwave's titles in its heading face left the Info box's label in the body face,
    * and a graph's heading stepped down alone stood smaller than the rest. All step down together
-   * while a graph's heading does not fit its line (`--canccu-heads-size`, fitHeads in fit.ts),
+   * while a graph's heading does not fit its line (`data-heads-step`, fitHeads in fit.ts),
    * never under the readable floor (2.5 % of the screen's short side, test/stack/readability.mjs).
    * A claim's card keeps its own sizes but for its label in a box, which is that box's heading (the
    * Info box), and the hero draws a claim its own way, as the layout guard reads them

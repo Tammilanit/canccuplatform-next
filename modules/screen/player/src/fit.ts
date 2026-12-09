@@ -272,7 +272,7 @@ const STACKED = 0.56;
  * Each graph's head fitted to one row (#1006), keeping one heading size on the screen (#1023,
  * guards.css): first a peak that does not fit stacks in two short lines beside its heading
  * ("peak 34 ·" over "Fri 22:00") and the gap halves; then every box's heading steps down together
- * (`--canccu-heads-size` on the layout: the type scale's meta step, #1030); then a
+ * (`data-heads-step` on the layout: the type scale's meta step, type-scale.css, #1030); then a
  * heading still too long closes up its tracking. Only one too long even then ends in "…"
  * (graphs.css). The peaks step inline, in steps that hold over a theme's own sizes (in rem).
  */
@@ -287,8 +287,8 @@ export function fitHeads(root: ParentNode): void {
   const keyOf = () =>
     `${heads.map((h) => `${String(h.clientWidth)}:${h.textContent}`).join("|")}:${measureEpoch()}`;
   if (layout.dataset.headsFit === keyOf()) return;
-  const before = layout.style.getPropertyValue("--canccu-heads-size") === "" ? "" : "meta";
-  layout.style.removeProperty("--canccu-heads-size");
+  const before = layout.dataset.headsStep ?? "";
+  delete layout.dataset.headsStep;
   for (const head of heads) for (const el of [head, ...head.children]) el.removeAttribute("style");
   const parts = heads.flatMap((head) => {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
@@ -305,7 +305,7 @@ export function fitHeads(root: ParentNode): void {
   let step = "";
   if (parts.some(over)) {
     step = "meta";
-    layout.style.setProperty("--canccu-heads-size", "var(--canccu-type-meta)");
+    layout.dataset.headsStep = step;
   }
   for (const p of parts) if (over(p)) p.title.style.letterSpacing = "0.02em";
   // Every box's heading changed size: the other fits measure again (their keys hold the epoch).

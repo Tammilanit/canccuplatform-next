@@ -60,6 +60,12 @@
     --canccu-type-display: calc(16 * var(--canccu-u));
   }
 
+  /* Every heading a step down together (fit.ts fitHeads, guards.css): set on each box, where the
+     token is; on the layout, which has none, it was 0 px. */
+  .canccu-layout[data-heads-step="meta"] > .canccu-region > .canccu-widget {
+    --canccu-heads-size: var(--canccu-type-meta);
+  }
+
   /* A box's own text, unless a part says otherwise, is meta: what screen.css always drew. */
   .canccu-layout:not(.canccu-layout--ambient)
     > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])

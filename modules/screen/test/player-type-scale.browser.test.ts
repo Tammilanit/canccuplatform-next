@@ -148,6 +148,32 @@ describe.skipIf(browser === undefined)(
         await page.close();
       }
     });
+
+    // fitHeads (fit.ts) steps every heading to meta while a graph's does not fit its line; the
+    // step is the box's token, which the layout itself does not have (the guard saw 0 px).
+    it("steps every heading to meta, not to nothing, when a graph's heading does not fit", async () => {
+      if (browser === undefined || code === undefined) throw new Error("no browser");
+      const wide = ".canccu-widget__head > .canccu-widget__title { letter-spacing: 1.5em; }";
+      const css = await plainCss(`@layer canccu-theme { ${wide} }`);
+      const page = await screenPage(browser, code, [1920, 1080], Date.parse(STATE.time), css);
+      try {
+        await draw(page, dashboard(DASHBOARD));
+        await page.waitForTimeout(300);
+        await draw(page, dashboard(DASHBOARD));
+        const sizes = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget .canccu-widget__title")]
+            .filter((t) => t.checkVisibility())
+            .map((t) => {
+              const u = parseFloat(getComputedStyle(t).getPropertyValue("--canccu-u"));
+              return (parseFloat(getComputedStyle(t).fontSize) / u).toFixed(2);
+            }),
+        ); // prettier-ignore
+        expect(sizes.length).toBeGreaterThan(1);
+        expect(new Set(sizes)).toEqual(new Set(["3.40"]));
+      } finally {
+        await page.close();
+      }
+    });
   },
 );
 
