@@ -43,6 +43,8 @@ import { httpGames } from "./games.js";
 import { httpMatches } from "./matches-client.js";
 import { everySessionIsMember, tenantsPeople, tenantsSeries } from "./people.js";
 import { runSchedule } from "./schedule.js";
+import { tickTestRun } from "./test-run/driver.js";
+import { httpAdminDev } from "./test-run/people.js";
 
 const PORT = 8080;
 /** pg_advisory_lock key of the tournament migrations; each module has its own. */
@@ -51,6 +53,8 @@ const OUTBOX_RETRY_MS = 2000;
 /** Sign-up opens and closes on the minute; a tick this often keeps the screens on time. */
 const SCHEDULE_MS = 15_000;
 const UPKEEP_MS = 3_600_000;
+/** The test run steps a match a tick at a time: often enough for its fast speed. */
+const TEST_RUN_MS = 5_000;
 const FILES_DIR = "/files";
 
 /** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
@@ -245,10 +249,26 @@ async function main(): Promise<void> {
         converting = false;
       });
   }, SCHEDULE_MS);
-  for (const t of [resend, schedule, hourly, clips]) t.unref();
+  // The dev-only test run's driver (#1041): never started outside dev, so its table stays empty.
+  let driving = false;
+  const testRun = setInterval(() => {
+    if (config.version !== "dev" || driving) return;
+    driving = true;
+    const d = { deps, admin: httpAdminDev(config.adminUrl, service), app };
+    void (async () => {
+      for (const tenant of await served()) await tickTestRun(d, tenant);
+    })()
+      .catch((err: unknown) => {
+        log.warn({ err }, "the test run's driver failed");
+      })
+      .finally(() => {
+        driving = false;
+      });
+  }, TEST_RUN_MS);
+  for (const t of [resend, schedule, hourly, clips, testRun]) t.unref();
 
   const stop = async (): Promise<void> => {
-    for (const t of [resend, schedule, hourly, clips]) clearInterval(t);
+    for (const t of [resend, schedule, hourly, clips, testRun]) clearInterval(t);
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
