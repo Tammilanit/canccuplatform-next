@@ -12,6 +12,7 @@ import { ASIDE_QR, CARD_URL, announceView } from "./announce-template.js";
 import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
 import { setGlide } from "./glide.js";
+import { drawFootage } from "./tourney-footage.js";
 
 export type View = Record<string, unknown>;
 
@@ -59,6 +60,11 @@ export function drawWidget(
   }
   const art = cardArt(view);
   if (art !== null) el.prepend(art);
+  const footage = type === "tournament" ? drawFootage(view, media) : null;
+  if (footage !== null) {
+    el.prepend(footage);
+    el.classList.add("canccu-has-footage");
+  }
   return el;
 }
 

@@ -246,3 +246,47 @@
     font-weight: 600;
   }
 }
+
+/*
+ * People's footage behind the scoring phase (#951, tourney-footage.ts): the photo or clip fills the
+ * stage, a veil from the left keeps the scores readable over it, and who sent it is a line under
+ * the matches.
+ */
+@layer canccu-base {
+  .canccu-widget.canccu-has-footage .canccu-widget__footage {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .canccu-widget__footage-media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .canccu-widget__footage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--canccu-color-background) 88%, transparent) 0%,
+      color-mix(in srgb, var(--canccu-color-background) 55%, transparent) 55%,
+      color-mix(in srgb, var(--canccu-color-background) 15%, transparent) 100%
+    );
+  }
+
+  .canccu-widget.canccu-has-footage .canccu-widget__tourney {
+    z-index: 1;
+  }
+
+  .canccu-widget__tourney-footage-by {
+    align-self: flex-start;
+    padding: calc(0.8 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    border-radius: calc(1.6 * var(--canccu-u));
+    background: color-mix(in srgb, var(--canccu-color-surface) 80%, transparent);
+    font-size: calc(3.6 * var(--canccu-u));
+    font-weight: 600;
+  }
+}
