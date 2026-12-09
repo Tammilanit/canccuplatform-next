@@ -312,13 +312,15 @@ const HD: [number, number] = [1080, 1920];
 const LANDSCAPE: [number, number] = [1920, 1080];
 
 describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_000 }, () => {
-  it("draws the ticker 4/3 larger than landscape, the header larger as its name allows", async () => {
+  // #1030 (plan D5, the PO's C4): portrait takes landscape's type scale. Its taller ticker band
+  // takes the title step (5.5u against landscape's band 4.4u; #984 drew it 4/3 larger), and the
+  // header draws as landscape's (#984 grew it).
+  it("draws the ticker a step larger than landscape, the header as landscape's", async () => {
     const wide = await bands("landscape", LANDSCAPE);
     const tall = await bands("portrait", HD);
-    expect(tall.ticker).toBeCloseTo((wide.ticker * 4) / 3, 0);
-    // How much the header grows depends on the device font (a wider one leaves the name less room), so only "larger" is held.
-    expect(tall.time).toBeGreaterThan(wide.time * 1.02);
-    expect(tall.date).toBeGreaterThan(wide.date * 1.02);
+    expect(tall.ticker).toBeCloseTo((wide.ticker * 5.5) / 4.4, 0);
+    expect(tall.time).toBeGreaterThanOrEqual(wide.time - 0.5);
+    expect(tall.date).toBeGreaterThanOrEqual(wide.date - 0.5);
     // The event's name is never cut short to grow.
     expect(tall.name).toBeGreaterThanOrEqual(wide.name - 0.5);
     expect(tall.nameCut).toBe(false);
@@ -355,6 +357,9 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["venue_rail", "food_status", PULSE, "venue_rail"],
     ["rail", "agenda_timeline", PULSE, "rail"],
   ];
+  // #1030: the type scale's whole steps (plan D5). Right now's strip (240 px at 1080) holds its three
+  // numbers with their two-line peaks at the title step, not number's 8u, so they step down one.
+  const STEPPED: Record<string, number> = { "right_now stats_full canccu-widget__big": 5.5 };
   it.each(CASES)(
     "draws %s's %s no smaller than landscape's, whole",
     async (box, type, kind, wideBox) => {
@@ -367,10 +372,13 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
       expect(tall.clipped).toEqual([]);
       expect(tall.smallest).toBeGreaterThanOrEqual(27);
       for (const [part, px] of Object.entries(wide.sizes))
-        if (part in tall.sizes)
+        if (part in tall.sizes && !(`${box} ${type} ${part}` in STEPPED))
           expect(tall.sizes[part], part).toBeGreaterThanOrEqual(
             px * (kind === DASH ? AREA : 1) - 0.5,
           );
+      for (const [key, units] of Object.entries(STEPPED))
+        if (key.startsWith(`${box} ${type} `))
+          expect(tall.sizes[key.split(" ")[2] as string]).toBeCloseTo(units * 9.84, 0);
     },
   );
 
@@ -396,11 +404,15 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
     ["right_now", "food_status", DASH, "rail"],
     ["right_now", "food_here", DASH, "rail"],
     ["rail", "agenda_timeline", PULSE, "rail"],
-  ] as const)("grows %s's %s with the room its box has", async (box, type, kind, wideBox) => {
-    const wide = await drawn(kind, LANDSCAPE, wideBox, type);
-    const tall = await drawn("portrait", HD, box, type);
-    expect(tall.biggest).toBeGreaterThan(wide.biggest);
-    const uhd = await drawn("portrait", [2160, 3840], box, type);
-    expect(uhd.biggest / tall.biggest).toBeCloseTo(2, 1);
-  });
+    // #1030 (plan D5): on landscape's type scale, not grown into the room its box has (#984).
+  ] as const)(
+    "draws %s's %s on landscape's scale, its largest no smaller",
+    async (box, type, kind, wideBox) => {
+      const wide = await drawn(kind, LANDSCAPE, wideBox, type);
+      const tall = await drawn("portrait", HD, box, type);
+      expect(tall.biggest).toBeGreaterThanOrEqual(wide.biggest - 0.5);
+      const uhd = await drawn("portrait", [2160, 3840], box, type);
+      expect(uhd.biggest / tall.biggest).toBeCloseTo(2, 1);
+    },
+  );
 });

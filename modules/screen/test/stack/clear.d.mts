@@ -30,3 +30,10 @@ export function cutText(
   }[],
 ): string[];
 export function panelFilled(page: import("playwright-core").Page): Promise<void>;
+export const FILL_FACTS: { lists: string; rows: string; numbers: string };
+export function fillLimit(box: {
+  list: boolean;
+  rows: number;
+  numbers: boolean;
+  portrait: boolean;
+}): number;

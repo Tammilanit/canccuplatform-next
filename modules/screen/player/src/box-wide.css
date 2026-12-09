@@ -72,7 +72,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
     align-items: center;
-    column-gap: calc(4 * var(--canccu-u));
+    /* 3u, not 4u: three numbers with their peaks at the scale's 8u fit Portrait's rail (#1030). */
+    column-gap: calc(3 * var(--canccu-u));
   }
 
   :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
@@ -114,34 +115,13 @@
     .canccu-region:not([data-role="hero"])
     > .canccu-widget--stats[data-wide]
     .canccu-widget__big {
-    font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 44cqh, 14cqw));
-  }
-
-  :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
-    .canccu-region:not([data-role="hero"])
-    > .canccu-widget--stats[data-wide]
-    .canccu-widget__stats:is(:has(> :nth-child(3)), :has(.canccu-widget__peak))
-    .canccu-widget__big {
-    font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 36cqh, 10cqw));
+    /* Its size is the type scale's (type-scale.css, #1030); a line no taller than its digits
+       keeps 8u numbers with their labels and peaks inside Portrait's strip. */
+    line-height: 1;
   }
 
   /* In a strip, a peak wraps at its dot rather than run into its neighbour (box-fill.css). */
   @container (height < 25vmin) {
-    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats[data-wide]
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 70cqh, 14cqw));
-    }
-
-    :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats[data-wide]
-      .canccu-widget__stats:is(:has(> :nth-child(3)), :has(.canccu-widget__peak))
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 40cqh, 10cqw));
-    }
-
     :is(.canccu-layout--pulse, .canccu-layout--pulse_portrait, .canccu-layout--split)
       .canccu-region:not([data-role="hero"])
       > .canccu-widget--stats[data-wide]

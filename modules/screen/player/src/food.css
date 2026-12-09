@@ -26,6 +26,18 @@
     color: var(--canccu-color-text-muted);
   }
 
+  /* A pickup note too long for the box even at the type scale's floor (fit.ts clampLines). */
+  .canccu-widget--food_status .canccu-widget__detail[data-clamp] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    min-width: 0;
+    overflow: clip;
+  }
+
+  .canccu-widget--food_status .canccu-widget__detail[data-clamp="gone"] {
+    display: none;
+  }
+
   /*
    * Each fact once (#982): a row draws its status and what it adds to the lead (the server's
    * `detail_text`); the box shows the second, so the lead's words are never said twice, wherever

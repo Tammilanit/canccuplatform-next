@@ -21,8 +21,9 @@ const FITTED = [
   ),
   `.canccu-region:not([data-role="ticker"]) > ${FOOD}`,
   // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
-  // less room than its shape (the Dashboard hero's turn marks), steps them down.
-  ...["countdown", "hot_game"].map(
+  // less room than its shape (the Dashboard hero's turn marks), steps them down; and Right now's
+  // numbers, which since #1030 keep the type scale's steps in a portrait strip too.
+  ...["countdown", "hot_game", "stats"].map(
     (type) =>
       `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
   ),
@@ -110,8 +111,11 @@ export function fitAnnouncements(root: ParentNode): void {
       (inBox && pastFoot(box));
     box.removeAttribute("data-no-details");
     // The last fit's clamps would let a larger step pass (a hidden body adds no height).
-    if (inBox) clampParts(box).forEach(clearClamp);
-    stepDown(box, over);
+    const clamps = inBox || box.matches(FOOD);
+    if (clamps) clampParts(box).forEach(clearClamp);
+    // The food box's note gives way at each step before its lead and pizzeria step down.
+    const food = box.matches(FOOD);
+    stepDown(box, food ? () => (clampLines(box, over), over()) : over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
     // again without it.
@@ -119,7 +123,7 @@ export function fitAnnouncements(root: ParentNode): void {
       box.setAttribute("data-no-details", "");
       stepDown(box, over);
     }
-    if (inBox) clampLines(box, over);
+    if (clamps) clampLines(box, over);
     box.dataset.fit = key;
   }
 }
@@ -152,6 +156,9 @@ function pastFoot(box: HTMLElement): boolean {
  * then the title does the same down to one line. The whole text is the ticker's line beside it.
  */
 function clampParts(box: HTMLElement): (HTMLElement | null)[] {
+  // The food box's pickup note, the holder's own words of any length, at the scale's meta floor
+  // in Portrait's half venue rail (#1030): it ends in "…", else goes; the hub has it whole.
+  if (box.matches(FOOD)) return [...box.querySelectorAll<HTMLElement>(".canccu-widget__detail")];
   return [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
     box.querySelector<HTMLElement>(`.canccu-widget__level > ${part}`),
   );

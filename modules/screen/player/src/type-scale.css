@@ -108,6 +108,7 @@
         .canccu-widget__trend,
         .canccu-widget__caption,
         .canccu-widget__label,
+        .canccu-widget__detail,
         .canccu-widget__gridline,
         .canccu-widget__hour,
         .canccu-widget__tick,
@@ -211,15 +212,18 @@
       font-size: var(--canccu-type-number) !important;
     }
 
-    /* A countdown or hot game too large for its box steps whole steps down (fit.ts stepDown,
-       `data-canccu-down`), never to a size between. */
+    /* A countdown, a hot game, Right now's numbers or the food box too large for its box steps
+       whole steps down (fit.ts stepDown, `data-canccu-down`), never to a size between. */
     &:is([data-canccu-down="1"]) .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
     }
 
-    &:is([data-canccu-down="2"], [data-canccu-down="3"], [data-canccu-down="4"])
-      .canccu-widget__big {
+    &[data-canccu-down="2"] .canccu-widget__big {
       font-size: var(--canccu-type-row) !important;
+    }
+
+    &:is([data-canccu-down="3"], [data-canccu-down="4"]) .canccu-widget__big {
+      font-size: var(--canccu-type-meta) !important;
     }
 
     &[data-large]:is([data-canccu-down="1"]) .canccu-widget__big {
@@ -228,6 +232,10 @@
 
     &[data-large]:is([data-canccu-down="2"]) .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="3"]) .canccu-widget__big {
+      font-size: var(--canccu-type-row) !important;
     }
 
     &.canccu-widget--countdown:not([data-canccu-down="0"]) .canccu-widget__headline {
