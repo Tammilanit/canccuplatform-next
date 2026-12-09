@@ -135,8 +135,17 @@ function control(
   };
 }
 
+/** The dev reader's sample of the player's match (pages/sample-shot.ts), dev servers only. */
+const sampleLink = (session: string): Html =>
+  html`<p class="trn-hint">
+    Dev:
+    <a href="${PREFIX}sessions/${session}/sample-shot" download
+      >download a sample score screen of your match</a
+    >, then send it.
+  </p>`;
+
 /** A player's score screen while they play (D26 B): it counts only when the game master adds it. */
-const screenForm = (session: string): Html =>
+const screenForm = (session: string, sample: boolean): Html =>
   html`<form
     method="post"
     action="${PREFIX}sessions/${session}/screen"
@@ -154,9 +163,16 @@ const screenForm = (session: string): Html =>
       />Send the score screen</label
     ><button class="canccu-button canccu-button--secondary" type="submit" data-js-hide>Send</button>
     <p class="trn-hint">The game master checks it; it counts only when they add it.</p>
+    ${sample ? sampleLink(session) : ""}
   </form>`;
 
-export function row(m: Mine, zone: string, names: Map<string, string>, signedIn: boolean): Html {
+export function row(
+  m: Mine,
+  zone: string,
+  names: Map<string, string>,
+  signedIn: boolean,
+  sample: boolean,
+): Html {
   const s = m.session;
   const c = control(m, zone, signedIn);
   const closes = s.registration_reopened_until ?? s.registration_closes_at;
@@ -184,7 +200,7 @@ export function row(m: Mine, zone: string, names: Map<string, string>, signedIn:
       <p class="trn-row__meta">${meta.join(" · ")}</p>
       <p class="trn-row__state">${c.state}</p>
       ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
-      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id) : ""}
+      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample) : ""}
     </div>
     ${c.tick}
   </li>`;
@@ -195,6 +211,7 @@ export function days(
   zone: string,
   names: Map<string, string>,
   signedIn: boolean,
+  sample: boolean,
 ): Html {
   const label = (d: { date: string; sessions: unknown[] }) =>
     dayLabel((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`, zone);
@@ -207,7 +224,7 @@ export function days(
           html`<section class="trn-day" id="day-${d.date}">
             <h2 class="trn-day__title">${label(d)}</h2>
             <ul class="trn-rows">
-              ${(d.sessions as Mine[]).map((m) => row(m, zone, names, signedIn))}
+              ${(d.sessions as Mine[]).map((m) => row(m, zone, names, signedIn, sample))}
             </ul>
           </section>`,
       )}

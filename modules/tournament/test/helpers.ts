@@ -38,6 +38,7 @@ const TABLES = [
   "tournament_test_cleanups",
   "tournament_footage_settings",
   "tournament_footage",
+  "tournament_dev_readings",
   "tournament_reads",
   "tournament_reader",
   "tournament_result_versions",

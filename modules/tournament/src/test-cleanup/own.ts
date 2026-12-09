@@ -122,6 +122,8 @@ export async function removeRunSessions(
 const ROWS: [table: string, where: string][] = [
   ["tournament_history", "tournament_id = $1 OR session_id = ANY($2)"],
   ["tournament_game_names", "user_id = ANY($3)"],
+  // The dev reader's registered shots (#1040): they name the players of the run's matches.
+  ["tournament_dev_readings", "session_id = ANY($2)"],
   ["tournament_idempotency", "caller = ANY(SELECT 'user:' || u FROM unnest($3::text[]) u)"],
   ["tournament_sessions", "id = ANY($2)"],
   ["tournament_tournaments", "id = $1"],

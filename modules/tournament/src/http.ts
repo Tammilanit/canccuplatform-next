@@ -19,6 +19,7 @@ import type {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
+import type { DevReader } from "./dev-reader.js";
 import type { Codec } from "./footage-codec.js";
 import type { FetchLink } from "./footage-links.js";
 import { keyOf, once } from "./idempotency.js";
@@ -72,6 +73,11 @@ export interface AppDeps {
   /** Seals the reader's provider key; null without `CANCCU_SECRETS_KEY` (no key can be kept). */
   secrets: SecretBox | null;
   readerFor: ReaderFor;
+  /**
+   * The dev reader (`CANCCU_TOURNAMENT_READER=fake`, dev only, dev-reader.ts): it reads the test
+   * run's drawn screenshots without a key, and the hub offers a sample shot. Unset everywhere else.
+   */
+  devReader?: DevReader;
   /** The tenants module's audit log: the reader key's set, replace and revoke. */
   audit: Audit;
   /** ffmpeg for the clips (D30 C), a stand-in in tests. */

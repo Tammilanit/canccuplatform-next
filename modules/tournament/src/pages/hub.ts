@@ -23,6 +23,7 @@ import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
 import { scoringNow } from "./footage.js";
 import { footageAsk } from "./footage-views.js";
 import { days } from "./my-sessions-view.js";
+import { playingMatch } from "./sample-shot.js";
 import { sendImage } from "./scoring.js";
 import type { Mine } from "./my-sessions-view.js";
 
@@ -69,7 +70,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
                   </div>`
                 : ""
             }
-            ${days(daysList, zone, names, session !== null)}
+            ${days(daysList, zone, names, session !== null, deps.devReader !== undefined)}
             <p class="trn-links">
               <a href="${PREFIX}standings">Standings</a> ·
               <a href="${PREFIX}footage">Share a moment</a> ·
@@ -116,14 +117,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     const me = await maybeSignedIn(deps, request);
     if (me === null) return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`, 303);
     const l = await deps.db.tenant((c) => mustSession(c, request.params.session));
-    const mine = (l.s.run?.matches ?? [])
-      .filter((m) => m.state !== "waiting" && m.state !== "scored")
-      .filter((m) =>
-        m.sides
-          .flatMap((x) => x.entrant_ids)
-          .some((e) => l.s.run?.entrants.find((x) => x.id === e)?.user_id === me.userId),
-      )
-      .at(-1);
+    const mine = playingMatch(l, me.userId);
     const match = isBracket(l.s) ? (mine?.id ?? "") : singleMatchId(l.s.id);
     const a = await sendImage(
       app,

@@ -11,7 +11,15 @@ import type { ShotRoutes } from "../src/sim-shot.js";
 import { DEMO_SCREEN } from "../src/fake-reader.js";
 import { deleteRunRows, ownResidue } from "../src/test-cleanup/own.js";
 import type { TestScope } from "../src/test-cleanup/scope.js";
-import { DATABASE_URL, TRUNCATE, errorCode, freshDatabase, json, nameOf, world } from "./helpers.js";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  errorCode,
+  freshDatabase,
+  json,
+  nameOf,
+  world,
+} from "./helpers.js";
 import type { World } from "./helpers.js";
 import { lockedHeat, png, readerOn, upload } from "./scoring-world.js";
 
@@ -44,7 +52,7 @@ const crewRoutes = (base: string): ShotRoutes => ({
 
 const sheetOf = async (base: string) => {
   const v = json(await w.call("mika", "GET", `${base}/scoring`));
-  return v.sheet as { rows: RowJson[]; warnings: string[] };
+  return v as { rows: RowJson[]; warnings: string[] };
 };
 
 describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
@@ -105,8 +113,11 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
   test("the simulator's shot reads as registered, without a key", async () => {
     const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
     await readerOnWithoutKey();
-    const reading = readingOf(["p2", "p1", "p3"].map((p) => ({ name: nameOf(p), players: [nameOf(p)] })));
+    const reading = readingOf(
+      ["p2", "p1", "p3"].map((p) => ({ name: nameOf(p), players: [nameOf(p)] })),
+    );
     const id = await sendSimShot(w.deps.db, crewRoutes(base), {
+      tenant: "demo",
       session: s.id,
       game: "Demo Game",
       reading,
@@ -118,15 +129,18 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
     expect(w.reader.sent).toEqual([]);
     const sheet = await sheetOf(base);
     expect(sheet.rows.filter((x) => x.open)).toEqual([]);
-    expect(sheet.rows.map((x) => x.screen_name).sort()).toEqual(
-      ["Player 1", "Player 2", "Player 3"],
-    );
+    expect(sheet.rows.map((x) => x.screen_name).sort()).toEqual([
+      "Player 1",
+      "Player 2",
+      "Player 3",
+    ]);
   });
 
   test("the unreadable shot and the unlinked name are left to the crew", async () => {
     const { s, base } = await lockedHeat(w, ["p1", "p2"]);
     await readerOnWithoutKey();
     const blurred = await sendSimShot(w.deps.db, crewRoutes(base), {
+      tenant: "demo",
       session: s.id,
       game: "Demo Game",
       reading: null,
@@ -140,6 +154,7 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
       { stranger: "Ghost_77" },
     );
     const id = await sendSimShot(w.deps.db, crewRoutes(base), {
+      tenant: "demo",
       session: s.id,
       game: "Demo Game",
       reading,
@@ -224,6 +239,7 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
   test("the test-run cleanup takes the run's registered shots", async () => {
     const { s, base } = await lockedHeat(w, ["p1", "p2"]);
     await sendSimShot(w.deps.db, crewRoutes(base), {
+      tenant: "demo",
       session: s.id,
       game: "Demo Game",
       reading: null,

@@ -6,6 +6,7 @@ import { footagePages } from "./footage.js";
 import { hubPages } from "./hub.js";
 import { pageErrors, staticRoutes } from "./kit.js";
 import { readerPages } from "./reader-views.js";
+import { sampleShotPages } from "./sample-shot.js";
 import { scoringPages } from "./scoring.js";
 import { setupPages } from "./setup.js";
 import { standingsPages } from "./standings.js";
@@ -20,6 +21,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     standingsPages(pages, deps);
     scoringPages(pages, deps);
     readerPages(pages, deps);
+    sampleShotPages(pages, deps);
     footagePages(pages, deps);
     done();
   });
