@@ -140,11 +140,23 @@
     - scoring
     operationId: uploadScoreScreen
     summary: Send a score screen
-    description: The crew (`tournament.crew.manage`; it counts at once) or a player of the match, a member
-      signed in (a draft until the game master adds it, D26 B; anyone else 409 `not_a_player`). Re-encoded
-      without metadata, kept within the event's quota, and registered with matches as the same screenshot.
+    description: Sent as the crew (`tournament.crew.manage`; it counts at once) or as a player of the match,
+      a member signed in, the crew's own members included (a draft until the game master adds it, D26 B;
+      anyone else 409 `not_a_player`). Re-encoded without metadata, kept within the event's quota, and
+      registered with matches as the same screenshot.
     parameters:
     - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    - name: as
+      in: query
+      required: false
+      description: >-
+        (additive, #1036) The side it is sent from, not the sender's rights; `crew` from the
+        crew pages, `player` from the hub. Without it the caller's crew right picks the side.
+      schema:
+        type: string
+        enum:
+        - crew
+        - player
     requestBody:
       required: true
       content:

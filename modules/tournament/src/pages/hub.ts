@@ -120,7 +120,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     const a = await sendImage(
       app,
       request,
-      `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens`,
+      `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens?as=player`,
     );
     return back(reply, "", a, "Sent. The game master checks it before it counts.");
   });

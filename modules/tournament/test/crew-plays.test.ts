@@ -94,7 +94,7 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
   });
 
   test("signs up and uploads from the hub as a player; settles it on the crew pages", async () => {
-    const { s, base } = await lockedHeat(w, ["mika", "p1"]);
+    const { s, base } = await lockedHeat(w, ["mika", "p1", "p2"]);
     const hub = await w.app.inject({
       method: "GET",
       url: "/",
@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
     });
     expect(add.statusCode).toBe(200);
     const placed = await w.call("mika", "PUT", `${base}/scoring`, {
-      placed: [sideOf(w, s, "mika"), sideOf(w, s, "p1")],
+      placed: ["mika", "p1", "p2"].map((p) => sideOf(w, s, p)),
     });
     expect(placed.statusCode).toBe(200);
     const ready = await w.call("mika", "POST", `${base}/scoring/ready`, {});
