@@ -26,6 +26,7 @@ import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
 import { FakeReader } from "../src/fake-reader.js";
+import { artImage } from "./art-image.js";
 import { FakeCodec, fakeFetcher } from "./fake-footage.js";
 import { FakeMatches } from "./fake-matches.js";
 
@@ -202,6 +203,10 @@ export interface World {
   matches: FakeMatches;
   /** What the art chain was asked for, by name. */
   artAsked: string[];
+  /** The art links read for a copy, in order. */
+  artRead: string[];
+  /** What reading an art link answers: an image's bytes, or null (a link that cannot be read). */
+  artBytes: Buffer | null;
   /** Null: the games module does not answer. */
   catalogue: CatalogueGame[] | null;
   now: Date;
@@ -244,6 +249,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     reserved: 0,
     series: {},
     artAsked: [],
+    artRead: [],
+    artBytes: await artImage(460, 215),
     catalogue: FAKE_CATALOGUE,
   } as unknown as World;
   const games: Games = {
@@ -253,6 +260,10 @@ export async function world(pool: pg.Pool): Promise<World> {
       return Promise.resolve(
         link === null ? `https://art.test/${name.replace(/\s+/g, "-")}.jpg` : artFromLink(link),
       );
+    },
+    fetchArt: (url) => {
+      w.artRead.push(url);
+      return Promise.resolve(w.artBytes);
     },
   };
   const filesDir = await mkdtemp(join(tmpdir(), "tournament-files-"));
@@ -334,7 +345,10 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now" | "reserved" | "series" | "artAsked" | "catalogue">);
+  } satisfies Omit<
+    World,
+    "now" | "reserved" | "series" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+  >);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();

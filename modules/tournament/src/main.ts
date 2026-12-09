@@ -35,6 +35,7 @@ import { DevReader } from "./dev-reader.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import { handleBotEvent } from "./where-to-go.js";
 import { registerTopic } from "./topic.js";
+import { fakeArt } from "./fake-art.js";
 import { FakeReader } from "./fake-reader.js";
 import type { AppDeps } from "./http.js";
 import { dropOldKeys } from "./idempotency.js";
@@ -151,7 +152,11 @@ async function main(): Promise<void> {
     now,
     matches: httpMatches(env("CANCCU_MATCHES_URL"), service),
     // Unset until the games module is deployed: the catalogue is then empty and games go by name.
-    games: httpGames(process.env.CANCCU_GAMES_URL ?? ""),
+    // CI's stack finds and reads game art with the fake: no run asks Steam.
+    games:
+      process.env.CANCCU_TOURNAMENT_ART === "fake" && config.version === "dev"
+        ? fakeArt(httpGames(process.env.CANCCU_GAMES_URL ?? ""))
+        : httpGames(process.env.CANCCU_GAMES_URL ?? ""),
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,

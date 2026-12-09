@@ -6,6 +6,7 @@ import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { cloneRoutes } from "./clone.js";
 import { correctionRoutes } from "./corrections.js";
+import { artRoutes } from "./game-art.js";
 import { pageRoutes } from "./pages/index.js";
 import { privacyRoutes } from "./privacy.js";
 import { readerRoutes } from "./reader-key.js";
@@ -50,6 +51,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     tournamentRoutes(event, deps);
     sessionRoutes(event, deps);
+    artRoutes(event, deps);
     playerRoutes(event, deps);
     meRoutes(event, deps);
     finalsRoutes(event, deps);

@@ -126,6 +126,27 @@ function putPhoto(tournament, slot, png, o = {}) {
 
 const minutes = (m) => new Date(Date.now() + m * 60_000).toISOString();
 
+/**
+ * The game's art copied to the event's files (#1039; the stack's fake finds a Steam header): a
+ * path on the event's hostname that a guest reads as an image, as the screens' cover check
+ * (modules/screen/src/stage/art.ts) and the pages' `img-src 'self'` need.
+ */
+async function artOnTheEventsHost(s) {
+  const url = s.game?.art_url;
+  if (typeof url !== "string" || !url.startsWith("/api/tournament/art/"))
+    throw new Error(`${s.name}: the game's art is not on the event's host: ${String(url)}`);
+  const type = await new Promise((resolve, reject) => {
+    const req = request({ ...SCREEN, method: "GET", path: url, timeout: 10_000, headers: { host: DEMO_HOST } }, (res) => {
+      res.resume();
+      res.on("end", () => resolve(res.statusCode === 200 ? res.headers["content-type"] : `HTTP ${res.statusCode}`));
+    });
+    req.on("timeout", () => req.destroy(new Error(`GET ${url} timed out`)));
+    req.on("error", reject);
+    req.end();
+  });
+  if (type !== "image/webp") throw new Error(`${s.name}: a guest reads the game's art as ${type}`);
+}
+
 /** A page's HTML as `cookie` sees it. */
 function page(path, cookie) {
   return new Promise((resolve, reject) => {
@@ -272,6 +293,7 @@ async function scoring(live) {
 async function seed() {
   // The warm-up is of the team session's game, so its places are the strengths the team maker balances.
   const solo = await session({ game: { id: null, name: "Demo Arena" }, label: "Warm-up", starts_at: minutes(20), registration_closes_at: minutes(10) });
+  await artOnTheEventsHost(solo);
   await signUp(solo.id, PLAYERS);
   await addCrew(solo.id, GUESTS);
   await play(solo.run_id);

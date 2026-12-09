@@ -105,6 +105,8 @@ paths:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1champions
   /api/tournament/tournaments/{tournament_id}/photos/{slot}:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1photos~1{slot}
+  /api/tournament/art/{file}:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1art~1{file}
   /api/tournament/photos/{photo_id}:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1photos~1{photo_id}
   /api/tournament/clone:
@@ -468,7 +470,9 @@ components:
               - string
               - 'null'
               description: The art of a game the catalogue lacks (found from its name, or the
-                pasted link); null for a catalogue game, whose art is the catalogue's.
+                pasted link), as its copy on the event's files (`/api/tournament/art/{file}`), or
+                the link itself while it cannot be copied; null for a catalogue game, whose art is
+                the catalogue's.
           required:
           - id
           - name
