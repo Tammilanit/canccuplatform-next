@@ -30,6 +30,8 @@ tags:
     description: Export and import of the event profile.
   - name: internal
     description: Module paths on the stack's internal network; the edge Caddy never routes them.
+  - name: dev
+    description: Only on a dev server (`CANCCU_VERSION` `dev`); 404 everywhere else.
 security:
   - session: []
 paths:
@@ -749,6 +751,102 @@ paths:
           $ref: "common.openapi.yaml#/components/responses/Unauthorized"
         "403":
           $ref: "common.openapi.yaml#/components/responses/Forbidden"
+  /api/admin/dev/sessions:
+    post:
+      tags: [dev]
+      operationId: devSignIn
+      summary: Dev only, on the tailnet - a session as a simulated user, the Test crew or an existing user
+      description: |
+        admin.md, Dev only: sign-in for dev tools. 404 `not_found` unless `CANCCU_VERSION` is `dev`; 403
+        `not_on_tailnet` unless the address Caddy forwards is on the tailnet.
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevSignIn"
+      responses:
+        "201":
+          $ref: "#/components/responses/DevSession"
+        "400":
+          $ref: "common.openapi.yaml#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/NotOnTailnet"
+        "404":
+          $ref: "#/components/responses/DevNotFound"
+  /api/admin/dev/runs/{run}/revoke:
+    post:
+      tags: [dev]
+      operationId: devRevokeRun
+      summary: Dev only, on the tailnet - end a test run's sessions and the Test crew's rights
+      description: |
+        admin.md, Dev only: sign-in for dev tools. Also deletes the run's simulated users. The same guard as
+        `POST /api/admin/dev/sessions`.
+      security:
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/DevRun"
+      responses:
+        "200":
+          $ref: "#/components/responses/DevRevoked"
+        "400":
+          $ref: "common.openapi.yaml#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/NotOnTailnet"
+        "404":
+          $ref: "#/components/responses/DevNotFound"
+  /internal/admin/dev/sessions:
+    post:
+      tags: [internal, dev]
+      operationId: devSignInInternal
+      summary: Dev only - the same sign-in for the tournament's test run
+      description: |
+        As `POST /api/admin/dev/sessions`, for the tournament's service identity only (any other module is 403
+        `service_forbidden`). 404 `not_found` unless `CANCCU_VERSION` is `dev`. Internal network only.
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevSignIn"
+      responses:
+        "201":
+          $ref: "#/components/responses/DevSession"
+        "400":
+          $ref: "common.openapi.yaml#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/ServiceUnauthenticated"
+        "403":
+          $ref: "#/components/responses/ServiceForbidden"
+        "404":
+          $ref: "#/components/responses/DevNotFound"
+  /internal/admin/dev/runs/{run}/revoke:
+    post:
+      tags: [internal, dev]
+      operationId: devRevokeRunInternal
+      summary: Dev only - the same revoke for the tournament's test run and its cleanup
+      description: |
+        As `POST /api/admin/dev/runs/{run}/revoke`, for the tournament's service identity only. Internal network
+        only.
+      security:
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/DevRun"
+      responses:
+        "200":
+          $ref: "#/components/responses/DevRevoked"
+        "400":
+          $ref: "common.openapi.yaml#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/ServiceUnauthenticated"
+        "403":
+          $ref: "#/components/responses/ServiceForbidden"
+        "404":
+          $ref: "#/components/responses/DevNotFound"
 components:
   securitySchemes:
     session:
@@ -792,6 +890,13 @@ components:
       description: Module name.
       schema:
         $ref: "#/components/schemas/ModuleName"
+    DevRun:
+      name: run
+      in: path
+      required: true
+      description: A test run's id.
+      schema:
+        $ref: "#/components/schemas/DevRunId"
   responses:
     NotFound:
       description: |
@@ -818,6 +923,36 @@ components:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     ServiceForbidden:
       description: "`service_forbidden`: the calling module may not use this path (it is not `{module}`)."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    DevSession:
+      description: The new session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DevSession"
+    DevRevoked:
+      description: Every user who lost a session or a right; empty when the run had none left.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ended]
+            properties:
+              ended:
+                type: array
+                items:
+                  type: string
+    DevNotFound:
+      description: "`not_found`: not a dev server; or no such `existing_user`."
+      content:
+        application/json:
+          schema:
+            $ref: "common.openapi.yaml#/components/schemas/Error"
+    NotOnTailnet:
+      description: "`not_on_tailnet`: the client Caddy forwards is not on the tailnet."
       content:
         application/json:
           schema:
@@ -1015,6 +1150,37 @@ components:
             Sign-in identities). Every other session is false, also a superadmin's on a tenant's hostname, with
             or without a support window. A missing field counts as false. Modules check it through the kit, and
             still answer superadmin paths only on the superadmin hostname.
+    DevRunId:
+      type: string
+      pattern: "^[a-z0-9]{1,24}$"
+    DevSignIn:
+      description: |
+        `role` with `user_id` (`sim-<run>-<n>` for `member` and `player`; `test-crew` or nothing for `crew` and
+        `lead`), or `existing_user` alone, with `run` either way.
+      type: object
+      required: [run]
+      properties:
+        run:
+          $ref: "#/components/schemas/DevRunId"
+        role:
+          type: string
+          enum: [member, player, crew, lead]
+        user_id:
+          type: string
+          pattern: "^(sim-[a-z0-9]{1,24}-[0-9]{1,6}|test-crew)$"
+        existing_user:
+          type: string
+          description: A user who signed in and was not removed; the session carries their own rights only.
+      additionalProperties: false
+    DevSession:
+      allOf:
+        - $ref: "#/components/schemas/Session"
+        - type: object
+          required: [session]
+          properties:
+            session:
+              type: string
+              description: The value of the `canccu_session` cookie.
     UserId:
       type: string
       description: The same as `UserId` in tenants.openapi.yaml.
