@@ -34,9 +34,9 @@ interface State {
 }
 
 const PULSE = (
-  JSON.parse(
-    await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
-  ) as { landscape: State }
+  JSON.parse(await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8")) as {
+    landscape: State;
+  }
 ).landscape;
 
 /** A theme's lengths as theming serves them (level-up's theme.yaml): the gutters are these. */
