@@ -113,12 +113,10 @@
    of them in the one look these name. */
 .canccu-surface--screen {
   --canccu-box-heading-font: var(--canccu-font-heading);
-  --canccu-box-heading-size: 1.875rem;
 }
 
 .canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
   font-family: var(--canccu-font-heading);
-  font-size: 1.875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--canccu-color-primary);

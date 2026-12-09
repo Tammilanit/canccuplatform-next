@@ -49,7 +49,7 @@
 }
 .t-card__kicker {
   font-family: var(--canccu-font-heading);
-  font-size: 1.35rem;
+  font-size: var(--canccu-type-meta);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -57,7 +57,7 @@
 }
 .t-card__heading {
   font-family: var(--canccu-font-display);
-  font-size: 2.4rem;
+  font-size: var(--canccu-type-row);
   font-weight: 700;
   line-height: 1.05;
 }
@@ -66,7 +66,7 @@
 }
 .t-card__time {
   margin-top: 6px;
-  font-size: 1.5rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 .canccu-is-active .t-card:first-child {
@@ -117,12 +117,12 @@
 }
 .t-hot__name {
   font-family: var(--canccu-font-display);
-  font-size: 3rem;
+  font-size: var(--canccu-type-title);
   font-weight: 700;
   line-height: 1.05;
 }
 .t-hot__players {
-  font-size: 2rem;
+  font-size: var(--canccu-type-meta);
   font-weight: 600;
   color: var(--canccu-color-primary);
 }
@@ -174,7 +174,7 @@
 }
 .t-qr__link {
   font-family: var(--canccu-font-display);
-  font-size: 1.6rem;
+  font-size: var(--canccu-type-meta);
   font-weight: 700;
   color: var(--canccu-color-primary);
 }
@@ -190,7 +190,7 @@
     width: 48%;
   }
   .t-qr__link {
-    font-size: 1.4rem;
+    font-size: var(--canccu-type-meta);
   }
   .t-qr__text {
     flex: 1 1 0;
@@ -218,7 +218,7 @@
   align-self: stretch;
 }
 .t-food__progress-text {
-  font-size: 1.5rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 @container (min-aspect-ratio: 4 / 1) {
@@ -227,7 +227,6 @@
     top: 18px;
     left: var(--t-pad);
     margin: 0;
-    font-size: 1.3rem;
   }
   .t-food {
     flex-direction: row;

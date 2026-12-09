@@ -22,12 +22,12 @@
 }
 .t-clock {
   font-family: var(--canccu-font-display);
-  font-size: 4rem;
+  font-size: var(--canccu-type-title);
   font-weight: 600;
   text-align: right;
 }
 .t-clock__date {
-  font-size: 1.35rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 .t-agenda__item {
