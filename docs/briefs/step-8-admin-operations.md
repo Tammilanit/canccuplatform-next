@@ -7,6 +7,39 @@ The research pack for the product owner's brainstorming session on [step 8, Admi
 - [step-8-admin-operations/questions.md](step-8-admin-operations/questions.md): the question bank, 77 questions in six themes, each with options and a recommendation. Its IDs (U3, D10, …) are used throughout.
 - [step-8-admin-operations/](step-8-admin-operations/): 13 SVG mockups, drawn new in the shipped look, with the demo event only. GitHub shows them inline below. Organiser pages are drawn in the dark organiser shell of the [step 4 polish](step-4-polish/README.md), at 1280 px and at 390 px. The superadmin console is the same shell with a purple "Platform" mark. Discord is drawn simply as a chat, not in Discord's own look. Each sheet states its use case under its title. Collections follow design amendment 3 ([grids that scale](../design/README.md#3--grids-scale-with-their-content-2026-11-19)): 18 rem card grids, side panels in a band below, tables where rows are compared.
 - **Text fits its boxes.** Every text in every sheet carries a `data-box` (the left and right edge of its box). As for the [grid sheets](../design/grids/README.md), each sheet was rendered in headless Chromium with DejaVu Sans (wider than the shell's system fonts, so a harder test), and no text runs outside its box at the widths drawn.
+- **Refreshed 2026-12-09** ([#1070](https://github.com/Tammilanit/canccuplatform-next/issues/1070)): every question re-checked against what steps 3–7 built and given a status line (Built, Recommended or Needs you); the short list below is all the product owner decides; the [overlaps](#overlaps-decided-once) with the control room and step 10 have one owner each; every decision id maps to an issue ([decision trace](#decision-trace)); the gate has test slots ([the step 8 gate](#the-step-8-gate)). No mockup changed, so no sheet was redrawn: where a recommendation was updated, its sheet still shows it (D4, D5 and E17 checked against sheets 04, 05, 10 and 12).
+
+## Decide in the session
+The product owner answers only these eight, in this order (the first ones block the plan most). Each is in full, with its options, in the [question bank](step-8-admin-operations/questions.md).
+
+| # | Question | Options | Recommendation | Why it needs you |
+|---|---|---|---|---|
+| 1 | [P1](step-8-admin-operations/questions.md#p1-the-direction) The direction | A the manager ported · B the control room · C the calm crew desk | **C** | Every other answer follows from it |
+| 2 | [P4](step-8-admin-operations/questions.md#p4-series-and-clone-overlap-with-the-go-public-track) Does step 8 wait for #150 and #52? | A wait inside step 8 · A2 step 8 closes on alerts, Discord, fixes and the crew desk; next event and venues follow #150 in the Go-public order · B build #150's part here · C drop | **A2** | It changes what the step 8 checkpoint shows; #52 and #150 are still blocked |
+| 3 | [D10](step-8-admin-operations/questions.md#d10-the-executor) The executor | A no container executor · B the fenced `ops` sidecar · C a host agent | **B** | The Docker socket on the shared VM (security); A costs a fraction |
+| 4 | [U13](step-8-admin-operations/questions.md#u13-who-runs-a-clone) Who runs a copy | A the browser · B a server job · C each module's own copy page, as the tournament's | **B** | Costs differ a lot; it changes the contracted flow (additively) |
+| 5 | [D1](step-8-admin-operations/questions.md#d1-the-alert-kinds) The alert kinds | A a fixed catalog of eight · B `part_down` only · C a rule builder | **A** | It is what the crew is woken by |
+| 6 | [U2](step-8-admin-operations/questions.md#u2-what-event-crew-see-of-the-platform) What event crew see of the platform | A every part (today) · B the event's facts and one coarse word · C the event's facts only | **B** | It removes what organisers see on Health today |
+| 7 | [U3](step-8-admin-operations/questions.md#u3-who-hears-an-alert-in-discord) Who hears an alert in Discord | A the channel · B the channel and one role on Down · C DMs to who is on duty | **B** | It decides whose phone rings at night |
+| 8 | [E8](step-8-admin-operations/questions.md#e8-a-restart-while-an-event-is-live) A restart while an event is live | A warn with each live event and the typed name; automatic ones blocked · B never while any event is live | **A** | A restart can drop what runs in a hall; B leaves a broken part broken |
+
+**Accepted as recommended unless you object:** P2, P3, P5, P6, U1, U4, U5, U6, U7, U8, U9, U10, U11, U12, U14, U15, U16, U17, U18, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, D2, D3, D4, D5, D6, D7, D8, D9, D11, D12, D13, D14, D15, D16, D17, D18, E1, E2, E3, E4, E5, E6, E7, E9, E10, E11, E12, E13, E14, E15, E16, E17, O1, O2, O3, O4, O5, O6, O7, O8. Of these, U4, U8, U15, L9, E13, E17 and O1 are already answered by the build; P2, P3, P6, U1, U10, L1, L2, L4, D2, D3, D4, D5, D6, D9, D11, D14, D18, E5, E11, E16 and O6 carry an updated recommendation with its reason.
+
+## Overlaps decided once
+The control room's parked issues and step 10's readiness, watchdog and backup questions each get one owner. Nothing lives in both steps.
+
+| Item | Owner | What moves, and why |
+|---|---|---|
+| [#744](https://github.com/Tammilanit/canccuplatform-next/issues/744) `/admin` by role: control center, crew desk, needs you | **Step 8** | Joins step 8 after the alerts issue: its "needs you" list is this step's incidents (L1), and its "Platform" entry opens Stack health (L8). Its tiles' status reads stay as #744 wrote them |
+| [#745](https://github.com/Tammilanit/canccuplatform-next/issues/745) every module switched on and off | **Step 10** | The Modules card and the `pizza.enabled` and `tournament.enabled` flags are built (admin's Event page); the rest is per-module polish for step 10's admin pass. Step 8 reads whatever flags exist (D18) |
+| [#746](https://github.com/Tammilanit/canccuplatform-next/issues/746) settings by role, a settings right per module | **Step 10** | The admin pass. Step 8's alert settings use their own right, `admin.alerts.write` (U1), so nothing waits for it |
+| [#748](https://github.com/Tammilanit/canccuplatform-next/issues/748) event basics, the profile says what a load replaces | **Step 10** | The Event page is built; what is left (the load's words, the save conflict) is the admin pass |
+| [#749](https://github.com/Tammilanit/canccuplatform-next/issues/749) People with presence, check-in and one-tap roles | **Step 8** | The crew is how alerts are answered: one tap gives `on_duty` (U1). Last in the step's order; it still waits for the bot's per-person presence read |
+| Step 10 readiness (its U3–U5, L1, L2) | **Step 10** | Stays whole in step 10. Its digests are sent through step 8's alert delivery (step 10 U5), and its checks may reuse step 8's alert kinds (a `Roadmap note:`; was this pack's P6) |
+| Step 10 "the platform part of Health" (its L3) | **Step 8** | Step 8's Stack health on the superadmin hostname is the platform's one page (U10, L8); step 10 adds its rows (backups, drills, watchdog, release, the laptop) to it instead of a Health tab |
+| Step 10 outside watchdog and heartbeat (its D7–D9, U9, E9, E10) | **Step 10** | Admin down (E3) is the watchdog's. It keeps its own webhook (step 10 P6): what must work with the VM gone cannot use step 8's path |
+| Step 10 deploy hold (its D12, E11) | **Step 10** | Not built yet; step 8 keeps only the deploy grace (E5) |
+| Step 10 backups, restore and drills (#55, its D1–D6, E4, E5) | **Step 10** | Step 8 adds no backup alert kind; the watchdog's heartbeat carries the backup's age |
 
 ## Goal
 "The crew sees problems and fixes them from admin, and the next event starts from the last one" ([roadmap](../roadmap.md#8-admin-operations)). The roadmap's "In it":
@@ -32,9 +65,18 @@ More of step 8 is in place than the roadmap's text suggests, and some of it wait
 - **Tenants (step 2b):** venues with addresses and a profile copied into each event, the series and clone rules, the audit log, support windows and the storage quota are contracted. The tenants module's core (#50) is built; users, series and clone are #150, which waits for the central sign-in (#52).
 - **Settings:** declarations, groups and the save bar, so alert settings are one more declared group.
 - **Secrets in admin:** step 5's plan designs Admin → Integrations, a write-only, encrypted secret with an audit trail, for the AI reader's key (#644). The webhook fallback reuses it.
-- **Not built:** the bot (step 6, #121), so no alert can reach Discord through the bot until it is; the central sign-in (#52), so no session is a superadmin yet; #150; any clone endpoint except the contracted agenda one.
+- **Not built (2026-11-20):** the bot (step 6, #121); the central sign-in (#52), so no session is a superadmin yet; #150; any clone endpoint except the contracted agenda one.
 
-So step 8 can start with the alert engine and the event crew's Health. Its Discord half waits for step 6, and its superadmin, series and venue pages for the Go-public track ([P4](step-8-admin-operations/questions.md#p4-series-and-clone-overlap-with-the-go-public-track)).
+### Since the pack: steps 3–7 (re-checked 2026-12-09)
+- **The bot is built** (#121 and #122): one client per application under a Valkey lease, back-off from 1 s to 5 min, `bot.client.changed` with its `status` and `error_code`; purposes for channels and roles that move with the binding (D4); living messages edited in place (L4); signed button ids (L5); the acting token, through which every Discord action carries a platform user's rights and an unknown user gets a sign-in link (U4, D5, E13); the `fake-discord` container in CI's stack (O5); the bot's clone, which refuses a live source (E17). Nothing in it carries alerts yet, and there is no `/platform` command.
+- **Admin:** Health words each part with what a down part means and "What to check" (L2); a home page, the Event page with venue info, the Modules card for the two flags, People with "last here" ([admin-control-room.md](admin-control-room.md) in part); crew presets served at `GET /api/admin/rights/presets` (U1, U8); the dev sign-in the test-run tools use. Health is still opened by `admin.settings.read`.
+- **Screen:** device health in Valkey (online within 45 s), `screen.device.online` and `.offline` emitted once across containers (D2, D9), `reload`, `identify` and `test_pattern` (D11), the superadmin device registry (D16); the type scale for every box (#1030).
+- **Tenants:** venues, each event's venue info with "copy again" (U15), the storage quota with its read, the audit write, the lifecycle. Series, support windows and tenants' clone are still #150's.
+- **Tournament:** crew pages, its own clone page, the dev **test-run command** (#1041), which builds, drives and cleans a Test Cup on the dev server, and its cross-module cleanup (#1034). The gate uses it ([test slots](#the-step-8-gate)).
+- **Setup:** the boot unit and firewall (#79), the dev auto-deploy with its rollback, and `setup/install` generating `CANCCU_SERVICE_KEY` (#1062). There is no deploy hold, no backup, no watchdog and no scheduled cleanup on main; the only cleanup is the dev test run's.
+- **Still not built:** any alert, incident, mute or redaction code; a socket proxy or `ops` sidecar; superadmin sessions (#52, admin fails closed); #150.
+
+So step 8 can start with the alert engine, the event crew's Health and, now that the bot is built, its Discord half. Its superadmin, series and venue pages wait for the Go-public track ([P4](step-8-admin-operations/questions.md#p4-series-and-clone-overlap-with-the-go-public-track), needs you).
 
 ## How comparable products solve it
 | Field | What they do | What we take |
@@ -210,6 +252,7 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The 
 | Bearer tokens and `X-Caller` | Sign-in and the kit's service identity |
 | F17 the tailnet-only bind, F18 the systemd unit | Caddy, Compose and the superadmin hostname over Tailscale |
 | A post for every state change | Cut in the legacy already (`3754623`); one edited message instead (L4) |
+| Importing the manager's alert channel and alert users (the bot's legacy-files list names them "for step 8") | Scope rule (PO 2026-12-09): the platform starts from scratch; an event sets its alert channel and role fresh (D4) |
 
 ### Invent
 | New | Why |
@@ -225,72 +268,102 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The 
 | Rights `admin.health.read`, `admin.alerts.ack`, `admin.alerts.mute`, `admin.alerts.write` and the `on_duty` preset (U1) | A crew member acks without settings rights |
 | Copy from the last event as a server-side job with parts, progress and retry (U12–U14) | A closed tab never leaves half an event |
 | Declared clone parts (D14) | Each module says what it copies |
-| Discord's move that waits for the last event to end (E17) | A live event keeps its bot |
+| Discord's move that waits for the last event to end (E17) | A live event keeps its bot. Built since: the bot's clone refuses a live source; the copy only shows it waiting |
 | Crew notes in the venue profile (D15) | What the crew always asks the caretaker |
 | "You are here" on a venue's addresses | A wrong prefix locks a hall's screens out |
 
 ## Proposed issue changes
-The epic has no child issues; these five are proposed for the session ([P2](step-8-admin-operations/questions.md#p2-the-issue-set)). The lead writes them after the session; the pack's author creates and edits no issues. Every contract item below is additive and ships with the code that uses it ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)), except possibly E17, which the session classes. Risk follows [P5](step-8-admin-operations/questions.md#p5-risk-classes).
+The epic has no child issues; these are proposed for the session ([P2](step-8-admin-operations/questions.md#p2-the-issue-set)), refreshed 2026-12-09 against what is built and the [overlaps](#overlaps-decided-once). The lead writes them after the session; the pack's author creates and edits no issues. Every contract item below is additive and ships with the code that uses it ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)); E17 needs no contract change now (the bot's clone already refuses a live source). Risk follows [P5](step-8-admin-operations/questions.md#p5-risk-classes). Each issue names the decisions it carries (its **Decisions** line); the [decision trace](#decision-trace) maps all 77.
+
+Rules from step 7 for every issue with a page or a screen: organiser sheets keep the shell's type scale and screen views keep Screen's one type scale (#1030); a view that shows on a screen is checked at 1920×1080 and at 2560×1440; attendee and organiser pages at 390 px and 1280 px; CI screenshots sit next to the mockups.
 
 ### New · feat(admin): alerts and incidents (high)
-- [ ] `contracts/admin.md` and `admin.openapi.yaml`: incidents (list, read, history), ack, mute and unmute, the internal ack for the bot, the alert settings group, and the `admin.alert.*` events (D3)
-- [ ] The engine: the ported debounce and incident rules with canccumanager's `state` and `alerts` tests as the spec; reminders; mutes that end; deploy grace, keeps changing, one cause, one incident per zone (E4–E6, O8); incidents and timers in Postgres, one engine at a time by a Valkey lease (E15)
-- [ ] The alert kinds of D1 from the built health checks and from events (`screen.device.*`, the storage count; the bot's client events once step 6 emits them), with the words of L2
-- [ ] Rights `admin.health.read`, `admin.alerts.ack`, `admin.alerts.mute`, `admin.alerts.write` and the `on_duty` preset (U1); audited (O4); event incidents under RLS, platform incidents in an allow-listed global table (D7); retention (D8)
-- [ ] Health: Now with "Needs you", History, Alert settings, at 1280 px and 390 px ([mockups 02, 03, 05](step-8-admin-operations/02-health-needs-you.svg)); the event's parts and one coarse platform word (U2); CI screenshots next to the mockups
-- [ ] Stack health on the superadmin hostname, read-only, with platform incidents ([mockup 06](step-8-admin-operations/06-stack-health.svg)); its pages wait for #52's superadmin sessions
+- [ ] `contracts/admin.md` and `admin.openapi.yaml`: incidents (list, read, history), ack, mute and unmute, the alert settings group, and the `admin.alert.*` events (D3); `contracts/events.md` names admin as a second emitter of platform events
+- [ ] The engine: the ported debounce and incident rules with canccumanager's `state` and `alerts` tests as the spec; reminders; mutes that end; deploy grace, keeps changing, one cause, one incident per zone (E4–E6, O8); incidents and timers in Postgres, one engine at a time by a Valkey lease on the bot's pattern (E15)
+- [ ] The alert kinds of D1 from the built health checks and from the built events (`screen.device.offline` and `.online`, `bot.client.changed`) and the storage read (D9), with the words of L2 grown from Health's built "What to check"
+- [ ] Rights `admin.health.read`, `admin.alerts.ack`, `admin.alerts.mute`, `admin.alerts.write` and the `on_duty` preset beside the built presets; roles holding `admin.settings.read` keep Health (U1); audited (O4); event incidents under RLS, platform incidents in an allow-listed global table (D7); retention (D8)
+- [ ] Health: Now with "Needs you", History, Alert settings, at 1280 px and 390 px ([mockups 02, 03, 05](step-8-admin-operations/02-health-needs-you.svg)); the event's parts and one coarse platform word from the modules switched on (U2, D18)
+- [ ] Stack health on the superadmin hostname, read-only, with platform incidents and room for step 10's rows ([mockup 06](step-8-admin-operations/06-stack-health.svg)); its pages wait for #52's superadmin sessions
 
-Out of scope: Discord delivery (the next issue); fixes and logs (the fixes issue); series and venues.
+**Decisions:** U1, U2, U5, U6, U7, U9, U10, L1, L2, L3, L6, L8, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8.
+Out of scope: Discord delivery (the next issue); fixes and logs (the fixes issue); series and venues; anything for attendees (U9).
 
 ### New · feat(bot,admin): alerts in Discord, the webhook fallback and `/platform status` (high)
-- [ ] The bot consumes `admin.alert.*` and posts one message per incident in the binding's alert channel, edited in place, reminders as replies, the role mentioned on Down (U3, L4, L5); the platform binding for platform alerts (O6); `alert_channel_id` and `alert_role_id` on the binding (bot contract, additive, D4)
-- [ ] Acknowledge and Mute 1 h buttons through admin's internal ack with the mapped user's rights; an unknown user answered privately (D5, E13)
-- [ ] The webhook fallback per audience as a write-only secret in Admin → Integrations (D6; built here or by #644, whichever lands first), with a link button; not-delivered and retries (E1, E2); message caps (O3)
+- [ ] The bot consumes `admin.alert.*` and posts one living message per incident in the `alerts` purpose's channel, edited in place, reminders as replies, the `alert_role` purpose's role mentioned on Down (U3, L4, D4; bot contract, additive: two purposes); the platform binding for platform alerts (O6)
+- [ ] Acknowledge and Mute 1 h buttons on the bot's signed ids, acting through an acting token for module `admin` on admin's public ack and mute (D5, L5); an unknown user gets the built sign-in answer (E13)
+- [ ] The webhook fallback per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button; `CANCCU_PLATFORM_ALERT_WEBHOOK` asked by `setup/install` (D6); not-delivered and retries (E1, E2); message caps (O3)
 - [ ] `/platform status`: the event's view and the stack's, private answers (U16)
-- [ ] The stack smoke of the exit criterion with a fake Discord (O5)
+- [ ] Admin's `ci/stack-smoke.sh` of the exit criterion against the built `fake-discord` (O5, P3)
 
-Blocked by step 6's bot module (#121). Out of scope: alert kinds and their rules (the first issue).
+**Decisions:** P3, U3, U4, U16, L4, L5, D4, D5, D6, E1, E2, E13, O3, O5, O6.
+No longer blocked: the bot module is built (#121). Out of scope: alert kinds and their rules (the first issue). `setup/install` makes it high on its own.
 
 ### New · feat(admin,deploy,kit): fixes: the ops sidecar, typed actions and auto-fix (high)
 - [ ] The `ops` sidecar in `deploy/`: the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `canccu.part`; admin calls it on the internal network with its service identity (D10)
-- [ ] Typed actions with their right, guard and audit entry: part Restart and Logs (superadmin), screen Identify and Reload (built commands), bot Reconnect (bot contract, additive), Retry of a clone part (D11)
-- [ ] The three auto-fix rules on the ported engine with `autorestart.test.ts` as the spec; the guard reads live takeovers, emergencies and casts in every event; "waited" and "gave up" as timeline entries (E7, E8)
-- [ ] Redaction in both kits with the legacy tests (D13); the Fixes page and the restart dialog ([mockups 06, 07](step-8-admin-operations/07-fixes.svg))
+- [ ] Typed actions with their right, guard and audit entry: part Restart and Logs (superadmin), screen Identify and Reload (built commands), bot Reconnect (bot contract, additive), Retry of a copy part (D11)
+- [ ] The three auto-fix rules on the ported engine with `autorestart.test.ts` as the spec; the guard reads live takeovers, emergencies, casts and tournament sessions on the screens in every event; "waited", "blocked" and "gave up" as timeline entries (E7, E8)
+- [ ] Redaction in both kits with the legacy tests (D13); the Fixes page and the restart dialog ([mockups 06, 07](step-8-admin-operations/07-fixes.svg)); a part's last 200 lines (D12)
 
+**Decisions:** D10, D11, D12, D13, E7, E8.
 Out of scope: per-event log lines (D12 B, a `Roadmap note:`); host scripts in `setup/`.
 
-### New · feat(admin): the next event: series pages and copy from the last event (high)
-- [ ] The superadmin's Series pages and "New event in this series" filled from the last event ([mockup 09](step-8-admin-operations/09-next-event.svg))
-- [ ] Clone parts declared by each module (D14); admin's clone job: parts, progress, retry, "already cloned" as done (U12–U14, E11); its endpoint in `contracts/admin.md`
-- [ ] The clone endpoints that are missing, each with its module's contract: screen (zones, layouts, playlists, schedules), theming (the published theme), moments (storyboards, scenes, cue settings), notify (topic settings and custom topics); agenda's is contracted, pizza's comes with step 5
-- [ ] Discord's move after the last event ends (E17), as the session classes it
-- [ ] "Copy from the last event" with the draft's start card ([mockup 10](step-8-admin-operations/10-copy-from-last.svg)); a stack test cloning the demo event
+### Moved in · #744 `/admin` by role: the control center, the crew desk and module desks (normal)
+Kept as written ([overlaps](#overlaps-decided-once)), ordered after the alerts issue: its "needs you" list reads the incidents (L1), its "Platform" entry opens Stack health (L8).
 
-Blocked by #150 (the tenants part of clone) and #52. If it passes about 4,000 changed lines, the package plan splits it at its links (the job and admin's pages; each module's clone part).
+### Moved in · #749 People with presence, check-in and one-tap roles (high)
+Kept as written; its one-tap roles grant the crew presets, `on_duty` included (U1, U8). Last in the order; it still waits for the bot's per-person presence read.
+
+**Decisions:** U8.
+
+### New · feat(admin): the next event: series pages and copy from the last event (high)
+- [ ] The superadmin's Series pages and "New event in this series" filled from the last event ([mockup 09](step-8-admin-operations/09-next-event.svg)); the source is a platform event only (scope rule)
+- [ ] Copy parts declared by each module (D14); admin's copy job: parts, progress, retry, "already cloned" as done, the bot's `source_live` as "waits" (U12–U14, E11, E17); its endpoint in `contracts/admin.md`
+- [ ] The copy endpoints that are missing, each with its module's contract: tenants (#150), agenda (contracted), screen (zones, layouts, playlists, schedules), theming (the published theme), moments and pizza (an endpoint beside today's `tenants.tenant.cloned`), notify (topic settings and custom topics); the bot's and the tournament's are built
+- [ ] "Copy from the last event" with the draft's start card ([mockup 10](step-8-admin-operations/10-copy-from-last.svg)); a stack test copying the demo event
+
+**Decisions:** P4, U11, U12, U13, U14, L7, D14, D17, E11, E17.
+Blocked by #150 and #52. If P4 is A2 it goes to the Go-public track's order. If it passes about 10,000 changed lines, the package plan splits it at its links (the job and admin's pages; each module's copy part).
 
 ### New · feat(admin): venues and the venue profile (high)
-- [ ] The superadmin's Venues pages: addresses with "you are here", house rules, Wi-Fi, floor plan, crew notes, the venue's screens from Screen's registry, the events at it ([mockup 11](step-8-admin-operations/11-venues.svg))
+- [ ] The superadmin's Venues pages on the built venues API: addresses with "you are here", house rules, Wi-Fi, floor plan, crew notes, the venue's screens from Screen's built registry, the events at it ([mockup 11](step-8-admin-operations/11-venues.svg))
 - [ ] `crew_notes` in the venue profile and the event's venue info, crew only (tenants contract, additive, D15)
-- [ ] The event's Venue info page with "Copy again" showing what it replaces (U15)
 
-Blocked by #52 (superadmin sessions). Related high-risk work of the same area as the next-event issue: the planner may put the two in one package (one accept).
+**Decisions:** U15, D15, D16.
+Smaller than drawn: each event's venue info and its "copy again" are built (U15). Blocked by #52 (superadmin sessions); goes with the next event if P4 is A2. The planner may put the two in one package (one accept).
 
 ### Dropped and noted
-- **The LAN reset (D16):** dropped (U17); no issue.
-- **Pre-flight checks:** step 10's; a `Roadmap note:` that they can reuse the alert kinds (P6).
+- **The LAN reset (D16 of the signup site):** dropped (U17); no issue.
+- **Importing legacy data:** dropped by the scope rule; a `Follow-up:` for the bot's legacy-files import of the manager's alert settings.
+- **Pre-flight checks:** step 10's readiness ([overlaps](#overlaps-decided-once)); a `Roadmap note:` that they can reuse the alert kinds.
 - **Per-event log lines, an on-duty switch, a public status line:** `Roadmap note:` candidates (D12, U18, U9).
+
+### Decision trace
+Every question id maps to the issue that carries it, so the gate can check each decision against its issue. Every id appears once.
+
+| Issue | Decision ids |
+|---|---|
+| Alerts and incidents | U1, U2, U5, U6, U7, U9, U10, L1, L2, L3, L6, L8, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8 |
+| Alerts in Discord | P3, U3, U4, U16, L4, L5, D4, D5, D6, E1, E2, E13, O3, O5, O6 |
+| Fixes | D10, D11, D12, D13, E7, E8 |
+| #749 People | U8 |
+| The next event | P4, U11, U12, U13, U14, L7, D14, D17, E11, E17 |
+| Venues | U15, D15, D16 |
+| Every issue (its risk line) | P5 |
+| No issue: the step's direction, this issue set, the overlap table, a drop and a note | P1, P2, P6, U17, U18 |
 
 ### Order (a sketch for the planner)
 1. **Alerts and incidents** first: its contract and events unblock the rest.
-2. Then in parallel: **fixes** (needs only the first) and **alerts in Discord** (once step 6's bot exists).
-3. **The next event** and **venues** once #150 and #52 have merged, as one package or two in order.
+2. Then in parallel: **fixes** and **alerts in Discord** (the bot is built); **#744** after the alerts issue.
+3. **#749** when the bot's presence read exists.
+4. **The next event** and **venues** once #150 and #52 have merged, as one package or two in order, in this step or the Go-public track's (P4).
 
-## Proposed exit criteria
-The roadmap's "an alert reaches Discord and can be acked", made checkable ([P3](step-8-admin-operations/questions.md#p3-the-exit-criterion)):
-- On the demo stack, stopping a part opens an incident; the fake Discord gets one message; its Acknowledge button acks it as a member with `admin.alerts.ack`; no reminder follows; starting the part again edits the message to "back after N min".
-- A dark screen on the demo stack opens `screen_dark` after its delay, and a stuck one is reloaded by its rule.
-- The demo event's next draft is copied from it with every chosen part reporting done, and one part failed and retried in a test.
+## The step 8 gate
+The proposed exit criteria, run as test slots on the dev server and in CI, as step 7's gate was:
+- **Slot 1, a part down (CI and dev):** admin's stack smoke stops a part; an incident opens; `fake-discord` gets one message; its Acknowledge button acks it as a member with `admin.alerts.ack`; no reminder follows; starting the part again edits the message to "back after N min". On the dev server the same with the event's real alert channel.
+- **Slot 2, a dark screen (dev):** a paired demo screen is closed; `screen_dark` opens 2 min after `screen.device.offline`; a stuck one is reloaded by its rule and comes back whole, checked at 1920×1080 and at 2560×1440.
+- **Slot 3, a restart during live work (dev):** the tournament's test-run command (#1041) holds the screens on a live phase: `docker compose -f deploy/compose.yml exec -T tournament node dist/test-run-cli.js start --scenario S4 --phase live --crew sim`. A manual restart of `screen` names the demo event and its Test Cup and needs the part's name typed; the auto-fix is blocked once, as a timeline entry. Then `cleanup` ends with `clean`.
+- **Slot 4, the next event (stack test), only if P4 keeps it in step 8:** the demo event's next draft copied with every chosen part done, one part failed and retried, and the bot's part waiting while the source is live.
 - canccumanager's ported tests pass (debounce, alerts, auto-restart, redaction).
 
 ## Open questions
-Every open question found is in the [question bank](step-8-admin-operations/questions.md): 77 in six themes, each with options and a recommendation. **Decide first:** P1 (the direction), U2 (what event crew see of the platform), U3 (who hears an alert), D1 (the alert kinds), D10 (the executor), U13 (who runs a clone), P2 (the issue set) and P3 (the exit criterion).
+Every open question found is in the [question bank](step-8-admin-operations/questions.md): 77 in six themes, each with options, a recommendation and a status line. The product owner decides only the eight in [Decide in the session](#decide-in-the-session); the rest are accepted as recommended unless the product owner objects.
