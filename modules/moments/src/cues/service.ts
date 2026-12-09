@@ -101,6 +101,15 @@ export class Cues {
     return this.deps.counters.claim(key, this.owner, CLAIM_MS).catch(() => true);
   }
 
+  /** The claims of events `ids` still held, or dropped: the dev-only test-run cleanup (#1034). */
+  claimsHeld(ids: string[]): Promise<number> {
+    return this.deps.counters.held(ids.map((id) => tenantKey("moments", "claim", id)));
+  }
+
+  forgetClaims(ids: string[]): Promise<number> {
+    return this.deps.counters.forget(ids.map((id) => tenantKey("moments", "claim", id)));
+  }
+
   /** The effect a moment's box makes, never the cue's last one (L7); null for a sound-only cue. */
   async picture(c: SqlClient, name: string): Promise<Picture | null> {
     const cue = await loadCue(c, name);

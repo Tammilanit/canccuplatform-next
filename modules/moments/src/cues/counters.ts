@@ -17,6 +17,9 @@ export interface Counters {
   incr(key: string, ttlMs: number): Promise<number>;
   /** True when `owner` holds `key` now: it was free and is now `owner`'s for `ttlMs`, or it was already. */
   claim(key: string, owner: string, ttlMs: number): Promise<boolean>;
+  /** How many of `keys` exist; `forget` deletes them (the dev-only test-run cleanup, #1034). */
+  held(keys: string[]): Promise<number>;
+  forget(keys: string[]): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -43,6 +46,14 @@ export class ValkeyCounters implements Counters {
   async claim(key: string, owner: string, ttlMs: number): Promise<boolean> {
     if ((await this.client.set(key, owner, "PX", ttlMs, "NX")) === "OK") return true;
     return (await this.client.get(key)) === owner;
+  }
+
+  async held(keys: string[]): Promise<number> {
+    return keys.length === 0 ? 0 : this.client.exists(...keys);
+  }
+
+  async forget(keys: string[]): Promise<number> {
+    return keys.length === 0 ? 0 : this.client.del(...keys);
   }
 
   async close(): Promise<void> {

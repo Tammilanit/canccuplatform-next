@@ -49,6 +49,8 @@ export interface AppDeps {
   agenda?: AgendaReader;
   /** The superadmin's hostname: the venue-wide emergency answers only there. */
   superadminHost: string | undefined;
+  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
+  devTools?: boolean;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {
