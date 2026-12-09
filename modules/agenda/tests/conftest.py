@@ -90,6 +90,8 @@ class Env:
     app: Any
     clock: list[datetime]
     deps: Deps
+    resolver: TenantResolver
+    identity: ServiceIdentity
 
     def client(self, host: str = "a.example.test") -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -99,8 +101,11 @@ class Env:
 
     def internal(self) -> httpx.AsyncClient:
         """A module on the stack's network: no event hostname, no session."""
+        return self.internal_to(self.app)
+
+    def internal_to(self, app: Any) -> httpx.AsyncClient:
         return httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=self.app), base_url="http://agenda:8080"
+            transport=httpx.ASGITransport(app=app), base_url="http://agenda:8080"
         )
 
     def writer(self, *rights: str) -> dict[str, str]:
@@ -165,8 +170,10 @@ async def env() -> AsyncIterator[Env]:
         outbox=posts.Outbox(bus, db),
         now=lambda: clock[0],
     )
-    app = create_app(d, Health("agenda", "dev", {}), resolver, ServiceIdentity("agenda", KEY))
-    yield Env(db, rights, settings, store, contexts, app, clock, d)
+    identity = ServiceIdentity("agenda", KEY)
+    # The tests' stack is a dev server's: the test-run cleanup's paths are on (dev_cleanup.py).
+    app = create_app(d, Health("agenda", "dev", {}), resolver, identity, dev_tools=True)
+    yield Env(db, rights, settings, store, contexts, app, clock, d, resolver, identity)
     await db.close()
 
 

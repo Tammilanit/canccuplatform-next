@@ -115,6 +115,12 @@ export class MemoryCounters implements Counters {
     this.claims.set(key, held);
     return Promise.resolve(held === owner);
   }
+  held(keys: string[]): Promise<number> {
+    return Promise.resolve(keys.filter((k) => this.claims.has(k)).length);
+  }
+  forget(keys: string[]): Promise<number> {
+    return Promise.resolve(keys.filter((k) => this.claims.delete(k)).length);
+  }
   close(): Promise<void> {
     return Promise.resolve();
   }

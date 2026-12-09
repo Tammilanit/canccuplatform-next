@@ -7,6 +7,8 @@ the kit's service identity and outside tenant resolution."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from canccu_kit import Health, NotSignedIn, ServiceIdentity, TenantResolver
 from canccu_kit.starlette import install, install_service_identity, install_tenancy
 from starlette.applications import Starlette
@@ -17,6 +19,7 @@ from . import (
     clone,
     connection,
     credentials,
+    dev_cleanup,
     dev_dms,
     guild,
     page_web,
@@ -32,9 +35,19 @@ from .deps import Deps
 
 
 def create_app(
-    d: Deps, health: Health, resolver: TenantResolver, service: ServiceIdentity
+    d: Deps,
+    health: Health,
+    resolver: TenantResolver,
+    service: ServiceIdentity,
+    *,
+    dev_tools: bool = False,
+    match_voice: Any = None,
 ) -> ASGIApp:
-    private = Starlette(routes=[*presence_paths.ROUTES, *stats.INTERNAL])
+    """`dev_tools`: a dev server's (`CANCCU_VERSION=dev`), with the test-run cleanup's paths,
+    which release rooms through `match_voice`."""
+    dev = dev_cleanup.ROUTES if dev_tools and match_voice is not None else []
+    private = Starlette(routes=[*presence_paths.ROUTES, *stats.INTERNAL, *dev])
+    private.state.match_voice = match_voice
     private.state.deps = d
     private.state.tenants = resolver
     install(private)

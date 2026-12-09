@@ -7,12 +7,12 @@
  */
 import type { Outbox, SqlClient } from "@canccu/kit";
 import { randomUUID } from "node:crypto";
-import { requireTenant, tenantKey } from "@canccu/kit";
+import { requireTenant } from "@canccu/kit";
 import { FADE_SECONDS } from "./catalog.js";
 import type { Effect } from "./catalog.js";
 import { LEAD_MS, decide, pickNotLast, pump } from "./decide.js";
 import type { Done, Play } from "./decide.js";
-import { TransactionCounts, soundKeys } from "./counters.js";
+import { TransactionCounts, claimKey, soundKeys } from "./counters.js";
 import type { Counters } from "./counters.js";
 import { moveVideo, planVideo, startVideo } from "./video.js";
 import type { VideoPlan } from "./video.js";
@@ -77,7 +77,7 @@ export class Cues {
   private readonly owner = randomUUID();
   private readonly sounds: TransactionCounts;
 
-  constructor(private readonly deps: CuesDeps) {
+  constructor(readonly deps: CuesDeps) {
     this.random = deps.random ?? Math.random;
     this.sounds = new TransactionCounts(deps.counters);
   }
@@ -97,7 +97,7 @@ export class Cues {
    * retries. While Valkey does not answer, every container does.
    */
   async claim(id: string): Promise<boolean> {
-    const key = tenantKey("moments", "claim", id);
+    const key = claimKey(id);
     return this.deps.counters.claim(key, this.owner, CLAIM_MS).catch(() => true);
   }
 

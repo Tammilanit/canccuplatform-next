@@ -358,7 +358,9 @@ async def env() -> AsyncIterator[Env]:
         crew=crew,
         now=lambda: clock[0],
     )
-    app = create_app(d, Health("notify", "dev", {}), resolver, ServiceIdentity("notify", KEY))
+    # The tests' stack is a dev server's: the test-run cleanup's paths are on (dev_cleanup.py).
+    identity = ServiceIdentity("notify", KEY)
+    app = create_app(d, Health("notify", "dev", {}), resolver, identity, dev_tools=True)
     yield Env(
         db,
         rights,

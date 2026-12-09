@@ -4,9 +4,13 @@
  * `tournament.session.added`), so the screens, the agenda and the hub see an ordinary tournament.
  * The sessions fall on today and tomorrow of the event's time zone, counted from the day of the
  * run, like the agenda's demo run of show (#978). A later day's run moves them while nobody
- * changed the event's tournaments by hand: the old sessions go as `DELETE` does (their runs
- * cancelled, `tournament.session.removed`, so the agenda drops their items) and the cup's are
- * added again. Never over work made by hand.
+ * changed the cup by hand: the old sessions go as `DELETE` does (their runs cancelled,
+ * `tournament.session.removed`, so the agenda drops their items) and the cup's are added again.
+ * Never over work made by hand, unless `force`, which restores the cup.
+ *
+ * Every query reads and writes only the cup's own tournaments, found by the names the YAML gives
+ * them (#1037): test cups run beside the demo content on purpose (a busy evening is a test case),
+ * so their crew actions neither freeze the demo cup nor are touched by the seed.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,8 +20,8 @@ import type { Games } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { cancelRun } from "./knobs.js";
 import { insertSession, lockedNow, readNewSession } from "./sessions.js";
-import { DEFAULT_SETTINGS, SCHEDULE, newId, onSession } from "./store.js";
-import type { SessionRow } from "./types.js";
+import { DEFAULT_SETTINGS, SCHEDULE, newId, onSession, remember } from "./store.js";
+import type { Actor, SessionRow } from "./types.js";
 
 export class Refused extends Error {}
 
@@ -38,7 +42,7 @@ export async function demoCup(dir: string): Promise<Cup> {
 
 type Deps = Pick<AppDeps, "db" | "outbox" | "matches" | "now">;
 
-export const HAND_MADE = "the event's tournaments were changed by hand: nothing changed";
+export const HAND_MADE = "the demo cup was changed by hand: nothing changed";
 export const UP_TO_DATE = "the demo cup is on today: nothing changed";
 
 /** The local date of `d` in `zone`, "YYYY-MM-DD". */
@@ -75,17 +79,38 @@ function atLocal(date: string, days: number, hhmm: string, zone: string): Date {
   return new Date(at);
 }
 
-/**
- * A person's line in the history (the crew's changes, a tournament or session made or removed),
- * or a session under way, which only a person starts or ends. The schedule's steps do not count.
- */
-async function changedByHand(c: SqlClient): Promise<boolean> {
+/** The history line a forced run leaves: the crew's changes before it no longer count. */
+const RESTORED = "tournament.demo_restored";
+const DEMO_SEED: Actor = { user_id: null, name: "the demo seed" };
+
+/** The cup's own tournaments: those named as `events/demo` names its tournaments. */
+async function cupTournaments(c: SqlClient, cup: Cup): Promise<string[]> {
   const { rows } = await c.query(
-    `SELECT 1 FROM tournament_history WHERE actor_user_id IS NOT NULL LIMIT 1`,
-    [],
+    `SELECT id FROM tournament_tournaments WHERE name = ANY($1::text[])`,
+    [cup.tournaments.map((t) => t.name)],
+  );
+  return (rows as { id: string }[]).map((r) => r.id);
+}
+
+/**
+ * A person's line in the cup's history since its last restore (the crew's changes, a session
+ * made or removed), or a session of the cup under way, which only a person starts or ends. The
+ * schedule's steps do not count; another tournament's never do.
+ */
+async function changedByHand(c: SqlClient, cup: string[]): Promise<boolean> {
+  const { rows } = await c.query(
+    `SELECT 1 FROM tournament_history
+     WHERE tournament_id = ANY($1::text[]) AND actor_user_id IS NOT NULL
+       AND id > COALESCE((SELECT max(id) FROM tournament_history
+                          WHERE tournament_id = ANY($1::text[]) AND action = $2), 0)
+     LIMIT 1`,
+    [cup, RESTORED],
   );
   if (rows.length > 0) return true;
-  const sessions = await c.query(`SELECT status, run FROM tournament_sessions`, []);
+  const sessions = await c.query(
+    `SELECT status, run FROM tournament_sessions WHERE tournament_id = ANY($1::text[])`,
+    [cup],
+  );
   return (sessions.rows as unknown as SessionRow[]).some(lockedNow);
 }
 
@@ -126,11 +151,22 @@ async function addSessions(
   }
 }
 
-/** Removes the event's sessions as `DELETE /api/tournament/sessions/{id}` does, as no person. */
-async function removeSessions(deps: Deps, c: SqlClient, tenant: string): Promise<void> {
-  const { rows } = await c.query(`SELECT id, run_id FROM tournament_sessions FOR UPDATE`, []);
+/** Removes the cup's sessions as `DELETE /api/tournament/sessions/{id}` does, as no person. */
+async function removeSessions(
+  deps: Deps,
+  c: SqlClient,
+  tenant: string,
+  cup: string[],
+): Promise<void> {
+  const { rows } = await c.query(
+    `SELECT id, run_id FROM tournament_sessions WHERE tournament_id = ANY($1::text[]) FOR UPDATE`,
+    [cup],
+  );
   for (const s of rows as { id: string; run_id: string }[]) {
-    await cancelRun(deps as AppDeps, tenant, s.run_id, null, `demo-cup-off-${s.id}`.slice(0, 64));
+    // Matches refuses to cancel a settled run (run_settled): a finished session's run is left as is.
+    const run = await deps.matches.run(tenant, s.run_id);
+    if (run.state !== "cancelled" && run.state !== "done")
+      await cancelRun(deps as AppDeps, tenant, s.run_id, null, `demo-cup-off-${s.id}`.slice(0, 64));
     await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
     await deps.outbox.add(
       c,
@@ -141,16 +177,30 @@ async function removeSessions(deps: Deps, c: SqlClient, tenant: string): Promise
   }
 }
 
-async function tournamentNamed(c: SqlClient, name: string, first: boolean, now: Date) {
+/** The cup's tournament of this name, made if missing: the default only when the event has none. */
+async function tournamentNamed(c: SqlClient, name: string, now: Date): Promise<string> {
   const { rows } = await c.query(`SELECT id FROM tournament_tournaments WHERE name = $1`, [name]);
   const found = (rows[0] as { id: string } | undefined)?.id;
   if (found !== undefined) return found;
   const id = newId("tn");
   await c.query(
-    `INSERT INTO tournament_tournaments (id, name, is_default, settings, created_at) VALUES ($1, $2, $3, $4, $5)`,
-    [id, name, first, JSON.stringify(DEFAULT_SETTINGS), now],
+    `INSERT INTO tournament_tournaments (id, name, is_default, settings, created_at)
+     VALUES ($1, $2, NOT EXISTS (SELECT 1 FROM tournament_tournaments WHERE is_default), $3, $4)`,
+    [id, name, JSON.stringify(DEFAULT_SETTINGS), now],
   );
   return id;
+}
+
+/** `force`: the cup's settings, tie-break and finalists as made; its sessions follow. */
+async function restore(c: SqlClient, cup: string[], now: Date): Promise<void> {
+  await c.query(
+    `UPDATE tournament_tournaments SET settings = $2, tie_break = '[]', revision = revision + 1
+     WHERE id = ANY($1::text[])`,
+    [cup, JSON.stringify(DEFAULT_SETTINGS)],
+  );
+  await c.query(`DELETE FROM tournament_finalists WHERE tournament_id = ANY($1::text[])`, [cup]);
+  for (const id of cup)
+    await remember(c, { tournament_id: id, action: RESTORED, actor: DEMO_SEED, at: now });
 }
 
 export async function seedDemoCup(
@@ -158,27 +208,34 @@ export async function seedDemoCup(
   tenant: string,
   cup: Cup,
   zone: string,
+  force = false,
 ): Promise<string[]> {
   const today = dayOf(deps.now(), zone);
   const said = await deps.db.tenant(async (c) => {
-    const { rows } = await c.query(`SELECT 1 FROM tournament_tournaments LIMIT 1`, []);
-    const fresh = rows.length === 0;
-    if (!fresh) {
-      if (await changedByHand(c)) return [HAND_MADE];
-      const first = await c.query(`SELECT min(starts_at) AS at FROM tournament_sessions`, []);
+    const ids = await cupTournaments(c, cup);
+    const fresh = ids.length === 0;
+    if (!fresh && !force) {
+      if (await changedByHand(c, ids)) return [HAND_MADE];
+      const first = await c.query(
+        `SELECT min(starts_at) AS at FROM tournament_sessions WHERE tournament_id = ANY($1::text[])`,
+        [ids],
+      );
       const at = (first.rows[0] as { at: Date | null } | undefined)?.at ?? null;
       if (at !== null && dayOf(at, zone) === today) return [UP_TO_DATE];
-      await removeSessions(deps, c, tenant);
     }
+    if (!fresh) await removeSessions(deps, c, tenant, ids);
+    if (!fresh && force) await restore(c, ids, deps.now());
     const out: string[] = [];
-    for (const [i, t] of cup.tournaments.entries()) {
-      const id = await tournamentNamed(c, t.name, fresh && i === 0, deps.now());
+    for (const t of cup.tournaments) {
+      const id = await tournamentNamed(c, t.name, deps.now());
       await addSessions(deps, c, tenant, id, t.sessions, today, zone);
       const n = String(t.sessions.length);
       out.push(
         fresh
           ? `made ${t.name} with ${n} sessions`
-          : `moved ${t.name}'s ${n} sessions to today and tomorrow`,
+          : force
+            ? `restored ${t.name} with ${n} sessions`
+            : `moved ${t.name}'s ${n} sessions to today and tomorrow`,
       );
     }
     return out;

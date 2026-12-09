@@ -15,7 +15,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from canccu_kit import Event
+from canccu_kit import Event, KitError
 
 from . import lifecycle, match_rooms
 from .deps import Deps
@@ -122,6 +122,28 @@ class MatchVoice:
         await self._answer(
             job, "bot.voice_channels.removed", {"channel_ids": gone, "reason": reason}
         )
+
+    async def release_runs(self, tenant: str, run_ids: list[str]) -> int:
+        """The dev-only test-run cleanup (#1034, dev_cleanup.py): every room the runs still have
+        goes, as a release does; how many. Only the holder of the event's client can do it."""
+        standing = 0
+        for run_id in run_ids:
+            standing += len(await match_rooms.rooms_of(self._d, tenant, run_id))
+        if standing == 0:
+            return 0
+        held = await self._client(tenant)
+        if held is None:
+            raise KitError(
+                "This container does not hold the event's Discord client.",
+                status=503,
+                code="discord_unavailable",
+            )
+        gone_all = 0
+        for run_id in run_ids:
+            gone = await match_rooms.remove(self._d, tenant, held[2].rest, run_id, None)
+            await self._watch.removed(tenant, gone)
+            gone_all += len(gone)
+        return gone_all
 
     async def backstop(self, application_id: str) -> None:
         """The rooms nobody released, removed about T+3 h, for every event the application's

@@ -64,6 +64,7 @@ import { studioRoutes } from "./studio/routes.js";
 import type { StudioDeps } from "./studio/routes.js";
 import { tickerRoutes } from "./ticker/routes.js";
 import { zoneRoutes } from "./zones.js";
+import { devRoutes } from "./dev-cleanup.js";
 import { internalRoutes } from "./internal-routes.js";
 import { ArtCache } from "./stage/art.js";
 import { artRoutes } from "./stage/routes.js";
@@ -83,6 +84,8 @@ export interface ScreenDeps {
   service?: ServiceIdentity;
   /** `CANCCU_SUPERADMIN_HOSTNAME`, the one host the device registry answers on. */
   superadminHost?: string;
+  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
+  devTools?: boolean;
   health: Health;
   settings: Settings;
   storage: StorageQuota;
@@ -289,6 +292,7 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
       hub.plan(tenant, zone, at);
     },
   });
+  if (deps.service !== undefined) devRoutes(app, deps);
   if (deps.service !== undefined)
     internalRoutes(app, {
       ...compose,

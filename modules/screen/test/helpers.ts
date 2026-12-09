@@ -125,7 +125,9 @@ export async function dropTables(admin: pg.Client): Promise<void> {
  * A fresh schema per file, migrated by the module's own files, as at start. `saves: false` leaves
  * out admin's settings write, as an app given none.
  */
-export async function harness(options: { saves?: boolean } = {}): Promise<Harness> {
+export async function harness(
+  options: { saves?: boolean; devTools?: boolean } = {},
+): Promise<Harness> {
   const admin = new pg.Client({ connectionString: DATABASE_URL });
   await admin.connect();
   // finally: a refused database must not leave the client open and hold the run.
@@ -218,6 +220,7 @@ export async function harness(options: { saves?: boolean } = {}): Promise<Harnes
     audit,
     tenants,
     superadminHost: SUPERADMIN_HOST,
+    ...(options.devTools === true ? { devTools: true } : {}),
     service: new ServiceIdentity({ module: "screen", key: SERVICE_KEY }),
     health: createHealth({ module: "screen", version: "dev", checks: {} }),
     settings: {
