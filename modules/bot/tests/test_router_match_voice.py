@@ -27,3 +27,18 @@ async def test_voice_reaches_the_match_rooms_only_with_the_tournament_on(env: En
         ("ev-a", "GUILD_CREATE", {"id": GUILD, "voice_states": [state]}),
     ]
     assert all(e == "GUILD_CREATE" and "voice_states" not in d for _, e, d in feed.seen)
+
+
+async def test_messages_reach_the_footage_pickup_only_with_the_tournament_on(env: Env) -> None:
+    """#951: a post in #tournaments may carry a clip, also with the `bot.messages` feed off."""
+    await bind(env)
+    feed, footage = Recorder(), Recorder()
+    r, _ = router(env, handlers={"bot.messages": feed, "guild": feed, "footage": footage})
+    message = {"guild_id": GUILD, "id": "5", "channel_id": "c1", "author": {"id": "1"}}
+    env.contexts["ev-a"]["flags"] = {"tournament.enabled": True}
+    await r.dispatch("MESSAGE_CREATE", message)
+    env.contexts["ev-a"]["flags"] = {}
+    r, _ = router(env, handlers={"bot.messages": feed, "guild": feed, "footage": footage})
+    await r.dispatch("MESSAGE_CREATE", message)
+    assert footage.seen == [("ev-a", "MESSAGE_CREATE", message)]
+    assert feed.seen == []
