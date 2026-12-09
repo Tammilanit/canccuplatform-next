@@ -173,6 +173,9 @@ The tournament (step 7) plays sessions of heats and scores points; elimination b
 - **Recommendation: A.** Player-hours rewards what was really played; peaks reward a lobby that filled once.
 
 ### D7. The legacy history import (#389)
+
+> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, and #389's history import is closed.
+
 The legacy event site keeps the bot's raw snapshots for only 15 minutes; what lasts is one folded blob (24 hours hourly, 4 days daily, top games over 96 h). The bot keeps its own 96 h only in memory.
 - **A.** Import that blob, and whatever snapshots exist at the time, into the event's tenant once, as part of the legacy bot data migration that step 6 builds and step 11 runs (#125). #389 then keeps the ongoing read API and its rules.
 - **B.** #389 as written: a separate one-time import in step 9.

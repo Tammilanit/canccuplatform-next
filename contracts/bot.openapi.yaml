@@ -72,7 +72,9 @@ paths:
         The event-admin role itself. For `mode: own` the module checks the credentials it gets with Discord
         before storing: 400 `token_invalid`, `application_mismatch`, `client_secret_invalid` (no client-credentials
         token for the application). 409 `application_reserved` (the shared application), `application_taken`
-        (another event holds it), `guild_bound` (changing the application or the mode while a guild is bound),
+        (another event holds it), `token_in_use` (another bot still holds a gateway session on a new
+        application's token: stop it first; additive, #1071), `guild_bound` (changing the application or the mode
+        while a guild is bound),
         `version_conflict`, `event_archived` (for `mode: own`; `mode: shared` is also allowed on an archived event,
         like `DELETE`). A credential left out keeps its stored value; a new application needs both. Audited (which
         credential, never the value). Emits `bot.connection.changed`.
@@ -805,7 +807,7 @@ components:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     Conflict:
       description: |
-        `version_conflict` (stale `revision`), `application_reserved`, `application_taken`, `guild_bound`,
+        `version_conflict` (stale `revision`), `application_reserved`, `application_taken`, `token_in_use`, `guild_bound`,
         `connection_incomplete`, `source_live`, `already_connected` or `event_archived` (the event is read-only).
       content:
         application/json:

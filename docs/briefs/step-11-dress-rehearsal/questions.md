@@ -154,6 +154,9 @@ The roadmap lists this as open: "no deploys while any tenant is live" can block 
 - **Recommendation: A,** recorded in a decision with D1, D3, D4 and O1. Events at one venue rarely overlap; B deploys untested code into a running event at night. Revisit when two events overlap often. **Record.**
 
 ### D6. What does the bot migration take?
+
+> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 11 pack refresh rewrites this question.
+
 The legacy bot holds almost nothing: its settings and two small state files; everything else lives in the signup site's database (DR4, TE6 and OC6 in the [legacy summary](../../legacy-inventory/README.md)).
 - **A.** Only what the legacy bot held: its settings and two state files (the token is entered, not migrated: D7).
 - **B.** Also the signup site's bot-side data (snapshots, tournament rows).
@@ -238,6 +241,9 @@ The legacy plan aimed at 30 minutes to a working display path (gap 13).
 - **Recommendation: A.** B needs the crew to practise two systems and keeps the legacy signup site's parts alive (D8). The legacy stays readable in its repos.
 
 ### E6. The bot cutover fails
+
+> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 11 pack refresh rewrites this question.
+
 Token rejected, intents missing, the bot lacks permissions in the server.
 - **A.** Roll back with one button: the event's bot disconnects, the legacy bot is started again; the import is idempotent, so the next try starts over safely.
 - **B.** Fix forward only.

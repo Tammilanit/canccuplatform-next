@@ -60,6 +60,9 @@ A third metric, `messages`, on Screen's existing `activity_graph` widget (beside
 - **The metric.** `activity_graph` gets `metric: messages` (additive in `contracts/screen.md`, Widgets: `online`, `in_voice` or `messages`), drawn with the same scale, labels and animation as the other two, and "Collecting…" under 3 hours. For `messages`, `points[].value` is the hour's total (the other two average their counts), and `peak` is a new `messages_peak` beside `online_peak` and `in_voice_peak`: the busiest hour's count and when it was reached, from the same 24 hours. [Mockup 16](step-6-bot/16-chat-activity.svg) draws it beside the online graph, quiet and busy, and [the widget catalogue](../design/widgets.md) lists `messages` in `activity_graph`'s metrics. #122 adds it once the product owner has seen mockup 16.
 
 ### The switch
+
+> **Superseded by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and the import is removed; at the switch only the legacy bot's token moves ([the bot module's README, The switch](../../modules/bot/README.md#the-switch-from-the-legacy-bot-to-the-platform)).
+
 - **What moves:** the import moves the legacy bot's token, its server and channels, its admin role, its two settings and its finals state, and nothing else (D9, D10).
 - **When:** as soon as the Finals track's `/finals` is live on the new bot (P8). Not in step 11. The legacy bot runs untouched until then, its `/finals` with it.
 - **How:** the runbook in the bot module's README, written and tested in #125: check that `/finals` answers on the new bot on a test server; the dry run and its report; stop the legacy bot; check that no other gateway session holds the token (the legacy process is gone on its host, and the bot user shows offline in the server); the import; finish the bind in the Discord page's setup (D11); the check; `/finals` once on the real server. The import refuses while the legacy bot still holds its gateway session, so the two never answer at once.
@@ -138,6 +141,9 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
 - **Risk:** high: presence, the name filter and the message feed, even with counts only. Large by design (P2). If its package passes about 4,000 changed lines, the lead splits it at its link: counts, the live state and the name filter first; commands, living messages and DMs second; both high.
 
 #### #125 · feat(bot): the legacy bot import, with a dry run, and the switch's runbook
+
+> **Superseded by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and the import is removed; at the switch only the legacy bot's token moves ([the bot module's README, The switch](../../modules/bot/README.md#the-switch-from-the-legacy-bot-to-the-platform)).
+
 - **Goal:** the one-time move of the legacy bot into the platform (D10), built and tested in step 6, run at the switch as soon as the Finals track's `/finals` is live on the new bot (O5, P8).
 - **Criteria:**
   - [ ] A command in the bot module (D10) that reads the legacy `.env` and state files and imports, into one event: the token as the event's own application (checked with Discord, encrypted), the proposed purpose bindings and the admin role's mapping, the two settings, and the finals state, which #125 imports into the bot's own storage and hands to the Finals module once that module exists (D9). It does not bind the server: the admin finishes the bind in setup with Manage Server (D11).
@@ -330,6 +336,9 @@ Six cards and a history, in words: ready, slowed, what to fix ([O6](step-6-bot/q
 ![Bot health](step-6-bot/13-bot-health.svg)
 
 ### The legacy import (operator, at the switch)
+
+> **Superseded by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and the import is removed; at the switch only the legacy bot's token moves ([the bot module's README, The switch](../../modules/bot/README.md#the-switch-from-the-legacy-bot-to-the-platform)).
+
 A dry run with a report, the import, and a second run that changes nothing ([D9–D11](step-6-bot/questions.md#d9-what-does-the-legacy-import-move-oc6-te6), [O5](step-6-bot/questions.md#o5-the-switchs-runbook)).
 
 ![The legacy import](step-6-bot/14-legacy-import.svg)
@@ -486,6 +495,9 @@ Proposed title: `feat(bot): guided Discord setup, channels and roles by purpose,
 Out of scope: enforcing rights (#121).
 
 ### #125 · the legacy bot import (keep, rewrite; high)
+
+> **Superseded by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and the import is removed; at the switch only the legacy bot's token moves ([the bot module's README, The switch](../../modules/bot/README.md#the-switch-from-the-legacy-bot-to-the-platform)).
+
 Proposed title: `feat(bot): the legacy bot import, with a dry run`.
 - [ ] A command that reads the legacy `.env` and state files and imports, into one event: the token as its own application (checked with Discord, encrypted), the proposed purpose bindings and the admin role's mapping, the two settings, and the finals state for the Finals module (D9, D11)
 - [ ] `--dry-run` with a report: rows per kind, skipped rows and why ([mockup 14](step-6-bot/14-legacy-import.svg)); refuses while the legacy bot still holds its gateway session
