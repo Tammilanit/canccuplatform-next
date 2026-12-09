@@ -273,3 +273,12 @@
 .trn-shotform [hidden] {
   display: none;
 }
+/* The session's instructions page (D23 A): a link of its own under the row's facts. */
+.trn-row__how {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+}

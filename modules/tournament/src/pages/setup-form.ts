@@ -1,7 +1,7 @@
 /**
  * The session's form (mockup 05, part 2; plan-bracket-preview), grouped as the sheet shows it:
- * Game and art, When, Format and players, Voice and show, Points and place. The bracket preview
- * sits inside the Format section, with "N signed up so far" at its top right.
+ * Game and art (with the instructions link), When, Format and players, Voice, Points and place.
+ * The bracket preview sits inside the Format section, with "N signed up so far" at its top right.
  */
 import type { FastifyRequest } from "fastify";
 import { button, field, html } from "@canccu/ui";
@@ -87,6 +87,7 @@ function gameSection(i: FormInput): Html {
         </details>
       </div>
     </div>
+    ${field({ name: "instructions_url", label: "Instructions page (optional)", value: s?.instructions_url ?? "", hint: "Rules, how to join the game." })}
   </fieldset>`;
 }
 
@@ -172,13 +173,12 @@ export function sessionForm(i: FormInput): Html {
     html`${i.tournament === undefined ? "" : html`<input type="hidden" name="tournament_id" value="${i.tournament}" />`}
       ${gameSection(i)}${whenSection(i)}${formatSection(i)}
       <fieldset class="trn-sect">
-        <legend class="trn-sect__title">Voice and show</legend>
+        <legend class="trn-sect__title">Voice</legend>
         <p>Voice channels: <b>Lobby and team channels · made automatically</b></p>
         <p class="trn-hint">
           The lobby opens ${String(i.lobbyMinutes)} min before; team channels when the teams are
           announced.
         </p>
-        ${field({ name: "show_preset", label: "Show preset (optional)", value: s?.show_preset ?? "" })}
       </fieldset>
       <fieldset class="trn-sect">
         <legend class="trn-sect__title">Points and place</legend>
@@ -232,7 +232,9 @@ export function sessionBody(
     reset_final: on("reset_final"),
     match_minutes: n("match_minutes") ?? 20,
     ...(t("mode") === "solo_rounds" ? { rounds: n("rounds") ?? 3 } : {}),
-    show_preset: t("show_preset"),
+    // Empty clears it. The show preset is not on the form (nothing reads it yet, #1064): sending
+    // none leaves the stored one as it is.
+    instructions_url: t("instructions_url"),
     ...(isNew ? { is_final: on("is_final") } : {}),
     ...(isNew ? {} : { where }),
   };

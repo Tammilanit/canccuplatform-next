@@ -14,7 +14,7 @@ import { runBody, runSettings } from "./settings.js";
 import { DEFAULT_SETTINGS, newId, remember } from "./store.js";
 import type { Work } from "./store.js";
 import type { Mode, Person, RunSettings, RunView, SessionRow, Status } from "./types.js";
-import { nullableStr, str, time, int } from "./validate.js";
+import { httpsLink, nullableStr, str, time, int } from "./validate.js";
 import type { Body } from "./validate.js";
 import { isBracket, singleMatchId } from "./views.js";
 
@@ -122,6 +122,7 @@ export interface NewSession {
   mode: Mode;
   settings: RunSettings;
   show_preset: string | null;
+  instructions_url: string | null;
 }
 
 export async function readNewSession(
@@ -144,6 +145,7 @@ export async function readNewSession(
     mode,
     settings,
     show_preset: nullableStr(b, "show_preset", 60) ?? null,
+    instructions_url: httpsLink(b, "instructions_url", 500) ?? null,
   };
 }
 
@@ -173,9 +175,9 @@ export async function insertSession(
     `INSERT INTO tournament_sessions (id, tournament_id, game_id, game_name, label, places, starts_at,
        registration_opens_at, registration_closes_at, ends_at, status, is_final, mode, settings,
        show_preset, run_id, run, run_revision, revision, created_at, game_art_url, game_art_file,
-       game_art_bytes, game_art_source)
+       game_art_bytes, game_art_source, instructions_url)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 0, $19,
-       $20, $21, $22, $23)`,
+       $20, $21, $22, $23, $24)`,
     [
       n.id,
       n.tournament_id,
@@ -200,6 +202,7 @@ export async function insertSession(
       art.file,
       art.bytes,
       art.source,
+      n.instructions_url,
     ],
   );
   if (!isBracket({ settings: n.settings } as SessionRow)) {
@@ -221,7 +224,7 @@ export const lockedNow = (s: SessionRow): boolean =>
   s.status === "cancelled" ||
   (s.run !== null && s.run.state !== "setup");
 
-/** The lead's change: times, place and preset any time; game, mode and settings until Lock. */
+/** The lead's change: times, place, preset and instructions any time; game, mode and settings until Lock. */
 export async function changeSession(
   deps: AppDeps,
   w: Work,
@@ -267,11 +270,16 @@ export async function changeSession(
   const places = placesOf(b, s.places);
   const preset =
     b.show_preset === undefined ? s.show_preset : (nullableStr(b, "show_preset", 60) ?? null);
+  const instructions =
+    b.instructions_url === undefined
+      ? s.instructions_url
+      : (httpsLink(b, "instructions_url", 500) ?? null);
   const place = b.where === undefined ? s.place : (nullableStr(b, "where", 60) ?? null);
   const lobby = b.lobby_id === undefined ? s.lobby_id : (nullableStr(b, "lobby_id", 60) ?? null);
   for (const [k, a, z] of [
     ["places", places, s.places],
     ["show_preset", preset, s.show_preset],
+    ["instructions_url", instructions, s.instructions_url],
     ["where", place, s.place],
     ["lobby_id", lobby, s.lobby_id],
   ] as const)
@@ -289,7 +297,7 @@ export async function changeSession(
     `UPDATE tournament_sessions SET starts_at = $2, registration_opens_at = $3, registration_closes_at = $4,
        ends_at = $5, mode = $6, settings = $7, game_id = $8, game_name = $9, label = $10, places = $11,
        show_preset = $12, place = $13, lobby_id = $14, game_art_url = $15, game_art_file = $16,
-       game_art_bytes = $17, game_art_source = $18 WHERE id = $1`,
+       game_art_bytes = $17, game_art_source = $18, instructions_url = $19 WHERE id = $1`,
     [
       s.id,
       times.starts_at,
@@ -309,6 +317,7 @@ export async function changeSession(
       art.file,
       art.bytes,
       art.source,
+      instructions,
     ],
   );
   // A session without a bracket is one match, made with it: the format's change adds or drops it.

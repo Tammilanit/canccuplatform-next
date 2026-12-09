@@ -310,7 +310,8 @@ async function seed() {
   await addCrew(earlier.id, GUESTS);
   const first = (await runOf(earlier.run_id)).entrants.map((e) => e.name);
   await keepApart(earlier.run_id, first[0], first[1]);
-  const teams = await session({ ...arena, label: "3v3", places: 12, starts_at: minutes(90), registration_closes_at: minutes(60) });
+  // Its instructions link (D23 A, #1065) shows on its set-up form, Player 1's My sessions row and match card, and the crew page.
+  const teams = await session({ ...arena, label: "3v3", places: 12, instructions_url: "https://demo.example/how-to-join-demo-arena", starts_at: minutes(90), registration_closes_at: minutes(60) });
   await signUp(teams.id, [...PLAYERS, SESSION]);
   await addCrew(teams.id, GUESTS);
   const second = (await runOf(teams.run_id)).entrants.map((e) => e.name);

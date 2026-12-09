@@ -118,7 +118,8 @@ describe.skipIf(!DATABASE_URL)("the instructions link", () => {
       ...FORM,
       instructions_url: "http://demo.example/rules",
     });
-    expect(refused.statusCode).not.toBe(303);
+    // Refused by the API: back to the form with its words.
+    expect(String(refused.headers.location)).toMatch(/\/edit\?error=.*https%20link/);
     expect((await read(id)).instructions_url).toBe(LINK);
     const saved = await post("lead", `/crew/sessions/${id}/edit`, {
       ...FORM,
@@ -134,7 +135,8 @@ describe.skipIf(!DATABASE_URL)("the instructions link", () => {
     await signUp(w, s.id, "p1", "p2");
     await signUp(w, plain.id, "p1", "p2");
     const mine = (await page("p1", "/")).body;
-    expect(mine).toContain(`${HOW_TO_PLAY}>How to play</a>`);
+    expect(mine).toContain(HOW_TO_PLAY);
+    expect(mine).toMatch(/canccu-i--info" aria-hidden="true"><\/span>How to play<\/a/);
     expect(mine.split(HOW_TO_PLAY)).toHaveLength(2);
     const crew = (await page("mika", `/crew/sessions/${s.id}`)).body;
     expect(crew).toContain(HOW_TO_PLAY);

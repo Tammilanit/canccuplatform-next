@@ -20,6 +20,17 @@ export interface Mine {
   overlaps: string[];
 }
 
+/**
+ * The session's instructions page (D23 A), or nothing. It is another site: a new tab, with no
+ * referrer and no hold on this page (`noopener`). The API keeps only https links (validate.ts).
+ */
+export const howToPlay = (url: string | null, cls: string): Html | string =>
+  url === null
+    ? ""
+    : html`<a href="${url}" target="_blank" rel="noopener noreferrer" class="${cls}"
+        >${icon("info")}How to play</a
+      >`;
+
 const tickButton = (label: string, on: boolean, disabled: boolean): Html =>
   html`<button
     class="trn-tick${on ? " trn-tick--on" : ""}"
@@ -198,6 +209,7 @@ export function row(
         ${s.name}${s.is_final ? html` <span class="trn-tag">final</span>` : ""}${m.closing_soon ? html` <span class="trn-tag trn-tag--on">${s.last_call ? "Last call" : "Closing soon"}</span>` : ""}
       </p>
       <p class="trn-row__meta">${meta.join(" · ")}</p>
+      ${s.instructions_url === null ? "" : html`<p>${howToPlay(s.instructions_url, "trn-row__how")}</p>`}
       <p class="trn-row__state">${c.state}</p>
       ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
       ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample.has(s.id)) : ""}

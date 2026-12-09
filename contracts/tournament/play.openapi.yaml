@@ -32,6 +32,10 @@
                             type: string
                           game:
                             type: object
+                          instructions_url:
+                            type: [string, 'null']
+                            format: uri
+                            description: The session's instructions page (an https link), or null.
                         required: [id, name, starts_at, status]
                       match:
                         type: object
