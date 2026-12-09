@@ -323,5 +323,8 @@ Consumers: admin (the event's bot status), notify (Discord DMs are possible only
    "application_id": "100000000000000002", "actor_user_id": "u_123"}}
 ```
 
+## Dev only: the test-run cleanup
+Only while `CANCCU_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/bot/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes the rooms the run's runs still have go in Discord, from `bot_match_rooms` and from the live voice state, as a release does; the run-of-show posts of agenda's events about the run's items are forgotten (the messages stay). Only the container that holds the event's Discord client can delete rooms: another answers 503 `discord_unavailable`, changes nothing, and the cleanup's rerun finishes it. The residue answers what is still there; both are safe to repeat.
+
 ## Not in this contract
 `/finals` (the Finals track, on the framework above), role-to-rights sync, and the events already outlined in [events.md](events.md#bot). The central sign-in host itself (#52) and the edge Caddy's routes (#51).

@@ -136,6 +136,9 @@ Emitter `matches`, through the outbox, in each event's own stream. Audience: sys
 
 And the Discord requests above.
 
+## Dev only: the test-run cleanup
+Only while `CANCCU_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/matches/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes the runs the tournament owns for the scope's sessions, with everything under them (entrants, teams, members, keep-apart, rounds, matches, games, steps, room requests, rooms, rosters, screenshots), their unsent events, and the idempotency rows of the simulated people or naming the run. The residue answers what is still there; both are safe to repeat.
+
 ## Data and privacy
 Entrants, teams and placements name people as their owner signed them up; rosters are presence data and travel only on system events. `GET /api/matches/me/export` answers the caller's entrant rows, roster rows, screenshots, placements and `requests` (each request to the bot that names them, with only their own entries) at this event; `DELETE /api/matches/me` (204) removes them: a run in set-up drops the caller, a run that started keeps their slot as "Removed player" so its bracket stays whole ([README.md](README.md#privacy-export-and-delete)).
 

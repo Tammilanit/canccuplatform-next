@@ -17,7 +17,7 @@ export interface TestScope {
   user_ids: string[];
   /** The `user_ids` made for the run (`sim-…`, H2 #1035): all their data goes. */
   sim_user_ids: string[];
-  /** Envelope ids of the run's events on `t:<tenant>:events:tournament`. */
+  /** Envelope ids of the run's events on the tournament's event stream (`tenantStream`). */
   event_ids: string[];
   /** Envelope ids of agenda's events about the run's items, and those items' ids. */
   agenda_event_ids: string[];
