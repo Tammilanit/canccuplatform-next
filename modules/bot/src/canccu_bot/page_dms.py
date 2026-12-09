@@ -41,11 +41,14 @@ def _add(ids: list[str]) -> str:
     field = (
         '<label class="canccu-field"><span class="canccu-field__label">Discord user id</span>'
         '<input class="canccu-input" name="discord_user_ids" data-bot-list inputmode="numeric"'
-        ' pattern="[0-9]{17,20}" required autocomplete="off">'
-        '<span class="canccu-field__hint">In Discord, with Developer Mode on: right-click the'
-        " person, then Copy User ID.</span></label>"
+        ' pattern="[0-9]{17,20}" required autocomplete="off"></label>'
     )
-    return form(API, "PUT", DONE, _ids(ids) + field + button("Add"), cls="bot-dms__add")
+    hint = (
+        '<p class="canccu-field__hint">In Discord, with Developer Mode on: right-click the'
+        " person, then Copy User ID.</p>"
+    )
+    row = f'<div class="bot-dms__add">{field}{button("Add")}</div>'
+    return form(API, "PUT", DONE, _ids(ids) + row + hint)
 
 
 async def section(d: Deps, view: View) -> str:

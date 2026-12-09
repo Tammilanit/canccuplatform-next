@@ -175,7 +175,10 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.25rem 0;
+  padding: 0.125rem 0;
+}
+.bot-dms__row form {
+  margin: 0;
 }
 .bot-dms__add {
   display: flex;
@@ -186,6 +189,11 @@
 }
 .bot-dms__add .canccu-field {
   flex: 1 1 16rem;
+  margin-bottom: 0;
+}
+.bot-dms .canccu-field__hint {
+  margin: 0.375rem 0 0;
+  font-size: var(--canccu-text-sm);
 }
 
 /* Channels: what is picked, for someone who may not pick (channels.css has the rest). */
