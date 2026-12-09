@@ -61,6 +61,10 @@ export interface SessionRow {
   game_id: string | null;
   game_name: string;
   game_art_url: string | null;
+  /** The copy `game_art_url` names, on the event's files (game-art.ts); null for a link or none. */
+  game_art_file: string | null;
+  game_art_bytes: number;
+  game_art_source: string | null;
   label: string;
   places: number | null;
   starts_at: Date;

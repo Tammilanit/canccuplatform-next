@@ -23,7 +23,7 @@ const QUAKE = { id: null, name: "Old Quake" };
 const STEAM = "https://store.steampowered.com/app/2310/Quake/";
 const patch = (id: string, body: Record<string, unknown>) =>
   w.call("lead", "PATCH", `/api/tournament/sessions/${id}`, body);
-const artOf = (s: { game: unknown }) => (s.game as { art_url: string | null }).art_url;
+const artOf = (s: object) => (s as { game: { art_url: string | null } }).game.art_url;
 /** The art as a guest's browser (and the screen, through the edge) reads it. */
 const guestRead = (url: string) => w.call(null, "GET", url);
 
@@ -137,9 +137,11 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     expect((await guestRead(`/api/tournament/art/${made}`)).statusCode).toBe(404);
   });
 
-  test("an unknown or malformed art file is 404", async () => {
+  test("an unknown art file is 404, and a path out of the folder is refused", async () => {
     expect((await guestRead("/api/tournament/art/ga_nope.webp")).statusCode).toBe(404);
-    expect((await guestRead("/api/tournament/art/..%2Fsecret")).statusCode).toBe(404);
+    // The edge's request checks refuse the encoded slash before the route runs.
+    expect((await guestRead("/api/tournament/art/..%2Fsecret")).statusCode).toBe(400);
+    expect((await guestRead("/api/tournament/art/..secret.webp")).statusCode).toBe(404);
   });
 
   test("a clone keeps its own copy in the new event", async () => {

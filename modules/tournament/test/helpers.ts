@@ -337,7 +337,10 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now" | "reserved" | "series" | "artAsked" | "artRead" | "artBytes" | "catalogue">);
+  } satisfies Omit<
+    World,
+    "now" | "reserved" | "series" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+  >);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();
