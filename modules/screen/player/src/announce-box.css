@@ -20,6 +20,61 @@
     justify-content: flex-start;
   }
 
+  /*
+   * A short one (#1030): at the type scale's fixed steps its title and line no longer grow into
+   * the box, so they sit in the middle of the room under the label, centred across too; a long
+   * one fills it from the top, the auto margins gone (fit.ts steps and clamps it).
+   */
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    > .canccu-widget__level {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    > .canccu-widget__level
+    > .canccu-widget__title {
+    margin-block-start: auto;
+  }
+
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    > .canccu-widget__level
+    > :is(.canccu-widget__title, .canccu-widget__body) {
+    text-align: center;
+  }
+
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget--announcement
+    > .canccu-widget__level
+    > .canccu-widget__body {
+    margin-block-end: auto;
+  }
+
   .canccu-widget--announcement .canccu-widget__level > [data-clamp] {
     display: -webkit-box;
     -webkit-box-orient: vertical;

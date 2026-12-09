@@ -108,7 +108,10 @@ export function fitAnnouncements(root: ParentNode): void {
     const over = () =>
       box.scrollHeight > box.clientHeight ||
       (across && box.scrollWidth > box.clientWidth) ||
-      (inBox && pastFoot(box));
+      (inBox && pastFoot(box)) ||
+      // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
+      // a list that keeps its height, which neither the box's scroll size nor its children show.
+      statsPastFoot(box);
     box.removeAttribute("data-no-details");
     // The last fit's clamps would let a larger step pass (a hidden body adds no height).
     const clamps = inBox || box.matches(FOOD);
@@ -131,6 +134,18 @@ export function fitAnnouncements(root: ParentNode): void {
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .canccu-widget--announcement';
+
+/** Whether a stat of Right now's reaches into the box's padding at its foot. */
+function statsPastFoot(box: HTMLElement): boolean {
+  const stats = box.querySelectorAll<HTMLElement>(".canccu-widget__stat");
+  if (stats.length === 0) return false;
+  const s = getComputedStyle(box);
+  const foot =
+    box.getBoundingClientRect().bottom -
+    parseFloat(s.borderBottomWidth) -
+    parseFloat(s.paddingBottom);
+  return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + 1);
+}
 
 /**
  * Whether the card's parts reach into its padding at its foot: a flex column's scrollHeight does

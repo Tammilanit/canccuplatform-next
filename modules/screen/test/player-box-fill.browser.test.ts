@@ -84,8 +84,10 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(share);
       const [name] = partsOf(f, "big");
       // The hero's name grows past its old 9.3 units; a Dashboard box beside its cover keeps at
-      // least the catalogue's 46 px (widgets.md), the rail more.
-      const floor = { "Pulse hero": 10, "Pulse rail": 5.5 }[box as string] ?? 4.4;
+      // least the catalogue's 46 px (widgets.md), the rail more. #1030: the type scale has no
+      // 4.4u name, so above the Dashboard hero's turn marks, where the title step (5.5u) runs
+      // past the foot, the name takes the row step (4u) and the box the title step.
+      const floor = { "Pulse hero": 10, "Pulse rail": 5.5, "Dashboard hero": 4 }[box as string] ?? 4.4; // prettier-ignore
       expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(floor);
     },
   );

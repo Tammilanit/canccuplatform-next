@@ -116,6 +116,22 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
     },
   );
 
+  it("steps the Info box's title and line by whole steps of the type scale (#1030 D3)", async () => {
+    const p = await drawn("default", [1920, 1080]);
+    const sizes = await p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => {
+      const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+      const at = (part: string) => {
+        const el = box.querySelector(`.canccu-widget__${part}`);
+        return el === null ? "" : (parseFloat(getComputedStyle(el).fontSize) / u).toFixed(1);
+      };
+      return { title: at("title"), body: at("body") };
+    });
+    await p.close();
+    // number → title → row → meta for the title, row → meta for its line; never a size between.
+    expect(["8.0", "5.5", "4.0", "3.4"]).toContain(sizes.title);
+    expect(["4.0", "3.4"]).toContain(sizes.body);
+  });
+
   it("a refit of the Info box comes back to the fit of a fresh one", async () => {
     const railFit = (p: Page) =>
       p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => ({
