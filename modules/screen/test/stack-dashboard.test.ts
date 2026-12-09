@@ -29,6 +29,18 @@ describe("crowded", () => {
   it("lets a statistic wrapped to a line of its own sit under another", () => {
     expect(crowded([[at(0, 300), at(320, 500), at(0, 120, 110, 210)]], 11)).toEqual([]);
   });
+
+  it("lets a wrapped statistic's content box overlap the row above by a few pixels", () => {
+    expect(
+      crowded([[at(0, 188, 0, 171), at(280, 465, 0, 171), at(170, 292, 160, 293)]], 11),
+    ).toEqual([]);
+  });
+
+  it("still names one that shares most of its height with the next", () => {
+    expect(crowded([[at(0, 188, 0, 171), at(170, 292, 40, 173)]], 11)).toEqual([
+      "box 1, items 1 and 2: -18 px apart",
+    ]);
+  });
 });
 
 const doc = (globalThis as unknown as Window).document;
