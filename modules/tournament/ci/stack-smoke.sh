@@ -21,3 +21,23 @@ grep -q "My sessions" "$t/page.html"
 echo "-- the crew page sends a signed-out visitor to sign in"
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/tournament/crew")
 [ "$code" = 303 ] || { echo "expected 303, got $code"; exit 1; }
+echo "-- the dev-only test run: S4 to the last call, one run at a time, then cleaned up (#1041)"
+read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
+test_run() { docker compose "${compose[@]}" exec -T tournament node dist/test-run-cli.js "$@"; }
+test_run start --scenario S4 --phase last_call --crew sim | tee "$t/start.txt"
+run=$(sed -n 's/^run \([a-z0-9]*\):.*/\1/p' "$t/start.txt" | head -1)
+grep -q "/tournament/crew?t=" "$t/start.txt"
+if test_run start --scenario S1 --crew sim > "$t/again.txt" 2>&1; then
+  echo "a second start was not refused"; exit 1
+fi
+grep -q "cleanup first" "$t/again.txt"
+for _ in $(seq 1 36); do
+  test_run status > "$t/status.txt"
+  grep -q "^seen: .*last_call" "$t/status.txt" && break
+  sleep 5
+done
+grep -q "^seen: .*last_call" "$t/status.txt" || { cat "$t/status.txt"; exit 1; }
+test_run cleanup | tee "$t/clean.txt"
+[ "$(tail -1 "$t/clean.txt")" = clean ]
+test_run cleanup --run "$run" | tee "$t/clean2.txt"
+[ "$(tail -1 "$t/clean2.txt")" = clean ]

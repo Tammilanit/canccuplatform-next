@@ -2,6 +2,8 @@
 // opening, the PO's steps under --crew me, failures, and a match played and scored.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { withTenant } from "@canccu/kit";
+import { demoCup, seedDemoCup } from "../src/dev-seed.js";
 import { MAX_FAILS } from "../src/test-run/driver.js";
 import { stepsOf } from "../src/test-run/scenarios.js";
 import { scaled } from "../src/test-run/ctx.js";
@@ -154,5 +156,25 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     expect(status.status).toBe("finished");
     run = await tickAt(w, d, 9);
     expect(run.state).toBe("done");
+  });
+
+  test("the demo cup's reseed and a run beside it leave each other alone", async () => {
+    const cup = await demoCup(new URL("../../../events/demo/", import.meta.url).pathname);
+    const seed = () =>
+      withTenant("demo", () => seedDemoCup(w.deps, "demo", cup, "Europe/Helsinki"));
+    await seed();
+    const demo = () =>
+      pool.query(`SELECT s.id, s.label, s.status, s.starts_at FROM tournament_sessions s
+        JOIN tournament_tournaments t ON t.id = s.tournament_id WHERE t.demo_key IS NOT NULL ORDER BY s.id`);
+    const before = (await demo()).rows;
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    for (const m of [0, 2, 5, 8, 12]) await tickAt(w, d, m);
+    const run = await readRun(w);
+    const mine = await sessionsOf(run.tournament_id);
+    await seed();
+    expect((await demo()).rows).toEqual(before);
+    expect(await sessionsOf(run.tournament_id)).toEqual(mine);
+    expect(mine).toHaveLength(2);
   });
 });

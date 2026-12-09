@@ -31,13 +31,16 @@ export interface Stage {
   from: string;
 }
 
-/** The event's hostname and an address of its venue, else of Tailscale's (the kit's default). */
+/**
+ * The event's hostname (an IP address on the IP-mode demo stack, which serves the demo event on
+ * any address) and an address of its venue, else of Tailscale's (the kit's default).
+ */
 export function stageOf(ctx: TenantContext, app: Stage["app"], matches: Stage["matches"]): Stage {
   const cidr = ctx.venue?.addresses[0];
   return {
     app,
     matches,
-    host: ctx.primary_hostname ?? "",
+    host: ctx.primary_hostname ?? "127.0.0.1",
     from: addressIn(cidr ?? "100.64.0.0/10"),
   };
 }
