@@ -46,7 +46,7 @@ describe.skipIf(!DATABASE_URL)("the test run's row", () => {
     pool = await freshDatabase();
   });
   afterAll(async () => {
-    await pool?.end();
+    await pool.end();
   });
   beforeEach(async () => {
     await pool.query(TRUNCATE);

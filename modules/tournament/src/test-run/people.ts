@@ -40,7 +40,11 @@ export function httpAdminDev(
     mint: async (body) => {
       const a = await post("sessions", body);
       const user = (a.user ?? {}) as { id?: string; name?: string };
-      return { user_id: user.id ?? "", name: user.name ?? "", session: String(a.session ?? "") };
+      return {
+        user_id: user.id ?? "",
+        name: user.name ?? "",
+        session: typeof a.session === "string" ? a.session : "",
+      };
     },
     revoke: async (run) =>
       ((await post(`runs/${encodeURIComponent(run)}/revoke`, {})).ended ?? []) as string[],

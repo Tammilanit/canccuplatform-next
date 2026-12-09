@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import type pg from "pg";
 import { actorFor, addressIn, ok, RouteRefused, stageOf } from "../src/test-run/actor.js";
 import { type AdminDev, SIMS, httpAdminDev, mintPeople } from "../src/test-run/people.js";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity, type TenantContext } from "@canccu/kit";
 import {
   DATABASE_URL,
   SERVICE_KEY,
@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL)("a person's call", () => {
     pool = await freshDatabase();
   });
   afterAll(async () => {
-    await pool?.end();
+    await pool.end();
   });
   beforeEach(async () => {
     await pool.query(TRUNCATE);
@@ -102,7 +102,7 @@ describe.skipIf(!DATABASE_URL)("a person's call", () => {
 
   test("the tournament's routes on the event's hostname, as the person", async () => {
     const s = await createSession(w);
-    const stage = stageOf(TENANTS["demo.test"]!, w.app, w.matches);
+    const stage = stageOf(TENANTS["demo.test"] as TenantContext, w.app, w.matches);
     expect(stage.host).toBe("demo.test");
     expect(stage.from).toBe("10.0.0.1");
     const p1 = actorFor(stage, "p1");
@@ -119,7 +119,7 @@ describe.skipIf(!DATABASE_URL)("a person's call", () => {
   });
 
   test("matches' crew routes through the crew's client, with a fresh key per write", async () => {
-    const stage = stageOf(TENANTS["demo.test"]!, w.app, w.matches);
+    const stage = stageOf(TENANTS["demo.test"] as TenantContext, w.app, w.matches);
     const crew = actorFor(stage, "lead");
     await crew.call("POST", "/api/matches/runs/r1/steps/take_roster", {});
     await crew.call("POST", "/api/matches/runs/r1/steps/take_roster", {});

@@ -34,7 +34,12 @@ export interface Stage {
 /** The event's hostname and an address of its venue, else of Tailscale's (the kit's default). */
 export function stageOf(ctx: TenantContext, app: Stage["app"], matches: Stage["matches"]): Stage {
   const cidr = ctx.venue?.addresses[0];
-  return { app, matches, host: ctx.primary_hostname, from: addressIn(cidr ?? "100.64.0.0/10") };
+  return {
+    app,
+    matches,
+    host: ctx.primary_hostname ?? "",
+    from: addressIn(cidr ?? "100.64.0.0/10"),
+  };
 }
 
 /** The first host address of a network: `10.0.0.0/24` → `10.0.0.1`, `fd00::/64` → `fd00::1`. */
@@ -82,7 +87,7 @@ export function actorFor(stage: Stage, session: string): Actor {
             ? {}
             : { payload: body as Record<string, unknown> }),
       });
-      const type = String(res.headers["content-type"] ?? "");
+      const type = res.headers["content-type"] ?? "";
       if (type.includes("json")) return { status: res.statusCode, body: res.json() };
       return { status: res.statusCode, body: {}, bytes: res.rawPayload };
     },
