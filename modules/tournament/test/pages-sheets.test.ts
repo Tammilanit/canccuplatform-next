@@ -175,7 +175,7 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
       "Game and art",
       "When",
       "Format and players",
-      "Voice and show",
+      "Voice",
       "Points and place",
     ])
       expect(r.body).toContain(title);
@@ -184,7 +184,7 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toContain('name="best_of"');
     expect(r.body).toContain('name="template_2"');
     expect(r.body.indexOf("Formats for")).toBeGreaterThan(r.body.indexOf("Format and players"));
-    expect(r.body.indexOf("Formats for")).toBeLessThan(r.body.indexOf("Voice and show"));
+    expect(r.body.indexOf("Formats for")).toBeLessThan(r.body.indexOf("Voice"));
     const saved = await post("lead", `/crew/sessions/${s.id}/edit`, {
       game_name: "Demo Game",
       starts_at: "2026-10-29T21:30",
