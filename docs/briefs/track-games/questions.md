@@ -14,7 +14,7 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 - **B** A Games tab in the hub: what is hot, featured, the ranked list, one page per game with its follow star ([sheets 02](02-hub-games-phone.svg), [03](03-hub-games-pc.svg)).
 - **C** Inside Play, as a section under the player's matches.
 
-**Recommendation: B.** Play is about my matches and where to go; Games is about the room. A tab is where people look between surges, and where the screen's QR and the push lead. A costs almost as much (the follow API and the order are the same) and nobody finds follows hidden in settings. On a phone the hub shows three tabs and the rest behind "2 more" (the kit's tab bar); Games is third, after Now and Schedule. **Issue:** G5.
+**Recommendation: B.** Play is about my matches and where to go; Games is about the room. A tab is where people look between surges, and where the screen's QR and the push lead. A costs almost as much (the follow API and the order are the same) and nobody finds follows hidden in settings. On a phone the hub shows three tabs and the rest behind "2 more" (the kit's tab bar); Games is third, after Now and Schedule. **The trade-off:** Games takes a main tab, so Play and Alerts move under "2 more" on a phone (sheet 02 shows it); people who use Play or Alerts daily lose one tap. On a PC nothing moves, the tabs all fit ([sheet 03](03-hub-games-pc.svg)). **Issue:** G5.
 
 ### U2 · What a guest sees
 **Recommended.**

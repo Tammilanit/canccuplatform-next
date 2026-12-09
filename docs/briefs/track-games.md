@@ -25,7 +25,7 @@ contracts/games.md changes to match, additive where it can be.
 Ten questions, ordered by what blocks the plan first. Every other question is **accepted as recommended unless you object.**
 1. [D1](track-games/questions.md#d1--a-games-module-or-the-bot) · A small `games` module, or the catalogue inside the bot. Recommended: the module (it is small, and every consumer already expects it).
 2. [D2](track-games/questions.md#d2--the-contract-change) · Remove the baseline list and members' additions from the contract (a breaking change, its own PR first, your accept), or keep them unused. Recommended: remove.
-3. [U1](track-games/questions.md#u1--where-games-lives-in-the-hub) · A Games tab in the hub, or only switches on the Alerts page. Recommended: the tab (direction B).
+3. [U1](track-games/questions.md#u1--where-games-lives-in-the-hub) · A Games tab in the hub, or only switches on the Alerts page. Recommended: the tab (direction B); the cost is that on a phone Play and Alerts go under "2 more".
 4. [U4](track-games/questions.md#u4--when-a-game-gets-hot) · A surge on a level only, or a level that is rising. Recommended: rising, +2 in 10 minutes.
 5. [D5](track-games/questions.md#d5--two-different-people) · How "2 different people" is counted when the bus carries counts only. Recommended: the bot counts different members per typed name.
 6. [E1](track-games/questions.md#e1--a-typed-name-on-the-hall-screens) · A typed-name game on the hall screens straight from 2 players, or after an organiser has seen it, with a word filter. Recommended: after an organiser has seen it.
