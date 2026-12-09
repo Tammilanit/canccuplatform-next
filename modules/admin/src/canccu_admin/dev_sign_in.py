@@ -169,6 +169,10 @@ def dev_routes(dev: DevSignIn | None, on_event: OnEvent | None) -> list[Route]:
             raise invalid("a JSON object") from exc
 
     def internal(request: Request) -> None:
+        # Defence in depth: Caddy hides /admin/internal/*, but a request that came through any
+        # proxy carries X-Forwarded-For and is never the tournament's in-network call.
+        if "x-forwarded-for" in request.headers:
+            raise ServiceForbidden("the internal dev sign-in is not for proxied requests")
         # The middleware verified the signature; only the test run's own module may ask.
         if request.state.service != INTERNAL_CALLER:
             raise ServiceForbidden(f"module {request.state.service} may not sign in for dev")

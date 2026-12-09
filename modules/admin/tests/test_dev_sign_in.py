@@ -202,6 +202,12 @@ async def test_the_tournament_mints_and_revokes_on_the_internal_address(world: W
             headers=signed(caller),
         )
         assert refused.status_code == 403
+    proxied = await world.internal.post(
+        "/internal/admin/dev/sessions",
+        json={"run": "r1", "role": "crew"},
+        headers={**signed("tournament"), "X-Forwarded-For": "203.0.113.9"},
+    )
+    assert proxied.status_code == 403
     unsigned = await world.internal.post(INTERNAL_REVOKE)
     assert unsigned.status_code == 401
 
