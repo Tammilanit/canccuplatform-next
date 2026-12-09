@@ -123,6 +123,15 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     expect(artOf(sessionOf(r))).toMatch(/^\/api\/tournament\/art\//);
   });
 
+  test("pasting the same art link again on a locked session is no change of game", async () => {
+    const s = await createSession(w, { game: { ...QUAKE, art: STEAM } });
+    expect(artOf(s)).toMatch(/^\/api\/tournament\/art\//);
+    await w.matches.lock(s.run_id);
+    const r = await patch(s.id, { game: { ...QUAKE, art: STEAM } });
+    expect(r.statusCode).toBe(200);
+    expect(artOf(sessionOf(r))).toBe(artOf(s));
+  });
+
   test("a write that fails after the copy leaves no file and no bytes", async () => {
     const s = await createSession(w, { game: QUAKE });
     const before = w.reserved;

@@ -253,8 +253,10 @@ export async function changeSession(
           name: s.game_name,
           art_url: s.game_art_url,
         });
-  if (game.id !== s.game_id || game.name !== s.game_name || game.art_url !== s.game_art_url)
-    changed.add("game");
+  // The same link pasted again is no change: the stored art_url is our copy of it (as keepArt sees).
+  const sameArt =
+    game.art_url === s.game_art_url || (!!s.game_art_file && game.art_url === s.game_art_source);
+  if (game.id !== s.game_id || game.name !== s.game_name || !sameArt) changed.add("game");
   // A link kept when its copy failed is copied now, also on a locked session: no change of game.
   const art = await keepArt(deps, w.c, files, game.art_url, storedArt(s));
   // The Set up page sends the whole form, so only a real change of game, mode or settings is refused.
