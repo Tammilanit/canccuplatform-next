@@ -149,20 +149,31 @@ function statsPastFoot(box: HTMLElement): boolean {
 }
 
 /**
- * Whether two of Right now's numbers draw into each other: a theme's tall face reaches past its
- * line box into the row under it, which only the drawn text shows (dashboard.mjs statsApart).
+ * Whether one of Right now's numbers draws down into the stat under it: a theme's tall face
+ * reaches past its line box (dashboard.mjs statsApart). Only the drawn text's foot against the
+ * next stat's own box counts: two stats' text areas overlap in the default face too, where the
+ * ink is clear of the row under it, and that would step the numbers down for nothing.
  */
 function statsCrowded(box: HTMLElement): boolean {
-  const drawn = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")].map((stat) => {
+  const stats = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")];
+  const drawn = stats.map((stat) => {
     const range = stat.ownerDocument.createRange();
     range.selectNodeContents(stat);
     return range.getBoundingClientRect();
   });
-  return drawn.some((a, i) =>
-    drawn
-      .slice(i + 1)
-      .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
-  );
+  return stats.some((upper, i) => {
+    const text = drawn[i];
+    const own = upper.getBoundingClientRect();
+    return stats.some((lower) => {
+      const under = lower.getBoundingClientRect();
+      return (
+        under.top >= own.bottom - 1 &&
+        text.left < under.right &&
+        under.left < text.right &&
+        text.bottom > under.top + 1
+      );
+    });
+  });
 }
 
 /**

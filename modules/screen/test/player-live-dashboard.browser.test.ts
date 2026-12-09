@@ -116,6 +116,24 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
     },
   );
 
+  it.each(CASES.map((c) => [`${c[0]} at ${c[1].join("×")}`, c] as const))(
+    "Right now draws its counts at the number step in %s (#1030 D5)",
+    async (_, [look, size]) => {
+      const p = await drawn(look, size);
+      const sizes = await p.$$eval(
+        ".canccu-region > .canccu-widget--stats .canccu-widget__big",
+        (bigs) =>
+          bigs.map((big) => {
+            const u = parseFloat(getComputedStyle(big).getPropertyValue("--canccu-u"));
+            return (parseFloat(getComputedStyle(big).fontSize) / u).toFixed(1);
+          }),
+      );
+      await p.close();
+      // The 4 × 5 box fits all three at the number step; only a real overflow steps down.
+      expect(sizes).toEqual(["8.0", "8.0", "8.0"]);
+    },
+  );
+
   it("steps the Info box's title and line by whole steps of the type scale (#1030 D3)", async () => {
     const p = await drawn("default", [1920, 1080]);
     const sizes = await p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => {
