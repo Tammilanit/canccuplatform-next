@@ -82,12 +82,16 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     endless.some((t) => t.contains(el));
 
   /**
-   * Whether a box draws "…" where it cuts its text: `text-overflow: ellipsis` on a block box, or a
-   * line clamp on a `-webkit-box`. A flex or grid box draws none, whatever its text-overflow says.
+   * Whether a box draws "…" where it cuts its text, across and at its foot: `text-overflow:
+   * ellipsis` on a block box ends a line it cuts across (a flex or grid box draws none, whatever its
+   * text-overflow says); a line clamp ends its last line, and only that: a clamped box whose line
+   * runs on sideways is cut mid-letter (#1023, "World of Warcraft: F"). Chromium computes a clamped
+   * `-webkit-box` as `flow-root`.
    */
-  const dots = (s: CSSStyleDeclaration) =>
-    (s.textOverflow === "ellipsis" && !/flex|grid/.test(s.display)) ||
-    (s.webkitLineClamp !== "none" && s.display.includes("-webkit-box"));
+  const dotsAcross = (s: CSSStyleDeclaration) =>
+    s.textOverflow === "ellipsis" && !/flex|grid/.test(s.display);
+  const dotsDown = (s: CSSStyleDeclaration) =>
+    s.webkitLineClamp !== "none" && /-webkit-box|flow-root/.test(s.display);
 
   /**
    * Each line of `el`'s own text, and `el` itself for an image. A line's box holds the font's whole
@@ -111,17 +115,20 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
 
   /**
    * A box's heading: the first title, heading or kicker in its top third ("Top games", a graph's
-   * "Online · 24 h"). A claim's card (an announcement, a hot game) has a title of its own size.
+   * "Online · 24 h"). A claim's card (an announcement, a hot game) has a title of its own size: in
+   * a box its label is its heading (#1023, the Info box), and the hero draws a claim its own way.
    */
-  const headingOf = (widget: Element) => {
-    if (widget.classList.contains("canccu-is-claim")) return null;
+  const headingOf = (widget: Element, role: string) => {
+    const claim = widget.classList.contains("canccu-is-claim");
+    if (claim && role === "hero") return null;
     const top = widget.getBoundingClientRect();
+    const kinds = claim
+      ? ".canccu-widget__kicker"
+      : ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker";
     return (
-      [
-        ...widget.querySelectorAll(
-          ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker",
-        ),
-      ].find((h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3) ?? null
+      [...widget.querySelectorAll(kinds)].find(
+        (h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3,
+      ) ?? null
     );
   };
 
@@ -132,7 +139,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     if (widget === undefined || !seen(widget)) continue;
     const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
     const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
-    const heading = headingOf(widget);
+    const heading = headingOf(widget, (region as HTMLElement).dataset.role ?? "");
     const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");
     boxes.push({ id, name, region, widget });
   }
@@ -167,16 +174,17 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     const marks = marksOf(box.widget).filter(seen);
     let edgeHit: Element | undefined;
     for (const el of texts) {
-      const rects = lines(el);
+      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):
+      // whether it may hide them is the cut check's.
+      const own = el.getBoundingClientRect();
+      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)) : lines(el);
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
-      const ellipsis = dots(s);
       if (
         clips(el) &&
-        !ellipsis &&
-        // A tall font's glyphs stand above and below a tight line; a hidden line takes a whole one.
-        (el.scrollWidth > el.clientWidth + SLACK ||
-          el.scrollHeight > el.clientHeight + parseFloat(s.fontSize) / 2)
+        ((el.scrollWidth > el.clientWidth + SLACK && !dotsAcross(s)) ||
+          // A tall font's glyphs stand above and below a tight line; a hidden line takes a whole one.
+          (el.scrollHeight > el.clientHeight + parseFloat(s.fontSize) / 2 && !dotsDown(s)))
       ) {
         add("cut", box, el, `its text is ${String(el.scrollWidth)}×${String(el.scrollHeight)} in a box of ${String(el.clientWidth)}×${String(el.clientHeight)}`); // prettier-ignore
         continue;
@@ -191,14 +199,23 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         if (!clips(a)) continue;
         const clip = a.getBoundingClientRect();
         const sa = css(a);
-        const ends = dots(sa);
-        if (!ends && rects.some((r) => !inside(r, clip))) {
+        const across = rects.some(
+          (r) => r.left < clip.left - SLACK || r.right > clip.right + SLACK,
+        );
+        const down = rects.some((r) => r.top < clip.top - SLACK || r.bottom > clip.bottom + SLACK);
+        if ((across && !dotsAcross(sa)) || (down && !dotsDown(sa))) {
           add("cut", box, el, `${label(a)} cuts it off`);
           cut = true;
           break;
         }
       }
       if (cut) continue;
+      // Past its card's edge where nothing clips it: over the border, into the gutter (#1023, an
+      // Info box's body over its foot).
+      if (!over && rects.some((r) => !inside(r, card))) {
+        add("outside", box, el, "it runs past its box's edge");
+        continue;
+      }
       if (rects.some((r) => !inside(r, frame))) {
         add("outside", box, el, "it reaches out of its box");
         continue;
@@ -249,21 +266,47 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     }
   }
 
-  // One look for every box heading: the first heading of each box, in family, size and weight.
+  /** Where a heading's first letters stand below its card's top: its first text's line. */
+  const topOf = (h: Element, card: Rect) => {
+    const walk = doc.createTreeWalker(h, 4 /* NodeFilter.SHOW_TEXT */);
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      if ((n.textContent ?? "").trim() === "") continue;
+      const range = doc.createRange();
+      range.selectNodeContents(n);
+      const r = [...range.getClientRects()].find((x) => x.height > 0);
+      if (r !== undefined) return r.top - card.top;
+    }
+    return h.getBoundingClientRect().top - card.top;
+  };
+
+  // One look for every box heading: the first heading of each box, in family, size and weight,
+  // and at one height in its box (#1023: Top games' stood lower than the others).
   const heads = boxes.flatMap((box) => {
     const role = (box.region as HTMLElement).dataset.role ?? "";
-    const h = headingOf(box.widget);
+    const h = headingOf(box.widget, role);
     if (h === null || ["ticker", "header", "overlay", "full"].includes(role)) return [];
     const s = css(h);
-    return [{ box, h, look: `${s.fontFamily} ${s.fontSize} ${s.fontWeight}` }];
+    const top = topOf(h, box.widget.getBoundingClientRect());
+    return [{ box, h, role, top, size: parseFloat(s.fontSize), look: `${s.fontFamily} ${s.fontSize} ${s.fontWeight}` }]; // prettier-ignore
   });
   const looks = new Map<string, number>();
   for (const { look } of heads) looks.set(look, (looks.get(look) ?? 0) + 1);
-  if (looks.size > 1) {
-    const usual = [...looks].sort((a, b) => b[1] - a[1])[0]?.[0];
-    for (const { box, h, look } of heads)
-      if (look !== usual) add("headings", box, h, `its heading is ${look}, the others ${String(usual)}`); // prettier-ignore
-  }
+  const usual = [...looks].sort((a, b) => b[1] - a[1])[0]?.[0];
+  for (const { box, h, look } of heads)
+    if (look !== usual) add("headings", box, h, `its heading is ${look}, the others ${String(usual)}`); // prettier-ignore
+  // The hero lays its own card out (its art band over its heading): only the boxes stand level. A
+  // theme's tab around a heading moves it a pixel or two, a tenth of its size at most.
+  const level = heads.filter((x) => x.role !== "hero" && x.look === usual);
+  const near = (a: number, b: number, size: number) => Math.abs(a - b) <= Math.max(3, size * 0.15);
+  const common = level
+    .map((x) => ({ x, n: level.filter((y) => near(x.top, y.top, x.size)).length }))
+    .sort((a, b) => b.n - a.n)[0]?.x;
+  if (common !== undefined)
+    for (const { box, h, top, size } of level) {
+      if (near(top, common.top, size)) continue;
+      const dy = Math.round(top - common.top);
+      add("headings", box, h, `its heading stands ${String(Math.abs(dy))} px ${dy > 0 ? "below" : "above"} the others' in their boxes`); // prettier-ignore
+    }
   return problems;
 }
 

@@ -242,10 +242,11 @@ export class Screen {
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     markWide(this.root);
+    // First: it sets every box's heading size, which the fits after it measure with.
+    fitHeads(this.root);
     fitAnnouncements(this.root);
     fitBand(this.root);
     fitTyped(this.root);
-    fitHeads(this.root);
     fitTimelineForm(this.root);
     fitTimelineAxis(this.root);
     fitGameRows(this.root);

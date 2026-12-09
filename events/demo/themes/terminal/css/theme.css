@@ -7,6 +7,10 @@
   background: var(--canccu-color-surface);
   padding: var(--canccu-gap);
 }
+/* Every box's heading in the display face, the announcement's label too (#1023). */
+.canccu-surface--screen {
+  --canccu-box-heading-font: var(--canccu-font-display);
+}
 .canccu-widget__title {
   font-family: var(--canccu-font-display);
   text-transform: uppercase;

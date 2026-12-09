@@ -70,6 +70,44 @@ export async function themeCss(theme: string, files: string[]): Promise<string> 
   return `@layer canccu-theme{${parts.join("\n")}}`;
 }
 
+const PAIRS = new URL("../../theming/fonts/", import.meta.url);
+
+/**
+ * Synthwave as a screen gets it: its tokens, the platform's Audiowide and Titillium pair pinned
+ * (so the browser's own fonts do not decide) and its CSS. `extra` comes after, in the theme's
+ * layer as a theme would write it.
+ */
+export async function synthwaveCss(extra = ""): Promise<string> {
+  const face = async (file: string, family: string, weight: number) => {
+    const bytes = await readFile(new URL(`audiowide-titillium/${file}`, PAIRS));
+    return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`;
+  };
+  const faces = await Promise.all([
+    face("audiowide-400.woff2", "t-heading", 400),
+    face("titillium-web-400.woff2", "t-body", 400),
+    face("titillium-web-700.woff2", "t-body", 700),
+  ]);
+  const tokens =
+    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading";' +
+    "--canccu-color-background:#120724;--canccu-color-surface:#1f0d3a;--canccu-color-border:#4a2a7a;" +
+    "--canccu-color-text:#fbefff;--canccu-color-text-muted:#c9b3e6;--canccu-color-primary:#ff4fd8;" +
+    "--canccu-color-accent:#22e4ff;--canccu-box-opacity:0.8}";
+  return faces.join("") + tokens + (await themeCss("synthwave", ["synthwave.css"])) + extra;
+}
+
+/** The default look with Synthwave's body face pinned for every font token. */
+export async function plainCss(extra = ""): Promise<string> {
+  const bytes = await readFile(new URL("audiowide-titillium/titillium-web-400.woff2", PAIRS));
+  const bold = await readFile(new URL("audiowide-titillium/titillium-web-700.woff2", PAIRS));
+  const src = (b: Buffer) => `url(data:font/woff2;base64,${b.toString("base64")})`;
+  return (
+    `@font-face{font-family:"t-body";font-weight:400;src:${src(bytes)}}` +
+    `@font-face{font-family:"t-body";font-weight:700;src:${src(bold)}}` +
+    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}' +
+    extra
+  );
+}
+
 /** An `@font-face` for a demo theme's font file, by the family name `family`. */
 export async function fontFace(theme: string, file: string, family: string): Promise<string> {
   const bytes = await readFile(new URL(`${theme}/fonts/${file}`, THEMES));

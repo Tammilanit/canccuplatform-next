@@ -121,14 +121,19 @@ export async function statsApart(page) {
 
 /**
  * The pairs of statistics on one line (their extents share some height) less than `gap` apart,
- * an overlap being a negative distance; one wrapped to a line of its own is apart.
+ * an overlap being a negative distance; one wrapped to a line of its own is apart, even when the
+ * content boxes of the two rows overlap a little.
  */
 export function crowded(boxes, gap) {
   const problems = [];
   boxes.forEach((items, b) => {
     items.forEach((p, i) => {
       items.slice(i + 1).forEach((q, k) => {
-        const oneLine = p.top < q.bottom && q.top < p.bottom;
+        // Extents are the text's content boxes, which a condensed face makes taller than its
+        // glyphs: two rows of a grid overlap by a tenth of a row without a mark touching (the
+        // esports Dashboard's two over one, #1023). A line shares more than that.
+        const shared = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+        const oneLine = shared > 0.1 * Math.min(p.bottom - p.top, q.bottom - q.top);
         const apart = Math.max(q.left - p.right, p.left - q.right);
         if (oneLine && apart < gap)
           problems.push(
@@ -184,10 +189,18 @@ export async function graphsScaled(page) {
 }
 
 /**
+ * The player fits a countdown to its box on its next tick after a font or a text arrives (fit.ts):
+ * a check that measures at once reads the frame before that fit, with the name on two lines past
+ * the box, at the hours the demo's next item has a long name (#1023). Waited out first.
+ */
+const REFIT_MS = 4000;
+
+/**
  * The hero's turn inside its box (#918): nothing above the box's padding, as the art band once ran
  * past the top edge, cut off, and nothing under the rotation bar at its foot.
  */
 export async function heroInItsBox(page) {
+  await page.waitForTimeout(REFIT_MS);
   const out = await page.evaluate(() => {
     const hero = document.querySelector(".canccu-region--hero");
     const card = hero?.querySelector(":scope > .canccu-widget.canccu-is-active:not(.canccu-is-claim)");

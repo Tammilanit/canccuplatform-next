@@ -13,30 +13,11 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, themeCss } from "./player-browser.js";
+import { bundle, draw, launch, plainCss, screenPage, synthwaveCss } from "./player-browser.js";
 
 const STATE = JSON.parse(
   await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
 ) as Record<string, unknown> & { time: string };
-
-const FONTS = new URL("../../theming/fonts/audiowide-titillium/", import.meta.url);
-const face = async (file: string, family: string, weight: number) => {
-  const bytes = await readFile(new URL(file, FONTS));
-  return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`;
-};
-/** The platform's Synth pair, Synthwave's: pinned, so the browser's own fonts do not decide. */
-const PAIR = Promise.all([
-  face("audiowide-400.woff2", "t-heading", 400),
-  face("titillium-web-400.woff2", "t-body", 400),
-  face("titillium-web-700.woff2", "t-body", 700),
-]).then((faces) => faces.join(""));
-
-const SYNTHWAVE_TOKENS =
-  ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading";' +
-  "--canccu-color-background:#120724;--canccu-color-surface:#1f0d3a;--canccu-color-border:#4a2a7a;" +
-  "--canccu-color-text:#fbefff;--canccu-color-text-muted:#c9b3e6;--canccu-color-primary:#ff4fd8;" +
-  "--canccu-color-accent:#22e4ff;--canccu-box-opacity:0.8}";
-const DEFAULT_TOKENS = ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}'; // prettier-ignore
 
 /** A theme taking away what the system guards, with plain rules as any theme writes them. */
 const BREAKER =
@@ -118,8 +99,8 @@ async function page(
   highlight = false,
 ): Promise<Page> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const theme = look === "synthwave" ? SYNTHWAVE_TOKENS + (await themeCss("synthwave", ["synthwave.css"])) : DEFAULT_TOKENS; // prettier-ignore
-  const css = (await PAIR) + theme + (breaker ? BREAKER : "");
+  const extra = breaker ? BREAKER : "";
+  const css = look === "synthwave" ? await synthwaveCss(extra) : await plainCss(extra);
   const p = await screenPage(browser, code, size, T, css);
   await draw(p, dashboard(highlight));
   await p.waitForTimeout(300);
@@ -147,11 +128,10 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
       };
       const headings = ["graph", "now", "top", "stats", "rail"].map((id) => {
         const shown = [...(box(id)?.querySelectorAll<HTMLElement>(".canccu-widget__title") ?? [])].filter((t) => t.getClientRects().length > 0); // prettier-ignore
-        // A heading fitHeads stepped down to keep its line carries its size inline (fit.ts).
+        // fitHeads steps every heading down together (#1023); only a graph's tracking closes up.
         return shown.map((t) => {
           const s = getComputedStyle(t);
-          const size = t.style.fontSize === "" ? `${s.fontSize} ${s.letterSpacing}` : "fitted";
-          return { face: `${s.fontFamily} ${s.textTransform} ${s.fontWeight}`, size };
+          return { face: `${s.fontFamily} ${s.textTransform} ${s.fontWeight}`, size: s.fontSize };
         });
       });
       const lines = (el: Element) => {
@@ -188,13 +168,11 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
     // Both header boxes: the other boxes' inner padding (2.8 units), whatever the theme says.
     expect(inner).toBeGreaterThan(0);
     for (const side of [...found.logo, ...found.clock]) expect(side).toBeCloseTo(inner, 0);
-    // One heading per box, every one drawn alike: one face, and one size but where the graph's
-    // was stepped down to keep its line.
+    // One heading per box, every one drawn alike: one face and one size, the graph's too.
     expect(found.headings.map((h) => h.length)).toEqual([1, 1, 1, 1, 1]);
     const all = found.headings.flat();
     expect(new Set(all.map((h) => h.face)).size).toBe(1);
-    expect(new Set(all.slice(1).map((h) => h.size)).size).toBe(1);
-    expect([all[1]?.size, "fitted"]).toContain(all[0]?.size);
+    expect(new Set(all.map((h) => h.size)).size).toBe(1);
     // The graph's heading on one line, whole, its peak beside it inside the box.
     expect(found.head).toEqual({ lines: 1, cut: false, beside: true, inside: true });
     // Every name whole, on at most two lines.

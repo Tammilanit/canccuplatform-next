@@ -74,6 +74,13 @@
     8px 8px 0 0 color-mix(in srgb, var(--canccu-color-primary) 70%, var(--canccu-color-background));
 }
 
+/* Every box's heading, its kickers and the announcement's label too, in the cabinet face at the
+   titles' size (#1023): the screen draws all of them in the one look these name. */
+.canccu-surface--screen {
+  --canccu-box-heading-font: var(--canccu-font-heading);
+  --canccu-box-heading-size: 2.675rem;
+}
+
 .canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
   font-family: var(--canccu-font-heading);
   font-size: 2.675rem;
