@@ -281,7 +281,8 @@ const STACKED = 0.56;
  * guards.css): first a peak that does not fit stacks in two short lines beside its heading
  * ("peak 34 ·" over "Fri 22:00") and the gap halves; then every box's heading steps down together
  * (`data-heads-step` on the layout: the type scale's meta step, type-scale.css, #1030); then a
- * heading still too long closes up its tracking. Only one too long even then ends in "…"
+ * heading still too long closes up its tracking, then wraps to two lines. Only a word too long
+ * even then ends in "…"
  * (graphs.css). The peaks step inline, in steps that hold over a theme's own sizes (in rem).
  */
 export function fitHeads(root: ParentNode): void {
@@ -297,7 +298,11 @@ export function fitHeads(root: ParentNode): void {
   if (layout.dataset.headsFit === keyOf()) return;
   const before = layout.dataset.headsStep ?? "";
   delete layout.dataset.headsStep;
-  for (const head of heads) for (const el of [head, ...head.children]) el.removeAttribute("style");
+  for (const head of heads)
+    for (const el of [head, ...head.children]) {
+      el.removeAttribute("style");
+      el.removeAttribute("data-wrap");
+    }
   const parts = heads.flatMap((head) => {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
     return title === undefined ? [] : [{ head, title, meta }];
@@ -316,6 +321,9 @@ export function fitHeads(root: ParentNode): void {
     layout.dataset.headsStep = step;
   }
   for (const p of parts) if (over(p)) p.title.style.letterSpacing = "0.02em";
+  // No step under meta: a heading still too long wraps to two balanced lines, whole, as a
+  // list's name does (#1030; on main it shrank under 3.4u).
+  for (const p of parts) if (over(p)) p.title.dataset.wrap = "";
   // Every box's heading changed size: the other fits measure again (their keys hold the epoch).
   if (step !== before) restyled();
   layout.dataset.headsFit = keyOf();

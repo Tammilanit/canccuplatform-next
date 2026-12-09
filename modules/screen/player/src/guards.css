@@ -13,14 +13,20 @@
     padding-inline: calc(2.8 * var(--canccu-band-u)) !important;
   }
 
-  /* The graph's heading stays one line with its peak beside it (graphs.css, fit.ts). */
+  /* The graph's heading stays one line with its peak beside it (graphs.css, fit.ts), but for one
+     too long even at the type scale's last step, which wraps to two (fitHeads, #1030). */
   .canccu-widget--activity_graph > .canccu-widget__head {
     display: flex !important;
     flex-wrap: nowrap !important;
   }
 
-  .canccu-widget--activity_graph > .canccu-widget__head > .canccu-widget__title {
+  .canccu-widget--activity_graph > .canccu-widget__head > .canccu-widget__title:not([data-wrap]) {
     white-space: nowrap !important;
+  }
+
+  .canccu-widget--activity_graph > .canccu-widget__head > .canccu-widget__title[data-wrap] {
+    white-space: normal !important;
+    text-wrap: balance;
   }
 
   /* A name in the lists wraps rather than be cut; the Dashboard's one-line strips beside a grown
