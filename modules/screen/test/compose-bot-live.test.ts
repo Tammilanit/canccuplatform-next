@@ -47,7 +47,7 @@ const inTenant = <T>(fn: () => Promise<T>) => withTenant("alpha", fn);
 describe("voice rooms", () => {
   it("keeps 25 minutes of counts and moves the rooms the same way (#1030)", async () => {
     const kv = new MemoryKv(() => clock.now);
-    const rooms = (i: number) => i <= 10 ? [{ name: "Lobby", member_count: 9 }, { name: "Squad", member_count: 3 }] : [{ name: "Lobby", member_count: 4 }, { name: "Squad", member_count: 11 }, { name: "Duo", member_count: 2 }]; // prettier-ignore
+    const rooms = (i: number) => i <= 10 ? [room("Lobby", 9), room("Squad", 3)] : [room("Lobby", 4), room("Squad", 11), room("Duo", 2)]; // prettier-ignore
     for (let i = 0; i <= 20; i += 1) {
       clock.now = T0 - (20 - i) * MIN;
       await keepVoice(kv, "alpha", { at: clock.now, interval_seconds: 60, rooms: rooms(i) });
@@ -65,6 +65,26 @@ describe("voice rooms", () => {
     expect(later.view?.rooms).toEqual([{ name: "Squad", member_count: 11 }, { name: "Lobby", member_count: 4 }, { name: "Duo", member_count: 2 }]); // prettier-ignore
   });
 
+  it("keeps rooms that share a name apart by channel id, so steady counts read flat (#1030)", async () => {
+    const kv = new MemoryKv(() => clock.now);
+    const rooms = [
+      { channel_id: "c1", name: "General", member_count: 8 },
+      { channel_id: "c2", name: "Lobby", member_count: 5 },
+      { channel_id: "c3", name: "General", member_count: 2 },
+    ];
+    for (let i = 0; i <= 20; i += 1) {
+      clock.now = T0 - (20 - i) * MIN;
+      await keepVoice(kv, "alpha", { at: clock.now, interval_seconds: 60, rooms });
+    }
+    clock.now = T0;
+    const { view } = await inTenant(() => readVoice(kv, noSources, "alpha", T0));
+    expect(view?.rooms).toEqual([
+      { name: "General", member_count: 8, move: "flat" },
+      { name: "Lobby", member_count: 5, move: "flat" },
+      { name: "General", member_count: 2, move: "flat" },
+    ]);
+  });
+
   it("reads bot.voice.counted and refuses anything else", () => {
     const data = {
       counted_at: "2026-03-14T18:00:00Z",
@@ -74,17 +94,14 @@ describe("voice rooms", () => {
     expect(voiceOf(data)).toEqual({
       at: T0,
       interval_seconds: 60,
-      rooms: [{ name: "Lobby", member_count: 14 }],
+      rooms: [room("Lobby", 14)],
     });
     expect(voiceOf({ ...data, rooms: [{ name: "Lobby", member_count: -1 }] })).toBeNull();
     expect(voiceOf({ ...data, counted_at: "soon" })).toBeNull();
   });
 
   it("shows at most six rooms, busiest first, by name and count only", () => {
-    const rooms = ["A", "B", "C", "D", "E", "F", "G"].map((n, i) => ({
-      name: n,
-      member_count: i + 1,
-    }));
+    const rooms = ["A", "B", "C", "D", "E", "F", "G"].map((n, i) => room(n, i + 1));
     expect(voiceView(rooms)).toEqual({
       rooms: [
         { name: "G", member_count: 7 },

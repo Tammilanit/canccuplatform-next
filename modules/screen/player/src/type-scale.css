@@ -359,7 +359,8 @@
       font-size: var(--canccu-type-row) !important;
     }
 
-    &.canccu-widget--countdown:not([data-canccu-down="0"]) .canccu-widget__headline {
+    &.canccu-widget--countdown[data-canccu-down]:not([data-canccu-down="0"])
+      .canccu-widget__headline {
       font-size: var(--canccu-type-row) !important;
     }
 

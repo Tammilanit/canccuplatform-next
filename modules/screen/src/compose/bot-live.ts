@@ -28,6 +28,8 @@ const MAX_ROOMS = 6;
 const MAX_GAMES = 12;
 
 export interface VoiceRoom {
+  /** Rooms may share a name; the kept counts and the sort's tie-break go by this. */
+  channel_id: string;
   name: string;
   member_count: number;
 }
@@ -41,7 +43,7 @@ const voiceKey = (): string => tenantKey("screen", "voice", "counted");
 const voiceReadKey = (): string => tenantKey("screen", "voice", "read");
 const voiceHistoryKey = (): string => tenantKey("screen", "voice", "counts");
 
-/** One count of the rooms, for their moves: members by room name. */
+/** One count of the rooms, for their moves: members by channel id. */
 interface RoomsCount {
   at: number;
   rooms: Record<string, number>;
@@ -55,8 +57,10 @@ const isCount = (v: unknown): v is number => typeof v === "number" && Number.isI
 function roomsOf(list: unknown): VoiceRoom[] | null {
   if (!Array.isArray(list)) return null;
   const rooms = list.map((r: unknown) => {
-    const { name, member_count } = (r ?? {}) as Record<string, unknown>;
-    return typeof name === "string" && isCount(member_count) ? { name, member_count } : null;
+    const { channel_id, name, member_count } = (r ?? {}) as Record<string, unknown>;
+    return typeof channel_id === "string" && typeof name === "string" && isCount(member_count)
+      ? { channel_id, name, member_count }
+      : null;
   });
   return rooms.every((r) => r !== null) ? rooms : null;
 }
@@ -80,7 +84,7 @@ export async function keepVoice(kv: Kv, tenant: string, c: VoiceCount): Promise<
 
 /** Kept 25 minutes for the moves, as Playing now's counts are. */
 async function keepRooms(kv: Kv, at: number, rooms: readonly VoiceRoom[]): Promise<void> {
-  const counts = Object.fromEntries(rooms.map((r) => [r.name, r.member_count]));
+  const counts = Object.fromEntries(rooms.map((r) => [r.channel_id, r.member_count]));
   await kv.addExpiring(voiceHistoryKey(), JSON.stringify({ at, rooms: counts }), at + HISTORY_MS);
 }
 
@@ -99,10 +103,10 @@ export function voiceView(
 ): Record<string, unknown> | null {
   if (rooms.length === 0) return null;
   const sorted = [...rooms].sort(
-    (a, b) => b.member_count - a.member_count || (a.name < b.name ? -1 : 1),
+    (a, b) => b.member_count - a.member_count || (a.channel_id < b.channel_id ? -1 : 1),
   );
   const before = placesBefore(history, (c) => c.rooms, nowMs);
-  const shown = sorted.slice(0, MAX_ROOMS).map(({ name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(name))) })); // prettier-ignore
+  const shown = sorted.slice(0, MAX_ROOMS).map(({ channel_id, name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(channel_id))) })); // prettier-ignore
   return { rooms: shown };
 }
 

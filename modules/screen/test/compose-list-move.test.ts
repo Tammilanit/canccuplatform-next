@@ -53,10 +53,10 @@ describe("ties keep one order in both windows", () => {
 
   it("Voice rooms tied in both windows read flat when the bot sends them in reverse order", () => {
     const rooms = [
-      { name: "B", member_count: 5 },
-      { name: "A", member_count: 5 },
+      { channel_id: "cB", name: "B", member_count: 5 },
+      { channel_id: "cA", name: "A", member_count: 5 },
     ];
-    const view = voiceView(rooms, hist({ A: 5, B: 5 }), T0) as {
+    const view = voiceView(rooms, hist({ cA: 5, cB: 5 }), T0) as {
       rooms: { name: string; move?: string }[];
     };
     expect(view.rooms.map((r) => [r.name, r.move])).toEqual([
