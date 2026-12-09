@@ -148,29 +148,43 @@ function statsPastFoot(box: HTMLElement): boolean {
   return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + 1);
 }
 
+/** Overlap of two stats' text, as a share of the smaller height, that counts as crowded. */
+const CROWDED = 0.125;
+
 /**
- * Whether one of Right now's numbers draws down into the stat under it: a theme's tall face
- * reaches past its line box (dashboard.mjs statsApart). Only the drawn text's foot against the
- * next stat's own box counts: two stats' text areas overlap in the default face too, where the
- * ink is clear of the row under it, and that would step the numbers down for nothing.
+ * Whether two of Right now's numbers draw into each other: a theme's tall face reaches past its
+ * line box (dashboard.mjs statsApart). Text areas of neighbouring stats overlap a little in every
+ * face without the ink touching (the default face's 8u counts: 10%; Esports' condensed face: 15%),
+ * so only an overlap past an eighth of the smaller height counts.
  */
 function statsCrowded(box: HTMLElement): boolean {
-  const stats = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")];
-  return stats.some((upper) => {
-    const range = upper.ownerDocument.createRange();
-    range.selectNodeContents(upper);
-    const text = range.getBoundingClientRect();
-    const own = upper.getBoundingClientRect();
-    return stats.some((lower) => {
-      const under = lower.getBoundingClientRect();
-      return (
-        under.top >= own.bottom - 1 &&
-        text.left < under.right &&
-        under.left < text.right &&
-        text.bottom > under.top + 1
-      );
-    });
+  const drawn = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")].map((stat) => {
+    // The text runs and the arrows only: the number and its label are flex items as wide as
+    // their column, so a range over the whole stat would count their boxes, not the ink.
+    const rects = [...stat.querySelectorAll(".canccu-widget__trend")].map((a) =>
+      a.getBoundingClientRect(),
+    );
+    const walk = stat.ownerDocument.createTreeWalker(stat, NodeFilter.SHOW_TEXT);
+    for (let text = walk.nextNode(); text !== null; text = walk.nextNode()) {
+      const range = stat.ownerDocument.createRange();
+      range.selectNodeContents(text);
+      rects.push(range.getBoundingClientRect());
+    }
+    const ink = rects.filter((r) => r.width > 0);
+    return {
+      left: Math.min(...ink.map((r) => r.left)),
+      right: Math.max(...ink.map((r) => r.right)),
+      top: Math.min(...ink.map((r) => r.top)),
+      bottom: Math.max(...ink.map((r) => r.bottom)),
+    };
   });
+  return drawn.some((a, i) =>
+    drawn.slice(i + 1).some((b) => {
+      const shared = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      const least = Math.min(a.bottom - a.top, b.bottom - b.top);
+      return a.left < b.right && b.left < a.right && shared > CROWDED * least;
+    }),
+  );
 }
 
 /**
