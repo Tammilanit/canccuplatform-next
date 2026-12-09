@@ -43,14 +43,18 @@ const PULSE = (
 const GEOMETRY =
   ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
 
-/** Each demo theme with CSS of its own, and the plain look of the presets without. */
-const THEMES: [string, () => Promise<string>][] = [
-  ["plain", () => plainCss(GEOMETRY)],
-  ["synthwave", async () => GEOMETRY + (await synthwaveCss())],
-  ["arcade", async () => (await plainCss(GEOMETRY)) + (await themeCss("arcade", ["arcade.css"]))],
-  ["esports", async () => (await plainCss(GEOMETRY)) + (await themeCss("esports", ["esports.css"]))],
-  ["terminal", async () => (await plainCss(GEOMETRY)) + (await themeCss("terminal", ["theme.css"]))],
-  ["level-up", async () => (await plainCss(GEOMETRY)) + (await themeCss("level-up", ["base.css", "cards.css", "widgets.css"]))],
+/**
+ * Each demo theme with CSS of its own, and the plain look of the presets without, and whether the
+ * phase keeps its own ground there: esports, terminal and level-up draw every box's ground with the
+ * `background` shorthand, the phase's too (their layer wins), clip and all.
+ */
+const THEMES: [string, () => Promise<string>, boolean][] = [
+  ["plain", () => plainCss(GEOMETRY), true],
+  ["synthwave", async () => GEOMETRY + (await synthwaveCss()), true],
+  ["arcade", async () => (await plainCss(GEOMETRY)) + (await themeCss("arcade", ["arcade.css"])), true],
+  ["esports", async () => (await plainCss(GEOMETRY)) + (await themeCss("esports", ["esports.css"])), false],
+  ["terminal", async () => (await plainCss(GEOMETRY)) + (await themeCss("terminal", ["theme.css"])), false],
+  ["level-up", async () => (await plainCss(GEOMETRY)) + (await themeCss("level-up", ["base.css", "cards.css", "widgets.css"])), false],
 ]; // prettier-ignore
 const SIZES: [number, number][] = [
   [1920, 1080],
@@ -84,6 +88,8 @@ const CLAIM = ".canccu-region--_full > .canccu-widget--tournament.canccu-is-clai
 const HEADER = ".canccu-region--header > .canccu-widget";
 const HEADER_END = ".canccu-region--header-2 > .canccu-widget";
 const TICKER = ".canccu-region--ticker > .canccu-widget";
+/** A plain box of the layout (the logo's has no frame of its own), hidden under the phase. */
+const BOX = ".canccu-region--hero > .canccu-widget";
 
 const edges = (page: Page, selector: string) =>
   page.$eval(selector, (e) => {
@@ -103,7 +109,7 @@ const frame = (page: Page, selector: string) =>
   });
 
 describe.skipIf(browser === undefined)("the tournament's phase in the bands' gutter", () => {
-  for (const [theme, css] of THEMES)
+  for (const [theme, css, ownGround] of THEMES)
     for (const size of SIZES)
       for (const view of PHASES)
         it(`${view} in ${theme} at ${size.join("×")}`, async () => {
@@ -120,10 +126,12 @@ describe.skipIf(browser === undefined)("the tournament's phase in the bands' gut
             expect(Math.abs(claim.right - end.right)).toBeLessThanOrEqual(1);
             expect(Math.abs(claim.left - ticker.left)).toBeLessThanOrEqual(1);
             expect(Math.abs(claim.right - ticker.right)).toBeLessThanOrEqual(1);
-            // Framed as the header's box is, the phase's own ground inside that frame.
-            expect(await frame(page, CLAIM)).toEqual(await frame(page, HEADER));
-            const clip = await page.$eval(CLAIM, (e) => getComputedStyle(e).backgroundClip);
-            expect(clip.split(", ").every((c) => c === "padding-box")).toBe(true);
+            // Framed as the layout's boxes are, the phase's own ground inside that frame.
+            expect(await frame(page, CLAIM)).toEqual(await frame(page, BOX));
+            if (ownGround) {
+              const clip = await page.$eval(CLAIM, (e) => getComputedStyle(e).backgroundClip);
+              expect(clip.split(", ").every((c) => c === "padding-box")).toBe(true);
+            }
             // Narrower, it still cuts no name and no line.
             await noCutText(page);
           } finally {

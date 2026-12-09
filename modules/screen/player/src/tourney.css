@@ -14,22 +14,31 @@
  * The gold of the winner, the champion and the final is the plan's, not the theme's accent.
  */
 @layer canccu-base {
-  /* A claim's own look: as specific as hero.css's centred claim rule, and loaded after it. */
+  /*
+   * A claim's own look: more specific than hero.css's full-screen claim, and loaded after it. The
+   * phase is a box between the kept header and ticker, not a full-screen card: it keeps its region's
+   * edges, the screen's side gutter the two bands keep (#1069; hero.css ran it to the screen's
+   * edges), and their frame, which a theme dresses as it dresses every box. Its ground stops at the
+   * frame's inner edge, so a see-through border shows the stage behind, as on the other boxes.
+   */
   .canccu-region > .canccu-widget.canccu-widget--tournament.canccu-is-claim {
     /* The screen's unit (10.8 px at 1080p), kept for the phase's own below. */
     --canccu-tourney-screen-u: var(--canccu-u);
     --canccu-tourney-gold: #f6c453;
     --canccu-tourney-pink: color-mix(in oklab, #ec4899 70%, var(--canccu-color-text));
     container-type: size;
+    inset: 0;
     justify-content: stretch;
     align-items: stretch;
     gap: 0;
     padding: 0;
-    border: 0;
+    border: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-radius: var(--canccu-card-radius);
     text-wrap: wrap;
     box-shadow: none;
     text-align: left;
     overflow: hidden;
+    background-clip: padding-box;
     background-image:
       radial-gradient(
         circle at 78% 18%,
