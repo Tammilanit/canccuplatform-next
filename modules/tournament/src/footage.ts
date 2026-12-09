@@ -119,10 +119,9 @@ export function footageView(r: Row) {
 export type FootageView = ReturnType<typeof footageView>;
 
 export async function rowOf(c: SqlClient, id: string, lock = false): Promise<Row> {
-  const { rows } = await c.query(
-    `${SELECT} WHERE f.id = $1${lock ? " FOR UPDATE OF f" : ""}`,
-    [id],
-  );
+  const { rows } = await c.query(`${SELECT} WHERE f.id = $1${lock ? " FOR UPDATE OF f" : ""}`, [
+    id,
+  ]);
   const row = rows[0] as unknown as Row | undefined;
   if (row === undefined) throw notFound("footage");
   return row;
@@ -133,8 +132,12 @@ export async function queueOf(c: SqlClient, state: State) {
   const { rows } = await c.query(`${SELECT} WHERE f.state = $1 ORDER BY f.created_at DESC, f.id`, [
     state,
   ]);
-  const counts = await c.query(`SELECT state, count(*)::int AS n FROM tournament_footage GROUP BY state`);
-  const by = Object.fromEntries((counts.rows as { state: string; n: number }[]).map((r) => [r.state, r.n]));
+  const counts = await c.query(
+    `SELECT state, count(*)::int AS n FROM tournament_footage GROUP BY state`,
+  );
+  const by = Object.fromEntries(
+    (counts.rows as { state: string; n: number }[]).map((r) => [r.state, r.n]),
+  );
   return {
     footage: (rows as unknown as Row[]).map(footageView),
     counts: { pending: by.pending ?? 0, approved: by.approved ?? 0, rejected: by.rejected ?? 0 },
@@ -155,9 +158,10 @@ export async function exportSize(c: SqlClient) {
 }
 
 export async function mineOf(c: SqlClient, userId: string) {
-  const { rows } = await c.query(`${SELECT} WHERE f.user_id = $1 ORDER BY f.created_at DESC, f.id`, [
-    userId,
-  ]);
+  const { rows } = await c.query(
+    `${SELECT} WHERE f.user_id = $1 ORDER BY f.created_at DESC, f.id`,
+    [userId],
+  );
   return (rows as unknown as Row[]).map(footageView);
 }
 
@@ -174,7 +178,8 @@ export async function decide(c: SqlClient, id: string, b: Body, by: string, now:
     sets.push(`${col} = $${String(values.length)}`);
   };
   if (b.state !== undefined) {
-    if (!STATES.includes(b.state as State)) throw invalid("state", "must be pending, approved or rejected");
+    if (!STATES.includes(b.state as State))
+      throw invalid("state", "must be pending, approved or rejected");
     set("state", b.state);
     set("decided_by_user_id", b.state === "pending" ? null : by);
     set("decided_at", b.state === "pending" ? null : now);

@@ -91,7 +91,11 @@ async function fromBot(parts: Part[], identity = BOT) {
   return w.app.inject({
     method: "POST",
     url: "/internal/tournament/footage?tenant_id=demo",
-    headers: { host: "tournament:8080", "content-type": body.type, ...identity.headers("tournament") },
+    headers: {
+      host: "tournament:8080",
+      "content-type": body.type,
+      ...identity.headers("tournament"),
+    },
     payload: body.payload,
   });
 }
@@ -129,7 +133,7 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
       { name: "tagged", value: "u_p2" },
       fileOf("a.png", await png(), "image/png"),
     ]);
-    const f = (up.json() as { footage: FootageJson }).footage;
+    const f = up.json<{ footage: FootageJson }>().footage;
     await scoring(s);
     // Pending: nothing yet.
     expect((await feed()).phase).toMatchObject({ kind: "scoring", footage: null });
@@ -155,24 +159,26 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
   test("a link without a copy and a clip still being converted never reach a screen", async () => {
     const s = await startedSession(w);
     const link = (
-      (await share(w, "p1", [
+      await share(w, "p1", [
         { name: "session_id", value: s.id },
         { name: "link", value: "https://youtu.be/abc" },
-      ])).json() as { footage: FootageJson }
-    ).footage;
+      ])
+    ).json<{ footage: FootageJson }>().footage;
     const clip = (
-      (await share(w, "p2", [
+      await share(w, "p2", [
         { name: "session_id", value: s.id },
         fileOf("c.mp4", mp4(), "video/mp4"),
-      ])).json() as { footage: FootageJson }
-    ).footage;
+      ])
+    ).json<{ footage: FootageJson }>().footage;
     for (const id of [link.id, clip.id])
       await w.call("mika", "PUT", `/api/tournament/footage/${id}`, { state: "approved" });
     await scoring(s);
     expect((await feed()).phase).toMatchObject({ footage: null });
     const { processClips } = await import("../src/footage-clips.js");
     await processClips(w.deps, "demo");
-    expect((await feed()).phase).toMatchObject({ footage: { id: clip.id, kind: "clip", muted: true } });
+    expect((await feed()).phase).toMatchObject({
+      footage: { id: clip.id, kind: "clip", muted: true },
+    });
   });
 
   test("#tournaments: a Discord clip lands in the queue, for the session started last", async () => {
@@ -185,7 +191,7 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
       fileOf("clip.mp4", mp4(), "video/mp4"),
     ]);
     expect(r.statusCode).toBe(201);
-    expect((r.json() as { footage: FootageJson }).footage).toMatchObject({
+    expect(r.json<{ footage: FootageJson }>().footage).toMatchObject({
       source: "discord",
       state: "pending",
       session: { id: s.id },
@@ -211,7 +217,7 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
       fileOf("hall.png", await png(), "image/png"),
     ]);
     expect(r.statusCode).toBe(201);
-    expect((r.json() as { footage: FootageJson }).footage).toMatchObject({
+    expect(r.json<{ footage: FootageJson }>().footage).toMatchObject({
       source: "photos",
       state: "approved",
       sender: { user_id: null, name: "Discord member" },

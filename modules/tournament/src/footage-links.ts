@@ -41,7 +41,13 @@ const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
  * one-word name (the stack's services are called so) is refused.
  */
 export function hostOf(value: unknown): string {
-  const host = typeof value === "string" ? value.trim().toLowerCase().replace(/^www\./, "") : "";
+  const host =
+    typeof value === "string"
+      ? value
+          .trim()
+          .toLowerCase()
+          .replace(/^www\./, "")
+      : "";
   if (!HOST.test(host) || host.endsWith(".localhost") || host.endsWith(".internal"))
     throw new KitError(`hosts: "${String(value)}" is not a public host name.`, {
       status: 400,
@@ -71,7 +77,8 @@ export function checkLink(value: string, hosts: readonly string[]): URL {
   return url;
 }
 
-const notAllowed = (message: string) => new KitError(message, { status: 400, code: "link_not_allowed" });
+const notAllowed = (message: string) =>
+  new KitError(message, { status: 400, code: "link_not_allowed" });
 
 const PRIVATE = new BlockList();
 for (const [net, bits] of [
@@ -107,8 +114,14 @@ const publicOnly: LookupFunction = ((
   done: (err: Error | null, address?: unknown, family?: number) => void,
 ) => {
   dnsLookup(host, { ...options, all: false }, (err, address, family) => {
-    if (err !== null) return done(err);
-    if (privateAddress(address)) return done(new Error("private address"));
+    if (err !== null) {
+      done(err);
+      return;
+    }
+    if (privateAddress(address)) {
+      done(new Error("private address"));
+      return;
+    }
     done(null, address, family);
   });
 }) as unknown as LookupFunction;
@@ -162,7 +175,8 @@ function get(
         finish({ redirect: location });
         return;
       }
-      const type = (response.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+      const type =
+        (response.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
       // A page (YouTube, Twitch, Medal) is no copy: only a host that hands out the file is copied.
       if (status !== 200 || !(type.startsWith("image/") || type.startsWith("video/"))) {
         response.resume();

@@ -38,7 +38,14 @@ async function claim(deps: AppDeps): Promise<Claimed | null> {
 async function settle(
   deps: AppDeps,
   id: string,
-  o: { codec: "ok" | "warn"; file?: string; bytes?: number; original?: string; originalBytes?: number; grew?: number },
+  o: {
+    codec: "ok" | "warn";
+    file?: string;
+    bytes?: number;
+    original?: string;
+    originalBytes?: number;
+    grew?: number;
+  },
 ): Promise<boolean> {
   return deps.db.tenant(async (c) => {
     await holdCount(c, deps.storage);
@@ -112,7 +119,7 @@ export async function processClips(deps: AppDeps, tenant: string): Promise<numbe
     let done = 0;
     for (let clip = await claim(deps); clip !== null; clip = await claim(deps)) {
       await one(deps, clip).catch((err: unknown) => {
-        deps.log.warn({ err, footage: clip?.id }, "the codec step failed; it is tried again later");
+        deps.log.warn({ err, footage: clip.id }, "the codec step failed; it is tried again later");
       });
       done += 1;
     }

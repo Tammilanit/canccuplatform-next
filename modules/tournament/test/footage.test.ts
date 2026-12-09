@@ -89,7 +89,13 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect(errorCode(text)).toBe("unsupported_media_type");
     await w.call("lead", "PUT", "/api/tournament/footage/settings", { photo_mb: 1 });
     const big = await sharp({
-      create: { width: 2000, height: 2000, channels: 3, background: "#888888", noise: { type: "gaussian", mean: 128, sigma: 60 } },
+      create: {
+        width: 2000,
+        height: 2000,
+        channels: 3,
+        background: "#888888",
+        noise: { type: "gaussian", mean: 128, sigma: 60 },
+      },
     })
       .png()
       .toBuffer();
@@ -157,10 +163,12 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
       hosts: ["youtube.com", "files.example"],
     });
     expect(
-      (await share(w, "p1", [
-        { name: "session_id", value: s.id },
-        { name: "link", value: "https://files.example/clip.mp4" },
-      ])).statusCode,
+      (
+        await share(w, "p1", [
+          { name: "session_id", value: s.id },
+          { name: "link", value: "https://files.example/clip.mp4" },
+        ])
+      ).statusCode,
     ).toBe(201);
   });
 
@@ -228,24 +236,38 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
         fileOf("b.mp4", mp4(), "video/mp4"),
       ]),
     );
-    expect((await w.call("p1", "PUT", `/api/tournament/footage/${a.id}`, { state: "approved" })).statusCode).toBe(403);
-    const ok = item(await w.call("mika", "PUT", `/api/tournament/footage/${a.id}`, { state: "approved", pinned: true }));
+    expect(
+      (await w.call("p1", "PUT", `/api/tournament/footage/${a.id}`, { state: "approved" }))
+        .statusCode,
+    ).toBe(403);
+    const ok = item(
+      await w.call("mika", "PUT", `/api/tournament/footage/${a.id}`, {
+        state: "approved",
+        pinned: true,
+      }),
+    );
     expect(ok).toMatchObject({ state: "approved", pinned: true, sound: false });
     const no = await w.call("mika", "PUT", `/api/tournament/footage/${b.id}`, {
       state: "rejected",
       reason: "Not from this match",
     });
     expect(item(no)).toMatchObject({ state: "rejected", reason: "Not from this match" });
-    const loud = item(await w.call("mika", "PUT", `/api/tournament/footage/${b.id}`, { sound: true }));
+    const loud = item(
+      await w.call("mika", "PUT", `/api/tournament/footage/${b.id}`, { sound: true }),
+    );
     expect(loud.sound).toBe(true);
     const counts = (await queue()).counts;
     expect(counts).toEqual({ pending: 0, approved: 1, rejected: 1 });
     // Approved: anyone at the event may open it (the screens do); rejected stays the crew's.
     expect((await w.call(null, "GET", ok.url ?? "")).statusCode).toBe(200);
     expect((await w.call("p3", "GET", item(no).url ?? "")).statusCode).toBe(404);
-    const mine = json(await w.call("p2", "GET", "/api/tournament/me/footage")).footage as FootageJson[];
+    const mine = json(await w.call("p2", "GET", "/api/tournament/me/footage"))
+      .footage as FootageJson[];
     expect(mine).toMatchObject([{ id: b.id, state: "rejected", reason: "Not from this match" }]);
-    expect((await w.call("mika", "PUT", `/api/tournament/footage/${a.id}`, { state: "maybe" })).statusCode).toBe(400);
+    expect(
+      (await w.call("mika", "PUT", `/api/tournament/footage/${a.id}`, { state: "maybe" }))
+        .statusCode,
+    ).toBe(400);
   });
 
   test("delete is the only way a file goes; a delete racing an approve leaves no half state", async () => {
@@ -264,13 +286,18 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect([200, 404]).toContain(approve.statusCode);
     expect((await w.call("mika", "GET", a.url ?? "")).statusCode).toBe(404);
     expect(w.reserved).toBe(0);
-    expect((await w.call("mika", "DELETE", `/api/tournament/footage/${a.id}`)).statusCode).toBe(404);
+    expect((await w.call("mika", "DELETE", `/api/tournament/footage/${a.id}`)).statusCode).toBe(
+      404,
+    );
     expect((await w.call("p1", "DELETE", `/api/tournament/footage/${a.id}`)).statusCode).toBe(403);
   });
 
   test("a retried upload with the same key keeps one item and counts its bytes once", async () => {
     const s = await startedSession(w);
-    const parts = [{ name: "session_id", value: s.id }, fileOf("a.jpg", await jpeg(), "image/jpeg")];
+    const parts = [
+      { name: "session_id", value: s.id },
+      fileOf("a.jpg", await jpeg(), "image/jpeg"),
+    ];
     const first = item(await share(w, "p1", parts, { key: "same-key-1" }));
     const again = item(await share(w, "p1", parts, { key: "same-key-1" }));
     expect(again.id).toBe(first.id);
@@ -298,10 +325,19 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect(r.headers["content-type"]).toBe("application/x-tar");
     const tar = r.rawPayload;
     const names: string[] = [];
-    for (let at = 0; at + 512 <= tar.length; ) {
-      const name = tar.subarray(at, at + 100).toString("utf8").replace(/\0.*$/s, "");
+    for (let at = 0; at + 512 <= tar.length;) {
+      const name = tar
+        .subarray(at, at + 100)
+        .toString("utf8")
+        .replace(/\0.*$/s, "");
       if (name === "") break;
-      const size = parseInt(tar.subarray(at + 124, at + 136).toString("utf8").trim(), 8);
+      const size = parseInt(
+        tar
+          .subarray(at + 124, at + 136)
+          .toString("utf8")
+          .trim(),
+        8,
+      );
       names.push(name);
       if (name.endsWith(".csv")) {
         const csv = tar.subarray(at + 512, at + 512 + size).toString("utf8");

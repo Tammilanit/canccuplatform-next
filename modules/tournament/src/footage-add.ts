@@ -44,8 +44,7 @@ export const maxBytes = (s: Settings) => Math.max(s.clip_mb, s.photo_mb) * MB;
 /** The form's fields as one item, or 400. */
 export function incomingOf(r: Received, sender: Sender, session_id = r.fields.session_id?.[0]) {
   const link = r.fields.link?.[0]?.trim() ?? "";
-  if (r.file === null && link === "")
-    throw invalid("file", "send a file or paste a link");
+  if (r.file === null && link === "") throw invalid("file", "send a file or paste a link");
   return {
     session_id: session_id ?? null,
     link: link === "" ? null : link,
@@ -58,7 +57,8 @@ export function incomingOf(r: Received, sender: Sender, session_id = r.fields.se
 async function sessionFor(c: SqlClient, id: string | null, now: Date): Promise<string> {
   if (id !== null) {
     const l = await mustSession(c, id);
-    if (l.s.status === "cancelled") throw conflict("session_cancelled", "That session was cancelled.");
+    if (l.s.status === "cancelled")
+      throw conflict("session_cancelled", "That session was cancelled.");
     return l.s.id;
   }
   const { rows } = await c.query(
@@ -79,7 +79,9 @@ async function tagsOf(c: SqlClient, session: string, ids: string[]) {
      WHERE session_id = $1 AND user_id = ANY($2) ORDER BY user_id, registered_at DESC`,
     [session, ids],
   );
-  const found = new Map((rows as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
+  const found = new Map(
+    (rows as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]),
+  );
   if (ids.some((id) => !found.has(id))) throw invalid("tagged", "tag only the session's players");
   return ids.map((user_id) => ({ user_id, name: found.get(user_id) ?? "" }));
 }
@@ -92,7 +94,11 @@ export async function discordSender(c: SqlClient, discordUserId: string): Promis
     [discordUserId],
   );
   const r = rows[0] as { user_id: string | null; name: string } | undefined;
-  return { user_id: r?.user_id ?? null, discord_user_id: discordUserId, name: r?.name ?? "Discord member" };
+  return {
+    user_id: r?.user_id ?? null,
+    discord_user_id: discordUserId,
+    name: r?.name ?? "Discord member",
+  };
 }
 
 interface Ready {
@@ -163,9 +169,9 @@ export async function addFootage(
     const kept = file;
     const id = idFor(request, "ft", "footage");
     const name = kept === null ? null : `${id}.${kept.ext}`;
-    let ran = false;
+    const did = { ran: false };
     const answered = await idempotent(deps, request, reply, caller, async (c) => {
-      ran = true;
+      did.ran = true;
       await holdCount(c, deps.storage);
       if (kept !== null && name !== null) {
         await deps.storage.reserve(kept.bytes);
@@ -194,9 +200,9 @@ export async function addFootage(
       }
       return { status: 201, body: { footage: footageView(await rowOf(c, id)) } };
     });
-    if (!ran && kept !== null) await rm(kept.path, { force: true });
+    if (!did.ran && kept !== null) await rm(kept.path, { force: true });
     // A clip is offered once the codec step has made it playable (footage-clips.ts).
-    if (ran && kept?.kind === "photo" && name !== null) await offer(deps, name, kept.bytes);
+    if (did.ran && kept?.kind === "photo" && name !== null) await offer(deps, name, kept.bytes);
     return answered;
   } finally {
     if (inc.file !== null) await rm(inc.file.path, { force: true });

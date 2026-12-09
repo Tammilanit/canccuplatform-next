@@ -19,9 +19,12 @@ export function multipart(parts: Part[]): { payload: Buffer; type: string } {
   const chunks: Buffer[] = [];
   for (const p of parts) {
     const file = p.filename === undefined ? "" : `; filename="${p.filename}"`;
-    const type = p.filename === undefined ? "" : `\r\nContent-Type: ${p.type ?? "application/octet-stream"}`;
+    const type =
+      p.filename === undefined ? "" : `\r\nContent-Type: ${p.type ?? "application/octet-stream"}`;
     chunks.push(
-      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${p.name}"${file}${type}\r\n\r\n`),
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${p.name}"${file}${type}\r\n\r\n`,
+      ),
       Buffer.isBuffer(p.value) ? p.value : Buffer.from(p.value),
       Buffer.from("\r\n"),
     );

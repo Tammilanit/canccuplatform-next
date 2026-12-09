@@ -59,7 +59,10 @@ export async function tmpPath(root: string): Promise<string> {
 }
 
 export const tooLarge = (mb: number, what: string) =>
-  new KitError(`A ${what} may be at most ${String(mb)} MB.`, { status: 413, code: "file_too_large" });
+  new KitError(`A ${what} may be at most ${String(mb)} MB.`, {
+    status: 413,
+    code: "file_too_large",
+  });
 
 export interface Received {
   fields: Record<string, string[]>;
@@ -78,7 +81,9 @@ export async function receive(
   const fields: Record<string, string[]> = {};
   let file: Received["file"] = null;
   try {
-    for await (const part of request.parts({ limits: { fileSize: maxBytes + 1, files: 1, fields: 40 } })) {
+    for await (const part of request.parts({
+      limits: { fileSize: maxBytes + 1, files: 1, fields: 40 },
+    })) {
       if (part.type === "field") {
         (fields[part.fieldname] ??= []).push(String(part.value));
         continue;

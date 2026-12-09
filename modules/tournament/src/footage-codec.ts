@@ -42,7 +42,7 @@ function run(cmd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(cmd, args, { timeout: RUN_MS, maxBuffer: 1024 * 1024 }, (err, stdout) => {
       if (err === null) resolve(stdout);
-      else reject(err);
+      else reject(new Error(`${cmd} failed: ${err.message}`));
     });
   });
 }

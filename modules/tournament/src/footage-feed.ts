@@ -34,7 +34,9 @@ export interface Showable {
 /** Newest first, spread fairly: each sender's newest in turn, the newest sender first. */
 export function fairOrder(items: Showable[]): Showable[] {
   const by = new Map<string, Showable[]>();
-  for (const x of [...items].sort((a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id)))
+  for (const x of [...items].sort(
+    (a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id),
+  ))
     by.set(x.sender, [...(by.get(x.sender) ?? []), x]);
   const queues = [...by.values()];
   const out: Showable[] = [];

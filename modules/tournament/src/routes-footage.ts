@@ -13,21 +13,25 @@ import { invalid, notFound } from "./errors.js";
 import { addFootage, discordSender, incomingOf, maxBytes } from "./footage-add.js";
 import { exportRows, exportStream } from "./footage-export.js";
 import { receive, removeFile, serve } from "./footage-files.js";
-import { STATES, decide, deleteRow, mineOf, putSettings, queueOf, rowOf, settingsOf } from "./footage.js";
-import type { State } from "./footage.js";
 import {
-  CREW,
-  SETTINGS,
-  checkWritable,
-  crew,
-  idempotent,
-  maybeSignedIn,
-  member,
-} from "./http.js";
+  STATES,
+  decide,
+  deleteRow,
+  mineOf,
+  putSettings,
+  queueOf,
+  rowOf,
+  settingsOf,
+} from "./footage.js";
+import type { State } from "./footage.js";
+import { CREW, SETTINGS, checkWritable, crew, idempotent, maybeSignedIn, member } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { body } from "./validate.js";
 
-type P = { Params: { id: string }; Querystring: { state?: string; original?: string; tenant_id?: string } };
+type P = {
+  Params: { id: string };
+  Querystring: { state?: string; original?: string; tenant_id?: string };
+};
 const BASE = "/api/tournament/footage";
 
 /** The form's limit: read first, so a too large file stops streaming at the limit. */
@@ -41,7 +45,11 @@ export function footageRoutes(app: FastifyInstance, deps: AppDeps): void {
       checkWritable(request);
       const me = await member(deps, request, "/tournament/footage");
       const received = await receive(request, deps.filesDir, await limitOf(deps));
-      const inc = incomingOf(received, { user_id: me.userId, discord_user_id: null, name: me.userName });
+      const inc = incomingOf(received, {
+        user_id: me.userId,
+        discord_user_id: null,
+        name: me.userName,
+      });
       return addFootage(deps, request, reply, `user:${me.userId}`, {
         ...inc,
         source: "hub",
@@ -109,20 +117,28 @@ export function footageRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (row.state !== "approved" || request.query.original !== undefined) {
       const who = await maybeSignedIn(deps, request);
       const crewOrSender =
-        who !== null && (who.rights.has(CREW) || who.rights.has(SETTINGS) || who.userId === row.user_id);
+        who !== null &&
+        (who.rights.has(CREW) || who.rights.has(SETTINGS) || who.userId === row.user_id);
       if (!crewOrSender) throw notFound("footage");
     }
     const file = request.query.original !== undefined ? row.original_file : row.file;
     if (file === null) throw notFound("file");
     const served = await serve(deps, file, request.headers.range);
     if (served === null) throw notFound("file");
-    const type = request.query.original !== undefined ? "application/octet-stream" : (row.type ?? "application/octet-stream");
+    const type =
+      request.query.original !== undefined
+        ? "application/octet-stream"
+        : (row.type ?? "application/octet-stream");
     reply
       .type(type)
       .header("accept-ranges", "bytes")
-      .header("cache-control", row.state === "approved" ? "public, max-age=300" : "private, no-store")
+      .header(
+        "cache-control",
+        row.state === "approved" ? "public, max-age=300" : "private, no-store",
+      )
       .header("x-content-type-options", "nosniff");
-    if (served.range === null) return reply.header("content-length", served.size).send(served.stream);
+    if (served.range === null)
+      return reply.header("content-length", served.size).send(served.stream);
     const { start, end } = served.range;
     return reply
       .status(206)
@@ -167,7 +183,11 @@ export function footageBotRoutes(app: FastifyInstance, deps: AppDeps): void {
         if (!SOURCES.includes(source) || !/^\d{1,20}$/.test(ref) || !/^\d{1,20}$/.test(discordId))
           throw invalid("source", "needs source, source_ref and discord_user_id");
         const sender = await deps.db.tenant((c) => discordSender(c, discordId));
-        const inc = incomingOf({ fields: { ...received.fields, link: [] }, file: received.file }, sender, field("session_id") || undefined);
+        const inc = incomingOf(
+          { fields: { ...received.fields, link: [] }, file: received.file },
+          sender,
+          field("session_id") || undefined,
+        );
         return addFootage(deps, request, reply, "service:bot", { ...inc, source, source_ref: ref });
       });
     });
