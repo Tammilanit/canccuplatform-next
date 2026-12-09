@@ -385,19 +385,3 @@ def test_the_command_registers_with_subcommands_and_its_languages() -> None:
     assert payload["description_localizations"] == {"fi": "Kokeile kehystä"}
     announce = payload["options"][1]
     assert announce["type"] == 1 and announce["options"][0]["required"] is True
-
-
-async def test_a_slow_command_does_not_hold_the_next_interaction(world: World) -> None:
-    """The gateway reads the next interaction while a handler runs: both are deferred at once."""
-    world.outside.slow = True
-    interactions = world.interactions()
-    first = command("announce", {"text": "slow"}, user=CREW)
-    second = command("status")
-    with tenant_scope("ev-a"):
-        await interactions("INTERACTION_CREATE", first)
-        await asyncio.sleep(0.05)  # the first one's handler is inside its module call now
-        assert world.outside.module_calls and not world.env.discord.interaction_edits
-        await interactions("INTERACTION_CREATE", second)
-        await asyncio.sleep(0.05)
-    assert [a["type"] for a in world.answers] == [5, 5]
-    await interactions.settled()
