@@ -71,6 +71,22 @@
     }
   }
 
+  /* The large hero's group (#1030: its count at display, fit.ts markWide) sets its count 4u
+     under the name, so the group fills the box as the count's free size did (25 % at most empty). */
+  .canccu-region
+    > .canccu-widget--countdown[data-large]:not(.canccu-is-claim)
+    > .canccu-widget__count {
+    margin-top: calc(4 * var(--canccu-u));
+  }
+
+  /* At the display step a line of 1 let the digits' face reach into "Starts in" over them. */
+  .canccu-region
+    > .canccu-widget--countdown[data-large]:not(.canccu-is-claim)
+    .canccu-widget__count
+    .canccu-widget__big {
+    line-height: 1.2;
+  }
+
   /* With the game's art as a band at the top, the group is centred in the room under it. */
   .canccu-region
     > .canccu-widget--countdown:not(.canccu-is-claim)
@@ -235,31 +251,6 @@
       > .canccu-widget--stats
       .canccu-widget__stats {
       flex-direction: row;
-    }
-
-    :is(
-        .canccu-layout--pulse,
-        .canccu-layout--pulse_portrait,
-        .canccu-layout--dashboard,
-        .canccu-layout--split
-      )
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 34cqh, 18cqw));
-    }
-
-    :is(
-        .canccu-layout--pulse,
-        .canccu-layout--pulse_portrait,
-        .canccu-layout--dashboard,
-        .canccu-layout--split
-      )
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats
-      .canccu-widget__stats:has(> :nth-child(3))
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 30cqh, 12cqw));
     }
   }
 

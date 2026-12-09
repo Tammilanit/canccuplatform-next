@@ -56,11 +56,11 @@
   }
 
   /*
-   * A lone game or room in a box over twice as wide as high (the Dashboard's grown box) says its
-   * name and its count on one line: over each other, the height capped both and left the sides
-   * empty.
+   * A lone game or room in a wide box (the Dashboard's grown box, the Pulse hero) says its name
+   * and its count on one line: over each other, the height capped both and left the sides empty;
+   * at the type scale's fixed steps (#1030) they did in a box 1.4 times as wide as high too.
    */
-  @container (aspect-ratio > 2) and (height >= 25vmin) {
+  @container (aspect-ratio > 1.4) and (height >= 25vmin) {
     .canccu-region
       > .canccu-widget:is(.canccu-widget--now_playing, .canccu-widget--voice_rooms)
       > .canccu-widget__body
@@ -69,6 +69,39 @@
       justify-content: center;
       align-items: baseline;
       gap: calc(4 * var(--canccu-u));
+    }
+  }
+
+  /*
+   * Two games in a wide box (#1030): at the type scale's fixed title step a name and its count at
+   * the box's two edges left an empty band between them, so the rows sit as one centred column,
+   * as wide as the longer row, each count after its name.
+   */
+  @container (aspect-ratio >= 1.4) {
+    .canccu-region
+      > .canccu-widget:is(.canccu-widget--now_playing, .canccu-widget--top_games)[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child) {
+      display: grid;
+      /* canccu-grid: fixed screen — two rows as one centred column, as wide as the longer row */
+      grid-template-columns: minmax(0, max-content);
+      justify-content: center;
+      align-content: space-evenly;
+    }
+
+    .canccu-region
+      > .canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      gap: calc(4 * var(--canccu-u));
+    }
+
+    .canccu-region
+      > .canccu-widget--top_games[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      /* canccu-grid: fixed screen — rank, game and hours, as wide as their text */
+      grid-template-columns: calc(5 * var(--canccu-u)) minmax(0, max-content) auto;
+      column-gap: calc(3 * var(--canccu-u));
     }
   }
 

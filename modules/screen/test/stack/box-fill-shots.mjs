@@ -5,7 +5,7 @@
 // statistics (handed.mjs); test/player-box-fill.browser.test.ts and player-box-sparse hold the
 // same boxes to their bounds in Chromium, and the shot checks each box's height here once more.
 import { GAME, SAMPLE } from "./handed.mjs";
-import { drawnParts, emptiestBand } from "./clear.mjs";
+import { FILL_FACTS, drawnParts, emptiestBand, fillLimit } from "./clear.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 const from = (ms) => new Date(Date.now() + ms).toISOString();
@@ -158,8 +158,8 @@ export const FILL_DRAWN = Object.fromEntries(
 );
 
 /**
- * No box of the view leaves an empty band over a quarter of its height (clear.mjs's rule for the
- * hero, here for every box the view hands).
+ * No box of the view leaves an empty band over its limit of its height (clear.mjs's rule for the
+ * hero, fillLimit, here for every box the view hands).
  */
 async function boxesFilled(page, view) {
   const ids = Object.keys(BOXES[view]);
@@ -167,32 +167,42 @@ async function boxesFilled(page, view) {
   const drawn = FILL_DRAWN[view].split(", ");
   await page.waitForFunction((all) => all.every((sel) => document.querySelector(sel) !== null), drawn, { timeout: 30_000 }); // prettier-ignore
   await page.waitForTimeout(1000);
-  const found = await page.evaluate((ids) => {
-    const extent = (e) => {
-      const r = e.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-    };
-    return ids.map((id) => {
-      const box = document.querySelector(`.canccu-region--${id} > .canccu-widget`);
-      if (box === null) return { id, panel: null, elements: [] };
-      const elements = [...box.querySelectorAll("*")].map((e) => ({
-        extent: extent(e),
-        classes: [...e.classList],
-        inArt: e.closest(".canccu-widget__art") !== null,
-        inFx: e.closest(".canccu-fx-layer") !== null,
-        hidden:
-          getComputedStyle(e).visibility === "hidden" || getComputedStyle(e).display === "none",
-        leaf: e.childElementCount === 0,
-        text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
-        mask: getComputedStyle(e).maskImage,
-      }));
-      return { id, panel: extent(box), elements };
-    });
-  }, ids);
-  for (const { id, panel, elements } of found) {
+  const found = await page.evaluate(
+    ([ids, facts]) => {
+      const extent = (e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      };
+      return ids.map((id) => {
+        const box = document.querySelector(`.canccu-region--${id} > .canccu-widget`);
+        if (box === null) return { id, panel: null, elements: [] };
+        const elements = [...box.querySelectorAll("*")].map((e) => ({
+          extent: extent(e),
+          classes: [...e.classList],
+          inArt: e.closest(".canccu-widget__art") !== null,
+          inFx: e.closest(".canccu-fx-layer") !== null,
+          hidden:
+            getComputedStyle(e).visibility === "hidden" || getComputedStyle(e).display === "none",
+          leaf: e.childElementCount === 0,
+          text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
+          mask: getComputedStyle(e).maskImage,
+        }));
+        const layout = box.closest(".canccu-layout");
+        const fill = {
+          list: box.matches(facts.lists),
+          rows: box.querySelectorAll(facts.rows).length,
+          numbers: box.matches(facts.numbers),
+          portrait: layout !== null && layout.clientHeight > layout.clientWidth,
+        };
+        return { id, panel: extent(box), elements, fill };
+      });
+    },
+    [ids, FILL_FACTS],
+  );
+  for (const { id, panel, elements, fill } of found) {
     if (panel === null) throw new Error(`${view}: the box ${id} draws no widget`);
     const share = emptiestBand(panel, drawnParts(elements));
-    if (share > 0.25)
+    if (share > fillLimit(fill))
       throw new Error(`${view}: the box ${id} leaves ${Math.round(share * 100)} % of its height empty in one band`); // prettier-ignore
   }
 }

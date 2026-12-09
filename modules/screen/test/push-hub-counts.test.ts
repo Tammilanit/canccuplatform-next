@@ -61,7 +61,7 @@ describe("the hub and the counts", () => {
     expect(JSON.parse(voice ?? "null")).toEqual({
       at: T0,
       interval_seconds: 60,
-      rooms: [{ name: "Lobby", member_count: 14 }],
+      rooms: [{ channel_id: "c1", name: "Lobby", member_count: 14 }],
     });
     const hours = await withTenant("alpha", () =>
       kv.live(tenantKey("screen", "messages", "counts"), T0),

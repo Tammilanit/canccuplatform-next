@@ -94,7 +94,11 @@ async function rowsOf(
       others: row.classList.contains("canccu-widget__row--others"),
       text: (row.querySelector(".canccu-widget__meta")?.textContent ?? "").trim(),
       name: (row.querySelector(".canccu-widget__name")?.textContent ?? "").trim(),
+      size: parseFloat(getComputedStyle(row.querySelector(".canccu-widget__name") ?? row).fontSize),
     })),
+    steps: ["row", "meta"].map((step) =>
+      parseFloat(getComputedStyle(box).getPropertyValue(`--canccu-type-${step}`)),
+    ),
   }));
   await page.close();
   return drawn;
@@ -113,6 +117,20 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     expect(others).toHaveLength(1);
     expect(others[0]?.shown).toBe(true);
     expect(parseInt(others[0]?.text ?? "", 10)).toBe(4 + folded);
+  });
+
+  it("keeps Playing now's rows on a whole step of the type scale (#1030)", async () => {
+    // The fit used to shrink five rows that did not fit by 5 % at a time; the scale draws them at
+    // its row step, or a step smaller at meta, never in between.
+    const drawn = await rowsOf("now_playing", playing(12, 4));
+    const shown = drawn.rows.filter((r) => r.shown && r.name !== "");
+    expect(shown.length).toBeGreaterThan(2);
+    for (const row of shown) {
+      expect(
+        drawn.steps.some((step) => Math.abs(row.size - step) < 0.5),
+        row.name,
+      ).toBe(true);
+    }
   });
 
   it("adds an Other games row when the server sent none", async () => {

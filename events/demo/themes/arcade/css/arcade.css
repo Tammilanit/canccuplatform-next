@@ -78,12 +78,10 @@
    titles' size (#1023): the screen draws all of them in the one look these name. */
 .canccu-surface--screen {
   --canccu-box-heading-font: var(--canccu-font-heading);
-  --canccu-box-heading-size: 2.675rem;
 }
 
 .canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
   font-family: var(--canccu-font-heading);
-  font-size: 2.675rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--canccu-color-primary);
@@ -93,18 +91,13 @@
 .canccu-surface--screen .canccu-widget__kicker {
   border-radius: 0;
   font-family: var(--canccu-font-heading);
-  font-size: 2.425rem;
 }
-/* Stepped down with the player's fit (--canccu-fit) like the built-in size, so a long title stays
-   in a rail's card (#1007). */
+/* Its size is the type scale's (#1030): the player steps a long title down it, so it stays in a
+   rail's card (#1007). */
 .canccu-surface--screen .canccu-widget--announcement .canccu-widget__title {
   font-family: var(--canccu-font-heading);
-  font-size: calc(7.15rem * var(--canccu-fit, 1));
   line-height: 1.2;
   text-transform: uppercase;
-}
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget__body {
-  font-size: 2.125rem;
 }
 
 /* The high-score table (templates/hiscore.mustache): rank, name, dotted leaders, score. The list
@@ -121,7 +114,7 @@
   padding: 0;
   overflow: hidden;
   list-style: none;
-  font-size: 1.75rem;
+  font-size: var(--canccu-type-meta);
 }
 .t-arcade-hiscore__row {
   display: grid;
@@ -133,7 +126,7 @@
 .t-arcade-hiscore__rank,
 .t-arcade-hiscore__score {
   font-family: var(--canccu-font-heading);
-  font-size: 2.425rem;
+  font-size: var(--canccu-type-row);
 }
 .t-arcade-hiscore__rank {
   color: var(--canccu-color-accent);
@@ -159,7 +152,7 @@
 /* Big digits (templates/clock.mustache). */
 .t-arcade-clock {
   font-family: var(--canccu-font-heading);
-  font-size: 5rem;
+  font-size: var(--canccu-type-title);
   line-height: 1;
   text-align: right;
   color: var(--canccu-color-primary);
@@ -171,7 +164,7 @@
 .t-arcade-clock__day {
   display: block;
   margin-top: 8px;
-  font-size: 2.425rem;
+  font-size: var(--canccu-type-row);
   color: var(--canccu-color-text-muted);
 }
 

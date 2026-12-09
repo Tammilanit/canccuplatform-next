@@ -30,8 +30,9 @@
     > .canccu-widget--stats
     .canccu-widget__stat
     .canccu-widget__big {
-    font-size: min(calc(16 * var(--canccu-u)), 22cqh);
-    line-height: 1;
+    /* Its size is the type scale's (type-scale.css, #1030); at the display step a line of 1 let
+       its digits' face reach into the label under it, and 1.2 left no room for three numbers. */
+    line-height: 1.1;
   }
 
   /*

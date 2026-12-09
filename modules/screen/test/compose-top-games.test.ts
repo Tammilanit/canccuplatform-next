@@ -227,7 +227,11 @@ describe("the bot's hours for the activity graphs (#987)", () => {
     const view = topGamesView(answer([{ ...game("Demo Game", 12, 1), peak_players: 9 }, game("Demo Quest", 4, 2)])); // prettier-ignore
     const games = view?.games as Record<string, unknown>[];
     expect(games[0]?.peak_players).toBe(9);
+    expect(games[0]?.peak_text).toBe("peak: 9 players");
     expect(games[1]).not.toHaveProperty("peak_players");
+    expect(games[1]).not.toHaveProperty("peak_text");
+    const one = topGamesView(answer([{ ...game("Demo Game", 12, 1), peak_players: 1 }]));
+    expect((one?.games as Record<string, unknown>[])[0]?.peak_text).toBe("peak: 1 player");
   });
 });
 

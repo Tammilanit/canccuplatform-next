@@ -1,0 +1,377 @@
+/*
+ * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of six
+ * sizes, each a fixed share of the screen (`--canccu-u`), the same in every box and every theme.
+ * The sizes come from a legibility rule, not taste: a letter reads when it is 1/200 of the
+ * distance (AVIXA DISCAS, Basic Decision Making), so a size of s u reads to about 1.27·s screen
+ * heights. meta 3.4u (4.3H), heading and row 4u (5.1H), band 4.4u, title 5.5u (7H: the hall's
+ * back), number 8u (10H), display 16u (the large hero's one number).
+ * The roles are `!important` in `canccu-base`, as the box guards of #1006 are, so a theme keeps
+ * its fonts, case, spacing and colours but not its sizes; a theme's own elements use the tokens.
+ * The layout guard (packages/ui layout-guard.ts, `scale`) flags any box text off the steps.
+ * Out of the scale: full-screen claims, overlays, the stage and Ambient, which are no boxes.
+ */
+
+/* Registered, so each step is computed at the box and inherits as a length: a list's own unit
+   (games.css) cannot rescale it. */
+@property --canccu-type-meta {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-heading {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-row {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-band {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-title {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-number {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --canccu-type-display {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer canccu-base {
+  .canccu-region > .canccu-widget {
+    --canccu-type-meta: calc(3.4 * var(--canccu-u));
+    --canccu-type-heading: calc(4 * var(--canccu-u));
+    --canccu-type-row: calc(4 * var(--canccu-u));
+    --canccu-type-band: calc(4.4 * var(--canccu-u));
+    --canccu-type-title: calc(5.5 * var(--canccu-u));
+    --canccu-type-number: calc(8 * var(--canccu-u));
+    --canccu-type-display: calc(16 * var(--canccu-u));
+  }
+
+  /* Every heading a step down together (fit.ts fitHeads, guards.css): set on each box, where the
+     token is; on the layout, which has none, it was 0 px. */
+  .canccu-layout[data-heads-step="meta"] > .canccu-region > .canccu-widget {
+    --canccu-heads-size: var(--canccu-type-meta);
+  }
+
+  /* A box's own text, unless a part says otherwise, is meta: what screen.css always drew. */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget {
+    font-size: var(--canccu-type-meta) !important;
+  }
+
+  /* The boxes' top and foot padding: 2u, so a list holds its five rows (plan D8). */
+  .canccu-layout
+    > .canccu-region:not(
+      [data-role="header"],
+      [data-role="ticker"],
+      [data-role="full"],
+      [data-role="overlay"],
+      [data-role="backdrop"]
+    )
+    > .canccu-widget {
+    padding-block: calc(2 * var(--canccu-u));
+  }
+
+  /*
+   * An announcement, a Moments claim's too, in a box (plan D3): its title at the number step, its
+   * line at row, the rest meta; a long one steps whole steps down (fit.ts stepDown,
+   * `data-canccu-down`) before its lines clamp. A claim in the hero keeps the hall's floors (below).
+   * The ticker's one line keeps its own.
+   */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="full"],
+      [data-role="overlay"],
+      [data-role="backdrop"]
+    )
+    > .canccu-widget--announcement {
+    /* Its kicker is its box heading (guards.css). */
+    &
+      :not(
+        .canccu-widget__title *,
+        .canccu-widget__body *,
+        .canccu-widget__kicker,
+        .canccu-widget__kicker *
+      ) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    & .canccu-widget__title {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    & .canccu-widget__body {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &[data-canccu-down="1"] .canccu-widget__title {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-canccu-down="2"] .canccu-widget__title {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &:is([data-canccu-down="3"], [data-canccu-down="4"]) .canccu-widget__title,
+    &:is([data-canccu-down="2"], [data-canccu-down="3"], [data-canccu-down="4"])
+      .canccu-widget__body {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
+       title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
+       large hero until it steps down, its line at title, then row; never below, a long one clamps
+       (fit.ts). */
+    [data-role="hero"] > &.canccu-is-claim .canccu-widget__title {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    [data-role="hero"]
+      > &.canccu-is-claim[data-large]:not([data-canccu-down]:not([data-canccu-down="0"]))
+      .canccu-widget__title {
+      font-size: var(--canccu-type-display) !important;
+    }
+
+    [data-role="hero"] > &.canccu-is-claim .canccu-widget__body {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    /* Crowded (the Dashboard's small hero), the line steps to row, still over its floor of 3.5 %
+       of the height at 1080 and 1440, rather than clamp. */
+    [data-role="hero"]
+      > &.canccu-is-claim[data-canccu-down]:not([data-canccu-down="0"])
+      .canccu-widget__body {
+      font-size: var(--canccu-type-row) !important;
+    }
+  }
+
+  /* A claim's label in the hero, which is a box too: the box's heading step. */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-is-claim
+    .canccu-widget__kicker {
+    font-size: var(--canccu-type-heading) !important;
+  }
+
+  /* --- The roles, for every widget: heading, a name in a row, a big number, meta. A claimed
+     hot game, countdown or Right now is drawn as the widget is, so it takes them too. --- */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget:not(
+      .canccu-widget--announcement,
+      .canccu-is-claim:not(
+        .canccu-widget--hot_game,
+        .canccu-widget--countdown,
+        .canccu-widget--stats
+      )
+    ) {
+    /* Each box's heading, a kicker too: guards.css, one rule for all of them (#1006), at the
+       heading step. */
+
+    & .canccu-widget__name,
+    & .canccu-widget__rank {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    & .canccu-widget__big {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    &
+      :is(
+        .canccu-widget__meta,
+        .canccu-widget__subtitle,
+        .canccu-widget__state,
+        .canccu-widget__count,
+        .canccu-widget__peak,
+        .canccu-widget__move,
+        .canccu-widget__tag,
+        .canccu-widget__caption,
+        .canccu-widget__label,
+        .canccu-widget__detail,
+        .canccu-widget__gridline,
+        .canccu-widget__hour,
+        .canccu-widget__tick,
+        .canccu-widget__range,
+        .canccu-widget__now-pill,
+        .canccu-widget__legend,
+        .canccu-widget__initial,
+        .canccu-widget__day-name,
+        .canccu-widget__heat-hours
+      ) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* A claimed widget's label in the hero is that box's heading, as an announcement's (above). */
+    &.canccu-is-claim:is([data-role="hero"] > *) .canccu-widget__kicker {
+      font-size: var(--canccu-type-heading) !important;
+    }
+
+    /* Lists: name, rank and count in a row at the row step (Top games, Playing now, Voice
+       rooms, Standings). */
+    &:is(
+        .canccu-widget--now_playing,
+        .canccu-widget--top_games,
+        .canccu-widget--voice_rooms,
+        .canccu-widget--leaderboard
+      )
+      .canccu-widget__row
+      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank),
+    &.canccu-widget--top_games .canccu-widget__game > .canccu-widget__name {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    /* Playing now's five rows, too many for the box at the row step even drawn closer
+       (rows-fit.ts): a step smaller, at meta, before any of the five folds (#977). */
+    &[data-rows-small]
+      .canccu-widget__row
+      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* A list of one or two rows (rows-grow.ts): its rows at the title step, a lone row's count
+       at the number step (plan D4). */
+    &[data-rows-grown]
+      .canccu-widget__row
+      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank),
+    &[data-rows-grown].canccu-widget--top_games .canccu-widget__game > .canccu-widget__name {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    /* In the large hero its count is a stat as the hero's numbers are, at display (plan D6). */
+    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+      font-size: var(--canccu-type-display) !important;
+    }
+
+    /* The header and the ticker. */
+    &.canccu-widget--logo .canccu-widget__name,
+    &.canccu-widget--ticker :is(.canccu-widget__run, .canccu-widget__run *) {
+      font-size: var(--canccu-type-band) !important;
+    }
+
+    /* An event name too long for the header's line steps down (fit.ts fitTyped). */
+    &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &.canccu-widget--logo .canccu-widget__name[data-canccu-step="meta"] {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    &.canccu-widget--clock .canccu-widget__big {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    /* The countdown: its headline the title, its start and place a row, its digits a number. */
+    &.canccu-widget--countdown .canccu-widget__headline {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &.canccu-widget--countdown
+      :is(.canccu-widget__starts, .canccu-widget__where, .canccu-widget__delay) {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    /* Now and next: what is on now, its times, the title; the next item's name a row. */
+    &.canccu-widget--agenda_now
+      :is(.canccu-widget__name, .canccu-widget__starts, .canccu-widget__until) {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &.canccu-widget--agenda_now :is(.canccu-widget__where, .canccu-widget__delay),
+    &.canccu-widget--agenda_now .canccu-widget__row + .canccu-widget__row .canccu-widget__name {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    /* The coming hours: a dense timeline, its labels meta. */
+    &.canccu-widget--agenda_timeline
+      :is(.canccu-widget__name, .canccu-widget__starts, .canccu-widget__where) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit.ts
+       fitTyped), and the password stays at meta. */
+    &.canccu-widget--venue_info .canccu-widget__name {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &.canccu-widget--venue_info .canccu-widget__name[data-canccu-step="row"] {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &.canccu-widget--venue_info
+      :is(.canccu-widget__name[data-canccu-step="meta"], .canccu-widget__password) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* The large hero (a hero of most of the screen, fit.ts `markWide`): its number on display,
+       its headline a number (plan D6). */
+    &[data-large] .canccu-widget__big {
+      font-size: var(--canccu-type-display) !important;
+    }
+
+    &[data-large].canccu-widget--countdown .canccu-widget__headline {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    /* A countdown, a hot game, Right now's numbers or the food box too large for its box steps
+       whole steps down (fit.ts stepDown, `data-canccu-down`), never to a size between. */
+    &:is([data-canccu-down="1"]) .canccu-widget__big {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-canccu-down="2"] .canccu-widget__big {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &:is([data-canccu-down="3"], [data-canccu-down="4"]) .canccu-widget__big {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="1"]) .canccu-widget__big {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="2"]) .canccu-widget__big {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="3"]) .canccu-widget__big {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &.canccu-widget--countdown[data-canccu-down]:not([data-canccu-down="0"])
+      .canccu-widget__headline {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &[data-large].canccu-widget--countdown[data-canccu-down="1"] .canccu-widget__headline {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    /* Portrait's ticker band is 4/3 of landscape's: its run takes the title step to fill it. */
+    &.canccu-widget--ticker:is(.canccu-layout--pulse_portrait *)
+      :is(.canccu-widget__run, .canccu-widget__run *) {
+      font-size: var(--canccu-type-title) !important;
+    }
+  }
+}

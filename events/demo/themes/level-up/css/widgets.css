@@ -24,7 +24,7 @@
 }
 .t-hud__time {
   font-family: var(--canccu-font-display);
-  font-size: min(5.25rem, 62cqh);
+  font-size: var(--canccu-type-title);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -33,7 +33,7 @@
 }
 .t-hud__date {
   margin-top: 4px;
-  font-size: 1.6rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 .canccu-widget--clock::before {
@@ -72,7 +72,7 @@
 }
 .t-now__name {
   font-family: var(--canccu-font-display);
-  font-size: 3rem;
+  font-size: var(--canccu-type-title);
   font-weight: 700;
   line-height: 1.05;
 }
@@ -90,7 +90,7 @@
   margin-top: 8px;
 }
 .t-now__left {
-  font-size: 1.6rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 .t-next {
@@ -116,7 +116,7 @@
   grid-row: span 2;
   min-width: 3.1em;
   font-family: var(--canccu-font-display);
-  font-size: 2rem;
+  font-size: var(--canccu-type-row);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--canccu-color-primary);
@@ -125,7 +125,7 @@
   font-weight: 600;
 }
 .t-next__place {
-  font-size: 1.5rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 @container (max-height: 760px) {
@@ -141,7 +141,7 @@
     gap: 26px;
   }
   .t-now__name {
-    font-size: 2.6rem;
+    font-size: var(--canccu-type-title);
   }
   .t-next__item:nth-child(n + 4) {
     display: none;
@@ -156,13 +156,13 @@
 }
 .t-count__label {
   font-family: var(--canccu-font-heading);
-  font-size: 2rem;
+  font-size: var(--canccu-type-row);
   font-weight: 700;
   line-height: 1.1;
 }
 .t-count__remaining {
   font-family: var(--canccu-font-display);
-  font-size: min(6rem, 34cqh);
+  font-size: var(--canccu-type-number);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -175,7 +175,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1em;
-  font-size: 1.5rem;
+  font-size: var(--canccu-type-meta);
   color: var(--canccu-color-text-muted);
 }
 .t-count__pct {
@@ -193,7 +193,7 @@
   .t-count__remaining {
     grid-column: 2;
     grid-row: 1 / span 2;
-    font-size: min(7.5rem, 48cqh);
+    font-size: var(--canccu-type-number);
   }
   .t-count .t-xp,
   .t-count__foot {
@@ -225,7 +225,7 @@
   width: 54px;
   height: 58px;
   font-family: var(--canccu-font-display);
-  font-size: 1.9rem;
+  font-size: var(--canccu-type-row);
   font-weight: 700;
   /* An outlined hexagon: the outer shape is the border, the inner one the face. */
   background:
@@ -257,7 +257,7 @@
   text-overflow: ellipsis;
 }
 .t-rung--1 .t-rung__name {
-  font-size: 2rem;
+  font-size: var(--canccu-type-row);
 }
 .t-rung__score {
   grid-area: score;
@@ -265,7 +265,7 @@
   line-height: 1.05;
   text-align: right;
   font-family: var(--canccu-font-display);
-  font-size: 2rem;
+  font-size: var(--canccu-type-row);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -274,7 +274,7 @@
   align-self: start;
   line-height: 1.1;
   font-family: var(--canccu-font-display);
-  font-size: 1.35rem;
+  font-size: var(--canccu-type-meta);
   font-weight: 700;
   text-align: right;
   color: var(--canccu-color-text-muted);

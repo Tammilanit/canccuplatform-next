@@ -39,7 +39,6 @@
   .canccu-widget--activity_graph .canccu-widget__head .canccu-widget__meta {
     flex: none;
     margin: 0;
-    font-size: calc(3 * var(--canccu-u));
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--canccu-color-text-muted);
@@ -231,7 +230,6 @@
     bottom: calc(var(--canccu-mark, 0) * 10%);
     left: 50%;
     translate: -50% calc(-0.4 * var(--canccu-u));
-    font-size: calc(3 * var(--canccu-u));
     font-style: normal;
     font-weight: 800;
     line-height: 1;
@@ -300,7 +298,6 @@
     flex-wrap: wrap;
     gap: calc(0.6 * var(--canccu-u)) calc(2 * var(--canccu-u));
     margin-top: calc(1.2 * var(--canccu-u));
-    font-size: calc(3 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 

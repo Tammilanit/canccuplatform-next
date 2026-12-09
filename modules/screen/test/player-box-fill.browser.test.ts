@@ -67,6 +67,8 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       const digits = partsOf(f, "big");
       expect(digits.length).toBeGreaterThan(0);
       expect(largest(digits)).toBeGreaterThan(largest(f.parts.filter((p) => !digits.includes(p))));
+      // A whole step of the type scale, never one between (#1030).
+      expect(["16.0", "8.0", "5.5", "4.0"]).toContain((largest(digits) / f.unit).toFixed(1));
     },
   );
 
@@ -82,8 +84,10 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(share);
       const [name] = partsOf(f, "big");
       // The hero's name grows past its old 9.3 units; a Dashboard box beside its cover keeps at
-      // least the catalogue's 46 px (widgets.md), the rail more.
-      const floor = { "Pulse hero": 10, "Pulse rail": 5.5 }[box as string] ?? 4.4;
+      // least the catalogue's 46 px (widgets.md), the rail more. #1030: the type scale has no
+      // 4.4u name, so above the Dashboard hero's turn marks, where the title step (5.5u) runs
+      // past the foot, the name takes the row step (4u) and the box the title step.
+      const floor = { "Pulse hero": 10, "Pulse rail": 5.5, "Dashboard hero": 4 }[box as string] ?? 4.4; // prettier-ignore
       expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(floor);
     },
   );
@@ -94,6 +98,39 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     balanced(f, "the hero's claim");
     const [cover] = partsOf(f, "image");
     expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(0.3);
+  });
+
+  // The hero is a box (#1030): a claim there keeps the type scale, its label the box's heading.
+  it.each<[Box, string]>([
+    ["Pulse hero", "hot_game"],
+    ["Dashboard hero", "hot_game"],
+    ["Dashboard hero", "announcement"],
+  ])("draws a claim in the %s (%s) on the type scale", async (box, template) => {
+    const content =
+      template === "hot_game"
+        ? { game: GAME, players: 14, since: new Date(Date.now()).toISOString() }
+        : { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
+    const f = await filled(box, { claim: claim("hero", template, content) });
+    const off = f.parts
+      .filter((p) => !p.classes.includes("image") && p.size > 0)
+      .filter((p) => ![3.4, 4, 4.4, 5.5, 8, 16].some((s) => Math.abs(p.size - s * f.unit) <= 0.5))
+      .map((p) => `${p.classes} ${(p.size / f.unit).toFixed(2)}u`);
+    expect(off).toEqual([]);
+    const kicker = f.parts.find((p) => p.classes.includes("kicker") || p.classes.includes("label-text")); // prettier-ignore
+    expect(((kicker?.size ?? 0) / f.unit).toFixed(2)).toBe("4.00");
+  });
+
+  // The small showcase's card (stack/handed.mjs withSmallShowcase): crowded in the Dashboard's
+  // hero, its line steps to row rather than clamp, its title stays at number (the hall's floors).
+  it("shows a showcase in the Dashboard hero whole, its line a step down", async () => {
+    const content = { title: "Grand final on the main stage", body: "Seats open 20:30 · bring your own headset", level: "info" }; // prettier-ignore
+    const f = await filled("Dashboard hero", { claim: claim("hero", "announcement", content) });
+    const [title] = partsOf(f, "title");
+    const body = partsOf(f, "body");
+    expect(((title?.size ?? 0) / f.unit).toFixed(2)).toBe("8.00");
+    expect(body.map((p) => (p.size / f.unit).toFixed(2))).toContain("4.00");
+    expect(f.problems).toEqual([]);
+    expect(f.whole).toBe(true);
   });
 
   it("scales an announcement in the rail to the box", async () => {

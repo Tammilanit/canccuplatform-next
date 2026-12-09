@@ -173,8 +173,15 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
     const all = found.headings.flat();
     expect(new Set(all.map((h) => h.face)).size).toBe(1);
     expect(new Set(all.map((h) => h.size)).size).toBe(1);
-    // The graph's heading on one line, whole, its peak beside it inside the box.
-    expect(found.head).toEqual({ lines: 1, cut: false, beside: true, inside: true });
+    // The graph's heading whole, its peak beside it inside the box.
+    // #1030: at the type scale's last step (meta) a heading still too long wraps to two lines.
+    expect(found.head?.lines).toBeLessThanOrEqual(2);
+    expect({ ...found.head, lines: 1 }).toEqual({
+      lines: 1,
+      cut: false,
+      beside: true,
+      inside: true,
+    });
     // Every name whole, on at most two lines.
     expect(found.names.map((n) => n.text)).toContain("World of Warcraft: Forever");
     for (const n of found.names) expect({ ...n, lines: Math.min(n.lines, 2) }).toEqual({ ...n, cut: false }); // prettier-ignore

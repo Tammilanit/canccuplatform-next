@@ -34,7 +34,6 @@
 
   .canccu-widget__day-name {
     align-self: center;
-    font-size: calc(3 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
@@ -97,20 +96,13 @@
     display: flex;
     justify-content: space-between;
     padding-left: calc(6.3 * var(--canccu-u));
-    font-size: calc(3 * var(--canccu-u));
     font-variant-numeric: tabular-nums;
     color: var(--canccu-color-text-muted);
   }
 
-  .canccu-widget--top_games .canccu-widget__meta:has(.canccu-widget__players) {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    row-gap: 0;
-  }
-
-  .canccu-widget--top_games .canccu-widget__players {
-    flex-basis: 100%;
-    font-size: calc(3 * var(--canccu-u));
+  /* "peak: 4 players", its own column after the move (#1030); its size is the scale's meta step. */
+  .canccu-widget--top_games .canccu-widget__peak {
+    min-width: 9em;
     font-weight: 500;
     text-align: end;
     color: var(--canccu-color-text-muted);

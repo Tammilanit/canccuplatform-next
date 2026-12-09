@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { cutText, drawnParts, drawnShare, emptiestBand, overlapping } from "./stack/clear.mjs";
+import {
+  cutText,
+  drawnParts,
+  drawnShare,
+  emptiestBand,
+  fillLimit,
+  overlapping,
+} from "./stack/clear.mjs";
 
 const at = (left: number, top: number, right: number, bottom: number) => ({
   left,
@@ -128,5 +135,19 @@ describe("cutText", () => {
   // Each text above overhangs its line box by 8 px, as a title at line height 1.05 does.
   it("passes texts drawn whole inside the box", () => {
     expect(cutText(box, [text("title", 200, 420), text("body", 430, 520)])).toEqual([]);
+  });
+});
+
+// #1030 (the PO, 2026-12-09): fixed type sizes may leave up to 40 % of a sparse list or of
+// portrait numbers empty; every other box keeps #980's quarter.
+describe("fillLimit", () => {
+  const box = { list: false, rows: 0, numbers: false, portrait: false };
+  it("allows 40 % for a list of one or two rows and for portrait numbers, a quarter else", () => {
+    expect(fillLimit({ ...box, list: true, rows: 1 })).toBe(0.4);
+    expect(fillLimit({ ...box, list: true, rows: 2 })).toBe(0.4);
+    expect(fillLimit({ ...box, list: true, rows: 3 })).toBe(0.25);
+    expect(fillLimit({ ...box, numbers: true, portrait: true })).toBe(0.4);
+    expect(fillLimit({ ...box, numbers: true })).toBe(0.25);
+    expect(fillLimit({ ...box, portrait: true, rows: 1 })).toBe(0.25);
   });
 });

@@ -21,8 +21,9 @@ const FITTED = [
   ),
   `.canccu-region:not([data-role="ticker"]) > ${FOOD}`,
   // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
-  // less room than its shape (the Dashboard hero's turn marks), steps them down.
-  ...["countdown", "hot_game"].map(
+  // less room than its shape (the Dashboard hero's turn marks), steps them down; and Right now's
+  // numbers, which since #1030 keep the type scale's steps in a portrait strip too.
+  ...["countdown", "hot_game", "stats"].map(
     (type) =>
       `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
   ),
@@ -64,10 +65,33 @@ const BOXES =
  * box cannot query its own size. Landscape's widest boxes beside the hero, a claim at about 1.9,
  * stay stacked.
  */
+/** The share of the layout's width and height a large hero covers at least. */
+const LARGE = 0.6;
+
 export function markWide(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(BOXES))
     if (box.clientHeight > 0)
       box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
+  // Top games' peak column (#1030, C2) only in a box of at least 60 % of the screen's width (the
+  // Pulse hero is 63 %): in a narrower one it took the name's room and folded the 5th game.
+  for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--top_games")) {
+    const layout = box.closest(".canccu-layout");
+    if (layout === null || box.clientWidth === 0) continue;
+    box.toggleAttribute("data-roomy", box.clientWidth >= LARGE * layout.clientWidth);
+  }
+  // The large hero (#1030 D6): a hero of most of the screen, as the Pulse's, Split's and Hero's
+  // and a grown showcase are, draws its number at the type scale's display step (type-scale.css).
+  for (const box of root.querySelectorAll<HTMLElement>(
+    '.canccu-region[data-role="hero"] > .canccu-widget',
+  )) {
+    const layout = box.closest(".canccu-layout");
+    if (layout === null || box.clientHeight === 0) continue;
+    const { width, height } = layout.getBoundingClientRect();
+    box.toggleAttribute(
+      "data-large",
+      box.clientWidth >= LARGE * width && box.clientHeight >= LARGE * height,
+    );
+  }
 }
 
 export function fitAnnouncements(root: ParentNode): void {
@@ -84,11 +108,18 @@ export function fitAnnouncements(root: ParentNode): void {
     const over = () =>
       box.scrollHeight > box.clientHeight ||
       (across && box.scrollWidth > box.clientWidth) ||
-      (inBox && pastFoot(box));
+      (inBox && pastFoot(box)) ||
+      // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
+      // a list that keeps its height, which neither the box's scroll size nor its children show.
+      statsPastFoot(box) ||
+      statsCrowded(box);
     box.removeAttribute("data-no-details");
     // The last fit's clamps would let a larger step pass (a hidden body adds no height).
-    if (inBox) clampParts(box).forEach(clearClamp);
-    stepDown(box, over);
+    const clamps = inBox || box.matches(FOOD);
+    if (clamps) clampParts(box).forEach(clearClamp);
+    // The food box's note gives way at each step before its lead and pizzeria step down.
+    const food = box.matches(FOOD);
+    stepDown(box, food ? () => (clampLines(box, over), over()) : over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
     // again without it.
@@ -96,7 +127,7 @@ export function fitAnnouncements(root: ParentNode): void {
       box.setAttribute("data-no-details", "");
       stepDown(box, over);
     }
-    if (inBox) clampLines(box, over);
+    if (clamps) clampLines(box, over);
     box.dataset.fit = key;
   }
 }
@@ -104,6 +135,57 @@ export function fitAnnouncements(root: ParentNode): void {
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .canccu-widget--announcement';
+
+/** Whether a stat of Right now's reaches into the box's padding at its foot. */
+function statsPastFoot(box: HTMLElement): boolean {
+  const stats = box.querySelectorAll<HTMLElement>(".canccu-widget__stat");
+  if (stats.length === 0) return false;
+  const s = getComputedStyle(box);
+  const foot =
+    box.getBoundingClientRect().bottom -
+    parseFloat(s.borderBottomWidth) -
+    parseFloat(s.paddingBottom);
+  return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + 1);
+}
+
+/** Overlap of two stats' text, as a share of the smaller height, that counts as crowded. */
+const CROWDED = 0.125;
+
+/**
+ * Whether two of Right now's numbers draw into each other: a theme's tall face reaches past its
+ * line box (dashboard.mjs statsApart). Text areas of neighbouring stats overlap a little in every
+ * face without the ink touching (the default face's 8u counts: 10%; Esports' condensed face: 15%),
+ * so only an overlap past an eighth of the smaller height counts.
+ */
+function statsCrowded(box: HTMLElement): boolean {
+  const drawn = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")].map((stat) => {
+    // The text runs and the arrows only: the number and its label are flex items as wide as
+    // their column, so a range over the whole stat would count their boxes, not the ink.
+    const rects = [...stat.querySelectorAll(".canccu-widget__trend")].map((a) =>
+      a.getBoundingClientRect(),
+    );
+    const walk = stat.ownerDocument.createTreeWalker(stat, NodeFilter.SHOW_TEXT);
+    for (let text = walk.nextNode(); text !== null; text = walk.nextNode()) {
+      const range = stat.ownerDocument.createRange();
+      range.selectNodeContents(text);
+      rects.push(range.getBoundingClientRect());
+    }
+    const ink = rects.filter((r) => r.width > 0);
+    return {
+      left: Math.min(...ink.map((r) => r.left)),
+      right: Math.max(...ink.map((r) => r.right)),
+      top: Math.min(...ink.map((r) => r.top)),
+      bottom: Math.max(...ink.map((r) => r.bottom)),
+    };
+  });
+  return drawn.some((a, i) =>
+    drawn.slice(i + 1).some((b) => {
+      const shared = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      const least = Math.min(a.bottom - a.top, b.bottom - b.top);
+      return a.left < b.right && b.left < a.right && shared > CROWDED * least;
+    }),
+  );
+}
 
 /**
  * Whether the card's parts reach into its padding at its foot: a flex column's scrollHeight does
@@ -129,6 +211,9 @@ function pastFoot(box: HTMLElement): boolean {
  * then the title does the same down to one line. The whole text is the ticker's line beside it.
  */
 function clampParts(box: HTMLElement): (HTMLElement | null)[] {
+  // The food box's pickup note, the holder's own words of any length, at the scale's meta floor
+  // in Portrait's half venue rail (#1030): it ends in "…", else goes; the hub has it whole.
+  if (box.matches(FOOD)) return [...box.querySelectorAll<HTMLElement>(".canccu-widget__detail")];
   return [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
     box.querySelector<HTMLElement>(`.canccu-widget__level > ${part}`),
   );
@@ -163,9 +248,12 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
 function stepDown(box: HTMLElement, over: () => boolean): void {
   let i = 0;
   box.style.setProperty("--canccu-fit", "1");
+  // A box on the type scale (type-scale.css) steps its parts a whole step down instead (#1030).
+  box.dataset.canccuDown = "0";
   while (over() && i < STEPS.length - 1) {
     i += 1;
     box.style.setProperty("--canccu-fit", String(STEPS[i]));
+    box.dataset.canccuDown = String(i);
   }
 }
 
@@ -173,35 +261,40 @@ function stepDown(box: HTMLElement, over: () => boolean): void {
 const TYPED = ["name", "password"]
   .map((part) => `.canccu-widget--venue_info .canccu-widget__${part}`)
   .join(", ");
+/** The header's event name: beside a logo in a narrow header, a wide face ran it past its line. */
+const BANNER = '.canccu-region[data-role="header"] > .canccu-widget--logo > .canccu-widget__name';
 
 /**
- * Each typed text on one line, stepped down while it runs past its line (rail.css holds the
- * readability floor); one too long even at the floor wraps to lines of its own (`data-wrap`),
- * which a theme that sizes the text itself, and so ignores the step, gets at once.
+ * Each typed text on one line, stepped down the type scale while it runs past its line (#1030:
+ * the name title → row → meta, the password already at meta; type-scale.css draws the step);
+ * one too long even at meta wraps to lines of its own (`data-wrap`). The header's event name
+ * steps band → row → meta the same way, and one too long even then ends in "…" (logo.css).
  */
 export function fitTyped(root: ParentNode): void {
   watchFonts();
-  for (const text of root.querySelectorAll<HTMLElement>(TYPED)) {
+  for (const text of root.querySelectorAll<HTMLElement>(`${TYPED}, ${BANNER}`)) {
     if (text.clientWidth === 0) continue;
     const key = `${String(text.clientWidth)}:${String(fontLoads)}:${String(styles)}:${text.textContent}`;
     if (text.dataset.fit === key) continue;
     delete text.dataset.wrap;
-    let i = 0;
-    text.style.setProperty("--canccu-fit", "1");
+    const banner = text.matches(BANNER);
+    const steps = banner
+      ? ["band", "row", "meta"]
+      : text.matches(".canccu-widget__name")
+        ? ["title", "row", "meta"]
+        : ["meta"];
     const over = () => text.scrollWidth > text.clientWidth;
-    while (over() && i < STEPS.length - 1) {
-      i += 1;
-      text.style.setProperty("--canccu-fit", String(STEPS[i]));
+    for (const step of steps) {
+      text.dataset.canccuStep = step;
+      if (!over()) break;
     }
-    if (over()) text.dataset.wrap = "";
+    if (over() && !banner) text.dataset.wrap = "";
     text.dataset.fit = key;
   }
 }
 
 /** The graph's head (#1006): its heading and its peak on one line, whatever the theme's font. */
 const HEADS = ".canccu-widget--activity_graph > .canccu-widget__head";
-/** The readable floor: test/stack/readability.mjs's 2.5 % of the screen's short side, and a hair. */
-const FLOOR = 0.0255;
 /** The peak in two balanced lines takes a little over half its one line's width. */
 const STACKED = 0.56;
 
@@ -209,8 +302,9 @@ const STACKED = 0.56;
  * Each graph's head fitted to one row (#1006), keeping one heading size on the screen (#1023,
  * guards.css): first a peak that does not fit stacks in two short lines beside its heading
  * ("peak 34 ·" over "Fri 22:00") and the gap halves; then every box's heading steps down together
- * (`--canccu-heads-fit` on the layout), the peaks with them, never under the readable floor; then a
- * heading still too long closes up its tracking. Only one too long even then ends in "…"
+ * (`data-heads-step` on the layout: the type scale's meta step, type-scale.css, #1030); then a
+ * heading still too long closes up its tracking, then wraps to two lines. Only a word too long
+ * even then ends in "…"
  * (graphs.css). The peaks step inline, in steps that hold over a theme's own sizes (in rem).
  */
 export function fitHeads(root: ParentNode): void {
@@ -224,16 +318,16 @@ export function fitHeads(root: ParentNode): void {
   const keyOf = () =>
     `${heads.map((h) => `${String(h.clientWidth)}:${h.textContent}`).join("|")}:${measureEpoch()}`;
   if (layout.dataset.headsFit === keyOf()) return;
-  const before = layout.style.getPropertyValue("--canccu-heads-fit");
-  layout.style.removeProperty("--canccu-heads-fit");
-  for (const head of heads) for (const el of [head, ...head.children]) el.removeAttribute("style");
-  const view = layout.ownerDocument.defaultView;
-  const floor = FLOOR * Math.min(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
+  const before = layout.dataset.headsStep ?? "";
+  delete layout.dataset.headsStep;
+  for (const head of heads)
+    for (const el of [head, ...head.children]) {
+      el.removeAttribute("style");
+      el.removeAttribute("data-wrap");
+    }
   const parts = heads.flatMap((head) => {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
-    if (title === undefined) return [];
-    const size = meta === undefined ? 0 : parseFloat(getComputedStyle(meta).fontSize) || 0;
-    return [{ head, title, meta, size }];
+    return title === undefined ? [] : [{ head, title, meta }];
   });
   const over = (p: { title: HTMLElement }) => p.title.scrollWidth > p.title.clientWidth + 1;
   for (const { head, meta, title } of parts) {
@@ -242,15 +336,16 @@ export function fitHeads(root: ParentNode): void {
     Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
     head.style.columnGap = "calc(1 * var(--canccu-u))";
   }
+  // The type scale's one step down (#1030): every heading to meta, together, so they stay alike.
   let step = "";
-  for (let i = 1; parts.some(over) && i < STEPS.length; i += 1) {
-    const factor = STEPS[i] ?? 1;
-    step = String(factor);
-    layout.style.setProperty("--canccu-heads-fit", step);
-    for (const { meta, size } of parts)
-      if (meta !== undefined) meta.style.fontSize = `${String(Math.min(size, Math.max(floor, size * factor)))}px`; // prettier-ignore
+  if (parts.some(over)) {
+    step = "meta";
+    layout.dataset.headsStep = step;
   }
   for (const p of parts) if (over(p)) p.title.style.letterSpacing = "0.02em";
+  // No step under meta: a heading still too long wraps to two balanced lines, whole, as a
+  // list's name does (#1030; on main it shrank under 3.4u).
+  for (const p of parts) if (over(p)) p.title.dataset.wrap = "";
   // Every box's heading changed size: the other fits measure again (their keys hold the epoch).
   if (step !== before) restyled();
   layout.dataset.headsFit = keyOf();

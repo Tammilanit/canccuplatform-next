@@ -155,30 +155,56 @@ export function cutText(box, texts) {
 const HERO = '.canccu-region[data-role="hero"] > .canccu-widget';
 const HERO_BOX = [`${HERO}.canccu-is-claim`, `${HERO}.canccu-is-active`, HERO];
 
-/** The hero's shown box leaves no empty band over a quarter of its height (drawnParts). */
+/** The selectors a box's fill limit (fillLimit) reads in the page. */
+export const FILL_FACTS = {
+  lists: ".canccu-widget--now_playing, .canccu-widget--top_games, .canccu-widget--voice_rooms",
+  rows: ".canccu-widget__row",
+  numbers: ".canccu-widget--stats",
+};
+
+/**
+ * The widest empty band a box may leave down it: a quarter (#980), but 40 % for a list of one or
+ * two rows and for Right now's numbers on a portrait screen, which keep the type scale's fixed
+ * sizes (#1030, the PO's answer of 2026-12-09).
+ */
+export function fillLimit({ rows, list, numbers, portrait }) {
+  return (list && rows <= 2) || (numbers && portrait) ? 0.4 : 0.25;
+}
+
+/** The hero's shown box leaves no empty band over its limit (fillLimit) of its height. */
 export async function panelFilled(page) {
-  const found = await page.evaluate((heroBox) => {
-    const box = heroBox.map((s) => document.querySelector(s)).find((e) => e !== null);
-    if (box === undefined) return null;
-    const extent = (e) => {
-      const r = e.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-    };
-    const elements = [...box.querySelectorAll("*")].map((e) => ({
-      extent: extent(e),
-      classes: [...e.classList],
-      inArt: e.closest(".canccu-widget__art") !== null,
-      inFx: e.closest(".canccu-fx-layer") !== null,
-      hidden: getComputedStyle(e).visibility === "hidden",
-      leaf: e.childElementCount === 0,
-      text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
-      mask: getComputedStyle(e).maskImage,
-    }));
-    return { name: box.className, panel: extent(box), elements };
-  }, HERO_BOX);
+  const found = await page.evaluate(
+    ([heroBox, facts]) => {
+      const box = heroBox.map((s) => document.querySelector(s)).find((e) => e !== null);
+      if (box === undefined) return null;
+      const extent = (e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      };
+      const elements = [...box.querySelectorAll("*")].map((e) => ({
+        extent: extent(e),
+        classes: [...e.classList],
+        inArt: e.closest(".canccu-widget__art") !== null,
+        inFx: e.closest(".canccu-fx-layer") !== null,
+        hidden: getComputedStyle(e).visibility === "hidden",
+        leaf: e.childElementCount === 0,
+        text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
+        mask: getComputedStyle(e).maskImage,
+      }));
+      const layout = box.closest(".canccu-layout");
+      const fill = {
+        list: box.matches(facts.lists),
+        rows: box.querySelectorAll(facts.rows).length,
+        numbers: box.matches(facts.numbers),
+        portrait: layout !== null && layout.clientHeight > layout.clientWidth,
+      };
+      return { name: box.className, panel: extent(box), elements, fill };
+    },
+    [HERO_BOX, FILL_FACTS],
+  );
   if (found === null) throw new Error("the screen shows no hero box");
   const share = emptiestBand(found.panel, drawnParts(found.elements));
-  if (share > 0.25)
+  if (share > fillLimit(found.fill))
     throw new Error(
       `the hero (${found.name}) leaves ${Math.round(share * 100)} % of its height empty in one band`,
     );

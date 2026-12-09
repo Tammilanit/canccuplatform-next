@@ -1,0 +1,70 @@
+/*
+ * Moments' pizza claim on the ticker (a layout without a venue rail), split from food.css: the
+ * food box's look as one line of the ticker. In `canccu-base`, so a theme restyles any of it.
+ */
+@layer canccu-base {
+  /*
+   * Moments' pizza claim on the ticker (a layout without a venue rail): one line as the ticker's
+   * own, the box's heading as its label, then the order's row in the box's words; no lead or QR.
+   */
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: calc(2.4 * var(--canccu-u));
+    padding: 0 calc(2.4 * var(--canccu-u)) 0 0;
+    white-space: nowrap;
+  }
+
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__title {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 0 calc(2.4 * var(--canccu-u));
+    background: var(--canccu-color-primary);
+    color: var(--canccu-color-primary-text);
+    font-size: calc(3.4 * var(--canccu-u));
+  }
+
+  /* The claim's pizzeria fallback is a `__headline` (9.3u, display); the ticker's line keeps
+     the old title's size, never taller than the band (#1006). */
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__headline {
+    display: block;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-size: calc(3.4 * var(--canccu-u));
+    line-height: 1.2;
+  }
+
+  /* The box's wrap and fit (#775) are not the ticker's: its one line ends a long name with an
+     ellipsis, as the ticker's own text does. */
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__name {
+    min-width: 0;
+    overflow: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__lead,
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__qr,
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__detail {
+    display: none;
+  }
+
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__row {
+    display: flex;
+    align-items: baseline;
+    gap: calc(1.6 * var(--canccu-u));
+    min-width: 0;
+  }
+
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__meta {
+    display: inline;
+    font-size: calc(4.4 * var(--canccu-u));
+    color: var(--canccu-color-text);
+  }
+
+  .canccu-region[data-role="ticker"] > .canccu-widget--food_status .canccu-widget__meta::before {
+    content: "· ";
+  }
+}

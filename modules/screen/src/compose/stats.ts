@@ -13,8 +13,8 @@ import type { Presence } from "./features.js";
 import type { Sources } from "./sources.js";
 
 const DAY_MS = 24 * 3600_000;
-const TREND_WINDOW_MS = 10 * 60_000;
-const TREND_HOLD_MS = 60_000;
+export const TREND_WINDOW_MS = 10 * 60_000;
+export const TREND_HOLD_MS = 60_000;
 /** A count older than this many intervals no longer says who is online now. */
 const LIVE_INTERVALS = 3;
 export const CHECKINS_REREAD_MS = 10_000;
@@ -34,6 +34,9 @@ export interface PresenceCount {
 
 const presenceKey = (): string => tenantKey("screen", "presence", "counts");
 const checkinsKey = (): string => tenantKey("screen", "checkins", "arrival");
+/** Every check-in count read, kept 25 minutes for its arrow (#1030), as the presence counts are. */
+const arrivalsKey = (): string => tenantKey("screen", "checkins", "counts");
+const ARRIVALS_MS = 25 * 60_000;
 const staleKey = (): string => tenantKey("screen", "checkins", "arrival", "stale");
 
 const count = (v: unknown): number | null =>
@@ -198,6 +201,8 @@ export function statsView(
   timeZone: string,
   nowMs: number,
   sinceMs = -Infinity,
+  /** The check-in counts kept for their arrow. */
+  arrivals: readonly { at: number; count: number }[] = [],
 ): Record<string, unknown> | null {
   const sorted = counts.filter((c) => c.at > nowMs - DAY_MS).sort((a, b) => a.at - b.at);
   const last = latest(sorted, nowMs);
@@ -216,7 +221,11 @@ export function statsView(
     view.online_peak = peakOf(counted, fields.online, timeZone);
     view.in_voice_peak = peakOf(counted, fields.in_voice, timeZone);
   }
-  if (checkedIn !== null) view.checked_in = checkedIn;
+  if (checkedIn !== null) {
+    view.checked_in = checkedIn;
+    const kept = [...arrivals].sort((a, b) => a.at - b.at);
+    view.checked_in_trend = trendOf(kept, (c) => c.count, nowMs);
+  }
   // An absent field, never an undefined one: the fingerprint and the player read the same JSON.
   const fields = Object.entries(view).filter(([, v]) => v !== undefined);
   return fields.length === 0 ? null : Object.fromEntries(fields);
@@ -256,6 +265,7 @@ async function checkedIn(
     return { count: kept?.count ?? null, retryAt: null };
   }
   await kv.set(checkinsKey(), JSON.stringify({ count: read, read_at: nowMs }), DAY_MS);
+  await kv.addExpiring(arrivalsKey(), JSON.stringify({ at: nowMs, count: read }), nowMs + ARRIVALS_MS); // prettier-ignore
   return { count: read, retryAt: null };
 }
 
@@ -319,9 +329,10 @@ export async function readStats(
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
   const kept = counts ?? (await readCounts(kv, nowMs));
   const arrivals = await checkedIn(kv, sources, tenant, nowMs);
+  const counted = (await kv.live(arrivalsKey(), nowMs)).map((m) => JSON.parse(m) as { at: number; count: number }); // prettier-ignore
   const changes = [liveUntil(kept, nowMs), arrivals.retryAt].filter((t) => t !== null);
   return {
-    view: statsView(kept, arrivals.count, timeZone, nowMs, sinceMs),
+    view: statsView(kept, arrivals.count, timeZone, nowMs, sinceMs, counted),
     changesAt: changes.length === 0 ? null : Math.min(...changes),
   };
 }

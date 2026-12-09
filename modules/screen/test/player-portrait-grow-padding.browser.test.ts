@@ -4,6 +4,8 @@
  * card padding is a rem, and its portrait rail, grown a third, set its next item's "Board games
  * corner" and "Café" 2 px from the card's edge, which the layout guard fails. In Chromium, with
  * Terminal's fonts, tokens and CSS, on the run of show the demo stack's portrait rail drew.
+ * Since #1030 (plan D5) a portrait box no longer grows its type; its text still stays inside its
+ * padding.
  */
 import { readFile } from "node:fs/promises";
 import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
@@ -91,8 +93,8 @@ describe.skipIf(browser === undefined)("a grown portrait box", { timeout: 120_00
     const grown = await p.$eval(".canccu-region--rail > .canccu-widget", (w) => w.dataset.growStep);
     await p.close();
     expect(problems).toEqual([]);
-    // It still grows, as far as its padding allows.
-    expect(grown).toBeDefined();
+    // #1030 (plan D5): portrait takes the type scale as landscape does, so no box grows its type.
+    expect(grown).toBeUndefined();
   });
 
   it("grows no text into a wide padding", async () => {
