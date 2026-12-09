@@ -81,7 +81,7 @@ export function pick(patterns, list) {
  */
 export function changedShots(paths, list) {
   const ci = screensFor(paths);
-  const allowed = new Set(ci ? chosen({ themes: ci.themes, strips: ci.strips }) : []);
+  const allowed = new Set(ci ? chosen({ themes: ci.themes, strips: ci.strips, shots: ci.shots }) : []);
   const screens = list.filter((s) => s.group === "screens" && allowed.has(s.name));
   const shots = new Set();
   const notes = [];
