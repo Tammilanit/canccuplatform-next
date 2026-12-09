@@ -20,27 +20,45 @@ export async function removeRunFiles(deps: Deps, scope: TestScope): Promise<numb
     const { rows } = await c.query(
       `SELECT 'photos' AS kind, id, file, bytes FROM tournament_photos WHERE tournament_id = $1
        UNION ALL
-       SELECT 'screens', id, file, bytes FROM tournament_screens WHERE session_id = ANY($2)`,
-      [scope.tournament_id, scope.session_ids],
+       SELECT 'screens', id, file, bytes FROM tournament_screens WHERE session_id = ANY($2)
+       UNION ALL
+       SELECT 'footage', id, file, bytes FROM tournament_footage
+         WHERE session_id = ANY($2) OR user_id = ANY($3)`,
+      [scope.tournament_id, scope.session_ids, scope.sim_user_ids],
     );
-    return rows as { kind: "photos" | "screens"; id: string; file: string; bytes: number }[];
+    return rows as {
+      kind: "photos" | "screens" | "footage";
+      id: string;
+      file: string | null;
+      bytes: number;
+    }[];
   });
   let removed = 0;
   for (const f of found) {
+    let extra = 0;
     const gone = await deps.db.tenant(async (c) => {
-      const table = f.kind === "photos" ? "tournament_photos" : "tournament_screens";
-      const { rows: gone } = await c.query(`DELETE FROM ${table} WHERE id = $1 RETURNING 1`, [
-        f.id,
-      ]);
+      const table = `tournament_${f.kind}`;
+      const { rows: gone } = await c.query(
+        `DELETE FROM ${table} WHERE id = $1 RETURNING ${f.kind === "footage" ? "original_file, original_bytes" : "1"}`,
+        [f.id],
+      );
       if (gone.length === 0) return false;
+      if (f.kind === "footage") {
+        // A clip's upload as sent is a second file with its own reservation.
+        const g = gone[0] as { original_file: string | null; original_bytes: string | number };
+        if (g.original_file !== null) await deps.files.remove(`footage/${g.original_file}`);
+        extra = Number(g.original_bytes);
+        if (f.file !== null) await deps.files.remove(`footage/${f.file}`);
+        return true;
+      }
       // A reading names its screen only: it goes with it, as nothing else can find it later.
       if (f.kind === "screens")
         await c.query(`DELETE FROM tournament_reads WHERE screen_id = $1`, [f.id]);
-      await removePhoto(deps.files, f.file, f.kind);
+      await removePhoto(deps.files, f.file ?? "", f.kind);
       return true;
     });
     if (!gone) continue;
-    await releaseHeld(deps.storage, f.bytes, deps.log);
+    await releaseHeld(deps.storage, Number(f.bytes) + extra, deps.log);
     removed += 1;
   }
   return removed;
@@ -133,6 +151,7 @@ export async function ownResidue(deps: Deps, scope: TestScope): Promise<Record<s
   const rows: [string, string][] = [
     ...ROWS,
     ["tournament_photos", "tournament_id = $1"],
+    ["tournament_footage", "session_id = ANY($2) OR user_id = ANY($3)"],
     ["tournament_screens", "session_id = ANY($2)"],
     [
       "tournament_reads",

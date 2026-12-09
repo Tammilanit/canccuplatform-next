@@ -1,5 +1,6 @@
 // The tournament's own part of the test-run cleanup (#1034): finished sessions go too, as the
 // module's own remove does; files go with their storage released once; the Demo Game Cup stays.
+import { mkdir, writeFile } from "node:fs/promises";
 import { withTenant } from "@canccu/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -9,6 +10,7 @@ import {
   removeRunFiles,
   removeRunSessions,
 } from "../src/test-cleanup/own.js";
+import { footageDir, footagePath } from "../src/footage-files.js";
 import { writePhoto } from "../src/photos.js";
 import { type TestScope, gatherScope } from "../src/test-cleanup/scope.js";
 import { DATABASE_URL, TRUNCATE, freshDatabase, world, type World } from "./helpers.js";
@@ -84,6 +86,32 @@ describe.skipIf(!DATABASE_URL)("the tournament's own cleanup", () => {
     expect(await inDemo(() => w.files.open("photos/p2.png"))).not.toBeNull();
     expect(await inDemo(() => removeRunFiles(w.deps, scope))).toBe(0);
     expect(w.reserved).toBe(7);
+  });
+
+  test("footage of the Test Cup goes with both files and its storage; the Demo Game Cup's stays", async () => {
+    const add = async (id: string, session: string | null, user: string, file: string) => {
+      await inDemo(async () => {
+        await mkdir(footageDir(w.deps.filesDir), { recursive: true });
+        await writeFile(footagePath(w.deps.filesDir, file), Buffer.alloc(10, 1));
+        await writeFile(footagePath(w.deps.filesDir, `o-${file}`), Buffer.alloc(5, 1));
+      });
+      w.reserved += 15;
+      await pool.query(
+        `INSERT INTO tournament_footage (tenant_id, id, session_id, kind, source, state, file, bytes,
+           original_file, original_bytes, user_id, name, created_at)
+         VALUES ('demo', $1, $2, 'clip', 'hub', 'pending', $3, 10, $4, 5, $5, 'X', now())`,
+        [id, session, file, `o-${file}`, user],
+      );
+    };
+    await add("f1", seeded.sessions.finished, "u_po", "f1.mp4");
+    await add("f2", null, "sim-t1-1", "f2.mp4");
+    await add("f3", null, "u_demo", "f3.mp4");
+    expect(await inDemo(() => ownResidue(w.deps, scope))).toHaveProperty("tournament_footage", 2);
+    expect(await inDemo(() => removeRunFiles(w.deps, scope))).toBe(2);
+    expect(w.reserved).toBe(15);
+    expect(await count(`SELECT count(*) n FROM tournament_footage`)).toBe(1);
+    expect(await inDemo(() => w.files.open("footage/o-f1.mp4"))).toBeNull();
+    expect(await inDemo(() => w.files.open("footage/f3.mp4"))).not.toBeNull();
   });
 
   test("the rest of the Test Cup goes, the sim people's names too; the Demo Game Cup stays", async () => {
