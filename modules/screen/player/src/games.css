@@ -44,14 +44,23 @@
    * move against an hour ago. The bar's width is its level, a tenth of the leader's hours each,
    * since a template sets no style; it grows in once, as the hours bars of the design do.
    */
+  /* The window beside the heading, on its line (#1030): the rows keep the box's height. */
   .canccu-widget--top_games .canccu-widget__subtitle {
+    position: absolute;
+    inset-block-start: calc(2 * var(--canccu-u));
+    inset-inline-end: calc(2.8 * var(--canccu-u));
     margin: 0;
-    font-size: calc(2.8 * var(--canccu-u));
+    line-height: calc(4.8 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
 
   .canccu-widget--top_games .canccu-widget__body {
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(0.5 * var(--canccu-u));
+  }
+
+  /* "rising" is the move's own ▲ (#1030); "new" stands in the move column. */
+  .canccu-widget--top_games .canccu-widget__tag--rising {
+    display: none;
   }
 
   .canccu-widget--top_games .canccu-widget__row {
@@ -67,10 +76,17 @@
     text-align: center;
   }
 
+  /* The bar lies under the name inside the row's height, so a row is one line (#1030). */
   .canccu-widget--top_games .canccu-widget__game {
-    display: grid;
-    gap: calc(0.5 * var(--canccu-u));
+    position: relative;
     min-width: 0;
+  }
+
+  .canccu-widget--top_games .canccu-widget__game > .canccu-widget__bar {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: calc(-0.35 * var(--canccu-u));
+    height: calc(0.35 * var(--canccu-u));
   }
 
   /*
@@ -85,13 +101,8 @@
     overflow: clip;
     overflow-wrap: anywhere;
     font-size: calc(3.6 * var(--canccu-u));
-    line-height: 1.1;
+    line-height: 1.05;
     text-wrap: balance;
-  }
-
-  .canccu-widget--top_games .canccu-widget__name > .canccu-widget__tag {
-    margin-inline-start: calc(0.8 * var(--canccu-u));
-    vertical-align: middle;
   }
 
   .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__rank,
@@ -161,6 +172,9 @@
     align-items: baseline;
     gap: calc(0.8 * var(--canccu-u));
     font-size: calc(3.6 * var(--canccu-u));
+    /* Its smaller tag and move sit on the row's baseline; a taller line would grow every row and
+     * fold the 5th game (#1030). */
+    line-height: 1.05;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

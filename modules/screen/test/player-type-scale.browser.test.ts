@@ -150,3 +150,62 @@ describe.skipIf(browser === undefined)(
     });
   },
 );
+
+/** The named rows and whether "Other games" shows, of each list box drawn now. */
+function rowsOf(): Record<string, [number, boolean]> {
+  const out: Record<string, [number, boolean]> = {};
+  for (const w of document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget")) {
+    const rows = [...w.querySelectorAll<HTMLElement>(".canccu-widget__row")].filter((r) => r.checkVisibility()); // prettier-ignore
+    if (rows.length === 0) continue;
+    const others = rows.some((r) => r.classList.contains("canccu-widget__row--others"));
+    out[w.parentElement?.className.split("--")[1] ?? ""] = [rows.length - (others ? 1 : 0), others];
+  }
+  return out;
+}
+
+const ROOMS = ["Lobby", "Match 3 · Team A", "Match 3 · Team B", "Lobby 2", "Chill", "Stage crew"];
+
+/** The Dashboard of `boxes` with six busy voice rooms. */
+function withRooms(boxes: typeof DASHBOARD) {
+  const state = dashboard(boxes);
+  const voice = state.regions.find((r) => r.id === "voice") as Region;
+  const rooms = ROOMS.map((name, i) => ({ name, member_count: 14 - 2 * i }));
+  voice.widgets = [{ ...(voice.widgets[0] as object), view: { rooms, qr: null, stale: false, empty: false } }]; // prettier-ignore
+  const top = state.regions.find((r) => r.id === "top_games") as Region;
+  const games = Array.from({ length: 12 }, (_, i) => ({ game_id: `g_${String(i + 1)}`, name: `Demo Game ${String(i + 1)}`, rank: i + 1, hours: 400 - 30 * i, level: Math.max(1, 10 - i), move: "flat" })); // prettier-ignore
+  top.widgets = [{ ...(top.widgets[0] as object), view: { window_hours: 96, games, others: { hours: 17 }, qr: null, stale: false, empty: false } }]; // prettier-ignore
+  return state;
+}
+
+/** Playing now in the Dashboard hero, turning with the countdown so its turn marks show. */
+const HERO_SWAP: Record<string, string> = { hero: "now_playing", right_now: "stats" };
+const HERO_LISTS: typeof DASHBOARD = LISTS.map(([id, role, area, type]) => [id, role, area, HERO_SWAP[id] ?? type]); // prettier-ignore
+
+describe.skipIf(browser === undefined)(
+  "the Dashboard's lists show 5 rows (#1030)",
+  { timeout: 60_000 },
+  () => {
+    for (const [look, css] of [["the built-in look", () => plainCss()], ["Synthwave", () => synthwaveCss()]] as const)
+    for (const size of SIZES)
+      it(`shows 5 games and Other games, and all 6 rooms, at ${size.join(" × ")} in ${look}`, async () => {
+        if (browser === undefined || code === undefined) throw new Error("no browser");
+        const page = await screenPage(browser, code, size, Date.parse(STATE.time), await css());
+        try {
+          await draw(page, withRooms(LISTS));
+          const lists = await page.evaluate(rowsOf);
+          expect(lists.top_games).toEqual([5, true]);
+          expect(lists.right_now).toEqual([5, true]);
+          expect(lists.voice).toEqual([6, false]);
+          const state = withRooms(HERO_LISTS);
+          const hero = state.regions.find((r) => r.id === "hero") as Region;
+          hero.widgets = [...hero.widgets, { ...(entries().get("countdown") as object) }];
+          hero.order = [0, 1];
+          await draw(page, state);
+          expect((await page.evaluate(rowsOf)).hero).toEqual([5, true]);
+          expect(await page.evaluate(offScale)).toEqual([]);
+        } finally {
+          await page.close();
+        }
+      }); // prettier-ignore
+  },
+);

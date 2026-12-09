@@ -43,14 +43,15 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // ago. No banner yet: the catalogue's covers come with the games module.
   top_games: [
     el("p", "title", [t("Top games")]),
-    el("p", "subtitle", [t("Player-hours · last "), f("window_hours"), t(" h")]),
+    // The window beside the heading, at the type scale's meta step (#1030): each row says "h".
+    el("p", "subtitle", [t("last "), f("window_hours"), t(" h")]),
     el("ol", "body", [
       sec(
         "games",
         el("li", "row", [
           el("span", "rank", [f("rank")]),
           el("span", "game", [
-            el("strong", "name", [f("name"), sec("tag", el("span", "tag", [f("tag")]))]),
+            el("strong", "name", [f("name")]),
             el("span", null, [], {
               class: [t("canccu-widget__bar canccu-widget__bar--"), f("level")],
               "aria-hidden": [t("true")],
@@ -59,6 +60,13 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           el("span", "meta", [
             f("hours"),
             t(" h"),
+            // A game new on the list says so in the move column (#1030); "rising" is the ▲ itself.
+            sec(
+              "tag",
+              el("span", null, [f("tag")], {
+                class: [t("canccu-widget__tag canccu-widget__tag--"), f("tag")],
+              }),
+            ),
             sec(
               "move",
               el("span", null, [f("moved")], {

@@ -37,6 +37,20 @@
     height: calc(3.2 * var(--canccu-u));
   }
 
+  /* A list in the turning hero keeps its 5 rows and "Other games" (#1030 D11): the heading and
+   * the marks' spacer sit closer to the rows, and the padding is the scale's 2u. */
+  .canccu-layout--dashboard
+    .canccu-region[data-role="hero"]:has(> .canccu-rotation)
+    > .canccu-widget:is(
+      .canccu-widget--now_playing,
+      .canccu-widget--top_games,
+      .canccu-widget--voice_rooms,
+      .canccu-widget--leaderboard
+    ):not(.canccu-is-claim) {
+    padding-block: calc(2 * var(--canccu-u));
+    row-gap: calc(0.8 * var(--canccu-u));
+  }
+
   .canccu-layout--dashboard
     .canccu-region:is([data-role="hero"], :not([data-role]))
     > .canccu-widget--countdown:not(.canccu-is-claim)
