@@ -321,13 +321,14 @@ describe("the hero's features", () => {
     const box = draw("top_games", {
       window_hours: 96,
       games: [
-        { name: "Demo Game", rank: 1, hours: 412, level: 10, peak_players: 18, move: "flat" },
+        { name: "Demo Game", rank: 1, hours: 412, level: 10, peak_players: 18, peak_text: "peak: 18 players", move: "flat" }, // prettier-ignore
         { name: "Demo Quest", rank: 2, hours: 233, level: 6, move: "flat" },
       ],
     });
     const rows = [...box.querySelectorAll(".canccu-widget__row")];
-    expect(rows[0]?.querySelector(".canccu-widget__players")?.textContent).toBe("peak 18");
-    expect(rows[1]?.querySelector(".canccu-widget__players")).toBeNull();
+    // As compose words it, "peak: 18 players" (#1030), was "peak 18".
+    expect(rows[0]?.querySelector(".canccu-widget__peak")?.textContent).toBe("peak: 18 players");
+    expect(rows[1]?.querySelector(".canccu-widget__peak")).toBeNull();
   });
 
   it("says Collecting… while a graph has under three hours, in Studio's preview", () => {
