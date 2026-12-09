@@ -156,13 +156,10 @@ function statsPastFoot(box: HTMLElement): boolean {
  */
 function statsCrowded(box: HTMLElement): boolean {
   const stats = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")];
-  const drawn = stats.map((stat) => {
-    const range = stat.ownerDocument.createRange();
-    range.selectNodeContents(stat);
-    return range.getBoundingClientRect();
-  });
-  return stats.some((upper, i) => {
-    const text = drawn[i];
+  return stats.some((upper) => {
+    const range = upper.ownerDocument.createRange();
+    range.selectNodeContents(upper);
+    const text = range.getBoundingClientRect();
     const own = upper.getBoundingClientRect();
     return stats.some((lower) => {
       const under = lower.getBoundingClientRect();
