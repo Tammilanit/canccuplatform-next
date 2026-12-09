@@ -122,7 +122,8 @@ function tabs(c: PageCtx, current: CrewTab): Tab[] {
   const all: [CrewTab, string, string, boolean][] = [
     ["sessions", `${PREFIX}crew`, "Sessions", true],
     ["standings", `${PREFIX}crew/standings`, "Standings and final", true],
-    ["footage", `${PREFIX}crew/footage`, "Clips and photos", true],
+    // Short: a phone shows three tabs and "1 more" in its width (packages/ui, tabsNav).
+    ["footage", `${PREFIX}crew/footage`, "Clips", true],
     ["settings", `${PREFIX}crew/settings`, "Settings", isLead(c)],
   ];
   return all

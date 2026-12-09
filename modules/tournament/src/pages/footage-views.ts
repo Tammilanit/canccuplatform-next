@@ -23,7 +23,9 @@ const hhmm = (iso: string, zone: string) =>
 const mb = (bytes: number) =>
   bytes >= 1e9
     ? `${(bytes / 1e9).toFixed(1)} GB`
-    : `${String(Math.max(1, Math.round(bytes / 1e6)))} MB`;
+    : bytes >= 1e6
+      ? `${String(Math.round(bytes / 1e6))} MB`
+      : `${String(Math.max(1, Math.round(bytes / 1e3)))} KB`;
 
 const KIND_ICON = { photo: "▣", clip: "▶", link: "↗" } as const;
 const SOURCE = { hub: "upload", discord: "#tournaments", photos: "#photos" } as const;
@@ -221,7 +223,7 @@ function rowActions(f: FootageView): Html {
         class="canccu-input"
         name="reason"
         maxlength="200"
-        placeholder="A short reason (optional)"
+        placeholder="Reason (optional)"
         aria-label="Why it is rejected"
       />${button({ label: "Reject", variant: "secondary" })}`,
     "trn-footage__reject",

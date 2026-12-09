@@ -136,6 +136,7 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
     expect(pageProblems(desk.body)).toEqual([]);
     expect(desk.body).toContain("To approve · 2");
     expect(desk.body).toContain("Player 1");
+    expect(desk.body).toMatch(/· \d+ KB\s/); // a small photo is not "1 MB"
     expect(desk.body).not.toContain("Export footage");
     const ok = await post("mika", `/crew/footage/${a?.id ?? ""}`, {
       action: "approve",
