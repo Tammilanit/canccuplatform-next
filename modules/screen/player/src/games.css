@@ -31,7 +31,7 @@
       .canccu-widget--voice_rooms
     )
     > .canccu-widget__body {
-    --canccu-u: calc(var(--canccu-rows-u) * var(--canccu-rows-scale, 1));
+    --canccu-u: var(--canccu-rows-u);
   }
 
   .canccu-widget--now_playing[data-rows-tight] > .canccu-widget__body {
