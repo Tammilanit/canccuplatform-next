@@ -318,6 +318,9 @@ services:
       # pizza's reader. The placeholder runs only while the version is dev.
       CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
       CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      # The dev reader (contracts/tournament.md, Dev only): the test run's drawn score screens read
+      # as registered, without a provider key. Honoured only while CANCCU_VERSION is dev.
+      CANCCU_TOURNAMENT_READER: fake
     # The champions' photos and the score screens, per event (`/files/<tenant>/tournament/`).
     volumes:
       - files:/files

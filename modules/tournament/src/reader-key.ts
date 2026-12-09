@@ -11,6 +11,7 @@ import { KitError, checkAdminAccess } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { CREW, SETTINGS, checkWritable, crew, signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
+import type { DevReader } from "./dev-reader.js";
 import { MissingRight } from "@canccu/kit";
 import { PROVIDER, costMicroUsd } from "./reader.js";
 import type { ReadReason, ReadUsage, Reader } from "./reader.js";
@@ -76,16 +77,20 @@ async function readsOn(c: SqlClient, day: string): Promise<number> {
   return (rows[0] as { n: number }).n;
 }
 
+/** A key that can be opened; the dev reader reads without one (dev-reader.ts). */
+const keyed = (r: ReaderRow, deps: AppDeps) => r.sealed !== null && deps.secrets !== null;
+
 /** Whether the scoring page offers the reader: on, with a key the provider has not refused. */
 export async function readerAvailable(c: SqlClient, deps: AppDeps): Promise<boolean> {
   const r = await row(c);
-  return r.enabled && r.sealed !== null && r.rejected_at === null && deps.secrets !== null;
+  return r.enabled && (keyed(r, deps) ? r.rejected_at === null : deps.devReader !== undefined);
 }
 
 export interface Taken {
   reader: Reader;
   readId: string;
-  sealed: string;
+  /** The key used, so a refusal stops only that key; null for the dev reader's keyless read. */
+  sealed: string | null;
 }
 
 /**
@@ -101,8 +106,7 @@ export async function takeReader(
   screenId: string,
 ): Promise<Taken> {
   const r = await row(c);
-  if (!r.enabled || r.sealed === null || r.rejected_at !== null || deps.secrets === null)
-    throw readerOff();
+  if (!(await readerAvailable(c, deps))) throw readerOff();
   await c.query(
     `SELECT pg_advisory_xact_lock(hashtext(current_setting('canccu.tenant') || ':tournament-reads'))`,
     [],
@@ -119,6 +123,9 @@ export async function takeReader(
     `INSERT INTO tournament_reads (id, at, day, screen_id, outcome) VALUES ($1, $2, $3, $4, 'failed')`,
     [id, now, day, screenId],
   );
+  // Available without a key that opens: the dev reader's keyless read.
+  if (r.sealed === null || deps.secrets === null)
+    return { reader: (deps.devReader as DevReader).keyless, readId: id, sealed: null };
   return {
     reader: deps.readerFor(deps.secrets.openText(r.sealed, aad(tenant))),
     readId: id,
@@ -158,6 +165,7 @@ export async function noteRead(
       !NOT_BILLED.has(r.outcome),
     ],
   );
+  if (taken.sealed === null) return;
   await c.query(
     `UPDATE tournament_reader SET last_used_at = $1${r.outcome === "rejected" ? ", rejected_at = COALESCE(rejected_at, $1)" : ""} WHERE sealed = $2`,
     [now, taken.sealed],

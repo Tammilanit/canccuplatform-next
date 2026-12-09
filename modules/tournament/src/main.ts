@@ -30,6 +30,8 @@ import { ffmpeg } from "./footage-codec.js";
 import { fetchLink } from "./footage-links.js";
 import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
+import type { Db } from "./db.js";
+import { DevReader } from "./dev-reader.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import { handleBotEvent } from "./where-to-go.js";
 import { registerTopic } from "./topic.js";
@@ -65,6 +67,19 @@ function secretsFromEnv(version: string): SecretBox | null {
   if (Buffer.from(raw, "base64").equals(PLACEHOLDER_KEY) && version !== "dev")
     throw new ConfigError("CANCCU_SECRETS_KEY is the local-only placeholder outside a dev version");
   return box;
+}
+
+/**
+ * The score-screen reader, dev versions aside: `demo` (CI's stack) always answers the demo cup's
+ * screen, so no run calls the provider; `fake` (the dev server) is the dev reader, which reads the
+ * test run's drawn shots and hands any other picture to the real reader (dev-reader.ts).
+ */
+function readerOf(version: string, db: Db): Pick<AppDeps, "readerFor" | "devReader"> {
+  const mode = version === "dev" ? process.env.CANCCU_TOURNAMENT_READER : undefined;
+  if (mode === "demo") return { readerFor: new FakeReader().for };
+  if (mode !== "fake") return { readerFor: anthropicReader };
+  const devReader = new DevReader(db, anthropicReader);
+  return { readerFor: devReader.for, devReader };
 }
 
 function env(name: string): string {
@@ -149,11 +164,7 @@ async function main(): Promise<void> {
     storage: tenantsStorage(tenantsUrl, service),
     series: tenantsSeries(tenantsUrl),
     secrets: secretsFromEnv(config.version),
-    // CI's stack reads with the fake reader: no run ever calls the provider.
-    readerFor:
-      process.env.CANCCU_TOURNAMENT_READER === "fake" && config.version === "dev"
-        ? new FakeReader().for
-        : anthropicReader,
+    ...readerOf(config.version, db),
     audit: tenantsAudit(tenantsUrl, service),
     codec: ffmpeg,
     fetchLink,

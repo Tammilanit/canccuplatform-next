@@ -298,8 +298,9 @@ services:
   tournament:
     environment:
       CANCCU_ADMIN_URL: http://session-stub:8080
-      # The score-screen reader's fake: CI reads score screens without calling the provider.
-      CANCCU_TOURNAMENT_READER: fake
+      # The score-screen reader's demo fake: CI reads every score screen as the demo cup's, without
+      # calling the provider (compose.yml's `fake` would hand an unknown picture to it).
+      CANCCU_TOURNAMENT_READER: demo
       # Game art's fake (#1039): every session's art is a Steam header read as one placeholder.
       CANCCU_TOURNAMENT_ART: fake
     depends_on:
