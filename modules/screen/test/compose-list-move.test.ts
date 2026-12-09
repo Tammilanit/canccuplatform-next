@@ -56,7 +56,7 @@ describe("ties keep one order in both windows", () => {
       { name: "B", member_count: 5 },
       { name: "A", member_count: 5 },
     ];
-    const view = voiceView(rooms, hist({ A: 5, B: 5 }) as never, T0) as {
+    const view = voiceView(rooms, hist({ A: 5, B: 5 }), T0) as {
       rooms: { name: string; move?: string }[];
     };
     expect(view.rooms.map((r) => [r.name, r.move])).toEqual([
@@ -74,7 +74,7 @@ describe("ties keep one order in both windows", () => {
       at: T0 - m * MIN,
       games: { g1: 1, g2: 1 },
     }));
-    const view = playingView(games as never, history as never, T0) as {
+    const view = playingView(games, history, T0) as {
       games: { name: string; move?: string }[];
     };
     expect(view.games.map((g) => g.move)).toEqual(["flat", "flat"]);
