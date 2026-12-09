@@ -163,7 +163,10 @@ async function removeSessions(
     [cup],
   );
   for (const s of rows as { id: string; run_id: string }[]) {
-    await cancelRun(deps as AppDeps, tenant, s.run_id, null, `demo-cup-off-${s.id}`.slice(0, 64));
+    // Matches refuses to cancel a settled run (run_settled): a finished session's run is left as is.
+    const run = await deps.matches.run(tenant, s.run_id);
+    if (run.state !== "cancelled" && run.state !== "done")
+      await cancelRun(deps as AppDeps, tenant, s.run_id, null, `demo-cup-off-${s.id}`.slice(0, 64));
     await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
     await deps.outbox.add(
       c,

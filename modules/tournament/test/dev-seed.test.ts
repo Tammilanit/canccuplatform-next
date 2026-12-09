@@ -189,6 +189,14 @@ describe.skipIf(!DATABASE_URL)("the demo cup", () => {
     expect(changed.statusCode).toBe(200);
     expect(await seed()).toEqual([HAND_MADE]);
 
+    // A session played to the end (finished, its run done) is removed without cancelling the run.
+    const last = (await sessions(demo))[2] as Row;
+    await withTenant("demo", () =>
+      pool.query(`UPDATE tournament_sessions SET status = 'finished' WHERE id = $1`, [last.id]),
+    );
+    const done = w.matches.runs.get(last.run_id as string);
+    if (done !== undefined) done.state = "done";
+
     expect(await seed(true)).toEqual(["restored Demo Game Cup with 3 sessions"]);
     expect((await sessions(demo)).map((s) => [s.name, s.starts_at])).toEqual([
       ["Demo Game Warm-up", at(-60).toISOString()],
