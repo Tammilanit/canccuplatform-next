@@ -28,6 +28,26 @@ export function nullableStr(b: Body, field: string, max = 200): string | null | 
   return str(b, field, { max });
 }
 
+/**
+ * A link pages show to people (an `href`), so https only: `javascript:` or `data:` there would run
+ * in the page, and http would send a player to a page anyone on the way can change.
+ */
+export function httpsLink(b: Body, field: string, max: number): string | null | undefined {
+  const v = nullableStr(b, field, max);
+  if (v === undefined || v === null) return v;
+  let url: URL | null = null;
+  try {
+    url = new URL(v);
+  } catch {
+    // Not a link at all: refused below with the same words.
+  }
+  if (url?.protocol !== "https:" || url.hostname === "")
+    throw invalid(field, "must be an https link");
+  // The normalised form: a stored "Https:host/x" would miss notify's startswith("https://") and
+  // resolve as a relative href on the pages.
+  return url.href;
+}
+
 export function int(b: Body, field: string, min: number, max: number, fallback?: number): number {
   const v = b[field] ?? fallback;
   if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {

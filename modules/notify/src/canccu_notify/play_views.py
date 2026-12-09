@@ -89,6 +89,18 @@ def _fact(ico: str, text: str) -> str:
     return f"<li>{ui.icon(ico)}<span>{ui.esc(text)}</span></li>"
 
 
+def _how_to_play(session: dict[str, Any]) -> str:
+    """The session's instructions page (D23 A), in a new tab with no hold on the hub. The tournament
+    keeps only https links; checked again here, since an href is where a bad scheme would run."""
+    url = session.get("instructions_url")
+    if not isinstance(url, str) or not url.startswith("https://"):
+        return ""
+    return (
+        f'<li>{ui.icon("info")}<a href="{ui.esc(url)}" target="_blank"'
+        ' rel="noopener noreferrer">How to play</a></li>'
+    )
+
+
 def _match(m: dict[str, Any]) -> str:
     match, team, room = m.get("match") or {}, m.get("team"), m.get("room")
     rows = []
@@ -100,6 +112,7 @@ def _match(m: dict[str, Any]) -> str:
         rows.append(_fact("pin", f"Room: {room.get('name')}"))
     if m.get("opponents"):
         rows.append(_fact("flag", f"Against {_names(m['opponents'])}"))
+    rows.append(_how_to_play(m.get("session") or {}))
     state = STATES.get(str(match.get("state")), "")
     urgent = " canccu-play__match--urgent" if m.get("urgent") else ""
     return (

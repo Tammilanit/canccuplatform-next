@@ -549,6 +549,14 @@ components:
           type:
           - string
           - 'null'
+          description: Kept as written; nothing reads it yet (#1064), and the set-up form no longer sets it.
+        instructions_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+          maxLength: 500
+          description: The session's optional instructions page (rules, how to join the game; D23 A), an https link. Pages show it as "How to play".
         where:
           type:
           - string
@@ -1459,6 +1467,14 @@ components:
           type:
           - string
           - 'null'
+        instructions_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+          description: An https link (400 `invalid_request` otherwise); null clears it.
         where:
           type:
           - string

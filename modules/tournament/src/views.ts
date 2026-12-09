@@ -70,6 +70,7 @@ export function sessionView(l: Loaded) {
     mode: s.mode,
     settings: s.settings,
     show_preset: s.show_preset,
+    instructions_url: s.instructions_url,
     where: s.place,
     lobby_id: s.lobby_id,
     run_id: s.run_id,

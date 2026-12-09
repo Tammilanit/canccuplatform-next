@@ -105,6 +105,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
               mode: s.mode,
               settings: s.settings,
               show_preset: s.show_preset,
+              instructions_url: s.instructions_url,
             },
             keyFor(request, `run-${s.id}`),
             files,

@@ -77,6 +77,8 @@ export interface SessionRow {
   mode: Mode;
   settings: RunSettings;
   show_preset: string | null;
+  /** The optional instructions page, an https link (D23 A). */
+  instructions_url: string | null;
   place: string | null;
   lobby_id: string | null;
   run_id: string;

@@ -165,3 +165,18 @@ async def test_at_desktop_width_my_matches_and_my_sessions_sit_side_by_side(env:
     css = (Path(__file__).parents[1] / "src/canccu_notify/static/notify.css").read_text()
     wide = css[css.index("@media (min-width: 1100px)") :]
     assert ".canccu-front:has(.canccu-play)" in wide and ".canccu-play__cols" in wide
+
+
+async def test_a_match_card_links_the_sessions_instructions_only_when_set(env: Env) -> None:
+    # D23 A (#1065): the session's optional instructions page, opened in a new tab.
+    link = "https://demo.example/how-to-join?game=demo&v=1"
+    linked = {**MATCH, "session": {**SESSION, "instructions_url": link}}
+    env.hub.play = member(matches=[linked])
+    r = await play(env, "u_a")
+    assert (
+        '<a href="https://demo.example/how-to-join?game=demo&amp;v=1" target="_blank"'
+        ' rel="noopener noreferrer"' in r.text
+    )
+    assert "How to play" in text_of(r)
+    env.hub.play = member()
+    assert "How to play" not in text_of(await play(env, "u_a"))

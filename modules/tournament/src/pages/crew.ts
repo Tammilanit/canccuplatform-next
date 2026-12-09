@@ -17,6 +17,7 @@ import { opOf } from "./ops.js";
 import { teamMaker } from "./teams-views.js";
 import type { TeamMaker } from "./teams-views.js";
 import { sessionList, STATUS } from "./sessions-list.js";
+import { howToPlay } from "./my-sessions-view.js";
 import { runnerCard, timeline } from "./timeline-views.js";
 
 type P = {
@@ -130,7 +131,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       wide: true,
       crumb: { href: `${PREFIX}crew?t=${l.s.tournament_id}`, label: l.t.name },
       description: `${dayLabel(at, c.zone)} ${timeLabel(at, c.zone)} · ${format} · ${s.team_size > 1 ? `teams of ${String(s.team_size)}` : "solo"} · ${STATUS[l.s.status] ?? l.s.status}`,
-      actions: html`${over ? "" : runnerCard(`crew/sessions/${l.s.id}`, run.runner, { me: c.session.userId, zone: c.zone, role: isLead(c) ? "lead" : "crew" })}${
+      actions: html`${over ? "" : runnerCard(`crew/sessions/${l.s.id}`, run.runner, { me: c.session.userId, zone: c.zone, role: isLead(c) ? "lead" : "crew" })}${howToPlay(l.s.instructions_url, "canccu-button canccu-button--secondary")}${
         isLead(c)
           ? html`<a
               class="canccu-button canccu-button--secondary"

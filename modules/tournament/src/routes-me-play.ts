@@ -61,6 +61,7 @@ function itemOf(l: Loaded, userId: string) {
       starts_at: new Date(l.s.starts_at).toISOString(),
       status: l.s.status,
       game: { id: l.s.game_id, name: l.s.game_name },
+      instructions_url: l.s.instructions_url,
     },
     match: {
       id: matchId,
