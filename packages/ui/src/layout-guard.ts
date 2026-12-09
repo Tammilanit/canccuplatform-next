@@ -185,7 +185,10 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     // large type over the background is no box), and only where the box has a unit (a screen).
     const unit = parseFloat(css(box.widget).getPropertyValue("--canccu-u"));
     const scaled =
-      !over && role !== "backdrop" && unit > 0 && !layout.classList.contains("canccu-layout--ambient");
+      !over &&
+      role !== "backdrop" &&
+      unit > 0 &&
+      !layout.classList.contains("canccu-layout--ambient");
     let edgeHit: Element | undefined;
     for (const el of texts) {
       // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):

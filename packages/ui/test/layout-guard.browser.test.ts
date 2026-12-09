@@ -192,7 +192,8 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
   });
 
   it("passes every step of the scale", async () => {
-    for (const px of [34, 40, 44, 55, 80, 160]) expect(scale(await problems(sized(px)))).toEqual([]);
+    for (const px of [34, 40, 44, 55, 80, 160])
+      expect(scale(await problems(sized(px)))).toEqual([]);
   });
 
   it("leaves full-screen claims, overlays, the stage and Ambient off the scale", async () => {
