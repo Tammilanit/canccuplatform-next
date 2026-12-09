@@ -25,6 +25,9 @@ import {
 } from "@canccu/kit";
 import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
+import { processClips } from "./footage-clips.js";
+import { ffmpeg } from "./footage-codec.js";
+import { fetchLink } from "./footage-links.js";
 import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
@@ -152,6 +155,8 @@ async function main(): Promise<void> {
         ? new FakeReader().for
         : anthropicReader,
     audit: tenantsAudit(tenantsUrl, service),
+    codec: ffmpeg,
+    fetchLink,
     health: createHealth({
       module: config.module,
       version: config.version,
@@ -214,10 +219,25 @@ async function main(): Promise<void> {
       log.warn({ err }, "tournament upkeep failed");
     });
   }, UPKEEP_MS);
-  for (const t of [resend, schedule, hourly]) t.unref();
+  // The codec step (footage-clips.ts): one run at a time, so a long conversion never piles up.
+  let converting = false;
+  const clips = setInterval(() => {
+    if (converting) return;
+    converting = true;
+    void (async () => {
+      for (const tenant of await served()) await processClips(deps, tenant);
+    })()
+      .catch((err: unknown) => {
+        log.warn({ err }, "the clips' codec step failed");
+      })
+      .finally(() => {
+        converting = false;
+      });
+  }, SCHEDULE_MS);
+  for (const t of [resend, schedule, hourly, clips]) t.unref();
 
   const stop = async (): Promise<void> => {
-    for (const t of [resend, schedule, hourly]) clearInterval(t);
+    for (const t of [resend, schedule, hourly, clips]) clearInterval(t);
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());

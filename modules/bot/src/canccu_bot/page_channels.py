@@ -23,7 +23,7 @@ ABOUT = {
     "food": "Orders, edited in place",
     "photos": "A crew member's reaction on a picture here puts it on the screen",
     "crew": "Crew-only posts and alerts",
-    "tournaments": "Match posts, once tournaments are on",
+    "tournaments": "Match posts, and players' clips and photos for the crew's queue",
     "match_voice": "A category for match channels",
     "crew_role": "The crew, who see the crew channel",
     "attendee_role": "Everyone at the event",

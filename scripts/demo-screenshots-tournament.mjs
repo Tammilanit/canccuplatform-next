@@ -16,6 +16,7 @@ const GUEST = null;
 const SOLO = "<solo>";
 const TEAMS = "<teams>";
 const LIVE = "<live>";
+const CLIPS = "<clips>";
 /** People the crew adds by hand to the warm-up and the team session, so ties, leftovers and pairs show. */
 const GUESTS = Array.from({ length: 6 }, (_, i) => [`demo-guest-${i + 1}`, `Player ${i + 5}`]);
 
@@ -41,6 +42,10 @@ const LISTED = [
   ["tournament-champions-phone", "/tournament/champions", PHONE, GUEST],
   // The hub's Play tab (#948): Player 1's matches with the team made, and their next sessions.
   ["tournament-play-phone", "/notify/play", PHONE, PLAYERS[0]],
+  // #951, mockup 25: Share a moment with Player 1's items, and the crew's queue and approved tab.
+  ["tournament-footage-phone", `/tournament/footage?session=${CLIPS}`, PHONE, PLAYERS[0]],
+  ["tournament-crew-footage-phone", "/tournament/crew/footage", PHONE],
+  ["tournament-crew-footage-approved-phone", "/tournament/crew/footage?state=approved", PHONE],
 ];
 /** Every page at both widths: a phone shot gets its desk twin next. */
 export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]);
@@ -140,6 +145,71 @@ async function artOnTheEventsHost(s) {
     req.end();
   });
   if (type !== "image/webp") throw new Error(`${s.name}: a guest reads the game's art as ${type}`);
+}
+
+/** A page's HTML as `cookie` sees it. */
+function page(path, cookie) {
+  return new Promise((resolve, reject) => {
+    const req = request({ ...SCREEN, method: "GET", path, timeout: 10_000, headers: { host: DEMO_HOST, cookie } }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => (text += c));
+      res.on("end", () => resolve(text));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+/** A Share a moment form, as the hub's page sends it: `fields` and one file. */
+function share(cookie, fields, file) {
+  const boundary = `canccu${randomBytes(8).toString("hex")}`;
+  const part = (head, body) => Buffer.concat([Buffer.from(`--${boundary}\r\n${head}\r\n\r\n`), body, Buffer.from("\r\n")]);
+  const body = Buffer.concat([
+    ...fields.map(([name, value]) => part(`Content-Disposition: form-data; name="${name}"`, Buffer.from(value))),
+    part(`Content-Disposition: form-data; name="file"; filename="${file.name}"\r\nContent-Type: ${file.type}`, file.bytes),
+    Buffer.from(`--${boundary}--\r\n`),
+  ]);
+  return new Promise((resolve, reject) => {
+    const headers = { host: DEMO_HOST, cookie, "content-type": `multipart/form-data; boundary=${boundary}`, "idempotency-key": randomBytes(12).toString("base64url") };
+    const req = request({ ...SCREEN, method: "POST", path: "/api/tournament/footage", timeout: 10_000, headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => (text += c));
+      res.on("end", () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+/**
+ * A session being scored with the people's footage (#951, mockup 25): photos from three players,
+ * one tagging another, a clip the codec step cannot read (its warning), one approved and pinned,
+ * one rejected with its reason. Waits until the tournament has the match in scoring, so My
+ * sessions asks for footage.
+ */
+async function footage() {
+  const clips = await session({ game: { id: null, name: "Demo Arena" }, label: "5v5", starts_at: minutes(5), registration_closes_at: minutes(1) });
+  await signUp(clips.id, PLAYERS);
+  await sessionStep(clips.run_id, "lock_and_start");
+  const m = (await runOf(clips.run_id)).matches[0];
+  expect(await api("POST", `/api/matches/runs/${clips.run_id}/matches/${m.id}/games`, { result: m.sides.map((x) => x.side_id) }), 200, "the result");
+  await sessionStep(clips.run_id, "start_scoring");
+  const photo = (name, w, h) => ({ name, type: "image/png", bytes: portraitPng(w, h) });
+  const sent = async (cookie, fields, file) => expect(await share(cookie, [["session_id", clips.id], ...fields], file), 201, `sharing ${file.name}`).body.footage;
+  await sent(PLAYERS[0], [["tagged", "u_demo_02"]], photo("team-photo.png", 320, 180));
+  const clip = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(64, 7)]);
+  await sent(PLAYERS[1], [], { name: "nova-clutch.mp4", type: "video/mp4", bytes: clip });
+  const best = await sent(PLAYERS[2], [], photo("best-moment.png", 320, 180));
+  const blurry = await sent(PLAYERS[0], [], photo("blurry.png", 180, 240));
+  expect(await api("PUT", `/api/tournament/footage/${best.id}`, { state: "approved", pinned: true }), 200, "approving");
+  expect(await api("PUT", `/api/tournament/footage/${blurry.id}`, { state: "rejected", reason: "Too blurry to read the score" }), 200, "rejecting");
+  for (let i = 0; i < 240; i++) {
+    if ((await page("/tournament/", PLAYERS[0])).includes("the scores are being settled")) return clips;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("the tournament never saw the match being scored");
 }
 
 async function session(body) {
@@ -252,6 +322,7 @@ async function seed() {
   await signUp(live.id, PLAYERS);
   await sessionStep(live.run_id, "lock_and_start");
   await scoring(live);
+  const clips = await footage();
   // My sessions' row states, each a session of its own.
   const party = await session({ game: { id: null, name: "Demo Party" }, starts_at: minutes(180), registration_closes_at: minutes(150) });
   await signUp(party.id, [PLAYERS[0]]);
@@ -280,7 +351,7 @@ async function seed() {
   );
   // The champions page and the standings' photo tiles show a portrait photo in the Winner slot.
   expect({ status: await putPhoto(solo.tournament_id, "winner", portraitPng()) }, 200, "the winner photo");
-  return { solo, teams, live };
+  return { solo, teams, live, clips };
 }
 
 export async function tournamentShots({ shot, fail }) {
@@ -291,7 +362,7 @@ export async function tournamentShots({ shot, fail }) {
     fail(`tournament: ${firstLine(err)}`);
     return;
   }
-  const at = (path) => path.replaceAll(SOLO, made.solo.id).replaceAll(TEAMS, made.teams.id).replaceAll(LIVE, made.live.id);
+  const at = (path) => path.replaceAll(SOLO, made.solo.id).replaceAll(TEAMS, made.teams.id).replaceAll(LIVE, made.live.id).replaceAll(CLIPS, made.clips.id);
   for (const [name, path, viewport, cookie = SESSION] of SHOTS) {
     await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
   }

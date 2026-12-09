@@ -94,6 +94,11 @@ for p in "${paths[@]}"; do
   else bad "the front forwards its proxy's client and https: $p" "$out"; fi
 done
 
+# Admin's internal paths (the dev sign-in's mint, #1035) are never reachable through /admin/.
+out=$(ask https 80 lan.example /admin/internal/admin/dev/sessions)
+if grep -q '404' <<<"$out" && ! grep -q 'xff=' <<<"$out"; then pass "/admin/internal/* is not found at the edge"
+else bad "/admin/internal/* is not found at the edge" "$out"; fi
+
 # Strict: the front takes the last address its proxy did not add itself, never a client's first.
 out=$(ask https 8480 "$PUBLIC_HOST" /api/hello/health "X-Forwarded-For: 198.51.100.9, $CLIENT")
 if grep -qF "xff=[$CLIENT]" <<<"$out"; then pass "the front takes the rightmost untrusted address"

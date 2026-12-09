@@ -11,7 +11,7 @@ from canccu_kit.testing.discord import Intents
 from conftest import SHARED_ID, Env
 from test_purposes import EVERYDAY, MANAGER, create, put, server
 
-from canccu_bot.perms import ADD_REACTIONS, PIN_MESSAGES, VIEW_CHANNEL
+from canccu_bot.perms import ADD_REACTIONS, PIN_MESSAGES, SEND_MESSAGES, VIEW_CHANNEL
 
 ON = {"bot.presence": True, "bot.members": True, "pizza.enabled": True}
 
@@ -131,6 +131,31 @@ async def test_the_photo_wall_needs_add_reactions_and_the_message_content_intent
         "The platform's bot has no Message Content intent. Ask the platform's operator to turn"
         " it on. Until then a crew reaction in #photos puts nothing on the screen; “Send to the"
         " screen” in a message's Apps menu still does."
+    )
+
+
+async def test_tournaments_is_open_to_players_and_its_posts_need_the_message_content_intent(
+    env: Env,
+) -> None:
+    """#951: players post their clips in #tournaments, which the bot reads back by REST for the
+    attachments; without the intent the hub still takes them, and the row says so."""
+    await server(env)
+    env.contexts["ev-a"]["flags"] = {"tournament.enabled": True}
+    await create(env)
+    made = {
+        c["name"]: c for c in env.discord.guilds[next(iter(env.discord.guilds))].channels.values()
+    }
+    everyone = [o for o in made["tournaments"]["permission_overwrites"] if o["type"] == 0]
+    assert not any(int(o["deny"]) & SEND_MESSAGES for o in everyone)
+    rows = feature(await run(env), "tournaments")["rows"]
+    [posts] = [r for r in rows if r["where"]["name"] == "tournaments"]
+    assert posts["ok"]
+    env.discord.applications[SHARED_ID].privileged = Intents.GUILD_MEMBERS
+    [intent] = [r for r in feature(await run(env), "tournaments")["rows"] if r["need"] == "intent"]
+    assert (intent["ok"], intent["where"]["name"]) == (False, "Message Content intent")
+    assert intent["fix"].endswith(
+        " Until then a clip or a photo posted in #tournaments does not reach the crew's queue;"
+        " Share a moment on the hub still does."
     )
 
 

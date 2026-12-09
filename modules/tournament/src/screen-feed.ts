@@ -10,6 +10,7 @@
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
+import { footageFor } from "./footage-feed.js";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
@@ -328,12 +329,17 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           session: sessionRef(chosen.l),
           ...(await phaseContent(c, chosen, season(chosen.l))),
         };
+  // People's photos and clips under the session's scores (#951, footage-feed.ts).
+  const shots = chosen?.kind === "scoring" ? await footageFor(c, chosen.l.s.id, nowDate) : null;
+  if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
   const running = sessions.find((l) => l.s.run?.state === "locked");
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
   const shown = chosen?.l ?? running ?? latest ?? sessions[0];
   const board = shown === undefined ? undefined : season(shown);
   const finalSeason = final === undefined ? undefined : season(final);
-  const next = changesAt(sessions, now);
+  const next = [changesAt(sessions, now), shots?.next ?? null]
+    .filter((t): t is number => t !== null)
+    .reduce<number | null>((a, t) => (a === null || t < a ? t : a), null);
   const show =
     shown === undefined || board === undefined
       ? showOf({ rows: [], since: now, standings: [], before: [], momentPhoto: null })

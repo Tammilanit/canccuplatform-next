@@ -199,7 +199,7 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
 
   app.post<P>("/crew/sessions/:session/score/:match/screen", async (request, reply) => {
     await crewCtx(deps, request);
-    const a = await sendImage(app, request, `${api(request)}/score-screens`);
+    const a = await sendImage(app, request, `${api(request)}/score-screens?as=crew`);
     return back(reply, page(request), a, "The score screen is in. Read it, or score by hand.");
   });
 

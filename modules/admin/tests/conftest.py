@@ -35,6 +35,8 @@ from canccu_admin.auth_memory import MemoryAuthStore
 from canccu_admin.auth_routes import OnEvent
 from canccu_admin.db import MemoryStore, Store
 from canccu_admin.declarations import load_declarations
+from canccu_admin.dev_sign_in import DevSignIn
+from canccu_admin.dev_sign_in_db import MemoryDevStore
 from canccu_admin.discord import Discord
 from canccu_admin.event_owners import ScreenApi, TenantsApi
 from canccu_admin.health import HealthWatch
@@ -159,6 +161,7 @@ class World:
     tenants: FakeTenants
     screen: FakeScreen
     acting: Acting
+    dev: DevSignIn
     event: dict[str, str] = field(default_factory=dict)
     """What `GET /api/tenants/current` adds for the shell's event (set before the first page)."""
 
@@ -210,6 +213,7 @@ def world(tmp_path: Path) -> World:
     store = MemoryAuthStore()
     acting = Acting(MemoryActingStore(store), BOT_ADMIN_KEY.encode(), lambda: clock[0])
     holder: list[RightsChecker] = []
+    dev_store = MemoryDevStore(store)
     auth = Auth(
         store,
         bus,
@@ -220,7 +224,9 @@ def world(tmp_path: Path) -> World:
         acting=(
             acting := Acting(MemoryActingStore(store), BOT_ADMIN_KEY.encode(), lambda: clock[0])
         ),
+        dev=dev_store,
     )
+    dev = DevSignIn(auth, dev_store, "dev")
 
     async def authorize(cookie: str | None, right: str) -> Session:
         return await holder[0].check(cookie, right)
@@ -251,6 +257,7 @@ def world(tmp_path: Path) -> World:
             httpx.AsyncClient(transport=httpx.MockTransport(screen.handler)),
             identity,
         ),
+        dev=dev,
     )
     internal = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://admin:8080"
@@ -276,6 +283,7 @@ def world(tmp_path: Path) -> World:
         tenants,
         screen,
         acting,
+        dev,
         event,
     )
 

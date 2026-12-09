@@ -201,6 +201,8 @@ const BEFORE: TreeNode[] = [
             ]),
           ),
         ]),
+        // Who sent the photo or clip playing behind (#951; the player draws it, tourney-footage.ts).
+        sec("footage", el("p", "tourney-footage-by", [f("by")])),
       ]),
       sec(
         "board",

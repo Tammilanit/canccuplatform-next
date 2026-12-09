@@ -30,7 +30,8 @@ KEPT_MS = 7 * 24 * 3600 * 1000
 # application in fewer than 100 servers, limited; either lets the gateway deliver it.
 PRESENCE = ("Presence intent", "Presence Intent", (1 << 12) | (1 << 13))
 MEMBERS = ("Server members intent", "Server Members Intent", (1 << 14) | (1 << 15))
-# Read only by a crew reaction in #photos, for the picture (#912; D5 amended 2026-11-30).
+# Read for a message's attachments only: a crew reaction's picture in #photos (#912; D5 amended
+# 2026-11-30) and a clip or photo posted in #tournaments (#951).
 CONTENT = ("Message Content intent", "Message Content Intent", (1 << 18) | (1 << 19))
 
 
@@ -58,7 +59,14 @@ FEATURES = (
         " screen” in a message's Apps menu still does.",
     ),
     Feature("crew", None, ("crew",)),
-    Feature("tournaments", "tournament.enabled", ("tournaments", "match_voice")),
+    Feature(
+        "tournaments",
+        "tournament.enabled",
+        ("tournaments", "match_voice"),
+        intent=CONTENT,
+        without=" Until then a clip or a photo posted in #tournaments does not reach the crew's"
+        " queue; Share a moment on the hub still does.",
+    ),
     Feature("presence", "bot.presence", intent=PRESENCE),
     # Rights from Discord roles follow the members feed (B8); the bot manages only roles below
     # its own (E6).
