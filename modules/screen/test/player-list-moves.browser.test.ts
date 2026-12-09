@@ -97,4 +97,15 @@ describe.skipIf(browser === undefined)("every list's moves (#1030)", { timeout: 
     });
     expect(arrow).toEqual(["canccu-widget__trend canccu-widget__trend--up", true]);
   });
+
+  it("draws a list of two rows at title, a lone row's count at number (#1030 D4)", async () => {
+    const sizes = (box: Element) => {
+      const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+      const at = (sel: string) => [...box.querySelectorAll(sel)].map((e) => (parseFloat(getComputedStyle(e).fontSize) / u).toFixed(1)); // prettier-ignore
+      return { names: at(".canccu-widget__row .canccu-widget__name"), counts: at(".canccu-widget__row .canccu-widget__meta") }; // prettier-ignore
+    };
+    const game = (n: number) => ({ game_id: `g_${String(n)}`, name: `Demo Game ${String(n)}`, players: 10 - n }); // prettier-ignore
+    expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["5.5", "5.5"] }); // prettier-ignore
+    expect(await inHero("now_playing", { available: true, games: [game(1)] }, sizes)).toEqual({ names: ["5.5"], counts: ["8.0"] }); // prettier-ignore
+  });
 });

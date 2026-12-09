@@ -131,6 +131,19 @@
       font-size: var(--canccu-type-row) !important;
     }
 
+    /* A list of one or two rows (rows-grow.ts): its rows at the title step, a lone row's count
+       at the number step (plan D4). */
+    &[data-rows-grown]
+      .canccu-widget__row
+      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank),
+    &[data-rows-grown].canccu-widget--top_games .canccu-widget__game > .canccu-widget__name {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+      font-size: var(--canccu-type-number) !important;
+    }
+
     /* The header and the ticker. */
     &.canccu-widget--logo .canccu-widget__name,
     &.canccu-widget--ticker :is(.canccu-widget__run, .canccu-widget__run *) {
