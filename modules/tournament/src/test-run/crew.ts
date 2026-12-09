@@ -90,12 +90,6 @@ export async function closeSignUp(x: StepCtx, s: Look): Promise<void> {
   if (a.status !== 409) ok(a, "close sign-up");
 }
 
-/** The lobby, as the schedule opens it `lobby_minutes` before the start. */
-export async function openLobby(x: StepCtx, s: Look, run: RunView): Promise<void> {
-  if (stepDone(run.steps, "lock_and_start")) return;
-  await x.matches.lobby(x.tenant, s.run_id, `test-run-lobby-${s.run_id}`);
-}
-
 export async function acceptJoins(x: StepCtx, s: Look): Promise<number> {
   const crew = crewOf(x);
   const list = ok(await crew.call("GET", `/api/tournament/sessions/${s.id}/join-requests`), "join requests"); // prettier-ignore
