@@ -171,13 +171,7 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
     const r = await page("lead", `/crew/sessions/${s.id}/edit`);
-    for (const title of [
-      "Game and art",
-      "When",
-      "Format and players",
-      "Voice",
-      "Points and place",
-    ])
+    for (const title of ["Game and art", "When", "Format and players", "Voice", "Points and place"])
       expect(r.body).toContain(title);
     expect(r.body).toMatch(/<b>4<\/b>\s*signed up\s+so far/);
     expect(r.body).toContain('type="range"');
