@@ -67,6 +67,13 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     PHONE,
     { host: UNBOUND, text: "You need Manage Server there" },
   ],
+  // The one-token rule (#1071, ADR 0033): an own token another bot still runs on is refused.
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-token-in-use${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/?error=token_in_use",
+    viewport,
+    { host: UNBOUND, text: "Another bot still runs on that token" },
+  ]),
   // The archived event leads on to the next one (#876, O8): Clone into the next event.
   ...[DESK, PHONE].map((viewport) => [
     `discord-archived${viewport === PHONE ? "-phone" : ""}`,
