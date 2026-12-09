@@ -11,6 +11,7 @@ import type {
   ServiceIdentity,
   Session,
   SqlClient,
+  EventFiles,
   StorageQuota,
   TenantContext,
   TenantResolver,
@@ -18,6 +19,8 @@ import type {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
+import type { Codec } from "./footage-codec.js";
+import type { FetchLink } from "./footage-links.js";
 import { keyOf, once } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
 import type { Games } from "./games.js";
@@ -60,6 +63,8 @@ export interface AppDeps {
   members: Members;
   /** The shared files volume's root (`/files`); the champions' photos go under `<tenant>/tournament/`. */
   filesDir: string;
+  /** The event's files that may move to its own bucket (photos and score screens, #949). */
+  files: EventFiles;
   /** The event's storage quota, which the champions' photos count against. */
   storage: StorageQuota;
   /** The events of the request's event's series, as the caller sees them (the clone's check). */
@@ -69,6 +74,10 @@ export interface AppDeps {
   readerFor: ReaderFor;
   /** The tenants module's audit log: the reader key's set, replace and revoke. */
   audit: Audit;
+  /** ffmpeg for the clips (D30 C), a stand-in in tests. */
+  codec: Codec;
+  /** Saves a copy of a footage link from the hosts the event allows. */
+  fetchLink: FetchLink;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

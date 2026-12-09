@@ -1,6 +1,6 @@
 /** The one way a request writes a stored file and the rows that use it (plan #108, D9). */
 import { rm } from "node:fs/promises";
-import type { Bus, Logger, RightsChecker, SqlClient, StorageQuota } from "@canccu/kit";
+import type { Bus, EventFiles, Logger, RightsChecker, SqlClient, StorageQuota } from "@canccu/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import type { Settings } from "../health.js";
@@ -17,6 +17,8 @@ export interface AssetDeps {
   audit: Audit;
   settings: Settings;
   storage: StorageQuota;
+  /** The event's files, which may move to its own bucket (#949). */
+  files: EventFiles;
   filesRoot: string;
   ffprobe: Ffprobe;
   fetch: typeof fetch;
@@ -28,7 +30,7 @@ export interface AssetDeps {
 }
 
 /** What a write that only drops files needs. */
-export type FileDeps = Pick<AssetDeps, "db" | "storage" | "filesRoot" | "log">;
+export type FileDeps = Pick<AssetDeps, "db" | "storage" | "filesRoot" | "files" | "log">;
 
 export function fileName(prepared: Prepared): string {
   return `${prepared.temp.sha256}.${prepared.ext}`;
@@ -82,7 +84,14 @@ export async function writeWithFile<T>(
       await holdCount(c, deps.storage);
       try {
         const out = await fn(c, async () => {
-          placed = await place(c, deps.filesRoot, deps.storage, prepared.temp, prepared);
+          placed = await place(
+            c,
+            deps.filesRoot,
+            deps.storage,
+            deps.files,
+            prepared.temp,
+            prepared,
+          );
           return placed.name;
         });
         dropped = await dropAndRelease(c, deps, out);
@@ -98,7 +107,7 @@ export async function writeWithFile<T>(
         throw err;
       }
     });
-    await collect(deps.db, deps.filesRoot, dropped, deps.log);
+    await collect(deps.db, deps.files, dropped, deps.log);
     return result;
   } catch (err) {
     const orphan = placed as Placed | null;
@@ -114,7 +123,7 @@ export async function writeWithFile<T>(
             deps.log?.warn({ err: failed }, "giving back an upload failed"),
           );
       }
-      await collect(deps.db, deps.filesRoot, [orphan], deps.log);
+      await collect(deps.db, deps.files, [orphan], deps.log);
     }
     throw err;
   } finally {
@@ -135,6 +144,6 @@ export async function writeDroppingFiles<T>(
     dropped = await dropAndRelease(c, deps, out);
     return out.result;
   });
-  await collect(deps.db, deps.filesRoot, dropped, deps.log);
+  await collect(deps.db, deps.files, dropped, deps.log);
   return result;
 }

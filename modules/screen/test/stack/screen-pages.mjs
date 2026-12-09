@@ -58,8 +58,10 @@ export function screenPages({ browser, cookieOn, fail, only = null }) {
  * not JSON, a `change` that throws) rejects `unhanded`, for the view to fail with its own error.
  * A request cut short once the view closes its page through the `close` answered here is not one
  * (#583): stage-surge closes its page and shows another while its own view is still running.
+ * A `change` with `serve` also serves what its state points at (the footage's photo, #951).
  */
 export async function handStates(page, close, change) {
+  await change.serve?.(page);
   let closing = false;
   let broken;
   const unhanded = new Promise((_, reject) => (broken = reject));

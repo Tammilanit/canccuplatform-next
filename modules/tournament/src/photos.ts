@@ -2,13 +2,15 @@
  * The champions page's photos (D9): a JPEG, PNG or WebP body, checked by its content and
  * re-encoded once, upright and without its metadata (a phone photo's location among it), before it
  * is kept on the files volume under `<tenant>/tournament/photos/` within the event's quota. As
- * pizza's receipt photos (modules/pizza/src/photos.ts), which this follows.
+ * pizza's receipt photos (modules/pizza/src/photos.ts), which this follows. An event with its own
+ * bucket gets each picture moved there after it is written (contracts/tenants.md, Event storage):
+ * reads and deletes go through the kit's `eventFiles`, which finds it either way.
  */
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
-import { KitError, requireTenant } from "@canccu/kit";
+import { type EventFiles, KitError, requireTenant } from "@canccu/kit";
 
 const TYPES: Record<string, "jpeg" | "png" | "webp"> = {
   "image/jpeg": "jpeg",
@@ -88,29 +90,57 @@ export async function cleanPhoto(body: unknown, contentType: string | undefined)
 }
 
 /**
- * The event's own folder for the champions' photos or the score screens; a file name is the
- * picture's id and its extension.
+ * The event's own folder for the champions' photos, the score screens or the sessions' game art
+ * (game-art.ts); a file name is the picture's id and its extension.
  */
-type Kind = "photos" | "screens";
+type Kind = "photos" | "screens" | "art";
 const folder = (root: string, kind: Kind) => join(root, requireTenant(), "tournament", kind);
 
+const relative = (kind: Kind, file: string) => `${kind}/${file}`;
+
 export async function writePhoto(
-  root: string,
+  deps: { filesDir: string; files: EventFiles },
   file: string,
   bytes: Buffer,
   kind: Kind = "photos",
 ): Promise<void> {
-  await mkdir(folder(root, kind), { recursive: true });
-  await writeFile(join(folder(root, kind), file), bytes);
+  await mkdir(folder(deps.filesDir, kind), { recursive: true });
+  await writeFile(join(folder(deps.filesDir, kind), file), bytes);
+  await deps.files.offer(relative(kind, file), bytes.length);
 }
 
-export const readPhoto = (root: string, file: string, kind: Kind = "photos"): Promise<Buffer> =>
-  readFile(join(folder(root, kind), file));
+export async function readPhoto(
+  files: EventFiles,
+  file: string,
+  kind: Kind = "photos",
+): Promise<Buffer> {
+  const opened = await files.open(relative(kind, file));
+  if (opened === null)
+    throw new KitError("This picture is gone.", { status: 404, code: "not_found" });
+  const chunks: Buffer[] = [];
+  for await (const chunk of opened.stream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
 
+/** Deletes the picture wherever it is (contracts/tenants.md, Event storage). */
 export async function removePhoto(
-  root: string,
+  files: EventFiles,
   file: string,
   kind: Kind = "photos",
 ): Promise<void> {
-  await rm(join(folder(root, kind), file), { force: true });
+  await files.remove(relative(kind, file));
+}
+
+/**
+ * A write that failed: the picture goes, even when tenants cannot be asked (it cannot have moved
+ * yet unless the request ran past a mover round, and then the bucket copy is an orphan to sweep).
+ */
+export async function discardPhoto(
+  deps: { filesDir: string; files: EventFiles },
+  file: string,
+  kind: Kind = "photos",
+): Promise<void> {
+  await removePhoto(deps.files, file, kind).catch(() =>
+    rm(join(folder(deps.filesDir, kind), file), { force: true }),
+  );
 }

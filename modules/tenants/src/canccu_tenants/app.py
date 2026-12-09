@@ -8,7 +8,18 @@ from canccu_kit.starlette import install, install_service_identity, install_tena
 from starlette.applications import Starlette
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import current, hostnames, internal, registry, storage, users, venue_info, venues
+from . import (
+    current,
+    event_storage_routes,
+    hostnames,
+    internal,
+    registry,
+    storage,
+    storage_items,
+    users,
+    venue_info,
+    venues,
+)
 from .deps import Deps
 
 
@@ -25,6 +36,7 @@ def create_app(
     private = Starlette(
         routes=internal.ROUTES
         + storage.INTERNAL_ROUTES
+        + storage_items.INTERNAL_ROUTES
         + venue_info.INTERNAL_ROUTES
         + users.INTERNAL_ROUTES
     )
@@ -46,6 +58,7 @@ def create_app(
     public = Starlette(
         routes=current.ROUTES
         + storage.ROUTES
+        + event_storage_routes.ROUTES
         + venue_info.ROUTES
         + registry.ROUTES
         + hostnames.ROUTES

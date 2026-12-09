@@ -17,17 +17,23 @@ import {
   postgresCheck,
   runMigrations,
   serviceKeyFromEnv,
+  eventFiles,
   tenantsStorage,
+  tenantsWithFiles,
   valkeyCheck,
   withTenant,
 } from "@canccu/kit";
 import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
+import { processClips } from "./footage-clips.js";
+import { ffmpeg } from "./footage-codec.js";
+import { fetchLink } from "./footage-links.js";
 import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropSeen, handleMatchesEvent } from "./derive.js";
 import { handleBotEvent } from "./where-to-go.js";
 import { registerTopic } from "./topic.js";
+import { fakeArt } from "./fake-art.js";
 import { FakeReader } from "./fake-reader.js";
 import type { AppDeps } from "./http.js";
 import { dropOldKeys } from "./idempotency.js";
@@ -131,10 +137,15 @@ async function main(): Promise<void> {
     now,
     matches: httpMatches(env("CANCCU_MATCHES_URL"), service),
     // Unset until the games module is deployed: the catalogue is then empty and games go by name.
-    games: httpGames(process.env.CANCCU_GAMES_URL ?? ""),
+    // CI's stack finds and reads game art with the fake: no run asks Steam.
+    games:
+      process.env.CANCCU_TOURNAMENT_ART === "fake" && config.version === "dev"
+        ? fakeArt(httpGames(process.env.CANCCU_GAMES_URL ?? ""))
+        : httpGames(process.env.CANCCU_GAMES_URL ?? ""),
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,
+    files: eventFiles(tenantsUrl, service, { root: FILES_DIR, log }),
     storage: tenantsStorage(tenantsUrl, service),
     series: tenantsSeries(tenantsUrl),
     secrets: secretsFromEnv(config.version),
@@ -144,6 +155,8 @@ async function main(): Promise<void> {
         ? new FakeReader().for
         : anthropicReader,
     audit: tenantsAudit(tenantsUrl, service),
+    codec: ffmpeg,
+    fetchLink,
     health: createHealth({
       module: config.module,
       version: config.version,
@@ -198,14 +211,33 @@ async function main(): Promise<void> {
           }),
         );
       }
+      // An offer lost while tenants was down leaves a picture on the platform: offer them all
+      // again (the same file again changes nothing, contracts/tenants.md, Event storage).
+      for (const tenant of await tenantsWithFiles(FILES_DIR, "tournament"))
+        await withTenant(tenant, () => deps.files.reofferAll());
     })().catch((err: unknown) => {
       log.warn({ err }, "tournament upkeep failed");
     });
   }, UPKEEP_MS);
-  for (const t of [resend, schedule, hourly]) t.unref();
+  // The codec step (footage-clips.ts): one run at a time, so a long conversion never piles up.
+  let converting = false;
+  const clips = setInterval(() => {
+    if (converting) return;
+    converting = true;
+    void (async () => {
+      for (const tenant of await served()) await processClips(deps, tenant);
+    })()
+      .catch((err: unknown) => {
+        log.warn({ err }, "the clips' codec step failed");
+      })
+      .finally(() => {
+        converting = false;
+      });
+  }, SCHEDULE_MS);
+  for (const t of [resend, schedule, hourly, clips]) t.unref();
 
   const stop = async (): Promise<void> => {
-    for (const t of [resend, schedule, hourly]) clearInterval(t);
+    for (const t of [resend, schedule, hourly, clips]) clearInterval(t);
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());

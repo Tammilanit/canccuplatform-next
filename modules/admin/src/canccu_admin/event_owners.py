@@ -19,12 +19,23 @@ CURRENT = "/api/tenants/current"
 SCREEN_WAIT_S = 2.0
 
 
+class Refusal(KitError):
+    """tenants said no; `error` is its whole error object, such as a failed storage test's
+    `test` (#949), for a page that says more than the code."""
+
+    def __init__(self, message: str, *, status: int, code: str, error: dict[str, Any]) -> None:
+        super().__init__(message, status=status, code=code)
+        self.error = error
+
+
 def _refusal(response: httpx.Response, answer: Any) -> KitError:
     error = answer.get("error", {}) if isinstance(answer, dict) else {}
-    return KitError(
+    error = error if isinstance(error, dict) else {}
+    return Refusal(
         str(error.get("message", "tenants refused")),
         status=response.status_code if response.status_code >= 400 else 503,
         code=str(error.get("code", "tenants_unavailable")),
+        error=error,
     )
 
 

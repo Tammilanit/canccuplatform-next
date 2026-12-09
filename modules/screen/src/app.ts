@@ -17,6 +17,7 @@ import type {
   Logger,
   RightsChecker,
   ServiceIdentity,
+  EventFiles,
   StorageQuota,
   StreamStore,
   TenantResolver,
@@ -63,6 +64,7 @@ import { studioRoutes } from "./studio/routes.js";
 import type { StudioDeps } from "./studio/routes.js";
 import { tickerRoutes } from "./ticker/routes.js";
 import { zoneRoutes } from "./zones.js";
+import { devRoutes } from "./dev-cleanup.js";
 import { internalRoutes } from "./internal-routes.js";
 import { ArtCache } from "./stage/art.js";
 import { artRoutes } from "./stage/routes.js";
@@ -82,9 +84,13 @@ export interface ScreenDeps {
   service?: ServiceIdentity;
   /** `CANCCU_SUPERADMIN_HOSTNAME`, the one host the device registry answers on. */
   superadminHost?: string;
+  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
+  devTools?: boolean;
   health: Health;
   settings: Settings;
   storage: StorageQuota;
+  /** Uploads that may move to the event's own bucket (#949; contracts/tenants.md, Event storage). */
+  files: EventFiles;
   /** The shared files volume; tests point it at a temporary directory. */
   filesRoot?: string;
   ffprobe?: Ffprobe;
@@ -286,8 +292,13 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
       hub.plan(tenant, zone, at);
     },
   });
+  if (deps.service !== undefined) devRoutes(app, deps);
   if (deps.service !== undefined)
-    internalRoutes(app, { ...compose, filesRoot: deps.filesRoot ?? FILES_ROOT });
+    internalRoutes(app, {
+      ...compose,
+      filesRoot: deps.filesRoot ?? FILES_ROOT,
+      files: deps.files,
+    });
   zoneViewRoutes(app, {
     ...push,
     rights: deps.rights,

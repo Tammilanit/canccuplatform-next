@@ -332,8 +332,11 @@ class Router:
         if ctx is None:
             return
         flag = FEEDS[event]
-        if event == "VOICE_STATE_UPDATE" and ctx["flags"].get(MATCH_VOICE_FLAG, False):
+        tournament = ctx["flags"].get(MATCH_VOICE_FLAG, False)
+        if event == "VOICE_STATE_UPDATE" and tournament:
             await self._run("match_voice", tenant, event, data)
+        if event == "MESSAGE_CREATE" and tournament:  # a clip in #tournaments (#951)
+            await self._run("footage", tenant, event, data)
         # A flag the context does not carry is off: no data of a feed nobody switched on.
         if ctx["flags"].get(flag, False):
             await self._run(flag, tenant, event, data)

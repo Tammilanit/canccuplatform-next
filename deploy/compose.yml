@@ -394,6 +394,10 @@ services:
       # Only stack containers reach this one, and Caddy's address is not fixed; the edge Caddy
       # (#51) narrows this to Caddy alone.
       CANCCU_TRUSTED_PROXIES: "*"
+      # Seals each event's bucket secret (contracts/tenants.md, Event storage). The placeholder
+      # runs only while the version is dev; tenants refuses it on a release.
+      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
     volumes:
       - files:/files
     depends_on:

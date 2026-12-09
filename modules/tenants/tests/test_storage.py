@@ -35,11 +35,17 @@ async def test_reserve_adds_to_the_modules_count_and_answers_the_usage(env: Env)
         second = await change(screen, "reserve", "alpha", "screen", 200)
         third = await change(c, "reserve", "alpha", "theming", 50)
     assert (first.status_code, second.status_code, third.status_code) == (200, 200, 200)
-    assert first.json() == {"quota_bytes": GIB2, "used_bytes": 300, "modules": {"theming": 300}}
+    assert first.json() == {
+        "quota_bytes": GIB2,
+        "used_bytes": 300,
+        "modules": {"theming": 300},
+        "remote": None,
+    }
     assert third.json() == {
         "quota_bytes": GIB2,
         "used_bytes": 550,
         "modules": {"screen": 200, "theming": 350},
+        "remote": None,
     }
 
 
@@ -79,7 +85,12 @@ async def test_release_never_goes_below_zero_and_leaves_out_empty_modules(env: E
         released = await change(c, "release", "alpha", "screen", 500)
         never_held = await change(p, "release", "alpha", "pizza", 5)
     assert released.status_code == 200
-    assert released.json() == {"quota_bytes": GIB2, "used_bytes": 10, "modules": {"theming": 10}}
+    assert released.json() == {
+        "quota_bytes": GIB2,
+        "used_bytes": 10,
+        "modules": {"theming": 10},
+        "remote": None,
+    }
     assert never_held.json()["used_bytes"] == 10
 
 
@@ -167,7 +178,12 @@ async def test_members_and_event_admins_read_the_events_usage(env: Env) -> None:
     assert guest.json()["error"]["code"] == "not_signed_in"
     assert nobody.status_code == 403
     assert nobody.json()["error"]["code"] == "missing_right"
-    usage = {"quota_bytes": 5000, "used_bytes": 1200, "modules": {"screen": 1200}}
+    usage = {
+        "quota_bytes": 5000,
+        "used_bytes": 1200,
+        "modules": {"screen": 1200},
+        "remote": None,
+    }
     assert (member.status_code, member.json()) == (200, usage)
     assert (admin.status_code, admin.json()) == (200, usage)
     assert tenant.json()["storage_quota_bytes"] == 5000

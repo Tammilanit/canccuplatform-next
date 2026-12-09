@@ -7,6 +7,9 @@
  * Placing a file and removing one are serialised per file name by a transaction-scoped advisory
  * lock: without it a delete could unlink a file in the moment a new upload of the same bytes
  * found its row and started referring to it.
+ *
+ * An event with its own bucket gets each placed file moved there (contracts/tenants.md, Event
+ * storage): it is offered once in place, and deleted through tenants, wherever it is.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -15,7 +18,7 @@ import { dirname } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { KitError, requireTenant, tenantFile } from "@canccu/kit";
-import type { Logger, SqlClient, StorageQuota } from "@canccu/kit";
+import type { EventFiles, Logger, SqlClient, StorageQuota } from "@canccu/kit";
 import type { Db } from "../db.js";
 
 /** Advisory-lock class of screen's file names; the two-key form never meets the migration lock. */
@@ -125,6 +128,7 @@ export async function place(
   c: SqlClient,
   root: string,
   storage: StorageQuota,
+  files: EventFiles,
   temp: Received,
   file: { ext: string; mime: string },
 ): Promise<Placed> {
@@ -155,6 +159,8 @@ export async function place(
     await storage.release(temp.bytes);
     throw err;
   }
+  // A rollback after this collects the file as an orphan, whose forget cancels the offer.
+  await files.offer(`files/${name}`, temp.bytes);
   return { name, reserved: temp.bytes };
 }
 
@@ -190,7 +196,7 @@ export async function dropUnreferenced(c: SqlClient, names: string[]): Promise<D
  */
 export async function collect(
   db: Db,
-  root: string,
+  files: EventFiles,
   dropped: Pick<Dropped, "name">[],
   log?: Logger,
 ): Promise<void> {
@@ -199,7 +205,8 @@ export async function collect(
       await db.tenant(async (c) => {
         await lockFiles(c, [file.name]);
         const { rows } = await c.query("SELECT 1 FROM screen_files WHERE name = $1", [file.name]);
-        if (rows.length === 0) await rm(filePath(root, file.name), { force: true });
+        // Wherever it is: tenants deletes a copy in the event's bucket.
+        if (rows.length === 0) await files.remove(`files/${file.name}`);
       });
     } catch (err) {
       log?.warn({ err, file: file.name }, "removing an unreferenced file failed");

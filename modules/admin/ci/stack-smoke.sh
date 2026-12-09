@@ -7,3 +7,48 @@ t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 echo "-- admin health through Caddy is ok"
 curl -fsS "$base/api/admin/health" | tee "$t/r.json"; echo
 jq -e '.status == "ok" and .module == "admin" and .checks.postgres.status == "ok"' "$t/r.json"
+
+# The dev sign-in (#1035): the stack runs CANCCU_VERSION dev, and this runner reaches Caddy from
+# Docker's gateway, never from the tailnet.
+echo "-- the dev sign-in refuses a client off the tailnet through Caddy"
+code=$(curl -sS -o "$t/r.json" -w '%{http_code}' -X POST -H 'content-type: application/json' \
+  -d '{"run": "smoke", "role": "crew"}' "$base/api/admin/dev/sessions")
+cat "$t/r.json"; echo
+[ "$code" = 403 ] && jq -e '.error.code == "not_on_tailnet"' "$t/r.json"
+echo "-- from a tailnet address a simulated player and the crew lead sign in; the revoke ends them"
+read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
+# On admin's own port, with the one X-Forwarded-For Caddy would write for a tailnet client.
+docker compose "${compose[@]}" exec -T admin python - <<'PY'
+import json
+import urllib.error
+import urllib.request
+
+BASE = "http://127.0.0.1:8080"
+TAILNET = {"x-forwarded-for": "100.101.102.103", "content-type": "application/json"}
+
+
+def call(method, path, body=None, cookie=None):
+    headers = dict(TAILNET, **({"cookie": f"canccu_session={cookie}"} if cookie else {}))
+    data = b"{}" if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(BASE + path, data if method == "POST" else None, headers)
+    request.method = method
+    try:
+        with urllib.request.urlopen(request) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        return e.code, json.load(e)
+
+
+sim = {"run": "smoke", "role": "player", "user_id": "sim-smoke-1"}
+status, player = call("POST", "/api/admin/dev/sessions", sim)
+assert status == 201 and player["rights"] == [], (status, player)
+status, lead = call("POST", "/api/admin/dev/sessions", {"run": "smoke", "role": "lead"})
+assert status == 201 and "tournament.settings.write" in lead["rights"], (status, lead)
+status, session = call("GET", "/api/admin/session", cookie=lead["session"])
+assert status == 200 and session["user"]["id"] == "test-crew", (status, session)
+status, revoked = call("POST", "/api/admin/dev/runs/smoke/revoke")
+assert status == 200 and sorted(revoked["ended"]) == ["sim-smoke-1", "test-crew"], revoked
+for ended in (player, lead):
+    assert call("GET", "/api/admin/session", cookie=ended["session"])[0] == 401
+print("dev sign-in: player and crew lead signed in, revoked")
+PY

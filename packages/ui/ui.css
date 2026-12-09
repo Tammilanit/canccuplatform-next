@@ -776,6 +776,32 @@
   .canccu-savebar[hidden] {
     display: none;
   }
+  /* The classes above set `display`, which beats the UA's [hidden]: a script that hides a form or
+     a button by its attribute (the Event page's bucket fields) needs this to be drawn hidden. */
+  .canccu-form[hidden],
+  .canccu-button[hidden] {
+    display: none;
+  }
+  /* A usage bar (the Event page's platform space): a full-width track, filled in the primary. */
+  .canccu-meter {
+    display: block;
+    width: 100%;
+    height: 0.5rem;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--canccu-color-border);
+  }
+  .canccu-meter::-webkit-progress-bar {
+    background: var(--canccu-color-border);
+  }
+  .canccu-meter::-webkit-progress-value {
+    background: var(--canccu-color-primary);
+  }
+  .canccu-meter::-moz-progress-bar {
+    background: var(--canccu-color-primary);
+  }
   .canccu-savebar__text {
     margin-right: auto;
     min-width: 0;

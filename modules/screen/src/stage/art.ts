@@ -42,7 +42,7 @@ export interface ArtInfo {
 /** Reads a path on the event's hostname as a guest would; null for anything but a 200. */
 export type ReadCover = (hostname: string, path: string) => Promise<Buffer | null>;
 
-const coverKey = (url: string) =>
+export const coverKey = (url: string) =>
   tenantKey("screen", "art", "cover", createHash("sha256").update(url).digest("hex"));
 const bytesKey = (id: string) => tenantKey("screen", "art", "bytes", id);
 

@@ -161,11 +161,15 @@ async function runJob(d: DispatchDeps, jobId: string): Promise<{ ran: boolean; s
   d.stop?.addEventListener("abort", onShutdown, { once: true });
   if (d.stop?.aborted) onShutdown();
   let result: Result;
+  const kept = filePath(d.filesRoot, started.file);
+  let deckPath = kept;
   try {
     await mkdir(tmp, { recursive: true });
+    // A deck in the event's own bucket is copied to the volume, where the renderer reads it.
+    deckPath = await d.files.localCopy(`files/${started.file}`);
     result = await renderDeck({
       socket,
-      deckPath: filePath(d.filesRoot, started.file),
+      deckPath,
       signal: controller.signal,
       timeoutMs: d.timeoutMs ?? TIMEOUT_MS,
       onSlide: (slide, png) => {
@@ -218,6 +222,7 @@ async function runJob(d: DispatchDeps, jobId: string): Promise<{ ran: boolean; s
     clearInterval(renewer);
     d.stop?.removeEventListener("abort", onShutdown);
     socket.destroy();
+    if (deckPath !== kept) await rm(deckPath, { force: true });
   }
   closed = true;
   await inHand;

@@ -132,7 +132,7 @@ describe.skipIf(!DATABASE_URL)("the score-screen reader", () => {
       [id],
     );
     await rm(join(w.deps.filesDir, "demo", "tournament", "screens", kept.rows[0]?.file ?? ""));
-    expect((await read(id)).statusCode).toBe(500);
+    expect((await read(id)).statusCode).toBe(404);
     expect(w.reader.sent).toEqual([]);
     expect((await pool.query(`SELECT 1 FROM tournament_reads`)).rowCount).toBe(0);
   });

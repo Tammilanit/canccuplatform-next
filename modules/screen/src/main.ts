@@ -17,6 +17,7 @@ import {
   loadConfig,
   runMigrations,
   serviceKeyFromEnv,
+  eventFiles,
   tenantsStorage,
   requireTenant,
   withTenant,
@@ -189,6 +190,7 @@ async function main(): Promise<void> {
 
   const audit = tenantsAudit(tenantsUrl, service);
   const storage = tenantsStorage(tenantsUrl, service);
+  const files = eventFiles(tenantsUrl, service, { root: FILES_ROOT, log });
   // The service names of deploy/compose.yml; a stack that moves them sets the variables.
   const sources = httpSources(
     {
@@ -218,9 +220,11 @@ async function main(): Promise<void> {
     rights,
     audit,
     storage,
+    files,
     renderQueue,
     log,
     tenants,
+    devTools: config.version === "dev",
     ...(process.env.CANCCU_SUPERADMIN_HOSTNAME
       ? { superadminHost: process.env.CANCCU_SUPERADMIN_HOSTNAME }
       : {}),
@@ -300,7 +304,7 @@ async function main(): Promise<void> {
   const upkeep = setInterval(() => {
     if (upkeeping) return;
     upkeeping = true;
-    upkeepAll({ db, kv, storage, filesRoot: FILES_ROOT, log })
+    upkeepAll({ db, kv, storage, files, filesRoot: FILES_ROOT, log })
       .catch((err: unknown) => {
         log.warn({ err }, "storage upkeep failed");
       })
@@ -314,6 +318,7 @@ async function main(): Promise<void> {
     queue: renderQueue,
     bus,
     storage,
+    files,
     filesRoot: FILES_ROOT,
     now: Date.now,
     log,

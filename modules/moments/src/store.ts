@@ -301,13 +301,15 @@ export interface HistoryEntry {
   displaced?: string | null;
   outcome?: string | null;
   actor?: Actor | null;
+  /** A story's rows: the run they belong to. */
+  story_run_id?: string | null;
 }
 
 export async function writeHistory(c: SqlClient, e: HistoryEntry): Promise<void> {
   await c.query(
     `INSERT INTO moments_history (at, zone_key, action, moment_id, class, origin, title, region,
-       why, displaced, outcome, actor_user_id, actor_name)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+       why, displaced, outcome, actor_user_id, actor_name, story_run_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
     [
       e.at,
       e.zone_key,
@@ -322,6 +324,7 @@ export async function writeHistory(c: SqlClient, e: HistoryEntry): Promise<void>
       e.outcome ?? null,
       e.actor?.user_id ?? null,
       e.actor?.name ?? null,
+      e.story_run_id ?? null,
     ],
   );
 }

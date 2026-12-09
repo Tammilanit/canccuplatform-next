@@ -200,7 +200,7 @@ async def serve() -> None:
     bus.subscribe_tenants(["tenants"], on_event_tenants)
     bus.subscribe_tenants(["admin"], settings.handle_event)
     bus.subscribe_tenants(consumer.SOURCES, on_source)
-    app = create_app(d, health, resolver, identity)
+    app = create_app(d, health, resolver, identity, dev_tools=config.version == "dev")
     trusted = os.environ.get("CANCCU_TRUSTED_PROXIES", "127.0.0.1")
     server = uvicorn.Server(
         uvicorn.Config(

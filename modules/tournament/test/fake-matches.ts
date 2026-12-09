@@ -146,6 +146,7 @@ export class FakeMatches implements MatchesClient {
     this.calls.push({ call: "cancel", run: id, key, body: { reason } });
     const run = this.must(id);
     if (run.state === "cancelled") return Promise.reject(conflict("run_cancelled"));
+    if (run.state === "done") return Promise.reject(conflict("run_settled"));
     run.state = "cancelled";
     run.revision += 1;
     return Promise.resolve(structuredClone(run));

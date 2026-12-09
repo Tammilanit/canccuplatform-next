@@ -7,16 +7,29 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import httpx
 import yaml
-from canccu_kit import Bus
+from canccu_kit import Bus, SecretBox
 from starlette.requests import Request
 
 from .caller import Caller
 from .core import Files
 from .db import Db
+from .storage_guard import Resolve
 
 if TYPE_CHECKING:  # users.py serves a route, which reads `deps` from here
     from .users import UserSource
+
+
+@dataclass
+class Buckets:
+    """What talks to events' buckets (plan #949): the secrets box, the HTTP client (which never
+    follows a redirect) and the resolver the address guard checks with."""
+
+    box: SecretBox
+    http: httpx.AsyncClient
+    resolve: Resolve
+
 
 TxtLookup = Callable[[str], Awaitable[list[str]]]
 """TXT record values of a DNS name; [] when there is none."""
@@ -35,6 +48,7 @@ class Deps:
     """The sign-in and superadmin hostnames: never registrable (409 `hostname_reserved`)."""
     users: UserSource
     """Where users live until #150: admin's users (users.py)."""
+    buckets: Buckets
 
 
 def deps(request: Request) -> Deps:

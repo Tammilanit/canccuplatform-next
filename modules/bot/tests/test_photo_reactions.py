@@ -132,7 +132,12 @@ class Room:
 
 @pytest.fixture
 async def room(env: Env) -> Room:
-    world = make_world(env, {"screen.photos": True})
+    return await photos_room(env, {"screen.photos": True})
+
+
+async def photos_room(env: Env, flags: dict[str, bool]) -> Room:
+    """#photos with two crew members and the photo wall behind it."""
+    world = make_world(env, flags)
     guild = env.discord.add_guild("Demo Community", bots=[SHARED_ID])
     channel = env.discord.add_channel(guild.id, "photos")
     await env.sql(

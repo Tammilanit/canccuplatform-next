@@ -12,13 +12,15 @@ import httpx
 class FakeTenants:
     """Tenants' event API as admin's pages call it: `/api/tenants/current` (the full event while
     `full`, as to an event admin, else the public fields), its venue info, floor plan, flags,
-    hostnames, venue, storage; `refuse` answers the next write, `down` paths never answer."""
+    hostnames, venue, storage and its target; `refuse` answers the next write, `down` paths never
+    answer; `tested` is what Test connection answers (#949)."""
 
     admin_access: str = "internet"
     screen_access: str = "internet"
     revision: int = 3
     full: bool = True
     refuse: tuple[int, str] | None = None
+    refused_error: dict[str, object] = field(default_factory=dict)
     seen: list[httpx.Request] = field(default_factory=list)
     down: set[str] = field(default_factory=set)
     status_of: dict[str, int] = field(default_factory=dict)
@@ -54,6 +56,11 @@ class FakeTenants:
     )
     flags_version: int = 4
     plan: tuple[str, bytes] | None = None
+    target: dict[str, object] = field(default_factory=lambda: {"kind": "platform", "version": 0})
+    remote: dict[str, object] | None = None
+    tested: dict[str, object] = field(
+        default_factory=lambda: {"ok": True, "tested_at": "2026-12-05T16:02:00Z"}
+    )
 
     def body(self) -> dict[str, object]:
         body: dict[str, object] = {"id": "demo", "status": "live"} | {
@@ -105,7 +112,9 @@ class FakeTenants:
                 "quota_bytes": 2147483648,
                 "used_bytes": 1288490189,
                 "modules": {},
+                "remote": self.remote,
             },
+            "/api/tenants/current/storage/target": self.target,
         }.get(path)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -125,7 +134,8 @@ class FakeTenants:
         if self.refuse is not None:
             status, code = self.refuse
             self.refuse = None
-            return httpx.Response(status, json={"error": {"code": code, "message": "raw detail"}})
+            error = {"code": code, "message": "raw detail"} | self.refused_error
+            return httpx.Response(status, json={"error": error})
         conflict = httpx.Response(
             409, json={"error": {"code": "version_conflict", "message": "changed meanwhile"}}
         )
@@ -134,6 +144,17 @@ class FakeTenants:
             self.venue_info["floor_plan"] = {"content_type": "image/png", "updated_at": "x"}
             return httpx.Response(200, json=self.venue_info)
         body = json.loads(request.content)
+        if path.endswith("/storage/target/test"):
+            return httpx.Response(200, json=self.tested)
+        if path.endswith("/storage/target"):
+            if body["version"] != self.target["version"]:
+                return conflict
+            setting = {k: v for k, v in body.items() if k not in ("version", "secret")}
+            if setting["kind"] == "s3":
+                version = int(str(self.target["version"])) + 1
+                setting |= {"secret_set": True, "set_by": "event", "version": version}
+            self.target = setting | {"version": setting.get("version", 0)}
+            return httpx.Response(200, json=self.target)
         if path.endswith("/venue-info"):
             if body["revision"] != self.venue_info["revision"]:
                 return conflict

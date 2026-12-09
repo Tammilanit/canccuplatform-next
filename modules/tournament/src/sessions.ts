@@ -5,6 +5,8 @@
  */
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
+import { NO_ART, keepArt, storedArt } from "./game-art.js";
+import type { ArtFiles } from "./game-art.js";
 import { resolveGame } from "./games.js";
 import type { GameIn, GameOut } from "./games.js";
 import type { AppDeps } from "./http.js";
@@ -152,6 +154,7 @@ export async function insertSession(
   tenant: string,
   n: NewSession,
   runKey: string,
+  files: ArtFiles,
 ): Promise<void> {
   const run = await deps.matches.create(
     tenant,
@@ -165,11 +168,14 @@ export async function insertSession(
     runKey,
   );
   const now = deps.now();
+  const art = await keepArt(deps, c, files, n.game.art_url, NO_ART);
   await c.query(
     `INSERT INTO tournament_sessions (id, tournament_id, game_id, game_name, label, places, starts_at,
        registration_opens_at, registration_closes_at, ends_at, status, is_final, mode, settings,
-       show_preset, run_id, run, run_revision, revision, created_at, game_art_url)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 0, $19, $20)`,
+       show_preset, run_id, run, run_revision, revision, created_at, game_art_url, game_art_file,
+       game_art_bytes, game_art_source)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 0, $19,
+       $20, $21, $22, $23)`,
     [
       n.id,
       n.tournament_id,
@@ -190,7 +196,10 @@ export async function insertSession(
       JSON.stringify(run),
       run.revision,
       now,
-      n.game.art_url,
+      art.url,
+      art.file,
+      art.bytes,
+      art.source,
     ],
   );
   if (!isBracket({ settings: n.settings } as SessionRow)) {
@@ -220,6 +229,7 @@ export async function changeSession(
   host: string,
   b: Body,
   runKey: string,
+  files: ArtFiles,
 ): Promise<string[]> {
   const s = w.l.s;
   const changed = new Set<string>();
@@ -243,8 +253,12 @@ export async function changeSession(
           name: s.game_name,
           art_url: s.game_art_url,
         });
-  if (game.id !== s.game_id || game.name !== s.game_name || game.art_url !== s.game_art_url)
-    changed.add("game");
+  // The same link pasted again is no change: the stored art_url is our copy of it (as keepArt sees).
+  const sameArt =
+    game.art_url === s.game_art_url || (!!s.game_art_file && game.art_url === s.game_art_source);
+  if (game.id !== s.game_id || game.name !== s.game_name || !sameArt) changed.add("game");
+  // A link kept when its copy failed is copied now, also on a locked session: no change of game.
+  const art = await keepArt(deps, w.c, files, game.art_url, storedArt(s));
   // The Set up page sends the whole form, so only a real change of game, mode or settings is refused.
   if ((changed.has("mode") || changed.has("settings") || changed.has("game")) && lockedNow(s))
     throw conflict("session_locked", "The session is locked.");
@@ -274,7 +288,8 @@ export async function changeSession(
   await w.c.query(
     `UPDATE tournament_sessions SET starts_at = $2, registration_opens_at = $3, registration_closes_at = $4,
        ends_at = $5, mode = $6, settings = $7, game_id = $8, game_name = $9, label = $10, places = $11,
-       show_preset = $12, place = $13, lobby_id = $14, game_art_url = $15 WHERE id = $1`,
+       show_preset = $12, place = $13, lobby_id = $14, game_art_url = $15, game_art_file = $16,
+       game_art_bytes = $17, game_art_source = $18 WHERE id = $1`,
     [
       s.id,
       times.starts_at,
@@ -290,7 +305,10 @@ export async function changeSession(
       preset,
       place,
       lobby,
-      game.art_url,
+      art.url,
+      art.file,
+      art.bytes,
+      art.source,
     ],
   );
   // A session without a bracket is one match, made with it: the format's change adds or drops it.

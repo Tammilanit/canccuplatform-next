@@ -8,6 +8,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 import uvicorn
 from canccu_kit import (
     AdminClient,
@@ -16,6 +17,7 @@ from canccu_kit import (
     Event,
     Health,
     RightsChecker,
+    SecretBox,
     ServiceIdentity,
     ValkeyStreamStore,
     create_logger,
@@ -26,12 +28,12 @@ from canccu_kit import (
 )
 from canccu_kit.resolve import normalize_host
 
-from . import seed, timers
+from . import seed, storage_guard, timers
 from .app import create_app
 from .caller import Caller
 from .core import Files
 from .db import Db
-from .deps import Deps, dns_txt, load_flags
+from .deps import Buckets, Deps, dns_txt, load_flags
 from .users import AdminUsers
 
 
@@ -71,6 +73,7 @@ async def serve() -> None:
     e = env()
     try:
         identity = ServiceIdentity(config.module, service_key_from_env())
+        box = SecretBox.from_env()  # seals the events' bucket secrets (event_storage.py)
     except ConfigError as exc:
         raise SystemExit(str(exc)) from exc
     # The stack logs in as a plain role and migrates as the migration role (0013 item 5).
@@ -94,6 +97,11 @@ async def serve() -> None:
         platform_domain=e.platform_domain,
         reserved_hosts=frozenset(platform_hosts),
         users=AdminUsers(config.admin_url, identity),
+        buckets=Buckets(
+            box=box,
+            http=httpx.AsyncClient(follow_redirects=False),
+            resolve=storage_guard.resolve_host,
+        ),
     )
 
     async def on_admin(event: Event) -> None:

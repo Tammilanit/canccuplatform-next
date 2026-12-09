@@ -17,7 +17,7 @@ import {
   withTenant,
 } from "@canccu/kit";
 import type { Event, SqlClient, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
 import { FakeReader } from "../src/fake-reader.js";
 import { fakeAdminSettings } from "./fake-admin.js";
@@ -188,6 +188,8 @@ export interface World {
   reader: FakeReader;
   /** The files volume of this world (a fresh temporary directory). */
   filesRoot: string;
+  /** The event's files; `moves` and `moveAll()` stand in for an event with its own bucket. */
+  files: MemoryEventFiles;
   /** The pizza events sent to an event's stream so far. */
   events(tenant?: string): Event[];
   tx<T>(tenant: string, fn: (c: SqlClient) => Promise<T>): Promise<T>;
@@ -207,6 +209,7 @@ export async function world(pool: pg.Pool, o: Partial<AppDeps> = {}): Promise<Wo
   const w = { now: T0 } as World;
   const reader = new FakeReader();
   const filesRoot = mkdtempSync(join(tmpdir(), "pizza-files-"));
+  const files = new MemoryEventFiles("pizza", filesRoot);
   const deps: AppDeps = {
     db,
     admin: fakeAdminSettings(adminSettings, (id) => RIGHTS[id] ?? []),
@@ -227,6 +230,7 @@ export async function world(pool: pg.Pool, o: Partial<AppDeps> = {}): Promise<Wo
     settings: (tenant) => Promise.resolve(settings.get(tenant) ?? DEFAULT_SETTINGS),
     live: new LiveHub(),
     filesRoot,
+    files,
     secrets: TEST_SECRETS,
     readerFor: reader.for,
     ...o,
@@ -245,6 +249,7 @@ export async function world(pool: pg.Pool, o: Partial<AppDeps> = {}): Promise<Wo
     deps,
     reader,
     filesRoot,
+    files,
     setNow: (iso: string) => {
       w.now = new Date(iso);
     },

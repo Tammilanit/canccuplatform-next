@@ -1,6 +1,7 @@
 // The tournament pages' only script, and only to make things quicker: every control also works as
 // a plain form. (1) The team maker: drag a player onto another to swap them, onto a team (or the
-// leftovers) to move them. (2) A photo tile sends its form once a file is chosen. (3) The match
+// leftovers) to move them. (2) A photo tile sends its form once a file is chosen, and the footage
+// page shows the players of the session once it is picked. (3) The match
 // length slider shows its value.
 (() => {
   // A fresh idempotency key for each drop: the page's own key would make a second drag a repeat.
@@ -53,7 +54,9 @@
     });
   }
 
-  for (const input of document.querySelectorAll("form[data-autosubmit] input[type=file]"))
+  for (const input of document.querySelectorAll(
+    "form[data-autosubmit] input[type=file], form[data-autosubmit] select",
+  ))
     input.addEventListener("change", () => input.form?.requestSubmit());
   for (const b of document.querySelectorAll("[data-js-hide]")) b.hidden = true;
 

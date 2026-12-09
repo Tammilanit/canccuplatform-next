@@ -665,3 +665,30 @@
         $ref: ../tournament.openapi.yaml#/components/responses/SessionConflict
       '502':
         $ref: ../common.openapi.yaml#/components/responses/BadGateway
+/api/tournament/art/{file}:
+  get:
+    tags:
+    - sessions
+    operationId: gameArt
+    summary: A session's game art, copied to the event's files
+    description: The copy `game.art_url` names (Sessions, Game). Read with no sign-in, as a guest's
+      browser and the screens read it; a file name never changes its bytes. 404 once the session or
+      its art is gone.
+    security: []
+    responses:
+      '200':
+        description: The image.
+        content:
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+    parameters:
+    - name: file
+      in: path
+      required: true
+      description: The copy's file name, `ga_<uuid>.webp`.
+      schema:
+        type: string

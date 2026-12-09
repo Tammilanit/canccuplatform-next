@@ -25,6 +25,7 @@ import {
   loadConfig,
   serviceKeyFromEnv,
   tailscaleCidrs,
+  eventFiles,
   tenantsStorage,
   withTenant,
 } from "@canccu/kit";
@@ -114,6 +115,7 @@ async function run(force: boolean): Promise<string[]> {
     ...content,
     log,
     storage: tenantsStorage(tenantsUrl, service),
+    files: eventFiles(tenantsUrl, service, { root: FILES_ROOT, log }),
     filesRoot: FILES_ROOT,
     ffprobe: ffprobe(),
     fetch,

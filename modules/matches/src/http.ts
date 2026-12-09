@@ -37,6 +37,8 @@ export interface AppDeps {
   health: Health;
   log: Logger;
   now: () => Date;
+  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (routes-dev.ts). */
+  devTools?: boolean;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

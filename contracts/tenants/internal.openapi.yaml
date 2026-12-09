@@ -348,3 +348,130 @@
         description: "`service_forbidden`: the calling module is not the screen module."
       "404":
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+/internal/tenants/storage/offer:
+  parameters:
+    - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"
+  post:
+    tags: [internal, storage]
+    operationId: offerStorageItem
+    summary: Offer a file just written to the event's bucket
+    description: |
+      After a module wrote a file under `/files/<tenant>/<module>/` (reserved as before), it offers it. `moves:
+      false` when the event keeps its files on the platform or the module's files never move (only screen,
+      tournament and pizza move); nothing is recorded then. Otherwise the mover takes the file to the bucket,
+      deletes the local copy and releases its bytes. The same file offered again with the same size changes
+      nothing. Internal network only.
+    security:
+      - {}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/StorageOffer"
+    responses:
+      "200":
+        description: Whether the file will move.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [moves]
+              properties:
+                moves:
+                  type: boolean
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+        description: "`service_forbidden`: `module` is not the calling module."
+/internal/tenants/storage/forget:
+  parameters:
+    - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"
+  post:
+    tags: [internal, storage]
+    operationId: forgetStorageItem
+    summary: Delete a file that may be in the event's bucket
+    description: |
+      A module calls it when it deletes a file. `local: true`: the file is on the platform (never offered, or
+      still waiting), so the module deletes it. `local: false`: it is in the bucket, and the mover deletes it
+      there, retried until it goes. Either way the module releases the file's bytes as before: a file in the
+      bucket left the count when it moved, so its bytes are counted again here first. Internal network only.
+    security:
+      - {}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/StorageItem"
+    responses:
+      "200":
+        description: Where the file was.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [local]
+              properties:
+                local:
+                  type: boolean
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+        description: "`service_forbidden`: `module` is not the calling module."
+/internal/tenants/storage/read-url:
+  parameters:
+    - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"
+  post:
+    tags: [internal, storage]
+    operationId: storageReadUrl
+    summary: A short-lived read of a file in the event's bucket
+    description: |
+      For a file the mover took to the bucket: a presigned GET URL that works for 300 s and the address the
+      address guard checked, which the module connects to (no second DNS lookup) with the URL's host in `Host`
+      and TLS SNI. The module streams the object through its own handler and never hands the URL to a client
+      or logs it. Internal network only.
+    security:
+      - {}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/StorageItem"
+    responses:
+      "200":
+        description: The URL and the address.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, address, expires_at]
+              properties:
+                url:
+                  type: string
+                address:
+                  type: string
+                  description: An IPv4 or IPv6 address.
+                expires_at:
+                  type: string
+                  format: date-time
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+        description: "`service_forbidden`: `module` is not the calling module."
+      "404":
+        description: "`not_stored`: the file is not in the bucket (read it from the platform)."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "503":
+        description: "`storage_unavailable`: the bucket's address is refused by the guard or does not resolve."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"

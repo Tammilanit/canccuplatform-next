@@ -17,6 +17,9 @@ export interface Counters {
   incr(key: string, ttlMs: number): Promise<number>;
   /** True when `owner` holds `key` now: it was free and is now `owner`'s for `ttlMs`, or it was already. */
   claim(key: string, owner: string, ttlMs: number): Promise<boolean>;
+  /** How many of `keys` exist; `forget` deletes them (the dev-only test-run cleanup, #1034). */
+  held(keys: string[]): Promise<number>;
+  forget(keys: string[]): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -45,6 +48,14 @@ export class ValkeyCounters implements Counters {
     return (await this.client.get(key)) === owner;
   }
 
+  async held(keys: string[]): Promise<number> {
+    return keys.length === 0 ? 0 : this.client.exists(...keys);
+  }
+
+  async forget(keys: string[]): Promise<number> {
+    return keys.length === 0 ? 0 : this.client.del(...keys);
+  }
+
   async close(): Promise<void> {
     await this.client.quit();
   }
@@ -54,6 +65,9 @@ const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
 /** A zone's counter keys at `nowMs`; only inside a tenant (the kit's `tenantKey`). */
+/** The claim on deciding one event's sound (Cues.claim); the test-run cleanup drops it (#1034). */
+export const claimKey = (id: string) => tenantKey("moments", "claim", id);
+
 export const soundKeys = {
   minute: (zone: string, nowMs: number) =>
     tenantKey("moments", "sound", zone, "m", String(Math.floor(nowMs / MINUTE))),

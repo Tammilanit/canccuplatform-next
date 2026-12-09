@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1728 1130" width="1728" height="1130" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Plan #949: the Event page's Storage section</title>
+<rect x="0" y="0" width="1728" height="1130" fill="#f3f4f6"/>
+<text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start">Plan #949 · The event&#x27;s own storage (Admin → Event → Storage)</text>
+<text x="32" y="80" font-size="16" fill="#6b7280" font-weight="400" text-anchor="start">One more section on the Event page, in its card style. The event&#x27;s admins (right tenants.event.write) and the superadmin set where the event&#x27;s uploads are kept.</text>
+<text x="32" y="104" font-size="16" fill="#374151" font-weight="600" text-anchor="start">The secret key is write-only. Save is enabled only after Test connection passes for the values in the form (a small PUT, HEAD and DELETE); without JavaScript, Save runs the test itself.</text>
+<text x="32" y="142" font-size="18" fill="#111827" font-weight="700" text-anchor="start">1 · Not set (the default)</text>
+<text x="32" y="164" font-size="14" fill="#6b7280" font-weight="400" text-anchor="start">Files stay on the platform, within the event&#x27;s space.</text>
+<rect x="32" y="180" width="544" height="920" rx="10" fill="#0b0d1a"/>
+<rect x="48" y="204" width="512" height="330" rx="10" fill="#161a2e" stroke="#343c66" stroke-width="1"/>
+<rect x="48" y="204" width="512" height="0" rx="0" fill="none"/>
+<text x="68" y="236" font-size="17" fill="#f3f5ff" font-weight="700" text-anchor="start">Storage</text>
+<text x="68" y="274" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Where files go</text>
+<circle cx="76" cy="303" r="8" fill="#0b0d1a" stroke="#3b82f6" stroke-width="1.5"/>
+<circle cx="76" cy="303" r="4" fill="#3b82f6"/>
+<text x="94" y="308" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The platform</text>
+<rect x="199.2" y="292" width="62" height="22" rx="11" fill="#1f2440" stroke="#343c66" stroke-width="1"/>
+<text x="230.2" y="307" font-size="12" fill="#c5cae3" font-weight="600" text-anchor="middle">Default</text>
+<text x="94" y="327" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">On the platform&#x27;s disk, within the event&#x27;s space.</text>
+<circle cx="76" cy="347" r="8" fill="#0b0d1a" stroke="#616788" stroke-width="1.5"/>
+<text x="94" y="352" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="540" y="352" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
+<text x="94" y="371" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Uploads move there a minute or so after they arrive.</text>
+<text x="68" y="402" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start">Platform space: 2.4 GB of 10 GB used.</text>
+<rect x="68" y="414" width="472" height="8" rx="4" fill="#1f2440"/>
+<rect x="68" y="414" width="113" height="8" rx="4" fill="#3b82f6"/>
+<rect x="68" y="446" width="72" height="34" rx="8" fill="#3b82f6"/>
+<text x="104.0" y="468" font-size="13.5" fill="#ffffff" font-weight="600" text-anchor="middle">Save</text>
+<text x="68" y="576" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start">Choosing the bucket opens its fields (state 2) and</text>
+<text x="68" y="596" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start">shows Test connection; Save waits for a passed test.</text>
+<text x="68" y="634" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start">Read only (no tenants.event.write): the values in</text>
+<text x="68" y="654" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start">words, “Secret key: set”, the backlog notice if any,</text>
+<text x="68" y="674" font-size="13" fill="#a9b1d6" font-weight="400" text-anchor="start">and “Only the event&#x27;s admins can change this.”</text>
+<text x="592" y="142" font-size="18" fill="#111827" font-weight="700" text-anchor="start">2 · Set and tested</text>
+<text x="592" y="164" font-size="14" fill="#6b7280" font-weight="400" text-anchor="start">The bucket is in use; the test just passed again.</text>
+<rect x="592" y="180" width="544" height="920" rx="10" fill="#0b0d1a"/>
+<rect x="608" y="204" width="512" height="720" rx="10" fill="#161a2e" stroke="#343c66" stroke-width="1"/>
+<rect x="608" y="204" width="512" height="0" rx="0" fill="none"/>
+<text x="628" y="236" font-size="17" fill="#f3f5ff" font-weight="700" text-anchor="start">Storage</text>
+<rect x="884.8" y="220" width="215.20000000000002" height="22" rx="11" fill="#1e4244" stroke="#2a7e64" stroke-width="1"/>
+<circle cx="895.8" cy="231" r="3.5" fill="#3ee39a"/>
+<text x="903.8" y="235" font-size="12" fill="#7cecba" font-weight="600" text-anchor="start">Connected · tested Sat 18:02</text>
+<text x="628" y="274" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Where files go</text>
+<circle cx="636" cy="303" r="8" fill="#0b0d1a" stroke="#616788" stroke-width="1.5"/>
+<text x="654" y="308" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The platform</text>
+<rect x="759.2" y="292" width="62" height="22" rx="11" fill="#1f2440" stroke="#343c66" stroke-width="1"/>
+<text x="790.2" y="307" font-size="12" fill="#c5cae3" font-weight="600" text-anchor="middle">Default</text>
+<text x="654" y="327" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">On the platform&#x27;s disk, within the event&#x27;s space.</text>
+<circle cx="636" cy="347" r="8" fill="#0b0d1a" stroke="#3b82f6" stroke-width="1.5"/>
+<circle cx="636" cy="347" r="4" fill="#3b82f6"/>
+<text x="654" y="352" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="1100" y="352" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
+<text x="654" y="371" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Uploads move there a minute or so after they arrive.</text>
+<text x="654" y="400" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Endpoint</text>
+<text x="654" y="419" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Your bucket service&#x27;s address. https only.</text>
+<rect x="654" y="426" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="666" y="449" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">https://s3.example.test</text>
+<text x="654" y="484" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Region</text>
+<text x="810" y="484" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Bucket</text>
+<rect x="654" y="492" width="140" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<rect x="810" y="492" width="290" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="666" y="515" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">eu-north-1</text>
+<text x="822" y="515" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">demo-event-files</text>
+<text x="654" y="550" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Folder in the bucket (optional)</text>
+<rect x="654" y="558" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="666" y="581" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">canccu/</text>
+<rect x="654" y="599" width="34" height="20" rx="10" fill="#1f2440" stroke="#616788" stroke-width="1"/>
+<circle cx="664" cy="609" r="7" fill="#ffffff"/>
+<text x="698" y="614" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Path-style addresses</text>
+<text x="698" y="633" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">For MinIO and most S3-compatible services.</text>
+<text x="654" y="658" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Access key ID</text>
+<rect x="654" y="666" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="666" y="689" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">DEMOACCESSKEY01</text>
+<text x="654" y="724" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Secret key</text>
+<text x="654" y="743" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Set · last tested Sat 18:02. Leave empty to keep it.</text>
+<rect x="654" y="750" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="666" y="773" font-size="14" fill="#616788" font-weight="400" text-anchor="start">Not shown. Type a new key to replace it.</text>
+<circle cx="636" cy="808" r="8" fill="#1e4244" stroke="#2a7e64"/>
+<path d="M632,808 l3,3 l5,-6" stroke="#3ee39a" fill="none" stroke-width="1.8"/>
+<text x="652" y="813" font-size="13" fill="#7cecba" font-weight="600" text-anchor="start">Test passed: wrote, read back and deleted a test file.</text>
+<text x="628" y="838" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start">0 files waiting. Platform space: 0.3 GB of 10 GB used.</text>
+<rect x="628" y="856" width="148" height="34" rx="8" fill="#1f2440" stroke="#616788" stroke-width="1"/>
+<text x="702.0" y="878" font-size="13.5" fill="#f3f5ff" font-weight="600" text-anchor="middle">Test connection</text>
+<rect x="788" y="856" width="72" height="34" rx="8" fill="#3b82f6"/>
+<text x="824.0" y="878" font-size="13.5" fill="#ffffff" font-weight="600" text-anchor="middle">Save</text>
+<text x="1152" y="142" font-size="18" fill="#111827" font-weight="700" text-anchor="start">3 · Unreachable, files waiting</text>
+<text x="1152" y="164" font-size="14" fill="#6b7280" font-weight="400" text-anchor="start">Nothing is lost: uploads wait on the platform and retry.</text>
+<rect x="1152" y="180" width="544" height="920" rx="10" fill="#0b0d1a"/>
+<rect x="1168" y="204" width="512" height="880" rx="10" fill="#161a2e" stroke="#343c66" stroke-width="1"/>
+<rect x="1168" y="204" width="512" height="0" rx="0" fill="none"/>
+<text x="1188" y="236" font-size="17" fill="#f3f5ff" font-weight="700" text-anchor="start">Storage</text>
+<rect x="1465.5" y="220" width="194.5" height="22" rx="11" fill="#453d34" stroke="#8a6d2a" stroke-width="1"/>
+<circle cx="1476.5" cy="231" r="3.5" fill="#f59e0b"/>
+<text x="1484.5" y="235" font-size="12" fill="#ffd36d" font-weight="600" text-anchor="start">Can&#x27;t reach · since 14:05</text>
+<rect x="1188" y="260" width="472" height="91" rx="8" fill="#453d34" stroke="#8a6d2a" stroke-width="1"/>
+<rect x="1188" y="260" width="4" height="91" rx="2" fill="#f59e0b"/>
+<text x="1204" y="282" font-size="14" fill="#ffd36d" font-weight="700" text-anchor="start">Your bucket hasn&#x27;t answered since 14:05 (unreachable).</text>
+<text x="1204" y="302" font-size="13" fill="#e7e9f5" font-weight="400" text-anchor="start">37 files (1.2 GB) wait on the platform and are tried again,</text>
+<text x="1204" y="321" font-size="13" fill="#e7e9f5" font-weight="400" text-anchor="start">at least every hour. Nothing is lost. If the platform space</text>
+<text x="1204" y="340" font-size="13" fill="#e7e9f5" font-weight="400" text-anchor="start">fills up, new uploads stop until the files can move.</text>
+<text x="1188" y="377" font-size="13.5" fill="#c5cae3" font-weight="400" text-anchor="start">Platform space: 7.9 GB of 10 GB used.</text>
+<rect x="1188" y="389" width="472" height="8" rx="4" fill="#1f2440"/>
+<rect x="1188" y="389" width="373" height="8" rx="4" fill="#f59e0b"/>
+<text x="1188" y="431" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Where files go</text>
+<circle cx="1196" cy="460" r="8" fill="#0b0d1a" stroke="#616788" stroke-width="1.5"/>
+<text x="1214" y="465" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The platform</text>
+<rect x="1319.2" y="449" width="62" height="22" rx="11" fill="#1f2440" stroke="#343c66" stroke-width="1"/>
+<text x="1350.2" y="464" font-size="12" fill="#c5cae3" font-weight="600" text-anchor="middle">Default</text>
+<text x="1214" y="484" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Files waiting stay; new uploads stay on the platform.</text>
+<circle cx="1196" cy="504" r="8" fill="#0b0d1a" stroke="#3b82f6" stroke-width="1.5"/>
+<circle cx="1196" cy="504" r="4" fill="#3b82f6"/>
+<text x="1214" y="509" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">The event&#x27;s own S3 bucket</text>
+<text x="1660" y="509" font-size="13" fill="#8fb0ff" font-weight="600" text-anchor="end" text-decoration="underline">How do I get a bucket?</text>
+<text x="1214" y="528" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Fix the setting and test again, or choose the platform.</text>
+<text x="1214" y="557" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Endpoint</text>
+<text x="1214" y="576" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Your bucket service&#x27;s address. https only.</text>
+<rect x="1214" y="583" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="1226" y="606" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">https://s3.example.test</text>
+<text x="1214" y="641" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Region</text>
+<text x="1370" y="641" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Bucket</text>
+<rect x="1214" y="649" width="140" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<rect x="1370" y="649" width="290" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="1226" y="672" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">eu-north-1</text>
+<text x="1382" y="672" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">demo-event-files</text>
+<text x="1214" y="707" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Folder in the bucket (optional)</text>
+<rect x="1214" y="715" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="1226" y="738" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">canccu/</text>
+<rect x="1214" y="756" width="34" height="20" rx="10" fill="#1f2440" stroke="#616788" stroke-width="1"/>
+<circle cx="1224" cy="766" r="7" fill="#ffffff"/>
+<text x="1258" y="771" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Path-style addresses</text>
+<text x="1258" y="790" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">For MinIO and most S3-compatible services.</text>
+<text x="1214" y="815" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Access key ID</text>
+<rect x="1214" y="823" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="1226" y="846" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">DEMOACCESSKEY01</text>
+<text x="1214" y="881" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Secret key</text>
+<text x="1214" y="900" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start">Set · last tested Sat 11:40. Leave empty to keep it.</text>
+<rect x="1214" y="907" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
+<text x="1226" y="930" font-size="14" fill="#616788" font-weight="400" text-anchor="start">Not shown. Type a new key to replace it.</text>
+<circle cx="1196" cy="965" r="8" fill="#4a2430" stroke="#a8464f"/>
+<path d="M1192,961 l8,8 M1200,961 l-8,8" stroke="#f87171" stroke-width="1.8"/>
+<text x="1212" y="970" font-size="13" fill="#ffb4bd" font-weight="600" text-anchor="start">Test failed: couldn&#x27;t reach s3.example.test (unreachable).</text>
+<rect x="1188" y="991" width="148" height="34" rx="8" fill="#1f2440" stroke="#616788" stroke-width="1"/>
+<text x="1262.0" y="1013" font-size="13.5" fill="#f3f5ff" font-weight="600" text-anchor="middle">Test connection</text>
+<rect x="1348" y="991" width="72" height="34" rx="8" fill="#1a1f38" stroke="#2a3052" stroke-width="1"/>
+<text x="1384.0" y="1013" font-size="13.5" fill="#616788" font-weight="600" text-anchor="middle">Save</text>
+</svg>

@@ -57,7 +57,37 @@ async def usage(conn: Any, quota: int) -> dict[str, Any]:
         "SELECT module, bytes FROM storage_counts WHERE bytes > 0 ORDER BY module"
     )
     modules = {r["module"]: r["bytes"] for r in rows}
-    return {"quota_bytes": quota, "used_bytes": sum(modules.values()), "modules": modules}
+    return {
+        "quota_bytes": quota,
+        "used_bytes": sum(modules.values()),
+        "modules": modules,
+        "remote": await remote(conn),
+    }
+
+
+async def remote(conn: Any) -> dict[str, Any] | None:
+    """The event's bucket and what still waits on the platform for it (#949); null when the
+    event keeps its files on the platform and nothing is left to move or delete."""
+    bucket = await conn.fetchval("SELECT bucket FROM storage_targets WHERE retired_at IS NULL")
+    row = await conn.fetchrow(
+        "SELECT count(*) FILTER (WHERE state = 'pending') AS items,"
+        " coalesce(sum(bytes) FILTER (WHERE state = 'pending'), 0)::bigint AS bytes,"
+        " count(*) FILTER (WHERE state <> 'stored') AS open,"
+        " min(failing_since) AS failing_since FROM storage_items"
+    )
+    if bucket is None and not row["open"]:
+        return None
+    last_error = await conn.fetchval(
+        "SELECT last_error FROM storage_items WHERE failing_since IS NOT NULL"
+        " ORDER BY updated_at DESC LIMIT 1"
+    )
+    return {
+        "bucket": bucket,
+        "pending_items": row["items"],
+        "pending_bytes": row["bytes"],
+        "failing_since": model.iso(row["failing_since"]),
+        "last_error": last_error,
+    }
 
 
 async def _quota(conn: Any, tid: str, *, lock: bool = False) -> Any:
@@ -125,11 +155,18 @@ async def set_count(request: Request) -> Response:
     _check_owner(request, module)
     async with d.db.tenant(tid) as conn:
         row = await _quota(conn, tid)
+        # A module counts its files by its own rows, which still name the files that moved to
+        # the event's bucket; those take no platform space (contracts/tenants.md, Event storage).
+        moved = await conn.fetchval(
+            "SELECT coalesce(sum(bytes), 0)::bigint FROM storage_items"
+            " WHERE module = $1 AND state = 'stored'",
+            module,
+        )
         await conn.execute(
             "INSERT INTO storage_counts (module, bytes) VALUES ($1, $2) ON CONFLICT"
             " (tenant_id, module) DO UPDATE SET bytes = EXCLUDED.bytes",
             module,
-            size,
+            max(size - moved, 0),
         )
         return JSONResponse(await usage(conn, row["storage_quota_bytes"]))
 

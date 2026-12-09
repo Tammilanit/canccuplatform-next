@@ -375,5 +375,8 @@ Envelope, naming and transport: [admin.md](admin.md#events). Both are personal. 
 | `notify.dm.requested` | A notification should reach a user as a Discord DM | `user_id`, `discord_user_id` (from the user's link in the tenants module, never from the source event), `notification_id`, `topic`, `title`, `body`, `url`, `urgent`, `reason` (`channel`: the person chose DMs for the topic; `fallback`: no push reached them) |
 | `notify.checkin.recorded` | A member checked in by the rotating QR | `user_id`, `purpose`, `check_in_id`, `checked_in_at` |
 
+## Dev only: the test-run cleanup
+Only while `CANCCU_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/notify/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes the notifications of the run's events for every recipient, the event-wide ones too, with their deliveries and dedupe keys; and for each simulated person everything their own delete removes. The residue answers what is still there; both are safe to repeat.
+
 ## Not in this contract
 The implementation, and a native store app (the hub is a PWA only).

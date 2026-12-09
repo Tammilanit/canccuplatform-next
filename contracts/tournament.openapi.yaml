@@ -30,6 +30,8 @@ tags:
   description: Standings, the final and the champions.
 - name: scoring
   description: Scoring a match, score screens and the reader, corrections after publishing.
+- name: footage
+  description: Clips and photos, the crew's queue, its settings and the export.
 - name: me
   description: My sessions, my matches and the summary, and the privacy export and delete.
 - name: health
@@ -103,6 +105,8 @@ paths:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1champions
   /api/tournament/tournaments/{tournament_id}/photos/{slot}:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1tournaments~1{tournament_id}~1photos~1{slot}
+  /api/tournament/art/{file}:
+    $ref: tournament/sessions.openapi.yaml#/~1api~1tournament~1art~1{file}
   /api/tournament/photos/{photo_id}:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1photos~1{photo_id}
   /api/tournament/clone:
@@ -117,6 +121,18 @@ paths:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me~1export
   /api/tournament/me:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1me
+  /api/tournament/footage:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1footage
+  /api/tournament/footage/settings:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1footage~1settings
+  /api/tournament/footage/export:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1footage~1export
+  /api/tournament/footage/{footage_id}:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1footage~1{footage_id}
+  /api/tournament/footage/{footage_id}/file:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1footage~1{footage_id}~1file
+  /api/tournament/me/footage:
+    $ref: tournament/footage.openapi.yaml#/~1api~1tournament~1me~1footage
   /api/tournament/health:
     $ref: tournament/season.openapi.yaml#/~1api~1tournament~1health
 components:
@@ -156,6 +172,13 @@ components:
       description: Score screen id.
       schema:
         type: string
+    FootageId:
+      name: footage_id
+      in: path
+      required: true
+      description: Footage item id.
+      schema:
+        type: string
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -177,6 +200,16 @@ components:
                 $ref: '#/components/schemas/Session'
             required:
             - session
+    FootageAnswer:
+      description: The item.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              footage:
+                $ref: '#/components/schemas/Footage'
+            required: [footage]
     SessionConflict:
       description: '`registration_closed`, `session_locked`, `session_started`, `session_cancelled`, `session_full`,
         `final_by_invitation`, `already_registered`, `tournament_not_empty`, `event_archived`, or a rule
@@ -209,6 +242,67 @@ components:
             required:
             - error
   schemas:
+    Footage:
+      type: object
+      description: A clip, photo or link in the crew's queue (contracts/tournament.md, Footage).
+      properties:
+        id: {type: string}
+        session:
+          type: ['object', 'null']
+          properties:
+            id: {type: string}
+            name: {type: string}
+        kind: {type: string, enum: [photo, clip, link]}
+        source: {type: string, enum: [hub, discord, photos]}
+        state: {type: string, enum: [pending, approved, rejected]}
+        reason: {type: ['string', 'null']}
+        link: {type: ['string', 'null']}
+        copy:
+          type: string
+          enum: [none, saved, failed]
+          description: A link's copy; `failed` asks the sender for the file.
+        url: {type: ['string', 'null'], description: "The file's path; null without one."}
+        type: {type: ['string', 'null']}
+        bytes: {type: integer}
+        codec:
+          type: string
+          enum: [ok, pending, warn]
+          description: A clip's codec step (D30 C); `warn` may not play on the screens.
+        sound: {type: boolean}
+        pinned: {type: boolean}
+        sender:
+          type: object
+          properties:
+            user_id: {type: ['string', 'null']}
+            name: {type: string}
+        tagged:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id: {type: string}
+              name: {type: string}
+        created_at: {type: string, format: date-time}
+        decided_at: {type: ['string', 'null'], format: date-time}
+      required: [id, session, kind, source, state, url, codec, sound, pinned, sender, tagged, created_at]
+    FootageSettings:
+      type: object
+      properties:
+        hosts:
+          type: array
+          maxItems: 50
+          description: The link hosts allowed (D22), each with its subdomains.
+          items: {type: string}
+        clip_mb: {type: integer, minimum: 1, maximum: 4000, default: 200}
+        photo_mb: {type: integer, minimum: 1, maximum: 30, default: 15}
+        shows_per_hour: {type: integer, minimum: 1, maximum: 60, default: 3}
+    FootageExportSize:
+      type: object
+      properties:
+        files: {type: integer}
+        bytes: {type: integer}
+        links: {type: integer}
+      required: [files, bytes, links]
     Person:
       type: object
       properties:
@@ -376,7 +470,9 @@ components:
               - string
               - 'null'
               description: The art of a game the catalogue lacks (found from its name, or the
-                pasted link); null for a catalogue game, whose art is the catalogue's.
+                pasted link), as its copy on the event's files (`/api/tournament/art/{file}`), or
+                the link itself while it cannot be copied; null for a catalogue game, whose art is
+                the catalogue's.
           required:
           - id
           - name

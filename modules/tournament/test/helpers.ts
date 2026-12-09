@@ -17,7 +17,7 @@ import {
   runMigrations,
 } from "@canccu/kit";
 import type { Event, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
@@ -26,6 +26,8 @@ import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
 import { FakeReader } from "../src/fake-reader.js";
+import { artImage } from "./art-image.js";
+import { FakeCodec, fakeFetcher } from "./fake-footage.js";
 import { FakeMatches } from "./fake-matches.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -34,6 +36,9 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 
 const TABLES = [
+  "tournament_test_cleanups",
+  "tournament_footage_settings",
+  "tournament_footage",
   "tournament_reads",
   "tournament_reader",
   "tournament_result_versions",
@@ -189,12 +194,18 @@ export const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000)
 
 export interface World {
   pool: pg.Pool;
+  /** The event's files; `moves` and `moveAll()` stand in for an event with its own bucket. */
+  files: MemoryEventFiles;
   app: FastifyInstance;
   store: MemoryStreamStore;
   deps: AppDeps;
   matches: FakeMatches;
   /** What the art chain was asked for, by name. */
   artAsked: string[];
+  /** The art links read for a copy, in order. */
+  artRead: string[];
+  /** What reading an art link answers: an image's bytes, or null (a link that cannot be read). */
+  artBytes: Buffer | null;
   /** Null: the games module does not answer. */
   catalogue: CatalogueGame[] | null;
   now: Date;
@@ -204,6 +215,9 @@ export interface World {
   reserved: number;
   reader: FakeReader;
   audits: AuditEntry[];
+  /** ffmpeg's stand-in, and what each link's host answers (fake-footage.ts). */
+  codec: FakeCodec;
+  links: Map<string, { type: string; body: Buffer }>;
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
@@ -227,11 +241,15 @@ export async function world(pool: pg.Pool): Promise<World> {
   const matches = new FakeMatches();
   const reader = new FakeReader();
   const audits: AuditEntry[] = [];
+  const codec = new FakeCodec();
+  const links = new Map<string, { type: string; body: Buffer }>();
   const w = {
     now: T0,
     reserved: 0,
     series: {},
     artAsked: [],
+    artRead: [],
+    artBytes: await artImage(460, 215),
     catalogue: FAKE_CATALOGUE,
   } as unknown as World;
   const games: Games = {
@@ -242,7 +260,13 @@ export async function world(pool: pg.Pool): Promise<World> {
         link === null ? `https://art.test/${name.replace(/\s+/g, "-")}.jpg` : artFromLink(link),
       );
     },
+    fetchArt: (url) => {
+      w.artRead.push(url);
+      return Promise.resolve(w.artBytes);
+    },
   };
+  const filesDir = await mkdtemp(join(tmpdir(), "tournament-files-"));
+  const files = new MemoryEventFiles("tournament", filesDir);
   const deps: AppDeps = {
     db,
     outbox,
@@ -256,7 +280,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     games,
     people: (userId) => Promise.resolve({ discord_user_id: discordOf(userId) }),
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
-    filesDir: await mkdtemp(join(tmpdir(), "tournament-files-")),
+    filesDir,
+    files,
     series: (_host, cookie) =>
       Promise.resolve(
         cookie.includes("canccu_session=lead")
@@ -281,6 +306,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     },
     secrets: TEST_SECRETS,
     readerFor: reader.for,
+    codec,
+    fetchLink: fakeFetcher(links),
     audit: (entry) => {
       audits.push(entry);
       return Promise.resolve();
@@ -295,12 +322,15 @@ export async function world(pool: pg.Pool): Promise<World> {
     );
   return Object.assign(w, {
     pool,
+    files,
     app,
     store,
     deps,
     matches,
     reader,
     audits,
+    codec,
+    links,
     call: (who, method, url, body, o = {}) =>
       app.inject({
         method,
@@ -314,7 +344,10 @@ export async function world(pool: pg.Pool): Promise<World> {
       }),
     events,
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
-  } satisfies Omit<World, "now" | "reserved" | "series" | "artAsked" | "catalogue">);
+  } satisfies Omit<
+    World,
+    "now" | "reserved" | "series" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+  >);
 }
 
 export const json = (r: LightMyRequestResponse) => r.json<Record<string, unknown>>();

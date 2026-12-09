@@ -63,6 +63,7 @@ export async function history(
     outcome,
     displaced: extra.displaced ?? null,
     actor: ctx.by ?? actorOfRun(run),
+    story_run_id: run.id,
   });
 }
 

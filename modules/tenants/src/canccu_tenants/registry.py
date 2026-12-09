@@ -11,12 +11,20 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from . import audit, core, model
-from .deps import deps
+from . import audit, core, event_storage, model
+from .deps import Deps, deps
 from .model import bad_request, body_of, conflict, not_found
 
 DEFAULT_QUOTA = 2_147_483_648
 """2 GiB, as the column's default (migrations/002_storage.sql)."""
+
+
+async def _registry_tenant(d: Deps, tid: str) -> dict[str, Any]:
+    """The registry's `Tenant`: the event's row plus its `storage` (a `StorageTarget`)."""
+    async with d.db.tenant(tid) as conn:
+        result = await core.full_tenant(conn, tid)
+        result["storage"] = event_storage.read_shape(await event_storage.current_row(conn))
+    return result
 
 
 async def list_tenants(request: Request) -> Response:
@@ -24,8 +32,7 @@ async def list_tenants(request: Request) -> Response:
     await d.caller.superadmin(request)
     async with d.db.platform() as conn:
         ids = [r["id"] for r in await conn.fetch("SELECT id FROM tenants ORDER BY id")]
-        tenants = [await core.full_tenant(conn, tid) for tid in ids]
-    return JSONResponse({"tenants": tenants})
+    return JSONResponse({"tenants": [await _registry_tenant(d, tid) for tid in ids]})
 
 
 async def create_tenant(request: Request) -> Response:
@@ -103,17 +110,18 @@ async def create_tenant(request: Request) -> Response:
                     "actor_user_id": session.user_id,
                 },
             )
-        result = await core.full_tenant(conn, tid)
     await outbox.publish(d.bus)
-    return JSONResponse(result, status_code=201)
+    return JSONResponse(await _registry_tenant(d, tid), status_code=201)
 
 
 async def get_tenant(request: Request) -> Response:
     d = deps(request)
     await d.caller.superadmin(request)
     async with d.db.platform() as conn:
-        result = await core.full_tenant(conn, request.path_params["tenant_id"])
-    return JSONResponse(result)
+        tid = request.path_params["tenant_id"]
+        if not await conn.fetchval("SELECT 1 FROM tenants WHERE id = $1", tid):
+            raise not_found()
+    return JSONResponse(await _registry_tenant(d, tid))
 
 
 async def _registry_write(request: Request, action: str) -> Response:
@@ -125,6 +133,9 @@ async def _registry_write(request: Request, action: str) -> Response:
     async with d.db.platform() as conn:
         if not await conn.fetchval("SELECT 1 FROM tenants WHERE id = $1", tid):
             raise not_found()
+    storage = None
+    if action == "patch" and "storage" in body:
+        storage = await _tested_storage(d, tid, body.pop("storage"), session.user_id)
     async with d.db.tenant(tid) as conn:
         actor = await audit.user_actor(conn, session.user_id)
         if action == "patch":
@@ -138,14 +149,45 @@ async def _registry_write(request: Request, action: str) -> Response:
                     "storage_quota_bytes",
                 }
             )
+            # patch_tenant locks the row and checks `revision`, which covers `storage` too.
             await core.patch_tenant(
                 conn, tid, body, allowed, actor, session.user_id, d.files, outbox
             )
+            if storage is not None:
+                setting, target = storage
+                await event_storage.save(
+                    d,
+                    conn,
+                    tid,
+                    setting,
+                    target,
+                    set_by="platform",
+                    tested_at=core.now(),
+                    actor=actor,
+                    actor_user_id=session.user_id,
+                    outbox=outbox,
+                )
         else:
             await core.change_status(conn, tid, body, actor, session.user_id, outbox)
-        result = await core.full_tenant(conn, tid)
     await outbox.publish(d.bus)
-    return JSONResponse(result)
+    return JSONResponse(await _registry_tenant(d, tid))
+
+
+async def _tested_storage(d: Deps, tid: str, raw: object, user_id: str) -> tuple[Any, Any]:
+    """The superadmin's setting (Q1 A): http and private addresses allowed (a MinIO at the
+    venue), tested like the event's own before it is saved."""
+    setting = event_storage.parse_setting(raw, event=False)
+    async with d.db.tenant(tid) as conn:
+        current = await event_storage.current_row(conn)
+        refused = await event_storage.refused_hosts(conn, d)
+        actor = await audit.user_actor(conn, user_id)
+    if setting is None:
+        return None, None
+    target = event_storage.with_secret(d, tid, setting, current)
+    result = await event_storage.run_test(d, tid, target, "platform", actor, refused)
+    if not result["ok"]:
+        raise event_storage.StorageTestFailed(result)
+    return setting, target
 
 
 async def patch_tenant(request: Request) -> Response:
