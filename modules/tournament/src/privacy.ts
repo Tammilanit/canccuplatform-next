@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { SqlClient } from "@canccu/kit";
+import { forgetFootage } from "./footage.js";
 import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mine } from "./privacy-export.js";
@@ -190,6 +191,7 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
   // Read before the scoring part drops the person's links and names.
   const names = await gameNamesOf(c, user);
   await forgetScoring(c, user, names);
+  await forgetFootage(c, user, REMOVED);
   await forgetKeys(c, user, entrants, names);
   await c.query(`DELETE FROM tournament_interests WHERE user_id = $1`, [user]);
   await c.query(`DELETE FROM tournament_join_requests WHERE user_id = $1`, [user]);

@@ -214,3 +214,38 @@ export async function deleteRow(c: SqlClient, id: string) {
     bytes: Number(r.bytes) + Number(r.original_bytes),
   };
 }
+
+/** The privacy export's part (D16): the items the person sent and those they are tagged in. */
+export async function footageOfPerson(c: SqlClient, user: string) {
+  const { rows } = await c.query(
+    `SELECT id, session_id, kind, source, state, link, created_at,
+       CASE WHEN user_id = $1 THEN 'sent' ELSE 'tagged' END AS role,
+       (SELECT jsonb_agg(t->>'name') FROM jsonb_array_elements(tagged) t) AS tagged
+     FROM tournament_footage
+     WHERE user_id = $1 OR tagged @> jsonb_build_array(jsonb_build_object('user_id', $1::text))
+     ORDER BY created_at, id`,
+    [user],
+  );
+  return rows;
+}
+
+/**
+ * The privacy delete's part: the footage stays for the event's video (D22), as the results do,
+ * but no longer says who sent it or who is in it; the crew delete an item on request (as D9's).
+ */
+export async function forgetFootage(c: SqlClient, user: string, removed: string): Promise<void> {
+  await c.query(
+    `UPDATE tournament_footage SET user_id = NULL, discord_user_id = NULL, name = $2 WHERE user_id = $1`,
+    [user, removed],
+  );
+  await c.query(
+    `UPDATE tournament_footage SET tagged = (SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)
+       FROM jsonb_array_elements(tagged) t WHERE t->>'user_id' <> $1)
+     WHERE tagged @> jsonb_build_array(jsonb_build_object('user_id', $1::text))`,
+    [user],
+  );
+  await c.query(
+    `UPDATE tournament_footage SET decided_by_user_id = NULL WHERE decided_by_user_id = $1`,
+    [user],
+  );
+}
