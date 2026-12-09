@@ -114,12 +114,13 @@ describe.skipIf(!DATABASE_URL)("the demo cup keeps to its own", () => {
        VALUES ('demo', $1, 1, 'u_p1', 'Player One', 1, 'Player One', 10, 10)`,
       [last.id],
     );
-    const version = async () =>
-      (
-        await pool.query(`SELECT leaderboard_version FROM tournament_tournaments WHERE id = $1`, [
-          demo,
-        ])
-      ).rows[0]?.leaderboard_version as number;
+    const version = async (): Promise<number> => {
+      const { rows } = await pool.query<{ leaderboard_version: number }>(
+        `SELECT leaderboard_version FROM tournament_tournaments WHERE id = $1`,
+        [demo],
+      );
+      return rows[0]?.leaderboard_version ?? -1;
+    };
     const was = await version();
 
     expect(await seed(true)).toEqual(["restored Demo Game Cup with 3 sessions"]);
