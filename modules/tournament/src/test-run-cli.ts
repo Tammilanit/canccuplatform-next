@@ -113,7 +113,8 @@ async function run(command: string, o: Record<string, string>): Promise<boolean>
       out(`run ${started.id}: setting up (the module's driver does it; up to 5 minutes)…`);
       const r = await waitForSetUp(d, tenant, started.id, { timeoutMs: 300_000, pollMs: 2000 });
       if (r.error !== null) out(`the set-up stumbled (it retries): ${r.error}`);
-      const host = (await new TenantResolver({ tenantsUrl }).byId(tenant))?.primary_hostname;
+      const host = (await new TenantResolver({ tenantsUrl, service }).byId(tenant))
+        ?.primary_hostname;
       out(`Test Cup ${r.tournament_id} (Test Cup ${r.id})`);
       for (const l of LINKS(r.tournament_id)) out(`  https://${host ?? "<the event's hostname>"}${l}`); // prettier-ignore
       out("follow it with: status");
