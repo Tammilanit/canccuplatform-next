@@ -189,6 +189,8 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     const found = scale(await problems(sized(31)));
     expect(found.map((p) => p.box)).toEqual(["top_games"]);
     expect(found[0]?.detail).toMatch(/31 px, off the type scale/);
+    // The Theme studio's preview says it in its notice (modules/theming studio-guard.js).
+    expect(layoutSummary(found)).toEqual(["Text off the type scale in Top games"]);
   });
 
   it("passes every step of the scale", async () => {
