@@ -5,7 +5,7 @@
  */
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { layoutProblems, layoutSummary, screenStill } from "../src/layout-guard.js";
+import { TYPE_STEPS, layoutProblems, layoutSummary, screenStill } from "../src/layout-guard.js";
 import type { LayoutProblem } from "../src/layout-guard.js";
 import { launch } from "./chromium.js";
 
@@ -31,12 +31,12 @@ const TOP =
   '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Game</strong>';
 const GRAPH = '<p class="canccu-widget__kicker">Online · 24 h</p><p>peak 230</p>';
 
-async function problems(body: string, css = ""): Promise<LayoutProblem[]> {
+async function problems(body: string, css = "", layoutClass = ""): Promise<LayoutProblem[]> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const page: Page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   try {
     await page.setContent(
-      `<!doctype html><html><head><style>${CSS}${css}</style></head><body><div class="canccu-layout">${body}</div></body></html>`,
+      `<!doctype html><html><head><style>${CSS}${css}</style></head><body><div class="canccu-layout ${layoutClass}">${body}</div></body></html>`,
     );
     return await page.evaluate(inPage);
   } finally {
@@ -180,12 +180,43 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     }
   }); // prettier-ignore
 
+  // #1030: every box text is a step of the type scale, in the box's unit.
+  const sized = (px: number, id = "top_games", role = "") =>
+    `<div class="canccu-region canccu-region--${id}"${role ? ` data-role="${role}"` : ""} style="left:0;top:0;width:900px;height:600px"><div class="canccu-widget canccu-widget--top_games canccu-is-active" style="--canccu-u:10px"><p class="canccu-widget__title" style="font-size:40px">Top games</p><p style="font-size:${String(px)}px;margin:0">Demo Game</p></div></div>`;
+  const scale = (list: LayoutProblem[]) => list.filter((p) => p.check === "scale");
+
+  it("fails box text off the type scale, in the box's unit", async () => {
+    const found = scale(await problems(sized(31)));
+    expect(found.map((p) => p.box)).toEqual(["top_games"]);
+    expect(found[0]?.detail).toMatch(/31 px, off the type scale/);
+  });
+
+  it("passes every step of the scale", async () => {
+    for (const px of [34, 40, 44, 55, 80, 160]) expect(scale(await problems(sized(px)))).toEqual([]);
+  });
+
+  it("leaves full-screen claims, overlays, the stage and Ambient off the scale", async () => {
+    for (const role of ["full", "overlay", "backdrop"])
+      expect(scale(await problems(sized(31, "_x", role)))).toEqual([]);
+    expect(scale(await problems(sized(31), "", "canccu-layout--ambient"))).toEqual([]);
+  });
+
+  it("checks no size where the box has no unit (a page that is not a screen)", async () => {
+    expect(scale(await problems(box("top_games", 0, 0, "top_games", TOP)))).toEqual([]);
+  });
+
+  it("repeats TYPE_STEPS inside layoutProblems, which closes over nothing", () => {
+    const inside = /STEPS = \[([^\]]*)\]/.exec(layoutProblems.toString())?.[1] ?? "";
+    expect(inside.split(",").map(Number)).toEqual([...TYPE_STEPS]);
+  });
+
   it("says what breaks in a few lines, each box once", () => {
     const p = (check: LayoutProblem["check"], name: string): LayoutProblem => ({ check, box: name, name, element: "", detail: "" });
     expect(layoutSummary([p("headings", "Online · 24 h"), p("headings", "Right now"), p("cut", "Top games"), p("cut", "Top games")])).toEqual([
       "Headings differ in 2 boxes: Online · 24 h and Right now",
       "Text is cut in Top games",
     ]);
+    expect(layoutSummary([{ check: "scale", box: "voice", name: "Voice rooms", element: "p", detail: "" }])).toEqual(["Text off the type scale in Voice rooms"]);
     expect(layoutSummary([])).toEqual([]);
   }); // prettier-ignore
 });

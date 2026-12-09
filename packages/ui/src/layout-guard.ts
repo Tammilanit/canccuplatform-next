@@ -8,7 +8,13 @@
  */
 
 /** Which rule a problem breaks. */
-export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks";
+export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale";
+
+/**
+ * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of these
+ * sizes times the box's unit (`--canccu-u`): meta, heading and row, band, title, number, display.
+ */
+export const TYPE_STEPS = [3.4, 4, 4.4, 5.5, 8, 16] as const;
 
 export interface LayoutProblem {
   check: LayoutCheck;
@@ -34,6 +40,9 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
   const short = Math.min(screen.width, screen.height);
   // A pixel of rounding either way, and the share of the short side a box keeps clear inside.
   const SLACK = 1;
+  // TYPE_STEPS, repeated: Playwright sends this function's text alone. A size within half a pixel
+  // of a step is on it (rounding of `calc()` at odd units).
+  const STEPS = [3.4, 4, 4.4, 5.5, 8, 16];
   const EDGE = Math.max(3, short * 0.004);
   type Rect = { left: number; right: number; top: number; bottom: number };
   const problems: LayoutProblem[] = [];
@@ -172,6 +181,11 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
           [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")),
     );
     const marks = marksOf(box.widget).filter(seen);
+    // The type scale holds in boxes: not over the layout, not in the stage, not on Ambient (its
+    // large type over the background is no box), and only where the box has a unit (a screen).
+    const unit = parseFloat(css(box.widget).getPropertyValue("--canccu-u"));
+    const scaled =
+      !over && role !== "backdrop" && unit > 0 && !layout.classList.contains("canccu-layout--ambient");
     let edgeHit: Element | undefined;
     for (const el of texts) {
       // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):
@@ -180,6 +194,9 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)) : lines(el);
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
+      const px = parseFloat(s.fontSize);
+      if (scaled && el.tagName !== "IMG" && !STEPS.some((n) => Math.abs(px - n * unit) <= 0.5))
+        add("scale", box, el, `its text is ${String(Math.round(px))} px, off the type scale (${STEPS.map((n) => String(Math.round(n * unit))).join(", ")} px)`); // prettier-ignore
       if (
         clips(el) &&
         ((el.scrollWidth > el.clientWidth + SLACK && !dotsAcross(s)) ||
@@ -347,6 +364,7 @@ export function layoutSummary(problems: LayoutProblem[]): string[] {
     ["outside", "Content spills out of"],
     ["padding", "Content touches the edge of"],
     ["marks", "Turn marks cover text in"],
+    ["scale", "Text off the type scale in"],
   ];
   for (const [check, words] of say) {
     const names = named(check);
