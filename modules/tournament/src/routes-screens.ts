@@ -1,6 +1,6 @@
 /**
  * Score screens (contracts/tournament.md, Score screens and the reader): uploaded by the crew, or
- * by a player of the match from the hub (D26 B); re-encoded without metadata and kept on the files
+ * by a player of the match from the hub (D26 B); the side it is sent from decides which (#1036); re-encoded without metadata and kept on the files
  * volume within the event's quota; registered with matches as the same screenshot (its `file` is
  * `tournament/screens/<id>`). The crew's count at once; a player's is a draft until the game master adds
  * it to the merge. The reader drafts a read of one on the crew's press; nothing counts until Score
@@ -31,7 +31,10 @@ import type { ScreenRow } from "./scoring.js";
 import { newId } from "./store.js";
 import { oneOf, body } from "./validate.js";
 
-type P = { Params: { session: string; match: string; screen: string } };
+type P = {
+  Params: { session: string; match: string; screen: string };
+  Querystring: Record<string, unknown>;
+};
 
 async function screenOf(c: SqlClient, id: string): Promise<ScreenRow> {
   const { rows } = await c.query(`SELECT * FROM tournament_screens WHERE id = $1`, [id]);
@@ -40,11 +43,20 @@ async function screenOf(c: SqlClient, id: string): Promise<ScreenRow> {
   return s;
 }
 
-/** The crew (from where admin may be reached), else a member of the event. */
-async function crewOrMember(deps: AppDeps, request: FastifyRequest) {
-  const session = await signedIn(deps, request);
-  if (session.rights.has(CREW)) return { session: await crew(deps, request, [CREW]), isCrew: true };
-  return { session: await member(deps, request), isCrew: false };
+/**
+ * The side the screen is sent from, not who sends it (#1036): crew members play too. `as=crew`
+ * (the crew pages) needs the crew right from where admin may be reached; `as=player` (the hub) is a
+ * member of the event, the crew's own members included. Unnamed, the caller's rights pick, as
+ * before the side was named.
+ */
+async function uploader(deps: AppDeps, request: FastifyRequest<P>) {
+  const q = request.query;
+  const isCrew =
+    q.as === undefined
+      ? (await signedIn(deps, request)).rights.has(CREW)
+      : oneOf(q, "as", ["crew", "player"], "player") === "crew";
+  if (isCrew) return { session: await crew(deps, request, [CREW]), isCrew };
+  return { session: await member(deps, request), isCrew };
 }
 
 export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -52,7 +64,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
     "/api/tournament/sessions/:session/matches/:match/score-screens",
     async (request, reply) => {
       checkWritable(request);
-      const { session, isCrew } = await crewOrMember(deps, request);
+      const { session, isCrew } = await uploader(deps, request);
       const clean = await cleanPhoto(request.body, request.headers["content-type"]);
       const who = asPerson(request);
       const tenant = tenantOf(request).tenant_id;
@@ -87,7 +99,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
             ),
           );
           const shot = String(made.body.screenshot_id);
-          // The crew's own screen counts at once; a player's waits in the game master's queue.
+          // Sent as the crew it counts at once; as a player it waits in the game master's queue.
           if (isCrew)
             crewOk(
               await deps.matches.asCrew(
