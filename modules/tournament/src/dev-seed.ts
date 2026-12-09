@@ -115,10 +115,11 @@ async function cupTournaments(c: SqlClient, cup: Cup): Promise<Found> {
          SELECT t.id FROM tournament_tournaments t
          WHERE t.name = $1 AND t.demo_key IS NULL AND NOT EXISTS (
            SELECT 1 FROM tournament_history h WHERE h.tournament_id = t.id
-             AND h.action IN ('tournament.added', 'tournament.cloned'))
+             AND (h.action IN ('tournament.added', 'tournament.cloned')
+                  OR NOT (h.actor_user_id IS NULL AND h.actor_name = ANY($2::text[]))))
          ORDER BY t.created_at, t.id LIMIT 1)
        RETURNING id`,
-      [name],
+      [name, MACHINES],
     );
     const id = (old.rows[0] as { id: string } | undefined)?.id;
     if (id !== undefined) found.set(name, id);

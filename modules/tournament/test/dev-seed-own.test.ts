@@ -104,6 +104,27 @@ describe.skipIf(!DATABASE_URL)("the demo cup keeps to its own", () => {
     expect(await tournaments()).toHaveLength(2);
   });
 
+  test("a default tournament the crew renamed to the cup's name is never taken over", async () => {
+    const added = await w.call("lead", "POST", "/api/tournament/sessions", {
+      game: { id: "g_demo", name: "Crew Game" },
+      starts_at: at(90).toISOString(),
+      mode: "one_match",
+    });
+    expect(added.statusCode).toBe(201);
+    const [def] = await tournaments();
+    const id = (def as Row).id as string;
+    const renamed = await w.call("lead", "PATCH", `/api/tournament/tournaments/${id}`, {
+      name: "Demo Game Cup",
+    });
+    expect(renamed.statusCode).toBe(200);
+    const theirs = await sessions(id);
+
+    expect(await seed()).toEqual(["made Demo Game Cup with 3 sessions"]);
+    expect(await seed(true)).toEqual(["restored Demo Game Cup with 3 sessions"]);
+    expect(await sessions(id)).toEqual(theirs);
+    expect(await tournaments()).toHaveLength(2);
+  });
+
   test("force after a finished session: a new leaderboard version, and the screens hear it", async () => {
     await seed();
     const demo = await seeded();
