@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string) =>
   readFileSync(new URL(`../player/src/${file}`, import.meta.url), "utf8");
-const rules = read("food.css").replace(/\/\*[\s\S]*?\*\//g, "");
+// The ticker's claim moved to its own file (food-ticker.css, the file-size rule), loaded after.
+const rules = (read("food.css") + read("food-ticker.css")).replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Every rule body whose selector list holds `selector` exactly. */
 function rulesOf(selector: string): string {
@@ -25,7 +26,7 @@ const TICKER = `.canccu-region[data-role="ticker"] > ${BOX}`;
 
 describe("food.css", () => {
   it("loads with the player", () => {
-    expect(read("main.ts")).toContain('import "./food.css";');
+    expect(read("main.ts")).toContain('import "./food.css";\nimport "./food-ticker.css";');
   });
 
   // #982: in the hero the countdown stood between the lead and the first row, so a rule on the
