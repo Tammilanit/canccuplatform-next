@@ -7,7 +7,14 @@
 import { randomUUID } from "node:crypto";
 import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { MissingRight, holdCount, releaseHeld, withTenant } from "@canccu/kit";
+import {
+  AdminAccessRestricted,
+  MissingRight,
+  checkAdminAccess,
+  holdCount,
+  releaseHeld,
+  withTenant,
+} from "@canccu/kit";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import { invalid, notFound } from "./errors.js";
 import { addFootage, discordSender, incomingOf, maxBytes } from "./footage-add.js";
@@ -24,7 +31,16 @@ import {
   settingsOf,
 } from "./footage.js";
 import type { State } from "./footage.js";
-import { CREW, SETTINGS, checkWritable, crew, idempotent, maybeSignedIn, member } from "./http.js";
+import {
+  CREW,
+  SETTINGS,
+  checkWritable,
+  crew,
+  idempotent,
+  maybeSignedIn,
+  member,
+  tenantOf,
+} from "./http.js";
 import type { AppDeps } from "./http.js";
 import { body } from "./validate.js";
 
@@ -33,6 +49,21 @@ type P = {
   Querystring: { state?: string; original?: string; tenant_id?: string };
 };
 const BASE = "/api/tournament/footage";
+
+/**
+ * A crew right counts only where admin may be reached (contracts/tournament.md); the sender is a
+ * hub user and needs no such place. A refusal is the same 404 an outsider gets, so the item's
+ * existence does not leak.
+ */
+function adminReachable(request: FastifyRequest): boolean {
+  try {
+    checkAdminAccess(tenantOf(request), request.ip);
+    return true;
+  } catch (err) {
+    if (err instanceof AdminAccessRestricted) return false;
+    throw err;
+  }
+}
 
 /** The form's limit: read first, so a too large file stops streaming at the limit. */
 const limitOf = (deps: AppDeps) => deps.db.tenant((c) => settingsOf(c)).then(maxBytes);
@@ -119,7 +150,8 @@ export function footageRoutes(app: FastifyInstance, deps: AppDeps): void {
       const who = await maybeSignedIn(deps, request);
       const crewOrSender =
         who !== null &&
-        (who.rights.has(CREW) || who.rights.has(SETTINGS) || who.userId === row.user_id);
+        (who.userId === row.user_id ||
+          ((who.rights.has(CREW) || who.rights.has(SETTINGS)) && adminReachable(request)));
       if (!crewOrSender) throw notFound("footage");
     }
     const file = request.query.original !== undefined ? row.original_file : row.file;
