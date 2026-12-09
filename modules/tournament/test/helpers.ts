@@ -3,7 +3,6 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import sharp from "sharp";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import {
   AdminClient,
@@ -27,6 +26,7 @@ import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
 import { FakeReader } from "../src/fake-reader.js";
+import { artImage } from "./art-image.js";
 import { FakeMatches } from "./fake-matches.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -223,12 +223,6 @@ export interface World {
   events(tenant?: string): Event[];
   typed(type: string, tenant?: string): Event[];
 }
-
-/** A game's art as a store serves it: a PNG of `width` × `height`. */
-export const artImage = (width: number, height: number): Promise<Buffer> =>
-  sharp({ create: { width, height, channels: 3, background: "#3a5f8a" } })
-    .png()
-    .toBuffer();
 
 let keys = 0;
 export const key = () => `k-${String(++keys).padStart(8, "0")}`;

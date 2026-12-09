@@ -7,7 +7,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import {
   DATABASE_URL,
   TRUNCATE,
-  artImage,
   createSession,
   freshDatabase,
   json,
@@ -15,6 +14,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
+import { artImage } from "./art-image.js";
 
 let pool: pg.Pool;
 let w: World;
