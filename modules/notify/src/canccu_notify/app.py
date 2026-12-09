@@ -23,6 +23,7 @@ from . import (
     crew_test,
     custom_api,
     custom_pages,
+    dev_cleanup,
     follows,
     front_door,
     health_box,
@@ -40,9 +41,16 @@ from .deps import Deps
 
 
 def create_app(
-    d: Deps, health: Health, resolver: TenantResolver, service: ServiceIdentity
+    d: Deps,
+    health: Health,
+    resolver: TenantResolver,
+    service: ServiceIdentity,
+    *,
+    dev_tools: bool = False,
 ) -> ASGIApp:
-    private = Starlette(routes=registry.ROUTES + checkin.INTERNAL_ROUTES)
+    """`dev_tools`: a dev server's (`CANCCU_VERSION=dev`), with the test-run cleanup's paths."""
+    dev = dev_cleanup.ROUTES if dev_tools else []
+    private = Starlette(routes=registry.ROUTES + checkin.INTERNAL_ROUTES + dev)
     private.state.deps = d
     install(private)
     install_service_identity(private, service)

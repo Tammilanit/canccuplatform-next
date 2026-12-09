@@ -116,15 +116,28 @@ async def delete(request: Request) -> Response:
     """All of it at this event; with the subscriptions gone no push reaches the caller."""
     session = await signed_in(request)
     async with deps(request).db.tenant() as conn:
-        user = session.user_id
-        # The deliveries name the person too, also those of event-wide notifications.
-        await conn.execute("DELETE FROM notify_deliveries WHERE recipient = $1", f"user:{user}")
-        for table in (
-            "notify_notifications", "notify_subscriptions", "notify_people", "notify_follows",
-            "notify_check_ins",
-        ):  # fmt: skip
-            await conn.execute(f"DELETE FROM {table} WHERE user_id = $1", user)
+        await forget_person(conn, session.user_id)
     return Response(status_code=204)
+
+
+PERSON_TABLES = (
+    "notify_notifications", "notify_subscriptions", "notify_people", "notify_follows",
+    "notify_check_ins",
+)  # fmt: skip
+
+
+async def forget_person(conn: Any, user: str, *, count_only: bool = False) -> dict[str, int]:
+    """Everything of one person at this event, by table: their own delete, and the dev-only
+    test-run cleanup's for a simulated person (#1034)."""
+    verb = "SELECT 1 FROM" if count_only else "DELETE FROM"
+    tail = "" if count_only else " RETURNING 1"
+    out: dict[str, int] = {}
+    # The deliveries name the person too, also those of event-wide notifications.
+    gone = await conn.fetch(f"{verb} notify_deliveries WHERE recipient = $1{tail}", f"user:{user}")
+    out["notify_deliveries"] = len(gone)
+    for table in PERSON_TABLES:
+        out[table] = len(await conn.fetch(f"{verb} {table} WHERE user_id = $1{tail}", user))
+    return out
 
 
 ROUTES = [
