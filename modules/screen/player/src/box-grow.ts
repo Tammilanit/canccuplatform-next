@@ -89,7 +89,16 @@ function whole(w: HTMLElement, at: Shown): boolean {
   const shown = texts(w);
   const now = shownOf(shown);
   if (now.pieces !== at.pieces || now.lines > at.lines || now.wraps > at.wraps) return false;
-  const box = w.getBoundingClientRect();
+  // Inside the card's padding, not only its edge: Terminal's rem of padding let a grown rail set
+  // its next item 2 px from the edge (#1023), and the layout guard fails text at the edge.
+  const b = w.getBoundingClientRect();
+  const s = getComputedStyle(w);
+  const px = (v: string) => parseFloat(v) || 0;
+  const box = {
+    left: b.left + px(s.borderLeftWidth) + px(s.paddingLeft),
+    right: b.right - px(s.borderRightWidth) - px(s.paddingRight),
+    bottom: b.bottom - px(s.borderBottomWidth) - px(s.paddingBottom),
+  };
   const marks = w.parentElement?.querySelector<HTMLElement>(":scope > .canccu-rotation");
   const foot =
     marks !== null && marks !== undefined && marks.checkVisibility()
