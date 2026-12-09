@@ -239,26 +239,34 @@ function stepDown(box: HTMLElement, over: () => boolean): void {
 const TYPED = ["name", "password"]
   .map((part) => `.canccu-widget--venue_info .canccu-widget__${part}`)
   .join(", ");
+/** The header's event name: beside a logo in a narrow header, a wide face ran it past its line. */
+const BANNER = '.canccu-region[data-role="header"] > .canccu-widget--logo > .canccu-widget__name';
 
 /**
  * Each typed text on one line, stepped down the type scale while it runs past its line (#1030:
  * the name title → row → meta, the password already at meta; type-scale.css draws the step);
- * one too long even at meta wraps to lines of its own (`data-wrap`).
+ * one too long even at meta wraps to lines of its own (`data-wrap`). The header's event name
+ * steps band → row → meta the same way, and one too long even then ends in "…" (logo.css).
  */
 export function fitTyped(root: ParentNode): void {
   watchFonts();
-  for (const text of root.querySelectorAll<HTMLElement>(TYPED)) {
+  for (const text of root.querySelectorAll<HTMLElement>(`${TYPED}, ${BANNER}`)) {
     if (text.clientWidth === 0) continue;
     const key = `${String(text.clientWidth)}:${String(fontLoads)}:${String(styles)}:${text.textContent}`;
     if (text.dataset.fit === key) continue;
     delete text.dataset.wrap;
-    const steps = text.matches(".canccu-widget__name") ? ["title", "row", "meta"] : ["meta"];
+    const banner = text.matches(BANNER);
+    const steps = banner
+      ? ["band", "row", "meta"]
+      : text.matches(".canccu-widget__name")
+        ? ["title", "row", "meta"]
+        : ["meta"];
     const over = () => text.scrollWidth > text.clientWidth;
     for (const step of steps) {
       text.dataset.canccuStep = step;
       if (!over()) break;
     }
-    if (over()) text.dataset.wrap = "";
+    if (over() && !banner) text.dataset.wrap = "";
     text.dataset.fit = key;
   }
 }

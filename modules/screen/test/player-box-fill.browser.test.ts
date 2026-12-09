@@ -100,6 +100,26 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(0.3);
   });
 
+  // The hero is a box (#1030): a claim there keeps the type scale, its label the box's heading.
+  it.each<[Box, string]>([
+    ["Pulse hero", "hot_game"],
+    ["Dashboard hero", "hot_game"],
+    ["Dashboard hero", "announcement"],
+  ])("draws a claim in the %s (%s) on the type scale", async (box, template) => {
+    const content =
+      template === "hot_game"
+        ? { game: GAME, players: 14, since: new Date(Date.now()).toISOString() }
+        : { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
+    const f = await filled(box, { claim: claim("hero", template, content) });
+    const off = f.parts
+      .filter((p) => !p.classes.includes("image") && p.size > 0)
+      .filter((p) => ![3.4, 4, 4.4, 5.5, 8, 16].some((s) => Math.abs(p.size - s * f.unit) <= 0.5))
+      .map((p) => `${p.classes} ${(p.size / f.unit).toFixed(2)}u`);
+    expect(off).toEqual([]);
+    const kicker = f.parts.find((p) => p.classes.includes("kicker") || p.classes.includes("label-text")); // prettier-ignore
+    expect(((kicker?.size ?? 0) / f.unit).toFixed(2)).toBe("4.00");
+  });
+
   it("scales an announcement in the rail to the box", async () => {
     const content = { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
     const f = await filled("Pulse rail", { claim: claim("rail", "announcement", content) });

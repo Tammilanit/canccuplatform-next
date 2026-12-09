@@ -151,11 +151,28 @@
     }
   }
 
-  /* --- The roles, for every widget: heading, a name in a row, a big number, meta. --- */
+  /* A claim's label in the hero, which is a box too: the box's heading step. */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-is-claim
+    .canccu-widget__kicker {
+    font-size: var(--canccu-type-heading) !important;
+  }
+
+  /* --- The roles, for every widget: heading, a name in a row, a big number, meta. A claimed
+     hot game, countdown or Right now is drawn as the widget is, so it takes them too. --- */
   .canccu-layout:not(.canccu-layout--ambient)
     > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
-    > .canccu-widget:not(.canccu-widget--announcement, .canccu-is-claim) {
-    /* Each box's heading: guards.css, one rule for all of them (#1006), at the heading step. */
+    > .canccu-widget:not(
+      .canccu-widget--announcement,
+      .canccu-is-claim:not(
+        .canccu-widget--hot_game,
+        .canccu-widget--countdown,
+        .canccu-widget--stats
+      )
+    ) {
+    /* Each box's heading, a kicker too: guards.css, one rule for all of them (#1006), at the
+       heading step. */
 
     & .canccu-widget__name,
     & .canccu-widget__rank {
@@ -172,7 +189,6 @@
         .canccu-widget__subtitle,
         .canccu-widget__state,
         .canccu-widget__count,
-        .canccu-widget__kicker,
         .canccu-widget__peak,
         .canccu-widget__move,
         .canccu-widget__tag,
@@ -190,6 +206,11 @@
         .canccu-widget__heat-hours
       ) {
       font-size: var(--canccu-type-meta) !important;
+    }
+
+    /* A claimed widget's label in the hero is that box's heading, as an announcement's (above). */
+    &.canccu-is-claim:is([data-role="hero"] > *) .canccu-widget__kicker {
+      font-size: var(--canccu-type-heading) !important;
     }
 
     /* Lists: name, rank and count in a row at the row step (Top games, Playing now, Voice
@@ -236,6 +257,15 @@
     &.canccu-widget--logo .canccu-widget__name,
     &.canccu-widget--ticker :is(.canccu-widget__run, .canccu-widget__run *) {
       font-size: var(--canccu-type-band) !important;
+    }
+
+    /* An event name too long for the header's line steps down (fit.ts fitTyped). */
+    &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &.canccu-widget--logo .canccu-widget__name[data-canccu-step="meta"] {
+      font-size: var(--canccu-type-meta) !important;
     }
 
     &.canccu-widget--clock .canccu-widget__big {

@@ -149,6 +149,32 @@ describe.skipIf(browser === undefined)(
       }
     });
 
+    // The header's event name is band, a step down while it runs past its line (fit.ts
+    // fitTyped): with a logo beside it in a narrow header, a wide face cut it (the guard run).
+    it.each([
+      ["Demo Event", "4.40"],
+      ["Demo Event Winter Championship Finals Weekend", "3.40"],
+    ])("draws the event name %s on a step that fits", async (name, step) => {
+      if (browser === undefined || code === undefined) throw new Error("no browser");
+      const state = dashboard(DASHBOARD);
+      for (const r of state.regions)
+        for (const w of r.widgets as { widget: string; view: { name: string } }[])
+          if (w.widget === "logo") w.view.name = name;
+      const page = await screenPage(browser, code, [1920, 1080], Date.parse(STATE.time), await plainCss()); // prettier-ignore
+      try {
+        await draw(page, state);
+        const got = await page.$eval(".canccu-widget--logo .canccu-widget__name", (n) => {
+          const u = parseFloat(getComputedStyle(n).getPropertyValue("--canccu-u"));
+          const fits = n.scrollWidth <= n.clientWidth;
+          return { size: (parseFloat(getComputedStyle(n).fontSize) / u).toFixed(2), fits };
+        });
+        expect(got.size).toBe(step);
+        if (step !== "3.40") expect(got.fits).toBe(true);
+      } finally {
+        await page.close();
+      }
+    });
+
     // fitHeads (fit.ts) steps every heading to meta while a graph's does not fit its line; the
     // step is the box's token, which the layout itself does not have (the guard saw 0 px).
     it("steps every heading to meta, not to nothing, when a graph's heading does not fit", async () => {
