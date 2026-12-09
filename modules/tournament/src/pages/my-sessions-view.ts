@@ -171,7 +171,7 @@ export function row(
   zone: string,
   names: Map<string, string>,
   signedIn: boolean,
-  sample: boolean,
+  sample: ReadonlySet<string>,
 ): Html {
   const s = m.session;
   const c = control(m, zone, signedIn);
@@ -200,7 +200,7 @@ export function row(
       <p class="trn-row__meta">${meta.join(" · ")}</p>
       <p class="trn-row__state">${c.state}</p>
       ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
-      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample) : ""}
+      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample.has(s.id)) : ""}
     </div>
     ${c.tick}
   </li>`;
@@ -211,7 +211,7 @@ export function days(
   zone: string,
   names: Map<string, string>,
   signedIn: boolean,
-  sample: boolean,
+  sample: ReadonlySet<string>,
 ): Html {
   const label = (d: { date: string; sessions: unknown[] }) =>
     dayLabel((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`, zone);

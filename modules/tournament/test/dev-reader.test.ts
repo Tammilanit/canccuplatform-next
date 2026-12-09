@@ -6,7 +6,7 @@ import type pg from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DevReader } from "../src/dev-reader.js";
-import { drawScoreScreen, readingOf, sendSimShot } from "../src/sim-shot.js";
+import { drawScoreScreen, readingOf, sendSimShot, svgOf } from "../src/sim-shot.js";
 import type { ShotRoutes } from "../src/sim-shot.js";
 import { DEMO_SCREEN } from "../src/fake-reader.js";
 import { deleteRunRows, ownResidue } from "../src/test-cleanup/own.js";
@@ -21,7 +21,7 @@ import {
   world,
 } from "./helpers.js";
 import type { World } from "./helpers.js";
-import { lockedHeat, png, readerOn, upload } from "./scoring-world.js";
+import { lockedHeat, png, readerOn, runOf, upload } from "./scoring-world.js";
 
 let pool: pg.Pool;
 let w: World;
@@ -234,6 +234,43 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
       headers: { host: "demo.test", cookie: "canccu_session=p1" },
     });
     expect(hub.body).not.toContain("sample-shot");
+  });
+
+  test("the hub offers no sample link where the player has no match in play", async () => {
+    const { s } = await lockedHeat(w, ["p1", "p2"]);
+    const hub = () =>
+      w.app.inject({
+        method: "GET",
+        url: "/",
+        headers: { host: "demo.test", cookie: "canccu_session=p1" },
+      });
+    expect((await hub()).body).toContain("sample-shot");
+    // Between matches: nothing of theirs is in play, so the link would only lead to a 404.
+    const run = structuredClone(runOf(w, s));
+    for (const m of run.matches) m.state = "scored";
+    await withTenant("demo", () =>
+      pool.query(`UPDATE tournament_sessions SET run = $2 WHERE id = $1`, [
+        s.id,
+        JSON.stringify(run),
+      ]),
+    );
+    const after = await hub();
+    expect(after.body).toContain("Send the score screen");
+    expect(after.body).not.toContain("sample-shot");
+  });
+
+  test("a large field is drawn in columns, never in text under 16 px", () => {
+    const sides = Array.from({ length: 48 }, (_, i) => ({
+      name: `P${String(i)}`,
+      players: [`Player ${String(i)}`],
+    }));
+    const svg = svgOf("Demo Game", readingOf(sides));
+    const sizes = [...svg.matchAll(/font-size="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+    const ys = [...svg.matchAll(/<text x="\d+" y="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(Math.max(...ys)).toBeLessThanOrEqual(720);
+    const xs = new Set([...svg.matchAll(/<text x="(\d+)"/g)].map((m) => Number(m[1])));
+    expect(xs.size).toBeGreaterThan(4);
   });
 
   test("the test-run cleanup takes the run's registered shots", async () => {

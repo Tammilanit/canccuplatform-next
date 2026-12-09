@@ -58,24 +58,34 @@ export function readingOf(sides: ShotSide[], o: { stranger?: string } = {}): Scr
 
 const W = 1280;
 const H = 720;
+/** The smallest row step: its text is then 16 px, the least that reads. */
+const MIN_ROW = 22;
 const FONT = "DejaVu Sans, Arial, sans-serif";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function svgOf(game: string, reading: ScreenRead): string {
+export function svgOf(game: string, reading: ScreenRead): string {
   const id = randomBytes(4);
   // The match id also tints the background: each draw differs even where no font renders.
   const tint = `#2a18${(0x30 + ((id[0] ?? 0) % 0x20)).toString(16)}`;
   const teamGame = reading.teams.length > 0;
   const top = teamGame ? 230 : 190;
-  const rowH = Math.min(44, Math.floor((H - top - 40) / Math.max(1, reading.players.length)));
-  const cols = teamGame ? [70, 150, 640, 1000, 1110] : [70, 150, 1000, 1110];
+  // A large field goes in columns, never in smaller rows: the text keeps a readable size (the
+  // reader, and the people looking at the shot, need it).
+  const maxRows = Math.floor((H - top - 86) / MIN_ROW);
+  const nCols = Math.max(1, Math.ceil(reading.players.length / maxRows));
+  const per = Math.ceil(reading.players.length / nCols);
+  const rowH = Math.min(44, Math.floor((H - top - 86) / Math.max(1, per)));
+  const colW = Math.floor((W - 100) / nCols);
+  const rel = teamGame ? [0.017, 0.085, 0.5, 0.8, 0.9] : [0.017, 0.085, 0.8, 0.9];
+  const colsAt = (c: number) => rel.map((f) => 50 + c * colW + Math.round(f * colW));
   const head = teamGame ? ["#", "PLAYER", "TEAM", "K", "D"] : ["#", "PLAYER", "K", "D"];
   const text = (x: number, y: number, s: string, size: number, fill = "#e8ecf4", weight = 400) =>
     `<text x="${String(x)}" y="${String(y)}" font-family="${FONT}" font-size="${String(size)}" font-weight="${String(weight)}" fill="${fill}">${esc(s)}</text>`;
   const rows = reading.players.map((p, i) => {
-    const y = top + 46 + i * rowH;
+    const cols = colsAt(Math.floor(i / per));
+    const y = top + 46 + (i % per) * rowH;
     const cells = [
       p.place === null ? "–" : String(p.place),
       p.name,
@@ -84,14 +94,14 @@ function svgOf(game: string, reading: ScreenRead): string {
       String(p.stats.deaths ?? 0),
     ];
     const band =
-      i % 2 === 0
-        ? `<rect x="50" y="${String(y - rowH + 12)}" width="${String(W - 100)}" height="${String(rowH)}" fill="#ffffff" fill-opacity="0.05"/>`
+      (i % per) % 2 === 0
+        ? `<rect x="${String(cols[0] ?? 0)}" y="${String(y - rowH + 12)}" width="${String(colW - 20)}" height="${String(rowH)}" fill="#ffffff" fill-opacity="0.05"/>`
         : "";
     return (
       band +
       cells
         .map((c, k) =>
-          text(cols[k] ?? 0, y, c, Math.min(26, rowH - 12), "#e8ecf4", k === 1 ? 700 : 400),
+          text(cols[k] ?? 0, y, c, Math.min(26, rowH - 6), "#e8ecf4", k === 1 ? 700 : 400),
         )
         .join("")
     );
@@ -113,7 +123,7 @@ function svgOf(game: string, reading: ScreenRead): string {
   ${text(70, 120, game, 28, "#9fb3d9")}
   ${text(W - 330, 80, `MATCH ID ${id.toString("hex").toUpperCase()}`, 22, "#6f7fa3")}
   ${strip}
-  ${head.map((h, k) => text(cols[k] ?? 0, top, h, 20, "#8a96b5", 700)).join("")}
+  ${Array.from({ length: nCols }, (_, c) => head.map((h, k) => text(colsAt(c)[k] ?? 0, top, h, 20, "#8a96b5", 700)).join("")).join("")}
   ${rows.join("\n  ")}
 </svg>`;
 }

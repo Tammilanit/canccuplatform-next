@@ -39,13 +39,18 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   app.get("/", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
     const zone = tenantOf(request).time_zone;
-    const [daysList, scoring] = await deps.db.tenant(
-      async (c) =>
-        [
-          await mySessions(c, session?.userId ?? "", zone, deps.now()),
-          session === null ? [] : await scoringNow(c),
-        ] as const,
-    );
+    const [daysList, scoring, sample] = await deps.db.tenant(async (c) => {
+      const list = await mySessions(c, session?.userId ?? "", zone, deps.now());
+      // The dev sample link only where the sample route will find the player's match in play.
+      const withSample = new Set<string>();
+      if (deps.devReader !== undefined && session !== null)
+        for (const m of list.flatMap((d) => d.sessions as Mine[]))
+          if (m.registered && m.session.status === "running") {
+            const l = await mustSession(c, m.session.id);
+            if (playingMatch(l, session.userId) !== undefined) withSample.add(m.session.id);
+          }
+      return [list, session === null ? [] : await scoringNow(c), withSample] as const;
+    });
     const items = daysList.flatMap((d) => d.sessions as Mine[]);
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));
     const body =
@@ -70,7 +75,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
                   </div>`
                 : ""
             }
-            ${days(daysList, zone, names, session !== null, deps.devReader !== undefined)}
+            ${days(daysList, zone, names, session !== null, sample)}
             <p class="trn-links">
               <a href="${PREFIX}standings">Standings</a> ·
               <a href="${PREFIX}footage">Share a moment</a> ·
