@@ -252,31 +252,6 @@
       .canccu-widget__stats {
       flex-direction: row;
     }
-
-    :is(
-        .canccu-layout--pulse,
-        .canccu-layout--pulse_portrait,
-        .canccu-layout--dashboard,
-        .canccu-layout--split
-      )
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(16 * var(--canccu-u), 34cqh, 18cqw));
-    }
-
-    :is(
-        .canccu-layout--pulse,
-        .canccu-layout--pulse_portrait,
-        .canccu-layout--dashboard,
-        .canccu-layout--split
-      )
-      .canccu-region:not([data-role="hero"])
-      > .canccu-widget--stats
-      .canccu-widget__stats:has(> :nth-child(3))
-      .canccu-widget__big {
-      font-size: max(4.4 * var(--canccu-u), min(14 * var(--canccu-u), 30cqh, 12cqw));
-    }
   }
 
   /*
