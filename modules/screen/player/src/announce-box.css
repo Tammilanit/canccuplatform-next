@@ -1,0 +1,33 @@
+/*
+ * An announcement in a box of no role (a Dashboard box, the rail), #1023: the box's heading look
+ * (guards.css) and a text that fits it (fit.ts). In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  /*
+   * Its label at the box's head, where every other box has its heading (#1023, guards.css), and
+   * its title and body under it: centred as a block, the label stood lower than the other boxes'
+   * headings. A text too long for the box even at the floors ends in "…" (fit.ts, `data-clamp`),
+   * the whole of it on the ticker, which runs an announcement's line beside its card in a box.
+   */
+  .canccu-region:not(
+      [data-role="ticker"],
+      [data-role="hero"],
+      [data-role="full"],
+      [data-role="overlay"]
+    )
+    > .canccu-widget.canccu-widget--announcement {
+    /* Over announce.css's safe centre. */
+    justify-content: flex-start;
+  }
+
+  .canccu-widget--announcement .canccu-widget__level > [data-clamp] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    min-width: 0;
+    overflow: clip;
+  }
+
+  .canccu-widget--announcement .canccu-widget__level > [data-clamp="gone"] {
+    display: none;
+  }
+}

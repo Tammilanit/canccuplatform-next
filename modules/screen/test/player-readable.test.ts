@@ -16,6 +16,7 @@ const SHEETS = [
   "claims.css",
   "overlay.css",
   "announce.css",
+  "announce-box.css",
   "box-fill.css",
   "sparse-lists.css",
 ] as const;

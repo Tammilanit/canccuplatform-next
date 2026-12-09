@@ -147,34 +147,6 @@
   }
 
   /*
-   * Its label at the box's head, where every other box has its heading (#1023, guards.css), and
-   * its title and body under it: centred as a block, the label stood lower than the other boxes'
-   * headings. A text too long for the box even at the floors ends in "…" (fit.ts, `data-clamp`),
-   * the whole of it on the ticker, which runs an announcement's line beside its card in a box.
-   */
-  .canccu-region:not(
-      [data-role="ticker"],
-      [data-role="hero"],
-      [data-role="full"],
-      [data-role="overlay"]
-    )
-    > .canccu-widget.canccu-widget--announcement {
-    /* Over announce.css's centre, which loads after this sheet. */
-    justify-content: flex-start;
-  }
-
-  .canccu-widget--announcement .canccu-widget__level > [data-clamp] {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    min-width: 0;
-    overflow: clip;
-  }
-
-  .canccu-widget--announcement .canccu-widget__level > [data-clamp="gone"] {
-    display: none;
-  }
-
-  /*
    * Right now (sheet 10) in a box beside the hero, the rail or a Dashboard box: the numbers share
    * the box, centred, each as large as its share allows, side by side in a wide box and one over
    * the other in a squarer one, so they no longer sit small at the box's top over an empty foot.
