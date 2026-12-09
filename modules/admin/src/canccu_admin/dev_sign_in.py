@@ -48,6 +48,7 @@ ROLES: dict[str, frozenset[str]] = {
     "lead": _preset["tournament_lead"],
 }
 CREW_ROLES = ("crew", "lead")
+FIELDS = frozenset({"run", "role", "user_id", "existing_user"})
 RUN = re.compile(r"[a-z0-9]{1,24}")
 SIM_USER = re.compile(r"sim-([a-z0-9]{1,24})-[0-9]{1,6}")
 
@@ -96,8 +97,8 @@ class DevSignIn:
 
     async def mint(self, body: Any) -> tuple[str, dict[str, Any]]:
         """A new session for what `body` asks; (the session id, the answer)."""
-        if not isinstance(body, dict):
-            raise invalid("a JSON object")
+        if not isinstance(body, dict) or not set(body) <= FIELDS:
+            raise invalid(f"a JSON object with {', '.join(sorted(FIELDS))} only")
         run = body.get("run")
         if not isinstance(run, str) or not RUN.fullmatch(run):
             raise invalid("run: 1 to 24 lower-case letters and digits")

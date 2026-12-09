@@ -96,6 +96,7 @@ async def test_a_new_grant_drops_the_cached_answers_of_the_test_crew(world: Worl
         {"run": "R 1", "role": "member", "user_id": "sim-R 1-1"},
         {"role": "member", "user_id": "sim-r1-1"},
         {"run": "r1", "existing_user": "u_x", "role": "member"},
+        {"run": "r1", "role": "crew", "rights": ["admin.rights.write"]},
     ],
 )
 async def test_any_other_user_or_role_is_refused(world: World, body: dict[str, Any]) -> None:
