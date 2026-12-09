@@ -126,7 +126,10 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     const shown = drawn.rows.filter((r) => r.shown && r.name !== "");
     expect(shown.length).toBeGreaterThan(2);
     for (const row of shown) {
-      expect(drawn.steps.some((step) => Math.abs(row.size - step) < 0.5), row.name).toBe(true);
+      expect(
+        drawn.steps.some((step) => Math.abs(row.size - step) < 0.5),
+        row.name,
+      ).toBe(true);
     }
   });
 
