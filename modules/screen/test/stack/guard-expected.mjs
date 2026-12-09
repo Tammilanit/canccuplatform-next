@@ -10,36 +10,6 @@
  */
 const ENTRIES = [
   {
-    themes: ["level-up", "esports", "arcade", "synthwave"],
-    check: "headings",
-    issue: "#1006",
-    why: "the boxes' headings are two classes, which these themes draw in two fonts or sizes",
-  },
-  {
-    themes: ["esports", "cozy-lan", "daylight"],
-    check: "cut",
-    box: /^top_games$/,
-    view: /long-names/,
-    issue: "#1023",
-    why: "Top games cuts a long name with no …",
-  },
-  {
-    themes: ["default", "daylight", "cozy-lan", "terminal"],
-    check: "headings",
-    view: /^dashboard-graphs$/,
-    size: [[1920, 1080], [2560, 1440]],
-    issue: "#1023",
-    why: "the graph titles are smaller than the other boxes' headings, and Top games' is larger",
-  },
-  {
-    themes: ["terminal"],
-    check: "padding",
-    size: [[1080, 1920]],
-    view: /^portrait/,
-    issue: "#1023",
-    why: 'the rail "Board games corner" has its content at its edge',
-  },
-  {
     // Only while the next item is over an hour away and its name takes two lines: the run of show
     // is placed around the hour the run starts (day.mjs), so `strict: false` keeps a run at another
     // hour from asking for the entry to go.

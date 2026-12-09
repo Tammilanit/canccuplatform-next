@@ -7,7 +7,7 @@ import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
 import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
 import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
-import { CLAIM_OF, DASHBOARD_HANDS, holdStream, withStats } from "./handed.mjs";
+import { CLAIM_OF, DASHBOARD_HANDS, claim, holdStream, withStats } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
 import { POOL_DRAWN, POOL_HANDS } from "./pool-shots.mjs";
 import { handStates, screenPages } from "./screen-pages.mjs";
@@ -30,7 +30,7 @@ const claimed = (view) => (s) => {
 
 /**
  * Playing now (in Right now's box) and Top games with a long first name, as real games have
- * ("World of Warcraft: F", cut with no "…", #1006).
+ * ("World of Warcraft: F", cut with no "…", #1006, #1023).
  */
 const LONG = "Demo Quest: The Long Winter Campaign";
 const longNames = (s) => {
@@ -40,6 +40,22 @@ const longNames = (s) => {
       ? { ...w, view: { ...w.view, games: w.view.games.map((g, i) => (i === 0 ? { ...g, name: LONG } : g)) } }
       : w; // prettier-ignore
   return { ...named, regions: named.regions.map((r) => ({ ...r, widgets: r.widgets.map(long) })) };
+};
+
+/**
+ * The lead's paired screen of #1023 (Synthwave at 2560 × 1440) on the Dashboard's eight-widget
+ * pool: Top games' first name long, and an Info in the rail whose heading takes three lines in a
+ * wide face, its line on the ticker.
+ */
+const INFO = { title: "Tournament: group stage at 17:00", body: "Teams to the stage desk to check in.", level: "info", icon: "clock" }; // prettier-ignore
+const live = (s) => {
+  const pooled = POOL_HANDS["dashboard-pool-8"](s);
+  const long = (w) =>
+    w.widget === "top_games"
+      ? { ...w, view: { ...w.view, games: w.view.games.map((g, i) => (i === 0 ? { ...g, name: LONG } : g)) } }
+      : w; // prettier-ignore
+  const info = (r) => (r.role === "rail" ? { claim: claim("rail", "announcement", INFO) } : {});
+  return { ...pooled, regions: pooled.regions.map((r) => ({ ...r, widgets: r.widgets.map(long), ...info(r) })) }; // prettier-ignore
 };
 
 /**
@@ -53,6 +69,7 @@ const DASHBOARD = [
   ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
   ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
   ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
+  ["dashboard-live", live, ".canccu-region--rail .canccu-widget--announcement"],
   ["dashboard-graphs", GRAPH_HANDS["dashboard-graphs"], GRAPH_DRAWN["dashboard-graphs"]],
   ...Object.entries(OVERLAY_HANDS).map(([view, hands]) => [view, hands, null]),
   ["dashboard-claim-rail", (s) => claimed("claim-rail")(withStats(s)), null],

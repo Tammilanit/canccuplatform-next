@@ -45,6 +45,7 @@ import "./tourney-finale.css";
 import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";
+import "./announce-box.css";
 import "./test-pattern.css";
 import "./guards.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";

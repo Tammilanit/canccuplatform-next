@@ -109,6 +109,13 @@
     0 0 28px color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
 }
 
+/* Every box's heading in the heading face, the Info box's label too (#1023): the screen draws all
+   of them in the one look these name. */
+.canccu-surface--screen {
+  --canccu-box-heading-font: var(--canccu-font-heading);
+  --canccu-box-heading-size: 1.875rem;
+}
+
 .canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
   font-family: var(--canccu-font-heading);
   font-size: 1.875rem;
