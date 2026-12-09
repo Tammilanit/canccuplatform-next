@@ -127,7 +127,11 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** The screens already scale their grid and type; a surge is one number and one name, which only gains from being larger. The PR checks it at 2560 × 1440 as well as 1920 × 1080. **Issue:** G7.
 
 ### L7 · Words people see
-**Recommended.** "Hot now" for a surge, "Featured", "Most played here", "Following", "playing right now", "h here" for player-hours at this event; Finnish strings with the platform's other `fi` texts. No word "surge", "catalogue" or "activity" on any page. **Issue:** G5, G6.
+**Recommended.**
+- **A** Plain event words: "Hot now", "Featured", "Most played here", "Following", "playing right now", "h here".
+- **B** The legacy's and the contract's own terms ("surge", "catalogue", "activity") on the pages.
+
+**Recommendation: A.** "Hot now" for a surge, "Featured", "Most played here", "Following", "playing right now", "h here" for player-hours at this event; Finnish strings with the platform's other `fi` texts. No word "surge", "catalogue" or "activity" on any page. **Issue:** G5, G6.
 
 ## D · Data and integrations
 
@@ -183,16 +187,32 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** The bot already holds the activity; the copy is the pattern Tournament built. Lifting Tournament's copy helpers into kit-ts for the two users is allowed by the lean rule (two users); the PR says so. **Issue:** G3 (the field), G2 (the copy).
 
 ### D8 · The language of the module
-**Recommended.** TypeScript on kit-ts, like Screen, Moments and Tournament, so the art code is shared, not copied. **Issue:** G2.
+**Recommended.**
+- **A** TypeScript on kit-ts.
+- **B** Python on kit-py, next to the bot (one language for the Discord side).
+
+**Recommendation: A.** TypeScript on kit-ts, like Screen, Moments and Tournament, so the art code is shared, not copied. **Issue:** G2.
 
 ### D9 · Tournament's picker
-**Recommended.** No change: Tournament already lists `GET /api/games/catalogue`, which returns the games in the event's order (featured first). A test in G2 pins the order; Tournament's own art chain stays for games the catalogue lacks. **Issue:** G2.
+**Recommended.**
+- **A** No change: Tournament keeps listing `GET /api/games/catalogue`.
+- **B** Tournament reads its own copy of the order, refreshed by an event.
+
+**Recommendation: A.** No change: Tournament already lists `GET /api/games/catalogue`, which returns the games in the event's order (featured first). A test in G2 pins the order; Tournament's own art chain stays for games the catalogue lacks. **Issue:** G2.
 
 ### D10 · The bot's interim naming rule
-**Recommended.** Kept as the fallback while the games module does not answer (the bot's reads stay up when Games is down); once the catalogue answers, its rule alone decides, as contracts/bot.md says. **Issue:** G3.
+**Recommended.**
+- **A** Kept as the fallback while the games module does not answer.
+- **B** Removed at once: the bot shows no names when Games is down.
+
+**Recommendation: A.** Kept as the fallback while the games module does not answer (the bot's reads stay up when Games is down); once the catalogue answers, its rule alone decides, as contracts/bot.md says. **Issue:** G3.
 
 ### D11 · The `game` topic's registration
-**Recommended.** The games module registers the `game` topic in Notify as notify.md lists it (personal part, entity `game`, merges through `games.game.merged`), with U6's expiry (`expires_after_minutes`, as the schedule topic uses). No change to Notify's code. **Issue:** G4.
+**Recommended.**
+- **A** The games module registers the `game` topic in Notify as notify.md lists it.
+- **B** Notify registers it itself, with the games module only sending events.
+
+**Recommendation: A.** The games module registers the `game` topic in Notify as notify.md lists it (personal part, entity `game`, merges through `games.game.merged`), with U6's expiry (`expires_after_minutes`, as the schedule topic uses). No change to Notify's code. **Issue:** G4.
 
 ## E · Edge cases and failure
 
@@ -205,48 +225,104 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: B.** The hall screen is the one surface a moderator cannot take back from a room full of people; a short delay costs nothing (the game is still counted in "Other games"), and the word filter catches the obvious. **Issue:** G2 (the rule and the filter), G6 (the "New" list).
 
 ### E2 · Games is down
-**Recommended.** The hub says so in one line ([sheet 10](10-states.svg)); Tournament keeps the name it stored (built); the bot falls back to D10; Screen keeps its last good view-models; surges wait. Nothing else breaks. **Issue:** G5, G2.
+**Recommended.**
+- **A** Degrade: one line in the hub, stored names kept, last good screen view-models, surges wait.
+- **B** Hide Games from the hub and the screens until it answers.
+
+**Recommendation: A.** The hub says so in one line ([sheet 10](10-states.svg)); Tournament keeps the name it stored (built); the bot falls back to D10; Screen keeps its last good view-models; surges wait. Nothing else breaks. **Issue:** G5, G2.
 
 ### E3 · The bot or Discord is down
-**Recommended.** No counts: no new entries, no surges, the order holds. A surge's end needs two intervals below the threshold, so a gap in the counts ends a surge only once counts come back low. **Issue:** G4.
+**Recommended.**
+- **A** No counts, no surges, the order holds; a surge ends only once counts come back low.
+- **B** A gap in the counts ends every surge at once.
+
+**Recommendation: A.** No counts: no new entries, no surges, the order holds. A surge's end needs two intervals below the threshold, so a gap in the counts ends a surge only once counts come back low. **Issue:** G4.
 
 ### E4 · A hidden game's activity
-**Recommended.** Left out of every count, list and surge, and never re-created by its activity (decision 3, contracts/bot.md). A link to it says "not listed here" and never names it ([sheet 10](10-states.svg)). **Issue:** G2.
+**Recommended.**
+- **A** Left out everywhere and never re-created by its activity; a link says "not listed here".
+- **B** Counted in "Other games" without a name.
+
+**Recommendation: A.** Left out of every count, list and surge, and never re-created by its activity (decision 3, contracts/bot.md). A link to it says "not listed here" and never names it ([sheet 10](10-states.svg)). **Issue:** G2.
 
 ### E5 · Merges
-**Recommended.** Final, as in today's contract; the merged game's identifiers, player-time (through the bot's read, which folds by the catalogue) and followers (Notify, built) move to the target. Merging two Discord-named games (a launcher and its game) is allowed. **Issue:** G2.
+**Recommended.**
+- **A** Final, as in today's contract; ids, player-time and followers move to the target.
+- **B** Reversible for 24 hours (an undo), at the cost of keeping the old entry.
+
+**Recommendation: A.** Final, as in today's contract; the merged game's identifiers, player-time (through the bot's read, which folds by the catalogue) and followers (Notify, built) move to the target. Merging two Discord-named games (a launcher and its game) is allowed. **Issue:** G2.
 
 ### E6 · A Discord name changes
-**Recommended.** The daily refresh renames the entry; an organiser's own name for it (set by hand) wins and stays. **Issue:** G2.
+**Recommended.**
+- **A** The daily refresh renames the entry; an organiser's own name wins.
+- **B** Discord's name always wins.
+
+**Recommendation: A.** The daily refresh renames the entry; an organiser's own name for it (set by hand) wins and stays. **Issue:** G2.
 
 ### E7 · No Discord server bound
-**Recommended.** The catalogue is empty apart from featured games; the organiser page points to the Discord setup ([sheet 10](10-states.svg)); the hub shows the featured list. **Issue:** G5, G6.
+**Recommended.**
+- **A** Featured games only, with a pointer to the Discord setup on the organiser page.
+- **B** Hide Games from the hub until a server is bound.
+
+**Recommendation: A.** The catalogue is empty apart from featured games; the organiser page points to the Discord setup ([sheet 10](10-states.svg)); the hub shows the featured list. **Issue:** G5, G6.
 
 ### E8 · The statistics' reset
-**Recommended.** The order and surges follow the bot's reset: player-time counts from it (D4); surges are live anyway. Entries created during a trial stay (they are games, not counts); an organiser hides what was a test. **Issue:** G2.
+**Recommended.**
+- **A** The order follows the bot's reset; entries made in a trial stay for organisers to hide.
+- **B** A reset also clears the catalogue's entries.
+
+**Recommendation: A.** The order and surges follow the bot's reset: player-time counts from it (D4); surges are live anyway. Entries created during a trial stay (they are games, not counts); an organiser hides what was a test. **Issue:** G2.
 
 ### E9 · Archive and delete
-**Recommended.** An archived event's catalogue is read-only (409 `event_archived`, as the contract says); everything goes when the event is deleted. The games module holds no personal data: counts, entries, and audit actor ids written to the tenants audit log. **Issue:** G2.
+**Recommended.**
+- **A** Read-only once archived (409 `event_archived`); everything goes with the event.
+- **B** Entries kept across events as a shared catalogue.
+
+**Recommendation: A.** An archived event's catalogue is read-only (409 `event_archived`, as the contract says); everything goes when the event is deleted. The games module holds no personal data: counts, entries, and audit actor ids written to the tenants audit log. **Issue:** G2.
 
 ## O · Operations and scale
 
 ### O1 · Defaults
-**Recommended.** Surges on; threshold 4 (the legacy's and the contract's); rising +2 in 10 minutes (U4); cool-down 15 minutes (the legacy's); featured empty. [Sheet 06](06-organiser-hot-games.svg) draws them. **Issue:** G4.
+**Recommended.**
+- **A** Surges on; threshold 4; rising +2 in 10 minutes; cool-down 15 minutes; featured empty.
+- **B** Surges off until an organiser turns them on.
+
+**Recommendation: A.** Surges on; threshold 4 (the legacy's and the contract's); rising +2 in 10 minutes (U4); cool-down 15 minutes (the legacy's); featured empty. [Sheet 06](06-organiser-hot-games.svg) draws them. **Issue:** G4.
 
 ### O2 · The settings preview
-**Recommended.** "The last 24 hours with these settings": the games module replays the bot's minute counts it already consumed (kept 48 hours, counts only) through the surge rule and draws how many surges there would have been. **Issue:** G6.
+**Recommended.**
+- **A** A preview of the last 24 hours replayed through the surge rule.
+- **B** No preview: the numbers only, tuned live.
+
+**Recommendation: A.** "The last 24 hours with these settings": the games module replays the bot's minute counts it already consumed (kept 48 hours, counts only) through the surge rule and draws how many surges there would have been. **Issue:** G6.
 
 ### O3 · How big a catalogue gets
-**Recommended.** Typed names that never reach 2 people are kept as counted, unlisted entries and pruned after 7 days without a player; at most 5,000 entries per event (a cap no LAN should reach; past it, typed names stop being added and the organiser page says so). **Issue:** G2.
+**Recommended.**
+- **A** Unlisted typed names pruned after 7 days; at most 5,000 entries per event.
+- **B** No cap and no pruning.
+
+**Recommendation: A.** Typed names that never reach 2 people are kept as counted, unlisted entries and pruned after 7 days without a player; at most 5,000 entries per event (a cap no LAN should reach; past it, typed names stop being added and the organiser page says so). **Issue:** G2.
 
 ### O4 · Load
-**Recommended.** One consumer of a once-a-minute event per event, one cached list per event in Valkey for the hub and Tournament, invalidated by `catalogue_version`. Nothing here scales with attendees but the hub's reads, which the cache serves. **Issue:** G2.
+**Recommended.**
+- **A** One consumer per event and one cached list in Valkey, invalidated by `catalogue_version`.
+- **B** Every hub read goes to Postgres.
+
+**Recommendation: A.** One consumer of a once-a-minute event per event, one cached list per event in Valkey for the hub and Tournament, invalidated by `catalogue_version`. Nothing here scales with attendees but the hub's reads, which the cache serves. **Issue:** G2.
 
 ### O5 · The demo event and tests
-**Recommended.** `events/demo/` gains invented games with clearly fake application ids (never a real game's id: they are Discord ids) and a recorded minute feed that makes one game surge; the demo stack's checks inject that feed. No real game names in fixtures or shots. **Issue:** G2, G4.
+**Recommended.**
+- **A** Invented games with fake application ids and a recorded minute feed in `events/demo/`.
+- **B** Tests build their own fixtures, and the demo has no games.
+
+**Recommendation: A.** `events/demo/` gains invented games with clearly fake application ids (never a real game's id: they are Discord ids) and a recorded minute feed that makes one game surge; the demo stack's checks inject that feed. No real game names in fixtures or shots. **Issue:** G2, G4.
 
 ### O6 · Moderation from Discord
-**Recommended.** None in this track: hide and merge stay on the organiser page. A `/games` command can follow if crews ask. **Issue:** none (a `Roadmap note:` if wanted).
+**Recommended.**
+- **A** None in this track: hide and merge stay on the organiser page.
+- **B** A `/games` Discord command for hide and merge now.
+
+**Recommendation: A.** None in this track: hide and merge stay on the organiser page. A `/games` command can follow if crews ask. **Issue:** none (a `Roadmap note:` if wanted).
 
 ## P · The plan
 
@@ -265,7 +341,11 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: B.** It proves the two things this track adds beyond the roadmap's line (the follow's loop and the order). On CI the demo feed (O5) drives it; once on the test server with two accounts playing the same game. **Issue:** G4 (the demo check), all.
 
 ### P3 · The plan issue
-**Recommended.** "docs(briefs): Games track: plan" does not exist yet; the lead opens it when this pack merges, and epic #66 is rewritten from the plan (competition rules removed, as 0031 says). **Issue:** the epic.
+**Recommended.**
+- **A** The lead opens the plan issue when this pack merges.
+- **B** The plan issue is opened now, beside the pack.
+
+**Recommendation: A.** "docs(briefs): Games track: plan" does not exist yet; the lead opens it when this pack merges, and epic #66 is rewritten from the plan (competition rules removed, as 0031 says). **Issue:** the epic.
 
 ## Decision trace
 
