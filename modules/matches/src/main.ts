@@ -96,6 +96,7 @@ async function main(): Promise<void> {
     service,
     log,
     now,
+    devTools: config.version === "dev",
     health: createHealth({
       module: config.module,
       version: config.version,

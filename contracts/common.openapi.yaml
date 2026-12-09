@@ -4,7 +4,7 @@ openapi: 3.1.0
 info:
   title: Common API components
   version: 1.0.0
-  summary: The error body and the common error responses, referenced by every module's API.
+  summary: The error body, the common error responses and the dev-only test-run cleanup's paths.
   description: |
     No operations. Each module's API references these with `common.openapi.yaml#/components/...`.
     Conventions (snake_case, RFC 3339 UTC times, error body): contracts/README.md.
@@ -75,7 +75,117 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+  # The dev-only test-run cleanup (contracts/tournament.md, Dev only: the test-run cleanup): matches,
+  # moments, screen, agenda, notify and bot each answer `POST /internal/<module>/dev/cleanup` with
+  # DevCleanup and `/dev/residue` with DevResidue, only while CANCCU_VERSION is dev (otherwise no
+  # such path) and only for the tournament's service identity (else 403).
+  pathItems:
+    DevCleanup:
+      post:
+        operationId: devCleanup
+        summary: Dev only — remove what a test run left in the module
+        description: |
+          Idempotent: a second call removes nothing. Moments' answer also names `override_ids`, for Screen's
+          copies. The bot answers 503 `discord_unavailable` when rooms are left and its container does not hold
+          the event's Discord client; nothing changed, and the cleanup's rerun finishes it.
+        security:
+          - {}
+        parameters:
+          - $ref: "#/components/parameters/DevTenantId"
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestScope"
+        responses:
+          "200":
+            description: What was removed.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  required: [removed]
+                  properties:
+                    removed:
+                      $ref: "#/components/schemas/TestCounts"
+                    override_ids:
+                      type: array
+                      items: {type: string}
+          "400":
+            $ref: "#/components/responses/BadRequest"
+          "403":
+            $ref: "#/components/responses/Forbidden"
+          "404":
+            $ref: "#/components/responses/NotFound"
+    DevResidue:
+      post:
+        operationId: devResidue
+        summary: Dev only — what a test run still has in the module
+        description: The residue check of the test-run cleanup.
+        security:
+          - {}
+        parameters:
+          - $ref: "#/components/parameters/DevTenantId"
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestScope"
+        responses:
+          "200":
+            description: What is left.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  required: [left]
+                  properties:
+                    left:
+                      $ref: "#/components/schemas/TestCounts"
+          "400":
+            $ref: "#/components/responses/BadRequest"
+          "403":
+            $ref: "#/components/responses/Forbidden"
+          "404":
+            $ref: "#/components/responses/NotFound"
+  parameters:
+    DevTenantId:
+      name: tenant_id
+      in: query
+      required: true
+      description: The event the test run was in, set by the calling module's kit.
+      schema:
+        type: string
+        pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
   schemas:
+    TestScope:
+      type: object
+      description: |
+        The dev-only test-run cleanup's scope (contracts/tournament.md, Dev only: the test-run cleanup): every id
+        one Test Cup left in the modules. Each module reads the fields it knows.
+      required: [tournament_id, session_ids, run_ids, match_ids, user_ids, sim_user_ids, event_ids,
+        agenda_event_ids, agenda_item_ids, art_urls, override_ids]
+      properties:
+        tournament_id: {type: string}
+        session_ids: {type: array, items: {type: string}}
+        run_ids: {type: array, items: {type: string}, description: The matches runs of the sessions.}
+        match_ids: {type: array, items: {type: string}}
+        user_ids: {type: array, items: {type: string}, description: Everyone in the run.}
+        sim_user_ids: {type: array, items: {type: string}, description: "The `sim-…` people made for the run."}
+        event_ids: {type: array, items: {type: string}, description: Envelope ids of the run's tournament events.}
+        agenda_event_ids:
+          type: array
+          items: {type: string}
+          description: Envelope ids of agenda's events about the run's items.
+        agenda_item_ids: {type: array, items: {type: string}}
+        art_urls: {type: array, items: {type: string}}
+        override_ids: {type: array, items: {type: string}, description: Moments' overrides of the run's moments.}
+    TestCounts:
+      type: object
+      description: Rows or keys by table or kind; only those not zero. Empty is clean.
+      additionalProperties: {type: integer, minimum: 1}
     Error:
       type: object
       required: [error]

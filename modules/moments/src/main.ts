@@ -151,6 +151,7 @@ async function main(): Promise<void> {
     agenda,
     log,
     now,
+    devTools: config.version === "dev",
     superadminHost,
     health: createHealth({
       module: config.module,

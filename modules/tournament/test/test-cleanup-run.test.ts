@@ -1,0 +1,126 @@
+// The test-run cleanup end to end in the tournament (#1034), the other modules faked: the name
+// guard, the order, the ledger that a rerun after a crash finishes from, and the report.
+import { withTenant } from "@canccu/kit";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import {
+  CLEANUP_ORDER,
+  Refused,
+  type CleanupDeps,
+  type ModuleCleaner,
+  cleanTestRun,
+  formatReport,
+} from "../src/test-cleanup/run.js";
+import type { TestScope } from "../src/test-cleanup/scope.js";
+import { DATABASE_URL, TRUNCATE, freshDatabase, world, type World } from "./helpers.js";
+import { DEMO_CUP, TEST_CUP, seedTestCup } from "./test-cleanup-world.js";
+
+let pool: pg.Pool;
+let w: World;
+let calls: string[];
+let left: Record<string, Record<string, number>>;
+let failing: string | null;
+
+function fake(module: string): ModuleCleaner {
+  return {
+    cleanup: (_tenant, scope: TestScope) => {
+      calls.push(`${module}.cleanup`);
+      if (failing === module) return Promise.reject(new Error("cleanup_failed: down"));
+      if (module === "screen") calls.push(`screen saw ${scope.override_ids.join(",")}`);
+      return Promise.resolve({
+        removed: { rows: 1 },
+        ...(module === "moments" ? { override_ids: ["mo_ov1"] } : {}),
+      });
+    },
+    residue: () => {
+      calls.push(`${module}.residue`);
+      return Promise.resolve({ left: left[module] ?? {} });
+    },
+  };
+}
+
+const deps = (): CleanupDeps => ({
+  ...w.deps,
+  streams: w.store,
+  modules: Object.fromEntries(CLEANUP_ORDER.map((m) => [m, fake(m)])),
+});
+const clean = (id = TEST_CUP) => withTenant("demo", () => cleanTestRun(deps(), "demo", id));
+const ledger = async () =>
+  (await pool.query(`SELECT tournament_id, finished_at, scope FROM tournament_test_cleanups`))
+    .rows as { tournament_id: string; finished_at: Date | null; scope: TestScope }[];
+
+describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    await pool.query(`TRUNCATE tournament_test_cleanups`);
+    w = await world(pool);
+    await seedTestCup(w);
+    calls = [];
+    left = {};
+    failing = null;
+  });
+
+  test("refuses the event's default tournament and one that is not a Test Cup", async () => {
+    await expect(clean(DEMO_CUP)).rejects.toThrow(Refused);
+    await pool.query(
+      `INSERT INTO tournament_tournaments (tenant_id, id, name, is_default, settings, created_at)
+       VALUES ('demo', 'tn_spring', 'Spring Cup', false, '{}', now())`,
+    );
+    await expect(clean("tn_spring")).rejects.toThrow(/not a Test Cup/);
+    await expect(clean("tn_nothing")).rejects.toThrow(Refused);
+    expect(calls).toEqual([]);
+    expect(await ledger()).toEqual([]);
+  });
+
+  test("the modules in order, moments' overrides passed on to screen, then clean", async () => {
+    const report = await clean();
+    expect(calls.filter((c) => c.endsWith(".cleanup"))).toEqual(
+      CLEANUP_ORDER.map((m) => `${m}.cleanup`),
+    );
+    expect(calls).toContain("screen saw mo_ov1");
+    expect(report.clean).toBe(true);
+    expect(formatReport(report)).toBe("clean");
+    const [row] = await ledger();
+    expect(row?.finished_at).not.toBeNull();
+    expect(row?.scope.override_ids).toEqual(["mo_ov1"]);
+    const cup = await pool.query(`SELECT 1 FROM tournament_tournaments WHERE id = $1`, [TEST_CUP]);
+    expect(cup.rowCount).toBe(0);
+  });
+
+  test("a module that fails leaves the run unfinished; the rerun finishes it from the ledger", async () => {
+    failing = "bot";
+    const report = await clean();
+    expect(report.clean).toBe(false);
+    expect(formatReport(report)).toContain("bot: failed: cleanup_failed: down");
+    // The Test Cup's own rows went anyway: only the ledger still knows the run.
+    expect((await ledger())[0]?.finished_at).toBeNull();
+    failing = null;
+    calls = [];
+    const again = await clean();
+    expect(again.clean).toBe(true);
+    expect(calls).toContain("bot.cleanup");
+    expect((await ledger())[0]?.scope.session_ids).toHaveLength(5);
+  });
+
+  test("what a module still holds is listed, and the run stays unfinished", async () => {
+    left = { notify: { notify_notifications: 2 } };
+    const report = await clean();
+    expect(report.clean).toBe(false);
+    expect(formatReport(report)).toBe("notify.notify_notifications: 2");
+    expect((await ledger())[0]?.finished_at).toBeNull();
+  });
+
+  test("a second cleanup after a clean one is a no-op that says clean", async () => {
+    await clean();
+    calls = [];
+    const again = await clean();
+    expect(again.clean).toBe(true);
+    expect(Object.values(again.removed.tournament ?? {}).every((n) => n === 0)).toBe(true);
+  });
+});

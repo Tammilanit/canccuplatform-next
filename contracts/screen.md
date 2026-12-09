@@ -587,5 +587,8 @@ Envelope, naming and transport: [admin.md](admin.md#events). All on the tenant's
 | `/api/admin/auth/*`, `/api/admin/session`, `/api/admin/sounds*` | Central sign-in and admin; sounds are Moments' |
 | `/screen?mirror=1` | Assignment with `mirror_of`, or the admin's live mirror |
 
+## Dev only: the test-run cleanup
+Only while `CANCCU_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/screen/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes the art cache entries of the run's covers (the blurred bytes stay: they are named by their content and may be another cover's), and Screen's copies of the run's agenda items and of the overrides of its moments. The residue answers what is still there; both are safe to repeat.
+
 ## Not in this contract
 The screen module's code, the admin pages, migrating old data (none is migrated, [0004](../docs/decisions/0004-nothing-migrated.md)), media and menus (event repo), Moments' ranking, sound board and announce API (step 4), the hub (app track).

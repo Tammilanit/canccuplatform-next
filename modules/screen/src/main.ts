@@ -224,6 +224,7 @@ async function main(): Promise<void> {
     renderQueue,
     log,
     tenants,
+    devTools: config.version === "dev",
     ...(process.env.CANCCU_SUPERADMIN_HOSTNAME
       ? { superadminHost: process.env.CANCCU_SUPERADMIN_HOSTNAME }
       : {}),

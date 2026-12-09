@@ -1,0 +1,87 @@
+"""The test-run cleanup's bot part (#1034; contracts/bot.md, Dev only): the run's rooms go in
+Discord and from the voice state, its run-of-show posts are forgotten (the messages stay, kept by
+design), and nothing of another run; only on a dev server, only for the tournament."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+from canccu_kit import Health, ServiceIdentity, TenantResolver
+from match_world import RUN, TENANT, World, match_world
+from test_match_voice import open_lobby
+
+from canccu_bot.app import create_app
+
+KEY = b"k" * 32
+TOURNAMENT = ServiceIdentity("tournament", KEY)
+SCOPE: dict[str, Any] = {"run_ids": [RUN], "agenda_event_ids": ["ag_test"]}
+
+
+def app_of(w: World, dev: bool) -> Any:
+    def registry(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(f"/{TENANT}"):
+            return httpx.Response(200, json={"tenant_id": TENANT, "status": "live", "flags": {}})
+        return httpx.Response(404, json={"error": {"code": "not_found", "message": "x"}})
+
+    resolver = TenantResolver(
+        "http://tenants", http=httpx.AsyncClient(transport=httpx.MockTransport(registry))
+    )
+    identity = ServiceIdentity("bot", KEY)
+    health = Health("bot", "dev", {})
+    return create_app(w.env.deps, health, resolver, identity, dev_tools=dev, match_voice=w.voice)
+
+
+async def post(app: Any, path: str, who: ServiceIdentity = TOURNAMENT) -> Any:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://bot:8080") as c:
+        return await c.post(
+            f"/internal/bot/dev/{path}",
+            params={"tenant_id": TENANT},
+            json=SCOPE,
+            headers=who.headers("bot"),
+        )
+
+
+async def posts(w: World) -> list[str]:
+    async with w.env.deps.db.tenant(TENANT) as conn:
+        return [r["key"] for r in await conn.fetch("SELECT key FROM bot_posts ORDER BY key")]
+
+
+async def test_refused_outside_dev_and_for_other_modules(env: Any) -> None:
+    w = await match_world(env)
+    assert (await post(app_of(w, False), "cleanup")).status_code == 404
+    assert (await post(app_of(w, False), "residue")).status_code == 404
+    assert (
+        await post(app_of(w, True), "cleanup", ServiceIdentity("screen", KEY))
+    ).status_code == 403
+
+
+async def test_the_runs_rooms_and_posts_go(env: Any) -> None:
+    w = await match_world(env)
+    room = await open_lobby(w)
+    async with w.env.deps.db.tenant(TENANT) as conn:
+        for key in ("ag_test", "ag_demo"):
+            await conn.execute(
+                "INSERT INTO bot_posts (kind, key, channel_id, updated_at)"
+                " VALUES ('run_of_show', $1, 'c1', now())",
+                key,
+            )
+    app = app_of(w, True)
+    assert (await post(app, "residue")).json() == {"left": {"bot_match_rooms": 1, "bot_posts": 1}}
+    r = await post(app, "cleanup")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"removed": {"bot_match_rooms": 1, "bot_posts": 1}}
+    assert room not in w.guild.channels
+    assert await posts(w) == ["ag_demo"]
+    assert (await post(app, "residue")).json() == {"left": {}}
+    assert (await post(app, "cleanup")).json() == {"removed": {}}
+
+
+async def test_rooms_left_with_no_discord_here_wait_for_a_rerun(env: Any) -> None:
+    w = await match_world(env)
+    await open_lobby(w)
+    w.held.clear()  # another container holds the event's client
+    r = await post(app_of(w, True), "cleanup")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "discord_unavailable"
+    assert (await post(app_of(w, True), "residue")).json()["left"] == {"bot_match_rooms": 1}
