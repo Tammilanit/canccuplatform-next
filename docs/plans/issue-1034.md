@@ -58,7 +58,7 @@ type TestScope = {
 ### Task 1: The tournament's scope, ledger and CLI (the orchestrator's skeleton)
 
 **Files:**
-- Create: `modules/tournament/migrations/005_test_cleanup.sql` — table `tournament_test_cleanups (tenant_id, tournament_id, scope jsonb, files jsonb, started_at, finished_at, PRIMARY KEY (tenant_id, tournament_id))`, RLS like 003, grants S/I/U/D to `canccu_tournament_app`.
+- Create: `modules/tournament/migrations/006_test_cleanup.sql` — table `tournament_test_cleanups (tenant_id, tournament_id, scope jsonb, files jsonb, started_at, finished_at, PRIMARY KEY (tenant_id, tournament_id))`, RLS like 003, grants S/I/U/D to `canccu_tournament_app`.
 - Create: `modules/tournament/src/test-cleanup/scope.ts`, `modules/tournament/src/test-cleanup/run.ts`, `modules/tournament/src/test-cleanup/clients.ts`, `modules/tournament/src/test-cleanup-cli.ts`.
 - Test: `modules/tournament/test/test-cleanup-scope.test.ts`, `modules/tournament/test/test-cleanup-run.test.ts`.
 
