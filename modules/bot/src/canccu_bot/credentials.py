@@ -24,6 +24,7 @@ from .connection import view
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .guild import audit
+from .token_probe import PresenceIntentOff, ProbeFailed, held_elsewhere
 
 log = logging.getLogger("canccu_bot.credentials")
 
@@ -116,13 +117,42 @@ async def _check_own(d: Deps, tenant: str, want: dict[str, Any]) -> list[str]:
         if "client_secret" in want:
             await d.discord.check_secret(app_id, want["client_secret"])
             changed.append("client_secret")
+        # The event's own application already runs here: the session on its token is the
+        # platform's own client, so only an application new to the event is probed.
+        if not same:
+            await _one_token(d, want["bot_token"])
     except DiscordRefused as refused:
         if refused.code == "discord_unavailable":
-            raise KitError(
-                "Discord did not answer", status=503, code="discord_unavailable"
-            ) from None
+            raise unavailable() from None
         raise bad("Discord refused the credential", refused.code) from None
     return changed
+
+
+def unavailable() -> KitError:
+    return KitError("Discord did not answer", status=503, code="discord_unavailable")
+
+
+async def _one_token(d: Deps, token: str) -> None:
+    """The one-token rule (ADR 0033): refuse a token another bot still holds a gateway session
+    on, so the platform and an old bot never answer on one token at once."""
+    gateway = await d.discord.as_bot(token, "GET", "/gateway/bot")
+    if gateway.status_code != 200:
+        raise unavailable()
+    try:
+        held = await held_elsewhere(d.gateway, str(gateway.json()["url"]), token)
+    except PresenceIntentOff:
+        # The platform runs an own application without its privileged intents, those features
+        # off (contracts/bot.md, Missing intents), so the token is not refused for this; the
+        # switch's runbook stops the old bot first (README.md, The switch).
+        log.info("the one-token check cannot run: the application has no Presence intent")
+        return
+    except ProbeFailed as failed:
+        log.info("the one-token check could not run: %s", failed)
+        raise unavailable() from None
+    if held:
+        raise conflict(
+            "token_in_use", "another bot still runs on this token: stop it first, then try again"
+        )
 
 
 def _sealed(box: SecretBox, tenant: str, app_id: str, want: dict[str, Any]) -> dict[str, str]:

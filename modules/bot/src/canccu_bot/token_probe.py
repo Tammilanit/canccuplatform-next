@@ -1,11 +1,13 @@
-"""Whether the legacy bot still holds a gateway session on its token, asked without disturbing it.
+"""Whether another bot still holds a gateway session on a token, asked without disturbing it: the
+one-token rule (contracts/bot.md, The client pool; ADR 0033), checked when an event brings an own
+application, so the platform and an old bot never answer on one token at once.
 
 Discord has no call that lists a token's sessions, and a second session does not close the first.
 What it does show is the bot user's presence, folded from all of its sessions as any user's is:
 online while one of them is online. So the probe opens its own session as `invisible`, asks for
-the bot user's presence in the legacy server (op 8 with `presences`), and closes again. Offline
-then means no other session is live, which is the switch's check that the bot user shows offline
-in the server (docs/briefs/step-6-bot.md, The switch), done by the import itself."""
+the bot user's presence in the first server READY names (op 8 with `presences`), and closes
+again. Offline then means no other session is live. A bot in no server has no presence to read,
+and no server where a second bot on its token could answer anyone, so it passes."""
 
 from __future__ import annotations
 
@@ -20,7 +22,11 @@ TIMEOUT = 15.0
 
 
 class ProbeFailed(Exception):
-    """The check could not be made; the message says what the operator can do."""
+    """The check could not be made: Discord's gateway did not answer, or refused the probe."""
+
+
+class PresenceIntentOff(ProbeFailed):
+    """The application lacks the Presence intent, without which no presence can be read."""
 
 
 def _identify(token: str) -> dict[str, Any]:
@@ -45,12 +51,17 @@ async def _until(ws: Any, event: str, guild_id: str | None = None) -> dict[str, 
             return data
 
 
-async def _online(ws: Any, token: str, guild_id: str) -> bool:
+async def _online(ws: Any, token: str) -> bool:
     hello = await ws.recv()
     if hello.get("op") != 10:
         raise ProbeFailed("Discord's gateway did not greet the probe")
     await ws.send(_identify(token))
-    me = str(((await _until(ws, "READY")).get("user") or {}).get("id"))
+    ready = await _until(ws, "READY")
+    me = str((ready.get("user") or {}).get("id"))
+    guilds = ready.get("guilds") or []
+    if not guilds:
+        return False
+    guild_id = str(guilds[0].get("id"))
     await _until(ws, "GUILD_CREATE", guild_id)  # op 8 waits for the guild to be available
     request = {"guild_id": guild_id, "user_ids": [me], "presences": True}
     await ws.send({"op": 8, "d": request})
@@ -62,26 +73,18 @@ async def _online(ws: Any, token: str, guild_id: str) -> bool:
     return False
 
 
-async def legacy_online(connect: Connector, gateway_url: str, token: str, guild_id: str) -> bool:
-    """True while another session shows the bot user online in the server."""
+async def held_elsewhere(connect: Connector, gateway_url: str, token: str) -> bool:
+    """True while another session shows the token's bot user online."""
     ws = None
     try:
-        # The connect is inside the timeout and the try: a gateway that cannot be reached is a
-        # check that cannot run, shown in the report, not a run that ends without one.
         async with asyncio.timeout(TIMEOUT):
             ws = await connect(f"{gateway_url}?v=10&encoding=json")
-            return await _online(ws, token, guild_id)
+            return await _online(ws, token)
     except TimeoutError:
         raise ProbeFailed("Discord's gateway did not answer the probe in time") from None
     except GatewayClosed as closed:
         if closed.code == 4014:
-            raise ProbeFailed(
-                "enable the Presence intent for the application (Developer Portal → Bot →"
-                " Privileged Gateway Intents): the check reads the bot user's presence, and the"
-                " platform's counts need it too"
-            ) from None
-        if closed.code == 4004:
-            raise ProbeFailed("the gateway refused the token") from None
+            raise PresenceIntentOff("the application has no Presence intent") from None
         raise ProbeFailed(f"the gateway closed the probe ({closed.code})") from None
     except OSError as exc:
         raise ProbeFailed(f"Discord's gateway cannot be reached ({type(exc).__name__})") from None

@@ -72,6 +72,7 @@ ERRORS = {
     "client_secret_invalid": "Discord refused that client secret. Copy it again from OAuth2.",
     "application_reserved": "That is the platform's own application. Use “The platform's bot”.",
     "application_taken": "Another event uses that application. An admin there clears it first.",
+    "token_in_use": "Another bot still runs on that token. Stop it first, then try again.",
     "guild_bound": "Unbind the server first, then change the bot and add it again.",
     "connection_incomplete": "Your own application needs its bot token and client secret first.",
     "version_conflict": "Someone changed this meanwhile. The page shows it as it is now.",

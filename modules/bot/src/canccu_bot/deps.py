@@ -14,6 +14,7 @@ from .components import ComponentKeys
 from .config import Hosts, SharedApp
 from .db import Db
 from .discord_api import DiscordApi
+from .gateway import Connector
 from .lease import KeyStore
 from .status import StatusBoard
 
@@ -39,6 +40,8 @@ class Deps:
     hosts: Hosts
     series: Any
     """access.SeriesReader, or a test's fake."""
+    gateway: Connector
+    """The gateway's transport (transport.connect_gateway): the one-token check's probe."""
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     commands: tuple[Any, ...] = ()
     """The framework's commands (framework.Command), each under its feature flag."""
