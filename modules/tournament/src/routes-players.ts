@@ -39,7 +39,7 @@ export function playerRoutes(app: FastifyInstance, deps: AppDeps): void {
   // One tap joins or leaves (gap 15): the same tap twice answers the same.
   app.put<P>(`${BASE}/registration/me`, async (request, reply) => {
     checkWritable(request);
-    const want = bool(body(request), "registered", true);
+    const want = bool(body(request), "registered");
     const { session, person } = await asMember(deps, request);
     const tenant = tenantOf(request).tenant_id;
     return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
@@ -129,7 +129,7 @@ export function playerRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post<P>("/api/tournament/join-requests/:request/decide", async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, STAFF);
-    const decision = oneOf(body(request), "decision", ["accept", "decline"], "accept");
+    const decision = oneOf(body(request), "decision", ["accept", "decline"]);
     const tenant = tenantOf(request).tenant_id;
     return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
       const { rows } = await c.query(`SELECT * FROM tournament_join_requests WHERE id = $1`, [

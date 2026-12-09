@@ -36,17 +36,19 @@ export function int(b: Body, field: string, min: number, max: number, fallback?:
   return v;
 }
 
-export function bool(b: Body, field: string, fallback: boolean): boolean {
+/** Without a `fallback` the field is required: a body without it is refused (400). */
+export function bool(b: Body, field: string, fallback?: boolean): boolean {
   const v = b[field] ?? fallback;
   if (typeof v !== "boolean") throw invalid(field, "must be true or false");
   return v;
 }
 
+/** Without a `fallback` the field is required: a body without it is refused (400). */
 export function oneOf<T extends string>(
   b: Body,
   field: string,
   values: readonly T[],
-  fallback: T,
+  fallback?: T,
 ): T {
   const v = b[field] ?? fallback;
   if (typeof v !== "string" || !(values as readonly string[]).includes(v)) {
