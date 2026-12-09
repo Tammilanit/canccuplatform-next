@@ -92,6 +92,19 @@ export async function turnsSettled(page) {
  */
 export async function statsApart(page) {
   await page.waitForSelector(".canccu-widget--stats .canccu-widget__trend--up");
+  // The player fits the numbers on its next tick after a theme face loads or the data changes
+  // (fit.ts statsCrowded), so a measure taken in between sees the step before it: measure again
+  // for a few ticks, and only the last one counts.
+  let problems = [];
+  for (let tries = 0; tries < 6; tries += 1) {
+    problems = await crowdedNow(page);
+    if (problems.length === 0) return;
+    await page.waitForTimeout(1000);
+  }
+  throw new Error(`the Dashboard's statistics run together: ${problems.join("; ")}`);
+}
+
+async function crowdedNow(page) {
   const { boxes, u } = await page.evaluate(() => {
     // What is drawn: the text runs and the arrows. The number and its label are flex items as
     // wide as their column, so their own boxes say nothing about the text in them.
@@ -114,9 +127,7 @@ export async function statsApart(page) {
     return { boxes: [...document.querySelectorAll(".canccu-widget--stats")].map(items), u: parseFloat(unit) };
   }); // prettier-ignore
   if (!(u > 0)) throw new Error("the layout's --canccu-u is not a length");
-  const problems = crowded(boxes, u);
-  if (problems.length > 0)
-    throw new Error(`the Dashboard's statistics run together: ${problems.join("; ")}`);
+  return crowded(boxes, u);
 }
 
 /**
