@@ -45,6 +45,26 @@ function reading(answers: { playing?: BotPlaying | null; voice?: BotVoice | null
 const inTenant = <T>(fn: () => Promise<T>) => withTenant("alpha", fn);
 
 describe("voice rooms", () => {
+  it("keeps 25 minutes of counts and moves the rooms the same way (#1030)", async () => {
+    const kv = new MemoryKv(() => clock.now);
+    const rooms = (i: number) => i <= 10 ? [{ name: "Lobby", member_count: 9 }, { name: "Squad", member_count: 3 }] : [{ name: "Lobby", member_count: 4 }, { name: "Squad", member_count: 11 }, { name: "Duo", member_count: 2 }]; // prettier-ignore
+    for (let i = 0; i <= 20; i += 1) {
+      clock.now = T0 - (20 - i) * MIN;
+      await keepVoice(kv, "alpha", { at: clock.now, interval_seconds: 60, rooms: rooms(i) });
+    }
+    clock.now = T0;
+    const { view } = await inTenant(() => readVoice(kv, noSources, "alpha", T0));
+    expect(view?.rooms).toEqual([
+      { name: "Squad", member_count: 11, move: "up", moved: 1 },
+      { name: "Lobby", member_count: 4, move: "down", moved: 1 },
+      { name: "Duo", member_count: 2, tag: "new" },
+    ]);
+    clock.now = T0 + 26 * MIN;
+    await keepVoice(kv, "alpha", { at: clock.now, interval_seconds: 60, rooms: rooms(20) });
+    const later = await inTenant(() => readVoice(kv, noSources, "alpha", clock.now));
+    expect(later.view?.rooms).toEqual([{ name: "Squad", member_count: 11 }, { name: "Lobby", member_count: 4 }, { name: "Duo", member_count: 2 }]); // prettier-ignore
+  });
+
   it("reads bot.voice.counted and refuses anything else", () => {
     const data = {
       counted_at: "2026-03-14T18:00:00Z",
@@ -194,8 +214,8 @@ describe("now playing", () => {
       view = (await inTenant(() => readNowPlaying(kv, sources, "alpha", T0 + i * MIN))).view;
     }
     expect(view?.games).toEqual([
-      { game_id: null, application_id: "700", name: "Demo Arena", players: 20, trend: "up" },
-      { game_id: null, application_id: "800", name: "Space Racer", players: 9, trend: "flat" },
+      { game_id: null, application_id: "700", name: "Demo Arena", players: 20, trend: "up", move: "flat" }, // prettier-ignore
+      { game_id: null, application_id: "800", name: "Space Racer", players: 9, trend: "flat", move: "flat" }, // prettier-ignore
     ]);
   });
 
@@ -210,9 +230,25 @@ describe("now playing", () => {
       T0,
     );
     expect(view?.games).toEqual([
-      { game_id: "g_1", name: "Demo Arena", players: 20, trend: "up" },
-      { game_id: "g_2", name: "Space Racer", players: 9, trend: "flat" },
+      { game_id: "g_1", name: "Demo Arena", players: 20, trend: "up", move: "flat" },
+      { game_id: "g_2", name: "Space Racer", players: 9, trend: "flat", move: "flat" },
     ]);
+  });
+
+  it("moves a game from 3rd to 1st over 20 minutes of counts up 2 (#1030)", () => {
+    const history = Array.from({ length: 21 }, (_, i) => ({
+      at: T0 - (20 - i) * MIN,
+      games: i < 10 ? { g_1: 10, g_2: 8, g_3: 2 } : { g_1: 10, g_2: 8, g_3: 30 },
+    }));
+    const now = [game("g_3", "Block Builder", 30), game("g_1", "Demo Arena", 10), game("g_2", "Space Racer", 8), game("g_4", "Demo Quest", 1)]; // prettier-ignore
+    const moves = (playingView(now, history, T0)?.games as Record<string, unknown>[]).map((g) => [g.game_id, g.move ?? g.tag, g.moved]); // prettier-ignore
+    expect(moves).toEqual([["g_3", "up", 2], ["g_1", "down", 1], ["g_2", "down", 1], ["g_4", "new", undefined]]); // prettier-ignore
+  });
+
+  it("gives no move under 20 minutes of counts (#1030)", () => {
+    const history = [{ at: T0 - 15 * MIN, games: { g_1: 1 } }];
+    const view = playingView([game("g_1", "Demo Arena", 3)], history, T0);
+    expect(view?.games).toEqual([{ game_id: "g_1", name: "Demo Arena", players: 3 }]);
   });
 
   it("reads the bot at most every 30 s, again after bot.presence.counted", async () => {

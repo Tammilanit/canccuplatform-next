@@ -143,6 +143,17 @@ describe("statsView", () => {
     expect(statsView([], 164, "UTC", T0)).toEqual({ checked_in: 164 });
   });
 
+  it("gives the check-ins a trend once 20 minutes of them are kept (#1030)", () => {
+    const kept = (minutes: number, was: number, now: number) =>
+      Array.from({ length: minutes + 1 }, (_, i) => ({ at: T0 - (minutes - i) * MIN, count: i <= 10 ? was : now })); // prettier-ignore
+    const trend = (arrivals: { at: number; count: number }[]) =>
+      statsView([], arrivals.at(-1)?.count ?? null, "UTC", T0, -Infinity, arrivals)?.checked_in_trend; // prettier-ignore
+    expect(trend(kept(20, 100, 103))).toBe("up");
+    expect(trend(kept(20, 100, 102))).toBe("flat");
+    expect(trend(kept(20, 10, 11))).toBe("flat");
+    expect(trend(kept(15, 100, 140))).toBeUndefined();
+  });
+
   it("shows the latest counts with trends and peaks while they are live", () => {
     const view = statsView(
       series(25, (m) => (m < 10 ? 218 : 190)),

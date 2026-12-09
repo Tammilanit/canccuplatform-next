@@ -9,6 +9,7 @@
 import { tenantKey } from "@canccu/kit";
 import type { Kv } from "../kv.js";
 import { keptChangesAt, keptRead } from "./bot-live.js";
+import { placeMove } from "./list-move.js";
 import type { BotGameHours, Sources } from "./sources.js";
 
 export const GAME_HOURS_REREAD_MS = 60_000;
@@ -52,11 +53,9 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
       // Hours × players (#987): the most at once beside the hours; absent from an older bot.
       ...(g.peak_players === undefined ? {} : { peak_players: g.peak_players }),
     };
-    if (g.previous_rank === null) return { ...row, tag: "new" };
-    const moved = g.previous_rank - rank;
-    if (moved === 0) return { ...row, move: "flat" };
-    const move = moved > 0 ? { move: "up", moved } : { move: "down", moved: -moved };
-    return { ...row, ...move, ...(moved >= RISING ? { tag: "rising" } : {}) };
+    const move = placeMove(rank, g.previous_rank ?? undefined);
+    const rising = "moved" in move && move.move === "up" && (move.moved ?? 0) >= RISING;
+    return { ...row, ...move, ...(rising ? { tag: "rising" } : {}) };
   });
   return { window_hours: answer.window_hours, games, ...(others > 0 ? { others: { hours: others } } : {}) }; // prettier-ignore
 }

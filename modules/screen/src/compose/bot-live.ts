@@ -7,6 +7,7 @@
 import { tenantKey, withTenant } from "@canccu/kit";
 import type { Kv } from "../kv.js";
 import type { BotPlaying, BotVoice, Sources } from "./sources.js";
+import { placeMove, placesBefore } from "./list-move.js";
 import { trendOf } from "./stats.js";
 
 /** A count older than this many intervals no longer says who is in voice now. */
@@ -38,6 +39,13 @@ export interface VoiceCount {
 
 const voiceKey = (): string => tenantKey("screen", "voice", "counted");
 const voiceReadKey = (): string => tenantKey("screen", "voice", "read");
+const voiceHistoryKey = (): string => tenantKey("screen", "voice", "counts");
+
+/** One count of the rooms, for their moves: members by room name. */
+interface RoomsCount {
+  at: number;
+  rooms: Record<string, number>;
+}
 const playingReadKey = (): string => tenantKey("screen", "playing", "read");
 const playingStaleKey = (): string => tenantKey("screen", "playing", "stale");
 const playingHistoryKey = (): string => tenantKey("screen", "playing", "counts");
@@ -64,14 +72,36 @@ export function voiceOf(data: Record<string, unknown>): VoiceCount | null {
 /** Keep the latest count; every container hears the event and writes the same value. */
 export async function keepVoice(kv: Kv, tenant: string, c: VoiceCount): Promise<void> {
   const liveMs = LIVE_INTERVALS * c.interval_seconds * 1000;
-  await withTenant(tenant, () => kv.set(voiceKey(), JSON.stringify(c), liveMs));
+  await withTenant(tenant, async () => {
+    await kv.set(voiceKey(), JSON.stringify(c), liveMs);
+    await keepRooms(kv, c.at, c.rooms);
+  });
 }
 
-/** The `voice_rooms` view-model: at most six rooms, busiest first; null with none. */
-export function voiceView(rooms: readonly VoiceRoom[]): Record<string, unknown> | null {
+/** Kept 25 minutes for the moves, as Playing now's counts are. */
+async function keepRooms(kv: Kv, at: number, rooms: readonly VoiceRoom[]): Promise<void> {
+  const counts = Object.fromEntries(rooms.map((r) => [r.name, r.member_count]));
+  await kv.addExpiring(voiceHistoryKey(), JSON.stringify({ at, rooms: counts }), at + HISTORY_MS);
+}
+
+async function roomsHistory(kv: Kv, nowMs: number): Promise<RoomsCount[]> {
+  return (await kv.live(voiceHistoryKey(), nowMs)).map((m) => JSON.parse(m) as RoomsCount);
+}
+
+/**
+ * The `voice_rooms` view-model: at most six rooms, busiest first, each with its move once 20
+ * minutes of counts are kept; null with none.
+ */
+export function voiceView(
+  rooms: readonly VoiceRoom[],
+  history: readonly RoomsCount[] = [],
+  nowMs = 0,
+): Record<string, unknown> | null {
   if (rooms.length === 0) return null;
   const sorted = [...rooms].sort((a, b) => b.member_count - a.member_count);
-  return { rooms: sorted.slice(0, MAX_ROOMS).map(({ name, member_count }) => ({ name, member_count })) }; // prettier-ignore
+  const before = placesBefore(history, (c) => c.rooms, nowMs);
+  const shown = sorted.slice(0, MAX_ROOMS).map(({ name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(name))) })); // prettier-ignore
+  return { rooms: shown };
 }
 
 interface Kept<T> {
@@ -147,8 +177,8 @@ export async function readVoice(
   const counted = raw === null ? null : (JSON.parse(raw) as VoiceCount);
   const until =
     counted === null ? 0 : counted.at + LIVE_INTERVALS * counted.interval_seconds * 1000;
-  if (counted !== null && nowMs <= until) return { view: voiceView(counted.rooms), changesAt: until + 1 }; // prettier-ignore
-  const { answer, kept } = await keptRead<BotVoice>(
+  if (counted !== null && nowMs <= until) return { view: voiceView(counted.rooms, await roomsHistory(kv, nowMs), nowMs), changesAt: until + 1 }; // prettier-ignore
+  const { answer, fresh, kept } = await keptRead<BotVoice>(
     kv,
     voiceReadKey(),
     () => sources.botVoice(tenant),
@@ -156,8 +186,9 @@ export async function readVoice(
     nowMs,
   );
   const rooms = answer?.available === true ? (roomsOf(answer.channels) ?? []) : [];
+  if (fresh && answer !== null) await keepRooms(kv, nowMs, rooms);
   return {
-    view: voiceView(rooms),
+    view: voiceView(rooms, await roomsHistory(kv, nowMs), nowMs),
     changesAt: keptChangesAt(kept, answer !== null, nowMs, BOT_REREAD_MS),
   };
 }
@@ -185,6 +216,10 @@ function keyOf(g: Game): string {
   return g.application_id === undefined ? "" : `discord:${g.application_id}`;
 }
 
+/** The kept counts without the unmatched activities, which have no row to move. */
+const namedOnly = (games: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(games).filter(([key]) => key !== ""));
+
 /**
  * The `now_playing` view-model: up to twelve busiest games, each with its trend once 20 minutes
  * of reads are kept, and the players of every other game, unmatched activities among them, as
@@ -201,15 +236,17 @@ export function playingView(
     .filter((g) => keyOf(g) !== "" && g.name !== null && g.player_count > 0)
     .sort((a, b) => b.player_count - a.player_count);
   const shown = named.slice(0, MAX_GAMES);
+  const before = placesBefore(sorted, (c) => namedOnly(c.games), nowMs);
   const all = games.reduce((sum, g) => sum + g.player_count, 0);
   if (all === 0) return null;
   const others = all - shown.reduce((sum, g) => sum + g.player_count, 0);
-  const listed = shown.map((g) => {
+  const listed = shown.map((g, i) => {
     const key = keyOf(g);
+    const move = before === undefined ? {} : placeMove(i + 1, before.get(key));
     const trend = trendOf(sorted, (c) => c.games[key] ?? 0, nowMs);
     const id = g.application_id === undefined ? {} : { application_id: g.application_id };
     // An absent trend, never an undefined one: the fingerprint and the player read the same JSON.
-    return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }) }; // prettier-ignore
+    return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }), ...move }; // prettier-ignore
   });
   return { available: true, games: listed, ...(others > 0 ? { others: { players: others } } : {}) };
 }
