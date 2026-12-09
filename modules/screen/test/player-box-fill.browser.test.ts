@@ -120,6 +120,19 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     expect(((kicker?.size ?? 0) / f.unit).toFixed(2)).toBe("4.00");
   });
 
+  // The small showcase's card (stack/handed.mjs withSmallShowcase): crowded in the Dashboard's
+  // hero, its line steps to row rather than clamp, its title stays at number (the hall's floors).
+  it("shows a showcase in the Dashboard hero whole, its line a step down", async () => {
+    const content = { title: "Grand final on the main stage", body: "Seats open 20:30 · bring your own headset", level: "info" }; // prettier-ignore
+    const f = await filled("Dashboard hero", { claim: claim("hero", "announcement", content) });
+    const [title] = partsOf(f, "title");
+    const body = partsOf(f, "body");
+    expect(((title?.size ?? 0) / f.unit).toFixed(2)).toBe("8.00");
+    expect(body.map((p) => (p.size / f.unit).toFixed(2))).toContain("4.00");
+    expect(f.problems).toEqual([]);
+    expect(f.whole).toBe(true);
+  });
+
   it("scales an announcement in the rail to the box", async () => {
     const content = { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
     const f = await filled("Pulse rail", { claim: claim("rail", "announcement", content) });

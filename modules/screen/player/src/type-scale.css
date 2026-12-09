@@ -135,7 +135,8 @@
 
     /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
        title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
-       large hero until it steps down, its line at title; never below, a long one clamps (fit.ts). */
+       large hero until it steps down, its line at title, then row; never below, a long one clamps
+       (fit.ts). */
     [data-role="hero"] > &.canccu-is-claim .canccu-widget__title {
       font-size: var(--canccu-type-number) !important;
     }
@@ -148,6 +149,14 @@
 
     [data-role="hero"] > &.canccu-is-claim .canccu-widget__body {
       font-size: var(--canccu-type-title) !important;
+    }
+
+    /* Crowded (the Dashboard's small hero), the line steps to row, still over its floor of 3.5 %
+       of the height at 1080 and 1440, rather than clamp. */
+    [data-role="hero"]
+      > &.canccu-is-claim[data-canccu-down]:not([data-canccu-down="0"])
+      .canccu-widget__body {
+      font-size: var(--canccu-type-row) !important;
     }
   }
 
