@@ -34,6 +34,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 
 const TABLES = [
+  "tournament_test_cleanups",
   "tournament_reads",
   "tournament_reader",
   "tournament_result_versions",
