@@ -8,6 +8,7 @@
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError, ServiceForbidden, type SqlClient, isTenantId, withTenant } from "@canccu/kit";
+import { claimKey } from "./cues/counters.js";
 import type { AppDeps } from "./http.js";
 import { lockMoment } from "./store.js";
 import { endRun } from "./story/runner.js";
@@ -99,7 +100,7 @@ export async function cleanMoments(
   );
   const runs = await ids(c, `SELECT id FROM moments_story_runs WHERE ${RUNS}`, runArgs(s));
   const removed = await rows(c, s, runs, moments, "DELETE");
-  const claims = await deps.cues.forgetClaims(s.event_ids);
+  const claims = await deps.cues.deps.counters.forget(s.event_ids.map(claimKey));
   if (claims > 0) removed.claim_keys = claims;
   return { removed, override_ids: overrides };
 }
@@ -112,7 +113,7 @@ export async function momentsResidue(
   const moments = await ids(c, `SELECT id FROM moments WHERE ${MOMENTS}`, momentArgs(s));
   const runs = await ids(c, `SELECT id FROM moments_story_runs WHERE ${RUNS}`, runArgs(s));
   const left = await rows(c, s, runs, moments, "COUNT");
-  const claims = await deps.cues.claimsHeld(s.event_ids);
+  const claims = await deps.cues.deps.counters.held(s.event_ids.map(claimKey));
   if (claims > 0) left.claim_keys = claims;
   return left;
 }

@@ -65,6 +65,9 @@ const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
 /** A zone's counter keys at `nowMs`; only inside a tenant (the kit's `tenantKey`). */
+/** The claim on deciding one event's sound (Cues.claim); the test-run cleanup drops it (#1034). */
+export const claimKey = (id: string) => tenantKey("moments", "claim", id);
+
 export const soundKeys = {
   minute: (zone: string, nowMs: number) =>
     tenantKey("moments", "sound", zone, "m", String(Math.floor(nowMs / MINUTE))),
