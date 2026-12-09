@@ -205,6 +205,9 @@ describe.skipIf(!DATABASE_URL)("scoring a match", () => {
       expect.objectContaining({ id: shot.id, state: "draft", merged: false }),
     ]);
     expect(row(before, "Player 1").sources.screenshot).toBeNull();
+    // The decision is required (scoring.openapi.yaml): an empty body saves nothing.
+    const empty = await w.call("mika", "POST", `/api/tournament/score-screens/${shot.id}/decide`, {}); // prettier-ignore
+    expect(errorCode(empty)).toBe("invalid_request");
     const add = await w.call("mika", "POST", `/api/tournament/score-screens/${shot.id}/decide`, {
       decision: "saved",
     });

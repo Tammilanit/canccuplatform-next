@@ -52,6 +52,10 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
       person: { name: "Player 1" },
       registered_count: 1,
     });
+    // `registered` is required (sessions.openapi.yaml): an empty body changes nothing.
+    const none = await w.call("p2", "PUT", `/api/tournament/sessions/${s.id}/registration/me`, {});
+    expect(none.statusCode).toBe(400);
+    expect(errorCode(none)).toBe("invalid_request");
     const left = await me("p1", s.id, false);
     expect(json(left)).toMatchObject({ registered: false, state: null });
     expect(sessionOf(left).registered_count).toBe(0);
@@ -146,6 +150,10 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     expect(list.join_requests).toMatchObject([
       { id: request.id, name: "Player 4", state: "pending" },
     ]);
+    // The decision is required (sessions.openapi.yaml): an empty body is refused, not accepted.
+    const empty = await crewPost(`join-requests/${request.id}/decide`, {});
+    expect(empty.statusCode).toBe(400);
+    expect(errorCode(empty)).toBe("invalid_request");
     const ok = await crewPost(`join-requests/${request.id}/decide`, { decision: "accept" });
     expect(ok.statusCode).toBe(200);
     expect(sessionOf(ok).registered_count).toBe(1);

@@ -208,7 +208,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post<P>("/api/tournament/score-screens/:screen/decide", async (request) => {
     checkWritable(request);
     await crew(deps, request, [CREW]);
-    const decision = oneOf(body(request), "decision", ["saved", "discarded"], "saved");
+    const decision = oneOf(body(request), "decision", ["saved", "discarded"]);
     const tenant = tenantOf(request).tenant_id;
     return deps.db.tenant(async (c) => {
       const s = await screenOf(c, request.params.screen);
