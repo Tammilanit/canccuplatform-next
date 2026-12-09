@@ -1,0 +1,115 @@
+/**
+ * The test run's driver (#1041, Q1): a dev-only interval in the module's own process. Each tick
+ * takes the running run's row (`FOR UPDATE SKIP LOCKED`: one driver at a time, a command waits
+ * for the tick), notes the screen's phase, and runs the scenario's steps that are due, in order,
+ * until one waits. What it did is saved with the row in the same transaction, step by step.
+ */
+import type { FastifyInstance } from "fastify";
+import { withTenant } from "@canccu/kit";
+import type { AppDeps } from "../http.js";
+import { screenFeed } from "../screen-feed.js";
+import { stageOf } from "./actor.js";
+import { type StepCtx, atMinute } from "./ctx.js";
+import type { AdminDev } from "./people.js";
+import { stepsOf } from "./scenarios.js";
+import { type TestRun, lockRunningRun, logLine, saveRun } from "./store.js";
+
+/** A step that fails this often in a row pauses the run, with its error in `status`. */
+export const MAX_FAILS = 5;
+
+export interface DriverDeps {
+  deps: AppDeps;
+  admin: AdminDev;
+  app: Pick<FastifyInstance, "inject">;
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> {
+  const ctx = await d.deps.tenants.byId(tenant);
+  if (ctx === null) return;
+  await withTenant(tenant, () =>
+    d.deps.db.tenant(async (c) => {
+      const run = await lockRunningRun(c);
+      if (run === null) return;
+      const lines: string[] = [];
+      const x: StepCtx = {
+        tenant,
+        run,
+        now: d.deps.now(),
+        c,
+        db: d.deps.db,
+        deps: d.deps,
+        matches: d.deps.matches,
+        admin: d.admin,
+        stage: stageOf(ctx, d.app, d.deps.matches),
+        log: (line) => lines.push(line),
+      };
+      await noteScreen(x);
+      await runDue(x);
+      await saveRun(c, run.id, {
+        tournament_id: run.tournament_id,
+        state: run.state,
+        paused_at: run.paused_at,
+        step: run.step,
+        step_fails: run.step_fails,
+        next_requested: run.next_requested,
+        error: run.error,
+        seen: run.seen,
+        people: run.people,
+        memo: run.memo,
+      });
+      for (const line of lines) await logLine(c, run.id, line, x.now);
+    }),
+  );
+}
+
+/** The phase the hall screens show now, as Screen reads it, added to what the run has seen. */
+async function noteScreen(x: StepCtx): Promise<void> {
+  const feed = await screenFeed(x.c, x.now);
+  const kind = (feed.phase as { kind?: string } | null)?.kind;
+  if (kind !== undefined && !x.run.seen.includes(kind)) {
+    x.run.seen = [...x.run.seen, kind];
+    x.log(`screen: ${kind}`);
+  }
+}
+
+async function runDue(x: StepCtx): Promise<void> {
+  const run: TestRun = x.run;
+  const steps = stepsOf(run);
+  while (run.step < steps.length) {
+    const step = steps[run.step];
+    if (step === undefined || x.now < atMinute(x, step.at)) return;
+    let outcome: "done" | "wait";
+    try {
+      outcome =
+        step.who === "po" && run.crew === "me" && step.done !== undefined
+          ? (await step.done(x))
+            ? "done"
+            : run.next_requested
+              ? await step.act(x)
+              : "wait"
+          : await step.act(x);
+    } catch (err) {
+      run.step_fails += 1;
+      run.error = `${step.does}: ${message(err)}`;
+      x.log(`failed (${String(run.step_fails)}): ${run.error}`);
+      if (run.step_fails >= MAX_FAILS) {
+        run.state = "paused";
+        run.paused_at = x.now;
+        x.log("paused after repeated failures: see the error, then resume");
+      }
+      return;
+    }
+    if (outcome === "wait") return;
+    x.log(`done: ${step.does}`);
+    run.step += 1;
+    run.step_fails = 0;
+    run.error = null;
+    run.next_requested = false;
+  }
+  if (run.state === "running") {
+    run.state = "done";
+    x.log("the scenario is over: cleanup when you are done looking");
+  }
+}
