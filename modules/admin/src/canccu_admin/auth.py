@@ -22,6 +22,7 @@ from canccu_kit.rights import Session
 
 from .acting import Acting
 from .auth_db import AuthStore, Flow, Person, User
+from .dev_sign_in_db import DevStore
 from .discord import Discord, DiscordFailed
 from .roles import ROLE_RIGHTS
 
@@ -130,10 +131,14 @@ class Auth:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         on_session_end: Callable[[str], None] = lambda session_id: None,
         acting: Acting | None = None,
+        dev: DevStore | None = None,
     ) -> None:
         self.store = store
         self.acting = acting
         """The acting tokens of commands in Discord (acting.py)."""
+        self.dev = dev
+        """The dev sign-in's grants (dev_sign_in.py): main.py passes it only while the version is
+        dev, so outside dev a grant row counts for nothing."""
         self.bus = bus
         self.public_url = normalize_public_url(public_url) if public_url else None
         self.discord = discord
@@ -267,6 +272,8 @@ class Auth:
             await self.store.touch_session(id_hash, now)
             last_seen = now
         rights = ROLE_RIGHTS.get(row.role or "", frozenset())
+        if self.dev is not None:
+            rights |= await self.dev.rights(row.user.id)
         expires = min(row.expires_at, last_seen + IDLE)
         return Session(row.user.id, row.user.name, rights, expires)
 

@@ -26,6 +26,7 @@ import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
 import { FakeReader } from "../src/fake-reader.js";
+import { FakeCodec, fakeFetcher } from "./fake-footage.js";
 import { FakeMatches } from "./fake-matches.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -34,6 +35,8 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 
 const TABLES = [
+  "tournament_footage_settings",
+  "tournament_footage",
   "tournament_reads",
   "tournament_reader",
   "tournament_result_versions",
@@ -206,6 +209,9 @@ export interface World {
   reserved: number;
   reader: FakeReader;
   audits: AuditEntry[];
+  /** ffmpeg's stand-in, and what each link's host answers (fake-footage.ts). */
+  codec: FakeCodec;
+  links: Map<string, { type: string; body: Buffer }>;
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
@@ -229,6 +235,8 @@ export async function world(pool: pg.Pool): Promise<World> {
   const matches = new FakeMatches();
   const reader = new FakeReader();
   const audits: AuditEntry[] = [];
+  const codec = new FakeCodec();
+  const links = new Map<string, { type: string; body: Buffer }>();
   const w = {
     now: T0,
     reserved: 0,
@@ -286,6 +294,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     },
     secrets: TEST_SECRETS,
     readerFor: reader.for,
+    codec,
+    fetchLink: fakeFetcher(links),
     audit: (entry) => {
       audits.push(entry);
       return Promise.resolve();
@@ -307,6 +317,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     matches,
     reader,
     audits,
+    codec,
+    links,
     call: (who, method, url, body, o = {}) =>
       app.inject({
         method,

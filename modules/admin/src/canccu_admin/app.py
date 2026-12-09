@@ -26,6 +26,7 @@ from starlette.routing import Route
 from . import profile as prof
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
+from .dev_sign_in import DevSignIn, dev_routes
 from .event_owners import ScreenApi, TenantsApi
 from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
@@ -67,6 +68,7 @@ def create_app(
     viewer: Viewer | None = None,
     tenants_api: TenantsApi | None = None,
     screen_api: ScreenApi | None = None,
+    dev: DevSignIn | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
     it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
@@ -259,6 +261,7 @@ def create_app(
             Route("/internal/admin/profile/theme", internal_profile_theme, methods=["GET"]),
             Route("/internal/admin/profile/logo", internal_profile_logo, methods=["GET"]),
             *internal_routes(auth, resolver),
+            *dev_routes(dev, on_event),
             Route("/api/admin/profile", get_profile, methods=["GET"]),
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),

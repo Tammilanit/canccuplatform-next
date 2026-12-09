@@ -30,6 +30,7 @@ import {
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
 import type { RunView } from "../src/types.js";
 import { handleBotEvent } from "../src/where-to-go.js";
+import { fileOf, multipart, share } from "./footage-world.js";
 import { lockRoster, lockedHeat, player, png, runOf, sideOf, upload } from "./scoring-world.js";
 
 const WHO = "p4242";
@@ -254,6 +255,45 @@ async function signUps() {
   await ok(w.call(WHO, "POST", `/api/tournament/join-requests/${id}/decide`, { decision: "decline" })); // prettier-ignore
 }
 
+/**
+ * Footage (#951): the person sends a photo tagging another player, is tagged in one, approves it
+ * as crew, and posts a clip in #tournaments the bot hands in under their Discord id.
+ */
+async function footage(session: string) {
+  const sent = await share(w, WHO, [
+    { name: "session_id", value: session },
+    { name: "tagged", value: "u_p1" },
+    fileOf("mine.png", await png(), "image/png"),
+  ]);
+  expect(sent.statusCode, sent.body).toBe(201);
+  const tagged = json(
+    await ok(
+      share(w, "p1", [
+        { name: "session_id", value: session },
+        { name: "tagged", value: PERSON.user_id },
+        fileOf("theirs.png", await png(), "image/png"),
+      ]),
+      201,
+    ),
+  ).footage as { id: string };
+  await ok(w.call(WHO, "PUT", `/api/tournament/footage/${tagged.id}`, { state: "approved" }));
+  const bot = new ServiceIdentity({ module: "bot", key: SERVICE_KEY });
+  const body = multipart([
+    { name: "source", value: "discord" },
+    { name: "source_ref", value: "1300000000000004242" },
+    { name: "discord_user_id", value: PERSON.discord_user_id },
+    { name: "session_id", value: session },
+    fileOf("clip.png", await png(), "image/png"),
+  ]);
+  const posted = await w.app.inject({
+    method: "POST",
+    url: "/internal/tournament/footage?tenant_id=demo",
+    headers: { host: "tournament:8080", "content-type": body.type, ...bot.headers("tournament") },
+    payload: body.payload,
+  });
+  expect(posted.statusCode, posted.body).toBe(201);
+}
+
 const where = (hits: StoredValue[]) =>
   [...new Set(hits.map((h) => `${h.table}.${h.column}`))].sort();
 
@@ -309,6 +349,11 @@ const EXPORTED: Record<string, string> = {
   "tournament_photos.uploaded_by_user_id": "crew_actions:photo.uploaded",
   "tournament_reader.set_by_user_id": "crew_actions:reader_key.set",
   "tournament_reader.set_by_name": "crew_actions:reader_key.set",
+  "tournament_footage.user_id": "footage",
+  "tournament_footage.discord_user_id": "footage",
+  "tournament_footage.name": "footage",
+  "tournament_footage.tagged": "footage",
+  "tournament_footage.decided_by_user_id": "crew_actions:footage.decided",
 };
 
 /** Places the export leaves out on purpose, and why. The delete still clears them. */
@@ -333,6 +378,7 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
     const walked = await walkIn();
     expect(runOf(w, walked).entrants.map((e) => e.user_id)).not.toContain(PERSON.user_id);
     await finals(team.tournament_id);
+    await footage(team.id);
     await signUps();
     before = await findStoredValues(pool, { tablePrefix: "tournament_", values: VALUES });
   });
@@ -350,6 +396,9 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
         "tournament_sessions.reveal",
         "tournament_sessions.lobby_roster",
         "tournament_sessions.not_in_voice",
+        "tournament_footage.tagged",
+        "tournament_footage.decided_by_user_id",
+        "tournament_footage.discord_user_id",
       ]),
     );
   });

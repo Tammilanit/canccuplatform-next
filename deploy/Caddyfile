@@ -312,6 +312,13 @@
 	# their prefix. They sit in this block, not in a handle of their own: Caddy sorts the top-level
 	# path routes (see agenda's block above).
 	handle_path /admin/* {
+		# The strip would pass /admin/internal/... on as admin's internal paths (never routed,
+		# contracts/README.md), among them the dev sign-in's mint for the tournament (#1035).
+		@admin-hidden path /internal/*
+		handle @admin-hidden {
+			respond "not found" 404
+		}
+
 		@screen-studio path /screen/*
 		handle @screen-studio {
 			rewrite * /admin{path}

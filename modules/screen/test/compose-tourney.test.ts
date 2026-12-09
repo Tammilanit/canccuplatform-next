@@ -229,6 +229,18 @@ describe("the tournament's hero claim", () => {
     expect(own.board.rows).toHaveLength(1);
   });
 
+  it("carries the people's approved footage under the scores, only from the tournament's own files (#951)", () => {
+    const shot = { id: "ft_1", kind: "clip", url: "/api/tournament/footage/ft_1/file", muted: false, volume: 0.3, name: "Nova", tagged: ["Kestrel", "Juno"], until: "2026-11-21T17:30:30Z" }; // prettier-ignore
+    const scoring = feed({ kind: "scoring", match: { label: "M1" }, matches: [], footage: shot });
+    const content = tourneyClaim(facts(scoring))?.content as Record<string, any>;
+    expect(content.footage).toEqual({ kind: "clip", url: shot.url, muted: false, volume: 0.3 });
+    expect(content.scoring.footage).toEqual({ by: "From Nova, with Kestrel and Juno" });
+    const elsewhere = feed({ kind: "scoring", matches: [], footage: { ...shot, url: "https://files.example/x.mp4" } }); // prettier-ignore
+    const none = tourneyClaim(facts(elsewhere))?.content as Record<string, any>;
+    expect(none.footage).toBeNull();
+    expect(none.scoring.footage).toBeNull();
+  });
+
   it("says the reveal's score and where the winner goes, the MVP and how the standings moved", () => {
     const reveal = feed({
       kind: "reveal",

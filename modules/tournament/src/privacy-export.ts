@@ -4,6 +4,7 @@
  * sweep (test/privacy-sweep.test.ts) fails on a place that holds the person and is not exported.
  */
 import type { SqlClient } from "@canccu/kit";
+import { footageOfPerson } from "./footage.js";
 
 export async function mine(c: SqlClient, user: string) {
   const q = async (sql: string) => (await c.query(sql, [user])).rows;
@@ -28,6 +29,7 @@ export async function mine(c: SqlClient, user: string) {
       `SELECT id, session_id, match_id, source, state, created_at FROM tournament_screens
        WHERE uploaded_by_user_id = $1 ORDER BY created_at, id`,
     ),
+    footage: await footageOfPerson(c, user),
     finalists: await q(
       `SELECT tournament_id, position, name, confirmed_at FROM tournament_finalists WHERE user_id = $1 ORDER BY tournament_id`,
     ),
@@ -65,6 +67,8 @@ export async function mine(c: SqlClient, user: string) {
            FROM tournament_result_versions WHERE actor_user_id = $1
          UNION ALL SELECT 'reader_key.set', NULL, NULL, set_at
            FROM tournament_reader WHERE set_by_user_id = $1
+         UNION ALL SELECT 'footage.decided', session_id, id, decided_at
+           FROM tournament_footage WHERE decided_by_user_id = $1
        ) a ORDER BY at, action, ref`,
     ),
   };

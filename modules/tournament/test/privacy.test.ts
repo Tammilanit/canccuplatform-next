@@ -114,6 +114,7 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
       history: [],
       game_names: [],
       score_screens: [],
+      footage: [],
       presence: [],
       crew_actions: [],
     });

@@ -331,7 +331,7 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toMatch(/open again until \d\d:\d\d/);
     expect(r.body).toContain('class="trn-tick trn-tick--on"');
     expect(r.body.replace(/\s+/g, " ")).toContain(
-      '<a href="/tournament/standings">Standings</a> · <a href="/tournament/champions">Champions</a>',
+      '<a href="/tournament/standings">Standings</a> · <a href="/tournament/footage">Share a moment</a> · <a href="/tournament/champions">Champions</a>',
     );
     expect(r.body).not.toMatch(/>\s*Leave\s*<\/button>/);
     expect(pageProblems(r.body)).toEqual([]);

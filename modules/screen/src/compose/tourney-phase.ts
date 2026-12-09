@@ -136,12 +136,41 @@ function reveal(fields: Data): Data {
   };
 }
 
+/** Only the tournament's own footage files: a screen never plays an address a feed names. */
+const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
+
+/**
+ * The people's approved photo or clip under the scores (#951): what the player draws behind the
+ * template (a template holds no `video`), and who sent it, for the template's line.
+ */
+function footageOf(v: unknown): { media: Data; by: string } | null {
+  const f = (v ?? {}) as Data;
+  if (
+    (f.kind !== "photo" && f.kind !== "clip") ||
+    typeof f.url !== "string" ||
+    !FOOTAGE_URL.test(f.url)
+  )
+    return null;
+  const tagged = (Array.isArray(f.tagged) ? (f.tagged as unknown[]) : []).filter(
+    (t): t is string => typeof t === "string" && t !== "",
+  );
+  const head = tagged.length > 1 ? tagged.slice(0, -1).join(", ") : (tagged[0] ?? "");
+  const tail = tagged.length > 1 ? ` and ${tagged[tagged.length - 1] ?? ""}` : "";
+  const with_ = tagged.length === 0 ? "" : `, with ${head}${tail}`;
+  const volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;
+  return {
+    media: { kind: f.kind, url: f.url, muted: f.muted !== false || volume === 0, volume },
+    by: `From ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
+  };
+}
+
 /** The phase's fields as the `tournament` template reads them: its own section, by kind. */
 export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneFacts): Data {
   const { kind, hype, session, ...rest } = phase;
   const fields: Data = rest;
   delete fields.purpose;
   const own: Data = { ...fields };
+  const shot = kind === "scoring" ? footageOf(fields.footage) : null;
   if (kind === "live" && fields.mode === "bracket") Object.assign(own, bracket(fields, facts));
   if (kind === "live" && fields.mode !== "bracket") {
     own.match_mode = true;
@@ -178,6 +207,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     // The standings beside the matches being scored (plan-screen-phases.svg, 4).
     const rows = list(facts.tourney?.leaderboard?.rows).slice(0, 5);
     own.board = rows.length > 0 ? { rows } : null;
+    own.footage = shot === null ? null : { by: shot.by };
   }
   if (kind === "finalists") {
     const cards = list(fields.cards);
@@ -209,6 +239,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     game_name: game.name ?? null,
     session,
     [kind]: own,
+    footage: shot?.media ?? null,
     qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join) },
   };
 }

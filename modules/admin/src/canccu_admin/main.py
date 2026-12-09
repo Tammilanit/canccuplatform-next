@@ -28,6 +28,7 @@ from canccu_kit import (
     service_key_from_env,
     valkey_check,
 )
+from canccu_kit.access import tailscale_cidrs
 
 from .acting import Acting
 from .acting_db import PgActingStore
@@ -37,6 +38,8 @@ from .auth_db import PgAuthStore
 from .auth_routes import CALLBACK_PATH
 from .db import PgStore
 from .declarations import load_declarations
+from .dev_sign_in import DevSignIn
+from .dev_sign_in_db import PgDevStore
 from .discord import Discord
 from .event_owners import ScreenApi, TenantsApi
 from .health import HealthWatch
@@ -129,6 +132,8 @@ async def serve() -> None:
     streams = ValkeyStreamStore.from_url(config.valkey_url)
     bus = Bus(streams, config.module)
     rights = RightsChecker(AdminClient(config.admin_url))
+    # The dev sign-in's grants count only on a dev server (dev_sign_in.py, #1035).
+    dev_store = PgDevStore(store.pool) if config.version == "dev" else None
     auth = Auth(
         PgAuthStore(store.pool),
         bus,
@@ -136,6 +141,7 @@ async def serve() -> None:
         discord(public),
         on_session_end=rights.forget_session,
         acting=Acting(PgActingStore(store.pool), bot_admin_key, lambda: datetime.now(UTC)),
+        dev=dev_store,
     )
     await auth.issue_first_run_code()
     contracts = Path(os.environ.get("CANCCU_CONTRACTS_DIR", "/repo/contracts"))
@@ -171,6 +177,9 @@ async def serve() -> None:
         viewer=rights.session,
         tenants_api=TenantsApi(tenants_url(), httpx.AsyncClient(timeout=5.0)),
         screen_api=screen_api(identity),
+        dev=None
+        if dev_store is None
+        else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),
     )
 
     async def drop_cached_tenants(event: Event) -> None:
