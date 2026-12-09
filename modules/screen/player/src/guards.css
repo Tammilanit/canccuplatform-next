@@ -43,7 +43,7 @@
    * with these custom properties (contracts/theming.md, Advanced mode), not with rules on the
    * headings: Synthwave's titles in its heading face left the Info box's label in the body face,
    * and a graph's heading stepped down alone stood smaller than the rest. All step down together
-   * while a graph's heading does not fit its line (`--canccu-heads-fit`, fitHeads in fit.ts),
+   * while a graph's heading does not fit its line (`--canccu-heads-size`, fitHeads in fit.ts),
    * never under the readable floor (2.5 % of the screen's short side, test/stack/readability.mjs).
    * A claim's card keeps its own sizes but for its label in a box, which is that box's heading (the
    * Info box), and the hero draws a claim its own way, as the layout guard reads them
@@ -95,10 +95,9 @@
     > .canccu-widget__level
     > .canccu-widget__kicker {
     font-family: var(--canccu-box-heading-font, var(--canccu-font-body)) !important;
-    font-size: max(
-      2.55vmin,
-      calc(var(--canccu-box-heading-size, 3.4 * var(--canccu-u)) * var(--canccu-heads-fit, 1))
-    ) !important;
+    /* The type scale's heading step (type-scale.css, #1030), or every heading a step down to meta
+       while one does not fit its line (fit.ts `fitHeads`): never a size of the theme's. */
+    font-size: var(--canccu-heads-size, var(--canccu-type-heading)) !important;
     font-weight: var(--canccu-box-heading-weight, 600) !important;
   }
 

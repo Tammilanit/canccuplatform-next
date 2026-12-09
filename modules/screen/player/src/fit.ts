@@ -64,10 +64,26 @@ const BOXES =
  * box cannot query its own size. Landscape's widest boxes beside the hero, a claim at about 1.9,
  * stay stacked.
  */
+/** The share of the layout's width and height a large hero covers at least. */
+const LARGE = 0.6;
+
 export function markWide(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(BOXES))
     if (box.clientHeight > 0)
       box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
+  // The large hero (#1030 D6): a hero of most of the screen, as the Pulse's, Split's and Hero's
+  // and a grown showcase are, draws its number at the type scale's display step (type-scale.css).
+  for (const box of root.querySelectorAll<HTMLElement>(
+    '.canccu-region[data-role="hero"] > .canccu-widget',
+  )) {
+    const layout = box.closest(".canccu-layout");
+    if (layout === null || box.clientHeight === 0) continue;
+    const { width, height } = layout.getBoundingClientRect();
+    box.toggleAttribute(
+      "data-large",
+      box.clientWidth >= LARGE * width && box.clientHeight >= LARGE * height,
+    );
+  }
 }
 
 export function fitAnnouncements(root: ParentNode): void {
@@ -200,8 +216,6 @@ export function fitTyped(root: ParentNode): void {
 
 /** The graph's head (#1006): its heading and its peak on one line, whatever the theme's font. */
 const HEADS = ".canccu-widget--activity_graph > .canccu-widget__head";
-/** The readable floor: test/stack/readability.mjs's 2.5 % of the screen's short side, and a hair. */
-const FLOOR = 0.0255;
 /** The peak in two balanced lines takes a little over half its one line's width. */
 const STACKED = 0.56;
 
@@ -209,7 +223,7 @@ const STACKED = 0.56;
  * Each graph's head fitted to one row (#1006), keeping one heading size on the screen (#1023,
  * guards.css): first a peak that does not fit stacks in two short lines beside its heading
  * ("peak 34 ·" over "Fri 22:00") and the gap halves; then every box's heading steps down together
- * (`--canccu-heads-fit` on the layout), the peaks with them, never under the readable floor; then a
+ * (`--canccu-heads-size` on the layout: the type scale's meta step, #1030); then a
  * heading still too long closes up its tracking. Only one too long even then ends in "…"
  * (graphs.css). The peaks step inline, in steps that hold over a theme's own sizes (in rem).
  */
@@ -224,16 +238,12 @@ export function fitHeads(root: ParentNode): void {
   const keyOf = () =>
     `${heads.map((h) => `${String(h.clientWidth)}:${h.textContent}`).join("|")}:${measureEpoch()}`;
   if (layout.dataset.headsFit === keyOf()) return;
-  const before = layout.style.getPropertyValue("--canccu-heads-fit");
-  layout.style.removeProperty("--canccu-heads-fit");
+  const before = layout.style.getPropertyValue("--canccu-heads-size") === "" ? "" : "meta";
+  layout.style.removeProperty("--canccu-heads-size");
   for (const head of heads) for (const el of [head, ...head.children]) el.removeAttribute("style");
-  const view = layout.ownerDocument.defaultView;
-  const floor = FLOOR * Math.min(view?.innerWidth ?? 0, view?.innerHeight ?? 0);
   const parts = heads.flatMap((head) => {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
-    if (title === undefined) return [];
-    const size = meta === undefined ? 0 : parseFloat(getComputedStyle(meta).fontSize) || 0;
-    return [{ head, title, meta, size }];
+    return title === undefined ? [] : [{ head, title, meta }];
   });
   const over = (p: { title: HTMLElement }) => p.title.scrollWidth > p.title.clientWidth + 1;
   for (const { head, meta, title } of parts) {
@@ -242,13 +252,11 @@ export function fitHeads(root: ParentNode): void {
     Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
     head.style.columnGap = "calc(1 * var(--canccu-u))";
   }
+  // The type scale's one step down (#1030): every heading to meta, together, so they stay alike.
   let step = "";
-  for (let i = 1; parts.some(over) && i < STEPS.length; i += 1) {
-    const factor = STEPS[i] ?? 1;
-    step = String(factor);
-    layout.style.setProperty("--canccu-heads-fit", step);
-    for (const { meta, size } of parts)
-      if (meta !== undefined) meta.style.fontSize = `${String(Math.min(size, Math.max(floor, size * factor)))}px`; // prettier-ignore
+  if (parts.some(over)) {
+    step = "meta";
+    layout.style.setProperty("--canccu-heads-size", "var(--canccu-type-meta)");
   }
   for (const p of parts) if (over(p)) p.title.style.letterSpacing = "0.02em";
   // Every box's heading changed size: the other fits measure again (their keys hold the epoch).

@@ -48,6 +48,7 @@ import "./announce-motion.css";
 import "./announce-box.css";
 import "./test-pattern.css";
 import "./guards.css";
+import "./type-scale.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
 import { BundleUpdate } from "./bundle-update.js";
 import type { Memory } from "./bundle-update.js";
