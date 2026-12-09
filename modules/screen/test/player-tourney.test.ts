@@ -116,6 +116,27 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tourney-tag--scoring")).toEqual(["scoring"]);
   });
 
+  it("plays the approved footage behind the scores: a photo, a clip muted unless allowed (#951)", () => {
+    const url = "/api/tournament/footage/ft_1/file";
+    const photo = drawn({ kind: "scoring", matches: [], footage: { kind: "photo", url, muted: true, volume: 0, name: "Nova", tagged: [] } }); // prettier-ignore
+    expect(photo.classList.contains("canccu-has-footage")).toBe(true);
+    expect(photo.querySelector(".canccu-widget__footage img")?.getAttribute("src")).toBe(url);
+    expect(texts(photo, ".canccu-widget__tourney-footage-by")).toEqual(["From Nova"]);
+    const phase = { kind: "scoring", matches: [], footage: { kind: "clip", url, muted: false, volume: 0.3, name: "Nova", tagged: [] } }; // prettier-ignore
+    const claim = tourneyClaim(facts(phase));
+    const view = { qr: null, stale: false, empty: false, ...claim?.content };
+    const quiet = drawWidget("tournament", null, view, [], { sound: false, nowMs: 0 });
+    expect(quiet.querySelector<HTMLVideoElement>(".canccu-widget__footage video")?.muted).toBe(
+      true,
+    );
+    const loud = drawWidget("tournament", null, view, [], { sound: true, nowMs: 0 });
+    const video = loud.querySelector<HTMLVideoElement>(".canccu-widget__footage video");
+    expect(video?.muted).toBe(false);
+    expect(video?.volume).toBe(0.3);
+    const plain = drawn({ kind: "scoring", matches: [] });
+    expect(plain.querySelector(".canccu-widget__footage")).toBeNull();
+  });
+
   it("reveals the winner in gold with the score, the MVP with a star and stat, and the moves", () => {
     const el = drawn({
       kind: "reveal",

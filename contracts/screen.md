@@ -300,11 +300,12 @@ During tournament time the tournament owns the hero (#948; L3, L4, O15; the step
   - the last call: `bar` (places taken); the lobby: `here` (`count`, `of`) or `signed_up` (`count`), `waiting`, `bar`, `teams_at` (the session's start, which the look counts down to: "Teams in 6 min");
   - the teams and the match called: each team's `color` (1–4, in turn), and `voice` (`people`: who is not in voice, or null);
   - live, a bracket: `columns` (the rounds before the final), `steps` (each `state`: `done`, `now`, `next`), `done_text`, each match's `live` and each side's `score`, and `final` (`best_of`, `at`, `at_text` in the zone's time zone, `teams`) apart; live, one match: `match_mode`, its sides coloured;
-  - scoring: `matches` (each `text`, "A vs B", and `state`) and `board` (`rows`: the standings' first five);
+  - scoring: `matches` (each `text`, "A vs B", and `state`) and `board` (`rows`: the standings' first five); additive (#951), `footage` (`by`: "From Nova, with Kestrel and Juno") while the read gives an approved clip or photo, else null;
   - the reveal: `winner`, `line` ("13 to 9 · into the final"), `mvp` (the first award, with its `stat`), `moves` (the first three, each `before_text`, `after_text`, `delta`, `move`) and `moved` (true while there are moves);
   - the race: each row's `initial`, `bar` (of the leader's points) and `zone` (`in`, `cut` for the first row out, `out`), `cut_label` ("The cut · top 4") and `callout` ("Player Nine needs 2 points to take 4th", or null);
   - the finalists: each card's `index`, `of` and `next` (who follows); the champion: the `card` with the Winner photo as its `photo_url` when the crew took one, and `podium`;
   - a card's first three badges.
+- **The people's footage** (additive, #951; [tournament.md](tournament.md#footage)): in the scoring phase the read's `footage` is drawn behind the scores, filling the phase's box (a template holds no video, so the player draws it beside the template and the scores sit above): a photo, or a clip that loops and plays inline, muted unless the read gives low sound and then only on the zone's sound device. Only a URL of the tournament's footage files (`/api/tournament/footage/<id>/file`) is drawn. Its slot's end is in the read's `changes_at`.
 - **Covers** (One place at a time): live covers `bracket` and `tournament_progress`; the reveal and the race `leaderboard`; the finalists and the champion `finalist_cards`.
 - **Builds:** every `tournament.*` event builds the zones again (the push channel), and `changes_at` (a hold ending, a window opening) is a change by itself, as a content widget's.
 

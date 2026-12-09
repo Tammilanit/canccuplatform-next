@@ -34,7 +34,7 @@ from canccu_kit import (
     valkey_check,
 )
 
-from . import commands, food, lifecycle, posts, run_of_show, store
+from . import commands, food, footage_pickup, lifecycle, posts, run_of_show, store
 from .access import SeriesReader, TenantsAudit, UsersReader
 from .acting import ActingClient, module_url
 from .app import create_app
@@ -48,6 +48,7 @@ from .deps import Deps
 from .discord_api import DiscordApi
 from .dms import Dms
 from .feeds import Feeds
+from .footage_pickup import FootagePosts, TournamentFootage
 from .interactions import Interactions
 from .lease import ValkeyKeys
 from .living import Editor
@@ -135,6 +136,7 @@ async def serve() -> None:
         http=outside,
         settings=SettingsClient(AdminClient(config.admin_url), config.module, service=identity),
         agenda=AgendaNow(module_url("agenda"), identity, outside),
+        footage=TournamentFootage(module_url("tournament"), identity, outside),
     )
     directory = Directory(d)
 
@@ -173,6 +175,11 @@ async def serve() -> None:
     match_voice = MatchVoice(d, watch)
     bus.subscribe_tenants(["matches"], match_voice.on_matches)
 
+    async def on_tournament(event: Event) -> None:
+        await footage_pickup.on_tournament(d, event)
+
+    bus.subscribe_tenants(["tournament"], on_tournament)
+
     events = ClientEvents(bus, lambda app_id: store.tenants_served(db, app_id))
     reports: set[asyncio.Task[None]] = set()
 
@@ -200,6 +207,7 @@ async def serve() -> None:
         handlers["interaction"] = interactions
         handlers["photos"] = PhotoReactions(d, directory.context, lambda: holder[0].rest)
         handlers["match_voice"] = watch.on
+        footage = handlers["footage"] = FootagePosts(d, directory.context, lambda: holder[0].rest)
         router = Router(d, application_id, directory, handlers=handlers)
 
         backstop: list[asyncio.Task[None]] = []
@@ -207,6 +215,7 @@ async def serve() -> None:
         def stop() -> None:
             router.close()
             interactions.close()
+            footage.close()
             watch.forget()
             for task in backstop:
                 task.cancel()
