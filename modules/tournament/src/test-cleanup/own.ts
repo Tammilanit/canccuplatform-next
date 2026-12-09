@@ -30,7 +30,7 @@ export async function removeRunFiles(deps: Deps, scope: TestScope): Promise<numb
       kind: "photos" | "screens" | "footage";
       id: string;
       file: string | null;
-      bytes: number;
+      bytes: number | string;
     }[];
   });
   let removed = 0;

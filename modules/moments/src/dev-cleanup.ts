@@ -26,13 +26,21 @@ type Deps = Pick<AppDeps, "engine" | "cues">;
 
 /** A story run is the run's when its source is one of its sessions, matches or rounds. */
 const RUNS = `source = ANY($1) OR source LIKE ANY($2)`;
-const runArgs = (s: Scope) => [
+const runArgs = (s: Scope): [string[], string[]] => [
   [...s.session_ids.map((id) => `session:${id}`), ...s.match_ids.map((id) => `match:${id}`)],
   s.session_ids.map((id) => `round:${id}:%`),
 ];
-/** A moment is the run's when its source names a session or match, or it is bound to a session. */
-const MOMENTS = `source->>'ref' = ANY($1) OR binding->>'ref' = ANY($2)`;
-const momentArgs = (s: Scope) => [[...s.session_ids, ...s.match_ids], s.session_ids];
+/**
+ * A moment is the run's when its source names a session or match (bare, as the rules write it, or
+ * prefixed as a story round's `run.source` is: `match:<id>`, `session:<id>`, `round:<id>:<n>`), or
+ * it is bound to a session.
+ */
+const MOMENTS = `source->>'ref' = ANY($1) OR source->>'ref' LIKE ANY($3) OR binding->>'ref' = ANY($2)`;
+const momentArgs = (s: Scope) => [
+  [...s.session_ids, ...s.match_ids, ...runArgs(s)[0]],
+  s.session_ids,
+  runArgs(s)[1],
+];
 const like = (ids: string[]) => ids.map((id) => `%${id}%`);
 
 async function ids(c: SqlClient, sql: string, args: unknown[]): Promise<string[]> {

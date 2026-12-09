@@ -118,6 +118,27 @@ describe.skipIf(!DATABASE_URL)("the dev-only test-run cleanup", () => {
     expect((await dev("cleanup")).body.removed).toEqual({});
   });
 
+  test("a story round's moment, its source prefixed as the runner writes it, goes too", async () => {
+    const round = (ref: string, key: string): MomentRequest => ({
+      ...standings(ref, key),
+      class: "storyboard",
+      origin: "rule",
+      dedupe_key: `story:${key}:1:0`,
+      happening_run: key,
+    });
+    await w.tx("demo", (c) => w.engine.request(c, round("match:tm_test", "sr_a"), T0));
+    await w.tx("demo", (c) => w.engine.request(c, round("round:ts_test:2", "sr_b"), T0));
+    await w.tx("demo", (c) => w.engine.request(c, round("match:tm_demo", "sr_c"), T0));
+    expect((await dev("residue")).body.left).toMatchObject({ moments: 2 });
+    const r = await dev("cleanup");
+    expect(r.body.removed).toMatchObject({ moments: 2 });
+    expect((r.body.override_ids as string[]).length).toBeGreaterThan(0);
+    expect(await q(`SELECT source->>'ref' AS ref FROM moments`)).toEqual([
+      { ref: "match:tm_demo" },
+    ]);
+    expect((await dev("residue")).body.left).toEqual({});
+  });
+
   test("a story's history rows name their run", async () => {
     await liveRun("sr_named", "match:tm_other");
     const before = await q(`SELECT count(*)::int AS n FROM moments_history`);
