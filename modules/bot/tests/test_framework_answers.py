@@ -4,6 +4,7 @@ first callback (contracts/bot.md: a form-first command answers with the form at 
 
 from __future__ import annotations
 
+import asyncio
 import re
 from dataclasses import replace
 from typing import Any
@@ -96,3 +97,19 @@ async def test_a_feature_that_is_off_names_this_event_with_a_cold_look(world: Wo
     [said] = world.answers
     off = text("feature_off", "en-US", command="/trial", event="this event")
     assert said["data"]["content"] == off
+
+
+async def test_a_slow_command_does_not_hold_the_next_interaction(world: World) -> None:
+    """The gateway reads the next interaction while a handler runs: both are deferred at once."""
+    world.outside.slow = True
+    interactions = world.interactions()
+    first = command("announce", {"text": "slow"}, user=CREW)
+    second = command("status")
+    with tenant_scope("ev-a"):
+        await interactions("INTERACTION_CREATE", first)
+        await asyncio.sleep(0.05)  # the first one's handler is inside its module call now
+        assert world.outside.module_calls and not world.env.discord.interaction_edits
+        await interactions("INTERACTION_CREATE", second)
+        await asyncio.sleep(0.05)
+    assert [a["type"] for a in world.answers] == [5, 5]
+    await interactions.settled()
