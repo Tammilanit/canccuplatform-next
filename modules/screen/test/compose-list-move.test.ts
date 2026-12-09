@@ -3,6 +3,7 @@
  * always drawn them, for Playing now and Voice rooms too.
  */
 import { describe, expect, it } from "vitest";
+import { playingView, voiceView } from "../src/compose/bot-live.js";
 import { placeMove, placesBefore } from "../src/compose/list-move.js";
 
 const T0 = Date.parse("2026-03-14T18:00:00Z");
@@ -40,5 +41,42 @@ describe("placesBefore", () => {
     }));
     const places = placesBefore(zero, (c) => c.games, T0);
     expect(places && Object.fromEntries(places)).toEqual({ a: 1 });
+  });
+});
+
+describe("ties keep one order in both windows", () => {
+  const hist = (rooms: Record<string, number>) =>
+    [25, 15, 0].map((m) => ({
+      at: T0 - m * MIN,
+      rooms,
+    }));
+
+  it("Voice rooms tied in both windows read flat when the bot sends them in reverse order", () => {
+    const rooms = [
+      { name: "B", member_count: 5 },
+      { name: "A", member_count: 5 },
+    ];
+    const view = voiceView(rooms, hist({ A: 5, B: 5 }) as never, T0) as {
+      rooms: { name: string; move?: string }[];
+    };
+    expect(view.rooms.map((r) => [r.name, r.move])).toEqual([
+      ["A", "flat"],
+      ["B", "flat"],
+    ]);
+  });
+
+  it("Playing now games tied in both windows read flat in reverse key order", () => {
+    const games = [
+      { game_id: "g2", application_id: "2", name: "Two", player_count: 1 },
+      { game_id: "g1", application_id: "1", name: "One", player_count: 1 },
+    ];
+    const history = [25, 15, 0].map((m) => ({
+      at: T0 - m * MIN,
+      games: { g1: 1, g2: 1 },
+    }));
+    const view = playingView(games as never, history as never, T0) as {
+      games: { name: string; move?: string }[];
+    };
+    expect(view.games.map((g) => g.move)).toEqual(["flat", "flat"]);
   });
 });

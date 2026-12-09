@@ -98,7 +98,9 @@ export function voiceView(
   nowMs = 0,
 ): Record<string, unknown> | null {
   if (rooms.length === 0) return null;
-  const sorted = [...rooms].sort((a, b) => b.member_count - a.member_count);
+  const sorted = [...rooms].sort(
+    (a, b) => b.member_count - a.member_count || (a.name < b.name ? -1 : 1),
+  );
   const before = placesBefore(history, (c) => c.rooms, nowMs);
   const shown = sorted.slice(0, MAX_ROOMS).map(({ name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(name))) })); // prettier-ignore
   return { rooms: shown };
@@ -234,7 +236,8 @@ export function playingView(
   const sorted = [...history].sort((a, b) => a.at - b.at);
   const named = games
     .filter((g) => keyOf(g) !== "" && g.name !== null && g.player_count > 0)
-    .sort((a, b) => b.player_count - a.player_count);
+    // Ties by key, as placesBefore ranks them, so a steady tie never reads as a move.
+    .sort((a, b) => b.player_count - a.player_count || (keyOf(a) < keyOf(b) ? -1 : 1));
   const shown = named.slice(0, MAX_GAMES);
   const before = placesBefore(sorted, (c) => namedOnly(c.games), nowMs);
   const all = games.reduce((sum, g) => sum + g.player_count, 0);
