@@ -249,8 +249,8 @@
 
 /*
  * People's footage behind the scoring phase (#951, tourney-footage.ts): the photo or clip fills the
- * stage, a veil from the left keeps the scores readable over it, and who sent it is a line under
- * the matches.
+ * stage, a veil from the left keeps the scores readable over it, and who sent it is a label in the
+ * stage's free corner under the standings, out of the phase's flow, which already fills the stage.
  */
 @layer canccu-base {
   .canccu-widget.canccu-has-footage .canccu-widget__footage {
@@ -281,12 +281,24 @@
     z-index: 1;
   }
 
-  .canccu-widget__tourney-footage-by {
-    align-self: flex-start;
+  /* Two classes: the player's reset of `p` would take a one-class padding (screen.css). */
+  .canccu-widget__tourney .canccu-widget__tourney-footage-by {
+    /* The phase's body holds it (tourney-moments.css), so it lines up with the standings. */
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    max-width: 34%;
     padding: calc(0.8 * var(--canccu-u)) calc(2 * var(--canccu-u));
     border-radius: calc(1.6 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-color-surface) 80%, transparent);
+    background: color-mix(in srgb, var(--canccu-color-surface) 85%, transparent);
     font-size: calc(3.6 * var(--canccu-u));
     font-weight: 600;
+    text-align: right;
+  }
+
+  @container (orientation: portrait) {
+    .canccu-widget__tourney .canccu-widget__tourney-footage-by {
+      max-width: 70%;
+    }
   }
 }
