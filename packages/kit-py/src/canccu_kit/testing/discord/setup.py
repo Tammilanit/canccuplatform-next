@@ -62,11 +62,17 @@ async def create_channel(
     if guild is None:
         return _missing()
     body = body or {}
+    overwrites = body.get("permission_overwrites")
+    parent = guild.channels.get(str(body.get("parent_id")))
+    if overwrites is None and parent is not None:
+        # Discord syncs a channel made in a category without overwrites of its own with the
+        # category's: a private category's rooms are private too (#1038).
+        overwrites = [dict(o) for o in parent["permission_overwrites"]]
     channel_id = fake.add_channel(
         guild.id,
         str(body.get("name") or ""),
         type=int(body.get("type") or 0),
-        overwrites=body.get("permission_overwrites"),
+        overwrites=overwrites,
         parent_id=body.get("parent_id"),
     )
     return JSONResponse(guild.channels[channel_id], status_code=201)

@@ -131,13 +131,13 @@ async def screen_games(request: Request) -> Response:
     return JSONResponse(body)
 
 
-async def _write_since(d: Deps, value: str, actor: str) -> None:
-    """Write `stats_since`; an organiser's change to another bot setting meanwhile makes the
-    version stale, and the reset does not depend on it, so it is read again and written once
-    more."""
+async def write_settings(d: Deps, values: dict[str, Any], actor: str) -> None:
+    """Write some of the bot's settings (`stats_since`, the dev DM allowlist); an organiser's
+    change to another bot setting meanwhile makes the version stale, and these do not depend on
+    it, so it is read again and written once more."""
     for attempt in (1, 2):
         try:
-            await d.settings.write({"stats_since": value}, actor_user_id=actor)
+            await d.settings.write(values, actor_user_id=actor)
             return
         except AdminError as exc:
             if exc.code != "version_conflict" or attempt == 2:
@@ -153,7 +153,9 @@ async def set_since(request: Request) -> Response:
     if request.method == "POST":
         since = d.now().replace(second=0, microsecond=0)
     with tenant_scope(ctx["tenant_id"]):
-        await _write_since(d, "" if since is None else iso(since), session.user_id)
+        await write_settings(
+            d, {"stats_since": "" if since is None else iso(since)}, session.user_id
+        )
     return JSONResponse({"since": None if since is None else iso(since)})
 
 

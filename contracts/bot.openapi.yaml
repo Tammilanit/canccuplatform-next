@@ -24,6 +24,8 @@ tags:
     description: Who plays which game and who is in which voice channel, live; the names behind the bus's counts.
   - name: counts
     description: The event's counts per hour (online, in voice, messages) and its top games, never who.
+  - name: dms
+    description: Direct messages; on a dev host, who may get them.
   - name: setup
     description: The guild's purposes, the pick lists, creating what is missing, and the check with its fixes.
   - name: clone
@@ -708,6 +710,8 @@ paths:
     $ref: "bot/stats.openapi.yaml#/~1api~1bot~1stats~1since"
   /internal/bot/stats/games:
     $ref: "bot/stats.openapi.yaml#/~1internal~1bot~1stats~1games"
+  /api/bot/dms/dev-allowlist:
+    $ref: "bot/dms.openapi.yaml#/~1api~1bot~1dms~1dev-allowlist"
   /api/bot/clone:
     post:
       tags: [clone]
@@ -1214,6 +1218,19 @@ components:
       type: [string, "null"]
       format: date-time
       description: The statistics' reset (`stats_since`, contracts/bot.md, Counts); `null` when there is none.
+    DevDmAllowlist:
+      type: object
+      required: [discord_user_ids]
+      additionalProperties: false
+      properties:
+        discord_user_ids:
+          type: array
+          description: |
+            Discord user ids, at most 50. In a request the spaces around an id are dropped, and so is a blank
+            one (the Discord page sends one with every change, so an emptied list still names the field).
+          items:
+            type: string
+            pattern: "^\\s*([0-9]{17,20})?\\s*$"
     StatsSince:
       type: object
       required: [since]

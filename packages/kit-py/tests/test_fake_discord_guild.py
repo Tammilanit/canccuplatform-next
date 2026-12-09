@@ -62,6 +62,35 @@ async def test_a_created_role_sits_lowest_and_a_created_channel_keeps_its_overwr
     assert guild.channels[channel.json()["id"]]["permission_overwrites"] == overwrites
 
 
+async def test_a_channel_made_in_a_category_without_overwrites_takes_the_categorys() -> None:
+    """As Discord does: such a channel is synced with its category, so a private category's
+    rooms stay private (#1038); one given overwrites keeps its own."""
+    fake = FakeDiscord()
+    app = fake.add_application("Demo Bot")
+    guild = fake.add_guild("Demo Community", bots=[app.id])
+    tester = fake.add_role(guild.id, "Tester")
+    private = [
+        {"id": guild.id, "type": 0, "allow": "0", "deny": str(1 << 10)},
+        {"id": tester, "type": 0, "allow": str(1 << 10), "deny": "0"},
+    ]
+    category = fake.add_channel(guild.id, "Test", type=4, overwrites=private)
+    own = [{"id": tester, "type": 0, "allow": "0", "deny": str(1 << 20)}]
+    async with fake.http_client() as http:
+        synced, kept = [
+            await http.post(
+                f"{API}/guilds/{guild.id}/channels",
+                json={"name": name, "type": 2, "parent_id": category, **more},
+                headers=bot(app.token),
+            )
+            for name, more in (("Lobby", {}), ("Own", {"permission_overwrites": own}))
+        ]
+    room = guild.channels[synced.json()["id"]]
+    assert room["permission_overwrites"] == private
+    assert guild.channels[kept.json()["id"]]["permission_overwrites"] == own
+    room["permission_overwrites"][0]["deny"] = "0"  # a later edit of the room alone
+    assert guild.channels[category]["permission_overwrites"][0]["deny"] == str(1 << 10)
+
+
 async def test_the_bot_member_carries_its_roles_and_an_overwrite_can_be_set() -> None:
     fake = FakeDiscord()
     app = fake.add_application("Demo Bot")

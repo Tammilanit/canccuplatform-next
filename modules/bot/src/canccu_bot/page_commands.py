@@ -21,7 +21,12 @@ from .page_web import BASE, View, button, form, time_words
 
 FLAGS_API = "/api/tenants/current/flags"
 FLAGS_RIGHT = "tenants.flags.write"
-LABELS = {"pizza.enabled": "Food", "screen.photos": "Photo wall", "bot.presence": "Who plays what"}
+LABELS = {
+    "pizza.enabled": "Food",
+    "screen.photos": "Photo wall",
+    "bot.presence": "Who plays what",
+    "tournament.enabled": "Tournaments",
+}
 # A feature the bot serves with no command of its own: its switch is still the event's flag.
 NO_COMMAND = {"bot.presence": "No command: counts for the screens, live names for the hub"}
 ALWAYS_WHY = (
