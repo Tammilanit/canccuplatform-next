@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 860" width="1920" height="860" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Games track mockup 03: the hub&#x27;s Games pages at PC width (attendees)</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0.0" y="0.0" width="1920.0" height="860.0" rx="0" fill="#f3f4f6"/>
+<text x="32.0" y="48.0" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32.0 1888.0">03 · The hub&#x27;s Games pages at PC width (attendees)</text>
+<text x="32.0" y="80.0" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1888.0">Use case: the same pages on a PC, equal to the phone (amendment 5); 1280 px wide, drawn at 70 %</text>
+<defs><clipPath id="c1"><rect x="0" y="0" width="1280" height="800" rx="14"/></clipPath></defs>
+<g transform="translate(32.0,120.0) scale(0.7)"><g clip-path="url(#c1)">
+<rect x="0.0" y="0.0" width="1280.0" height="800.0" rx="0" fill="#0f172a"/>
+<rect x="0.0" y="0.0" width="1280.0" height="72.0" rx="0" fill="#1e293b"/>
+<text x="20.0" y="46.0" font-size="24" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="20.0 640.0">Demo Event</text>
+<rect x="1164.0" y="18.0" width="92.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="1210.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Alerts</text>
+<rect x="1082.0" y="18.0" width="72.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="1118.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Play</text>
+<rect x="990.0" y="18.0" width="82.0" height="36.0" rx="18" fill="#3b82f6"/>
+<text x="1031.0" y="42.0" font-size="16" fill="#0f172a" font-weight="700" text-anchor="middle">Games</text>
+<rect x="868.0" y="18.0" width="112.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="924.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Schedule</text>
+<rect x="796.0" y="18.0" width="62.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="827.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Now</text>
+<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="32.0" y="96.0" width="760.0" height="300.0" rx="16" fill="url(#g2)"/>
+<circle cx="548.8" cy="222.0" r="66.0" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M123.2,351.0 L320.8,201.0 L488.0,351.0 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<rect x="32.0" y="96.0" width="760.0" height="300.0" rx="16" fill="#0b1020" fill-opacity="0.55"/>
+<rect x="48.0" y="112.0" width="118.0" height="30.0" rx="15" fill="#f59e0b"/>
+<text x="107.0" y="133.0" font-size="15" fill="#0f172a" font-weight="800" text-anchor="middle">HOT NOW</text>
+<text x="50.0" y="271.9" font-size="38" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="50.0 774.0">Starfall Arena</text>
+<text x="50.0" y="352.0" font-size="77" fill="#f8fafc" font-weight="800" text-anchor="start">9</text>
+<text x="109.7" y="344.3" font-size="23" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="50.0 774.0">playing right now</text>
+<rect x="728.0" y="108.0" width="48.0" height="48.0" rx="24" fill="#0f172a" fill-opacity="0.75"/>
+<path d="M752.0,118.0 L755.7,126.9 L765.3,127.7 L758.0,133.9 L760.2,143.3 L752.0,138.3 L743.8,143.3 L746.0,133.9 L738.7,127.7 L748.3,126.9 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="812.0" y="96.0" width="436.0" height="300.0" rx="16" fill="#1e293b"/>
+<text x="836.0" y="132.0" font-size="18" fill="#f8fafc" font-weight="800" text-anchor="start">Games you follow</text>
+<rect x="828.0" y="150.0" width="404.0" height="64.0" rx="12" fill="#1e293b"/>
+<rect x="836.0" y="158.0" width="48.0" height="48.0" rx="8" fill="url(#g2)"/>
+<circle cx="868.6" cy="178.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M841.8,198.8 L854.2,174.8 L864.8,198.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="900.0" y="180.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="900.0 1172.0">Starfall Arena</text>
+<text x="900.0" y="202.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="900.0 1172.0">9 playing now · 41 h here</text>
+<rect x="1180.0" y="160.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M1202.0,169.0 L1205.4,177.3 L1214.4,178.0 L1207.6,183.8 L1209.6,192.5 L1202.0,187.8 L1194.4,192.5 L1196.4,183.8 L1189.6,178.0 L1198.6,177.3 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="828.0" y="226.0" width="404.0" height="64.0" rx="12" fill="#1e293b"/>
+<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="836.0" y="234.0" width="48.0" height="48.0" rx="8" fill="url(#g3)"/>
+<circle cx="868.6" cy="254.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M841.8,274.8 L854.2,250.8 L864.8,274.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="900.0" y="256.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="900.0 1172.0">Block Builders</text>
+<text x="900.0" y="278.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="900.0 1172.0">4 playing now · 28 h here</text>
+<rect x="1180.0" y="236.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M1202.0,245.0 L1205.4,253.3 L1214.4,254.0 L1207.6,259.8 L1209.6,268.5 L1202.0,263.9 L1194.4,268.5 L1196.4,259.8 L1189.6,254.0 L1198.6,253.3 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<text x="836.0" y="342.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="836.0 1232.0">Tap a star in the list to add more</text>
+<text x="40.0" y="436.0" font-size="16" fill="#94a3b8" font-weight="700" text-anchor="start">Featured</text>
+<rect x="32.0" y="452.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<rect x="40.0" y="460.0" width="48.0" height="48.0" rx="8" fill="url(#g2)"/>
+<circle cx="72.6" cy="480.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M45.8,500.8 L58.2,476.8 L68.8,500.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="104.0" y="482.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="104.0 568.0">Starfall Arena</text>
+<text x="104.0" y="504.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="104.0 568.0">9 playing now · 41 h here</text>
+<rect x="576.0" y="462.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M598.0,471.0 L601.4,479.3 L610.4,480.0 L603.6,485.8 L605.6,494.5 L598.0,489.9 L590.4,494.5 L592.4,485.8 L585.6,480.0 L594.6,479.3 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="652.0" y="452.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="660.0" y="460.0" width="48.0" height="48.0" rx="8" fill="url(#g4)"/>
+<circle cx="692.6" cy="480.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M665.8,500.8 L678.2,476.8 L688.8,500.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="724.0" y="482.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="724.0 1188.0">Demo Racer</text>
+<text x="724.0" y="504.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="724.0 1188.0">6 playing now · 63 h here</text>
+<rect x="1196.0" y="462.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M1218.0,471.0 L1221.4,479.3 L1230.4,480.0 L1223.6,485.8 L1225.6,494.5 L1218.0,489.9 L1210.4,494.5 L1212.4,485.8 L1205.6,480.0 L1214.6,479.3 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+<text x="40.0" y="564.0" font-size="16" fill="#94a3b8" font-weight="700" text-anchor="start">Most played here</text>
+<rect x="32.0" y="580.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<rect x="40.0" y="588.0" width="48.0" height="48.0" rx="8" fill="url(#g3)"/>
+<circle cx="72.6" cy="608.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M45.8,628.8 L58.2,604.8 L68.8,628.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="104.0" y="610.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="104.0 568.0">Block Builders</text>
+<text x="104.0" y="632.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="104.0 568.0">4 playing now · 28 h here</text>
+<rect x="576.0" y="590.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M598.0,599.0 L601.4,607.3 L610.4,608.0 L603.6,613.8 L605.6,622.5 L598.0,617.9 L590.4,622.5 L592.4,613.8 L585.6,608.0 L594.6,607.3 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="652.0" y="580.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+<rect x="660.0" y="588.0" width="48.0" height="48.0" rx="8" fill="url(#g5)"/>
+<circle cx="692.6" cy="608.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M665.8,628.8 L678.2,604.8 L688.8,628.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="724.0" y="610.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="724.0 1188.0">Neon Drift</text>
+<text x="724.0" y="632.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="724.0 1188.0">3 playing now · 22 h here</text>
+<rect x="1196.0" y="590.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M1218.0,599.0 L1221.4,607.3 L1230.4,608.0 L1223.6,613.8 L1225.6,622.5 L1218.0,617.9 L1210.4,622.5 L1212.4,613.8 L1205.6,608.0 L1214.6,607.3 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+<rect x="32.0" y="656.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#92400e"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+<rect x="40.0" y="664.0" width="48.0" height="48.0" rx="8" fill="url(#g6)"/>
+<circle cx="72.6" cy="684.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M45.8,704.8 L58.2,680.8 L68.8,704.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="104.0" y="686.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="104.0 568.0">Castle Siege</text>
+<text x="104.0" y="708.0" font-size="14" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="104.0 568.0">Nobody right now · 19 h here</text>
+<rect x="576.0" y="666.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M598.0,675.0 L601.4,683.3 L610.4,684.0 L603.6,689.8 L605.6,698.5 L598.0,693.9 L590.4,698.5 L592.4,689.8 L585.6,684.0 L594.6,683.3 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+<rect x="652.0" y="656.0" width="596.0" height="64.0" rx="12" fill="#1e293b"/>
+<defs><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#93c5fd"/></linearGradient></defs>
+<rect x="660.0" y="664.0" width="48.0" height="48.0" rx="8" fill="url(#g7)"/>
+<circle cx="692.6" cy="684.2" r="10.56" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M665.8,704.8 L678.2,680.8 L688.8,704.8 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="724.0" y="686.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="724.0 1188.0">Orbit Golf</text>
+<text x="724.0" y="708.0" font-size="14" fill="#22c55e" font-weight="500" text-anchor="start" data-box="724.0 1188.0">2 playing now · 11 h here</text>
+<rect x="1196.0" y="666.0" width="44.0" height="44.0" rx="22" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<path d="M1218.0,675.0 L1221.4,683.3 L1230.4,684.0 L1223.6,689.8 L1225.6,698.5 L1218.0,693.9 L1210.4,698.5 L1212.4,689.8 L1205.6,684.0 L1214.6,683.3 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+</g>
+<rect x="0.0" y="0.0" width="1280.0" height="800.0" rx="14" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<defs><clipPath id="c8"><rect x="0" y="0" width="1280" height="800" rx="14"/></clipPath></defs>
+<g transform="translate(960.0,120.0) scale(0.7)"><g clip-path="url(#c8)">
+<rect x="0.0" y="0.0" width="1280.0" height="800.0" rx="0" fill="#0f172a"/>
+<rect x="0.0" y="0.0" width="1280.0" height="72.0" rx="0" fill="#1e293b"/>
+<text x="20.0" y="46.0" font-size="24" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="20.0 640.0">Demo Event</text>
+<rect x="1164.0" y="18.0" width="92.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="1210.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Alerts</text>
+<rect x="1082.0" y="18.0" width="72.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="1118.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Play</text>
+<rect x="990.0" y="18.0" width="82.0" height="36.0" rx="18" fill="#3b82f6"/>
+<text x="1031.0" y="42.0" font-size="16" fill="#0f172a" font-weight="700" text-anchor="middle">Games</text>
+<rect x="868.0" y="18.0" width="112.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="924.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Schedule</text>
+<rect x="796.0" y="18.0" width="62.0" height="36.0" rx="18" fill="#0f172a"/>
+<text x="827.0" y="42.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="middle">Now</text>
+<text x="32.0" y="108.0" font-size="16" fill="#3b82f6" font-weight="600" text-anchor="start">‹ All games</text>
+<rect x="32.0" y="124.0" width="740.0" height="416.0" rx="16" fill="url(#g2)"/>
+<circle cx="535.2" cy="298.7" r="91.52" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M120.8,477.6 L313.2,269.6 L476.0,477.6 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<rect x="32.0" y="124.0" width="740.0" height="416.0" rx="16" fill="#0b1020" fill-opacity="0.5"/>
+<rect x="52.0" y="144.0" width="118.0" height="30.0" rx="15" fill="#f59e0b"/>
+<text x="111.0" y="165.0" font-size="15" fill="#0f172a" font-weight="800" text-anchor="middle">HOT NOW</text>
+<text x="52.0" y="420.0" font-size="44" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="52.0 752.0">Starfall Arena</text>
+<text x="52.0" y="512.0" font-size="92" fill="#f8fafc" font-weight="800" text-anchor="start">9</text>
+<text x="120.0" y="482.0" font-size="24" fill="#f8fafc" font-weight="700" text-anchor="start">playing</text>
+<text x="120.0" y="512.0" font-size="24" fill="#f8fafc" font-weight="700" text-anchor="start">right now</text>
+<text x="752.0" y="482.0" font-size="24" fill="#f8fafc" font-weight="700" text-anchor="end">peak 14</text>
+<text x="752.0" y="512.0" font-size="20" fill="#f8fafc" font-weight="500" text-anchor="end">41 h played here</text>
+<rect x="796.0" y="124.0" width="452.0" height="84.0" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+<path d="M834.0,149.0 L838.5,159.8 L850.2,160.7 L841.3,168.4 L844.0,179.8 L834.0,173.7 L824.0,179.8 L826.7,168.4 L817.8,160.7 L829.5,159.8 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<text x="866.0" y="160.0" font-size="20" fill="#f8fafc" font-weight="800" text-anchor="start">Following</text>
+<text x="866.0" y="186.0" font-size="16" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="866.0 1232.0">We&#x27;ll tell you when it gets hot</text>
+<rect x="796.0" y="224.0" width="452.0" height="172.0" rx="12" fill="#1e293b"/>
+<text x="816.0" y="256.0" font-size="16" fill="#94a3b8" font-weight="700" text-anchor="start">Players today</text>
+<rect x="816.0" y="369.0" width="26.0" height="11.0" rx="3" fill="#3b82f6"/>
+<rect x="850.0" y="369.0" width="26.0" height="11.0" rx="3" fill="#3b82f6"/>
+<rect x="884.0" y="358.0" width="26.0" height="22.0" rx="3" fill="#3b82f6"/>
+<rect x="918.0" y="347.0" width="26.0" height="33.0" rx="3" fill="#3b82f6"/>
+<rect x="952.0" y="358.0" width="26.0" height="22.0" rx="3" fill="#3b82f6"/>
+<rect x="986.0" y="336.0" width="26.0" height="44.0" rx="3" fill="#3b82f6"/>
+<rect x="1020.0" y="314.0" width="26.0" height="66.0" rx="3" fill="#3b82f6"/>
+<rect x="1054.0" y="325.0" width="26.0" height="55.0" rx="3" fill="#3b82f6"/>
+<rect x="1088.0" y="303.0" width="26.0" height="77.0" rx="3" fill="#3b82f6"/>
+<rect x="1122.0" y="281.0" width="26.0" height="99.0" rx="3" fill="#3b82f6"/>
+<rect x="1156.0" y="292.0" width="26.0" height="88.0" rx="3" fill="#3b82f6"/>
+<rect x="1190.0" y="281.0" width="26.0" height="99.0" rx="3" fill="#f59e0b"/>
+<rect x="796.0" y="412.0" width="452.0" height="128.0" rx="12" fill="#1e293b"/>
+<text x="816.0" y="444.0" font-size="16" fill="#94a3b8" font-weight="700" text-anchor="start">Playing now</text>
+<rect x="816.0" y="460.0" width="93.2" height="30.0" rx="15.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="862.6" y="480.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">nightowl</text>
+<rect x="917.2" y="460.0" width="93.2" height="30.0" rx="15.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="963.8" y="480.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">PixelFox</text>
+<rect x="1018.4" y="460.0" width="59.6" height="30.0" rx="15.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1048.2" y="480.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Rook</text>
+<rect x="1086.0" y="460.0" width="68.0" height="30.0" rx="15.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1120.0" y="480.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Sable</text>
+<rect x="1162.0" y="460.0" width="76.4" height="30.0" rx="15.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1200.2" y="480.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Glitch</text>
+<text x="816.0" y="522.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start">and 4 more</text>
+<rect x="32.0" y="560.0" width="1216.0" height="200.0" rx="12" fill="#1e293b"/>
+<text x="52.0" y="596.0" font-size="16" fill="#94a3b8" font-weight="700" text-anchor="start">More games people play here</text>
+<rect x="52.0" y="616.0" width="220.0" height="104.0" rx="10" fill="url(#g4)"/>
+<circle cx="201.6" cy="659.7" r="22.88" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M78.4,704.4 L135.6,652.4 L184.0,704.4 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="52.0" y="744.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="52.0 272.0">Demo Racer</text>
+<rect x="288.0" y="616.0" width="220.0" height="104.0" rx="10" fill="url(#g3)"/>
+<circle cx="437.6" cy="659.7" r="22.88" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M314.4,704.4 L371.6,652.4 L420.0,704.4 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="288.0" y="744.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="288.0 508.0">Block Builders</text>
+<rect x="524.0" y="616.0" width="220.0" height="104.0" rx="10" fill="url(#g5)"/>
+<circle cx="673.6" cy="659.7" r="22.88" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M550.4,704.4 L607.6,652.4 L656.0,704.4 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="524.0" y="744.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="524.0 744.0">Neon Drift</text>
+<rect x="760.0" y="616.0" width="220.0" height="104.0" rx="10" fill="url(#g6)"/>
+<circle cx="909.6" cy="659.7" r="22.88" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M786.4,704.4 L843.6,652.4 L892.0,704.4 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="760.0" y="744.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="760.0 980.0">Castle Siege</text>
+<rect x="996.0" y="616.0" width="220.0" height="104.0" rx="10" fill="url(#g7)"/>
+<circle cx="1145.6" cy="659.7" r="22.88" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1022.4,704.4 L1079.6,652.4 L1128.0,704.4 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="996.0" y="744.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start" data-box="996.0 1216.0">Orbit Golf</text>
+</g>
+<rect x="0.0" y="0.0" width="1280.0" height="800.0" rx="14" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<text x="32.0" y="720.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="32.0 912.0">A · Games</text>
+<text x="32.0" y="744.0" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 912.0">The hot game and the games you follow share the top row; below, the featured games, then the most played ones,</text>
+<text x="32.0" y="764.2" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 912.0">in reading order over two columns. The form is a ranked list, not a card grid: the order is the information.</text>
+<text x="960.0" y="720.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="960.0 1840.0">B · One game</text>
+<text x="960.0" y="744.0" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="960.0 1840.0">The cover with the count on the left; the follow, today&#x27;s players and who plays on the right. At the foot, the</text>
+<text x="960.0" y="764.2" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="960.0 1840.0">other games most played at the event, counts only.</text>
+</svg>

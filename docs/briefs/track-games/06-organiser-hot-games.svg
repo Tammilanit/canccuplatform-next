@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1120" width="1920" height="1120" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Games track mockup 06: hot games settings and the moderation dialogs (organisers)</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0.0" y="0.0" width="1920.0" height="1120.0" rx="0" fill="#f3f4f6"/>
+<text x="32.0" y="48.0" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32.0 1888.0">06 · Hot games settings and the moderation dialogs (organisers)</text>
+<text x="32.0" y="80.0" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1888.0">Use case: an organiser tunes how often a game gets hot, with a preview, and merges or hides an entry. 1280 px at 75 %, 390 px at 90 %</text>
+<defs><clipPath id="c1"><rect x="0" y="0" width="1280" height="900" rx="14"/></clipPath></defs>
+<g transform="translate(32.0,120.0) scale(0.75)"><g clip-path="url(#c1)">
+<rect x="0.0" y="0.0" width="1280.0" height="900.0" rx="0" fill="#0f172a"/>
+<rect x="0.0" y="0.0" width="1280.0" height="64.0" rx="0" fill="#1e293b"/>
+<text x="24.0" y="41.0" font-size="22" fill="#f8fafc" font-weight="800" text-anchor="start">Demo Event</text>
+<text x="180.0" y="41.0" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="start">Organiser</text>
+<rect x="0.0" y="64.0" width="220.0" height="836.0" rx="0" fill="#111c33"/>
+<text x="28.0" y="104.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Overview</text>
+<text x="28.0" y="150.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Run of show</text>
+<text x="28.0" y="196.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Screens</text>
+<text x="28.0" y="242.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Moments</text>
+<rect x="12.0" y="262.0" width="196.0" height="40.0" rx="8" fill="#3b82f6"/>
+<text x="28.0" y="288.0" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">Games</text>
+<text x="28.0" y="334.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Tournament</text>
+<text x="28.0" y="380.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Discord</text>
+<text x="28.0" y="426.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Alerts</text>
+<text x="28.0" y="472.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Settings</text>
+<text x="244.0" y="112.0" font-size="30" fill="#f8fafc" font-weight="800" text-anchor="start">Games · Settings</text>
+<rect x="244.0" y="140.0" width="500.0" height="610.0" rx="12" fill="#1e293b"/>
+<text x="268.0" y="178.0" font-size="21" fill="#f8fafc" font-weight="800" text-anchor="start">Hot games</text>
+<rect x="672.0" y="158.0" width="48.0" height="28.0" rx="14" fill="#22c55e"/>
+<circle cx="706.0" cy="172.0" r="11" fill="#ffffff"/>
+<text x="268.0" y="206.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="268.0 720.0">On the screens and to its followers,</text>
+<text x="268.0" y="228.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="268.0 720.0">when many start playing one game</text>
+<text x="268.0" y="266.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Players it takes</text>
+<rect x="268.0" y="320.0" width="452.0" height="8.0" rx="4" fill="#334155"/>
+<rect x="268.0" y="320.0" width="31.6" height="8.0" rx="4" fill="#3b82f6"/>
+<circle cx="299.6" cy="324.0" r="13" fill="#ffffff" stroke="#3b82f6" stroke-width="3"/>
+<rect x="273.6" y="276.0" width="52.0" height="28.0" rx="6" fill="#3b82f6"/>
+<text x="299.6" y="296.0" font-size="15" fill="#0f172a" font-weight="800" text-anchor="middle">4</text>
+<text x="268.0" y="354.0" font-size="13" fill="#94a3b8" font-weight="500" text-anchor="start">2</text>
+<text x="720.0" y="354.0" font-size="13" fill="#94a3b8" font-weight="500" text-anchor="end">30</text>
+<text x="268.0" y="392.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Only while it is rising</text>
+<rect x="268.0" y="406.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="293.6" y="428.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Off</text>
+<rect x="329.2" y="406.0" width="126.8" height="34.0" rx="17.0" fill="#3b82f6"/>
+<text x="392.6" y="428.2" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle">+2 in 10 min</text>
+<rect x="466.0" y="406.0" width="126.8" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="529.4" y="428.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">+4 in 10 min</text>
+<text x="268.0" y="480.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Before the same game again</text>
+<rect x="268.0" y="494.0" width="76.4" height="34.0" rx="17.0" fill="#3b82f6"/>
+<text x="306.2" y="516.2" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle">15 min</text>
+<rect x="354.4" y="494.0" width="76.4" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="392.6" y="516.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">30 min</text>
+<rect x="440.8" y="494.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="466.4" y="516.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">1 h</text>
+<rect x="502.0" y="494.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="527.6" y="516.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">2 h</text>
+<rect x="260.0" y="554.0" width="468.0" height="180.0" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="280.0" y="586.0" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="start" data-box="280.0 708.0">The last 24 hours with these settings</text>
+<text x="280.0" y="652.0" font-size="64" fill="#f8fafc" font-weight="800" text-anchor="start">3</text>
+<text x="328.0" y="636.0" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="start">hot games</text>
+<text x="328.0" y="660.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="328.0 708.0">about one every 8 hours</text>
+<line x1="280.0" y1="696.0" x2="708.0" y2="696.0" stroke="#334155" stroke-width="4"/>
+<circle cx="357.0" cy="696.0" r="8" fill="#f59e0b"/>
+<text x="357.0" y="722.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">03:10</text>
+<circle cx="515.4" cy="696.0" r="8" fill="#f59e0b"/>
+<text x="515.4" y="722.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">14:40</text>
+<circle cx="648.1" cy="696.0" r="8" fill="#f59e0b"/>
+<text x="648.1" y="722.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">21:15</text>
+<rect x="768.0" y="140.0" width="488.0" height="360.0" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="792.0" y="180.0" font-size="20" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="792.0 1232.0">Merge &quot;frost raid beta&quot; into</text>
+<rect x="792.0" y="200.0" width="440.0" height="44.0" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
+<text x="808.0" y="228.0" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">frost</text>
+<rect x="792.0" y="256.0" width="440.0" height="52.0" rx="8" fill="#26344d" stroke="#3b82f6" stroke-width="1"/>
+<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient></defs>
+<rect x="802.0" y="264.0" width="36.0" height="36.0" rx="6" fill="url(#g2)"/>
+<circle cx="826.5" cy="279.1" r="7.92" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M806.3,294.6 L815.7,276.6 L823.6,294.6 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="850.0" y="288.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start">Frost Raid</text>
+<rect x="792.0" y="316.0" width="440.0" height="52.0" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs>
+<rect x="802.0" y="324.0" width="36.0" height="36.0" rx="6" fill="url(#g3)"/>
+<circle cx="826.5" cy="339.1" r="7.92" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M806.3,354.6 L815.7,336.6 L823.6,354.6 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="850.0" y="348.0" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start">Deep Lagoon</text>
+<text x="792.0" y="398.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">Its play time and followers move to Frost Raid, and players</text>
+<text x="792.0" y="416.9" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">typing this name count there from now on. This can&#x27;t be</text>
+<text x="792.0" y="435.8" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">undone.</text>
+<rect x="996.0" y="444.0" width="110.0" height="40.0" rx="20.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1051.0" y="469.2" font-size="15" fill="#f8fafc" font-weight="700" text-anchor="middle" data-box="1002.0 1100.0">Cancel</text>
+<rect x="1120.0" y="444.0" width="112.0" height="40.0" rx="20.0" fill="#3b82f6"/>
+<text x="1176.0" y="469.2" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle" data-box="1126.0 1226.0">Merge</text>
+<rect x="768.0" y="520.0" width="488.0" height="220.0" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="792.0" y="562.0" font-size="20" fill="#f8fafc" font-weight="800" text-anchor="start">Hide Pixel Brawl?</text>
+<text x="792.0" y="594.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">It leaves every list and screen, never gets hot, and</text>
+<text x="792.0" y="612.9" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">doesn&#x27;t come back when people play it. Followers keep their</text>
+<text x="792.0" y="631.8" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="792.0 1232.0">follow if you show it again.</text>
+<rect x="996.0" y="684.0" width="110.0" height="40.0" rx="20.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1051.0" y="709.2" font-size="15" fill="#f8fafc" font-weight="700" text-anchor="middle" data-box="1002.0 1100.0">Cancel</text>
+<rect x="1120.0" y="684.0" width="112.0" height="40.0" rx="20.0" fill="#ef4444"/>
+<text x="1176.0" y="709.2" font-size="15" fill="#f8fafc" font-weight="700" text-anchor="middle" data-box="1126.0 1226.0">Hide</text>
+</g>
+<rect x="0.0" y="0.0" width="1280.0" height="900.0" rx="14" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<defs><clipPath id="c4"><rect x="0" y="0" width="390" height="880" rx="28"/></clipPath></defs>
+<g transform="translate(1032.0,120.0) scale(0.9)"><g clip-path="url(#c4)">
+<rect x="0.0" y="0.0" width="390.0" height="880.0" rx="0" fill="#0f172a"/>
+<rect x="0.0" y="0.0" width="390.0" height="64.0" rx="0" fill="#1e293b"/>
+<text x="20.0" y="40.0" font-size="20" fill="#f8fafc" font-weight="800" text-anchor="start">Demo Event</text>
+<circle cx="358.0" cy="32.0" r="16" fill="#334155"/>
+<text x="358.0" y="38.0" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="middle">☰</text>
+<text x="20.0" y="108.0" font-size="28" fill="#f8fafc" font-weight="800" text-anchor="start">Hot games</text>
+<rect x="12.0" y="128.0" width="366.0" height="610.0" rx="12" fill="#1e293b"/>
+<text x="36.0" y="166.0" font-size="21" fill="#f8fafc" font-weight="800" text-anchor="start">Hot games</text>
+<rect x="306.0" y="146.0" width="48.0" height="28.0" rx="14" fill="#22c55e"/>
+<circle cx="340.0" cy="160.0" r="11" fill="#ffffff"/>
+<text x="36.0" y="194.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="36.0 354.0">On the screens and to its followers,</text>
+<text x="36.0" y="216.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="36.0 354.0">when many start playing one game</text>
+<text x="36.0" y="254.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Players it takes</text>
+<rect x="36.0" y="308.0" width="318.0" height="8.0" rx="4" fill="#334155"/>
+<rect x="36.0" y="308.0" width="22.3" height="8.0" rx="4" fill="#3b82f6"/>
+<circle cx="58.3" cy="312.0" r="13" fill="#ffffff" stroke="#3b82f6" stroke-width="3"/>
+<rect x="32.3" y="264.0" width="52.0" height="28.0" rx="6" fill="#3b82f6"/>
+<text x="58.3" y="284.0" font-size="15" fill="#0f172a" font-weight="800" text-anchor="middle">4</text>
+<text x="36.0" y="342.0" font-size="13" fill="#94a3b8" font-weight="500" text-anchor="start">2</text>
+<text x="354.0" y="342.0" font-size="13" fill="#94a3b8" font-weight="500" text-anchor="end">30</text>
+<text x="36.0" y="380.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Only while it is rising</text>
+<rect x="36.0" y="394.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="61.6" y="416.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Off</text>
+<rect x="97.2" y="394.0" width="126.8" height="34.0" rx="17.0" fill="#3b82f6"/>
+<text x="160.6" y="416.2" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle">+2 in 10 min</text>
+<rect x="234.0" y="394.0" width="126.8" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="297.4" y="416.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">+4 in 10 min</text>
+<text x="36.0" y="468.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start">Before the same game again</text>
+<rect x="36.0" y="482.0" width="76.4" height="34.0" rx="17.0" fill="#3b82f6"/>
+<text x="74.2" y="504.2" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle">15 min</text>
+<rect x="122.4" y="482.0" width="76.4" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="160.6" y="504.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">30 min</text>
+<rect x="208.8" y="482.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="234.4" y="504.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">1 h</text>
+<rect x="270.0" y="482.0" width="51.2" height="34.0" rx="17.0" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="295.6" y="504.2" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">2 h</text>
+<rect x="28.0" y="542.0" width="334.0" height="180.0" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="48.0" y="574.0" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="start" data-box="48.0 342.0">The last 24 hours with these settings</text>
+<text x="48.0" y="640.0" font-size="64" fill="#f8fafc" font-weight="800" text-anchor="start">3</text>
+<text x="96.0" y="624.0" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="start">hot games</text>
+<text x="96.0" y="648.0" font-size="15" fill="#94a3b8" font-weight="500" text-anchor="start" data-box="96.0 342.0">about one every 8 hours</text>
+<line x1="48.0" y1="684.0" x2="342.0" y2="684.0" stroke="#334155" stroke-width="4"/>
+<circle cx="100.9" cy="684.0" r="8" fill="#f59e0b"/>
+<text x="100.9" y="710.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">03:10</text>
+<circle cx="209.7" cy="684.0" r="8" fill="#f59e0b"/>
+<text x="209.7" y="710.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">14:40</text>
+<circle cx="300.8" cy="684.0" r="8" fill="#f59e0b"/>
+<text x="300.8" y="710.0" font-size="12" fill="#94a3b8" font-weight="600" text-anchor="middle">21:15</text>
+</g>
+<rect x="0.0" y="0.0" width="390.0" height="880.0" rx="28" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<text x="1413.0" y="150.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1413.0 1896.0">Settings</text>
+<text x="1413.0" y="174.0" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">Drawn at the defaults. A slider and chips, no typed numbers.</text>
+<text x="1413.0" y="194.2" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">The preview replays the last 24 hours of this event&#x27;s counts</text>
+<text x="1413.0" y="214.5" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">with the new settings, so an organiser sees how often the</text>
+<text x="1413.0" y="234.8" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">hall would light up before saving.</text>
+<text x="1413.0" y="285.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1413.0 1896.0">Merge</text>
+<text x="1413.0" y="309.0" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">Search, pick the game, read what moves, confirm. Final, as</text>
+<text x="1413.0" y="329.2" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">merging is in the contract today.</text>
+<text x="1413.0" y="379.5" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1413.0 1896.0">Hide</text>
+<text x="1413.0" y="403.5" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">Says in plain words what hiding does; Show undoes it from</text>
+<text x="1413.0" y="423.8" font-size="15" fill="#6b7280" font-weight="400" text-anchor="start" data-box="1413.0 1896.0">the list.</text>
+</svg>
