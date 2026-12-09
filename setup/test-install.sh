@@ -31,7 +31,8 @@ if [ "$docker_ok" = 1 ]; then
   has "install fills an empty secrets key" "would generate CANCCU_SECRETS_KEY"
   has "install fills an empty VAPID key" "would generate CANCCU_NOTIFY_VAPID_PRIVATE_KEY"
   has "install fills an empty bot-admin key" "would generate CANCCU_BOT_ADMIN_KEY"
-  exits "install --dry-run, .env with the generated secrets" 0 env CANCCU_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=x\nCANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\n')" setup/install --dry-run
+  has "install fills an empty service key" "would generate CANCCU_SERVICE_KEY"
+  exits "install --dry-run, .env with the generated secrets" 0 env CANCCU_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=x\nCANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\nCANCCU_SERVICE_KEY=k\n')" setup/install --dry-run
   hasnt "install never replaces a set secret" "would generate"
   if docker volume inspect canccuplatform_postgres-data >/dev/null 2>&1; then
     exits "install --boot refuses the example password on an initialised database" 2 env CANCCU_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=change-me\nCANCCU_WEB_ALLOW=192.0.2.1\n')" setup/install --dry-run --boot
@@ -106,6 +107,21 @@ ilocal() { if [ "$(cat "$ist/local_$2" 2>/dev/null)" = "$3" ]; then pass "$1"; e
 ifresh; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; inst "install with images that match the checkout" 0
 notlogged "install reuses images built from HEAD (no pull, no build)" "docker (pull|build|tag) "
 logged "install starts the stack without building" "compose -f deploy/compose.yml up -d --wait --no-build"
+
+# The service key (#1062): without it an installed host runs on compose's public placeholder.
+ifresh; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; ienv=$scratch/fresh.env; inst "install on a fresh host (no deploy/.env)" 0
+if [ "$(grep -cE '^CANCCU_SERVICE_KEY=' "$ienv")" = 1 ] && grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"
+then pass "a fresh install writes one 64-hex CANCCU_SERVICE_KEY"; else bad "a fresh install writes one 64-hex CANCCU_SERVICE_KEY" "$(grep -E '^CANCCU_SERVICE_KEY' "$ienv")"; fi
+skey=$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$ienv"); inst "install again on that host" 0
+if [ "$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$ienv")" = "$skey" ]; then pass "a re-run keeps the generated service key"
+else bad "a re-run keeps the generated service key" "$(grep -E '^CANCCU_SERVICE_KEY' "$ienv")"; fi
+ifresh 'CANCCU_VERSION=dev\nCANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done
+inst "install with a service key already set" 0
+if [ "$(grep -E '^CANCCU_SERVICE_KEY=' "$ienv")" = "CANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars" ]; then pass "install never replaces a set service key"
+else bad "install never replaces a set service key" "$(grep -E '^CANCCU_SERVICE_KEY' "$ienv")"; fi
+ifresh; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; inst "re-run of install on a host from before the service key" 0
+if grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a re-run adds the service key to an existing deploy/.env"
+else bad "a re-run adds the service key to an existing deploy/.env" "$(cat "$ienv")"; fi
 
 ifresh; echo "$ihead" > "$ist/remote_rev"; rm "$ist/local_admin"; inst "install with stale or missing images, registry at HEAD" 0
 logged "install pulls the dev image from the repo's registry" "docker pull -q ghcr.io/example-org/example-repo/hello:dev"
