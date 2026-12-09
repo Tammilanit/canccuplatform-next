@@ -118,6 +118,26 @@ export const STAGE_FADE_MS = 3000;
 
 export const nameOf = (theme, view, [w, h]) => `theming-${theme}-screen-${view}-${w}x${h}`;
 
+/**
+ * The tournament's lobby and live bracket at 2K in Synthwave, where the PO saw the phase run past
+ * the header's and the ticker's side gutter (#1069): taken with that theme, or whenever a run names
+ * them (a change to what they draw), though 2K is not one of a run's sizes.
+ */
+export const WIDE_VIEWS = { synthwave: [["tourney-lobby", [2560, 1440]], ["tourney-live", [2560, 1440]]] }; // prettier-ignore
+const WIDE = new Set(
+  Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
+    views.map(([view, size]) => nameOf(theme, view, size)),
+  ),
+);
+
+/** The views a theme's pass takes while it is published, with their sizes: #787's strips, WIDE_VIEWS. */
+export const themedViews = (theme) => [
+  ...(LIVING_THEMES.includes(theme)
+    ? HD.flatMap((size) => LIVING_STRIPS.map(({ view }) => [view, size]))
+    : []),
+  ...(WIDE_VIEWS[theme] ?? []),
+];
+
 /** Every PNG the views are drawn for, in the run's order; a run takes those `chosen` keeps. */
 export function planned() {
   const out = [];
@@ -133,10 +153,10 @@ export function planned() {
     for (const [view] of themedLayoutViews(theme)) out.push(nameOf(theme, view, HD[0]));
     for (const v of ANNOUNCE_THEMES.includes(theme) ? ANNOUNCE_VIEWS : [])
       for (const size of v.sizes) out.push(nameOf(theme, v.view, size));
-    if (LIVING_THEMES.includes(theme))
-      for (const size of HD)
-        for (const { view, frames } of LIVING_STRIPS)
-          out.push(...stripNames(nameOf(theme, view, size), frames));
+    for (const [view, size] of themedViews(theme)) {
+      const strip = LIVING_STRIPS.find((s) => s.view === view);
+      out.push(...(strip ? stripNames(nameOf(theme, view, size), strip.frames) : [nameOf(theme, view, size)])); // prettier-ignore
+    }
   }
   for (const [view] of DEFAULT_LAYOUT_VIEWS) out.push(nameOf("default", view, HD[0]));
   for (const size of HD)
@@ -217,7 +237,10 @@ export function chosen({
   const sized = (n) =>
     sizeOf(n) === "1920x1080" ||
     (book && (sizeOf(n) === "1080x1920" || BOOK_4K.includes(attemptOf(n))));
-  const keep = (n) => themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
+  const keep = (n) =>
+    WIDE.has(n)
+      ? themes.includes(themeOf(n)) || shots !== null
+      : themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
   let attempts = [...new Set(all.filter(keep).map(attemptOf))];
   if (shots) {
     const named = new Set(shots.map(attemptOf));

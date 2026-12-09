@@ -239,6 +239,9 @@ test("--changed picks the screen shots a changed file is named for, and says wha
   ]);
   assert.ok(views(run(["modules/screen/player/src/claims.ts"])).includes("claim-rail"), "claims names the claim views");
   assert.ok(run(["modules/screen/player/src/claims.ts"]).shots.every((s) => s.group === "screens"));
+  const tourney = run(["modules/screen/player/src/tourney.css"]).shots.map((s) => s.name);
+  for (const v of ["lobby", "live"])
+    assert.ok(tourney.includes(`theming-synthwave-screen-tourney-${v}-2560x1440`), `2K ${v} shot, as CI takes it`);
   // A file every view draws on names no shot: the run says so rather than pass on nothing.
   const generic = run(["modules/screen/player/src/main.ts"]);
   assert.deepEqual(generic.shots, []);
