@@ -144,6 +144,11 @@
       font-size: var(--canccu-type-number) !important;
     }
 
+    /* In the large hero its count is a stat as the hero's numbers are, at display (plan D6). */
+    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+      font-size: var(--canccu-type-display) !important;
+    }
+
     /* The header and the ticker. */
     &.canccu-widget--logo .canccu-widget__name,
     &.canccu-widget--ticker :is(.canccu-widget__run, .canccu-widget__run *) {
