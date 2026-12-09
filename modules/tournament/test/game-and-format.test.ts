@@ -49,6 +49,8 @@ describe.skipIf(!DATABASE_URL)("a session's game and its format", () => {
   });
 
   test("a game the catalogue lacks gets art found from its name; a pasted link replaces it", async () => {
+    // Which link the art comes from; copying it to the event's files is game-art.test.ts's.
+    w.artBytes = null;
     const s = await createSession(w, { game: { id: null, name: "Old Quake" } });
     expect(s.game).toEqual({
       id: null,

@@ -16,6 +16,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SqlClient } from "@canccu/kit";
 import { parse } from "yaml";
+import { ArtFiles } from "./game-art.js";
 import type { Games } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { cancelRun } from "./knobs.js";
@@ -127,6 +128,7 @@ async function addSessions(
   const offline: Games = {
     catalogue: () => Promise.resolve(null),
     art: () => Promise.resolve(null),
+    fetchArt: () => Promise.resolve(null),
   };
   for (const s of sessions) {
     const { game, day, at, ...rest } = s;
@@ -141,7 +143,15 @@ async function addSessions(
       tournament,
       newId("ts"),
     );
-    await insertSession(deps as AppDeps, c, tenant, n, `demo-cup-${n.id}`.slice(0, 64));
+    // No art (offline), so no copy is made.
+    await insertSession(
+      deps as AppDeps,
+      c,
+      tenant,
+      n,
+      `demo-cup-${n.id}`.slice(0, 64),
+      new ArtFiles(),
+    );
     await onSession(deps, c, n.id, SCHEDULE, (w) => {
       w.emit("tournament.session.added", () => ({ actor_user_id: null }));
       if (w.l.s.status === "registration_open")

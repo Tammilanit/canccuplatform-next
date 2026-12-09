@@ -5,6 +5,7 @@
  */
 import { request as httpRequest } from "node:http";
 import { invalid } from "./errors.js";
+import { readArtLink } from "./game-art.js";
 import type { AppDeps } from "./http.js";
 
 export interface CatalogueGame {
@@ -18,6 +19,8 @@ export interface Games {
   catalogue(host: string, q?: string): Promise<CatalogueGame[] | null>;
   /** Cover art for a game the catalogue lacks: from a pasted link, else found by `name`; null: none found. */
   art(name: string, link: string | null): Promise<string | null>;
+  /** The bytes behind an art link, for the session's copy (game-art.ts); null: it cannot be read. */
+  fetchArt(link: string): Promise<Buffer | null>;
 }
 
 const STEAM_APP = /(?:store\.steampowered\.com\/app\/|steam:\/\/store\/)(\d+)/i;
@@ -90,6 +93,7 @@ export function httpGames(gamesUrl: string, fetchFn: typeof fetch = fetch): Game
         return null;
       }
     },
+    fetchArt: (link) => readArtLink(link, fetchFn),
   };
 }
 
