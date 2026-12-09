@@ -6,6 +6,7 @@ import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fas
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { privacyRoutes } from "./privacy.js";
+import { devRoutes } from "./routes-dev.js";
 import { internalRoutes } from "./routes-internal.js";
 import { resultRoutes } from "./routes-results.js";
 import { runRoutes } from "./routes-runs.js";
@@ -32,6 +33,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       if ((await deps.tenants.byId(id)) !== null) await note(id);
     });
     internalRoutes(internal, deps);
+    devRoutes(internal, deps);
     done();
   });
   void app.register((event, _opts, done) => {
