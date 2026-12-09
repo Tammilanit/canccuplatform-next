@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from . import (
     announce,
     delay_pages,
+    dev_cleanup,
     edit_pages,
     edits,
     internal,
@@ -41,9 +42,12 @@ def create_app(
     resolver: TenantResolver,
     service: ServiceIdentity,
     ip_mode: IpMode | None = None,
+    *,
+    dev_tools: bool = False,
 ) -> ASGIApp:
+    """`dev_tools`: a dev server's (`CANCCU_VERSION=dev`), with the test-run cleanup's paths."""
     del ip_mode  # the resolver carries it
-    private = Starlette(routes=internal.ROUTES)
+    private = Starlette(routes=internal.ROUTES + (dev_cleanup.ROUTES if dev_tools else []))
     private.state.deps = d
     private.state.tenants = resolver
     install(private)

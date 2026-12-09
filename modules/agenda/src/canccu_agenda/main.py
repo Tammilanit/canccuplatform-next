@@ -103,7 +103,7 @@ async def serve() -> None:
         config.version,
         {"postgres": postgres_check(ping), "valkey": valkey_check(streams)},
     )
-    app = create_app(d, health, resolver, identity)
+    app = create_app(d, health, resolver, identity, dev_tools=config.version == "dev")
     trusted = os.environ.get("CANCCU_TRUSTED_PROXIES", "127.0.0.1")
     server = uvicorn.Server(
         uvicorn.Config(
