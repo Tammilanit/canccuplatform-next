@@ -50,6 +50,13 @@
   gap: 0.375rem;
   min-height: 44px;
 }
+/* Under the item's lines, as mockup 25's "Your clips": a long reason wraps on a phone. */
+.trn-footage__standing {
+  margin: 0.375rem 0 0;
+}
+.trn-footage__standing .canccu-badge {
+  white-space: normal;
+}
 .trn-footage-ask {
   display: flex;
   flex-wrap: wrap;

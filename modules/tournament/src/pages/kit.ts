@@ -297,6 +297,7 @@ const TYPES: Record<string, string> = {
   "setup.css": "text/css; charset=utf-8",
   "format.css": "text/css; charset=utf-8",
   "scoring.css": "text/css; charset=utf-8",
+  "footage.css": "text/css; charset=utf-8",
   "tournament.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();

@@ -98,6 +98,13 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
     expect(decodeURIComponent(String(refused.headers.location))).toContain("files.example");
   });
 
+  test("the pages' own stylesheet is served", async () => {
+    const css = await page(null, "/static/footage.css");
+    expect(css.statusCode).toBe(200);
+    expect(css.headers["content-type"]).toContain("text/css");
+    expect(css.body).toContain(".trn-drop-zone");
+  });
+
   test("My sessions asks for photos and clips while a session is scored", async () => {
     const s = await startedSession(w);
     expect((await page("p1", "/")).body).not.toContain("the scores are being settled");

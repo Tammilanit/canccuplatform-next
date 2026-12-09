@@ -175,8 +175,8 @@ export function shareView(o: {
                           ${f.session?.name ?? "No session"}${f.tagged.length === 0 ? "" : ` · tags: ${f.tagged.map((t) => t.name).join(", ")}`}
                         </p>
                         ${f.copy === "failed" ? html`<p class="canccu-list__meta">We could not save a copy of the link: please send the file too.</p>` : ""}
+                        <p class="trn-footage__standing">${standing(f)}</p>
                       </div>
-                      <span class="canccu-list__end">${standing(f)}</span>
                     </li>`,
                 )}
               </ul>
