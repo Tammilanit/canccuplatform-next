@@ -1,6 +1,7 @@
 /**
- * `docker compose exec tournament node dist/dev-seed-cli.js`: the dev server's demo cup
- * (dev-seed.ts). Refused before anything connects outside dev mode.
+ * `docker compose exec tournament node dist/dev-seed-cli.js [--force]`: the dev server's demo cup
+ * (dev-seed.ts); `--force` restores it over a change made by hand. Refused before anything
+ * connects outside dev mode.
  */
 import pg from "pg";
 import {
@@ -19,7 +20,7 @@ import { poolDb } from "./db.js";
 import { Refused, demoCup, seedDemoCup } from "./dev-seed.js";
 import { httpMatches } from "./matches-client.js";
 
-async function run(): Promise<string[]> {
+async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
   if (config.version !== "dev")
     throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
@@ -43,18 +44,19 @@ async function run(): Promise<string[]> {
       now: () => new Date(),
     };
     return await withTenant(DEMO_TENANT, () =>
-      seedDemoCup(deps, DEMO_TENANT, cup, event.time_zone),
+      seedDemoCup(deps, DEMO_TENANT, cup, event.time_zone, force),
     );
   } finally {
     await pool.end();
   }
 }
 
-if (process.argv.length > 2) {
-  process.stderr.write("usage: node dist/dev-seed-cli.js\n");
+const args = process.argv.slice(2);
+if (args.some((a) => a !== "--force")) {
+  process.stderr.write("usage: node dist/dev-seed-cli.js [--force]\n");
   process.exit(2);
 }
-run().then(
+run(args.includes("--force")).then(
   (said) => {
     process.stdout.write(said.join("\n") + "\n");
     // The Valkey connection would keep the process alive.
