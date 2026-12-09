@@ -20,6 +20,8 @@ import { correctionsNote } from "./corrections-view.js";
 import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
 import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
+import { scoringNow } from "./footage.js";
+import { footageAsk } from "./footage-views.js";
 import { days } from "./my-sessions-view.js";
 import { sendImage } from "./scoring.js";
 import type { Mine } from "./my-sessions-view.js";
@@ -36,8 +38,12 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   app.get("/", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
     const zone = tenantOf(request).time_zone;
-    const daysList = await deps.db.tenant((c) =>
-      mySessions(c, session?.userId ?? "", zone, deps.now()),
+    const [daysList, scoring] = await deps.db.tenant(
+      async (c) =>
+        [
+          await mySessions(c, session?.userId ?? "", zone, deps.now()),
+          session === null ? [] : await scoringNow(c),
+        ] as const,
     );
     const items = daysList.flatMap((d) => d.sessions as Mine[]);
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));
@@ -48,7 +54,8 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
             title: "No sessions yet",
             text: "The tournament's sessions show here once the crew adds them.",
           })
-        : html`<p class="trn-hint">
+        : html`${footageAsk(scoring)}
+            <p class="trn-hint">
               Tick a session to join it, untick to leave. Each tick saves at once.
             </p>
             ${
@@ -65,6 +72,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
             ${days(daysList, zone, names, session !== null)}
             <p class="trn-links">
               <a href="${PREFIX}standings">Standings</a> ·
+              <a href="${PREFIX}footage">Share a moment</a> ·
               <a href="${PREFIX}champions">Champions</a>
             </p>`;
     return hubPage(request, reply, deps, {

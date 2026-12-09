@@ -67,7 +67,10 @@ CATALOGUE = (
         VIEW_CHANNEL | READ_MESSAGE_HISTORY | ADD_REACTIONS,
     ),
     Purpose("crew", "channel", None, "crew", POST, VIEW_CHANNEL, crew_only=True),
-    Purpose("tournaments", "channel", "tournament.enabled", "tournaments", POST, SEND_MESSAGES),
+    # Open to players, who post their clips and photos there; the bot reads them back (#951).
+    Purpose(
+        "tournaments", "channel", "tournament.enabled", "tournaments", POST | READ_MESSAGE_HISTORY
+    ),
     Purpose(
         "match_voice",
         "category",

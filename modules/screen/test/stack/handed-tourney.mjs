@@ -117,8 +117,11 @@ const KICKERS = {
 };
 const KINDS = Object.keys(KICKERS);
 const viewOf = (kind) => `tourney-${kind.replace("_", "-")}`;
+/** The scoring phase over the people's approved photo (#951; mockup 25, contracts/screen.md). */
+const FOOTAGE_VIEW = "tourney-scoring-footage";
+const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
 
-export const TOURNEY_VIEWS = KINDS.map(viewOf);
+export const TOURNEY_VIEWS = [...KINDS.map(viewOf), FOOTAGE_VIEW];
 
 /** What each view draws before its shot: the phase's own section on the whole stage. */
 export const TOURNEY_DRAWN = Object.fromEntries(
@@ -126,13 +129,44 @@ export const TOURNEY_DRAWN = Object.fromEntries(
     viewOf(kind),
     `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`,
   ]),
+  [FOOTAGE_VIEW, ".canccu-region--_full .canccu-has-footage .canccu-widget__footage-media"],
 );
+
+/**
+ * The photo at the footage's path, a team photo after the match (a stack has no approved footage).
+ * On the context: the player's service worker fetches media, which a page's route never sees.
+ */
+const serveFootage = (page) =>
+  page
+    .context()
+    .route(`**${FOOTAGE_PATH}`, (route) =>
+      route.fulfill({ status: 200, contentType: "image/svg+xml", body: TEAM_PHOTO }),
+    );
+const TEAM_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#2b3a67"/><stop offset="1" stop-color="#e07a5f"/></linearGradient></defs><rect width="1600" height="900" fill="url(#w)"/>${[260, 520, 800, 1080, 1340]
+  .map((x, i) => `<circle cx="${x}" cy="${380 + (i % 2) * 30}" r="90" fill="#f4d6c4"/><rect x="${x - 140}" y="${490 + (i % 2) * 30}" width="280" height="420" rx="120" fill="${["#3ddcff", "#b98cff", "#f6c453", "#3ddcff", "#b98cff"][i]}"/>`)
+  .join("")}</svg>`; // prettier-ignore
+
+/** The photo has loaded: the shot never shows its box empty. */
+async function footageLoaded(page) {
+  await page.waitForFunction(() => {
+    const img = document.querySelector(".canccu-widget__footage-media");
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  });
+}
 
 /**
  * No name or line cut anywhere on the stage (the fix round's rule): no box whose text runs past
  * its edge, no ellipsis, and no text past the stage's foot or under the next box (a phase too tall
  * for its stage); long names wrap. Run once the phase has come in.
  */
+export const TOURNEY_CHECKS = {
+  ...Object.fromEntries(KINDS.map((k) => [viewOf(k), noCutText])),
+  [FOOTAGE_VIEW]: async (page) => {
+    await footageLoaded(page);
+    await noCutText(page);
+  },
+};
+
 export async function noCutText(page) {
   const cut = await page.$$eval(".canccu-region--_full .canccu-widget__tourney *", (els) => {
     const stage = document.querySelector(".canccu-region--_full .canccu-widget--tournament");
@@ -161,9 +195,13 @@ export async function noCutText(page) {
 }
 
 export function withTourney(view) {
-  const kind = KINDS.find((k) => view === viewOf(k));
-  return (s) => {
-    const [hype, session, own] = phases()[kind];
+  const footage = view === FOOTAGE_VIEW;
+  const kind = footage ? "scoring" : KINDS.find((k) => view === viewOf(k));
+  const change = (s) => {
+    const [hype, session, scored] = phases()[kind];
+    const own = footage
+      ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } }
+      : scored;
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
@@ -179,6 +217,8 @@ export function withTourney(view) {
       qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url } : null, // prettier-ignore
       // The game's art under the server's veil (src/compose/stage.ts, Card backgrounds).
       card_art: { url: keyArt(), veil: 0.72 },
+      // src/compose/tourney-phase.ts: the read's item, drawn by the player behind the scores.
+      footage: footage ? { kind: "photo", url: FOOTAGE_PATH, muted: true, volume: 0 } : null,
     };
     const claim = {
       override_id: `tournament:${session.id}:${kind}`,
@@ -204,4 +244,5 @@ export function withTourney(view) {
     );
     return { ...s, regions };
   };
+  return footage ? Object.assign(change, { serve: serveFootage }) : change;
 }

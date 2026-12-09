@@ -1,0 +1,273 @@
+# Clips and photos of the tournament API (contracts/tournament.openapi.yaml; contracts/tournament.md, Footage).
+/api/tournament/footage:
+  post:
+    tags:
+    - footage
+    operationId: shareFootage
+    summary: Share a moment
+    description: 'A member signed in. A multipart form: `session_id` (optional: the latest session started
+      in the last 12 hours), `tagged` (repeated: user ids of the session''s players), and a `file` (a JPEG,
+      PNG or WebP photo, or an MP4, MOV or WebM clip) or a `link` (https, a host on the event''s list).
+      Pending in the crew''s queue. 400 `link_not_allowed`; 409 `no_session`, `session_cancelled`.'
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              session_id:
+                type: string
+              tagged:
+                type: array
+                items:
+                  type: string
+              link:
+                type: string
+              file:
+                type: string
+                format: binary
+    responses:
+      '201':
+        $ref: ../tournament.openapi.yaml#/components/responses/FootageAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '409':
+        $ref: ../common.openapi.yaml#/components/responses/Conflict
+      '413':
+        $ref: ../common.openapi.yaml#/components/responses/TooLarge
+      '415':
+        $ref: ../common.openapi.yaml#/components/responses/Unprocessable
+  get:
+    tags:
+    - footage
+    operationId: footageQueue
+    summary: The crew's queue
+    description: Right `tournament.crew.manage` or `tournament.settings.write`. One state's items, newest
+      first, with each state's count and the export's size.
+    parameters:
+    - name: state
+      in: query
+      schema:
+        type: string
+        enum: [pending, approved, rejected]
+        default: pending
+    responses:
+      '200':
+        description: The queue.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                footage:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Footage
+                counts:
+                  type: object
+                  properties:
+                    pending: {type: integer}
+                    approved: {type: integer}
+                    rejected: {type: integer}
+                export:
+                  $ref: ../tournament.openapi.yaml#/components/schemas/FootageExportSize
+              required: [footage, counts, export]
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+/api/tournament/footage/settings:
+  get:
+    tags:
+    - footage
+    operationId: footageSettings
+    summary: The footage settings
+    description: Right `tournament.crew.manage` or `tournament.settings.write`.
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/FootageSettings
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+  put:
+    tags:
+    - footage
+    operationId: putFootageSettings
+    summary: Change the footage settings
+    description: Right `tournament.settings.write`. Each field given replaces its value.
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../tournament.openapi.yaml#/components/schemas/FootageSettings
+    responses:
+      '200':
+        description: The settings after the change.
+        content:
+          application/json:
+            schema:
+              $ref: ../tournament.openapi.yaml#/components/schemas/FootageSettings
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+/api/tournament/footage/export:
+  get:
+    tags:
+    - footage
+    operationId: exportFootage
+    summary: The footage export
+    description: 'Right `tournament.settings.write`. A tar of every item in any state (D22):
+      `footage/links.csv` (session, game, who, tagged, time, state, file, link, copy), `footage/<file>`
+      and the kept originals under `footage/originals/`.'
+    responses:
+      '200':
+        description: The tar, streamed.
+        content:
+          application/x-tar:
+            schema:
+              type: string
+              format: binary
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+/api/tournament/footage/{footage_id}:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/FootageId
+  put:
+    tags:
+    - footage
+    operationId: decideFootage
+    summary: The crew's decision on an item
+    description: 'Right `tournament.crew.manage` or `tournament.settings.write`. Any of `state` (`approved`,
+      `rejected` with an optional `reason`, or back to `pending`; a rejected item keeps its file), `sound`
+      (a clip plays at low volume), `pinned` (holds the screens) and `show_now` (the next slot).'
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              state:
+                type: string
+                enum: [pending, approved, rejected]
+              reason:
+                type: string
+                description: Kept with `rejected` only, cut at 200 characters; the sender sees it.
+              sound: {type: boolean}
+              pinned: {type: boolean}
+              show_now: {type: boolean}
+    responses:
+      '200':
+        $ref: ../tournament.openapi.yaml#/components/responses/FootageAnswer
+      '400':
+        $ref: ../common.openapi.yaml#/components/responses/BadRequest
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+  delete:
+    tags:
+    - footage
+    operationId: deleteFootage
+    summary: Delete an item and its files
+    description: Right `tournament.crew.manage` or `tournament.settings.write`. The only way a file goes
+      (D22).
+    parameters:
+    - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: ../common.openapi.yaml#/components/responses/Unauthorized
+      '403':
+        $ref: ../common.openapi.yaml#/components/responses/Forbidden
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/footage/{footage_id}/file:
+  parameters:
+  - $ref: ../tournament.openapi.yaml#/components/parameters/FootageId
+  get:
+    tags:
+    - footage
+    operationId: footageFile
+    summary: An item's file
+    description: An approved item's file to anyone (the screens play it); any other, and `original`, only
+      to the crew and the sender (404 to anyone else). Byte ranges for clips.
+    security: []
+    parameters:
+    - name: original
+      in: query
+      description: The file as it was sent, kept beside its H.264 copy (D30 C).
+      schema:
+        type: string
+    - name: Range
+      in: header
+      schema:
+        type: string
+    responses:
+      '200':
+        description: The file.
+        content:
+          '*/*':
+            schema:
+              type: string
+              format: binary
+      '206':
+        description: The range asked for.
+        content:
+          '*/*':
+            schema:
+              type: string
+              format: binary
+      '404':
+        $ref: ../common.openapi.yaml#/components/responses/NotFound
+/api/tournament/me/footage:
+  get:
+    tags:
+    - me
+    operationId: myFootage
+    summary: What I shared
+    description: A member signed in. Their items, newest first, with each one's state.
+    responses:
+      '200':
+        description: The caller's items.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                footage:
+                  type: array
+                  items:
+                    $ref: ../tournament.openapi.yaml#/components/schemas/Footage
+              required: [footage]
+      '401':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn
+      '403':
+        $ref: ../tournament.openapi.yaml#/components/responses/SignIn

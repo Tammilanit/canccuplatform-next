@@ -16,7 +16,10 @@ Who holds a picture on the wall waits in Valkey (`photos.CREW`): [user, emoji] p
 so a second emoji of one person or a second crew member keeps it there. A second person's send is
 Screen's 409 `photo_exists`, which also proves they hold the right. The router hands one
 message's reactions over one at a time, in the order they came (router.py, `_in_order`), in the
-one container that holds the application's lease (pool.py)."""
+one container that holds the application's lease (pool.py).
+
+While the tournament is on, a picture a crew reaction puts on the wall also goes to its crew
+queue as approved footage (#951, D32 A; footage_pickup.py), with its poster as the sender."""
 
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ from typing import Any
 from canccu_kit import current_tenant
 from canccu_kit.access import TenantContext
 
-from . import attachments
+from . import attachments, footage_pickup
 from .deps import Deps
 from .framework import NeedsSignIn, NoRight, Refused, Unreachable
 from .notes import Notes
@@ -120,7 +123,10 @@ class PhotoReactions:
         data = await attachments.download(self._d.http, picture)
         # Never the text: the Message Content intent is read for the picture alone.
         form = upload({"id": message, "timestamp": found.get("timestamp")}, picture, data, "")
-        return await self._act(ctx, user, "POST", PHOTOS, form)
+        photo = await self._act(ctx, user, "POST", PHOTOS, form)
+        if ctx["flags"].get(footage_pickup.FLAG, False):
+            await _footage(self._d, ctx["tenant_id"], found, picture, data)
+        return photo
 
     async def _added(
         self, ctx: TenantContext, channel: str, message: str, reaction: list[str]
@@ -177,6 +183,17 @@ class PhotoReactions:
             await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)
             return
         await notes.put(CREW, message, held, KEEP_S)
+
+
+async def _footage(
+    d: Deps, tenant: str, message: dict[str, Any], picture: dict[str, Any], data: bytes
+) -> None:
+    """The picture is the tournament's approved footage too (D32 A): best effort, the wall
+    has it whatever the tournament says."""
+    try:
+        await footage_pickup.hand_over(d, tenant, "photos", message, picture, data)
+    except Unreachable:
+        log.warning("the picture of message %s reached the wall but no tournament", message["id"])
 
 
 def _refused(message: str, why: str) -> None:

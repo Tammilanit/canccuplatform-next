@@ -53,6 +53,8 @@ class Deps:
     """The kit's SettingsClient for the bot's own settings (`announce_role`), or a test's fake."""
     agenda: Any = None
     """board.AgendaNow: the run of show's now and next for the board, or a test's fake."""
+    footage: Any = None
+    """footage_pickup.TournamentFootage: the tournament's crew queue of clips and photos."""
     held: Callable[[str], Any] = lambda application_id: None
     """The client this container holds for an application (pool.Pool.client), or None: the
     run-of-show posts and the DMs go through its queue."""

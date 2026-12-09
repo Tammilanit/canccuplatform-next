@@ -19,6 +19,8 @@ import type {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
+import type { Codec } from "./footage-codec.js";
+import type { FetchLink } from "./footage-links.js";
 import { keyOf, once } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
 import type { Games } from "./games.js";
@@ -72,6 +74,10 @@ export interface AppDeps {
   readerFor: ReaderFor;
   /** The tenants module's audit log: the reader key's set, replace and revoke. */
   audit: Audit;
+  /** ffmpeg for the clips (D30 C), a stand-in in tests. */
+  codec: Codec;
+  /** Saves a copy of a footage link from the hosts the event allows. */
+  fetchLink: FetchLink;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

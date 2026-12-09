@@ -2,6 +2,7 @@
 import type { FastifyInstance } from "fastify";
 import type { AppDeps } from "../http.js";
 import { crewPages } from "./crew.js";
+import { footagePages } from "./footage.js";
 import { hubPages } from "./hub.js";
 import { pageErrors, staticRoutes } from "./kit.js";
 import { readerPages } from "./reader-views.js";
@@ -19,6 +20,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     standingsPages(pages, deps);
     scoringPages(pages, deps);
     readerPages(pages, deps);
+    footagePages(pages, deps);
     done();
   });
 }
