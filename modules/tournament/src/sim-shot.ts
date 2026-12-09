@@ -75,7 +75,7 @@ function svgOf(game: string, reading: ScreenRead): string {
   const text = (x: number, y: number, s: string, size: number, fill = "#e8ecf4", weight = 400) =>
     `<text x="${String(x)}" y="${String(y)}" font-family="${FONT}" font-size="${String(size)}" font-weight="${String(weight)}" fill="${fill}">${esc(s)}</text>`;
   const rows = reading.players.map((p, i) => {
-    const y = top + 30 + i * rowH;
+    const y = top + 46 + i * rowH;
     const cells = [
       p.place === null ? "–" : String(p.place),
       p.name,

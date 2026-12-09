@@ -1,5 +1,5 @@
 /**
- * A reader that calls no provider: the tests and the CI stack (`CANCCU_TOURNAMENT_READER=fake`,
+ * A reader that calls no provider: the tests and the CI stack (`CANCCU_TOURNAMENT_READER=demo`,
  * dev only) read with it. It answers a demo score screen, or the test's own, and keeps what it was
  * sent, so a test sees that only the cleaned picture and the game's name left the module.
  */
