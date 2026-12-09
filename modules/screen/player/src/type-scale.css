@@ -181,9 +181,19 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    /* Wi-Fi's name, read from across the hall. */
+    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit.ts
+       fitTyped), and the password stays at meta. */
     &.canccu-widget--venue_info .canccu-widget__name {
       font-size: var(--canccu-type-title) !important;
+    }
+
+    &.canccu-widget--venue_info .canccu-widget__name[data-canccu-step="row"] {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &.canccu-widget--venue_info
+      :is(.canccu-widget__name[data-canccu-step="meta"], .canccu-widget__password) {
+      font-size: var(--canccu-type-meta) !important;
     }
 
     /* The large hero (a hero of most of the screen, fit.ts `markWide`): its number on display,

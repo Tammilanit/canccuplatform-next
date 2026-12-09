@@ -76,22 +76,25 @@ async function wifiOf(wifi: Record<string, unknown>) {
 }
 
 describe.skipIf(browser === undefined)("the venue card's Wi-Fi", { timeout: 60_000 }, () => {
-  it("draws a name too long for the line smaller, whole and on one line", async () => {
-    const [name] = await wifiOf({ ssid: "demo-guest-network", password: null });
-    expect(name?.text).toBe("demo-guest-network");
+  // #1030: the name steps down the type scale (title → row → meta), never between, and never under
+  // meta (3.4u, was 2.6u): "demo-guest-network" now takes two lines (the test below), so this
+  // name is one that fits at a lower step.
+  it("draws a name too long for the line a step smaller, whole and on one line", async () => {
+    const [name] = await wifiOf({ ssid: "demo-guest-wifi", password: null });
+    expect(name?.text).toBe("demo-guest-wifi");
     expect(name?.whole).toBe(true);
     expect(name?.inCard).toBe(true);
     expect(name?.lines).toBe(1);
     expect(name?.ellipsis).toBe(false);
-    expect(name?.size).toBeLessThan(5.1);
-    expect(name?.size).toBeGreaterThanOrEqual(2.6);
+    expect([4, 3.4].map((n) => n.toFixed(1))).toContain(name?.size.toFixed(1));
   });
 
   it("keeps a short name at the look's size", async () => {
     const [name] = await wifiOf({ ssid: "demo", password: null });
     expect(name?.whole).toBe(true);
     expect(name?.lines).toBe(1);
-    expect(name?.size).toBeCloseTo(5.1, 1);
+    // The type scale's title step (#1030), was 5.1u.
+    expect(name?.size).toBeCloseTo(5.5, 1);
   });
 
   it("gives a name that is too long even at the floor lines of its own, never cut", async () => {

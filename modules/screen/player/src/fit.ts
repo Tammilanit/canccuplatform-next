@@ -198,9 +198,9 @@ const TYPED = ["name", "password"]
   .join(", ");
 
 /**
- * Each typed text on one line, stepped down while it runs past its line (rail.css holds the
- * readability floor); one too long even at the floor wraps to lines of its own (`data-wrap`),
- * which a theme that sizes the text itself, and so ignores the step, gets at once.
+ * Each typed text on one line, stepped down the type scale while it runs past its line (#1030:
+ * the name title → row → meta, the password already at meta; type-scale.css draws the step);
+ * one too long even at meta wraps to lines of its own (`data-wrap`).
  */
 export function fitTyped(root: ParentNode): void {
   watchFonts();
@@ -209,12 +209,11 @@ export function fitTyped(root: ParentNode): void {
     const key = `${String(text.clientWidth)}:${String(fontLoads)}:${String(styles)}:${text.textContent}`;
     if (text.dataset.fit === key) continue;
     delete text.dataset.wrap;
-    let i = 0;
-    text.style.setProperty("--canccu-fit", "1");
+    const steps = text.matches(".canccu-widget__name") ? ["title", "row", "meta"] : ["meta"];
     const over = () => text.scrollWidth > text.clientWidth;
-    while (over() && i < STEPS.length - 1) {
-      i += 1;
-      text.style.setProperty("--canccu-fit", String(STEPS[i]));
+    for (const step of steps) {
+      text.dataset.canccuStep = step;
+      if (!over()) break;
     }
     if (over()) text.dataset.wrap = "";
     text.dataset.fit = key;
