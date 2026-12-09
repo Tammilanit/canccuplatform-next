@@ -157,6 +157,33 @@ Applied by the run's `revision`, each `matches.*` event once (E12). The additive
 ## Errors
 The shared error body ([README.md](README.md#conventions)). 400 `invalid_request`, `link_not_allowed`; 401 `not_signed_in`; 403 `missing_right`, `admin_access_restricted`, `not_a_member`; 404 `not_found`; 409 `event_archived`, `registration_closed`, `session_locked`, `session_started`, `session_cancelled`, `final_by_invitation`, `session_full`, `already_registered`, `tournament_not_empty`, `match_not_started`, `match_scored`, `scoring_open`, `no_result`, `not_a_player`, `screen_decided`, `screen_discarded`, `session_not_finished`, `reader_off`, `no_session`, `footage_exists`, and matches' own codes passed on from Score ready; 413 `storage_quota_exceeded`, `file_too_large`; 415 `unsupported_media_type`; 429 `reader_limit`; 502 `matches_unavailable` (the run could not be reached: nothing was changed), `reader_key_rejected`, `reader_failed`; 503 `secrets_unavailable`.
 
+## Dev only: the test run
+The PO tests a whole tournament on the dev server in one-hour slots, started on demand (test harness H1, #1041). One run at a time: a new **Test Cup `<run id>`** with simulated players, driven through the real routes. The Demo Game Cup and the demo content run alongside and are never touched. This works only while `CANCCU_VERSION` is `dev`: elsewhere the command is refused before it connects, and the driver never starts.
+
+- **The command:** `docker compose exec -T tournament node dist/test-run-cli.js <command> [--tenant <id>]` (the demo event by default):
+  - `start --scenario S1|S2|S3|S4 [--phase <p>] [--crew me|sim] [--me <user id>] [--speed normal|fast]` waits for the set-up, then prints the run id, the Test Cup and links that pick it (`/tournament/crew?t=<id>`, `/tournament/crew/new?t=<id>`, `/tournament/crew/standings?t=<id>`, the hub).
+    - `--crew` defaults to `me`, which needs `--me`. `--phase` is S4's only.
+    - `fast` divides the slot's times by 6.
+    - S3, and S4's `race`, `finalists` and `champion`, are refused while another final is neither finished nor cancelled. Cancel the demo cup's final by hand first.
+  - `status` shows what exists, the screens' phase as `GET /internal/tournament/screen` reads it now, the phases seen so far, the next step with who acts (you or the simulator), and the run's last lines.
+  - `next` hands the current step to the simulator until it is done.
+  - `pause` stops the run, and `resume` restarts it. The slot's clock skips the pause.
+  - `cleanup [--run <id>]` stops the driver, then calls the test-run cleanup below on the Test Cup, then admin's revoke of the run (`POST /internal/admin/dev/runs/{run}/revoke`, [admin.md](admin.md#dev-only-sign-in-for-dev-tools)). It prints `clean` when both are done, and a rerun finishes what is left.
+- **The run** is a row (`tournament_test_runs`, one per event that is not `cleaned`). The driver, a dev-only interval in the module's own process, takes the row each tick with `FOR UPDATE SKIP LOCKED`. It runs the scenario's due steps in order, saves where it stands with the row, and pauses the run after 5 failures of one step. States: `running`, `paused`, `done`, `cleaning`, `cleaned`.
+- **The people:** 16 simulated players `sim-<run>-<n>` and the Test crew (role `lead`), signed in by admin's dev sign-in. With `--me`, the PO's own account joins the set-up's sign-ups and teams. Their session values are kept in the row until the cleanup ends them. The simulator calls the module's own routes with their cookie on the event's hostname, and matches' crew routes as the crew pages do.
+- **The simulator:**
+  - Sign-ups spread over time. Per session, one player leaves before the close, one asks to join after it (the crew lets them in), and one is a no-show.
+  - The score screens are drawn and registered as [readable test screenshots](#dev-only-readable-test-screenshots). A session's first shot carries a name nobody is linked to, and its first match also gets an unreadable shot.
+  - The crew's steps: its buttons, the scoring sheet's decisions, Score ready, the tie-break and the finalists.
+  - With `--crew me`, the PO steps on the crew pages and the crew's steps on the PO's own matches wait for the PO. `next` hands one to the simulator.
+- **The scenarios** are the PO's playbook slots, as data in `src/test-run/scenarios.ts`:
+  - S1 is the set-up, sign-up, the pre-game screens and round 1.
+  - S2 is a locked 2v2 double-elimination bracket, played to the end with a watched pause.
+  - S3 is the race, the tie-break, the finalists, the final and the champion.
+  - S4 is a tiny session driven straight to one screen phase and held there 3 minutes: `last_call`, `lobby`, `teams`, `called`, `live`, `scoring`, `reveal`, `race`, `finalists` or `champion`.
+  - S2's and S3's earlier sessions are played through the same routes at once, then moved into the past: their times and reveal only, with `tournament.session.changed`.
+- **The Test Cup's timings:** the lobby opens 5 minutes before the start, and the last call goes out 5 minutes before the close (1 minute each when fast), with a final size of 4. These are set on the Test Cup, not the event. The run switches the event's reader on so that the drawn shots read.
+
 ## Dev only: the test-run cleanup
 A test run on the dev server (test harness H1, #1041) makes one **Test Cup** with its sessions, simulated people, matches, screenshots, stories and rooms; after every slot all of it goes (#1034). Only while `CANCCU_VERSION` is `dev`:
 
