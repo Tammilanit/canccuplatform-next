@@ -81,6 +81,7 @@
 }
 .trn-footage__item {
   display: grid;
+  /* canccu-grid: fixed row — a thumbnail beside its text */
   grid-template-columns: 6rem 1fr;
   gap: 0.75rem;
   padding: 0.75rem;
@@ -127,6 +128,7 @@
 }
 @media (min-width: 48rem) {
   .trn-footage__item {
+    /* canccu-grid: fixed row — thumbnail, text and actions on one line */
     grid-template-columns: 8rem 1fr auto;
   }
   .trn-footage__thumb {
