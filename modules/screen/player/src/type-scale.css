@@ -83,8 +83,8 @@
   /*
    * An announcement, a Moments claim's too, in a box (plan D3): its title at the number step, its
    * line at row, the rest meta; a long one steps whole steps down (fit.ts stepDown,
-   * `data-canccu-down`) before its lines clamp. A claim in the large hero is drawn large: its
-   * title at display, its line at title. The ticker's one line keeps its own.
+   * `data-canccu-down`) before its lines clamp. A claim in the hero keeps the hall's floors (below).
+   * The ticker's one line keeps its own.
    */
   .canccu-layout:not(.canccu-layout--ambient)
     > .canccu-region:not(
@@ -127,32 +127,21 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    &.canccu-is-claim[data-large] .canccu-widget__title {
-      font-size: var(--canccu-type-display) !important;
-    }
-
-    &.canccu-is-claim[data-large] .canccu-widget__body,
-    &.canccu-is-claim[data-large][data-canccu-down="2"] .canccu-widget__title {
-      font-size: var(--canccu-type-title) !important;
-    }
-
-    &.canccu-is-claim[data-large][data-canccu-down="1"] .canccu-widget__title {
+    /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
+       title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
+       large hero until it steps down, its line at title; never below, a long one clamps (fit.ts). */
+    [data-role="hero"] > &.canccu-is-claim .canccu-widget__title {
       font-size: var(--canccu-type-number) !important;
     }
 
-    &.canccu-is-claim[data-large][data-canccu-down="1"] .canccu-widget__body {
+    [data-role="hero"]
+      > &.canccu-is-claim[data-large]:not([data-canccu-down]:not([data-canccu-down="0"]))
+      .canccu-widget__title {
+      font-size: var(--canccu-type-display) !important;
+    }
+
+    [data-role="hero"] > &.canccu-is-claim .canccu-widget__body {
       font-size: var(--canccu-type-title) !important;
-    }
-
-    &.canccu-is-claim[data-large][data-canccu-down="2"] .canccu-widget__body,
-    &.canccu-is-claim[data-large][data-canccu-down="3"] .canccu-widget__title {
-      font-size: var(--canccu-type-row) !important;
-    }
-
-    &.canccu-is-claim[data-large]:is([data-canccu-down="3"], [data-canccu-down="4"])
-      .canccu-widget__body,
-    &.canccu-is-claim[data-large][data-canccu-down="4"] .canccu-widget__title {
-      font-size: var(--canccu-type-meta) !important;
     }
   }
 

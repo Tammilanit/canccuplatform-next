@@ -111,7 +111,8 @@ export function fitAnnouncements(root: ParentNode): void {
       (inBox && pastFoot(box)) ||
       // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
       // a list that keeps its height, which neither the box's scroll size nor its children show.
-      statsPastFoot(box);
+      statsPastFoot(box) ||
+      statsCrowded(box);
     box.removeAttribute("data-no-details");
     // The last fit's clamps would let a larger step pass (a hidden body adds no height).
     const clamps = inBox || box.matches(FOOD);
@@ -145,6 +146,23 @@ function statsPastFoot(box: HTMLElement): boolean {
     parseFloat(s.borderBottomWidth) -
     parseFloat(s.paddingBottom);
   return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + 1);
+}
+
+/**
+ * Whether two of Right now's numbers draw into each other: a theme's tall face reaches past its
+ * line box into the row under it, which only the drawn text shows (dashboard.mjs statsApart).
+ */
+function statsCrowded(box: HTMLElement): boolean {
+  const drawn = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")].map((stat) => {
+    const range = stat.ownerDocument.createRange();
+    range.selectNodeContents(stat);
+    return range.getBoundingClientRect();
+  });
+  return drawn.some((a, i) =>
+    drawn
+      .slice(i + 1)
+      .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+  );
 }
 
 /**
