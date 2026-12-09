@@ -89,7 +89,7 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect(errorCode(text)).toBe("unsupported_media_type");
     await w.call("lead", "PUT", "/api/tournament/footage/settings", { photo_mb: 1 });
     const big = await sharp({
-      create: { width: 2000, height: 2000, channels: 3, noise: { type: "gaussian", mean: 128, sigma: 60 } },
+      create: { width: 2000, height: 2000, channels: 3, background: "#888888", noise: { type: "gaussian", mean: 128, sigma: 60 } },
     })
       .png()
       .toBuffer();
@@ -193,7 +193,8 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect(played.body).toContain("from the transcode");
     const original = await w.call("mika", "GET", `${done?.url ?? ""}?original=1`);
     expect(original.rawPayload.includes("HEVC")).toBe(true);
-    expect(w.reserved).toBe(done?.bytes ?? 0);
+    // The upload as sent is kept beside the playable one, and both count.
+    expect(w.reserved).toBe((done?.bytes ?? 0) + mp4("HEVC").length);
   });
 
   test("an H.264 clip is only moved to the front for streaming; an unreadable one is a warning", async () => {

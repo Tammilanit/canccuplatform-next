@@ -10,6 +10,7 @@ import { pageRoutes } from "./pages/index.js";
 import { privacyRoutes } from "./privacy.js";
 import { readerRoutes } from "./reader-key.js";
 import { finalsRoutes } from "./routes-finals.js";
+import { footageBotRoutes, footageRoutes } from "./routes-footage.js";
 import { meRoutes } from "./routes-me.js";
 import { playerRoutes } from "./routes-players.js";
 import { scoringRoutes } from "./routes-scoring.js";
@@ -58,10 +59,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     readerRoutes(event, deps);
     privacyRoutes(event, deps);
     cloneRoutes(event, deps);
+    footageRoutes(event, deps);
     pageRoutes(event, deps);
     done();
   });
   // The venue screen's read: a module's call, outside the event's hostname (screen-feed.ts).
   screenFeedRoutes(app, deps);
+  // The bot's footage from Discord: a module's call too (routes-footage.ts).
+  footageBotRoutes(app, deps);
   return app;
 }
