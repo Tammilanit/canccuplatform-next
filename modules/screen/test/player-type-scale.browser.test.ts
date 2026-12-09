@@ -172,7 +172,7 @@ function withRooms(boxes: typeof DASHBOARD) {
   const rooms = ROOMS.map((name, i) => ({ name, member_count: 14 - 2 * i }));
   voice.widgets = [{ ...(voice.widgets[0] as object), view: { rooms, qr: null, stale: false, empty: false } }]; // prettier-ignore
   const top = state.regions.find((r) => r.id === "top_games") as Region;
-  const games = Array.from({ length: 12 }, (_, i) => ({ game_id: `g_${String(i + 1)}`, name: `Demo Game ${String(i + 1)}`, rank: i + 1, hours: 400 - 30 * i, level: Math.max(1, 10 - i), move: "flat" })); // prettier-ignore
+  const games = Array.from({ length: 12 }, (_, i) => ({ game_id: `g_${String(i + 1)}`, name: `Demo Game ${String(i + 1)}`, rank: i + 1, hours: 400 - 30 * i, level: Math.max(1, 10 - i), move: "flat", peak_players: 4, peak_text: "peak: 4 players" })); // prettier-ignore
   top.widgets = [{ ...(top.widgets[0] as object), view: { window_hours: 96, games, others: { hours: 17 }, qr: null, stale: false, empty: false } }]; // prettier-ignore
   return state;
 }
@@ -196,6 +196,9 @@ describe.skipIf(browser === undefined)(
           expect(lists.top_games).toEqual([5, true]);
           expect(lists.right_now).toEqual([5, true]);
           expect(lists.voice).toEqual([6, false]);
+          // Top games' peak column stays out of a 4-column box, leaving the name its room (C2).
+          const peaks = await page.$$eval(".canccu-widget--top_games .canccu-widget__peak", (p) => p.filter((e) => getComputedStyle(e).display !== "none").length); // prettier-ignore
+          expect(peaks).toBe(0);
           const state = withRooms(HERO_LISTS);
           const hero = state.regions.find((r) => r.id === "hero") as Region;
           hero.widgets = [...hero.widgets, { ...(entries().get("countdown") as object) }];

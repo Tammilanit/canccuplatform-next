@@ -12,6 +12,25 @@ const QR: TreeNode = sec(
   el("figure", "qr", [img("image_url", "code"), el("figcaption", "caption", [f("label")])]),
 );
 
+/**
+ * A row's place on its list (contracts/screen.md, Moves on a list; #1030): "new", or ▲ and ▼ with
+ * the places; a flat move draws nothing (games.css).
+ */
+const MOVE: readonly TreeNode[] = [
+  sec(
+    "tag",
+    el("span", null, [f("tag")], {
+      class: [t("canccu-widget__tag canccu-widget__tag--"), f("tag")],
+    }),
+  ),
+  sec(
+    "move",
+    el("span", null, [f("moved")], {
+      class: [t("canccu-widget__move canccu-widget__move--"), f("move")],
+    }),
+  ),
+];
+
 export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   now_playing: [
     el("p", "title", [t("Playing now")]),
@@ -20,7 +39,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "games",
         el("li", "row", [
           el("strong", "name", [f("name")]),
-          el("span", "meta", [f("players"), trend("trend")]),
+          el("span", "meta", [f("players"), trend("trend"), ...MOVE]),
         ]),
       ),
       // The games not listed and the activities that match no game: counted, never named.
@@ -61,21 +80,10 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
             f("hours"),
             t(" h"),
             // A game new on the list says so in the move column (#1030); "rising" is the ▲ itself.
-            sec(
-              "tag",
-              el("span", null, [f("tag")], {
-                class: [t("canccu-widget__tag canccu-widget__tag--"), f("tag")],
-              }),
-            ),
-            sec(
-              "move",
-              el("span", null, [f("moved")], {
-                class: [t("canccu-widget__move canccu-widget__move--"), f("move")],
-              }),
-            ),
-            // Hours × players (#987): the most at once in the window, under its hours, so the
-            // name keeps its width in a third of the screen.
-            sec("peak_players", el("span", "players", [t("peak "), f("peak_players")])),
+            ...MOVE,
+            // Hours × players (#987), as "peak: 4 players" (#1030): drawn only where the box has
+            // room for it beside the name (data-roomy, fit.ts markWide; games.css).
+            sec("peak_text", el("span", "peak", [f("peak_text")])),
           ]),
         ]),
       ),
@@ -99,7 +107,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "rooms",
         el("li", "row", [
           el("strong", "name", [f("name")]),
-          el("span", "meta", [f("member_count")]),
+          el("span", "meta", [f("member_count"), ...MOVE]),
         ]),
       ),
     ]),

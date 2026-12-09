@@ -59,6 +59,10 @@
   }
 
   /* "rising" is the move's own ▲ (#1030); "new" stands in the move column. */
+  .canccu-widget--top_games:not([data-roomy]) .canccu-widget__peak {
+    display: none;
+  }
+
   .canccu-widget--top_games .canccu-widget__tag--rising {
     display: none;
   }

@@ -71,6 +71,13 @@ export function markWide(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(BOXES))
     if (box.clientHeight > 0)
       box.toggleAttribute("data-wide", box.clientWidth >= 2.2 * box.clientHeight);
+  // Top games' peak column (#1030, C2) only in a box of at least 60 % of the screen's width (the
+  // Pulse hero is 63 %): in a narrower one it took the name's room and folded the 5th game.
+  for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--top_games")) {
+    const layout = box.closest(".canccu-layout");
+    if (layout === null || box.clientWidth === 0) continue;
+    box.toggleAttribute("data-roomy", box.clientWidth >= LARGE * layout.clientWidth);
+  }
   // The large hero (#1030 D6): a hero of most of the screen, as the Pulse's, Split's and Hero's
   // and a grown showcase are, draws its number at the type scale's display step (type-scale.css).
   for (const box of root.querySelectorAll<HTMLElement>(
