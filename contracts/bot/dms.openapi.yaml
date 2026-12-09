@@ -1,0 +1,34 @@
+# Part of bot.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components).
+/api/bot/dms/dev-allowlist:
+  put:
+    tags: [dms]
+    operationId: setDevDmAllowlist
+    summary: Set who gets DMs on a dev host
+    description: |
+      Additive (#1038). Sets the bot's setting `dev_dm_allowlist` (contracts/bot.md, Direct messages): on a dev
+      host (`CANCCU_VERSION` `dev`) the bot sends a DM only to these Discord accounts and drops every other one;
+      a release host ignores the list. The whole list each time: blank ids are dropped and an id given twice is
+      kept once, in the order given; anything but at most 50 Discord user ids is 400 `invalid_request`. The
+      event-admin role itself (403 `missing_right`); 409 `event_archived`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../bot.openapi.yaml#/components/schemas/DevDmAllowlist"
+    responses:
+      "200":
+        description: The list as set.
+        content:
+          application/json:
+            schema:
+              $ref: "../bot.openapi.yaml#/components/schemas/DevDmAllowlist"
+      "400":
+        $ref: "../bot.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../bot.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../bot.openapi.yaml#/components/responses/Conflict"

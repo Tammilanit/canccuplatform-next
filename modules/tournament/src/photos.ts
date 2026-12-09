@@ -90,10 +90,10 @@ export async function cleanPhoto(body: unknown, contentType: string | undefined)
 }
 
 /**
- * The event's own folder for the champions' photos or the score screens; a file name is the
- * picture's id and its extension.
+ * The event's own folder for the champions' photos, the score screens or the sessions' game art
+ * (game-art.ts); a file name is the picture's id and its extension.
  */
-type Kind = "photos" | "screens";
+type Kind = "photos" | "screens" | "art";
 const folder = (root: string, kind: Kind) => join(root, requireTenant(), "tournament", kind);
 
 const relative = (kind: Kind, file: string) => `${kind}/${file}`;

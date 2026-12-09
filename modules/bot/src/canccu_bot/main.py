@@ -136,6 +136,7 @@ async def serve() -> None:
         http=outside,
         settings=SettingsClient(AdminClient(config.admin_url), config.module, service=identity),
         agenda=AgendaNow(module_url("agenda"), identity, outside),
+        dev=config.version == "dev",
         footage=TournamentFootage(module_url("tournament"), identity, outside),
     )
     directory = Directory(d)

@@ -32,6 +32,14 @@ const change = (button, done) => async (page) => {
   ]);
 };
 const openTabMenu = (page) => page.click(".bot-tabmenu summary");
+// The demo stack is a dev host: its Overview lists who gets DMs (#1038). One id added there.
+const addToDmAllowlist = async (page) => {
+  await page.fill(".bot-dms__add input.canccu-input", "100000000000000901");
+  await Promise.all([
+    page.waitForURL(/done=dms_listed/),
+    page.click('.bot-dms__add button:has-text("Add")'),
+  ]);
+};
 
 /** The shots, in the front pass's form; `DESK` and the rest are the pass's own. */
 export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
@@ -115,6 +123,18 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     viewport,
     { text: "What happened" },
   ]),
+  [
+    "discord-dm-allowlist",
+    "/bot/",
+    DESK,
+    { text: "only the accounts listed get DMs", act: addToDmAllowlist },
+  ],
+  [
+    "discord-dm-allowlist-phone",
+    "/bot/",
+    PHONE,
+    { text: "Direct messages on this dev host" },
+  ],
   [
     "discord-tab-menu-phone",
     "/bot/",

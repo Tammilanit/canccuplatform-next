@@ -18,6 +18,7 @@ import {
   tenantOf,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
+import { withArtFiles } from "./game-art.js";
 import { insertSession } from "./sessions.js";
 import { onSession, remember } from "./store.js";
 import type { SessionRow, TournamentRow } from "./types.js";
@@ -56,62 +57,70 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
     );
     const actor = actorOf(session);
     const at = (d: Date | null) => (d === null ? null : new Date(new Date(d).getTime() + shift));
-    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-      const { rows } = await c.query(`SELECT 1 FROM tournament_tournaments LIMIT 1`, []);
-      if (rows.length > 0)
-        throw conflict("tournament_not_empty", "This event has a tournament already.");
-      const ids = new Map<string, string>();
-      for (const t of from.tournaments) {
-        const id = idFor(request, "tn", `tournament-${t.id}`);
-        ids.set(t.id, id);
-        await c.query(
-          `INSERT INTO tournament_tournaments (id, name, is_default, settings, created_at) VALUES ($1, $2, $3, $4, $5)`,
-          [id, t.name, t.is_default, JSON.stringify(t.settings), deps.now()],
-        );
-        await remember(c, {
-          tournament_id: id,
-          action: "tournament.cloned",
-          actor,
-          at: deps.now(),
-          data: { source },
-        });
-      }
-      for (const s of from.sessions) {
-        const id = idFor(request, "ts", `session-${s.id}`);
-        await insertSession(
-          deps,
-          c,
-          target,
-          {
-            id,
-            tournament_id: ids.get(s.tournament_id) as string,
-            game: { id: s.game_id, name: s.game_name, art_url: s.game_art_url },
-            label: s.label,
-            places: s.places,
-            times: {
-              starts_at: at(s.starts_at) as Date,
-              registration_opens_at: at(s.registration_opens_at),
-              registration_closes_at: at(s.registration_closes_at) as Date,
-              ends_at: at(s.ends_at),
+    return withArtFiles(deps, (files) =>
+      idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+        const { rows } = await c.query(`SELECT 1 FROM tournament_tournaments LIMIT 1`, []);
+        if (rows.length > 0)
+          throw conflict("tournament_not_empty", "This event has a tournament already.");
+        const ids = new Map<string, string>();
+        for (const t of from.tournaments) {
+          const id = idFor(request, "tn", `tournament-${t.id}`);
+          ids.set(t.id, id);
+          await c.query(
+            `INSERT INTO tournament_tournaments (id, name, is_default, settings, created_at) VALUES ($1, $2, $3, $4, $5)`,
+            [id, t.name, t.is_default, JSON.stringify(t.settings), deps.now()],
+          );
+          await remember(c, {
+            tournament_id: id,
+            action: "tournament.cloned",
+            actor,
+            at: deps.now(),
+            data: { source },
+          });
+        }
+        for (const s of from.sessions) {
+          const id = idFor(request, "ts", `session-${s.id}`);
+          await insertSession(
+            deps,
+            c,
+            target,
+            {
+              id,
+              tournament_id: ids.get(s.tournament_id) as string,
+              // The source's copy is the source event's file: the new event copies the link again.
+              game: {
+                id: s.game_id,
+                name: s.game_name,
+                art_url: s.game_art_source ?? s.game_art_url,
+              },
+              label: s.label,
+              places: s.places,
+              times: {
+                starts_at: at(s.starts_at) as Date,
+                registration_opens_at: at(s.registration_opens_at),
+                registration_closes_at: at(s.registration_closes_at) as Date,
+                ends_at: at(s.ends_at),
+              },
+              is_final: s.is_final,
+              mode: s.mode,
+              settings: s.settings,
+              show_preset: s.show_preset,
             },
-            is_final: s.is_final,
-            mode: s.mode,
-            settings: s.settings,
-            show_preset: s.show_preset,
-          },
-          keyFor(request, `run-${s.id}`),
-        );
-        await onSession(deps, c, id, actor, (w) => {
-          w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
-          if (w.l.s.status === "registration_open")
-            w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
-          return Promise.resolve();
-        });
-      }
-      return {
-        status: 201,
-        body: { tournaments: from.tournaments.length, sessions: from.sessions.length },
-      };
-    });
+            keyFor(request, `run-${s.id}`),
+            files,
+          );
+          await onSession(deps, c, id, actor, (w) => {
+            w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
+            if (w.l.s.status === "registration_open")
+              w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
+            return Promise.resolve();
+          });
+        }
+        return {
+          status: 201,
+          body: { tournaments: from.tournaments.length, sessions: from.sessions.length },
+        };
+      }),
+    );
   });
 }
