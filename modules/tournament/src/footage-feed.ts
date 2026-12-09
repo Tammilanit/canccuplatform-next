@@ -57,15 +57,17 @@ export function footageNow(
   items: Showable[],
   now: number,
   perHour: number,
+  /** Where a pushed or pinned item is looked for: any approved item, not just the pool in rotation. */
+  overrides: Showable[] = items,
 ): { item: Showable; until: number } | null {
-  if (items.length === 0) return null;
+  if (items.length === 0 && overrides.length === 0) return null;
   const slot = Math.floor(now / SLOT_MS);
   const until = (slot + 1) * SLOT_MS;
-  const pushed = items
+  const pushed = overrides
     .filter((x) => x.push_at !== null && x.push_at > now - SLOT_MS && x.push_at <= now)
     .sort((a, b) => (b.push_at ?? 0) - (a.push_at ?? 0))[0];
   if (pushed !== undefined) return { item: pushed, until };
-  const pinned = items.find((x) => x.pinned);
+  const pinned = overrides.find((x) => x.pinned);
   if (pinned !== undefined) return { item: pinned, until };
   const order = fairOrder(items);
   const cycle = Math.max(order.length, Math.ceil(HOUR_MS / (SLOT_MS * Math.max(1, perHour))));
@@ -114,9 +116,9 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
     session_id: string | null;
     per_hour: number | null;
   }[];
-  const items = (own: boolean) =>
+  const items = (own: boolean | null) =>
     all
-      .filter((r) => (r.session_id === sessionId) === own)
+      .filter((r) => own === null || (r.session_id === sessionId) === own)
       .map((r) => ({
         id: r.id,
         kind: r.kind,
@@ -131,10 +133,13 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
       }));
   const mine = items(true);
   const pool = mine.length > 0 ? mine : items(false);
-  const shown = footageNow(pool, now.getTime(), all[0]?.per_hour ?? 3);
+  const shown = footageNow(pool, now.getTime(), all[0]?.per_hour ?? 3, items(null));
   return {
     footage: shown === null ? null : footageView(shown),
     // While there is footage to show, the screens read again when the slot turns.
-    next: pool.length === 0 ? null : (Math.floor(now.getTime() / SLOT_MS) + 1) * SLOT_MS,
+    next:
+      pool.length === 0 && all.length === 0
+        ? null
+        : (Math.floor(now.getTime() / SLOT_MS) + 1) * SLOT_MS,
   };
 }

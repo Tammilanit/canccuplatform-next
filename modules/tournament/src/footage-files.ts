@@ -21,6 +21,8 @@ export interface Sniffed {
   ext: string;
 }
 
+const MP4_BRANDS = /^(isom|iso[2456]|mp4[12]|avc1|M4V |3g)/;
+
 /** What the first bytes say a file is; null for anything but the photo and clip types taken. */
 export function sniff(head: Buffer): Sniffed | null {
   const at = (i: number, s: string) => head.subarray(i, i + s.length).toString("latin1") === s;
@@ -29,7 +31,9 @@ export function sniff(head: Buffer): Sniffed | null {
   if (at(0, "\x89PNG")) return { kind: "photo", type: "image/png", ext: "png" };
   if (at(0, "RIFF") && at(8, "WEBP")) return { kind: "photo", type: "image/webp", ext: "webp" };
   if (at(4, "ftypqt")) return { kind: "clip", type: "video/quicktime", ext: "mov" };
-  if (at(4, "ftyp")) return { kind: "clip", type: "video/mp4", ext: "mp4" };
+  // Only video brands: HEIC, AVIF and M4A share the ISO-BMFF box but are not clips.
+  if (at(4, "ftyp") && MP4_BRANDS.test(head.subarray(8, 12).toString("latin1")))
+    return { kind: "clip", type: "video/mp4", ext: "mp4" };
   if (at(0, "\x1a\x45\xdf\xa3")) return { kind: "clip", type: "video/webm", ext: "webm" };
   return null;
 }

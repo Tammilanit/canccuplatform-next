@@ -88,9 +88,10 @@ async function one(deps: AppDeps, clip: Claimed): Promise<void> {
   });
   if (plan === "remux") {
     await place(deps.filesDir, out, name);
+    const done = await settle(deps, clip.id, { codec: "ok", file: name, bytes: made });
+    // The upload goes only once the row points at the new file; a failed settle must not lose the clip.
     if (name !== clip.file) await rm(input, { force: true });
-    if (!(await settle(deps, clip.id, { codec: "ok", file: name, bytes: made })))
-      return dropMade(deps, name, made);
+    if (!done) return dropMade(deps, name, made);
     await releaseHeld(deps.storage, before, deps.log);
     await offer(deps, name, made);
     return;

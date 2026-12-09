@@ -107,24 +107,32 @@ export function privateAddress(address: string): boolean {
   return PRIVATE.check(address, family === 4 ? "ipv4" : "ipv6");
 }
 
-/** DNS as usual, but an answer in a private range fails the connection. */
-const publicOnly: LookupFunction = ((
-  host: string,
-  options: object,
-  done: (err: Error | null, address?: unknown, family?: number) => void,
-) => {
-  dnsLookup(host, { ...options, all: false }, (err, address, family) => {
-    if (err !== null) {
-      done(err);
-      return;
-    }
-    if (privateAddress(address)) {
-      done(new Error("private address"));
-      return;
-    }
-    done(null, address, family);
-  });
-}) as unknown as LookupFunction;
+/**
+ * DNS as usual, but an answer in a private range fails the connection. Node's happy-eyeballs
+ * connect asks for `all: true` and wants an array back; a single-address caller wants a string.
+ */
+export const lookupWith = (isPrivate: (address: string) => boolean): LookupFunction =>
+  ((
+    host: string,
+    options: { all?: boolean },
+    done: (err: Error | null, address?: unknown, family?: number) => void,
+  ) => {
+    dnsLookup(host, { ...options, all: true }, (err, found) => {
+      if (err !== null) {
+        done(err);
+        return;
+      }
+      const list = found as { address: string; family: number }[];
+      if (list.length === 0 || list.some((a) => isPrivate(a.address))) {
+        done(new Error("private address"));
+        return;
+      }
+      if (options.all === true) done(null, list);
+      else done(null, list[0]?.address, list[0]?.family);
+    });
+  }) as unknown as LookupFunction;
+
+const publicOnly = lookupWith(privateAddress);
 
 /** The real fetch: https only, the host list and the address check on every hop. */
 export const fetchLink: FetchLink = async (start, o) => {
