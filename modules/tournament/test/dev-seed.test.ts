@@ -31,8 +31,8 @@ const seed = (force = false) =>
 
 type Row = Record<string, unknown>;
 
-async function sessions(tournament?: unknown): Promise<Row[]> {
-  const q = tournament === undefined ? "" : `?tournament_id=${String(tournament)}`;
+async function sessions(tournament?: string): Promise<Row[]> {
+  const q = tournament === undefined ? "" : `?tournament_id=${tournament}`;
   return json(await w.call(null, "GET", `/api/tournament/sessions${q}`)).sessions as Row[];
 }
 
@@ -135,7 +135,7 @@ describe.skipIf(!DATABASE_URL)("the demo cup", () => {
 
   test("a Test Cup's crew actions neither freeze the demo cup nor are touched by the seed", async () => {
     await seed();
-    const demo = (await sessions())[0]?.tournament_id;
+    const demo = (await sessions())[0]?.tournament_id as string;
     const test = await testCup();
     const theirs = await sessions(test.id);
     w.now = at(DAY);
