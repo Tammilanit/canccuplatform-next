@@ -776,3 +776,113 @@
         $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+/api/tenants/current/storage/target:
+  get:
+    tags: [storage]
+    operationId: getStorageTarget
+    summary: Where the event's uploads go (the platform or the event's own bucket)
+    description: |
+      Right `tenants.event.write`. Never answers the secret: `secret_set` and `tested_at` say it is there
+      (contracts/tenants.md, Event storage).
+    security:
+      - session: []
+    responses:
+      "200":
+        description: The setting.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/StorageTarget"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+  put:
+    tags: [storage]
+    operationId: putStorageTarget
+    summary: Set where the event's uploads go; a bucket is tested first
+    description: |
+      Right `tenants.event.write`. An `s3` setting runs Test connection first, in the request: a failed test is
+      422 `storage_test_failed` with `error.test` (`step`, `code`), and nothing is saved. The endpoint must be
+      https on port 443 at a public address (the address guard). A stale `version` is 409 `version_conflict`;
+      `secret` left out for a new endpoint, bucket or access key is 422 `secret_required`; more than 10 tests in
+      10 minutes (saves included) is 429 `rate_limited`. Files already in the old bucket stay there and stay
+      readable; only new files go to the new place. Audited; emits `tenants.tenant.changed` with `storage`.
+    security:
+      - session: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/StorageSettingSave"
+    responses:
+      "200":
+        description: Saved; the new setting.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/StorageTarget"
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../tenants.openapi.yaml#/components/responses/Conflict"
+      "422":
+        description: "`storage_test_failed` (with `error.test`) or `secret_required`."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "429":
+        description: "`rate_limited`: more than 10 storage tests in 10 minutes."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+/api/tenants/current/storage/target/test:
+  post:
+    tags: [storage]
+    operationId: testStorageTarget
+    summary: Test connection to a bucket without saving it
+    description: |
+      Right `tenants.event.write`. Writes `<prefix>canccu-test/<random>.txt` (16 bytes), reads its size back
+      and deletes it, 10 s per step, at an address the guard allows. Answers the first step that failed and a
+      code, never the bucket's own text. Audited as `tenants.storage.tested` (the endpoint, the bucket and the
+      result; never the secret). At most 10 tests per event in 10 minutes, else 429 `rate_limited`.
+    security:
+      - session: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/StorageSetting"
+    responses:
+      "200":
+        description: The test's result, passed or not.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/StorageTestResult"
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+      "422":
+        description: "`secret_required`."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "429":
+        description: "`rate_limited`."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"

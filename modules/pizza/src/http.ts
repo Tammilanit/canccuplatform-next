@@ -6,6 +6,7 @@ import type {
   Logger,
   Outbox,
   RightsChecker,
+  EventFiles,
   SecretBox,
   Session,
   SqlClient,
@@ -48,6 +49,8 @@ export interface AppDeps {
   live: LiveHub;
   /** The shared files volume (`/files`): receipts under `<tenant>/pizza/receipts/`. */
   filesRoot: string;
+  /** The receipt photos, which an event with its own bucket keeps there (#949, Q6 A). */
+  files: EventFiles;
   /** Seals the AI reader's provider key; null without `CANCCU_SECRETS_KEY`, so no key can be set. */
   secrets: SecretBox | null;
   /** The AI reader for a provider key (the fake one in CI). */

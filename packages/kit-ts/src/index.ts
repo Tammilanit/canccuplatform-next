@@ -6,6 +6,7 @@ export * from "./config.js";
 export * from "./context.js";
 export * from "./db.js";
 export * from "./errors.js";
+export * from "./event-files.js";
 export * from "./health.js";
 export * from "./log.js";
 export * from "./migrations.js";

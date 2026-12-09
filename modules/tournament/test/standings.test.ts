@@ -273,4 +273,42 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     expect(del.statusCode).toBe(204);
     expect((await w.call(null, "GET", photo?.url ?? "")).statusCode).toBe(404);
   });
+
+  test("a champions photo in the event's bucket is served, and its delete reaches the bucket", async () => {
+    const t = (await played(["p1", "p2"], { label: "Opener" })).tournament_id;
+    w.files.moves = true;
+    const jpeg = await sharp({
+      create: { width: 32, height: 24, channels: 3, background: "#ff3ddc" },
+    })
+      .jpeg()
+      .toBuffer();
+    const before = w.reserved;
+    const put = await w.app.inject({
+      method: "PUT",
+      url: `/api/tournament/tournaments/${t}/photos/winner`,
+      headers: {
+        host: "demo.test",
+        cookie: "canccu_session=lead",
+        "content-type": "image/jpeg",
+        "idempotency-key": key(),
+      },
+      payload: jpeg,
+    });
+    expect(put.statusCode).toBe(200);
+    expect(w.files.offers.map((o) => [o.tenant, o.path.split("/")[0]])).toEqual([
+      ["demo", "photos"],
+    ]);
+    expect(await w.files.moveAll()).toBe(1);
+    const page = json(await w.call(null, "GET", `/api/tournament/tournaments/${t}/champions`));
+    const photo = (page.photos as { url: string }[])[0];
+    const img = await w.call(null, "GET", photo?.url ?? "");
+    expect(img.statusCode).toBe(200);
+    expect((await sharp(img.rawPayload).metadata()).width).toBe(32);
+    const del = await w.call("lead", "DELETE", `/api/tournament/tournaments/${t}/photos/winner`);
+    expect(del.statusCode).toBe(204);
+    expect(w.files.forgotten).toHaveLength(1);
+    expect(w.files.bucket.size).toBe(0);
+    // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
+    expect(w.reserved).toBe(before);
+  });
 });

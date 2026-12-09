@@ -206,7 +206,7 @@ describe.skipIf(!DATABASE_URL)("render dispatch failures", () => {
     expect(tmpFiles()).toEqual([]);
   }, 20_000);
 
-  const upkeep = () => ({ db: h.db, storage: h.quota, filesRoot: h.filesRoot });
+  const upkeep = () => ({ db: h.db, storage: h.quota, files: h.files, filesRoot: h.filesRoot });
   /** A recount run now, against one run after everything settled: equal unless one was raced. */
   const recountRaced = async () => {
     const raced = h.storage.used.alpha;

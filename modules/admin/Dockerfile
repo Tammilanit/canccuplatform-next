@@ -9,13 +9,16 @@ COPY packages/ui/ui.css packages/ui/ui.css
 # server (issue #709); the image of a commit then always seeds that commit's demo profile.
 COPY events/demo/profile.yaml events/demo/profile.yaml
 COPY events/demo/assets/ events/demo/assets/
+# The help page "How do I get a bucket?" draws this file (#949), so the docs and the page agree.
+COPY docs/operations/event-bucket.md docs/operations/event-bucket.md
 COPY modules/admin/ modules/admin/
 # pip resolves the relative kit path against the wrong directory in a build; make it absolute.
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/admin/pyproject.toml \
  && pip install ./modules/admin
 WORKDIR /repo/modules/admin
 ENV CANCCU_CONTRACTS_DIR=/repo/contracts CANCCU_DECLARATIONS_DIR=/repo/modules/admin/declarations \
-    CANCCU_MIGRATIONS_DIR=/repo/modules/admin/migrations CANCCU_UI_CSS=/repo/packages/ui/ui.css
+    CANCCU_MIGRATIONS_DIR=/repo/modules/admin/migrations CANCCU_UI_CSS=/repo/packages/ui/ui.css \
+    CANCCU_EVENT_BUCKET_HELP=/repo/docs/operations/event-bucket.md
 USER nobody
 EXPOSE 8080
 CMD ["python", "-m", "canccu_admin.main"]
