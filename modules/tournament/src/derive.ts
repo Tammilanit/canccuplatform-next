@@ -17,7 +17,7 @@ import { keepVersion } from "./versions.js";
 import { resent, rosterTaken } from "./where-to-go.js";
 import { isBracket, matchView, singleMatchId, teamOf } from "./views.js";
 
-const RUN: Actor = { user_id: null, name: "the run" };
+export const RUN: Actor = { user_id: null, name: "the run" };
 
 type Data = Record<string, unknown>;
 
