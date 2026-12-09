@@ -73,6 +73,17 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     w = await world(pool);
   });
 
+  test("on an event with no default tournament the Test Cup is not made the default", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    const run = await tickAt(w, d, 0);
+    const rows = (await pool.query<{ name: string; is_default: boolean }>(`SELECT name, is_default FROM tournament_tournaments ORDER BY is_default DESC`)).rows; // prettier-ignore
+    expect(rows).toEqual([
+      { name: "Tournament", is_default: true },
+      { name: `Test Cup ${run.id}`, is_default: false },
+    ]);
+  });
+
   test("S1 with the simulated crew: the Test Cup, both sessions, the sign-ups, the bracket", async () => {
     const demo = await createSession(w); // the event's default tournament, made first
     const admin = fakeDevSignIn();

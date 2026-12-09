@@ -22,6 +22,12 @@ export async function setUpCup(x: StepCtx): Promise<Outcome> {
   }
   const crew = crewOf(x);
   if (x.run.tournament_id === "") {
+    // The first tournament made is the event's default, and #1034's cleanup refuses the default
+    // one: on an event that has none yet (a fresh CI stack), make the plain one first, as the
+    // first session would (P8), so the Test Cup is never the default.
+    const all = ok(await crew.call("GET", "/api/tournament/tournaments"), "the tournaments").body;
+    if (!(all.tournaments as { is_default: boolean }[]).some((t) => t.is_default))
+      ok(await crew.call("POST", "/api/tournament/tournaments", { name: "Tournament" }), "the default tournament"); // prettier-ignore
     const minutes = x.run.speed === "fast" ? 1 : SLOT_MINUTES;
     const a = await crew.call("POST", "/api/tournament/tournaments", {
       name: `Test Cup ${x.run.id}`,
