@@ -50,11 +50,12 @@ export function footageRoutes(app: FastifyInstance, deps: AppDeps): void {
         discord_user_id: null,
         name: me.userName,
       });
-      return addFootage(deps, request, reply, `user:${me.userId}`, {
+      const a = await addFootage(deps, request, `user:${me.userId}`, {
         ...inc,
         source: "hub",
         source_ref: null,
       });
+      return reply.status(a.status).send(a.body);
     });
   });
 
@@ -188,7 +189,12 @@ export function footageBotRoutes(app: FastifyInstance, deps: AppDeps): void {
           sender,
           field("session_id") || undefined,
         );
-        return addFootage(deps, request, reply, "service:bot", { ...inc, source, source_ref: ref });
+        const a = await addFootage(deps, request, "service:bot", {
+          ...inc,
+          source,
+          source_ref: ref,
+        });
+        return reply.status(a.status).send(a.body);
       });
     });
   });

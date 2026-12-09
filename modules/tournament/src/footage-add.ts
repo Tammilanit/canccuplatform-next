@@ -6,7 +6,7 @@
  * a clip waits for the codec step (footage-clips.ts) before it is offered to the event's bucket.
  */
 import { readFile, rm, writeFile } from "node:fs/promises";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyRequest } from "fastify";
 import { KitError, holdCount, releaseHeld } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
@@ -15,8 +15,10 @@ import type { Received } from "./footage-files.js";
 import { checkLink } from "./footage-links.js";
 import { footageView, rowOf, settingsOf } from "./footage.js";
 import type { Settings } from "./footage.js";
-import { idFor, idempotent } from "./http.js";
+import { idFor } from "./http.js";
 import type { AppDeps } from "./http.js";
+import { keyOf, once } from "./idempotency.js";
+import type { Answer } from "./idempotency.js";
 import { cleanPhoto } from "./photos.js";
 import { mustSession } from "./store.js";
 
@@ -143,13 +145,13 @@ async function copyOf(deps: AppDeps, s: Settings, link: string): Promise<Ready |
   return ready(deps, s, to, got.bytes).catch(() => null);
 }
 
+/** The write's answer, kept for its retry (as `idempotent`, but a page sends it on as a redirect). */
 export async function addFootage(
   deps: AppDeps,
   request: FastifyRequest,
-  reply: FastifyReply,
   caller: string,
   inc: Incoming,
-): Promise<FastifyReply> {
+): Promise<Answer> {
   const now = deps.now();
   let file: Ready | null = null;
   try {
@@ -170,19 +172,21 @@ export async function addFootage(
     const id = idFor(request, "ft", "footage");
     const name = kept === null ? null : `${id}.${kept.ext}`;
     const did = { ran: false };
-    const answered = await idempotent(deps, request, reply, caller, async (c) => {
-      did.ran = true;
-      await holdCount(c, deps.storage);
-      if (kept !== null && name !== null) {
-        await deps.storage.reserve(kept.bytes);
-        await place(deps.filesDir, kept.path, name);
-      }
-      try {
-        await c.query(
-          `INSERT INTO tournament_footage (id, session_id, kind, source, source_ref, state, link, copy,
+    const key = keyOf(request.headers["idempotency-key"]);
+    const answered = await deps.db.tenant((c) =>
+      once(c, caller, key, now, async () => {
+        did.ran = true;
+        await holdCount(c, deps.storage);
+        if (kept !== null && name !== null) {
+          await deps.storage.reserve(kept.bytes);
+          await place(deps.filesDir, kept.path, name);
+        }
+        try {
+          await c.query(
+            `INSERT INTO tournament_footage (id, session_id, kind, source, source_ref, state, link, copy,
              file, type, bytes, codec, user_id, discord_user_id, name, tagged, decided_at, created_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
-          [
+            [
             id, session, kept?.kind ?? "link", inc.source, inc.source_ref,
             inc.source === "photos" ? "approved" : "pending", link,
             link === null ? "none" : copy !== null ? "saved" : "failed",
@@ -190,16 +194,17 @@ export async function addFootage(
             inc.sender.user_id, inc.sender.discord_user_id, inc.sender.name, JSON.stringify(tagged),
             inc.source === "photos" ? now : null, now,
           ], // prettier-ignore
-        );
-      } catch (err) {
-        if (name !== null) await removeFile(deps, name);
-        if (kept !== null) await releaseHeld(deps.storage, kept.bytes, deps.log);
-        if ((err as { code?: string }).code === "23505")
-          throw conflict("footage_exists", "That message is in the queue already.");
-        throw err;
-      }
-      return { status: 201, body: { footage: footageView(await rowOf(c, id)) } };
-    });
+          );
+        } catch (err) {
+          if (name !== null) await removeFile(deps, name);
+          if (kept !== null) await releaseHeld(deps.storage, kept.bytes, deps.log);
+          if ((err as { code?: string }).code === "23505")
+            throw conflict("footage_exists", "That message is in the queue already.");
+          throw err;
+        }
+        return { status: 201, body: { footage: footageView(await rowOf(c, id)) } };
+      }),
+    );
     if (!did.ran && kept !== null) await rm(kept.path, { force: true });
     // A clip is offered once the codec step has made it playable (footage-clips.ts).
     if (did.ran && kept?.kind === "photo" && name !== null) await offer(deps, name, kept.bytes);

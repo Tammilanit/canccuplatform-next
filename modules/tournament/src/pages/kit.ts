@@ -116,12 +116,13 @@ function send(
     .send(doc.toString());
 }
 
-export type CrewTab = "sessions" | "standings" | "settings";
+export type CrewTab = "sessions" | "standings" | "footage" | "settings";
 
 function tabs(c: PageCtx, current: CrewTab): Tab[] {
   const all: [CrewTab, string, string, boolean][] = [
     ["sessions", `${PREFIX}crew`, "Sessions", true],
     ["standings", `${PREFIX}crew/standings`, "Standings and final", true],
+    ["footage", `${PREFIX}crew/footage`, "Clips and photos", true],
     ["settings", `${PREFIX}crew/settings`, "Settings", isLead(c)],
   ];
   return all
@@ -161,7 +162,10 @@ export async function crewPage(
       /><link rel="stylesheet" href="${PREFIX}static/setup.css" /><link
         rel="stylesheet"
         href="${PREFIX}static/format.css"
-      /><link rel="stylesheet" href="${PREFIX}static/scoring.css" />
+      /><link rel="stylesheet" href="${PREFIX}static/scoring.css" /><link
+        rel="stylesheet"
+        href="${PREFIX}static/footage.css"
+      />
       <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
     session: { userName: c.session.userName, rights: c.session.rights },
@@ -196,6 +200,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/tournament.css" />
         <link rel="stylesheet" href="${PREFIX}static/card.css" />
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
+        <link rel="stylesheet" href="${PREFIX}static/footage.css" />
         <script src="${PREFIX}static/tournament.js" defer></script>
       </head>
       <body class="canccu-page canccu-surface canccu-surface--hub trn-hub">
