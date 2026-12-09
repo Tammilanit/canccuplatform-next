@@ -206,6 +206,33 @@
       font-size: var(--canccu-type-number) !important;
     }
 
+    /* A countdown or hot game too large for its box steps whole steps down (fit.ts stepDown,
+       `data-canccu-down`), never to a size between. */
+    &:is([data-canccu-down="1"]) .canccu-widget__big {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &:is([data-canccu-down="2"], [data-canccu-down="3"], [data-canccu-down="4"])
+      .canccu-widget__big {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="1"]) .canccu-widget__big {
+      font-size: var(--canccu-type-number) !important;
+    }
+
+    &[data-large]:is([data-canccu-down="2"]) .canccu-widget__big {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &.canccu-widget--countdown:not([data-canccu-down="0"]) .canccu-widget__headline {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    &[data-large].canccu-widget--countdown[data-canccu-down="1"] .canccu-widget__headline {
+      font-size: var(--canccu-type-title) !important;
+    }
+
     /* Portrait's ticker band is 4/3 of landscape's: its run takes the title step to fill it. */
     &.canccu-widget--ticker:is(.canccu-layout--pulse_portrait *)
       :is(.canccu-widget__run, .canccu-widget__run *) {

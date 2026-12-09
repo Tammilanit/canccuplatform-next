@@ -67,6 +67,8 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       const digits = partsOf(f, "big");
       expect(digits.length).toBeGreaterThan(0);
       expect(largest(digits)).toBeGreaterThan(largest(f.parts.filter((p) => !digits.includes(p))));
+      // A whole step of the type scale, never one between (#1030).
+      expect(["16.0", "8.0", "5.5", "4.0"]).toContain((largest(digits) / f.unit).toFixed(1));
     },
   );
 

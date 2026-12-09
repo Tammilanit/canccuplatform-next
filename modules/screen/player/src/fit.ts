@@ -186,9 +186,12 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
 function stepDown(box: HTMLElement, over: () => boolean): void {
   let i = 0;
   box.style.setProperty("--canccu-fit", "1");
+  // A box on the type scale (type-scale.css) steps its parts a whole step down instead (#1030).
+  box.dataset.canccuDown = "0";
   while (over() && i < STEPS.length - 1) {
     i += 1;
     box.style.setProperty("--canccu-fit", String(STEPS[i]));
+    box.dataset.canccuDown = String(i);
   }
 }
 
