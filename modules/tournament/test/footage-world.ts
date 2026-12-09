@@ -38,14 +38,14 @@ export async function share(
   w: World,
   who: string,
   parts: Part[],
-  o: { url?: string; key?: string } = {},
+  o: { url?: string; key?: string; host?: string } = {},
 ) {
   const body = multipart(parts);
   return w.app.inject({
     method: "POST",
     url: o.url ?? "/api/tournament/footage",
     headers: {
-      host: "demo.test",
+      host: o.host ?? "demo.test",
       cookie: `canccu_session=${who}`,
       "content-type": body.type,
       "idempotency-key": o.key ?? `f-${String(Math.random()).slice(2)}`,

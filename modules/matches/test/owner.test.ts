@@ -268,6 +268,44 @@ describe.skipIf(!DATABASE_URL)("the owner's API and the rest", () => {
     expect(open.entrants).toHaveLength(2);
   });
 
+  test("the hub's delete drops a draft screenshot, unnames a saved one and the placement", async () => {
+    const run = await createRun(w, { entrants: players(3) });
+    const r = runOf(await post(`${run.id}/steps/lock_and_start`));
+    const m = r.matches[0]?.id ?? "";
+    const shot = async (file: string) =>
+      json(await post(`${run.id}/matches/${m}/screenshots`, { file, draft: { places: [] } }, "p1"))
+        .screenshot_id as string;
+    const draft = await shot("demo/matches/shot-1.png");
+    const saved = await shot("demo/matches/shot-2.png");
+    await post(`${run.id}/matches/${m}/screenshots/${saved}/decide`, { decision: "saved" });
+    const order = ["u_p1", "u_p2", "u_p3"].map(
+      (u) => r.entrants.find((e) => e.user_id === u)?.id ?? "",
+    );
+    expect((await post(`${run.id}/matches/${m}/games`, { result: order })).statusCode).toBe(200);
+    await post(`${run.id}/steps/start_scoring`);
+    expect(runOf(await post(`${run.id}/steps/score_ready`)).state).toBe("done");
+    const before = json(await w.call("p1", "GET", "/api/matches/me/export"));
+    expect((before.screenshots as unknown[]).length).toBe(2);
+    expect((before.placements as unknown[]).length).toBe(1);
+
+    expect((await w.call("p1", "DELETE", "/api/matches/me")).statusCode).toBe(204);
+    const shots = await pool.query<{ id: string; by: string | null; name: string | null }>(
+      `SELECT id, uploaded_by_user_id AS by, uploaded_by_name AS name FROM matches_screenshots`,
+    );
+    expect(shots.rows.map((s) => s.id)).not.toContain(draft);
+    expect(shots.rows).toEqual([{ id: saved, by: null, name: null }]);
+    const placed = await pool.query<{ placements: { people: Record<string, unknown>[] }[] }>(
+      `SELECT placements FROM matches_runs WHERE id = $1`,
+      [run.id],
+    );
+    const people = placed.rows[0]?.placements.flatMap((p) => p.people) ?? [];
+    expect(people).toContainEqual({ user_id: null, discord_user_id: null, name: "Removed player" });
+    expect(people.map((p) => p.user_id)).toEqual(expect.arrayContaining(["u_p2", "u_p3"]));
+    expect(JSON.stringify(people)).not.toMatch(/u_p1|Player 1|100000000000000001/);
+    const after = json(await w.call("p1", "GET", "/api/matches/me/export"));
+    expect(after).toMatchObject({ screenshots: [], placements: [] });
+  });
+
   test("the hub's delete also clears the caller's person from the bot's requests", async () => {
     const run = await createRun(w, { entrants: players(3) });
     await post(`${run.id}/steps/move_to_lobby`);
