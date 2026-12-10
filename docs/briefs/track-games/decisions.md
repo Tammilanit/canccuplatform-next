@@ -1,0 +1,35 @@
+# Games track · The product owner's decisions
+
+> The record of the product owner's answers to the [Games pack](../track-games.md) (#173), given on the Games Decisions page on 2026-12-10, and of the three changes the product owner made in the same session. The [Plan](../track-games.md#plan) turns it into the track's design and issue set; where this record's changes and an answer disagree, the changes win.
+
+## The ten questions decided in the session
+All ten as recommended.
+
+| Question | Answer |
+|---|---|
+| [D1](questions.md#d1--a-games-module-or-the-bot) · A games module, or the bot | **A**: a small `games` module (its own container) for the catalogue, the order, the main games, moderation, surges and the Games pages |
+| [D2](questions.md#d2--the-contract-change) · The contract change | **A**: one breaking contract PR first, with the product owner's accept: the baseline and members' additions go |
+| [U1](questions.md#u1--where-games-lives-in-the-hub) · Where Games lives in the hub | **B**: a Games tab in the hub (direction B), with the product owner's note below |
+| [U4](questions.md#u4--when-a-game-gets-hot) · When a game gets hot | **B**: level and rising, +2 in 10 minutes by default |
+| [D5](questions.md#d5--two-different-people) · "Two different people" | **A**: the bot counts different members per typed name (made obsolete by change 1 below) |
+| [E1](questions.md#e1--a-typed-name-on-the-hall-screens) · A typed name on the hall screens | **B**: after an organiser has seen it, with a word filter (made obsolete by change 1 below) |
+| [L3](questions.md#l3--which-art-goes-where) · Which art goes where | **B**: two shapes, the square image in lists and a large picture in heroes, with the product owner's note below |
+| [L1](questions.md#l1--a-qr-on-the-halls-hot-game) · A QR on the hall's hot game | **A**: yes, a "Follow it" QR in the hero only |
+| [P1](questions.md#p1--the-issue-set) · The issue set | **A**: G1–G7 in three packages, as proposed |
+| [P2](questions.md#p2--the-exit-criterion) · The exit criterion | **B**: the roadmap's, plus a follower's push and a main game leading the lists |
+
+## The other 36
+No objection: **U2, U3, U5, U6, U7, U8, U9, U10 · L2, L4, L5, L6, L7 · D3, D4, D6, D7, D8, D9, D10, D11 · E2, E3, E4, E5, E6, E7, E8, E9 · O1, O2, O3, O4, O5, O6 · P3** are accepted as recommended in [the question bank](questions.md). The changes below then change parts of U7, U9, D3, D10, E4 and O3; the Plan says which.
+
+## The product owner's notes
+- **On U1:** a search in the hub to find favourites and add them; and a main game list per event, for the games played at every occasion of a recurring LAN.
+- **On L3:** game imagery must be of high enough quality.
+
+## What the session changed
+Three changes, made by the product owner in the same session on 2026-12-10, after the answers above.
+
+1. **The catalogue is Discord's detectable list, nothing else.** A game exists on the platform only if it is on Discord's list of detectable applications (`GET /api/v10/applications/detectable`, cached daily as D3 A, about 25,700 entries). An activity counts when its application id is on the list, or else when its name equals a listed name or alias (case-insensitive). Everything else is not a game: it is not stored as one, counted, listed or shown. No typed games anywhere: no organiser typed adds, no "name-only from 2 players". This replaces decision 3 of 2026-11-28 (name-only activities shown from 2 players) and drops E1 (the word filter and the screens' wait), U7's "Show now", the typed-name `seen_by` (D5) and the typed-name pruning; `source: players` goes from the contract. Search, for organisers and attendees, finds from Discord's list only.
+2. **Main games, no limit** (U9 changed from A to B). The organiser's ordered list is called **Main games** in the UI; any number of games. The clone copies it, so a recurring LAN keeps its main games (the U1 note).
+3. **The ignore list.** The pack's "hide" (U7, E4 A) becomes **Ignore**: an ignored game is left out of every game count, list, board and surge on the platform, including what is built today: the bot's Top games, Playing now, player-hours and peaks, the stats pages and the screen widgets (`top_games`, `now_playing`, the hot game). Its activity never brings it back. Set by the event admin and the crew: a right `games.ignore.write`, in the crew presets. Audited; un-ignore restores it, counts included (the raw minute counts are kept; only the reads leave it out). The clone copies the ignore list. It is still needed with the Discord-only rule because Discord's list holds things that are not games at a LAN (the Steam client itself, tools like Aseprite).
+
+The two notes became parts of the design too, worded in the Plan: **the hub's search** (a search over Discord's list in the Games tab; following is personal and works for any listed game, played at the event or not) and **the art order** (one shared order with a minimum size per use, nothing upscaled more than 1.5×, a blurred fallback, the organiser may replace a game's art).
