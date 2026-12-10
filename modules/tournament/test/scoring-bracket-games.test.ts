@@ -1,0 +1,111 @@
+// Score ready on bracket matches against matches' real rule for a game (#1083): the sheet keeps
+// each game as all its sides from 1st down, Score ready sends it so, and the fake matches checks
+// it with the core's `record_result`, as matches does. The bug: matches wanted the winner only,
+// so every bracket match's Score ready answered 400.
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  createSession,
+  freshDatabase,
+  json,
+  signUp,
+  world,
+} from "./helpers.js";
+import type { World } from "./helpers.js";
+import { runOf } from "./scoring-world.js";
+
+let pool: pg.Pool;
+let w: World;
+
+const PLAYERS4 = ["p1", "p2", "p3", "p4"];
+// The games of the first match, its sides a and b: b wins each series.
+const BO1 = (a: string, b: string) => [[b, a]];
+const BO3 = (a: string, b: string) => [
+  [a, b],
+  [b, a],
+  [b, a],
+];
+
+const CASES = [
+  {
+    name: "single elimination, best of 1",
+    body: { mode: "one_match", template: "single_elimination" },
+    players: PLAYERS4,
+    games: BO1,
+  },
+  {
+    name: "single elimination, best of 3",
+    body: { mode: "team_best_of_n", template: "single_elimination", best_of: 3 },
+    players: PLAYERS4,
+    games: BO3,
+  },
+  {
+    name: "double elimination, best of 1",
+    body: { mode: "team_best_of_n", template: "double_elimination" },
+    players: PLAYERS4,
+    games: BO1,
+  },
+  {
+    name: "double elimination, best of 3",
+    body: { mode: "team_best_of_n", template: "double_elimination", best_of: 3 },
+    players: PLAYERS4,
+    games: BO3,
+  },
+  {
+    // Two sides: the bracket's one match is its final, played to the final's best of.
+    name: "the final, best of 3",
+    body: { mode: "team_best_of_n", template: "single_elimination", best_of: 3, final_best_of: 3 },
+    players: ["p1", "p2"],
+    games: BO3,
+  },
+];
+
+describe.skipIf(!DATABASE_URL)("Score ready's games meet matches' check of a game", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+  });
+
+  test.each(CASES)("$name: every game as all its sides, 1st down", async (c) => {
+    const s = await createSession(w, c.body);
+    await signUp(w, s.id, ...c.players);
+    await w.matches.lock(s.run_id, true);
+    const run = runOf(w, s);
+    const m = run.matches[0];
+    if (m === undefined) throw new Error("no match");
+    const [a, b] = m.sides.map((x) => x.side_id) as [string, string];
+    const base = `/api/tournament/sessions/${s.id}/matches/${m.id}/scoring`;
+    const games = c.games(a, b);
+    expect((await w.call("mika", "PUT", base, { games })).statusCode).toBe(200);
+    const ready = await w.call("mika", "POST", `${base}/ready`, {});
+    expect(ready.statusCode, ready.body).toBe(200);
+    expect(m.games.map((g) => g.result)).toEqual(games);
+    expect(m.winner).toBe(b);
+    expect(m.state).toBe("scored");
+  });
+
+  test("a game matches refuses is the crew's 400, and the sheet stays unpublished", async () => {
+    const s = await createSession(w, { mode: "one_match", template: "single_elimination" });
+    await signUp(w, s.id, ...PLAYERS4);
+    await w.matches.lock(s.run_id, true);
+    const run = runOf(w, s);
+    const [m, other] = run.matches;
+    if (m === undefined || other === undefined) throw new Error("no match");
+    const a = m.sides[0]?.side_id ?? "";
+    const stranger = other.sides[0]?.side_id ?? "";
+    const base = `/api/tournament/sessions/${s.id}/matches/${m.id}/scoring`;
+    await w.call("mika", "PUT", base, { games: [[a, stranger]] });
+    const ready = await w.call("mika", "POST", `${base}/ready`, {});
+    expect(ready.statusCode).toBe(400);
+    expect(m.games).toEqual([]);
+    expect(json(await w.call("mika", "GET", base)).published ?? null).toBeNull();
+  });
+});

@@ -10,6 +10,7 @@ import {
   rng_from_seed,
   shuffle,
   TourneyError,
+  record_result,
   validate_result,
   type Format,
   type Game,
@@ -195,6 +196,22 @@ describe("draw, validate_result, next and champion on a bracket", () => {
     expect(code(() => validate_result(three, { ...g, round: 7 }, ["mid"]))).toBe("unknown_round");
     expect(code(() => validate_result(three, g, ["mid", "low"]))).toBe("wrong_count");
     expect(code(() => validate_result(three, g, ["top"]))).toBe("not_in_game");
+  });
+
+  test("record_result takes a whole finishing order and keeps the places the round records", () => {
+    const g: Game = { round: 1, group: 0, teams: ["mid", "low"], result: null };
+    expect(record_result(three, g, ["low", "mid"])).toEqual(["low"]);
+    expect(record_result(three, g, ["low"])).toEqual(["low"]);
+    expect(code(() => record_result(three, g, []))).toBe("wrong_count");
+    expect(code(() => record_result(three, g, ["top", "low"]))).toBe("not_in_game");
+    expect(code(() => record_result(three, g, ["low", "top"]))).toBe("not_in_game");
+    expect(code(() => record_result(three, g, ["low", "low"]))).toBe("duplicate");
+    expect(code(() => record_result(three, { ...g, round: 7 }, ["low"]))).toBe("unknown_round");
+    // A heat without a series records the whole order.
+    const heat = build_format({ kind: "heat" }, 3);
+    const h: Game = { round: 1, group: 0, teams: ids, result: null };
+    expect(record_result(heat, h, ["low", "top", "mid"])).toEqual(["low", "top", "mid"]);
+    expect(code(() => record_result(heat, h, ["low", "top"]))).toBe("wrong_count");
   });
 
   test("an id of 0 can be the champion", () => {
