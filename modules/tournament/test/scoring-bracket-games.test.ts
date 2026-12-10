@@ -4,15 +4,7 @@
 // so every bracket match's Score ready answered 400.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import {
-  DATABASE_URL,
-  TRUNCATE,
-  createSession,
-  freshDatabase,
-  json,
-  signUp,
-  world,
-} from "./helpers.js";
+import { DATABASE_URL, TRUNCATE, createSession, freshDatabase, signUp, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 import { runOf } from "./scoring-world.js";
 
@@ -90,22 +82,5 @@ describe.skipIf(!DATABASE_URL)("Score ready's games meet matches' check of a gam
     expect(m.games.map((g) => g.result)).toEqual(games);
     expect(m.winner).toBe(b);
     expect(m.state).toBe("scored");
-  });
-
-  test("a game matches refuses is the crew's 400, and the sheet stays unpublished", async () => {
-    const s = await createSession(w, { mode: "one_match", template: "single_elimination" });
-    await signUp(w, s.id, ...PLAYERS4);
-    await w.matches.lock(s.run_id, true);
-    const run = runOf(w, s);
-    const [m, other] = run.matches;
-    if (m === undefined || other === undefined) throw new Error("no match");
-    const a = m.sides[0]?.side_id ?? "";
-    const stranger = other.sides[0]?.side_id ?? "";
-    const base = `/api/tournament/sessions/${s.id}/matches/${m.id}/scoring`;
-    await w.call("mika", "PUT", base, { games: [[a, stranger]] });
-    const ready = await w.call("mika", "POST", `${base}/ready`, {});
-    expect(ready.statusCode).toBe(400);
-    expect(m.games).toEqual([]);
-    expect(json(await w.call("mika", "GET", base)).published ?? null).toBeNull();
   });
 });

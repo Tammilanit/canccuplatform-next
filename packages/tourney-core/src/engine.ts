@@ -64,6 +64,28 @@ export function validate_result(format: Format, game: Game, order: readonly Id[]
   return order;
 }
 
+/**
+ * The part of a finishing order a game records: its round's `advance` places, checked as
+ * `validate_result` checks them. `order` may go on past them, down to every team of the game
+ * (a scoring sheet keeps the whole order), each of the game's teams at most once.
+ */
+export function record_result(format: Format, game: Game, order: readonly Id[]): readonly Id[] {
+  const info = format.rounds[game.round - 1];
+  if (!info) throw new TourneyError("unknown_round", "Unknown round");
+  const kept = validate_result(
+    format,
+    game,
+    Array.isArray(order) ? order.slice(0, info.advance) : order,
+  );
+  if (new Set(order).size !== order.length) {
+    throw new TourneyError("duplicate", "Duplicate teams in result");
+  }
+  if (!order.every((id) => game.teams.includes(id))) {
+    throw new TourneyError("not_in_game", "Team does not belong to this match");
+  }
+  return kept;
+}
+
 /** Whether a reset round is due: the final's second team (the losers-bracket side) won it. */
 function resetDue(format: Format, games: readonly Game[], final: number): boolean | null {
   const info = format.rounds[final - 1];

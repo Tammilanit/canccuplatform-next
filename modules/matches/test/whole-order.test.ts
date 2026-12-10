@@ -33,7 +33,7 @@ const rank = (run: RunJson, side: string) => {
  * Plays the run to its end: each match's games as Score ready sends them (the whole order,
  * winner first), the upset in a series' first game, then Next round until none opens.
  */
-async function playToEnd(run: RunJson): Promise<RunJson> {
+async function playToEnd(run: RunJson, bestOf = 1): Promise<RunJson> {
   let r = run;
   for (let round = 0; round < 8 && r.state === "locked"; round++) {
     for (const m of r.matches.filter((x) => x.state !== "scored")) {
@@ -42,7 +42,7 @@ async function playToEnd(run: RunJson): Promise<RunJson> {
         if (m.steps.find((x) => x.step === s)?.state === "pending")
           await post(`${r.id}/matches/${m.id}/steps/${s}`);
       }
-      const games = (r.settings.best_of as number) > 1 ? [[...order].reverse(), order, order] : [];
+      const games = bestOf > 1 ? [[...order].reverse(), order, order] : [];
       for (const result of [...games, order]) {
         const answer = await post(`${r.id}/matches/${m.id}/games`, { result });
         if (errorCode(answer) === "match_decided") break;
@@ -81,7 +81,9 @@ describe.skipIf(!DATABASE_URL)("a bracket game as a whole finishing order", () =
       final_best_of: 3,
       entrants: players(4),
     });
-    const r = await playToEnd(runOf(await post(`${run.id}/steps/lock_and_start`)));
+    const byUser = (u: string) => run.entrants.find((e) => e.user_id === u)?.id ?? "";
+    await post(`${run.id}/seeding`, { side_ids: ["u_p1", "u_p2", "u_p3", "u_p4"].map(byUser) });
+    const r = await playToEnd(runOf(await post(`${run.id}/steps/lock_and_start`)), 3);
     expect(r.state).toBe("done");
     expect(r.matches.find((m) => m.label === "Final")?.games).toHaveLength(3);
     expect(r.placements?.map((p) => [nameOf(r, p.side_id), p.place])).toEqual([

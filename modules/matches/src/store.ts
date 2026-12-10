@@ -89,7 +89,10 @@ export async function loadRun(c: SqlClient, id: string, lock = false): Promise<R
   };
 }
 
-/** A run's matches' games, as the core reads them. */
+/**
+ * A run's matches' games, as the core reads them: only the places each round records. A game
+ * may hold the whole order (#1083), and the core reads every team past them as a loser.
+ */
 export function coreGames(
   r: Run,
   only?: string,
@@ -99,7 +102,8 @@ export function coreGames(
     .filter((g) => only === undefined || g.match_id === only)
     .map((g) => {
       const m = byId.get(g.match_id) as MatchRow;
-      return { round: m.round, group: m.grp, teams: m.sides, result: g.result };
+      const advance = r.run.format?.rounds[m.round - 1]?.advance;
+      return { round: m.round, group: m.grp, teams: m.sides, result: g.result.slice(0, advance) };
     });
 }
 
