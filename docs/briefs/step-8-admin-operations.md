@@ -113,7 +113,7 @@ Added on 2026-12-10, a second round with the product owner ([decisions.md](step-
   - [ ] **Contracts:** additive text only where something is missing. The lead has read the two contracts and expects none; if the worker finds a gap, the PR says which.
   - [ ] **The page:** the sign-in page reuses the dark shell's sign-in look ([step 4 polish](step-4-polish/README.md)); no new mockup. At 1280 px and 390 px, with CI screenshots.
 - **Out of scope (stays in issue 52, Go-public track):** the one central sign-in host for every tenant hostname, the one-time hand-off codes, `__Host-` cookies over the public domain, PKCE and the rest of 52's public-exposure list that needs HTTPS on a public name.
-- **Risk:** high: sign-in, sessions and rights. The contracts already describe it and the changes are additive, so the product owner's own accept is not needed ([Merge rules](../../AGENTS.md#merge-rules)).
+- **Risk:** high: sign-in, sessions and rights. It needs the maintainer's accept, for that package only ([Merge rules](../../AGENTS.md#merge-rules)); the contracts already describe it and the changes are additive, which does not lower the class for sign-in code.
 - **Decisions:** U10, L8 and [0013](../decisions/0013-multi-tenant-core.md) item 13 (superadmin hardening).
 - **Mockups:** none new. Stack health's sheets stand ([06](step-8-admin-operations/06-stack-health.svg), [plan-stack-health](step-8-admin-operations/plan-stack-health.svg)).
 
