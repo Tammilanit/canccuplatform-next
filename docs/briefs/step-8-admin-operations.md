@@ -93,6 +93,7 @@ Big tickets, one full review each. Each ticket below is the text the lead copies
 
 | Ticket | Where | Status |
 |---|---|---|
+| Superadmin sign-in on the admin hostname | step 8 | new, first |
 | Alerts and incidents | step 8 | new |
 | Alerts in Discord | step 8 | new |
 | Fixes | step 8 | new |
@@ -100,6 +101,21 @@ Big tickets, one full review each. Each ticket below is the text the lead copies
 | [#749](https://github.com/Tammilanit/canccuplatform-next/issues/749) People with presence | step 8 | moved in, kept as written |
 | The next event | Go-public track | new, blocked by tenants issue 150 and superadmin issue 52 |
 | Venues | Go-public track | new, blocked by superadmin issue 52 |
+
+#### New · feat(admin,tenants): superadmin sign-in on the admin hostname
+Added on 2026-12-10, a second round with the product owner ([decisions.md](step-8-admin-operations/decisions.md#the-second-round-superadmin-sign-in-moves-into-step-8)). Without it Stack health, the guarded restart and the log lines, Fixes, the "Alerts on until …" switch and the platform alert channel would ship unusable: admin answers `superadmin: false` for every session until issue 52, and 52 waits for the public domain (#43).
+- **Goal:** a superadmin signs in with Discord straight on the superadmin hostname, over Tailscale, and the superadmin-only pages and paths work, with no central sign-in host.
+- **Criteria:**
+  - [ ] **Discord sign-in directly on the superadmin hostname**, which is Tailscale-only (the edge Caddy and the tailnet guard, as the dev paths use them, #51). The session is bound to the platform, as [admin.md](../../contracts/admin.md#session-and-rights) (Session and rights, Sign-in providers) says, and is made on that hostname with no hand-off code.
+  - [ ] **`superadmin` is true** only for such a session of a user with the superadmin flag whose Discord identity has `mfa_enabled` (otherwise 403 `mfa_required`); the kit's `requireSuperadmin` (#250) then lets them in. Every other hostname still answers `superadmin: false`.
+  - [ ] **The first superadmin** is set from a shell on the VM (`setup/`), as [tenants.md](../../contracts/tenants.md#superadmin) says. After that `GET`, `PUT` and `DELETE /api/tenants/superadmins`, audited, with `last_superadmin` guarded (the last one cannot be removed).
+  - [ ] **Leak tests:** a platform session is refused on a tenant hostname; a tenant session is refused on the superadmin hostname; an identity without `mfa_enabled` is never superadmin.
+  - [ ] **Contracts:** additive text only where something is missing. The lead has read the two contracts and expects none; if the worker finds a gap, the PR says which.
+  - [ ] **The page:** the sign-in page reuses the dark shell's sign-in look ([step 4 polish](step-4-polish/README.md)); no new mockup. At 1280 px and 390 px, with CI screenshots.
+- **Out of scope (stays in issue 52, Go-public track):** the one central sign-in host for every tenant hostname, the one-time hand-off codes, `__Host-` cookies over the public domain, PKCE and the rest of 52's public-exposure list that needs HTTPS on a public name.
+- **Risk:** high: sign-in, sessions and rights. The contracts already describe it and the changes are additive, so the product owner's own accept is not needed ([Merge rules](../../AGENTS.md#merge-rules)).
+- **Decisions:** U10, L8 and [0013](../decisions/0013-multi-tenant-core.md) item 13 (superadmin hardening).
+- **Mockups:** none new. Stack health's sheets stand ([06](step-8-admin-operations/06-stack-health.svg), [plan-stack-health](step-8-admin-operations/plan-stack-health.svg)).
 
 #### New · feat(admin): alerts and incidents, the alert window and the crew's Health
 - **Goal:** admin notices what is wrong, opens one incident per subject, says it in words the crew can act on, and knows when to tell whom: the engine, the alert kinds, the alert window, the rights, Health for event crew and Stack health for the superadmin. Delivery to Discord is the next ticket; this one emits the events it consumes.
@@ -110,10 +126,10 @@ Big tickets, one full review each. Each ticket below is the text the lead copies
   - [ ] **The alert window** ([the alert window](#the-alert-window)): an event's alerts are delivered only while it is live and outside its quiet hours; platform alerts only while any event is live or while "Alerts on until …" is set (a day at most 14 days ahead, ends by itself, audited, superadmin only). Outside it the incident is kept and marked "not sent: outside the window"; when the window opens with it still open, one message; nothing for an incident that opened and closed outside it. Unit tests for each edge: a draft event, quiet hours starting and ending mid-incident, the switch running out, the last live event ending.
   - [ ] **Rights** `admin.health.read`, `admin.alerts.ack`, `admin.alerts.mute`, `admin.alerts.write` and the `on_duty` preset beside the built presets; every role holding `admin.settings.read` keeps Health (U1). Every ack, mute and settings change audited (O4). Event incidents under RLS, platform incidents in an allow-listed global table (D7); retention (D8).
   - [ ] **Health for event crew** (U2 B, D18 A): Now with "Needs you", the event's own facts, one coarse platform word from the modules switched on; History; Alert settings with the window's line; at 1280 px and 390 px ([02](step-8-admin-operations/02-health-needs-you.svg), [03](step-8-admin-operations/03-incident.svg), [plan-alert-settings](step-8-admin-operations/plan-alert-settings.svg)). Not for attendees (U9).
-  - [ ] **Stack health** on the superadmin hostname, read-only: every part, platform incidents with "not sent: outside the window", the "Alerts on until …" switch, room for step 10's rows ([06](step-8-admin-operations/06-stack-health.svg), [plan-stack-health](step-8-admin-operations/plan-stack-health.svg)). The setting's API and audit ship here; the page waits for superadmin sessions (issue 52), as U10 says, and until then platform alerts follow the live events only.
+  - [ ] **Stack health** on the superadmin hostname, read-only: every part, platform incidents with "not sent: outside the window", the "Alerts on until …" switch, room for step 10's rows ([06](step-8-admin-operations/06-stack-health.svg), [plan-stack-health](step-8-admin-operations/plan-stack-health.svg)). The setting's API and audit ship here, and the page works because the superadmin sign-in ticket has merged.
 - **Out of scope:** Discord and webhook delivery (alerts in Discord); fixes, actions and logs (fixes); the next event and venues (Go-public track); anything for attendees (U9); a rota or on-duty switch (U18).
 - **Risk:** high: new rights, a global table and audit.
-- **Decisions:** U1, U2, U5, U6, U7, U9, U10, L1, L2, L3, L6, L8, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8; the alert window.
+- **Decisions:** U1, U2, U5, U6, U7, U9, L1, L2, L3, L6, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8; the alert window.
 - **Mockups:** [plan-alert-settings](step-8-admin-operations/plan-alert-settings.svg), [plan-stack-health](step-8-admin-operations/plan-stack-health.svg); the pack's [02](step-8-admin-operations/02-health-needs-you.svg), [03](step-8-admin-operations/03-incident.svg), [05](step-8-admin-operations/05-alert-settings.svg), [06](step-8-admin-operations/06-stack-health.svg), [12](step-8-admin-operations/12-lifecycle.svg) and [13](step-8-admin-operations/13-edge-states.svg) where this plan does not change them.
 
 #### New · feat(bot,admin): alerts in Discord, the webhook fallback and `/platform status`
@@ -121,7 +137,7 @@ Big tickets, one full review each. Each ticket below is the text the lead copies
 - **Criteria:**
   - [ ] The bot consumes `admin.alert.*` and posts **one living message per incident** in the `alerts` purpose's channel, edited in place, reminders as replies, the `alert_role` purpose's role mentioned on Down only (U3 B, L4, D4; bot contract, additive: two purposes). Nothing is posted for an alert outside the window; the one message when the window opens is a normal first post.
   - [ ] **Acknowledge** and **Mute 1 h** buttons on the bot's signed ids, acting through an acting token for module `admin` on admin's ack and mute (U4, D5, L5); an unknown user gets the built sign-in answer (E13).
-  - [ ] **Platform alerts** to the platform binding (O6, bot contract, additive) once superadmin sessions exist (issue 52); until then to the platform webhook.
+  - [ ] **Platform alerts** to the platform binding (O6, bot contract, additive), as soon as the superadmin sign-in ticket has merged.
   - [ ] **The webhook fallback** per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button "Open in admin" (D6, E1); `CANCCU_PLATFORM_ALERT_WEBHOOK` asked by `setup/install`; "not delivered" and retries every 5 min, the recovery included (E2); message caps (O3).
   - [ ] **`/platform status`:** the event's view and the stack's, private answers (U16).
   - [ ] Admin's `ci/stack-smoke.sh` runs the gate's slot 1 against the built `fake-discord` (O5, P3).
@@ -184,18 +200,21 @@ For the Go-public track's order (epic #166), not step 8 (P4 A2). **Blocked by** 
 ### Order
 | # | Ticket | Risk | Starts after |
 |---|---|---|---|
-| 1 | Alerts and incidents | high | — |
-| 2 | Fixes | high | 1 merged |
-| 2 | Alerts in Discord | high | 1 merged; parallel with fixes |
-| 3 | #744 `/admin` by role | normal | 1 merged |
-| 4 | #749 People with presence | high | the bot's per-person presence read |
+| 1 | Superadmin sign-in on the admin hostname | high | — |
+| 2 | Alerts and incidents | high | 1 merged |
+| 3 | Fixes | high | 2 merged |
+| 3 | Alerts in Discord | high | 2 merged; parallel with fixes |
+| 4 | #744 `/admin` by role | normal | 2 merged |
+| 5 | #749 People with presence | high | the bot's per-person presence read |
 | — | The next event, venues | high | Go-public track: issues 150 and 52 merged |
+
+The superadmin sign-in goes first because Stack health, the restart and log lines, Fixes, the "Alerts on until …" switch and the platform alert channel all need a superadmin session.
 
 Each high package is its own accept; the planner may bundle related high tickets (one accept). It may split a ticket at a link when its package passes the size limit; the order stays.
 
 ### The step 8 gate
-The exit "an alert reaches Discord and can be acked" (P3 B), run as test slots on the dev server and in CI, with the alert window:
-- **Slot 1, a part down (CI and dev):** with the demo event live, admin's stack smoke stops a part; an incident opens; `fake-discord` gets one message; its Acknowledge button acks it as a member with `admin.alerts.ack`; no reminder follows; starting the part again edits the message to "back after N min". **The window:** with no live event and "Alerts on until …" off, a part down opens an incident on Health and `fake-discord` gets nothing; set the switch (or make the event live) while it is still open, and exactly one message follows. On the dev server the same with the event's real alert channel.
+The exit "an alert reaches Discord and can be acked" (P3 B), run as test slots on the dev server and in CI, with the alert window and the superadmin sign-in:
+- **Slot 1, a part down (CI and dev):** Stack health opens signed in as a superadmin over the tailnet, and a member's session is refused there. With the demo event live, admin's stack smoke stops a part; an incident opens; `fake-discord` gets one message; its Acknowledge button acks it as a member with `admin.alerts.ack`; no reminder follows; starting the part again edits the message to "back after N min". **The window:** with no live event and "Alerts on until …" off, a part down opens an incident on Health and `fake-discord` gets nothing; set the switch (or make the event live) while it is still open, and exactly one message follows. On the dev server the same with the event's real alert channel.
 - **Slot 2, a dark screen (dev):** a paired demo screen is closed; `screen_dark` opens 2 min after `screen.device.offline`; a stuck one is reloaded by its rule and comes back whole, checked at 1920×1080 and at 2560×1440.
 - **Slot 3, a restart during live work (dev):** the tournament's test-run command (#1041) holds the screens on a live phase: `docker compose -f deploy/compose.yml exec -T tournament node dist/test-run-cli.js start --scenario S4 --phase live --crew sim`. A manual restart of `screen` names the demo event and its Test Cup and needs the part's name typed; the auto-fix is blocked once, as a timeline entry. Then `cleanup` ends with `clean`.
 - canccumanager's ported tests pass (debounce, alerts, auto-restart, redaction).
@@ -207,7 +226,8 @@ Every question id maps to the ticket that carries it; every id appears once.
 
 | Ticket | Decision ids |
 |---|---|
-| Alerts and incidents | U1, U2, U5, U6, U7, U9, U10, L1, L2, L3, L6, L8, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8 |
+| Superadmin sign-in on the admin hostname | U10, L8, 0013 item 13 (superadmin hardening) |
+| Alerts and incidents | U1, U2, U5, U6, U7, U9, L1, L2, L3, L6, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8 |
 | Alerts in Discord | P3, U3, U4, U16, L4, L5, D4, D5, D6, E1, E2, E13, O3, O5, O6 |
 | Fixes | D10, D11, D12, D13, E7, E8 |
 | #749 People | U8 |
@@ -218,6 +238,7 @@ Every question id maps to the ticket that carries it; every id appears once.
 
 ### Roadmap notes
 - **The Go-public track** (epic #166) gains the next event and venues, after issues 150 and 52 (P4 A2); step 8's exit and checkpoint no longer wait for them, and the roadmap's step 8 "In it" loses "event series with clone-the-last-event, and a venue profile" to that track.
+- **Issue 52 narrows** to the central sign-in host for every tenant hostname, its hand-off codes and the public-exposure list. The superadmin sign-in moved to step 8 (the first ticket above); the rest of 52 waits for issue 51 and the domain (#43).
 - **Step 10's digests and checks** reuse step 8's alert delivery and kinds, and follow the same alert window.
 
 ## What was read
