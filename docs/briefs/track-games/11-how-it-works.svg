@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1240" width="1920" height="1240" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Games track mockup 11: how an activity becomes a game, and where each part lives (for the session)</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0.0" y="0.0" width="1920.0" height="1240.0" rx="0" fill="#f3f4f6"/>
+<text x="32.0" y="48.0" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32.0 1888.0">11 · How an activity becomes a game, and where each part lives (for the session)</text>
+<text x="32.0" y="80.0" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1888.0">A reader&#x27;s diagram, not a screen: module names are allowed here. Built parts in grey, new parts in blue, additions to built parts in amber</text>
+<rect x="32.0" y="120.0" width="300.0" height="150.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="50.0" y="152.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="50.0 314.0">A member plays</text>
+<text x="50.0" y="178.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 314.0">Discord shows their &quot;playing&quot;</text>
+<text x="50.0" y="198.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 314.0">activity: a name, often an</text>
+<text x="50.0" y="218.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 314.0">application id, sometimes art.</text>
+<rect x="392.0" y="120.0" width="360.0" height="150.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="410.0" y="152.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="410.0 734.0">Bot counts it (built)</text>
+<text x="410.0" y="178.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="410.0 734.0">Each minute: players per activity, never</text>
+<text x="410.0" y="198.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="410.0 734.0">who. Add: the activity&#x27;s art and, for</text>
+<text x="410.0" y="218.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="410.0 734.0">typed names, how many people have</text>
+<text x="410.0" y="238.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="410.0 734.0">carried it.</text>
+<rect x="812.0" y="120.0" width="360.0" height="150.0" rx="12" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="830.0" y="152.0" font-size="18" fill="#1d4ed8" font-weight="800" text-anchor="start" data-box="830.0 1154.0">Games matches or grows (new)</text>
+<text x="830.0" y="178.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="830.0 1154.0">Known id or alias: that game. Unknown: a</text>
+<text x="830.0" y="198.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="830.0 1154.0">new entry, by the rules on the right.</text>
+<line x1="332.0" y1="195.0" x2="388.0" y2="195.0" stroke="#6b7280" stroke-width="3" marker-end="url(#ah)"/>
+<line x1="752.0" y1="195.0" x2="808.0" y2="195.0" stroke="#6b7280" stroke-width="3" marker-end="url(#ah)"/>
+<rect x="1232.0" y="120.0" width="656.0" height="124.0" rx="12" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+<text x="1250.0" y="152.0" font-size="18" fill="#15803d" font-weight="800" text-anchor="start" data-box="1250.0 1870.0">Discord knows the id</text>
+<text x="1250.0" y="178.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1250.0 1870.0">Listed at once, under Discord&#x27;s own name for it, never the typed text. Cover:</text>
+<text x="1250.0" y="198.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1250.0 1870.0">the activity&#x27;s art, else the store&#x27;s.</text>
+<line x1="1172.0" y1="195.0" x2="1228.0" y2="182.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1232.0" y="260.0" width="656.0" height="124.0" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="1250.0" y="292.0" font-size="18" fill="#b45309" font-weight="800" text-anchor="start" data-box="1250.0 1870.0">A typed name only</text>
+<text x="1250.0" y="318.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1250.0 1870.0">Counted from the start; listed once two people at the event have played it.</text>
+<text x="1250.0" y="338.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1250.0 1870.0">Organisers may show it sooner.</text>
+<line x1="1172.0" y1="195.0" x2="1228.0" y2="322.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1232.0" y="400.0" width="656.0" height="124.0" rx="12" fill="#ffffff" stroke="#ef4444" stroke-width="2"/>
+<text x="1250.0" y="432.0" font-size="18" fill="#ef4444" font-weight="800" text-anchor="start" data-box="1250.0 1870.0">A hidden game</text>
+<text x="1250.0" y="458.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1250.0 1870.0">Left out of every count, list and surge. Its activity never brings it back.</text>
+<line x1="1172.0" y1="195.0" x2="1228.0" y2="462.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="32.0" y="560.0" width="560.0" height="170.0" rx="12" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="50.0" y="592.0" font-size="18" fill="#1d4ed8" font-weight="800" text-anchor="start" data-box="50.0 574.0">The catalogue (new, games)</text>
+<text x="50.0" y="618.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 574.0">One list per event. Order: player-time here, then followers;</text>
+<text x="50.0" y="638.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 574.0">featured games first, in the organisers&#x27; order. Before any play:</text>
+<text x="50.0" y="658.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 574.0">the last event&#x27;s order.</text>
+<rect x="32.0" y="760.0" width="560.0" height="150.0" rx="12" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="50.0" y="792.0" font-size="18" fill="#1d4ed8" font-weight="800" text-anchor="start" data-box="50.0 574.0">Surges (new, games)</text>
+<text x="50.0" y="818.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 574.0">Players on one game reach the threshold while rising; one per</text>
+<text x="50.0" y="838.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="50.0 574.0">game per quiet time. Counts only.</text>
+<line x1="990.0" y1="270.0" x2="990.0" y2="520.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="990.0" y1="520.0" x2="312.0" y2="520.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="312.0" y1="520.0" x2="312.0" y2="556.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="712.0" y="560.0" width="520.0" height="84.0" rx="12" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+<text x="730.0" y="592.0" font-size="18" fill="#1d4ed8" font-weight="800" text-anchor="start" data-box="730.0 1214.0">Hub Games pages (new)</text>
+<text x="730.0" y="618.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="730.0 1214.0">The list, one game, the follow star.</text>
+<rect x="712.0" y="660.0" width="520.0" height="84.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="730.0" y="692.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="730.0 1214.0">Tournament&#x27;s game picker (built)</text>
+<text x="730.0" y="718.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="730.0 1214.0">Reads the catalogue in its order.</text>
+<rect x="712.0" y="760.0" width="520.0" height="84.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="730.0" y="792.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="730.0 1214.0">Bot&#x27;s names and top games (built)</text>
+<text x="730.0" y="818.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="730.0 1214.0">Name a game the way the catalogue does.</text>
+<rect x="712.0" y="860.0" width="520.0" height="84.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="730.0" y="892.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="730.0 1214.0">Screen and Moments (built)</text>
+<text x="730.0" y="918.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="730.0 1214.0">The hot game in the hero or the rail; covers on the boxes.</text>
+<rect x="712.0" y="960.0" width="520.0" height="84.0" rx="12" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="730.0" y="992.0" font-size="18" fill="#6b7280" font-weight="800" text-anchor="start" data-box="730.0 1214.0">Notify (built)</text>
+<text x="730.0" y="1018.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="730.0 1214.0">The game&#x27;s followers get a push or a DM.</text>
+<line x1="592.0" y1="640.0" x2="708.0" y2="600.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="592.0" y1="650.0" x2="708.0" y2="700.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="592.0" y1="660.0" x2="708.0" y2="800.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="592.0" y1="835.0" x2="708.0" y2="900.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="592.0" y1="845.0" x2="708.0" y2="1000.0" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1292.0" y="560.0" width="596.0" height="640.0" rx="12" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1312.0" y="596.0" font-size="20" fill="#111827" font-weight="800" text-anchor="start">Where each part lives</text>
+<text x="1312.0" y="634.0" font-size="14" fill="#6b7280" font-weight="700" text-anchor="start">Part</text>
+<text x="1592.0" y="634.0" font-size="14" fill="#6b7280" font-weight="700" text-anchor="start">Home</text>
+<text x="1812.0" y="634.0" font-size="14" fill="#6b7280" font-weight="700" text-anchor="start"></text>
+<line x1="1306.0" y1="650.0" x2="1874.0" y2="650.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="682.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Activity counts, player-hours</text>
+<text x="1592.0" y="682.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">bot</text>
+<rect x="1802.0" y="664.0" width="66.0" height="26.0" rx="13" fill="#6b7280"/>
+<text x="1835.0" y="682.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">built</text>
+<line x1="1306.0" y1="698.0" x2="1874.0" y2="698.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="730.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Art and typed-name reach</text>
+<text x="1592.0" y="730.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">bot</text>
+<rect x="1802.0" y="712.0" width="66.0" height="26.0" rx="13" fill="#b45309"/>
+<text x="1835.0" y="730.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">add</text>
+<line x1="1306.0" y1="746.0" x2="1874.0" y2="746.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="778.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Catalogue, names, covers</text>
+<text x="1592.0" y="778.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">games</text>
+<rect x="1802.0" y="760.0" width="66.0" height="26.0" rx="13" fill="#1d4ed8"/>
+<text x="1835.0" y="778.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">new</text>
+<line x1="1306.0" y1="794.0" x2="1874.0" y2="794.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="826.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Hide, merge, featured, order</text>
+<text x="1592.0" y="826.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">games</text>
+<rect x="1802.0" y="808.0" width="66.0" height="26.0" rx="13" fill="#1d4ed8"/>
+<text x="1835.0" y="826.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">new</text>
+<line x1="1306.0" y1="842.0" x2="1874.0" y2="842.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="874.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Matching rule</text>
+<text x="1592.0" y="874.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">games sets, bot applies</text>
+<rect x="1802.0" y="856.0" width="66.0" height="26.0" rx="13" fill="#6b7280"/>
+<text x="1835.0" y="874.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">built</text>
+<line x1="1306.0" y1="890.0" x2="1874.0" y2="890.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="922.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Surges</text>
+<text x="1592.0" y="922.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">games</text>
+<rect x="1802.0" y="904.0" width="66.0" height="26.0" rx="13" fill="#1d4ed8"/>
+<text x="1835.0" y="922.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">new</text>
+<line x1="1306.0" y1="938.0" x2="1874.0" y2="938.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="970.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Follows, push, DM</text>
+<text x="1592.0" y="970.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">notify</text>
+<rect x="1802.0" y="952.0" width="66.0" height="26.0" rx="13" fill="#6b7280"/>
+<text x="1835.0" y="970.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">built</text>
+<line x1="1306.0" y1="986.0" x2="1874.0" y2="986.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="1018.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Follower counts</text>
+<text x="1592.0" y="1018.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">notify</text>
+<rect x="1802.0" y="1000.0" width="66.0" height="26.0" rx="13" fill="#b45309"/>
+<text x="1835.0" y="1018.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">add</text>
+<line x1="1306.0" y1="1034.0" x2="1874.0" y2="1034.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="1066.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Hot game on screens</text>
+<text x="1592.0" y="1066.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">screen, moments</text>
+<rect x="1802.0" y="1048.0" width="66.0" height="26.0" rx="13" fill="#6b7280"/>
+<text x="1835.0" y="1066.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">built</text>
+<line x1="1306.0" y1="1082.0" x2="1874.0" y2="1082.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="1114.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Covers on the boxes</text>
+<text x="1592.0" y="1114.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">screen</text>
+<rect x="1802.0" y="1096.0" width="66.0" height="26.0" rx="13" fill="#b45309"/>
+<text x="1835.0" y="1114.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">add</text>
+<line x1="1306.0" y1="1130.0" x2="1874.0" y2="1130.0" stroke="#d1d5db" stroke-width="1"/>
+<text x="1312.0" y="1162.0" font-size="15" fill="#111827" font-weight="600" text-anchor="start" data-box="1312.0 1582.0">Hub and organiser pages</text>
+<text x="1592.0" y="1162.0" font-size="15" fill="#374151" font-weight="500" text-anchor="start" data-box="1592.0 1792.0">games</text>
+<rect x="1802.0" y="1144.0" width="66.0" height="26.0" rx="13" fill="#1d4ed8"/>
+<text x="1835.0" y="1162.0" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">new</text>
+</svg>

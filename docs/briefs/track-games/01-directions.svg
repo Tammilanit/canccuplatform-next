@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 900" width="1920" height="900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Games track mockup 01: three directions (the record of what was weighed)</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0.0" y="0.0" width="1920.0" height="900.0" rx="0" fill="#f3f4f6"/>
+<text x="32.0" y="48.0" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32.0 1888.0">01 · Three directions for the Games track</text>
+<text x="32.0" y="80.0" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1888.0">Each for attendees, organisers and venue crew, with its cost; B is recommended. All three share the same engine: the catalogue that grows from Discord and the surges</text>
+<rect x="32.0" y="110.0" width="600.0" height="760.0" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="56.0" y="154.0" font-size="26" fill="#111827" font-weight="800" text-anchor="start" data-box="56.0 608.0">A · Counts only</text>
+<rect x="56.0" y="172.0" width="127.0" height="30.0" rx="15" fill="#b45309"/>
+<text x="119.5" y="193.0" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">the minimum</text>
+<rect x="452.0" y="130.0" width="150.0" height="250.0" rx="16" fill="#0f172a"/>
+<rect x="452.0" y="130.0" width="150.0" height="30.0" rx="0" fill="#1e293b"/>
+<text x="462.0" y="151.0" font-size="11" fill="#f8fafc" font-weight="700" text-anchor="start">Demo Event</text>
+<text x="462.0" y="182.0" font-size="13" fill="#f8fafc" font-weight="800" text-anchor="start">Alerts</text>
+<rect x="460.0" y="200.0" width="134.0" height="32.0" rx="6" fill="#1e293b"/>
+<text x="468.0" y="221.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Starfall Arena</text>
+<rect x="562.0" y="209.0" width="24.0" height="14.0" rx="7" fill="#22c55e"/>
+<rect x="460.0" y="240.0" width="134.0" height="32.0" rx="6" fill="#1e293b"/>
+<text x="468.0" y="261.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Demo Racer</text>
+<rect x="562.0" y="249.0" width="24.0" height="14.0" rx="7" fill="#334155"/>
+<rect x="460.0" y="280.0" width="134.0" height="32.0" rx="6" fill="#1e293b"/>
+<text x="468.0" y="301.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Block Builders</text>
+<rect x="562.0" y="289.0" width="24.0" height="14.0" rx="7" fill="#22c55e"/>
+<rect x="460.0" y="320.0" width="134.0" height="32.0" rx="6" fill="#1e293b"/>
+<text x="468.0" y="341.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Neon Drift</text>
+<rect x="562.0" y="329.0" width="24.0" height="14.0" rx="7" fill="#334155"/>
+<text x="56.0" y="236.0" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="56.0 426.0">Games is an engine with no page: the</text>
+<text x="56.0" y="257.6" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="56.0 426.0">catalogue grows, surges reach the screens,</text>
+<text x="56.0" y="279.2" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="56.0 426.0">and follows are a list of switches on the</text>
+<text x="56.0" y="300.8" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="56.0 426.0">Alerts page.</text>
+<text x="56.0" y="412.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="56.0 608.0">Attendees</text>
+<text x="56.0" y="436.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">A switch per game on the Alerts page; a push when one gets hot.</text>
+<text x="56.0" y="456.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">Nothing to browse between surges.</text>
+<text x="56.0" y="500.5" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="56.0 608.0">Organisers</text>
+<text x="56.0" y="524.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">The settings form and a plain table to hide or merge. Featured games</text>
+<text x="56.0" y="544.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">show only in pickers.</text>
+<text x="56.0" y="589.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="56.0 608.0">Venue crew</text>
+<text x="56.0" y="613.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">Nothing new: the hot game is on the screens already.</text>
+<text x="56.0" y="657.2" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="56.0 608.0">Cost</text>
+<text x="56.0" y="681.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">Smallest: the games module&#x27;s engine, the bot&#x27;s additions, one section</text>
+<text x="56.0" y="701.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">on the Alerts page.</text>
+<text x="56.0" y="745.8" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="56.0 608.0">Trade-off</text>
+<text x="56.0" y="769.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">Follows hide in settings, so few people find them; the hub never</text>
+<text x="56.0" y="790.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="56.0 608.0">shows what is played.</text>
+<rect x="660.0" y="110.0" width="600.0" height="760.0" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="4"/>
+<text x="684.0" y="154.0" font-size="26" fill="#111827" font-weight="800" text-anchor="start" data-box="684.0 1236.0">B · The games wall</text>
+<rect x="684.0" y="172.0" width="127.0" height="30.0" rx="15" fill="#15803d"/>
+<text x="747.5" y="193.0" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">recommended</text>
+<rect x="1080.0" y="130.0" width="150.0" height="250.0" rx="16" fill="#0f172a"/>
+<rect x="1080.0" y="130.0" width="150.0" height="30.0" rx="0" fill="#1e293b"/>
+<text x="1090.0" y="151.0" font-size="11" fill="#f8fafc" font-weight="700" text-anchor="start">Demo Event</text>
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="1088.0" y="168.0" width="134.0" height="90.0" rx="8" fill="url(#g1)"/>
+<circle cx="1179.1" cy="205.8" r="19.8" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1104.1,244.5 L1138.9,199.5 L1168.4,244.5 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="1096.0" y="248.0" font-size="16" fill="#f8fafc" font-weight="800" text-anchor="start">9 playing</text>
+<rect x="1088.0" y="268.0" width="134.0" height="30.0" rx="6" fill="#1e293b"/>
+<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="1092.0" y="272.0" width="22.0" height="22.0" rx="4" fill="url(#g2)"/>
+<circle cx="1107.0" cy="281.2" r="4.84" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1094.6,290.7 L1100.4,279.7 L1105.2,290.7 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="1120.0" y="288.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Demo Racer</text>
+<path d="M1208.0,277.0 L1209.6,280.8 L1213.7,281.1 L1210.6,283.8 L1211.5,287.9 L1208.0,285.7 L1204.5,287.9 L1205.4,283.8 L1202.3,281.1 L1206.4,280.8 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+<rect x="1088.0" y="304.0" width="134.0" height="30.0" rx="6" fill="#1e293b"/>
+<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="1092.0" y="308.0" width="22.0" height="22.0" rx="4" fill="url(#g3)"/>
+<circle cx="1107.0" cy="317.2" r="4.84" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1094.6,326.7 L1100.4,315.7 L1105.2,326.7 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="1120.0" y="324.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Block Builders</text>
+<path d="M1208.0,313.0 L1209.6,316.8 L1213.7,317.1 L1210.6,319.8 L1211.5,323.9 L1208.0,321.7 L1204.5,323.9 L1205.4,319.8 L1202.3,317.1 L1206.4,316.8 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="1088.0" y="340.0" width="134.0" height="30.0" rx="6" fill="#1e293b"/>
+<defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+<rect x="1092.0" y="344.0" width="22.0" height="22.0" rx="4" fill="url(#g4)"/>
+<circle cx="1107.0" cy="353.2" r="4.84" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1094.6,362.7 L1100.4,351.7 L1105.2,362.7 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="1120.0" y="360.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Neon Drift</text>
+<path d="M1208.0,349.0 L1209.6,352.8 L1213.7,353.1 L1210.6,355.8 L1211.5,359.9 L1208.0,357.7 L1204.5,359.9 L1205.4,355.8 L1202.3,353.1 L1206.4,352.8 Z" stroke="#f59e0b" stroke-width="2" fill="none"/>
+<text x="684.0" y="236.0" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="684.0 1054.0">Games is a place in the hub: what is hot,</text>
+<text x="684.0" y="257.6" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="684.0 1054.0">the featured games, everything ranked by</text>
+<text x="684.0" y="279.2" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="684.0 1054.0">play here, one page per game with its live</text>
+<text x="684.0" y="300.8" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="684.0 1054.0">count and a follow star.</text>
+<text x="684.0" y="412.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="684.0 1236.0">Attendees</text>
+<text x="684.0" y="436.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">A Games tab, equal on phone and PC; one tap to follow; the push opens</text>
+<text x="684.0" y="456.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">the game&#x27;s page; the screen&#x27;s QR leads there.</text>
+<text x="684.0" y="500.5" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="684.0 1236.0">Organisers</text>
+<text x="684.0" y="524.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">One Games page: featured by drag and drop, what is new, hide and</text>
+<text x="684.0" y="544.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">merge, hot-games settings with a preview.</text>
+<text x="684.0" y="589.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="684.0 1236.0">Venue crew</text>
+<text x="684.0" y="613.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">Nothing to run: the list fills itself and the screens follow it.</text>
+<text x="684.0" y="657.2" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="684.0 1236.0">Cost</text>
+<text x="684.0" y="681.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">A, plus two hub pages, the organiser page and covers on the screens:</text>
+<text x="684.0" y="701.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">about one package more than A.</text>
+<text x="684.0" y="745.8" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="684.0 1236.0">Trade-off</text>
+<text x="684.0" y="769.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">More pages to keep equal on phone and PC; the pages wait for the</text>
+<text x="684.0" y="790.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="684.0 1236.0">hub&#x27;s frame, which exists.</text>
+<rect x="1288.0" y="110.0" width="600.0" height="760.0" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1312.0" y="154.0" font-size="26" fill="#111827" font-weight="800" text-anchor="start" data-box="1312.0 1864.0">C · Game rooms</text>
+<rect x="1312.0" y="172.0" width="118.0" height="30.0" rx="15" fill="#6b7280"/>
+<text x="1371.0" y="193.0" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">not chosen</text>
+<rect x="1708.0" y="130.0" width="150.0" height="250.0" rx="16" fill="#0f172a"/>
+<rect x="1708.0" y="130.0" width="150.0" height="30.0" rx="0" fill="#1e293b"/>
+<text x="1718.0" y="151.0" font-size="11" fill="#f8fafc" font-weight="700" text-anchor="start">Demo Event</text>
+<rect x="1716.0" y="168.0" width="134.0" height="60.0" rx="8" fill="url(#g3)"/>
+<circle cx="1807.1" cy="193.2" r="13.2" fill="#ffffff" fill-opacity="0.22"/>
+<path d="M1732.1,219.0 L1766.9,189.0 L1796.4,219.0 Z" stroke="none" stroke-width="2" fill="#000000" fill-opacity="0.18"/>
+<text x="1720.0" y="246.0" font-size="11" fill="#94a3b8" font-weight="700" text-anchor="start">Playing now</text>
+<text x="1720.0" y="266.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">nightowl · Squad 1</text>
+<text x="1720.0" y="284.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">PixelFox · Squad 1</text>
+<text x="1720.0" y="302.0" font-size="10" fill="#f8fafc" font-weight="600" text-anchor="start">Rook · Lounge</text>
+<rect x="1716.0" y="326.0" width="134.0" height="32.0" rx="8" fill="#3b82f6"/>
+<text x="1783.0" y="347.0" font-size="11" fill="#0f172a" font-weight="800" text-anchor="middle">I&#x27;m in for a round</text>
+<text x="1312.0" y="236.0" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="1312.0 1682.0">Each game is a live room: who plays, their</text>
+<text x="1312.0" y="257.6" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="1312.0 1682.0">voice rooms, and an &quot;I&#x27;m in for a round&quot;</text>
+<text x="1312.0" y="279.2" font-size="16" fill="#111827" font-weight="500" text-anchor="start" data-box="1312.0 1682.0">button that posts to the event&#x27;s Discord.</text>
+<text x="1312.0" y="412.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1312.0 1864.0">Attendees</text>
+<text x="1312.0" y="436.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">The strongest social pull: see who plays where and join them in one</text>
+<text x="1312.0" y="456.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">tap.</text>
+<text x="1312.0" y="500.5" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1312.0 1864.0">Organisers</text>
+<text x="1312.0" y="524.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">Moderate the posts and the names; decide where the room posts in</text>
+<text x="1312.0" y="544.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">Discord.</text>
+<text x="1312.0" y="589.0" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1312.0 1864.0">Venue crew</text>
+<text x="1312.0" y="613.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">Answer &quot;why is my name there&quot; at the desk.</text>
+<text x="1312.0" y="657.2" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1312.0 1864.0">Cost</text>
+<text x="1312.0" y="681.2" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">Highest: B plus Discord posting, names on every view, rate limits and</text>
+<text x="1312.0" y="701.5" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">moderation.</text>
+<text x="1312.0" y="745.8" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1312.0 1864.0">Trade-off</text>
+<text x="1312.0" y="769.8" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">It is looking-for-group by another name, which the product owner</text>
+<text x="1312.0" y="790.0" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1312.0 1864.0">keeps out of version 1.</text>
+</svg>
