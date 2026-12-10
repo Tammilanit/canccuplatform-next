@@ -24,7 +24,7 @@ const cover = (url: string) =>
 
 describe.skipIf(!DATABASE_URL)("the dev-only test-run cleanup", () => {
   let h: Harness;
-  const dev = (path: string, module = "tournament") =>
+  const dev = (path: string, module = "tournament", payload: object = SCOPE) =>
     h.app.inject({
       method: "POST",
       url: `/internal/screen/dev/${path}?tenant_id=alpha`,
@@ -32,7 +32,7 @@ describe.skipIf(!DATABASE_URL)("the dev-only test-run cleanup", () => {
         host: "screen:8080",
         ...new ServiceIdentity({ module, key: SERVICE_KEY }).headers("screen"),
       },
-      payload: SCOPE,
+      payload,
     });
 
   afterEach(async () => {
@@ -77,5 +77,37 @@ describe.skipIf(!DATABASE_URL)("the dev-only test-run cleanup", () => {
     expect(claims.rows).toEqual([{ override_id: "ov_demo" }]);
     expect((await dev("residue")).json()).toEqual({ left: {} });
     expect((await dev("cleanup")).json()).toEqual({ removed: {} });
+  });
+
+  // #1084: a claim copied before Moments named its override still goes, by what it is about.
+  it("drops claims of the run's events and refs that the override ids miss", async () => {
+    h = await harness({ devTools: true });
+    const scope = {
+      ...SCOPE,
+      session_ids: ["ts_test"],
+      match_ids: ["tm_test"],
+      sim_user_ids: ["sim-run1-1"],
+      event_ids: ["ev_board"],
+      agenda_event_ids: ["ev_item"],
+      override_ids: [],
+    };
+    const claim = (id: string, source: object, content: object = {}) =>
+      h.pool.query(
+        `INSERT INTO screen_claims (tenant_id, override_id, override, event_id) VALUES ('alpha', $1, $2, 'e')`, // prettier-ignore
+        [id, { id, source, content }],
+      );
+    await claim("ov_board", { module: "tournament", event_id: "ev_board", ref: null });
+    await claim("ov_item", { module: "agenda", event_id: "ev_item", ref: null });
+    await claim("ov_story", { module: "moments", event_id: null, ref: "item:it_test" });
+    await claim("ov_round", { module: "moments", event_id: null, ref: "round:ts_test:2" });
+    await claim("ov_match", { module: "tournament", event_id: "ev_x", ref: "tm_test" });
+    await claim("ov_demo", { module: "tournament", event_id: "ev_demo", ref: "tm_demo" });
+    // Only the residue's second path finds it: its text names a simulated player.
+    await claim("ov_odd", { module: "moments", event_id: null, ref: null }, { names: ["sim-run1-1"] }); // prettier-ignore
+    const r = await dev("cleanup", "tournament", scope);
+    expect(r.json()).toEqual({ removed: { screen_claims: 5 } });
+    const claims = await h.pool.query(`SELECT override_id FROM screen_claims ORDER BY 1`);
+    expect(claims.rows).toEqual([{ override_id: "ov_demo" }, { override_id: "ov_odd" }]);
+    expect((await dev("residue", "tournament", scope)).json()).toEqual({ left: { screen_claims: 1 } }); // prettier-ignore
   });
 });
