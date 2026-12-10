@@ -246,6 +246,7 @@
 <text x="994" y="925" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="994 1236">Search Discord&#x27;s list</text>
 <rect x="244" y="996" width="1012" height="250" rx="12" fill="#1e293b"/>
 <text x="264" y="1030" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Wiki</text>
+<text x="1236" y="1030" font-size="14" fill="#f59e0b" font-weight="600" text-anchor="end" data-box="560 1236">Your wiki is on the event&#x27;s LAN: pages aren&#x27;t checked</text>
 <text x="264" y="1054" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="264 1236">Each game links to its page in your wiki. Paste any one game&#x27;s page and the platform finds the pattern.</text>
 <text x="264" y="1090" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Wiki main page</text>
 <rect x="260" y="1100" width="470" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
@@ -394,7 +395,8 @@
 <text x="314.0" y="988.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Un-ignore</text>
 <rect x="12" y="1040" width="366" height="386" rx="12" fill="#1e293b"/>
 <text x="28" y="1072" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Wiki</text>
-<text x="28" y="1094" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="28 362">Each game links to its wiki page.</text>
+<text x="28" y="1092" font-size="13" fill="#f59e0b" font-weight="600" text-anchor="start" data-box="28 362">Your wiki is on the event&#x27;s LAN:</text>
+<text x="28" y="1108" font-size="13" fill="#f59e0b" font-weight="600" text-anchor="start" data-box="28 362">pages aren&#x27;t checked.</text>
 <text x="28" y="1128" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Wiki main page</text>
 <rect x="28" y="1138" width="334" height="40" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
 <text x="40" y="1163" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">wiki.example.org</text>
@@ -437,6 +439,7 @@
 <text x="1404" y="800" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  address and builds the pattern.</text>
 <text x="1404" y="826" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• If it finds no name, type the pattern</text>
 <text x="1404" y="852" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  with {Game_Name} (advanced field).</text>
+<text x="1404" y="878" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• Private address: the LAN line shows.</text>
 <text x="1404" y="904" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Per game, the link follows the pattern; the</text>
 <text x="1404" y="930" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">crew can replace it or set no wiki page.</text>
 <text x="1404" y="956" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Right: games.notes.write. The clone copies it.</text>
