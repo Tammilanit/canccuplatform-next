@@ -46,7 +46,17 @@ export async function recordSource(c: SqlClient, e: Event): Promise<Binding | nu
   const d = e.data;
   const at = Date.parse(e.time);
   if (e.type === "tournament.leaderboard.changed") {
-    await put(c, "leaderboard", "", { top: d.top }, Number(d.leaderboard_version) || 0);
+    // One row for the event, its versions counted per tournament: another tournament's standings
+    // always replace it, and the row names its tournament so the test-run cleanup can tell (#1084).
+    const tournament = str(d.tournament_id);
+    await c.query(
+      `INSERT INTO moments_sources (kind, ref, data, revision) VALUES ('leaderboard', '', $1, $2)
+       ON CONFLICT (tenant_id, kind, ref) DO UPDATE SET data = EXCLUDED.data,
+         revision = EXCLUDED.revision
+       WHERE moments_sources.revision <= EXCLUDED.revision
+          OR moments_sources.data->>'tournament_id' IS DISTINCT FROM EXCLUDED.data->>'tournament_id'`,
+      [{ tournament_id: tournament === "" ? null : tournament, top: d.top }, Number(d.leaderboard_version) || 0], // prettier-ignore
+    );
     return { source: "leaderboard" };
   }
   if (!e.type.startsWith("tournament.")) return null;
