@@ -63,14 +63,14 @@
 <text x="131" y="1011" font-size="37" fill="#120724" font-weight="800" text-anchor="middle">INFO</text>
 <text x="232" y="1012" font-size="48" fill="#fbefff" font-weight="600" text-anchor="start" data-box="232 1860">Pixel Picnic is hot: 7 playing right now</text>
 <defs><clipPath id="heroclip"><rect x="32" y="152" width="1208" height="776" rx="22"/></clipPath><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="48"/></filter></defs>
-<g clip-path="url(#heroclip)"><rect x="32" y="152" width="1208" height="776" fill="#7f1d1d"/>
-<g filter="url(#soft)"><rect x="-60" y="-40" width="1400" height="1400" rx="0" fill="#fef3c7"/>
-<rect x="-60.0" y="660.0" width="350.0" height="350.0" fill="#dc2626"/>
-<rect x="290.0" y="1010.0" width="350.0" height="350.0" fill="#dc2626"/>
-<rect x="640.0" y="660.0" width="350.0" height="350.0" fill="#dc2626"/>
-<rect x="990.0" y="1010.0" width="350.0" height="350.0" fill="#dc2626"/>
-<circle cx="892.0" cy="380.0" r="238.0" fill="#f59e0b"/>
-<rect x="80.0" y="380.0" width="420.0" height="168.0" rx="84.0" fill="#16a34a"/></g>
+<g clip-path="url(#heroclip)"><rect x="32" y="152" width="1208" height="776" fill="#2a0f4d"/>
+<g filter="url(#soft)"><rect x="-60" y="-40" width="1400" height="1400" rx="0" fill="#3b1275"/>
+<rect x="-60.0" y="660.0" width="350.0" height="350.0" fill="#ff4fd8"/>
+<rect x="290.0" y="1010.0" width="350.0" height="350.0" fill="#ff4fd8"/>
+<rect x="640.0" y="660.0" width="350.0" height="350.0" fill="#ff4fd8"/>
+<rect x="990.0" y="1010.0" width="350.0" height="350.0" fill="#ff4fd8"/>
+<circle cx="892.0" cy="380.0" r="238.0" fill="#22e4ff"/>
+<rect x="80.0" y="380.0" width="420.0" height="168.0" rx="84.0" fill="#7c3aed"/></g>
 <rect x="32" y="152" width="1208" height="776" fill="#0b0d1a" fill-opacity="0.55"/></g>
 <rect x="32" y="152" width="1208" height="776" rx="22" fill="none" stroke="#ff4fd8" stroke-width="4"/>
 <rect x="80" y="200" width="230" height="56" rx="28" fill="#22e4ff"/>
@@ -116,6 +116,6 @@
 <rect x="0.0" y="0.0" width="2560.0" height="1440.0" rx="10" fill="none" stroke="#9ca3af" stroke-width="2"/>
 </g>
 <text x="32.0" y="1240.0" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1952.0">The game has only Discord&#x27;s square icon (128 px) and no picture big enough for the hero: blown up to the hero&#x27;s width it would be about 12 times its size. Nothing is drawn more than 1.5 times</text>
-<text x="32.0" y="1264.3" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1952.0">its own size, so the hero takes a blurred ground from the icon&#x27;s colours and shows the icon itself at its real size beside the name; the count, the QR and the rest of the frame are as sheet 08.</text>
+<text x="32.0" y="1264.3" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1952.0">its own size, so the hero takes a blurred ground tinted with the theme&#x27;s colours (Synthwave here) and shows the icon itself at its real size beside the name; the count, the QR and the rest of the frame are as sheet 08.</text>
 <text x="32.0" y="1288.6" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32.0 1952.0">With a large picture (Steam&#x27;s hero image or capsule, or Discord&#x27;s cover, each used only where it is big enough), the hero is drawn as sheet 08. Game, art and names are invented.</text>
 </svg>

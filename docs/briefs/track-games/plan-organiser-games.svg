@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 2020" width="1920" height="2020" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
   <title>Games track plan mockup: the organiser&#x27;s Games page (organisers, crew)</title>
-<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#f3f4f6"/>
+<rect x="0" y="0" width="1920" height="2020" rx="0" fill="#f3f4f6"/>
 <text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · The organiser&#x27;s Games page (organisers, crew)</text>
-<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: the organiser orders the main games and ignores what is not a game; only games on Discord&#x27;s list exist. 1280 px at 75 %, 390 px at 90 %</text>
+<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: the organiser orders the main games, ignores what is not a game and adds links and notes; only games on Discord&#x27;s list exist. 1280 px at 75 %, 390 px at 90 %</text>
 <defs><clipPath id="c1"><rect x="0" y="0" width="1280" height="1000" rx="14"/></clipPath></defs>
 <g transform="translate(32,120) scale(0.75)"><g clip-path="url(#c1)">
 <rect x="0" y="0" width="1280" height="1000" rx="0" fill="#0f172a"/>
@@ -207,7 +207,7 @@
 <text x="860" y="435" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Moon Miners</text>
 <text x="860" y="455" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">22 h here · 5 now</text>
 <text x="1226" y="444" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
-<rect x="780" y="468" width="460" height="52" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+<rect x="780" y="468" width="460" height="96" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
 <rect x="790" y="476" width="168" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
 <text x="874.0" y="499.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Add to main games</text>
 <rect x="966" y="476" width="106" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
@@ -216,16 +216,8 @@
 <text x="1118.0" y="499.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Merge</text>
 <rect x="1164" y="476" width="76" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
 <text x="1202.0" y="499.04" font-size="14" fill="#ef4444" font-weight="600" text-anchor="middle">Ignore</text>
-<text x="794" y="560" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">5</text>
-<defs><linearGradient id="g16" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
-<rect x="812" y="538" width="36" height="36" rx="6.4799999999999995" fill="url(#g16)"/>
-<circle cx="835.8" cy="551.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
-<path d="M816.3,569.7 L825.7,553.1 L834.3,569.7 Z" fill="#000000" fill-opacity="0.2"/>
-<text x="860" y="553" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Neon Drift</text>
-<text x="860" y="573" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">19 h here · 3 now</text>
-<rect x="1094" y="545" width="96" height="24" rx="12" fill="#0f172a"/>
-<text x="1142" y="562" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="middle">Main game</text>
-<text x="1226" y="562" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<rect x="790" y="520" width="150" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="865" y="543.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Links and notes</text>
 <text x="784" y="618" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="784 1236">Only games on Discord&#x27;s list are counted here.</text>
 <rect x="764" y="658" width="492" height="318" rx="12" fill="#1e293b"/>
 <text x="784" y="692" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Ignored</text>
@@ -404,4 +396,91 @@
 <text x="1404" y="592" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Shell type scale: title 28, card titles 18,</text>
 <text x="1404" y="618" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">body 16, notes 14 and 13.</text>
 <text x="1404" y="644" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Hot games settings: sheet 06, unchanged.</text>
+<text x="32" y="1130" font-size="20" fill="#111827" font-weight="700" text-anchor="start">The Links and notes dialog, from a game&#x27;s ⋯ menu: 1280 px at 75 %, 390 px at 90 %</text>
+<defs><clipPath id="c30"><rect x="0" y="0" width="1280" height="910" rx="14"/></clipPath></defs>
+<g transform="translate(32,1160) scale(0.75)"><g clip-path="url(#c30)">
+<rect x="0" y="0" width="1280" height="910" rx="0" fill="#0f172a"/>
+<rect x="0" y="0" width="1280" height="64" rx="0" fill="#1e293b"/>
+<rect x="0" y="0" width="1280" height="910" rx="0" fill="#000000" fill-opacity="0.55"/>
+<rect x="300" y="60" width="680" height="790" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="328" y="104" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Links and notes</text>
+<text x="958" y="104" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="end">✕</text>
+<text x="328" y="126" font-size="14" fill="#94a3b8" font-weight="500" text-anchor="start">Starfall Arena</text>
+<text x="328" y="170" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Store link</text>
+<rect x="328" y="180" width="624" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="340" y="207.0" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">store.steampowered.com/app/10000</text>
+<text x="328" y="244" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">From Discord&#x27;s list (Steam). Fix it, or paste another store.</text>
+<rect x="802" y="170" width="150" height="0.1" rx="0" fill="none"/>
+<text x="952" y="170" font-size="12" fill="#22c55e" font-weight="700" text-anchor="end">Automatic</text>
+<text x="328" y="296" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Wiki link</text>
+<rect x="328" y="306" width="624" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="340" y="333.0" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">wiki.example.org/Starfall_Arena</text>
+<text x="328" y="370" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Optional. Empty: members see Search our wiki, if the event</text>
+<text x="328" y="388" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">has a wiki search address (Integrations).</text>
+<text x="328" y="440" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Notes</text>
+<rect x="328" y="450" width="624" height="230" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="340" y="478" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Server: starfall.example.org:27015</text>
+<text x="340" y="506" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Password: ask at the info desk</text>
+<text x="340" y="562" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Round 1 starts on the hour.</text>
+<text x="340" y="590" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">- Team size 5</text>
+<text x="340" y="618" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">- No voice chat in the lobby</text>
+<text x="328" y="700" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Markdown. Shown only to signed-in members of the event,</text>
+<text x="328" y="718" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">on the game&#x27;s page and in Tournament&#x27;s sessions. Never</text>
+<text x="328" y="736" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">on the screens, never to guests.</text>
+<rect x="752" y="770" width="92" height="40" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="798" y="795" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Cancel</text>
+<rect x="852" y="770" width="100" height="40" rx="8" fill="#f8fafc"/>
+<text x="902" y="795" font-size="14" fill="#0f172a" font-weight="700" text-anchor="middle">Save</text>
+</g>
+<rect x="0" y="0" width="1280" height="910" rx="14" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<defs><clipPath id="c31"><rect x="0" y="0" width="390" height="900" rx="28"/></clipPath></defs>
+<g transform="translate(1032,1160) scale(0.9)"><g clip-path="url(#c31)">
+<rect x="0" y="0" width="390" height="900" rx="0" fill="#0f172a"/>
+<rect x="0" y="0" width="390" height="56" rx="0" fill="#1e293b"/>
+<rect x="0" y="0" width="390" height="900" rx="0" fill="#000000" fill-opacity="0.55"/>
+<rect x="10" y="70" width="370" height="790" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="28" y="114" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Links and notes</text>
+<text x="358" y="114" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="end">✕</text>
+<text x="28" y="136" font-size="14" fill="#94a3b8" font-weight="500" text-anchor="start">Starfall Arena</text>
+<text x="28" y="180" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Store link</text>
+<rect x="28" y="190" width="334" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="40" y="217.0" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">store.steampowered.com/app/10000</text>
+<text x="28" y="254" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">From Discord&#x27;s list (Steam).</text>
+<text x="28" y="272" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">Fix it, or paste another store.</text>
+<rect x="212" y="180" width="150" height="0.1" rx="0" fill="none"/>
+<text x="362" y="180" font-size="12" fill="#22c55e" font-weight="700" text-anchor="end">Automatic</text>
+<text x="28" y="324" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Wiki link</text>
+<rect x="28" y="334" width="334" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="40" y="361.0" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">wiki.example.org/Starfall_Arena</text>
+<text x="28" y="398" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">Optional. Without it, members see</text>
+<text x="28" y="416" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">Search our wiki (if the event set one).</text>
+<text x="28" y="468" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="start">Notes</text>
+<rect x="28" y="478" width="334" height="230" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="40" y="506" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Server: starfall.example.org:27015</text>
+<text x="40" y="534" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Password: ask at the info desk</text>
+<text x="40" y="590" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">Round 1 starts on the hour.</text>
+<text x="40" y="618" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">- Team size 5</text>
+<text x="40" y="646" font-size="14" fill="#f8fafc" font-weight="400" text-anchor="start">- No voice chat in the lobby</text>
+<text x="28" y="728" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">Markdown. Only signed-in members see it:</text>
+<text x="28" y="746" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">the game&#x27;s page, Tournament&#x27;s sessions.</text>
+<text x="28" y="764" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">Never the screens, never guests.</text>
+<rect x="162" y="798" width="92" height="40" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="208" y="823" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Cancel</text>
+<rect x="262" y="798" width="100" height="40" rx="8" fill="#f8fafc"/>
+<text x="312" y="823" font-size="14" fill="#0f172a" font-weight="700" text-anchor="middle">Save</text>
+</g>
+<rect x="0" y="0" width="390" height="900" rx="28" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<text x="1404" y="1200" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Links and notes (new): one dialog per game.</text>
+<text x="1404" y="1226" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• Store link: from Discord&#x27;s list (Steam</text>
+<text x="1404" y="1252" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  first); fix it or paste another store.</text>
+<text x="1404" y="1278" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  Clear it to go back to automatic.</text>
+<text x="1404" y="1304" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• Wiki link: optional, pasted by you.</text>
+<text x="1404" y="1330" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• Notes: a short Markdown note by the crew:</text>
+<text x="1404" y="1356" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  server, passwords, instructions.</text>
+<text x="1404" y="1382" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start"></text>
+<text x="1404" y="1408" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Right: games.notes.write (admins, crew</text>
+<text x="1404" y="1434" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">presets). Every save is audited.</text>
+<text x="1404" y="1460" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">The clone copies links and notes.</text>
 </svg>

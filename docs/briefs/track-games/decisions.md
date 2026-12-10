@@ -1,6 +1,6 @@
 # Games track · The product owner's decisions
 
-> The record of the product owner's answers to the [Games pack](../track-games.md) (#173), given on the Games Decisions page on 2026-12-10, and of the three changes the product owner made in the same session. The [Plan](../track-games.md#plan) turns it into the track's design and issue set; where this record's changes and an answer disagree, the changes win.
+> The record of the product owner's answers to the [Games pack](../track-games.md) (#173), given on the Games Decisions page on 2026-12-10, and of the three changes and three additions the product owner made in the same session. The [Plan](../track-games.md#plan) turns it into the track's design and issue set; where this record's changes and an answer disagree, the changes win.
 
 ## The ten questions decided in the session
 All ten as recommended.
@@ -33,3 +33,12 @@ Three changes, made by the product owner in the same session on 2026-12-10, afte
 3. **The ignore list.** The pack's "hide" (U7, E4 A) becomes **Ignore**: an ignored game is left out of every game count, list, board and surge on the platform, including what is built today: the bot's Top games, Playing now, player-hours and peaks, the stats pages and the screen widgets (`top_games`, `now_playing`, the hot game). Its activity never brings it back. Set by the event admin and the crew: a right `games.ignore.write`, in the crew presets. Audited; un-ignore restores it, counts included (the raw minute counts are kept; only the reads leave it out). The clone copies the ignore list. It is still needed with the Discord-only rule because Discord's list holds things that are not games at a LAN (the Steam client itself, tools like Aseprite).
 
 The two notes became parts of the design too, worded in the Plan: **the hub's search** (a search over Discord's list in the Games tab; following is personal and works for any listed game, played at the event or not) and **the art order** (one shared order with a minimum size per use, nothing upscaled more than 1.5×, a blurred fallback, the organiser may replace a game's art).
+
+## The second round: three additions
+After the mockups were liked, the product owner added three things in the same session on 2026-12-10 (this session's additions); the [Plan](../track-games.md#what-the-session-changed) carries them into G2 (data, rights, clone), G5 (hub) and G6 (organiser).
+
+1. **The store link, automatic.** Each catalogue entry carries its store links from Discord's list (`third_party_skus`: Steam 20,065 entries, Xbox 5,170, Epic 2,608, Google Play 1,567). Steam is `https://store.steampowered.com/app/<id>`; other stores only where their id makes a working link (G2 checks each store's link form and drops the ones that do not resolve to a page). The organiser can add or fix a link per game, beside "Change art"; the clone copies it.
+2. **Game notes.** Per game, per event, a short Markdown note written by the crew (server addresses, passwords, per-game instructions). Right `games.notes.write`, in the crew presets, audited. Shown only to signed-in members of the event: the hub's one-game page and Tournament's session pages; never on the screens or to guests; in no event payload (read through games' API). The clone copies it. Additive fields in games.md (G2).
+3. **The wiki link.** Per game, an optional link to an outside page, pasted by the organiser; the clone copies it. Optional per tenant: a wiki search address with `{name}` (the Integrations page); when set, every game without its own link shows "Search our wiki", built from it. No wiki API and no automatic matching (a roadmap note: automatic lookups from a wiki's search API, if a tenant asks).
+
+Tournament gets all three through the catalogue (G2's read), not as fields of its own; a roadmap note asks for its session page. The small-art hero's blurred ground is tinted with the theme's colours (Synthwave), not grey-brown. Mockups: the three existing plan sheets were extended (the organiser's "Links and notes" dialog at 1280 and 390 px, the hub's one-game page at 390 px).

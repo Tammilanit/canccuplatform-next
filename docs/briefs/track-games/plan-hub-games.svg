@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1190" width="1920" height="1190" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 2190" width="1920" height="2190" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
   <title>Games track plan mockup: the hub&#x27;s Games tab with the search (attendees)</title>
-<rect x="0" y="0" width="1920" height="1190" rx="0" fill="#f3f4f6"/>
+<rect x="0" y="0" width="1920" height="2190" rx="0" fill="#f3f4f6"/>
 <text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · The hub&#x27;s Games tab: search and follow any game (attendees)</text>
 <text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: an attendee finds a game nobody plays here yet, follows it, and hears when it gets hot at the event. 390 px at 100 %, 1280 px at 75 %</text>
 <defs><clipPath id="c1"><rect x="0" y="0" width="390" height="1040" rx="28"/></clipPath></defs>
@@ -327,4 +327,62 @@
 <text x="880" y="1030" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="880 1880">• Featured is now Main games; ignored games never appear here.</text>
 <text x="880" y="1056" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="880 1880">On a PC the search opens its results under the field; on a phone the</text>
 <text x="880" y="1082" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="880 1880">results take the page, and the confirmation says how the person will hear it.</text>
+<text x="32" y="1200" font-size="20" fill="#111827" font-weight="700" text-anchor="start">A game&#x27;s page in the hub: the store button, the wiki link and the crew&#x27;s notes (390 px at 100 %)</text>
+<defs><clipPath id="c40"><rect x="0" y="0" width="390" height="900" rx="28"/></clipPath><linearGradient id="g40" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<g transform="translate(32,1240) scale(1)"><g clip-path="url(#c40)">
+<rect x="0" y="0" width="390" height="900" rx="0" fill="#0f172a"/>
+<rect x="0" y="0" width="390" height="64" rx="0" fill="#1e293b"/>
+<text x="20" y="40" font-size="22" fill="#f8fafc" font-weight="800" text-anchor="start">Demo Event</text>
+<circle cx="358" cy="32" r="16" fill="#334155"/>
+<text x="358" y="38" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="middle">☰</text>
+<rect x="16" y="72" width="55" height="32" rx="16" fill="#1e293b"/>
+<text x="43.5" y="94" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Now</text>
+<rect x="79" y="72" width="100" height="32" rx="16" fill="#1e293b"/>
+<text x="129.0" y="94" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">Schedule</text>
+<rect x="187" y="72" width="73" height="32" rx="16" fill="#3b82f6"/>
+<text x="223.5" y="94" font-size="15" fill="#0f172a" font-weight="700" text-anchor="middle">Games</text>
+<rect x="268" y="72" width="74" height="32" rx="16" fill="#1e293b"/>
+<text x="305.0" y="94" font-size="15" fill="#f8fafc" font-weight="500" text-anchor="middle">2 more</text>
+<text x="16" y="138" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="start">‹ Games</text>
+<rect x="12" y="152" width="366" height="150" rx="16" fill="url(#g40)"/>
+<circle cx="290" cy="210" r="40" fill="#ffffff" fill-opacity="0.22"/>
+<rect x="12" y="152" width="366" height="150" rx="16" fill="#0b1020" fill-opacity="0.55"/>
+<text x="30" y="236" font-size="28" fill="#f8fafc" font-weight="800" text-anchor="start">Starfall Arena</text>
+<text x="30" y="270" font-size="16" fill="#22c55e" font-weight="600" text-anchor="start">9 playing now · 41 h here</text>
+<rect x="326" y="168" width="44" height="44" rx="22" fill="#0f172a" fill-opacity="0.75"/>
+<path d="M348.0,179.0 L350.9,186.0 L358.5,186.6 L352.7,191.5 L354.5,198.9 L348.0,194.9 L341.5,198.9 L343.3,191.5 L337.5,186.6 L345.1,186.0 Z" stroke="#f59e0b" stroke-width="2" fill="#f59e0b"/>
+<rect x="12" y="322" width="366" height="52" rx="12" fill="#3b82f6"/>
+<text x="195" y="354" font-size="17" fill="#0f172a" font-weight="700" text-anchor="middle">Open in the Steam store ↗</text>
+<rect x="12" y="386" width="366" height="48" rx="12" fill="#1e293b"/>
+<text x="28" y="416" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Wiki page for Starfall Arena ↗</text>
+<rect x="12" y="450" width="366" height="310" rx="14" fill="#1e293b"/>
+<text x="28" y="482" font-size="16" fill="#f8fafc" font-weight="700" text-anchor="start">Notes from the crew</text>
+<text x="362" y="482" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="end">Members only</text>
+<text x="28" y="516" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">Server: starfall.example.org:27015</text>
+<text x="28" y="546" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">Password: ask at the info desk</text>
+<text x="28" y="606" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">Round 1 starts on the hour.</text>
+<text x="28" y="636" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">• Team size 5</text>
+<text x="28" y="666" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">• No voice chat in the lobby</text>
+<text x="28" y="716" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Updated by Mika · Fri 17:30</text>
+<text x="28" y="742" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Only signed-in members see this.</text>
+<text x="16" y="800" font-size="14" fill="#94a3b8" font-weight="700" text-anchor="start">A game without its own wiki link</text>
+<rect x="12" y="812" width="366" height="48" rx="12" fill="#1e293b"/>
+<text x="28" y="842" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Search our wiki for Demo Racer ↗</text>
+</g>
+<rect x="0" y="0" width="390" height="900" rx="28" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<text x="460" y="1280" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">What changed:</text>
+<text x="460" y="1306" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• The store button comes from Discord&#x27;s list (Steam</text>
+<text x="460" y="1332" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  first), or the organiser&#x27;s own link.</text>
+<text x="460" y="1358" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• The wiki link is the organiser&#x27;s page for the game.</text>
+<text x="460" y="1384" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  With none, a wiki search address set by the event</text>
+<text x="460" y="1410" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  gives &quot;Search our wiki&quot; (shown at the bottom).</text>
+<text x="460" y="1436" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• Notes are the crew&#x27;s, written by the organiser or</text>
+<text x="460" y="1462" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  the crew (games.notes.write). Only signed-in</text>
+<text x="460" y="1488" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  members of the event see them: this page and</text>
+<text x="460" y="1514" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  Tournament&#x27;s session pages, never the screens,</text>
+<text x="460" y="1540" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  never guests, never in an event payload.</text>
+<text x="460" y="1566" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start"></text>
+<text x="460" y="1592" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Without a link, a note or a wiki address, the</text>
+<text x="460" y="1618" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">page simply shows no row for it.</text>
 </svg>
