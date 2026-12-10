@@ -54,6 +54,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** A push held through quiet hours and sent at 08:00 about a game that went cold at 02:00 is wrong; Notify's expiry carries it. **Issue:** G4.
 
 ### U7 · What organisers can do to an entry
+> **Plan (2026-12-10):** hide is **Ignore**, on every count including the built reads; Show now is dropped by the Discord-only rule ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** Hide, show again, merge into another game (any game, Discord-named ones too), change the cover, and **Show now** for a typed-name game that has one player so far ([sheet 05](05-organiser-games.svg)).
 - **B** Hide and merge only.
@@ -68,6 +70,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** Featuring is planned before the doors open (the tournament's game, the sponsor's game). Discord's list is already the source of names (D3). **Issue:** G6.
 
 ### U9 · How many featured games
+> **Plan (2026-12-10):** changed to B: **Main games**, no cap ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** Up to 12, ordered by drag and drop.
 - **B** No limit.
@@ -98,6 +102,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** By amendment 3's "choose the form first": the order is the information, so a list; covers stay as thumbnails. The hot game and one game's page are the big heroes. **Issue:** G5.
 
 ### L3 · Which art goes where
+> **Plan (2026-12-10):** B, with the product owner's note: one shared art order with a minimum size per use and a blurred fallback ([Plan](../track-games.md#what-the-session-changed)).
+
 **Needs you.** Decision 1 says the cover comes from Discord's activity image first, then Steam. Discord's activity image is usually a square icon or logo, often small; Steam's header is a wide picture.
 - **A** One cover per game, in the decided order, everywhere.
 - **B** Two shapes: the square thumbnail in the decided order (Discord first) for list rows; a wide picture for heroes and card grounds (the hot game, the hub's hot card, the game page), Steam's when the game has a Steam id, else the square image blurred as a ground.
@@ -151,6 +157,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** A contract that describes a list and a form nobody builds misleads every later reader and reviewer; the change costs one small docs PR and the accept. Nothing built consumes the removed parts (Tournament reads only `id`, `name`, `cover_url` of `GET /api/games/catalogue`, which stays). **Issue:** G1.
 
 ### D3 · Discord's names
+> **Plan (2026-12-10):** the list is the catalogue itself; the per-id lookup and the name fallback go ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** The module keeps Discord's list of detectable games (refreshed daily, one global cache table, exempt from tenancy like the other global tables) for names and for the organiser's search; an application id not on the list is looked up once by id; if neither answers, the name most players carry, trimmed (the bot's interim rule, #916).
 - **B** Only per-id lookups as activities arrive.
@@ -165,6 +173,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** One source for player-time, so the hub's order, the screens' Most played and the Discord page never disagree, and the statistics' reset (a trial before the event) applies everywhere. **Issue:** G3 (the bot's read), G2 (Notify's read and the order).
 
 ### D5 · "Two different people"
+> **Plan (2026-12-10):** dropped by the Discord-only rule: no typed names, so no `seen_by` ([Plan](../track-games.md#what-the-session-changed)).
+
 **Needs you.** Decision 3 lists a typed-name game once 2 different people at the event have played it. The bus carries counts only, so the games module cannot tell two people from one person twice.
 - **A** The bot counts it: for each typed-name activity, how many different members have carried it at this event (a set in its live state, presence data, gone when the event is archived), reported as an additive `seen_by` in `bot.activities.counted`.
 - **B** Two at once: listed when one minute counts 2 players.
@@ -180,6 +190,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** Clone is the series' one path between events, already checked for rights on both; a snapshot is one read at clone time, and no read crosses tenants afterwards. **Issue:** G2.
 
 ### D7 · The activity's art
+> **Plan (2026-12-10):** the art comes from Discord's list and Steam, so the bot adds no `image_url`; the copy to the event's files stays ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** The bot adds the activity's image (the https URL most players' activities carry) to each entry of `bot.activities.counted`; the games module copies the chosen art once onto the event's files (re-encoded, on the event's quota), as Tournament copies its art (#1039), since screens and pages read images only from the event's hostname.
 - **B** The games module asks Discord for art itself.
@@ -201,6 +213,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** No change: Tournament already lists `GET /api/games/catalogue`, which returns the games in the event's order (featured first). A test in G2 pins the order; Tournament's own art chain stays for games the catalogue lacks. **Issue:** G2.
 
 ### D10 · The bot's interim naming rule
+> **Plan (2026-12-10):** kept, and it uses the same daily Discord list until the catalogue answers (G3, [Plan](../track-games.md#the-final-issue-set)).
+
 **Recommended.**
 - **A** Kept as the fallback while the games module does not answer.
 - **B** Removed at once: the bot shows no names when Games is down.
@@ -217,6 +231,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 ## E · Edge cases and failure
 
 ### E1 · A typed name on the hall screens
+> **Plan (2026-12-10):** dropped by the Discord-only rule: no typed names reach any surface, so no word filter and no wait ([Plan](../track-games.md#what-the-session-changed)).
+
 **Needs you.** Decision 3 lists a typed-name game from 2 players without anyone looking at it. Two friends can make a rude name appear on the hall's Playing now within minutes.
 - **A** As decided: hub, organiser page and screens alike from 2 players; organisers hide what is wrong.
 - **B** As decided for the hub, but the screens show a typed-name game only once an organiser has seen it (Show now, or simply left it listed for 10 minutes on the organiser page's "New" list), and every typed name passes a word filter first (the platform has none yet: a short list kept with the module, which organisers extend on the Games page).
@@ -239,6 +255,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** No counts: no new entries, no surges, the order holds. A surge's end needs two intervals below the threshold, so a gap in the counts ends a surge only once counts come back low. **Issue:** G4.
 
 ### E4 · A hidden game's activity
+> **Plan (2026-12-10):** hide is **Ignore**, and it also leaves the game out of the bot's built reads and the screens ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** Left out everywhere and never re-created by its activity; a link says "not listed here".
 - **B** Counted in "Other games" without a name.
@@ -297,6 +315,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** "The last 24 hours with these settings": the games module replays the bot's minute counts it already consumed (kept 48 hours, counts only) through the surge rule and draws how many surges there would have been. **Issue:** G6.
 
 ### O3 · How big a catalogue gets
+> **Plan (2026-12-10):** the typed-name pruning is dropped by the Discord-only rule; the cap stays ([Plan](../track-games.md#what-the-session-changed)).
+
 **Recommended.**
 - **A** Unlisted typed names pruned after 7 days; at most 5,000 entries per event.
 - **B** No cap and no pruning.
@@ -311,6 +331,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** One consumer of a once-a-minute event per event, one cached list per event in Valkey for the hub and Tournament, invalidated by `catalogue_version`. Nothing here scales with attendees but the hub's reads, which the cache serves. **Issue:** G2.
 
 ### O5 · The demo event and tests
+> **Plan (2026-12-10):** the demo brings a stand-in for Discord's list with its invented games (G2, [Plan](../track-games.md#the-final-issue-set)).
+
 **Recommended.**
 - **A** Invented games with fake application ids and a recorded minute feed in `events/demo/`.
 - **B** Tests build their own fixtures, and the demo has no games.
@@ -348,6 +370,8 @@ Themes: **U** who uses it and how · **L** look and feel · **D** data and integ
 **Recommendation: A.** "docs(briefs): Games track: plan" does not exist yet; the lead opens it when this pack merges, and epic #66 is rewritten from the plan (competition rules removed, as 0031 says). **Issue:** the epic.
 
 ## Decision trace
+
+> **Plan (2026-12-10):** the final trace, with the changed and dropped ids, is in [the Plan](../track-games.md#decision-trace).
 
 Every question maps to a proposed issue; the lead copies each decision into its issue's acceptance criteria.
 
