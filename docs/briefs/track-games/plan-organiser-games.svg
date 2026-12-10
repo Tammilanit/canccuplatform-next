@@ -1,0 +1,407 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Games track plan mockup: the organiser&#x27;s Games page (organisers, crew)</title>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#f3f4f6"/>
+<text x="32" y="48" font-size="28" fill="#111827" font-weight="700" text-anchor="start" data-box="32 1888">Plan · The organiser&#x27;s Games page (organisers, crew)</text>
+<text x="32" y="80" font-size="17" fill="#6b7280" font-weight="400" text-anchor="start" data-box="32 1888">Use case: the organiser orders the main games and ignores what is not a game; only games on Discord&#x27;s list exist. 1280 px at 75 %, 390 px at 90 %</text>
+<defs><clipPath id="c1"><rect x="0" y="0" width="1280" height="1000" rx="14"/></clipPath></defs>
+<g transform="translate(32,120) scale(0.75)"><g clip-path="url(#c1)">
+<rect x="0" y="0" width="1280" height="1000" rx="0" fill="#0f172a"/>
+<rect x="0" y="0" width="1280" height="64" rx="0" fill="#1e293b"/>
+<text x="24" y="41" font-size="22" fill="#f8fafc" font-weight="800" text-anchor="start">Demo Event</text>
+<text x="180" y="41" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="start">Organiser</text>
+<rect x="0" y="64" width="220" height="936" rx="0" fill="#111c33"/>
+<text x="28" y="104" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Overview</text>
+<text x="28" y="150" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Run of show</text>
+<text x="28" y="196" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Screens</text>
+<text x="28" y="242" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Moments</text>
+<rect x="12" y="262" width="196" height="40" rx="8" fill="#3b82f6"/>
+<text x="28" y="288" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">Games</text>
+<text x="28" y="334" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Tournament</text>
+<text x="28" y="380" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Discord</text>
+<text x="28" y="426" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Alerts</text>
+<text x="28" y="472" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Settings</text>
+<text x="244" y="116" font-size="28" fill="#f8fafc" font-weight="650" text-anchor="start">Games</text>
+<text x="244" y="144" font-size="15" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="244 1000">What people play on the event&#x27;s Discord. Only games Discord knows are counted.</text>
+<rect x="1080" y="92" width="176" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1168.0" y="115.4" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="middle">Hot games settings</text>
+<rect x="244" y="168" width="500" height="808" rx="12" fill="#1e293b"/>
+<text x="264" y="202" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Main games</text>
+<rect x="384" y="186" width="82" height="24" rx="12" fill="#0f172a"/>
+<text x="425" y="203" font-size="13" fill="#94a3b8" font-weight="600" text-anchor="middle">7 games</text>
+<text x="264" y="226" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="264 724">First in the hub and in every game picker. Drag to order.</text>
+<rect x="260" y="242" width="468" height="44" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
+<circle cx="282" cy="262" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="287" y1="267" x2="293" y2="273" stroke="#94a3b8" stroke-width="2"/>
+<text x="302" y="270" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">star</text>
+<text x="714" y="270" font-size="13" fill="#94a3b8" font-weight="500" text-anchor="end">From Discord&#x27;s list</text>
+<rect x="260" y="292" width="468" height="46" rx="0" fill="#16213a"/>
+<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="272" y="301" width="28" height="28" rx="5.04" fill="url(#g2)"/>
+<circle cx="290.5" cy="311.6" r="5.6" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M275.4,325.6 L282.6,312.8 L289.4,325.6 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="312" y="313" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="312 604">Starfall Arena</text>
+<text x="312" y="331" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="312 604">Already a main game</text>
+<rect x="260" y="342" width="468" height="46" rx="0" fill="#16213a"/>
+<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs>
+<rect x="272" y="351" width="28" height="28" rx="5.04" fill="url(#g3)"/>
+<circle cx="290.5" cy="361.6" r="5.6" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M275.4,375.6 L282.6,362.8 L289.4,375.6 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="312" y="363" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="312 604">Star Courier</text>
+<text x="312" y="381" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="312 604">Not played here yet</text>
+<rect x="646" y="350" width="70" height="30" rx="8" fill="#3b82f6"/>
+<text x="681.0" y="370.04" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">Add</text>
+<rect x="260" y="392" width="468" height="46" rx="0" fill="#16213a"/>
+<defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9333ea"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs>
+<rect x="272" y="401" width="28" height="28" rx="5.04" fill="url(#g4)"/>
+<circle cx="290.5" cy="411.6" r="5.6" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M275.4,425.6 L282.6,412.8 L289.4,425.6 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="312" y="413" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="312 604">Starlight Tactics</text>
+<text x="312" y="431" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="312 604">2 h here</text>
+<rect x="646" y="400" width="70" height="30" rx="8" fill="#3b82f6"/>
+<text x="681.0" y="420.04" font-size="14" fill="#0f172a" font-weight="600" text-anchor="middle">Add</text>
+<line x1="260" y1="448" x2="728" y2="448" stroke="#334155"/>
+<rect x="260" y="462" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="483" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="490" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="497" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="483" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="490" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="497" r="2" fill="#94a3b8"/>
+<text x="310" y="496" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">1</text>
+<defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="326" y="472" width="36" height="36" rx="6.4799999999999995" fill="url(#g5)"/>
+<circle cx="349.8" cy="485.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,503.7 L339.7,487.1 L348.3,503.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="487" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Starfall Arena</text>
+<text x="374" y="507" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="374 664">9 playing now · 41 h here</text>
+<text x="704" y="496" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="526" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="547" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="554" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="561" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="547" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="554" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="561" r="2" fill="#94a3b8"/>
+<text x="310" y="560" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">2</text>
+<defs><linearGradient id="g6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="326" y="536" width="36" height="36" rx="6.4799999999999995" fill="url(#g6)"/>
+<circle cx="349.8" cy="549.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,567.7 L339.7,551.1 L348.3,567.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="551" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Demo Racer</text>
+<text x="374" y="571" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="374 664">6 playing now · 33 h here</text>
+<text x="704" y="560" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="590" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="611" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="618" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="625" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="611" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="618" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="625" r="2" fill="#94a3b8"/>
+<text x="310" y="624" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">3</text>
+<defs><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="326" y="600" width="36" height="36" rx="6.4799999999999995" fill="url(#g7)"/>
+<circle cx="349.8" cy="613.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,631.7 L339.7,615.1 L348.3,631.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="615" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Block Builders</text>
+<text x="374" y="635" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="374 664">4 playing now · 27 h here</text>
+<text x="704" y="624" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="654" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="675" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="682" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="689" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="675" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="682" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="689" r="2" fill="#94a3b8"/>
+<text x="310" y="688" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">4</text>
+<defs><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+<rect x="326" y="664" width="36" height="36" rx="6.4799999999999995" fill="url(#g8)"/>
+<circle cx="349.8" cy="677.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,695.7 L339.7,679.1 L348.3,695.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="679" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Neon Drift</text>
+<text x="374" y="699" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="374 664">3 playing now · 19 h here</text>
+<text x="704" y="688" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="718" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="739" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="746" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="753" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="739" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="746" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="753" r="2" fill="#94a3b8"/>
+<text x="310" y="752" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">5</text>
+<defs><linearGradient id="g9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>
+<rect x="326" y="728" width="36" height="36" rx="6.4799999999999995" fill="url(#g9)"/>
+<circle cx="349.8" cy="741.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,759.7 L339.7,743.1 L348.3,759.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="743" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Castle Siege</text>
+<text x="374" y="763" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="374 664">Not played yet at this event</text>
+<text x="704" y="752" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="782" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="803" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="810" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="817" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="803" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="810" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="817" r="2" fill="#94a3b8"/>
+<text x="310" y="816" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">6</text>
+<defs><linearGradient id="g10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs>
+<rect x="326" y="792" width="36" height="36" rx="6.4799999999999995" fill="url(#g10)"/>
+<circle cx="349.8" cy="805.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,823.7 L339.7,807.1 L348.3,823.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="807" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Orbit League</text>
+<text x="374" y="827" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="374 664">1 playing now · 6 h here</text>
+<text x="704" y="816" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="260" y="846" width="468" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="276" cy="867" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="874" r="2" fill="#94a3b8"/>
+<circle cx="276" cy="881" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="867" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="874" r="2" fill="#94a3b8"/>
+<circle cx="283" cy="881" r="2" fill="#94a3b8"/>
+<text x="310" y="880" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">7</text>
+<defs><linearGradient id="g11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#fde047"/></linearGradient></defs>
+<rect x="326" y="856" width="36" height="36" rx="6.4799999999999995" fill="url(#g11)"/>
+<circle cx="349.8" cy="869.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M330.3,887.7 L339.7,871.1 L348.3,887.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="374" y="871" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="374 664">Pixel Picnic</text>
+<text x="374" y="891" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="374 664">Not played yet at this event</text>
+<text x="704" y="880" font-size="16" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<text x="264" y="924" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="264 724">Any number of games. Cloning the event for its next</text>
+<text x="264" y="946" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="264 724">edition keeps them, so a recurring LAN keeps its list.</text>
+<rect x="764" y="168" width="492" height="470" rx="12" fill="#1e293b"/>
+<text x="784" y="202" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Most played here</text>
+<text x="784" y="226" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="784 1236">Player-hours since the statistics started</text>
+<text x="794" y="274" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">1</text>
+<defs><linearGradient id="g12" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="812" y="252" width="36" height="36" rx="6.4799999999999995" fill="url(#g12)"/>
+<circle cx="835.8" cy="265.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M816.3,283.7 L825.7,267.1 L834.3,283.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="860" y="267" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Starfall Arena</text>
+<text x="860" y="287" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">41 h here · 9 now</text>
+<rect x="1094" y="259" width="96" height="24" rx="12" fill="#0f172a"/>
+<text x="1142" y="276" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="middle">Main game</text>
+<text x="1226" y="276" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<text x="794" y="330" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">2</text>
+<defs><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="812" y="308" width="36" height="36" rx="6.4799999999999995" fill="url(#g13)"/>
+<circle cx="835.8" cy="321.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M816.3,339.7 L825.7,323.1 L834.3,339.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="860" y="323" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Demo Racer</text>
+<text x="860" y="343" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">33 h here · 6 now</text>
+<rect x="1094" y="315" width="96" height="24" rx="12" fill="#0f172a"/>
+<text x="1142" y="332" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="middle">Main game</text>
+<text x="1226" y="332" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<text x="794" y="386" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">3</text>
+<defs><linearGradient id="g14" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="812" y="364" width="36" height="36" rx="6.4799999999999995" fill="url(#g14)"/>
+<circle cx="835.8" cy="377.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M816.3,395.7 L825.7,379.1 L834.3,395.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="860" y="379" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Block Builders</text>
+<text x="860" y="399" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">27 h here · 4 now</text>
+<rect x="1094" y="371" width="96" height="24" rx="12" fill="#0f172a"/>
+<text x="1142" y="388" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="middle">Main game</text>
+<text x="1226" y="388" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<text x="794" y="442" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">4</text>
+<defs><linearGradient id="g15" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs>
+<rect x="812" y="420" width="36" height="36" rx="6.4799999999999995" fill="url(#g15)"/>
+<circle cx="835.8" cy="433.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M816.3,451.7 L825.7,435.1 L834.3,451.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="860" y="435" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Moon Miners</text>
+<text x="860" y="455" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">22 h here · 5 now</text>
+<text x="1226" y="444" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<rect x="780" y="468" width="460" height="52" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+<rect x="790" y="476" width="168" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="874.0" y="499.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Add to main games</text>
+<rect x="966" y="476" width="106" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1019.0" y="499.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Change art</text>
+<rect x="1080" y="476" width="76" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1118.0" y="499.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Merge</text>
+<rect x="1164" y="476" width="76" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1202.0" y="499.04" font-size="14" fill="#ef4444" font-weight="600" text-anchor="middle">Ignore</text>
+<text x="794" y="560" font-size="15" fill="#94a3b8" font-weight="700" text-anchor="middle">5</text>
+<defs><linearGradient id="g16" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+<rect x="812" y="538" width="36" height="36" rx="6.4799999999999995" fill="url(#g16)"/>
+<circle cx="835.8" cy="551.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M816.3,569.7 L825.7,553.1 L834.3,569.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="860" y="553" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="860 1064">Neon Drift</text>
+<text x="860" y="573" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="860 1064">19 h here · 3 now</text>
+<rect x="1094" y="545" width="96" height="24" rx="12" fill="#0f172a"/>
+<text x="1142" y="562" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="middle">Main game</text>
+<text x="1226" y="562" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<text x="784" y="618" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="784 1236">Only games on Discord&#x27;s list are counted here.</text>
+<rect x="764" y="658" width="492" height="318" rx="12" fill="#1e293b"/>
+<text x="784" y="692" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Ignored</text>
+<text x="784" y="716" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="784 1236">Not a game at this event: left out of every count,</text>
+<text x="784" y="736" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="784 1236">list and screen. Un-ignore brings back its hours.</text>
+<rect x="780" y="754" width="460" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<defs><linearGradient id="g17" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs>
+<rect x="792" y="764" width="36" height="36" rx="6.4799999999999995" fill="url(#g17)"/>
+<circle cx="815.8" cy="777.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M796.3,795.7 L805.7,779.1 L814.3,795.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="840" y="779" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="840 1104">Demo Launcher</text>
+<text x="840" y="799" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="840 1104">Ignored by Mika · Fri 18:42</text>
+<rect x="1124" y="764" width="104" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1176.0" y="787.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Un-ignore</text>
+<rect x="780" y="818" width="460" height="56" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<defs><linearGradient id="g18" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#fdba74"/></linearGradient></defs>
+<rect x="792" y="828" width="36" height="36" rx="6.4799999999999995" fill="url(#g18)"/>
+<circle cx="815.8" cy="841.7" r="7.2" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M796.3,859.7 L805.7,843.1 L814.3,859.7 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="840" y="843" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="840 1104">Pixel Paint Studio</text>
+<text x="840" y="863" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="840 1104">Ignored by Sanna · Fri 19:05</text>
+<rect x="1124" y="828" width="104" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="1176.0" y="851.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Un-ignore</text>
+<rect x="780" y="900" width="200" height="40" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="880.0" y="925.4" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="middle">Ignore a game</text>
+<text x="994" y="925" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="994 1236">Search Discord&#x27;s list</text>
+</g>
+<rect x="0" y="0" width="1280" height="1000" rx="14" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<defs><clipPath id="c19"><rect x="0" y="0" width="390" height="1040" rx="28"/></clipPath></defs>
+<g transform="translate(1032,120) scale(0.9)"><g clip-path="url(#c19)">
+<rect x="0" y="0" width="390" height="1040" rx="0" fill="#0f172a"/>
+<rect x="0" y="0" width="390" height="64" rx="0" fill="#1e293b"/>
+<text x="20" y="40" font-size="22" fill="#f8fafc" font-weight="800" text-anchor="start" data-box="20 300">Demo Event</text>
+<circle cx="358" cy="32" r="16" fill="#334155"/>
+<text x="358" y="38" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="middle">☰</text>
+<text x="16" y="108" font-size="28" fill="#f8fafc" font-weight="650" text-anchor="start">Games</text>
+<text x="16" y="134" font-size="15" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="16 374">Only games Discord knows are counted.</text>
+<rect x="12" y="152" width="366" height="456" rx="12" fill="#1e293b"/>
+<text x="28" y="184" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Main games</text>
+<text x="28" y="206" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="28 362">First everywhere. Drag to order.</text>
+<rect x="24" y="220" width="342" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="44" cy="240" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="49" y1="245" x2="55" y2="251" stroke="#94a3b8" stroke-width="2"/>
+<text x="64" y="248" font-size="16" fill="#94a3b8" font-weight="500" text-anchor="start">Add a game</text>
+<rect x="24" y="274" width="342" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="38" cy="293" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="300" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="307" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="293" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="300" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="307" r="2" fill="#94a3b8"/>
+<defs><linearGradient id="g20" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="60" y="283" width="34" height="34" rx="6.12" fill="url(#g20)"/>
+<circle cx="82.4" cy="295.9" r="6.8" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M64.1,312.9 L72.9,297.3 L81.1,312.9 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="104" y="297" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="104 330">Starfall Arena</text>
+<text x="104" y="316" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="104 330">9 playing now · 41 h here</text>
+<text x="348" y="305" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="24" y="332" width="342" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="38" cy="351" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="358" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="365" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="351" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="358" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="365" r="2" fill="#94a3b8"/>
+<defs><linearGradient id="g21" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="60" y="341" width="34" height="34" rx="6.12" fill="url(#g21)"/>
+<circle cx="82.4" cy="353.9" r="6.8" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M64.1,370.9 L72.9,355.3 L81.1,370.9 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="104" y="355" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="104 330">Demo Racer</text>
+<text x="104" y="374" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="104 330">6 playing now · 33 h here</text>
+<text x="348" y="363" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="24" y="390" width="342" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="38" cy="409" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="416" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="423" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="409" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="416" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="423" r="2" fill="#94a3b8"/>
+<defs><linearGradient id="g22" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="60" y="399" width="34" height="34" rx="6.12" fill="url(#g22)"/>
+<circle cx="82.4" cy="411.9" r="6.8" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M64.1,428.9 L72.9,413.3 L81.1,428.9 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="104" y="413" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="104 330">Block Builders</text>
+<text x="104" y="432" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="104 330">4 playing now · 27 h here</text>
+<text x="348" y="421" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="24" y="448" width="342" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="38" cy="467" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="474" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="481" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="467" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="474" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="481" r="2" fill="#94a3b8"/>
+<defs><linearGradient id="g23" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+<rect x="60" y="457" width="34" height="34" rx="6.12" fill="url(#g23)"/>
+<circle cx="82.4" cy="469.9" r="6.8" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M64.1,486.9 L72.9,471.3 L81.1,486.9 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="104" y="471" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="104 330">Neon Drift</text>
+<text x="104" y="490" font-size="13" fill="#22c55e" font-weight="400" text-anchor="start" data-box="104 330">3 playing now · 19 h here</text>
+<text x="348" y="479" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<rect x="24" y="506" width="342" height="52" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<circle cx="38" cy="525" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="532" r="2" fill="#94a3b8"/>
+<circle cx="38" cy="539" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="525" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="532" r="2" fill="#94a3b8"/>
+<circle cx="45" cy="539" r="2" fill="#94a3b8"/>
+<defs><linearGradient id="g24" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#94a3b8"/></linearGradient></defs>
+<rect x="60" y="515" width="34" height="34" rx="6.12" fill="url(#g24)"/>
+<circle cx="82.4" cy="527.9" r="6.8" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M64.1,544.9 L72.9,529.3 L81.1,544.9 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="104" y="529" font-size="16" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="104 330">Castle Siege</text>
+<text x="104" y="548" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="104 330">Not played yet at this event</text>
+<text x="348" y="537" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="middle">✕</text>
+<text x="28" y="590" font-size="14" fill="#3b82f6" font-weight="600" text-anchor="start">2 more main games</text>
+<rect x="12" y="620" width="366" height="196" rx="12" fill="#1e293b"/>
+<text x="28" y="652" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Most played here</text>
+<defs><linearGradient id="g25" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+<rect x="28" y="672" width="32" height="32" rx="5.76" fill="url(#g25)"/>
+<circle cx="49.1" cy="684.2" r="6.4" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M31.8,700.2 L40.2,685.4 L47.8,700.2 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="72" y="688" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="72 300">Starfall Arena</text>
+<text x="72" y="706" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="72 300">41 h here · 9 now</text>
+<text x="350" y="694" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<defs><linearGradient id="g26" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect x="28" y="720" width="32" height="32" rx="5.76" fill="url(#g26)"/>
+<circle cx="49.1" cy="732.2" r="6.4" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M31.8,748.2 L40.2,733.4 L47.8,748.2 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="72" y="736" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="72 300">Demo Racer</text>
+<text x="72" y="754" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="72 300">33 h here · 6 now</text>
+<text x="350" y="742" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<defs><linearGradient id="g27" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+<rect x="28" y="768" width="32" height="32" rx="5.76" fill="url(#g27)"/>
+<circle cx="49.1" cy="780.2" r="6.4" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M31.8,796.2 L40.2,781.4 L47.8,796.2 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="72" y="784" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="72 300">Block Builders</text>
+<text x="72" y="802" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="72 300">27 h here · 4 now</text>
+<text x="350" y="790" font-size="20" fill="#f8fafc" font-weight="700" text-anchor="middle">⋯</text>
+<rect x="12" y="828" width="366" height="196" rx="12" fill="#1e293b"/>
+<text x="28" y="860" font-size="18" fill="#f8fafc" font-weight="650" text-anchor="start">Ignored</text>
+<text x="28" y="882" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="28 362">Left out of every count and screen.</text>
+<defs><linearGradient id="g28" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#64748b"/></linearGradient></defs>
+<rect x="28" y="904" width="32" height="32" rx="5.76" fill="url(#g28)"/>
+<circle cx="49.1" cy="916.2" r="6.4" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M31.8,932.2 L40.2,917.4 L47.8,932.2 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="72" y="920" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="72 250">Demo Launcher</text>
+<text x="72" y="938" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="72 250">Ignored by Mika · Fri 18:42</text>
+<rect x="262" y="906" width="104" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="314.0" y="928.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Un-ignore</text>
+<defs><linearGradient id="g29" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#fdba74"/></linearGradient></defs>
+<rect x="28" y="964" width="32" height="32" rx="5.76" fill="url(#g29)"/>
+<circle cx="49.1" cy="976.2" r="6.4" fill="#ffffff" fill-opacity="0.25"/>
+<path d="M31.8,992.2 L40.2,977.4 L47.8,992.2 Z" fill="#000000" fill-opacity="0.2"/>
+<text x="72" y="980" font-size="15" fill="#f8fafc" font-weight="600" text-anchor="start" data-box="72 250">Pixel Paint Studio</text>
+<text x="72" y="998" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" data-box="72 250">Ignored by Sanna · Fri 19:05</text>
+<rect x="262" y="966" width="104" height="34" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<text x="314.0" y="988.04" font-size="14" fill="#f8fafc" font-weight="600" text-anchor="middle">Un-ignore</text>
+</g>
+<rect x="0" y="0" width="390" height="1040" rx="28" fill="none" stroke="#9ca3af" stroke-width="2"/>
+</g>
+<text x="1404" y="150" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">What changed from sheet 05:</text>
+<text x="1404" y="176" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• Main games replace Featured: no cap,</text>
+<text x="1404" y="202" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  ordered by drag and drop, kept by the clone.</text>
+<text x="1404" y="228" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• Add and Ignore a game search Discord&#x27;s list</text>
+<text x="1404" y="254" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  only: no typed names, no New on the list,</text>
+<text x="1404" y="280" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  no Show now, no word list.</text>
+<text x="1404" y="306" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• Most played here: each game&#x27;s menu adds it</text>
+<text x="1404" y="332" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  to the main games, changes its art, merges</text>
+<text x="1404" y="358" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  it or ignores it.</text>
+<text x="1404" y="384" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">• Ignored: left out of every count, list,</text>
+<text x="1404" y="410" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  board and screen, the bot&#x27;s included; who</text>
+<text x="1404" y="436" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">  and when; Un-ignore restores its hours.</text>
+<text x="1404" y="488" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Crew with only the ignore right see the</text>
+<text x="1404" y="514" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Ignored card and the Ignore action; event</text>
+<text x="1404" y="540" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">admins see the whole page.</text>
+<text x="1404" y="592" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Shell type scale: title 28, card titles 18,</text>
+<text x="1404" y="618" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">body 16, notes 14 and 13.</text>
+<text x="1404" y="644" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-box="1404 1884">Hot games settings: sheet 06, unchanged.</text>
+</svg>
