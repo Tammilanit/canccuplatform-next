@@ -13,7 +13,14 @@ from conftest import KEY, Env
 from canccu_notify.app import create_app
 
 TOURNAMENT = ServiceIdentity("tournament", KEY)
-SCOPE: dict[str, Any] = {"event_ids": ["ev_test"], "sim_user_ids": ["sim-t1-1"]}
+SCOPE: dict[str, Any] = {
+    "event_ids": ["ev_test"],
+    "agenda_event_ids": ["ev_item"],
+    "sim_user_ids": ["sim-t1-1"],
+    "session_ids": ["ts_test"],
+    "match_ids": ["tm_test"],
+    "agenda_item_ids": ["ai_test"],
+}
 
 
 async def post(env: Env, path: str, who: ServiceIdentity = TOURNAMENT, app: Any = None) -> Any:
@@ -87,3 +94,24 @@ async def test_the_runs_notifications_go_and_the_sim_people_with_them(env: Env) 
     assert await rows(env, "SELECT user_id FROM notify_people") == [("u_po",)]
     assert (await post(env, "residue")).json() == {"left": {}}
     assert (await post(env, "cleanup")).json() == {"removed": {}}
+
+
+async def test_agenda_events_notifications_go_and_the_residue_reads_what_they_are_about(
+    env: Env,
+) -> None:
+    """#1084: a public schedule notification comes from agenda's event about the Test Cup's item;
+    one about the run's session (`entity_id`) that no event of the scope names shows as left."""
+    async with env.db.pool.acquire() as conn:
+        await notification(conn, "n_schedule", None, "ev_item")
+        await notification(conn, "n_about", None, "ev_unknown")
+        await conn.execute(
+            "UPDATE notify_notifications SET entity_id = 'ts_test' WHERE id = 'n_about'"
+        )
+        await conn.execute(
+            "INSERT INTO notify_dedupe (tenant_id, key) VALUES ('ev-a', $1)",
+            "schedule\x1fev_item",
+        )
+    r = await post(env, "cleanup")
+    assert r.json() == {"removed": {"notify_notifications": 1, "notify_dedupe": 1}}
+    assert await rows(env, "SELECT id FROM notify_notifications") == [("n_about",)]
+    assert (await post(env, "residue")).json() == {"left": {"notify_notifications": 1}}
