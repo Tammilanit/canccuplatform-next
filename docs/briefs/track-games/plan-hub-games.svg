@@ -365,24 +365,24 @@
 <text x="28" y="666" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start">• No voice chat in the lobby</text>
 <text x="28" y="716" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Updated by Mika · Fri 17:30</text>
 <text x="28" y="742" font-size="13" fill="#94a3b8" font-weight="400" text-anchor="start">Only signed-in members see this.</text>
-<text x="16" y="800" font-size="14" fill="#94a3b8" font-weight="700" text-anchor="start">A game without its own wiki link</text>
+<text x="16" y="800" font-size="14" fill="#94a3b8" font-weight="700" text-anchor="start">A game with no wiki page, or a missing one</text>
 <rect x="12" y="812" width="366" height="48" rx="12" fill="#1e293b"/>
-<text x="28" y="842" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Search our wiki for Demo Racer ↗</text>
+<text x="28" y="842" font-size="16" fill="#f8fafc" font-weight="500" text-anchor="start">Our wiki ↗</text>
 </g>
 <rect x="0" y="0" width="390" height="900" rx="28" fill="none" stroke="#9ca3af" stroke-width="2"/>
 </g>
 <text x="460" y="1280" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">What changed:</text>
 <text x="460" y="1306" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• The store button comes from Discord&#x27;s list (Steam</text>
 <text x="460" y="1332" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  first), or the organiser&#x27;s own link.</text>
-<text x="460" y="1358" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• The wiki link is the organiser&#x27;s page for the game.</text>
-<text x="460" y="1384" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  With none, a wiki search address set by the event</text>
-<text x="460" y="1410" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  gives &quot;Search our wiki&quot; (shown at the bottom).</text>
+<text x="460" y="1358" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• The wiki link is built from the event&#x27;s pattern;</text>
+<text x="460" y="1384" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  the crew can replace it. With no pattern, no page</text>
+<text x="460" y="1410" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  or a 404, it opens the wiki&#x27;s main page (bottom).</text>
 <text x="460" y="1436" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">• Notes are the crew&#x27;s, written by the organiser or</text>
 <text x="460" y="1462" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  the crew (games.notes.write). Only signed-in</text>
 <text x="460" y="1488" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  members of the event see them: this page and</text>
 <text x="460" y="1514" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  Tournament&#x27;s session pages, never the screens,</text>
 <text x="460" y="1540" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">  never guests, never in an event payload.</text>
 <text x="460" y="1566" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start"></text>
-<text x="460" y="1592" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Without a link, a note or a wiki address, the</text>
+<text x="460" y="1592" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Without a main page, a link or a note, the</text>
 <text x="460" y="1618" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">page simply shows no row for it.</text>
 </svg>
