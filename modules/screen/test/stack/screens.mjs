@@ -24,7 +24,7 @@ import {
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { EXTRA_CHECKS, EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
 import { ALL_DASHBOARD_HANDS, FILL_CHECKS, POOL_DRAWN } from "./pool-shots.mjs";
-import { LIVING_STRIPS, LIVING_THEMES, livingStrip, serveSlide, withLiving } from "./living.mjs";
+import { livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
 import { withFoodClaim } from "./food.mjs";
@@ -52,6 +52,7 @@ import { untouched } from "./frame-shots.mjs";
 import { handStates, screenPages, screenShot } from "./screen-pages.mjs";
 import {
   THEMES,
+  themedViews,
   leanSkips,
   HD,
   sizesOf,
@@ -155,13 +156,11 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       } finally {
         await saveZone(demo, "main", { layout_id: null });
       }
-      // #787's strips, in this theme while it is published.
-      if (LIVING_THEMES.includes(theme))
-        for (const size of HD)
-          for (const { view } of LIVING_STRIPS)
-            await attempt(nameOf(theme, view, size), () =>
-              handed(theme, view, size, withLiving(view)),
-            );
+      // #787's strips and the tournament at 2K (screen-views.mjs), in this theme while published.
+      for (const [view, size] of themedViews(theme))
+        await attempt(nameOf(theme, view, size), () =>
+          handed(theme, view, size, (view.startsWith("living-") ? withLiving : withExtra)(view)),
+        );
     }
     for (const size of HD) {
       await attempt(nameOf("default", "photo", size), () =>

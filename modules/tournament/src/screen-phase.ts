@@ -2,7 +2,7 @@
  * The venue screen's hero during tournament time (#948; step 7 plan, The screens live around the
  * tournament; L3, L4, O15): which phase of which session owns it now, pure, so every rule is a
  * table of cases. The timeline drives it (the game master's buttons, the schedule's lobby and last
- * call); the holds below are the only clocks. Each phase names its hype (#787: building, live,
+ * call); the holds and the lobby's limit below are the only clocks. Each phase names its hype (#787: building, live,
  * after); `quiet` has no phase, and the screen's own rotation plays then.
  */
 import type { Loaded } from "./store.js";
@@ -58,6 +58,11 @@ export const CHAMPION_HOLD_MS = 60 * MINUTE;
 export const FINALISTS_AHEAD_MS = 60 * MINUTE;
 /** The race to the final plays between sessions: this close to one's start or end. */
 export const RACE_WINDOW_MS = 90 * MINUTE;
+/**
+ * The lobby holds the hero until this long after the start while teams are not made (#1068):
+ * a session nobody runs, or a forgotten one, would otherwise keep "Lobby open" up all evening.
+ */
+export const LOBBY_HOLD_MS = 10 * MINUTE;
 
 export interface Candidate {
   kind: Kind;
@@ -70,6 +75,8 @@ const ms = (d: Date | string | null | undefined) => (d == null ? NaN : new Date(
 const done = (l: Loaded, step: string) =>
   l.s.run?.steps.some((s) => s.step === step && s.state === "done") === true;
 const lobbyOpen = (l: Loaded) => l.s.lobby_opened_at !== null || l.s.rooms.lobby !== undefined;
+/** A "can't make it" row is not a sign-up: a lobby nobody is coming to has nothing to show. */
+const signedUp = (l: Loaded) => l.registrations.some((r) => r.state === "registered");
 
 /** One session's phase now, or none; `finalistsReady`: its tournament confirmed the finalists. */
 export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): Candidate | null {
@@ -94,7 +101,10 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   }
   if (done(l, "announce")) return { kind: "called", l };
   if (done(l, "make_teams")) return { kind: "teams", l };
-  if (lobbyOpen(l)) return { kind: "lobby", l };
+  // Past its limit, or with nobody signed up, an open lobby has no phase at all: the screen's own
+  // rotation plays, not the finalists' or the last call's (#1068).
+  if (lobbyOpen(l))
+    return signedUp(l) && now < ms(s.starts_at) + LOBBY_HOLD_MS ? { kind: "lobby", l } : null;
   if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
     return { kind: "finalists", l };
   if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
@@ -122,8 +132,8 @@ export function pick(candidates: Candidate[]): Candidate | null {
 }
 
 /**
- * When the answer next changes by the clock alone (the holds, the finalists' and the race's
- * windows), so the screen reads again then; every other change comes with an event.
+ * When the answer next changes by the clock alone (the holds, the lobby's limit, the finalists'
+ * and the race's windows), so the screen reads again then; every other change comes with an event.
  */
 export function changesAt(sessions: Loaded[], now: number): number | null {
   const times: number[] = [];
@@ -132,7 +142,12 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
     if (Number.isFinite(revealed))
       times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
     const start = ms(s.starts_at);
-    times.push(start - FINALISTS_AHEAD_MS, start - RACE_WINDOW_MS, start + RACE_WINDOW_MS);
+    times.push(
+      start - FINALISTS_AHEAD_MS,
+      start - RACE_WINDOW_MS,
+      start + LOBBY_HOLD_MS,
+      start + RACE_WINDOW_MS,
+    );
   }
   const ahead = times.filter((t) => t > now);
   return ahead.length === 0 ? null : Math.min(...ahead);
