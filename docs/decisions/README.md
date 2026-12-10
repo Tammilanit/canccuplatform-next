@@ -9,7 +9,7 @@ Each record has Status, Date, Context, Decision and Consequences. New records ta
 | [0001](0001-port-dont-rewrite.md) | Port, don't rewrite (superseded by 0020) | 2026-11-03 |
 | [0002](0002-no-legacy-history-or-docs.md) | No legacy git history and no legacy docs | 2026-11-03 |
 | [0003](0003-event-content-scrubbed.md) | Event content is scrubbed from the platform | 2026-11-02 |
-| [0004](0004-nothing-migrated.md) | Nothing is migrated except the legacy bot data | 2026-11-03 |
+| [0004](0004-nothing-migrated.md) | Nothing is migrated except the legacy bot data (superseded by 0033) | 2026-11-03 |
 | [0005](0005-signup-site-stays-outside.md) | The event signup site stays outside the platform | 2026-11-02 |
 | [0006](0006-stack.md) | The stack | 2026-11-02 |
 | [0007](0007-stateless-containers.md) | Containers are stateless | 2026-11-02 |
@@ -18,7 +18,7 @@ Each record has Status, Date, Context, Decision and Consequences. New records ta
 | [0010](0010-scope.md) | Scope: what is dropped, Moments, PPTX | 2026-11-03 |
 | [0011](0011-hosting-on-remote-vm.md) | The platform is hosted on a remote VM | 2026-11-04 |
 | [0012](0012-development-on-the-vm.md) | Development runs on the VM, for now | 2026-11-05 |
-| [0013](0013-multi-tenant-core.md) | Multi-tenant from day 1, on one shared stack (item 34 amended by 0028) | 2026-11-05 |
+| [0013](0013-multi-tenant-core.md) | Multi-tenant from day 1, on one shared stack (item 34 amended by 0028; its legacy bot data migration dropped by 0033) | 2026-11-05 |
 | [0014](0014-independent-review.md) | Every PR gets an independent review | 2026-11-05 |
 | [0015](0015-dependency-auditing.md) | Dependency auditing | 2026-11-05 |
 | [0016](0016-merge-policy.md) | Merge policy | 2026-11-05 |
@@ -38,6 +38,7 @@ Each record has Status, Date, Context, Decision and Consequences. New records ta
 | [0030](0030-finals-integrated-one-tourney-core.md) | Finals is integrated as it is; one tourney core for Tournament and Games (supersedes parts of 0025; points 4 and 5 narrowed by 0031) | 2026-11-20 |
 | [0031](0031-mini-tournaments-after-v1-day-schedules.md) | Mini tournaments for any game wait until after version 1; things planned in time are shown as a day schedule (narrows 0030 point 4 and the competition-rules part of point 5) | 2026-11-21 |
 | [0032](0032-hub-equal-on-pc-and-phone.md) | The hub and every attendee page are equal on PC and phone; alerts by app push or browser notification | 2026-11-21 |
+| [0033](0033-nothing-migrated-only-the-token-moves.md) | Nothing is migrated; only the bot token moves (supersedes 0004) | 2026-12-09 |
 
 ## How the records are applied
 - **Bundling packages** ([0019](0019-work-packages.md), 2026-11-07, #144). In step 2 most packages held one issue, so each issue paid for its own run, review, fix round and fix-check. The planner now bundles related issues into fuller packages, while a breaking contract change still goes apart from its consumers and merges first (an additive one ships with them since [0029](0029-additive-contracts-ship-with-consumers.md)); the rules live in [AGENTS.md, Package plan](../../AGENTS.md#how-work-flows). This refines how 0019 is applied; its text is unchanged.

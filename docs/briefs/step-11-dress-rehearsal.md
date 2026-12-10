@@ -222,6 +222,9 @@ The lead applies these after the session; the pack's author creates and edits no
 Title `Step 11: Dress rehearsal and switch` (drop "Freeze", 0021); its milestone's description drops the freeze date ([P8](step-11-dress-rehearsal/questions.md#p8-the-epic-and-the-milestone)). Its Planned checklist lists the issues below in order; its criteria become the exit criteria below.
 
 ### #125 · the legacy bot data migration (keep in step 6; scope by D6)
+
+> **Dropped by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and #125's import is removed; only the legacy bot's token moves at the switch. The step 11 pack refresh rewrites this section.
+
 Unchanged in place: step 6 builds and tests it, step 11 runs it. Its "scope follows the product owner's answer" criterion is answered by [D6](step-11-dress-rehearsal/questions.md#d6-what-does-the-bot-migration-take) (recommended: only what the legacy bot held). Proposed addition for step 6: the dry-run report has the shape of [mockup 09](step-11-dress-rehearsal/09-bot-cutover.svg), and the import is reachable from the Discord settings page for an event admin.
 
 ### New · a decision record for releases on a shared stack (normal)

@@ -1,6 +1,6 @@
 # 0004. Nothing is migrated except the legacy bot data
 
-- **Status:** Accepted
+- **Status:** Superseded by [0033](0033-nothing-migrated-only-the-token-moves.md)
 - **Date:** 2026-11-03
 
 ## Context

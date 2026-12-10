@@ -22,7 +22,7 @@ from canccu_kit.errors import MissingRight, NotSignedIn
 from canccu_kit.rights import Session, session_id_from_cookie
 from canccu_kit.testing import MemoryStreamStore, require_test_database_url
 from canccu_kit.testing.discord import FakeDiscord
-from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys
+from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys, connector
 
 from canccu_bot.app import create_app
 from canccu_bot.config import Hosts, SharedApp
@@ -41,7 +41,7 @@ HOSTS = {"a.example.test": "ev-a", "b.example.test": "ev-b", "r.example.test": "
 TABLES = (
     "bot_connections, bot_bindings, bot_guild_routes, bot_application_routes, bot_outbox,"
     " bot_outbox_tenants, bot_provider_secrets, bot_purposes, bot_counts_minute, bot_counts_hour,"
-    " bot_activity_hour, bot_posts, bot_legacy, bot_match_rooms"
+    " bot_activity_hour, bot_posts, bot_match_rooms"
 )
 ADMIN = "admin.rights.write"
 
@@ -199,6 +199,7 @@ async def env(db: Db) -> Env:
         audit=audit,
         hosts=Hosts(signin=SIGNIN, superadmin=SUPERADMIN, public_url=None),
         series=series,
+        gateway=connector(fake),
         now=lambda: NOW,
     )
     app = create_app(deps, Health("bot", "dev", {}), tenants, ServiceIdentity("bot", b"k" * 32))

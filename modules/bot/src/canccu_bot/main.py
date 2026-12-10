@@ -126,6 +126,7 @@ async def serve() -> None:
         audit=TenantsAudit(tenants_url, identity),
         hosts=hosts,
         series=SeriesReader(tenants_url),
+        gateway=connect_gateway,
         commands=commands.COMMANDS,
         components=ComponentKeys.from_service_key(service_key),
         # 8 s a request, and a command's call is two in a row (admin's acting token, then the

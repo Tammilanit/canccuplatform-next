@@ -1,6 +1,6 @@
 # 0013. Multi-tenant from day 1, on one shared stack
 
-- **Status:** Accepted; item 34 amended by [0028](0028-pairing-sets-a-new-devices-event.md)
+- **Status:** Accepted; item 34 amended by [0028](0028-pairing-sets-a-new-devices-event.md); the legacy bot's data migration in Consequences dropped by [0033](0033-nothing-migrated-only-the-token-moves.md)
 - **Date:** 2026-11-05
 
 ## Context

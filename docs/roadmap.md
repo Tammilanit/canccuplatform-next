@@ -42,6 +42,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-09: nothing is migrated, the legacy bot's data included; only its token moves at the switch: step 6 loses the bot data migration and its exit criterion, step 11's cutover moves only the token, OC6 is dropped ([0033](decisions/0033-nothing-migrated-only-the-token-moves.md), superseding 0004; #1071).
 - 2026-11-27: the Themes track: five new preset themes (Esports, Synthwave, Arcade, Cozy LAN, Daylight) on the theme studio, designed first in a script-built pack for the PO; its plan and pack stand in for the track's brief (#785).
 - 2026-11-21: the In short section names the hub (a PWA) on PC and phone, not a phone hub, matching the App track's goal and 0032's Known limits ([0032](decisions/0032-hub-equal-on-pc-and-phone.md), #713).
 - 2026-11-21: the hub and every attendee page are equal on PC and phone: the App track's goal and its Play item name the PC beside the phone, and alerts reach either device by app push or browser notification ([0032](decisions/0032-hub-equal-on-pc-and-phone.md), #707).
@@ -142,8 +143,8 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 ### 6. Bot
 - **Goal:** the Discord side of the platform comes from the new bot.
 - **In it:** a bot built on the best of canccubot: storage on Postgres, presence, voice, game and stats; polls dropped. One bot module with a pool of clients: the shared platform bot, or a tenant's own token. Slash commands registered per guild from feature flags. Events, and role-to-rights sync. Its contract travels in the package PR whose code first uses it ([0029](decisions/0029-additive-contracts-ship-with-consumers.md)). Easy Discord guild setup: an organiser binds a guild to an event in a few guided steps. The Discord side of the one announce action (step 4). The ticker commands (`/ticker set`, `stop`, `status` and `/ticker schedule add`, `list`, `remove`) stay and publish to Screen ([0018](decisions/0018-ticker-manual.md)). The bot only reports activity counts (`bot.activities.counted`); the games module matches them to its catalogue and detects surges, which drive the hot-game banner ([contracts/games.md](../contracts/games.md#surges)).
-  - The legacy bot data migration into its event's tenant is built here and tested on a copy of the legacy data ([0004](decisions/0004-nothing-migrated.md)); step 11 only runs it at the switch.
-- **Exit criteria:** dashboard data and rights come from the new bot on the test server; the legacy bot data migration passes its test on a copy of the legacy data.
+  - No legacy bot data is migrated ([0033](decisions/0033-nothing-migrated-only-the-token-moves.md)): at the switch only the legacy bot's token moves, entered once on the Discord page, and the module refuses a token another bot still runs on (the one-token rule).
+- **Exit criteria:** dashboard data and rights come from the new bot on the test server.
 - **Issues:** epic #60.
 
 ### 7. Tournament
@@ -186,9 +187,9 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **In it:**
   - the event pins a tested release ([0021](decisions/0021-no-fixed-dates.md): no freeze date; a release freeze, if wanted, is decided in its own record);
   - a dress rehearsal on the VM: mainly the product owner testing the whole system at home, including a restore onto the fallback laptop; the App track's privacy center is in place before it;
-  - the legacy bot is cut over: the migration built and tested in step 6 runs at the switch and moves its data into its event's tenant, the legacy bot is stopped, and its token moves into the tenant ([0013](decisions/0013-multi-tenant-core.md), Consequences; [0004](decisions/0004-nothing-migrated.md));
+  - the legacy bot is cut over: it is stopped, and its token is entered once as its event's own application; nothing else moves (the bot module's README, The switch; [0033](decisions/0033-nothing-migrated-only-the-token-moves.md), [0013](decisions/0013-multi-tenant-core.md), Consequences);
   - the switch: the old repos are renamed `-legacy` and archived; this repo takes the name `canccuplatform`.
-- **Exit criteria:** the dress rehearsal passed; the bot data was migrated at the switch; the event repo pins a tested release.
+- **Exit criteria:** the dress rehearsal passed; the legacy bot's token moved at the switch; the event repo pins a tested release.
 - **Issues:** epic #65.
 
 ## Parallel tracks
@@ -258,7 +259,7 @@ Order rationale: Screen consumes pizza, tournament and bot events, so Screen cor
 - **OC1.** Tournament (step 7) reuses the signup site's code, not the ISC code; step 7 already limits the OK to that author's code, but step 0's postponed item and AGENTS.md still tie it to step 7. Only the Games track waits. *Settled 2026-11-07: the OK is given and the mini tourney is the Finals track's ([0025](decisions/0025-finals-and-games-modules.md)). Since 2026-11-20 Tournament also runs on the tourney core, finals-core generalised ([0030](decisions/0030-finals-integrated-one-tourney-core.md)).*
 - **OC2.** Step 5's exit "shows on the screen" needs Screen's pizza consumer (step 9). Proposed: step 5's exit becomes "an order runs end to end and publishes `pizza.order.*` events (contract-tested)"; step 6 adds "the bot posts the order" and step 9 adds "the order shows on the screen".
 - **OC4.** The bot's alert relay and `/platform status` land in step 8, not step 6.
-- **OC6.** The scope of the legacy bot data migration (step 6) depends on the product owner's answer about data held by the signup site.
+- **OC6.** The scope of the legacy bot data migration (step 6) depends on the product owner's answer about data held by the signup site. *Dropped 2026-12-09: nothing is migrated ([0033](decisions/0033-nothing-migrated-only-the-token-moves.md)).*
 - **OC7.** The tenancy answers of the summary are inputs to the tenants contract (#48), so they are confirmed before #48 starts.
 - **OC8.** The bot's tournament side (step 6) needs the tournament API and events of step 7: step 6 builds it against the event catalog (#34) with contract tests, and it goes live with step 7.
 
