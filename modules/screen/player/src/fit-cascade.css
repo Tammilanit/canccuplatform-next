@@ -32,6 +32,11 @@
     text-overflow: ellipsis;
   }
 
+  /* At the floor the rows sit close, as the lead's frame draws them. */
+  .canccu-widget[data-fit-lean] > .canccu-widget__body {
+    row-gap: calc(0.5 * var(--canccu-u));
+  }
+
   .canccu-widget[data-fit-lean] :is(.canccu-widget__avatar, .canccu-widget__second) {
     display: none;
   }

@@ -1,0 +1,71 @@
+/*
+ * The redesign's polish on every widget (#1088; docs/design/screen-redesign/r2-style.md): what
+ * made the PO's mockups look finished where the built screens looked flat. Written against the
+ * theme tokens, so every preset gets it in its own colours; in `canccu-base`, so a theme that
+ * draws its own boxes, headings or bars keeps them (`canccu-theme` comes after).
+ *
+ * Sizes are in the box's unit: r2-style.md gives them in px at 1920 × 1080, where 1u is 9.84 px.
+ */
+@layer canccu-base {
+  /* Boxes: a 135° fill of the surface tinted towards the primary, at the theme's box opacity so
+     the stage shows through; a border of the primary at 75 %; a hairline ring and a soft glow. */
+  @supports (background: color-mix(in srgb, red 50%, transparent)) {
+    .canccu-region:not([data-role="header"], [data-role="ticker"], [data-role="backdrop"])
+      > .canccu-widget {
+      --canccu-polish-glow: var(--canccu-color-primary);
+      /* Over the box's own translucent surface (screen.css), so the theme's box opacity holds:
+         a tint of the primary at the top left, fading out by the middle, and of the accent at the
+         bottom right. */
+      background-image: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--canccu-color-primary) 12%, transparent),
+        transparent 55%,
+        color-mix(in srgb, var(--canccu-color-accent) 7%, transparent)
+      );
+      border-color: color-mix(in srgb, var(--canccu-polish-glow) 75%, transparent);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--canccu-polish-glow) 30%, transparent),
+        0 0 calc(2.85 * var(--canccu-u))
+          color-mix(in srgb, var(--canccu-polish-glow) 35%, transparent);
+    }
+
+    /* The tournament's phase is framed as the layout's boxes are (#1069; tourney.css draws its
+       own ground). A story's own colour (r2-style.md, role colours) comes with the tournament's
+       takeover, which owns the story boxes. */
+    .canccu-region > .canccu-widget.canccu-widget--tournament.canccu-is-claim {
+      border-color: color-mix(in srgb, var(--canccu-polish-glow) 75%, transparent);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--canccu-polish-glow) 30%, transparent),
+        0 0 calc(2.85 * var(--canccu-u))
+          color-mix(in srgb, var(--canccu-polish-glow) 35%, transparent);
+    }
+
+    /* An announcement's box in the warn colour, as a peak frame's (r2-style.md, role colours). */
+    .canccu-region > .canccu-widget--announcement {
+      --canccu-polish-glow: var(--canccu-color-status-degraded);
+    }
+
+    /* Box headings glow in their colour; big numbers glow too (r2-style.md, Text and glow). */
+    .canccu-widget
+      > :is(
+        .canccu-widget__title,
+        .canccu-widget__head > .canccu-widget__title,
+        .canccu-widget__kicker
+      ) {
+      text-shadow: 0 0 calc(1.4 * var(--canccu-u)) color-mix(in srgb, currentColor 55%, transparent);
+    }
+
+    .canccu-widget__big {
+      text-shadow: 0 0 calc(2.6 * var(--canccu-u)) color-mix(in srgb, currentColor 50%, transparent);
+    }
+
+    /* Bars are never solid: a gradient from the primary to the accent, rounded to half their
+       height, glowing in the start colour. */
+    .canccu-widget__bar {
+      background: linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent));
+      border-radius: 99em;
+      box-shadow: 0 0 calc(1.2 * var(--canccu-u))
+        color-mix(in srgb, var(--canccu-color-primary) 55%, transparent);
+    }
+  }
+}

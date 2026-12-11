@@ -33,14 +33,17 @@ function textWidth(el: Element): number {
   return range.getBoundingClientRect().width;
 }
 
-function measureOf(box: HTMLElement, list: HTMLElement, rows: HTMLElement[]): Measure {
+function measureOf(
+  box: HTMLElement,
+  list: HTMLElement,
+  rows: HTMLElement[],
+  floor: number,
+): Measure {
   const view = box.ownerDocument.defaultView as Window;
   // `--canccu-u` is not a registered length; the scale's meta step is (type-scale.css): 3.4u.
   box.dataset.fitStage = "measure";
   const meta = parseFloat(view.getComputedStyle(box).getPropertyValue("--canccu-type-meta"));
   const u = meta > 0 ? meta / 3.4 : 1;
-  const style = view.getComputedStyle(list);
-  const gap = parseFloat(style.rowGap) || 0;
   const top = list.getBoundingClientRect().top;
   const sample = rows[0];
   const name = (row: HTMLElement) => row.querySelector<HTMLElement>(".canccu-widget__name");
@@ -51,7 +54,7 @@ function measureOf(box: HTMLElement, list: HTMLElement, rows: HTMLElement[]): Me
     if (n === null) return 0;
     return textWidth(n) / (parseFloat(view.getComputedStyle(n).fontSize) || 1);
   });
-  const seen = new Map<string, { row: number; lead: number; more: number }>();
+  const seen = new Map<string, { row: number; lead: number; more: number; gap: number }>();
   const at = (step: number, lean: boolean) => {
     const key = `${String(step)}:${String(lean)}`;
     let found = seen.get(key);
@@ -65,15 +68,20 @@ function measureOf(box: HTMLElement, list: HTMLElement, rows: HTMLElement[]): Me
         const colGap = parseFloat(view.getComputedStyle(sample).columnGap) || 0;
         lead = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width + colGap, 0);
       }
+      // A row and the gap after it: lean rows are drawn closer (fit-cascade.css).
+      const gap = parseFloat(view.getComputedStyle(list).rowGap) || 0;
       const row = (sample?.getBoundingClientRect().height ?? 0) + gap;
-      found = { row: Math.max(1, row), lead, more: Math.max(1, row) };
+      found = { row: Math.max(1, row), lead, more: Math.max(1, row), gap };
       seen.set(key, found);
     }
     return found;
   };
+  // n rows take n - 1 gaps: the room counts one gap more, the floor's, where the arithmetic is
+  // used (columns and pages are planned at the floor).
+  const floorGap = at(floor, true).gap;
   return {
     width: list.clientWidth,
-    height: Math.max(0, contentEnd(box) - top),
+    height: Math.max(0, contentEnd(box) - top + floorGap),
     u,
     ems,
     gap: 2 * u,
@@ -181,7 +189,7 @@ export function fitLists(root: ParentNode, now: number): void {
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(count)}:${measureEpoch()}`;
     if (box.dataset.fitKey !== key) {
       const rows = reset(box, list);
-      const m = measureOf(box, list, rows);
+      const m = measureOf(box, list, rows, profile.steps[profile.steps.length - 1] ?? 3.4);
       let plan = planCascade(m, profile);
       apply(box, list, rows, plan);
       // The plan's arithmetic against the drawn rows: where a row came out taller than measured
