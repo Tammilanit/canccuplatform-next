@@ -196,12 +196,45 @@
       color: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
     }
 
-    /* Grown banners share the box's height, as the frames' two games fill the hero (10b). */
+    /* Grown banners share the box's height, as the frames' two games fill the hero (10b). A lone
+       game is not stretched: it grows a step and stands in the middle (below). */
     &[data-rows-grown]
       > .canccu-widget__body
-      > .canccu-widget__row:not(.canccu-widget__row--others) {
+      > .canccu-widget__row:not(.canccu-widget__row--others, :only-child) {
       flex: 1 1 0;
     }
+  }
+
+  /* A lone game (the lead's brief, #1088): the banner grown as the grow step grows the frames'
+     two (10b): as tall as one of two would be, half the box (and twice the floor at least), with
+     its art, its facts and who plays, the content centred and the banner in the middle of the box
+     (no empty band over 40 % of it, #980). Over sparse-lists.css's lone card, its name over its
+     count, where the game has art, as two games are banners across a wide box only with art: the
+     art fills the width between the name and the count. A game with none stays that card. */
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child:not(.canccu-widget__row--others):has(> .canccu-widget__cover) {
+    display: grid;
+    flex: none;
+    align-content: center;
+    align-items: center;
+    gap: 0 calc(2.4 * var(--canccu-u));
+    min-height: min(100%, max(50%, calc(2 * var(--canccu-banner-floor))));
+    text-align: start;
+
+    > .canccu-widget__meta {
+      align-self: center;
+    }
+  }
+
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing:has(
+      > .canccu-widget__body > .canccu-widget__row:only-child > .canccu-widget__cover
+    )
+    > .canccu-widget__body {
+    /* prettier-ignore */
+    justify-content: center;
   }
 
   /* The count stands large beside the name, as the banner's number (frames r3-10a, 10b, r2-10c):

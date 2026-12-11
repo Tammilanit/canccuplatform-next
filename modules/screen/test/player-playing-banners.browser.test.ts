@@ -111,3 +111,47 @@ describe.skipIf(browser === undefined)("Playing now's heading aside", { timeout:
     expect(aside).toMatch(said);
   });
 });
+
+// The lead's brief (#1088): one game grows as the grow step grows the frames' two (10b), a taller
+// banner with bigger art and the two fact lines, centred in the box; never stretched to the box's
+// height with its content at the top, nor the old stat card with its name over its count. With
+// its art, as two games are banners only with art (games-banner.css); one without stays a card.
+describe.skipIf(browser === undefined)("a lone game", { timeout: 120_000 }, () => {
+  it.each(["Pulse hero", "Dashboard box"] as const)("in the %s is a grown banner, centred", async (box) => {
+    const entry = poolEntry("now_playing", 1) as { view: { games: Record<string, unknown>[] } };
+    const art = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Crect width='16' height='9' fill='%23639'/%3E%3C/svg%3E"; // prettier-ignore
+    entry.view.games = entry.view.games.map((g) => ({ ...g, art_url: art, facts: [{ text: "since 21:40 · peak 6 at 22:15" }, { text: "9 h tonight" }] })); // prettier-ignore
+    const d = await inBox(box, { entry }, (page) =>
+      page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
+        const body = el?.querySelector<HTMLElement>(".canccu-widget__body");
+        const row = body?.querySelector<HTMLElement>(".canccu-widget__row");
+        if (!el || !body || !row) throw new Error("no lone row");
+        const b = body.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        const name = row.querySelector(".canccu-widget__name")?.getBoundingClientRect();
+        const meta = row.querySelector(".canccu-widget__meta")?.getBoundingClientRect();
+        const floor = parseFloat(getComputedStyle(el).getPropertyValue("--canccu-banner-floor"));
+        const u = parseFloat(getComputedStyle(el).getPropertyValue("--canccu-u")) || 0;
+        return {
+          floor: Number.isFinite(floor) ? floor : 9.35 * u,
+          body: b.height,
+          row: r.height,
+          above: r.top - b.top,
+          below: b.bottom - r.bottom,
+          facts: [...row.querySelectorAll<HTMLElement>(".canccu-widget__fact")].filter((f) => f.getClientRects().length > 0).length, // prettier-ignore
+          // The banner's shape: the count beside the name, not under it.
+          beside: name !== undefined && meta !== undefined && meta.left >= name.right - 1,
+          // The name, the facts and the people sit in the middle of the banner, not at its top.
+          contentMid: name !== undefined ? Math.abs((name.top - r.top) - (r.bottom - (row.querySelector(".canccu-widget__who, .canccu-widget__fact:last-of-type")?.getBoundingClientRect().bottom ?? name.bottom))) : 0, // prettier-ignore
+        };
+      }),
+    );
+    expect(d.facts, "the two fact lines").toBe(2);
+    expect(d.beside, "the count beside the name").toBe(true);
+    expect(d.row, "grown over the floor").toBeGreaterThan(1.3 * d.floor);
+    expect(d.row, "not stretched to the box").toBeLessThan(0.8 * d.body);
+    expect(Math.abs(d.above - d.below), "centred in the box").toBeLessThan(4);
+    expect(d.contentMid, "its content centred in the banner").toBeLessThan(12);
+  }); // prettier-ignore
+});
