@@ -112,8 +112,8 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
 
   check("a widget's change runs only that widget's shots, at 1920×1080 in one theme", () => {
     const out = pr("modules/screen/player/src/claims.css");
-    // The layout guard checks the player in every theme beside it (#1007).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard"]);
+    // The layout guard checks the player in every theme beside it (#1007), and the fit sweep (#1088).
+    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard", "fit"]);
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
@@ -164,8 +164,8 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   });
   check("views drawn only in portrait leave the screens out of a package's run", () => {
     const out = pr("modules/screen/player/src/entrance.css");
-    // The layout guard still checks the player, portrait too (#1007).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["guard"]);
+    // The layout guard still checks the player, portrait too (#1007), and the fit sweep (#1088).
+    assert.deepEqual(out.shards.map((s) => s.shard), ["guard", "fit"]);
     assert.match(out.why.join("\n"), /portrait or at 4K/);
   });
   check("nightly: every theme at 1920×1080 with the strips, the screens in two even shards", () => {

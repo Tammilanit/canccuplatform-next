@@ -109,10 +109,12 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       }),
   );
   // The layout guard (#1007) runs on a PR that touches the player, its templates or a theme.
-  check("a player change runs the screens and the layout guard, not the Screen studio", () =>
+  // The fit sweep (#1088) too, on its own shard.
+  check("a player change runs the screens, the layout guard and the fit sweep, not the Screen studio", () =>
     assert.deepEqual(pr("modules/screen/player/src/templates.ts").shards, [
       { shard: "screens", groups: "screens" },
       { shard: "guard", groups: "guard" },
+      { shard: "fit", groups: "fit" },
     ]),
   );
   check("a theme change and the guard itself are the full run, guard and all", () => {

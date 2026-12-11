@@ -1,7 +1,8 @@
-// The layout guard's CI run (#1007, docs/ci.md#tiers, group `guard`): every shipped theme on the
-// Dashboard's fixtures at 1920×1080 and 2560×1440, and the portrait layout's at 1080×1920, each
-// checked by packages/ui's layoutProblems in the page. No PNG: only the checks, so the run stays
-// cheap. A failure names the theme, the size, the view and the element.
+// The layout guard's CI run (#1007, docs/ci.md#tiers, group `guard`; the fit sweep, group `fit`):
+// every shipped theme on the Dashboard's fixtures at 1920×1080 and 2560×1440, and the portrait
+// layout's at 1080×1920, each checked by packages/ui's layoutProblems in the page. No PNG: only
+// the checks, so the run stays cheap. A failure names the theme, the size, the view and the
+// element.
 import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
 import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
@@ -86,30 +87,35 @@ const PORTRAIT_VIEWS = [
 
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
 /**
- * The fit sweep (fit-sweep.mjs, #1088): the default theme takes every view of it, each other
- * preset its one view, on the Dashboard's eight boxes all drawn.
+ * The fit sweep (fit-sweep.mjs, #1088), the group `fit` on a shard of its own (with the guard's
+ * checks in one shard it ran past the shard's 25 minutes): the default theme takes every view of
+ * it, each other preset its one view, on the Dashboard's eight boxes all drawn, at both landscape
+ * sizes; and the default theme the Pulse's pass too.
  */
 const POOL_8 = POOL_HANDS["dashboard-pool-8"];
 const sweptIn = (theme) =>
   theme === "default" ? fitViews("dashboard", POOL_8) : [presetView(POOL_8)];
-export const viewsOf = (size, theme) =>
-  size[1] > size[0]
-    ? PORTRAIT_VIEWS
-    : [...DASHBOARD, ...(theme === undefined ? [] : sweptIn(theme))];
-/** The Pulse's pass of the sweep: the default theme only, at both landscape sizes. */
-const PULSE_SWEEP = { theme: "default", sizes: LANDSCAPE, views: fitViews("pulse") };
+const PULSE_SWEEP = { theme: "default", views: fitViews("pulse") };
 
-/** Every check of the run, by name, for the dry run. */
-export const guardListed = (themes = THEMES) => [
-  ...themes.flatMap((theme) =>
-    GUARD_SIZES.flatMap((size) =>
-      viewsOf(size, theme).map(([view]) => `  guard ${theme} ${size.join("×")} ${view}`),
+/** A theme's passes, each a size on one layout with its views: the guard's, or the sweep's. */
+const passesOf = (theme, sweep) =>
+  sweep
+    ? [
+        ...LANDSCAPE.map((size) => ({ size, layout: "dashboard", views: sweptIn(theme) })),
+        ...(theme === PULSE_SWEEP.theme ? LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_SWEEP.views })) : []), // prettier-ignore
+      ]
+    : GUARD_SIZES.map((size) => {
+        const portrait = size[1] > size[0];
+        return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
+      });
+
+/** Every check of the run (`sweep`: the group `fit`'s), by name, for the dry run. */
+export const guardListed = (themes = THEMES, sweep = false) =>
+  themes.flatMap((theme) =>
+    passesOf(theme, sweep).flatMap(({ size, views }) =>
+      views.map(([view]) => `  guard ${theme} ${size.join("×")} ${view}`),
     ),
-  ),
-  ...(themes.includes(PULSE_SWEEP.theme)
-    ? PULSE_SWEEP.sizes.flatMap((size) => PULSE_SWEEP.views.map(([view]) => `  guard ${PULSE_SWEEP.theme} ${size.join("×")} ${view}`)) // prettier-ignore
-    : []),
-];
+  );
 
 /** A view drawn whole, its fonts in, nothing mid-turn. */
 async function still(page, drawn) {
@@ -125,7 +131,16 @@ async function still(page, drawn) {
  * The run: each theme published, then each size on one page of the main zone's screen, which is
  * handed each view in turn. `report(theme, size, view, problems)` gets every view's problems.
  */
-export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes = THEMES }) {
+export async function guardRun({
+  browser,
+  demo,
+  at,
+  cookieOn,
+  fail,
+  ok,
+  themes = THEMES,
+  sweep = false,
+}) {
   const back = [await storiesOff(demo)];
   let device;
   const { open, attempt } = screenPages({ browser, cookieOn, fail });
@@ -135,12 +150,7 @@ export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes =
     device = await demo.pair("Layout guard", "main");
     for (const theme of themes) {
       await publishTheme(demo, theme);
-      const pulse = theme === PULSE_SWEEP.theme ? PULSE_SWEEP.sizes.map((size) => ({ size, layout: null, views: PULSE_SWEEP.views })) : []; // prettier-ignore
-      const passes = [
-        ...GUARD_SIZES.map((size) => ({ size, layout: size[1] > size[0] ? null : "dashboard", views: viewsOf(size, theme) })), // prettier-ignore
-        ...pulse,
-      ];
-      for (const { size, layout: layoutId, views } of passes) {
+      for (const { size, layout: layoutId, views } of passesOf(theme, sweep)) {
         await saveZone(demo, "main", { layout_id: layoutId });
         await attempt(`guard ${theme} ${size.join("×")}`, async () => {
           const { page, close } = await open(size, device.cookie);
@@ -178,7 +188,8 @@ export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes =
       }
     }
     // A failure expected until its issue merges, which no view of its theme showed: the entry goes.
-    for (const e of EXPECTED)
+    // The sweep draws other views, so only the guard's own run judges the entries.
+    for (const e of sweep ? [] : EXPECTED)
       if (themes.includes(e.theme) && e.strict !== false && !seen.has(e))
         fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
   } finally {
