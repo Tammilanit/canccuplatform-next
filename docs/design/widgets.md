@@ -9,15 +9,30 @@ One entry per widget a screen can show. A widget is drawn by a theme template fr
 
 - **States.** *Empty*: the widget is skipped in its box's rotation; a box with nothing to show follows the zone's `idle` setting. *Stale* (the source has not answered for 2 minutes): the value stays, dimmed to 60 %, with "as of 18:40" at 33 px. *Offline* (the screen lost its uplink): clocks and countdowns run on; live numbers freeze and show "as of"; anything that would mislead (a check-in code, a food status) hides.
 - **Numbers roll; they never jump.** A changed number rolls to its new value in 0.7 s. At the none level it swaps.
-- **Trend arrows.** Every statistic carries ▲, ▼ or –. The arrow compares the average of the last 10 minutes with the 10 minutes before. It turns only when the change is 3 % or more (and at least 2 in absolute terms), and then holds for at least 60 s, so it never flickers. Shape carries the meaning; colour (ok, down, muted) backs it up.
+- **Trend markers.** A statistic that rose or fell carries the trend marker: a drawn triangle, never a ▲ or ▼ glyph, up in the theme's ok colour and down in its down colour, with a soft glow, centred in its text's cap band (#1088, [r3-trend-marker](screen-redesign/r3-trend-marker.webp), [r2-style.md](screen-redesign/r2-style.md#component-the-trend-marker-round-3-frame-r3-trend-marker)). With no change nothing is drawn. The marker compares the average of the last 10 minutes with the 10 minutes before. It turns only when the change is 3 % or more (and at least 2 in absolute terms), and then holds for at least 60 s, so it never flickers. Shape carries the meaning; colour backs it up.
 - **Spotlight.** A widget may ask for the screen's spotlight; the screen grants one at a time, at most one every 10 s.
 - **Theme hooks.** Every widget has the stable class `canccu-widget--<type>` and uses the theme's colours, fonts, motion speed and intensity. The effect names below are the ones on the "Screens in motion" sheet.
+
+## Fit rules
+
+Every box measures itself whenever its size, its content, a font or the look changes, and runs the same steps, in order (#1088; frame [r2-01-rules-b-fit-cascade](screen-redesign/r2-01-rules-b-fit-cascade.webp)). The same rules hold on Dashboard, Pulse, a rail and the full zone.
+
+1. **Grow.** Short content gets bigger rows (up to the type scale's title step), art and extra facts; a lone row's count reads as a stat.
+2. **Scale to the floor.** Rows and type step down the type scale (#1030), never to a size in between, and never below the floor, 33 px at 1920 × 1080 (the `meta` step).
+3. **Condense.** At the floor a list goes to columns, read down then across, while 4 of 5 names still fit whole; avatars and second lines drop first (they show only while the type is 44 px or more).
+4. **Pages.** Then pages of what fits, at most 3, 8 s each, with page dots. Every screen of a zone shows the same page (the server's clock). A slow scroll is for feeds only; no widget is a feed yet.
+5. **"+N more".** Past 3 pages, or at once for a list without pages, the last page gives its bottom row to "+N more", N being the items not shown.
+
+Text is never cut. A nick still too wide at the floor ends in "…" (tested with a 32-character nick), and only then is it clipped, so a glow is never cut. Headings and game names shrink to their own floor and never break mid-word.
+
+- **Box merge (Dashboard).** A list that needs more than half a column takes the whole column only over a stacked box that is empty or waiting for its source, and the run of show's two stacked boxes are always one box; a box with content is never hidden, and a long list beside it runs the steps above instead (the lead's answer 1, frame [01-rules-c-box-merge](screen-redesign/01-rules-c-box-merge.webp)).
+- **Header chips.** The header's top right carries up to 2 schedule chips beside the date and time, nearest first, turning every 8 s: food orders and quiet hours, from 30 minutes before their time until done. Short of room a chip drops its detail, then only one shows at a time; a chip never covers the clock ([r2-style.md](screen-redesign/r2-style.md#header-schedule-chips-beside-the-date-and-time-every-screen)).
 
 ## Widgets in the screen contract
 
 | Widget | Purpose | Data | Sizes at 20 m | Animations and triggers | Own states |
 |---|---|---|---|---|---|
-| `clock` | The event's time, on every layout | Server time, event time zone; ticks on the device | Time 44 px in the header, 290 px in Ambient; date 33 px | Minute change: split-flap flip (calm and up) | Offline: keeps ticking |
+| `clock` | The event's time, on every layout, with the header's schedule chips (Fit rules) | Server time, event time zone; ticks on the device; the chips due (food orders, quiet hours) | Time 44 px in the header, 290 px in Ambient; date 33 px | Minute change: split-flap flip (calm and up) | Offline: keeps ticking |
 | `agenda_now` | What is on now and what comes next | Public run-of-show items: title, start, end, place, delay | Title 61 px, times 55 px, place 40 px, delay badge 33 px | New item: slide in. A delay: the time flips and the badge pops (party). Item starts: rows slide up | Empty: "Nothing more today", with tomorrow's first item |
 | `countdown` | Time to the next item, or to a chosen one | `target_at`, label | Digits 65 px, label 55 px | Seconds flip. At 5:00 it takes the spotlight until 0:00 (glow pulse and tracing border at lively; plus pop and ring burst at party; a steady outline at calm) | Empty when nothing is ahead; hidden, never "00:00" |
 | `hot_game` | The game that is surging | Game name, cover, players, since | Name 46 px, players 55 px | Arrive: the cover fades up and the background takes the game's art. Players roll, with a trend arrow | Empty: skipped |
