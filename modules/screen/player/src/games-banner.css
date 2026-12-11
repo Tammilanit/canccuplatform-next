@@ -150,13 +150,11 @@
       flex: none;
     }
 
-    /* The frames' rings: about the nick's height, a small letter inside (r3-10a), so the who line
-       is no taller than its text and five banners keep the frames' sizes in the hero. */
     .canccu-widget__avatar {
       display: grid;
       place-items: center;
-      inline-size: 1.9em;
-      block-size: 1.9em;
+      inline-size: 1.3em;
+      block-size: 1.3em;
       margin-inline-end: calc(0.2 * var(--canccu-u));
       border: 2px solid
         color-mix(in srgb, var(--canccu-color-text) 70%, var(--canccu-color-primary));
@@ -167,7 +165,7 @@
         var(--canccu-color-primary)
       );
       font-family: var(--canccu-font-display);
-      font-size: calc(0.6 * var(--canccu-type-meta));
+      font-size: var(--canccu-type-meta);
       line-height: 1;
     }
 
