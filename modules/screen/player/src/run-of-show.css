@@ -1,6 +1,7 @@
 /*
  * The run of show (#1088; frames 10a and 10b, docs/design/screen-redesign/): its heading over
- * both pages, and the footer that says which page shows, with a dot a page.
+ * both pages, and the footer that says which page shows: its name, a turn line filling across
+ * the page's hold (Next 12 s, Hours 10 s; still where motion is off) and a dot a page.
  */
 @layer canccu-base {
   /* A Pulse rail's rows label themselves (rail.css), but the box with pages says what it is. */
@@ -25,15 +26,47 @@
 
   /* The rows' "+N more" when the box holds one row only (rows-fit.ts): the footer's own type. */
   .canccu-widget__pages > .canccu-widget__row--more {
+    order: 2;
     display: inline;
     font-size: inherit;
     letter-spacing: inherit;
   }
 
+  .canccu-widget__pages::before {
+    content: "";
+    order: 1;
+    flex: 1;
+    height: calc(0.4 * var(--canccu-u));
+    border-radius: 99em;
+    background-color: color-mix(in srgb, var(--canccu-color-text-muted) 14%, transparent);
+    background-image: linear-gradient(
+      90deg,
+      var(--canccu-color-accent),
+      var(--canccu-color-primary)
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    animation: canccu-page-fill 12s linear both;
+  }
+
+  .canccu-widget--agenda_timeline > .canccu-widget__pages::before {
+    animation-duration: 10s;
+  }
+
+  .canccu-layout[data-motion="none"] .canccu-widget__pages::before {
+    animation: none;
+  }
+
+  @keyframes canccu-page-fill {
+    from {
+      background-size: 0% 100%;
+    }
+  }
+
   .canccu-widget__dots {
+    order: 3;
     display: flex;
     gap: calc(0.6 * var(--canccu-u));
-    margin-inline-start: auto;
   }
 
   .canccu-widget__dot {

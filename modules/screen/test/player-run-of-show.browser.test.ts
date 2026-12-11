@@ -102,6 +102,31 @@ describe.skipIf(browser === undefined)(
       expect(d.drawn.more).toBe(`+${String(d.drawn.off)} more`);
     });
 
+    it("draws a turn line between the page's name and its dots, as frame 10b", async () => {
+      const line = await inBox(
+        "Dashboard box",
+        { entry: entry("agenda_now", paged) },
+        async (page) => {
+          await tick(page, TO_NEXT + 500);
+          return page.evaluate(() => {
+            const foot = document.querySelector(".canccu-region--right_now .canccu-widget__pages");
+            const label = foot
+              ?.querySelector(".canccu-widget__page-label")
+              ?.getBoundingClientRect();
+            const dots = foot?.querySelector(".canccu-widget__dots")?.getBoundingClientRect();
+            if (foot === null || foot === undefined || label === undefined || dots === undefined)
+              return null;
+            const before = getComputedStyle(foot, "::before");
+            return { content: before.content, width: parseFloat(before.width), room: dots.left - label.right, image: before.backgroundImage }; // prettier-ignore
+          });
+        },
+      );
+      expect(line?.content).toBe('""');
+      expect(line?.image).toContain("gradient");
+      // The line takes most of the room between the name and the dots.
+      expect(line?.width ?? 0).toBeGreaterThan(0.5 * (line?.room ?? 0));
+    });
+
     it("fits again when its rows grow after the fit", async () => {
       const d = await inBox("Pulse rail", { entry: entry("agenda_now", view) }, async (page) => {
         const before = await page.evaluate(drawn, "rail");
