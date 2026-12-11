@@ -61,7 +61,14 @@ function fitsEvery(clock: HTMLElement, chips: HTMLElement[], per: number): boole
 export function syncHeaderChips(root: ParentNode, now: number): void {
   for (const clock of root.querySelectorAll<HTMLElement>(".canccu-widget--clock")) {
     const chips = [...clock.querySelectorAll<HTMLElement>(":scope > .canccu-widget__chip")];
-    if (chips.length === 0 || clock.clientWidth === 0) continue;
+    if (chips.length === 0) {
+      // An in-place redraw keeps the slot's attributes: with the last chip gone, the date the
+      // chips took must come back.
+      for (const mark of [LEAN, DATELESS, "data-chips-none"]) clock.removeAttribute(mark);
+      delete clock.dataset.chipsKey;
+      continue;
+    }
+    if (clock.clientWidth === 0) continue;
     const turn = Math.floor(now / CHIP_MS);
     const key = `${String(clock.clientWidth)}:${String(chips.length)}:${String(turn)}:${measureEpoch()}`;
     if (clock.dataset.chipsKey === key) continue;

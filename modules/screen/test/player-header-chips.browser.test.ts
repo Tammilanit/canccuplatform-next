@@ -207,4 +207,33 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       await page.close();
     }
   });
+
+  // The half header gave the date away to the chip; when the last chip leaves, the clock is
+  // redrawn in place, and the date comes back with no reload (the review of #1091).
+  it("shows the date again when the last chip leaves a dateless header", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const withChips = (chips: Json[]) => {
+      const state = structuredClone(DASHBOARD);
+      for (const r of state.regions)
+        for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips };
+      return state;
+    };
+    const state = withChips([chip("Pizza order 2", "closes 14:55")]);
+    const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await FONTS);
+    try {
+      const date = () =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll(".canccu-widget--clock > .canccu-widget__meta")].filter((m) => m.getClientRects().length > 0).length, // prettier-ignore
+        );
+      await draw(page, state);
+      await tick(page, 0);
+      expect(await date()).toBe(0);
+      await draw(page, withChips([]));
+      await tick(page, 1000);
+      expect(await date()).toBe(1);
+    } finally {
+      await page.close();
+    }
+  });
 });
