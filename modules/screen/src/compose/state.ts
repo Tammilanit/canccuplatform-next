@@ -44,7 +44,9 @@ import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodClaim } from "./food-view.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
+import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
 import type { DraftUse, PreviewLook } from "../preview/look.js";
 
@@ -323,6 +325,8 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
+    chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey),
   ].filter((t) => t != null);
   return {
     fingerprint: zoneFingerprint({
@@ -340,6 +344,8 @@ export async function composeZone(
       play: read.play,
       scene: read.told.scene,
       prefetch: read.prefetch,
+      // What the chips say moves with the clock, which the fingerprint leaves out.
+      chips: (viewOf("clock", {}, facts) as { chips?: unknown[] }).chips,
     }),
     zone: read.zone,
     showName: read.showName,

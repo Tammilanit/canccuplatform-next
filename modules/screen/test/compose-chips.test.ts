@@ -3,11 +3,17 @@
  * hours, from 30 minutes before their time until they are done, nearest first. The clock's view
  * carries all that are due; the screen shows two at a time (header-chips.ts).
  */
-import { describe, expect, it } from "vitest";
-import { headerChips } from "../src/compose/chips.js";
+import { withTenant } from "@canccu/kit";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chipsChangeAt, headerChips } from "../src/compose/chips.js";
 import type { FoodOrder } from "../src/compose/food.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
+import { noSources } from "../src/compose/sources.js";
+import { refreshZone } from "../src/push/device-state.js";
+import { MemoryFanout, MemoryZoneStore } from "../src/push/store.js";
+import { DATABASE_URL, call, context, harness } from "./helpers.js";
+import type { Harness } from "./helpers.js";
 
 const NOW = Date.parse("2026-03-14T20:00:00Z");
 const at = (min: number): string => new Date(NOW + min * 60_000).toISOString();
@@ -100,6 +106,38 @@ describe("headerChips", () => {
   });
 });
 
+// A chip falls due with time alone: the zone is rebuilt then (state.ts, `changes`), or the clock
+// kept its old chips until some unrelated rebuild.
+describe("chipsChangeAt", () => {
+  const change = (orders: FoodOrder[], items: AgendaItem[] = []) =>
+    chipsChangeAt(orders, items, NOW, "main");
+
+  it("an open order's close, less the lead", () => {
+    expect(change([order(2, { closes_at: at(90) })])).toBe(NOW + 60 * 60_000);
+    // Shown already: the next change is when the order changes, not by the clock.
+    expect(change([order(2, { closes_at: at(20) })])).toBeNull();
+  });
+
+  it("a placed order's estimate, less the lead, then the estimate", () => {
+    const placed = (estimate: number) => order(3, { state: "placed", estimate_at: at(estimate), placed_at: at(-5) }); // prettier-ignore
+    expect(change([placed(50)])).toBe(NOW + 20 * 60_000);
+    expect(change([placed(10)])).toBe(NOW + 10 * 60_000);
+  });
+
+  it("quiet hours' start less the lead, the start and the end, of this zone only", () => {
+    expect(change([], [quiet(45, 120)])).toBe(NOW + 15 * 60_000);
+    expect(change([], [quiet(20, 120)])).toBe(NOW + 20 * 60_000);
+    expect(change([], [quiet(-20, 60)])).toBe(NOW + 60 * 60_000);
+    expect(change([], [quiet(45, 120, { zone: "other" })])).toBeNull();
+    expect(change([], [quiet(45, 120, { status: "cancelled" })])).toBeNull();
+  });
+
+  it("the nearest of them all", () => {
+    expect(change([order(2, { closes_at: at(90) })], [quiet(45, 120)])).toBe(NOW + 15 * 60_000);
+    expect(change([], [])).toBeNull();
+  });
+});
+
 describe("the clock's view", () => {
   it("carries the chips due, in the event's time zone, and none without food or quiet hours", () => {
     const facts: ZoneFacts = {
@@ -127,5 +165,37 @@ describe("the clock's view", () => {
     delete bareFacts.timeline;
     const bare = viewOf("clock", {}, bareFacts);
     expect(bare).toMatchObject({ chips: [] });
+  });
+});
+
+describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
+  let h: Harness;
+  beforeAll(async () => {
+    h = await harness();
+    await call(h, "GET", "/api/screen/zones", { session: "admin" });
+  });
+  afterAll(async () => {
+    await h.close();
+  });
+
+  it("is rebuilt when the chip falls due, and its version moves then", async () => {
+    h.clock.now = NOW;
+    const items = [quiet(45, 120)];
+    const deps = {
+      db: h.db,
+      kv: h.kv,
+      sources: { ...noSources, agendaDay: () => Promise.resolve(items) },
+      settings: { ensure: () => Promise.resolve(), get: (_k: string, f: unknown) => f },
+      bundles: { current: "test", available: () => Promise.resolve(["test"]) },
+      zones: new MemoryZoneStore(new MemoryFanout()),
+      now: () => h.clock.now,
+    } as unknown as Parameters<typeof refreshZone>[0];
+    const refresh = () => withTenant("alpha", () => refreshZone(deps, context("alpha"), "alpha.test", "main")); // prettier-ignore
+    const before = await refresh();
+    expect(before?.nextChangeAt).toBe(NOW + 15 * 60_000);
+    h.clock.now = NOW + 15 * 60_000;
+    const due = await refresh();
+    expect(due?.version).toBe((before?.version ?? 0) + 1);
+    expect(due?.nextChangeAt).toBe(NOW + 45 * 60_000);
   });
 });

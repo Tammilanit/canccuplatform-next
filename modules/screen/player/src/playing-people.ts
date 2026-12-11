@@ -26,7 +26,8 @@ export function withPlayers(view: View): View {
       : [];
     if (named.length === 0) return game;
     const players = typeof game.players === "number" ? game.players : named.length;
-    const more = players - NICKS;
+    // Only the names drawn count as shown: a game naming fewer players than NICKS counts the rest.
+    const more = players - Math.min(NICKS, named.length);
     return {
       ...game,
       avatars: named.slice(0, AVATARS).map((n) => ({ letter: letterOf(n) })),

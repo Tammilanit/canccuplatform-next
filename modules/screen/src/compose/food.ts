@@ -31,7 +31,7 @@ const OVER = new Set(["done", "cancelled"]);
 /** U11: a called-in order that never arrived leaves the box after this. */
 export const PLACED_FOR_MS = 3 * 3600_000;
 /** An order marked here but never done (the scheduler's timer is 2 h by default) leaves too. */
-const HERE_FOR_MS = 3 * 3600_000;
+export const HERE_FOR_MS = 3 * 3600_000;
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);

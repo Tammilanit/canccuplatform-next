@@ -6,7 +6,7 @@
  * leaves when its item is done; the clock's view carries every chip due, nearest first, and the
  * screen shows two at a time (player/src/header-chips.ts).
  */
-import { shown } from "./food.js";
+import { HERE_FOR_MS, PLACED_FOR_MS, shown } from "./food.js";
 import type { FoodOrder } from "./food.js";
 import type { AgendaItem } from "./widgets.js";
 
@@ -67,10 +67,15 @@ function foodChip(o: FoodOrder, i: Input): Chip | null {
   }
 }
 
+/** A `quiet_hours` item this zone's header may show. */
+const quietFor = (x: AgendaItem, zoneKey: string): boolean =>
+  x.kind === "quiet_hours" &&
+  x.visibility === "public" &&
+  x.status !== "cancelled" &&
+  (x.zone == null || x.zone === zoneKey);
+
 function quietChip(x: AgendaItem, i: Input): Chip | null {
-  if (x.kind !== "quiet_hours" || x.visibility !== "public" || x.status === "cancelled")
-    return null;
-  if (x.zone != null && x.zone !== i.zoneKey) return null;
+  if (!quietFor(x, i.zoneKey)) return null;
   const start = ms(x.starts_at);
   const end = x.ends_at === null ? start : ms(x.ends_at);
   if (start - i.nowMs > CHIP_LEAD_MS || end <= i.nowMs) return null;
@@ -93,4 +98,32 @@ export function headerChips(i: Input): Chip[] {
     ...i.orders.map((o) => foodChip(o, i)),
   ].filter((c): c is Chip => c !== null);
   return all.sort((a, b) => ms(a.at) - ms(b.at));
+}
+
+/**
+ * The next instant a chip appears, changes its words or leaves by the clock alone, so the zone is
+ * rebuilt then (state.ts, `changes`): its fingerprint holds no time, and nothing else moves.
+ */
+export function chipsChangeAt(
+  orders: readonly FoodOrder[],
+  items: readonly AgendaItem[],
+  nowMs: number,
+  zoneKey: string,
+): number | null {
+  const at = (iso: string | null): number | null => (iso === null ? null : ms(iso));
+  const lead = (iso: string | null): number | null => (iso === null ? null : ms(iso) - CHIP_LEAD_MS); // prettier-ignore
+  const plus = (iso: string | null, by: number): number | null => (iso === null ? null : ms(iso) + by); // prettier-ignore
+  const times = [
+    ...orders.flatMap((o) => {
+      if (o.state === "open") return [lead(o.closes_at)];
+      if (o.state === "placed")
+        return [lead(o.estimate_at), at(o.estimate_at), plus(o.placed_at, PLACED_FOR_MS)];
+      if (o.state === "arrived") return [plus(o.arrived_at, HERE_FOR_MS)];
+      return [];
+    }),
+    ...items
+      .filter((x) => quietFor(x, zoneKey))
+      .flatMap((x) => [lead(x.starts_at), at(x.starts_at), at(x.ends_at)]),
+  ].filter((t): t is number => t !== null && t > nowMs);
+  return times.length === 0 ? null : Math.min(...times);
 }

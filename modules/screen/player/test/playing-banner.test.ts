@@ -22,6 +22,13 @@ describe("who plays a game", () => {
     expect(game?.avatars).toEqual([{ letter: "J" }, { letter: "P" }, { letter: "O" }, { letter: "L" }]); // prettier-ignore
   });
 
+  it("counts in +N every player not named on the banner, also with fewer names than players", () => {
+    const view = withPlayers({ games: [{ name: "Quest", players: 4, names: ["Juno"] }, { name: "Kart", players: 5, names: ["Wren", "Quill"] }] }); // prettier-ignore
+    const [quest, kart] = view.games as Record<string, unknown>[];
+    expect(quest).toMatchObject({ nicks: "Juno", more: 3 });
+    expect(kart).toMatchObject({ nicks: "Wren, Quill", more: 3 });
+  });
+
   it("draws no one for a game without names, and no +N when all are named", () => {
     const view = withPlayers({ games: [{ name: "Kart", players: 2 }, { name: "Farm", players: 2, names: ["Wren", "Quill"] }] }); // prettier-ignore
     const [kart, farm] = view.games as Record<string, unknown>[];
@@ -46,6 +53,7 @@ describe("the banner's template", () => {
   it("draws a plain name and count for a game with none of them", () => {
     const row = draw({ available: true, games: [{ name: "Kart", players: 2 }] }).querySelector(".canccu-widget__row"); // prettier-ignore
     for (const part of ["cover", "who", "fact"]) expect(row?.querySelector(`.canccu-widget__${part}`), part).toBeNull(); // prettier-ignore
-    expect(row?.textContent).toBe("Kart2");
+    // "playing" is the grown banner's unit under the count; games-banner.css shows it only there.
+    expect(row?.textContent).toBe("Kart2playing");
   });
 });
