@@ -8,7 +8,8 @@
  */
 
 /** Which rule a problem breaks. */
-export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale";
+export type LayoutCheck =
+  "cut" | "outside" | "headings" | "padding" | "marks" | "scale" | "clipped";
 
 /**
  * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of these
@@ -200,6 +201,36 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       const px = parseFloat(s.fontSize);
       if (scaled && el.tagName !== "IMG" && !STEPS.some((n) => Math.abs(px - n * unit) <= 0.5))
         add("scale", box, el, `its text is ${String(Math.round(px))} px, off the type scale (${STEPS.map((n) => String(Math.round(n * unit))).join(", ")} px)`); // prettier-ignore
+      // A glow cut into a rectangle by the text's own clip (#1088, r2-style.md: glows are never
+      // clipped; only ellipsized text may clip): its blur reaches past the clip's padding box.
+      const blur = Math.max(
+        0,
+        ...[...s.textShadow.matchAll(/(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/g)].map((m) =>
+          parseFloat(m[3] ?? "0"),
+        ),
+      );
+      if (blur > 0 && clips(el) && !dotsAcross(s)) {
+        const at = el.getBoundingClientRect();
+        const pad = {
+          left: at.left + parseFloat(s.borderLeftWidth),
+          right: at.right - parseFloat(s.borderRightWidth),
+          top: at.top + parseFloat(s.borderTopWidth),
+          bottom: at.bottom - parseFloat(s.borderBottomWidth),
+        };
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        const reach = blur / 2;
+        const cutGlow = [...range.getClientRects()].some(
+          (r) =>
+            r.width > 0 &&
+            (r.left - reach < pad.left - SLACK ||
+              r.right + reach > pad.right + SLACK ||
+              r.top - reach < pad.top - SLACK ||
+              r.bottom + reach > pad.bottom + SLACK),
+        );
+        if (cutGlow)
+          add("clipped", box, el, `its glow of ${String(blur)} px is cut at its own edge`);
+      }
       if (
         clips(el) &&
         ((el.scrollWidth > el.clientWidth + SLACK && !dotsAcross(s)) ||
@@ -364,6 +395,7 @@ export function layoutSummary(problems: LayoutProblem[]): string[] {
     lines.push(`Headings differ in ${String(heads.length)} ${heads.length === 1 ? "box" : "boxes"}: ${list(heads)}`); // prettier-ignore
   const say: [LayoutCheck, string][] = [
     ["cut", "Text is cut in"],
+    ["clipped", "A glow is cut into a rectangle in"],
     ["outside", "Content spills out of"],
     ["padding", "Content touches the edge of"],
     ["marks", "Turn marks cover text in"],

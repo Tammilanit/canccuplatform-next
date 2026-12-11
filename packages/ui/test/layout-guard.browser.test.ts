@@ -55,6 +55,16 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(await problems(box("top_games", 40, 40, "top_games", TOP) + box("online", 680, 40, "activity_graph", GRAPH))).toEqual([]);
   }); // prettier-ignore
 
+  it("fails a glow its own clip cuts into a rectangle, and passes it with room or ellipsized (#1088)", async () => {
+    const glowing = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__game">Demo Game</strong>';
+    const glow = ".canccu-widget__game { display: block; width: 400px; text-shadow: 0 0 30px #f0f; }";
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", glowing), glow + ".canccu-widget__game { overflow: hidden; }"))).toEqual(["clipped top_games"]);
+    expect(await problems(box("top_games", 40, 40, "top_games", glowing), glow)).toEqual([]);
+    expect(await problems(box("top_games", 40, 40, "top_games", glowing), glow + ".canccu-widget__game { overflow: hidden; padding: 16px; }")).toEqual([]);
+    const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name" style="text-overflow: ellipsis; text-shadow: 0 0 30px #f0f">ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!</strong>';
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", long)))).not.toContain("clipped top_games");
+  }); // prettier-ignore
+
   it("still reports a cut name beside an endless pseudo-element roll on the body", async () => {
     const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';
     const roll = `body::before { content: ""; position: fixed; inset: 0; pointer-events: none; animation: roll 9s linear infinite; }
