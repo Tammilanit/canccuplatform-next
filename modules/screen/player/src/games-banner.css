@@ -311,6 +311,7 @@
         .canccu-widget__row:not(.canccu-widget__row--others)
         > .canccu-widget__meta {
         display: grid;
+        /* canccu-grid: fixed screen — a grown banner's count, "playing" across under it */
         grid-template-columns: auto auto;
         align-items: end;
         justify-items: center;

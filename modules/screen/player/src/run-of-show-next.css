@@ -49,8 +49,9 @@
     ) {
       display: grid;
       grid-template-areas: "starts name";
-      /* canccu-grid: fixed screen — a schedule line: its time, then its title. As wide as the time
-         where a theme's face draws it wider ("00:50" ran into its title in Synthwave). */
+      /* The time's column is as wide as the time where a theme's face draws it wider
+         ("00:50" ran into its title in Synthwave). */
+      /* canccu-grid: fixed screen — a schedule line: its time, then its title */
       grid-template-columns: minmax(calc(11 * var(--canccu-u)), max-content) minmax(0, 1fr);
       column-gap: calc(1.6 * var(--canccu-u));
       align-items: baseline;
