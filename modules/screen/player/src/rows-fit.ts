@@ -37,7 +37,7 @@ export function readable(box: HTMLElement): boolean {
  * Where the box's content must end: above its padding and a spacer at its foot (the Dashboard
  * hero's room for its turn marks, dashboard.css).
  */
-function contentEnd(box: HTMLElement): number {
+export function contentEnd(box: HTMLElement): number {
   const style = getComputedStyle(box);
   let end =
     box.getBoundingClientRect().bottom -

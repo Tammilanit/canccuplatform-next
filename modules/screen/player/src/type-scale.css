@@ -244,7 +244,7 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    /* A list of one or two rows (rows-grow.ts): its rows at the title step, a lone row's count
+    /* A list of one or two rows (rows-grow.ts; a fitted list grown, fit-engine.ts): its rows at the title step, a lone row's count
        at the number step (plan D4). */
     &[data-rows-grown]
       .canccu-widget__row
@@ -253,12 +253,14 @@
       font-size: var(--canccu-type-title) !important;
     }
 
-    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta,
+    &[data-fit-stage="grow"] .canccu-widget__row:only-child > .canccu-widget__meta {
       font-size: var(--canccu-type-number) !important;
     }
 
     /* In the large hero its count is a stat as the hero's numbers are, at display (plan D6). */
-    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta,
+    &[data-large][data-fit-stage="grow"] .canccu-widget__row:only-child > .canccu-widget__meta {
       font-size: var(--canccu-type-display) !important;
     }
 

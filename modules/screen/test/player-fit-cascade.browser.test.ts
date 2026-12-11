@@ -24,7 +24,11 @@ const LONG = "ThisNickIsExactlyThirtyTwoChars!";
 function rooms(n: number): Json {
   const base = poolEntry("voice_rooms", 1) as { view: Json & { rooms: Json[] } };
   const room = base.view.rooms[0] ?? {};
-  const list = Array.from({ length: n }, (_, i) => ({ ...room, name: `Room ${nick(i)}`, member_count: n - i }));
+  const list = Array.from({ length: n }, (_, i) => ({
+    ...room,
+    name: `Room ${nick(i)}`,
+    member_count: n - i,
+  }));
   return { ...base, view: { ...base.view, rooms: list } };
 }
 
@@ -46,7 +50,7 @@ interface Fit {
   more: number;
   /** Rows given a page (shown on some page). */
   paged: number;
-  /** The "+N more" line's text, where drawn. */
+  /** The "+N more" line's text, where drawn on the page on screen. */
   moreText: string | null;
   /** Names drawn shorter than their text ("…"). */
   cut: string[];
@@ -63,12 +67,17 @@ const fitOf = (box: Box, holds: Json, ms = 0): Promise<Fit> =>
         pages: Number(w?.dataset.fitPages ?? 0),
         page: Number(w?.dataset.fitPage ?? 0),
         more: Number(w?.dataset.fitMore ?? 0),
-        paged: rows.filter((r) => r.dataset.fitPage !== undefined).length,
+        paged: rows.filter(
+          (r) =>
+            r.dataset.fitPage !== undefined && !r.classList.contains("canccu-widget__row--more"),
+        ).length,
         moreText:
-          w?.querySelector<HTMLElement>(".canccu-widget__row--more")?.textContent?.trim() ?? null,
+          [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row--more") ?? [])]
+            .find((m) => m.getClientRects().length > 0)
+            ?.textContent.trim() ?? null,
         cut: [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__name") ?? [])]
           .filter((n) => n.getClientRects().length > 0 && n.scrollWidth > n.clientWidth + 1)
-          .map((n) => n.textContent ?? ""),
+          .map((n) => n.textContent),
       };
     });
   });

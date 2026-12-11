@@ -1,0 +1,79 @@
+/*
+ * The fit cascade's look (#1088; fit-engine.ts sets the attributes): a fitted list's rows at the
+ * step its plan took, avatars and second lines dropped when lean, columns read down then across
+ * (the lead's frame `r2-01-rules-b-fit-cascade`), one page on screen, the "+N more" line, and the
+ * page dots. A name still too wide at the floor ends in "…", and only then is it clipped, so a
+ * glow is never cut (r2-style.md, Text and glow). In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  .canccu-region > .canccu-widget[data-fit-stage] {
+    --canccu-type-row: calc(var(--canccu-fit-step, 4) * var(--canccu-u));
+  }
+
+  .canccu-widget[data-fit-stage] > .canccu-widget__body > .canccu-widget__row {
+    /* A rank, the name, the count: one line, the name taking what is left. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .canccu-widget[data-fit-stage]
+    > .canccu-widget__body
+    > .canccu-widget__row:has(> :nth-child(2):last-child) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__row > .canccu-widget__name {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__name[data-fit-clip] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .canccu-widget[data-fit-lean] :is(.canccu-widget__avatar, .canccu-widget__second) {
+    display: none;
+  }
+
+  .canccu-widget[data-fit-columns] > .canccu-widget__body {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(var(--canccu-fit-cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--canccu-fit-rows), auto);
+    column-gap: calc(2 * var(--canccu-u));
+    align-content: start;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__row[data-fit-away] {
+    display: none;
+  }
+
+  .canccu-widget__row.canccu-widget__row--more {
+    display: block;
+    color: var(--canccu-color-accent);
+    font-size: var(--canccu-type-row);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .canccu-widget[data-fit-stage] > .canccu-fit-dots {
+    position: absolute;
+    inset-block-end: calc(0.8 * var(--canccu-u));
+    inset-inline-end: calc(2 * var(--canccu-u));
+    display: flex;
+    gap: calc(0.8 * var(--canccu-u));
+  }
+
+  .canccu-fit-dots > span {
+    inline-size: calc(1.2 * var(--canccu-u));
+    block-size: calc(1.2 * var(--canccu-u));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canccu-color-text) 30%, transparent);
+  }
+
+  .canccu-fit-dots > span[data-on] {
+    background: var(--canccu-color-primary);
+    box-shadow: 0 0 calc(0.8 * var(--canccu-u)) var(--canccu-color-primary);
+  }
+}

@@ -46,6 +46,11 @@ export interface Measure {
   lead(step: number, lean: boolean): number;
   /** The "+N more" line's height at a step, in px. */
   more(step: number): number;
+  /**
+   * Whether every row fits the box in one pass at a step, every name whole if `whole`, as drawn: where a
+   * widget sets its rows side by side (a wide box, box-wide.css) the row arithmetic cannot know.
+   */
+  fits?: (step: number, lean: boolean, whole: boolean) => boolean;
 }
 
 export interface CascadePlan {
@@ -98,13 +103,17 @@ export function planCascade(m: Measure, p: Profile): CascadePlan {
 
   // Grow and scale: one column, the largest step at which every row fits and every name is whole
   // (at the floor a name may end in "…").
+  // At the floor a name may end in "…": there only the rows must fit.
+  const fits =
+    m.fits ??
+    ((step: number, lean: boolean, whole: boolean) =>
+      n <= rowsAt(step, lean) && (!whole || widest * step * m.u + m.lead(step, lean) <= m.width));
   for (const step of p.steps) {
     const lean = step < p.leanBelow;
     const rows = rowsAt(step, lean);
-    const whole = widest * step * m.u + m.lead(step, lean) <= m.width;
-    if (n <= rows && (whole || step === floor)) {
+    if (fits(step, lean, step !== floor)) {
       const stage: Stage = step > p.base ? "grow" : step === p.base ? "fit" : "scale";
-      return { stage, step, lean, columns: 1, perPage: rows, pages: 1, more: 0 };
+      return { stage, step, lean, columns: 1, perPage: Math.max(rows, n), pages: 1, more: 0 };
     }
   }
 

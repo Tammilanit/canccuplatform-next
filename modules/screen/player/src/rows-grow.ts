@@ -8,7 +8,8 @@
  */
 import { overflows } from "./rows-fit.js";
 
-const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games, .canccu-widget--voice_rooms";
+// Voice rooms fit by the cascade (fit-engine.ts, #1088).
+const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 /** Up to two rows step up to the scale's title step (#1030 D4); more stay at its row step. */
 const FEW = 2;
 
