@@ -125,7 +125,7 @@ function urgency(a: FoodOrder, b: FoodOrder): number {
 }
 
 /** What the box shows of an order now, or nothing (L3, U11). */
-function shown(o: FoodOrder, nowMs: number): boolean {
+export function shown(o: FoodOrder, nowMs: number): boolean {
   if (o.state === "placed") return o.placed_at === null || nowMs - at(o.placed_at) < PLACED_FOR_MS;
   if (o.state === "arrived") return o.arrived_at === null || nowMs - at(o.arrived_at) < HERE_FOR_MS;
   return o.state === "open" || o.state === "closed";

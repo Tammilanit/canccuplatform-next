@@ -52,6 +52,7 @@ import "./guards.css";
 import "./type-scale.css";
 import "./fit-cascade.css";
 import "./trend.css";
+import "./header-chips.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
 import { BundleUpdate } from "./bundle-update.js";
 import type { Memory } from "./bundle-update.js";

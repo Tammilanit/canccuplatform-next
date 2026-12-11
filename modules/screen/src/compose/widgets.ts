@@ -4,6 +4,7 @@
  */
 import qrcode from "qrcode-generator";
 import { graphFields, todayFields } from "./features.js";
+import { headerChips } from "./chips.js";
 import { foodView } from "./food-view.js";
 import { timelineFields } from "./timeline.js";
 import type { FoodOrder } from "./food.js";
@@ -239,6 +240,14 @@ function fields(
         iso: facts.now.toISOString(),
         time: clockText(facts.now, facts.timeZone, "time"),
         date: clockText(facts.now, facts.timeZone, "date"),
+        // The header's schedule chips (#1088): every one due, nearest first.
+        chips: headerChips({
+          orders: facts.food?.orders ?? [],
+          items: facts.timeline ?? [],
+          nowMs: facts.now.getTime(),
+          zoneKey: facts.zoneKey ?? "",
+          time: (iso) => textOf(iso, facts),
+        }),
       };
     case "agenda_timeline":
       return timelineFields(facts.timeline ?? [], {

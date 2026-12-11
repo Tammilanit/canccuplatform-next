@@ -97,7 +97,25 @@ const figure = (field: string, label: TreeNode[]): TreeNode =>
 const FROM_CREW: TreeNode = sec("from_crew", el("p", "kicker", [t("From the crew")]));
 
 export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
-  clock: [el("p", "meta", [f("date")]), el("time", "big", [f("time")], { datetime: [f("iso")] })],
+  // The header's schedule chips (#1088) before the date and time; header-chips.ts shows two.
+  clock: [
+    sec(
+      "chips",
+      el(
+        "span",
+        "chip",
+        [
+          el("span", "chip-label", [f("label")]),
+          el("strong", "chip-text", [f("text")]),
+          el("span", "chip-time", [f("time")]),
+          sec("detail", el("span", "chip-detail", [t("· "), f("detail")])),
+        ],
+        { "data-kind": [f("kind")] },
+      ),
+    ),
+    el("p", "meta", [f("date")]),
+    el("time", "big", [f("time")], { datetime: [f("iso")] }),
+  ],
   // Each row is labelled (NOW, NEXT), so "Now and next" above them would say it twice. While no
   // row runs now, the box's heading says what it holds ("Coming next", the PO's of #918) and the
   // Dashboard's look drops each row's NEXT (dashboard.css); elsewhere the heading stays out.

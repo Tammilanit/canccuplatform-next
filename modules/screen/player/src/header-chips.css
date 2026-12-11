@@ -1,0 +1,52 @@
+/*
+ * The header's schedule chips (#1088; r2-style.md, Header: schedule chips; header-chips.ts):
+ * left of the date and time, a solid label pill in the item's colour (food in the theme's warn
+ * colour, quiet hours in its accent) with the background's colour for its text, then the item in
+ * bold, its time in the warn colour and a muted detail after a "·". In `canccu-base`, so a theme
+ * restyles it.
+ */
+@layer canccu-base {
+  .canccu-widget--clock > .canccu-widget__chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45em;
+    white-space: nowrap;
+    margin-inline-end: 0.6em;
+  }
+
+  .canccu-widget--clock > .canccu-widget__chip[data-chip-away],
+  .canccu-widget--clock[data-chips-none] > .canccu-widget__chip,
+  .canccu-widget--clock[data-chips-lean] .canccu-widget__chip-detail {
+    display: none;
+  }
+
+  .canccu-widget__chip-label {
+    --canccu-chip-colour: var(--canccu-color-status-degraded);
+    align-self: center;
+    padding: 0.08em 0.6em;
+    border-radius: 99em;
+    background: var(--canccu-chip-colour);
+    box-shadow: 0 0 0.6em color-mix(in srgb, var(--canccu-chip-colour) 55%, transparent);
+    color: var(--canccu-color-background);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .canccu-widget__chip[data-kind="quiet_hours"] > .canccu-widget__chip-label {
+    --canccu-chip-colour: var(--canccu-color-accent);
+  }
+
+  .canccu-widget__chip-text {
+    font-weight: 700;
+  }
+
+  .canccu-widget__chip-time {
+    color: var(--canccu-color-status-degraded);
+    font-weight: 700;
+  }
+
+  .canccu-widget__chip-detail {
+    color: var(--canccu-color-text-muted);
+  }
+}

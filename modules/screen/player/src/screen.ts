@@ -28,6 +28,7 @@ import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
 import { growRows } from "./rows-grow.js";
 import { fitLists } from "./fit-engine.js";
+import { syncHeaderChips } from "./header-chips.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
 import { fitBand, placeRegions } from "./overlay-room.js";
@@ -253,6 +254,7 @@ export class Screen {
     growRows(this.root);
     fitAgendaRows(this.root);
     fitLists(this.root, now);
+    syncHeaderChips(this.root, now);
     fitAboveMarks(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
