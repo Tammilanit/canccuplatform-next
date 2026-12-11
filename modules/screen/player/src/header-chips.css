@@ -6,8 +6,15 @@
  * restyles it.
  */
 @layer canccu-base {
+  /* In the body face, not the clock's: a theme that draws its clock in a wide display face
+     (Synthwave's Audiowide) left no room for one chip beside the time in the Dashboard's half
+     header, so none showed (the lead's pvb-header-chips shot). */
   .canccu-widget--clock > .canccu-widget__chip {
+    font-family: var(--canccu-font-body, inherit);
     display: inline-flex;
+    /* Centred on the line, not on the time's baseline: the pill hung under it and made the line
+       taller than the header's box in Synthwave. */
+    align-self: center;
     align-items: baseline;
     gap: 0.45em;
     white-space: nowrap;

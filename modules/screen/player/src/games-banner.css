@@ -238,20 +238,14 @@
 
   /* The count stands large beside the name, as the banner's number (frames r3-10a, 10b, r2-10c):
      title in a box, number in a hero, a step over it on a banner grown into the hero; a lone
-     game is a card with a stat's count of its own (sparse-lists.css). Over the
-     type scale's row and meta steps for lists (type-scale.css), so as important as they are. */
-  .canccu-region
-    > .canccu-widget.canccu-widget--now_playing
-    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
-    > .canccu-widget__meta {
-    font-size: var(--canccu-type-title) !important;
+     game is a card with a stat's count of its own (sparse-lists.css). type-scale.css sets them,
+     over its row step for lists. */
+  .canccu-region > .canccu-widget.canccu-widget--now_playing {
+    --canccu-banner-count: var(--canccu-type-title);
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget.canccu-widget--now_playing
-    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
-    > .canccu-widget__meta {
-    font-size: var(--canccu-type-number) !important;
+  .canccu-region[data-role="hero"] > .canccu-widget.canccu-widget--now_playing {
+    --canccu-banner-count: var(--canccu-type-number);
   }
 
   .canccu-region

@@ -255,6 +255,20 @@
       font-size: var(--canccu-type-row) !important;
     }
 
+    /* Playing now's banners (#1088; frames r3-10a, r2-10b, r2-10c): the name at the banner's own
+       step and the count large beside it, a title in a box and a number in a hero, as drawn; a
+       list drawn smaller or grown keeps the steps below. */
+    &.canccu-widget--now_playing:not([data-rows-small], [data-rows-grown])
+      .canccu-widget__row:not(.canccu-widget__row--others) {
+      > .canccu-widget__name {
+        font-size: var(--canccu-banner-name) !important;
+      }
+
+      &:not(:only-child) > .canccu-widget__meta {
+        font-size: var(--canccu-banner-count) !important;
+      }
+    }
+
     /* Playing now's five rows, too many for the box at the row step even drawn closer
        (rows-fit.ts): a step smaller, at meta, before any of the five folds (#977). */
     &[data-rows-small]

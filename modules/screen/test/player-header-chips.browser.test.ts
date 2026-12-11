@@ -7,7 +7,15 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright-core";
-import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  fontFace,
+  launch,
+  screenPage,
+  synthwaveCss,
+  tick,
+} from "./player-browser.js";
 import type { Bundle } from "./player-browser.js";
 
 type Json = Record<string, unknown>;
@@ -157,6 +165,16 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       expect(drawn.oneLine, String(size[0])).toBe(true);
       expect(drawn.shown.length, String(size[0])).toBeGreaterThan(0);
     }
+  });
+
+  // Synthwave's wide display face (the lead's pvb-header-chips shot, #1088): the half header
+  // still shows a chip, the date giving way to it, and the chip covers neither. (Its time alone is
+  // taller than the header's content box, chips or none, so the one-line check is not for it.)
+  it("shows a chip in the Dashboard's half header in Synthwave too", async () => {
+    const two = [chip("Pizza order 2", "closes 22:45"), chip("Quiet hours", "from 22:58", null)];
+    const drawn = await header(two, [1920, 1080], 0, await synthwaveCss(), DASHBOARD);
+    expect(drawn.shown.length).toBeGreaterThan(0);
+    expect(drawn.overlaps).toBe(false);
   });
 
   it("keeps one chip away when the clock is redrawn mid-turn with the same chips", async () => {
