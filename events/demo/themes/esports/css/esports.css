@@ -12,6 +12,11 @@
   background: linear-gradient(180deg,
     color-mix(in srgb, color-mix(in srgb, var(--canccu-color-surface) 92%, var(--canccu-color-primary)) calc(var(--canccu-box-opacity, 1) * 100%), transparent),
     color-mix(in srgb, var(--canccu-color-surface) calc(var(--canccu-box-opacity, 1) * 100%), transparent));
+  /* The redesign's ring and glow (#1088, r2-style.md) inside the slab: its cut corners would clip
+     a glow outside it. */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
+    inset 0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
 }
 
 /* The announcement (#780) keeps the slab and the primary edge, and adds a broadcast frame: a thick

@@ -2,9 +2,22 @@
 .canccu-surface--screen {
   letter-spacing: 0.02em;
 }
+/* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the flat panel: a faint
+   phosphor tint, the border in the primary and its glow around the panel. */
 .canccu-surface--screen .canccu-widget {
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  background: var(--canccu-color-surface);
+  border: var(--canccu-border-width) solid
+    color-mix(in srgb, var(--canccu-color-primary) 75%, var(--canccu-color-border));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--canccu-color-primary) 12%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--canccu-color-accent) 7%, transparent)
+    )
+    var(--canccu-color-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
+    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
   padding: var(--canccu-gap);
 }
 /* Every box's heading in the display face, the announcement's label too (#1023). */
