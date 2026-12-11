@@ -79,7 +79,7 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
 
   // The server lists twelve games and counts the rest in `others` (contracts/screen.md): the
   // folded row's "+N more games" counts the games it never listed too (the review of #1091).
-  it("counts the games the server never listed in its \"+N more games\"", async () => {
+  it('counts the games the server never listed in its "+N more games"', async () => {
     const entry = poolEntry("now_playing", 12) as { view: Record<string, unknown> };
     entry.view.others = { players: 30, game_count: 8 };
     const d = await inBox("Dashboard box", { entry }, (page) =>
