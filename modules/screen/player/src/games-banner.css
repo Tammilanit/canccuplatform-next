@@ -95,6 +95,8 @@
          row under its who line and clips it (the row fit, rows-fit.ts, is what keeps the list in). */
       flex: none;
       grid-template-rows: auto;
+      /* A banner grown taller than its lines keeps them together in its middle (frame 10b). */
+      align-content: center;
 
       > .canccu-widget__meta {
         grid-column: 2;
@@ -245,13 +247,6 @@
      over its row step for lists. */
   .canccu-region > .canccu-widget.canccu-widget--now_playing {
     --canccu-banner-count: var(--canccu-type-title);
-  }
-
-  .canccu-region
-    > .canccu-widget.canccu-widget--now_playing[data-large][data-rows-grown]
-    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
-    > .canccu-widget__meta {
-    font-size: calc(1.5 * var(--canccu-type-number)) !important;
   }
 
   /* Two grown games in a wide box (sparse-lists.css) are banners too: the card's own gap. */

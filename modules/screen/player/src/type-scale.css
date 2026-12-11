@@ -269,6 +269,14 @@
       }
     }
 
+    /* Two or so games grown into a hero as tall as the Pulse's (frame 10b): the count a step over
+       the number, as drawn. */
+    &.canccu-widget--now_playing[data-large][data-rows-grown]
+      .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+      > .canccu-widget__meta {
+      font-size: calc(1.5 * var(--canccu-type-number)) !important;
+    }
+
     /* Under them the folded games' line, "+6 more games · 10 playing", a slim line at meta (frame
        r2-10c): at the row step it took two lines, a banner's room. */
     &.canccu-widget--now_playing
