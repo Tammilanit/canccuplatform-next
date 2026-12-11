@@ -345,7 +345,7 @@ export async function composeZone(
       scene: read.told.scene,
       prefetch: read.prefetch,
       // What the chips say moves with the clock, which the fingerprint leaves out.
-      chips: (viewOf("clock", {}, facts) as { chips?: unknown[] }).chips,
+      chips: (viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? [],
     }),
     zone: read.zone,
     showName: read.showName,
