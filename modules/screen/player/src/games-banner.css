@@ -12,10 +12,11 @@
     --canccu-banner-floor: calc(9.35 * var(--canccu-u));
     --canccu-banner-name: var(--canccu-type-row);
 
+    /* The frames' gap between banners (r2-10d: three in the rail with the folded line under). */
     > .canccu-widget__body {
       display: flex;
       flex-direction: column;
-      gap: calc(1.2 * var(--canccu-u));
+      gap: var(--canccu-u);
     }
 
     /* Games folded: the list is full, so its banners stand together at the top with the folded
@@ -88,6 +89,7 @@
     }
 
     .canccu-widget__row--others {
+      padding-block: calc(0.4 * var(--canccu-u));
       padding-inline: calc(2.4 * var(--canccu-u));
     }
 
