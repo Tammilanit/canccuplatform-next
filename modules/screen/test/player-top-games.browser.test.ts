@@ -49,7 +49,9 @@ async function movesOf() {
   const moves = await page.$$eval(".canccu-widget--top_games .canccu-widget__move", (marks) =>
     marks.map((m) => ({
       shown: getComputedStyle(m).display !== "none",
-      glyph: getComputedStyle(m, "::before").content,
+      // The drawn trend marker (#1088): a masked shape, turned for a fall; never a glyph.
+      shape: getComputedStyle(m, "::before").maskImage.includes("svg"),
+      turned: getComputedStyle(m, "::before").transform !== "none",
     })),
   );
   await page.close();
@@ -60,7 +62,7 @@ describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, 
   it("draws no mark for a game that did not move, and the arrows for the others", async () => {
     const [flat, up, down] = await movesOf();
     expect(flat?.shown).toBe(false);
-    expect(up).toEqual({ shown: true, glyph: '"▲"' });
-    expect(down).toEqual({ shown: true, glyph: '"▼"' });
+    expect(up).toEqual({ shown: true, shape: true, turned: false });
+    expect(down).toEqual({ shown: true, shape: true, turned: true });
   });
 });

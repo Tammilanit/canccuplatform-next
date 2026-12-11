@@ -1,0 +1,65 @@
+/*
+ * The trend marker (#1088; the lead's `r3-trend-marker`, r2-style.md): every rise and fall on the
+ * screens is one drawn shape, a soft-cornered triangle 0.62 em wide and 0.56 em high in em of the
+ * text it follows, never a ▲ ▼ glyph, whose size and baseline change from font to font. Inline,
+ * after a name or a count, it is raised 0.065 em so it sits centred in the text's cap band; after
+ * a big number (`__trend`) it is the small form, 0.55 em of the number. Up in the theme's ok
+ * colour, down in its down colour, each with a soft glow of 0.12 em in its own colour (on the
+ * element, so the mask does not clip it). No change draws nothing (the PO's rq3): the flat
+ * classes stay hidden (widgets.css, games.css). A count, where the move has one, follows 0.1 em
+ * after the triangle. In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  :is(
+    .canccu-widget__trend--up,
+    .canccu-widget__trend--down,
+    .canccu-widget__move--up,
+    .canccu-widget__move--down,
+    .canccu-widget__tourney-move--up strong,
+    .canccu-widget__tourney-move--down strong
+  ) {
+    filter: drop-shadow(0 0 0.12em currentColor);
+    white-space: nowrap;
+  }
+
+  :is(.canccu-widget__move--up, .canccu-widget__move--down) {
+    margin-inline-start: 0.22em;
+    font-size: 1em;
+  }
+
+  .canccu-widget__trend {
+    font-size: max(3.4 * var(--canccu-u), 0.55em);
+  }
+
+  :is(
+    .canccu-widget__trend--up,
+    .canccu-widget__trend--down,
+    .canccu-widget__move--up,
+    .canccu-widget__move--down,
+    .canccu-widget__tourney-move--up strong,
+    .canccu-widget__tourney-move--down strong
+  )::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.62em;
+    block-size: 0.56em;
+    margin-inline-end: 0.1em;
+    vertical-align: 0.065em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 9'%3E%3Cpath d='M5 .6Q5.6.6 6 1.3L9.6 7.6Q10 8.4 9.1 8.4L.9 8.4Q0 8.4.4 7.6L4 1.3Q4.4.6 5 .6Z'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+
+  :is(
+    .canccu-widget__trend--down,
+    .canccu-widget__move--down,
+    .canccu-widget__tourney-move--down strong
+  )::before {
+    transform: rotate(180deg);
+  }
+
+  /* The marker with nothing after it: no gap after the triangle. */
+  :is(.canccu-widget__trend--up, .canccu-widget__trend--down)::before {
+    margin-inline-end: 0;
+  }
+}

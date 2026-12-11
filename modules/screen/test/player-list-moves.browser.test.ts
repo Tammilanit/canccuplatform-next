@@ -47,13 +47,20 @@ async function inHero<T>(widget: string, view: object, css: (box: Element) => T)
   }
 }
 
-/** Each row's marks as drawn: the glyph and text of every shown move or tag. */
+/** Each row's marks as drawn: the marker and text of every shown move or tag. */
 function marks(box: Element): string[][] {
+  // A move's drawn trend marker (#1088), written ▲ or ▼; nothing for a tag. Inside: the page
+  // runs this function's text, so it closes over nothing.
+  const direction = (m: HTMLElement): string => {
+    const shape = getComputedStyle(m, "::before");
+    if (!shape.maskImage.includes("svg")) return "";
+    return shape.transform === "none" ? "▲" : "▼";
+  };
   return [...box.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)")].map(
     (row) =>
       [...row.querySelectorAll<HTMLElement>(".canccu-widget__move, .canccu-widget__tag")]
         .filter((m) => getComputedStyle(m).display !== "none")
-        .map((m) => `${getComputedStyle(m, "::before").content.replace(/^"|"$|^none$/g, "")}${m.textContent}`), // prettier-ignore
+        .map((m) => `${direction(m)}${m.textContent}`),
   );
 }
 

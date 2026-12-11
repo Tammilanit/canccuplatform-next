@@ -193,16 +193,8 @@
     color: var(--canccu-color-status-ok);
   }
 
-  .canccu-widget__move--up::before {
-    content: "▲";
-  }
-
   .canccu-widget__move--down {
     color: var(--canccu-color-status-down);
-  }
-
-  .canccu-widget__move--down::before {
-    content: "▼";
   }
 
   /* No move draws no mark, as a flat trend (widgets.css): a bare dash after the hours read as a

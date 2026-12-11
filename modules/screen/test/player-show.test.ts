@@ -65,7 +65,9 @@ describe("the evening's stories on the screen", () => {
   it("shows the climber's places gained and the move", () => {
     const climber = { title: "Biggest climber", name: "Pike", initial: "P", before: 9, after: 4, delta: 5, points: 9, text: "9th → 4th tonight" }; // prettier-ignore
     const el = drawn("climber", { climber });
-    expect(texts(el, ".canccu-widget__show-value")).toEqual(["▲5"]);
+    expect(texts(el, ".canccu-widget__show-value")).toEqual(["5"]);
+    // The places gained carry the drawn trend marker (#1088), never a ▲ glyph.
+    expect(el.querySelector(".canccu-widget__show-value .canccu-widget__trend--up")).not.toBeNull();
     expect(texts(el, ".canccu-widget__show-who")).toEqual(["P Pike"]);
     expect(texts(el, ".canccu-widget__show-line")).toEqual(["9th → 4th tonight"]);
   });

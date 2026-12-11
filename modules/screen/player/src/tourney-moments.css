@@ -111,14 +111,8 @@
   .canccu-widget__tourney-move--up strong {
     color: var(--canccu-color-status-ok);
   }
-  .canccu-widget__tourney-move--up strong::before {
-    content: "▲";
-  }
   .canccu-widget__tourney-move--down strong {
     color: var(--canccu-color-status-down);
-  }
-  .canccu-widget__tourney-move--down strong::before {
-    content: "▼";
   }
 
   /* The race to the final (sheet 24, 3): bars with avatars, the cut line, who needs what. */
