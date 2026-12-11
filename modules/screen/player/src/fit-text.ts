@@ -60,18 +60,25 @@ export function fitAnnouncements(root: ParentNode): void {
     if (clamps) clampParts(box).forEach(clearClamp);
     // The food box's note gives way at each step before its lead and pizzeria step down.
     const food = box.matches(FOOD);
-    // A claim in the hero keeps the hall's floors (type-scale.css) down to step 1, and gives up
-    // its details first; only a card still cut then steps under them (#1088: never cut).
-    const last = box.matches(HERO_CLAIM) ? FLOORS : STEPS.length - 1;
-    stepDown(box, food ? () => (clampLines(box, over), over()) : over, last);
+    delete box.dataset.canccuUnder;
+    stepDown(box, food ? () => (clampLines(box, over), over()) : over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
     // again without it.
     if (over() && !across && box.querySelector(".canccu-widget__details") !== null) {
       box.setAttribute("data-no-details", "");
-      stepDown(box, over, last);
+      stepDown(box, over);
     }
-    if (over() && last < STEPS.length - 1) stepDown(box, over);
+    // A claim in the hero still cut at the hall's floors (type-scale.css: E17's longest in the
+    // Dashboard's small hero), its art already at its least: the floors give way, a step at a
+    // time, before the text does (#1088: never cut). A card that fits at the floors keeps them,
+    // and so does one that does not fit under them either: there its art or countdown runs past,
+    // not its words (an Important with art in the Dashboard's hero, announce-levels.mjs).
+    if (box.matches(HERO_CLAIM) && over()) {
+      for (let under = 1; under <= UNDER && over(); under += 1)
+        box.dataset.canccuUnder = String(under);
+      if (over()) delete box.dataset.canccuUnder;
+    }
     if (clamps) clampLines(box, over);
     box.dataset.fit = key;
   }
@@ -189,17 +196,17 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
   }
 }
 
-/** A claim in the hero, whose steps past `FLOORS` go under the hall's floors (type-scale.css). */
+/** A claim in the hero, which may step under the hall's floors (`data-canccu-under`, 1 to 3). */
 const HERO_CLAIM = '.canccu-region[data-role="hero"] > .canccu-is-claim';
-const FLOORS = 1;
+const UNDER = 3;
 
-/** The largest step up to `last` at which `over` is false, else `last`. */
-function stepDown(box: HTMLElement, over: () => boolean, last = STEPS.length - 1): void {
+/** The largest step at which `over` is false, else the last. */
+function stepDown(box: HTMLElement, over: () => boolean): void {
   let i = 0;
   box.style.setProperty("--canccu-fit", "1");
   // A box on the type scale (type-scale.css) steps its parts a whole step down instead (#1030).
   box.dataset.canccuDown = "0";
-  while (over() && i < last) {
+  while (over() && i < STEPS.length - 1) {
     i += 1;
     box.style.setProperty("--canccu-fit", String(STEPS[i]));
     box.dataset.canccuDown = String(i);
