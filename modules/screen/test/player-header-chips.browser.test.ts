@@ -7,7 +7,7 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright-core";
-import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
 import type { Bundle } from "./player-browser.js";
 
 type Json = Record<string, unknown>;
@@ -25,6 +25,19 @@ const PULSE = (
 const DASHBOARD = JSON.parse(
   await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
 ) as State;
+
+/**
+ * One font on every machine (as box-fill-kit's): the player's `system-ui` is a much wider face on
+ * the CI runner, and the room measured here is the header's or the box's.
+ */
+const FONTS = Promise.all([
+  fontFace("level-up", "exo-2-500.woff2", "t-body"),
+  fontFace("level-up", "chakra-petch-700.woff2", "t-display"),
+]).then(
+  (faces) =>
+    faces.join("") +
+    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+);
 
 const browser: Browser | undefined = await launch();
 const code: Bundle | undefined = browser === undefined ? undefined : await bundle();
@@ -58,7 +71,7 @@ async function header(
   const state = structuredClone(base);
   for (const r of state.regions)
     for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips };
-  const page = await screenPage(browser, code, size, Date.parse(state.time), css);
+  const page = await screenPage(browser, code, size, Date.parse(state.time), (await FONTS) + css);
   try {
     await draw(page, state);
     await page.waitForTimeout(200);
