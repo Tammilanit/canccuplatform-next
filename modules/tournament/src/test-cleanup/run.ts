@@ -7,6 +7,7 @@
  */
 import type { StreamStore } from "@canccu/kit";
 import type { AppDeps } from "../http.js";
+import { leaderboardChanged } from "../points.js";
 import { deleteRunRows, ownResidue, removeRunFiles, removeRunSessions } from "./own.js";
 import { type TestScope, gatherScope } from "./scope.js";
 
@@ -53,6 +54,23 @@ export function formatReport(r: CleanupReport): string {
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * Moments kept the Test Cup's standings as the event's leaderboard and dropped them (#1084): the
+ * default cup's go out again, as the crew's "show on the screens" sends them, so the screens show
+ * the demo cup and not the simulated players. Answers how many were sent.
+ */
+async function restoreLeaderboard(deps: CleanupDeps): Promise<number> {
+  const sent = await deps.db.tenant(async (c) => {
+    const { rows } = await c.query(`SELECT id FROM tournament_tournaments WHERE is_default`);
+    const id = (rows[0] as { id: string } | undefined)?.id;
+    if (id === undefined) return 0;
+    await leaderboardChanged(deps, c, id);
+    return 1;
+  });
+  if (sent > 0) await deps.outbox.flush();
+  return sent;
+}
 
 /**
  * The Test Cup's scope, refused for the event's default tournament and for one not named
@@ -106,6 +124,10 @@ export async function cleanTestRun(
     }
   }
   report.removed.tournament = { ...own, ...(await deleteRunRows(deps, scope)) };
+  if ((report.removed.moments?.leaderboard_source ?? 0) > 0) {
+    const sent = await restoreLeaderboard(deps);
+    if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
+  }
   const ownLeft = await ownResidue(deps, scope);
   if (Object.keys(ownLeft).length > 0) report.left.tournament = ownLeft;
   for (const module of CLEANUP_ORDER) {

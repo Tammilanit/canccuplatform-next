@@ -15,7 +15,13 @@ from canccu_bot.app import create_app
 
 KEY = b"k" * 32
 TOURNAMENT = ServiceIdentity("tournament", KEY)
-SCOPE: dict[str, Any] = {"run_ids": [RUN], "agenda_event_ids": ["ag_test"]}
+SCOPE: dict[str, Any] = {
+    "run_ids": [RUN],
+    "session_ids": ["ts_test"],
+    "match_ids": ["tm_test"],
+    "event_ids": ["ev_test"],
+    "agenda_event_ids": ["ag_test"],
+}
 
 
 def app_of(w: World, dev: bool) -> Any:
@@ -85,3 +91,26 @@ async def test_rooms_left_with_no_discord_here_wait_for_a_rerun(env: Any) -> Non
     r = await post(app_of(w, True), "cleanup")
     assert r.status_code == 503 and r.json()["error"]["code"] == "discord_unavailable"
     assert (await post(app_of(w, True), "residue")).json()["left"] == {"bot_match_rooms": 1}
+
+
+async def test_the_sessions_footage_asks_go_and_the_residue_counts_any_kind(env: Any) -> None:
+    """#1084: the footage ask is keyed by its session, not an agenda event; and a post of any kind
+    keyed by one of the run's ids shows in the residue, so a kind the delete misses is not clean."""
+    w = await match_world(env)
+    async with w.env.deps.db.tenant(TENANT) as conn:
+        for kind, key in (
+            ("footage_ask", "ts_test"),
+            ("footage_ask", "ts_demo"),
+            ("some_new_kind", "tm_test"),
+        ):
+            await conn.execute(
+                "INSERT INTO bot_posts (kind, key, channel_id, updated_at)"
+                " VALUES ($1, $2, 'c1', now())",
+                kind,
+                key,
+            )
+    app = app_of(w, True)
+    r = await post(app, "cleanup")
+    assert r.json() == {"removed": {"bot_posts": 1}}
+    assert await posts(w) == ["tm_test", "ts_demo"]
+    assert (await post(app, "residue")).json() == {"left": {"bot_posts": 1}}

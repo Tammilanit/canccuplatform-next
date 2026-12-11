@@ -99,7 +99,8 @@ describe.skipIf(!DATABASE_URL)("the dev-only test-run cleanup", () => {
     expect(r.body.removed).toMatchObject({
       moments_story_runs: 2,
       moments: 1,
-      moments_sources: 2,
+      moments_sources: 1,
+      leaderboard_source: 1,
       claim_keys: 1,
     });
     expect(Array.isArray(r.body.override_ids)).toBe(true);

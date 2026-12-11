@@ -20,6 +20,7 @@ let w: World;
 let calls: string[];
 let left: Record<string, Record<string, number>>;
 let failing: string | null;
+let boardRemoved: boolean;
 
 function fake(module: string): ModuleCleaner {
   return {
@@ -28,7 +29,7 @@ function fake(module: string): ModuleCleaner {
       if (failing === module) return Promise.reject(new Error("cleanup_failed: down"));
       if (module === "screen") calls.push(`screen saw ${scope.override_ids.join(",")}`);
       return Promise.resolve({
-        removed: { rows: 1 },
+        removed: { rows: 1, ...(module === "moments" && boardRemoved ? { leaderboard_source: 1 } : {}) }, // prettier-ignore
         ...(module === "moments" ? { override_ids: ["mo_ov1"] } : {}),
       });
     },
@@ -64,6 +65,20 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     calls = [];
     left = {};
     failing = null;
+    boardRemoved = false;
+  });
+
+  // #1084: the Test Cup's standings were on the screens; the demo cup's come back.
+  test("when moments drops the Test Cup's leaderboard, the default cup's is sent again", async () => {
+    const before = w.typed("tournament.leaderboard.changed").length;
+    await clean();
+    expect(w.typed("tournament.leaderboard.changed")).toHaveLength(before);
+    // The rerun, from the ledger, finds the leaderboard moments dropped.
+    boardRemoved = true;
+    const report = await clean();
+    expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
+    const sent = w.typed("tournament.leaderboard.changed").slice(before);
+    expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
   });
 
   test("refuses the event's default tournament and one that is not a Test Cup", async () => {

@@ -5,10 +5,15 @@ standing go in Discord, from `bot_match_rooms` and from the live voice state (Ro
 release does; the run-of-show posts of agenda's events about its items are forgotten (the
 messages already sent stay, kept by design). Rooms are deleted only by the container that holds
 the event's Discord client; another one answers 503 `discord_unavailable` and changes nothing, so
-the cleanup's rerun finishes it. Only on a dev server and only for the tournament."""
+the cleanup's rerun finishes it. Only on a dev server and only for the tournament.
+
+#1084: the footage asks of its sessions go too (keyed by the session, footage_pickup.py). The
+residue also counts a post of any kind keyed by one of the run's ids, so a kind the delete does
+not know shows as not clean."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from canccu_kit import KitError, ServiceForbidden, TenantResolver, is_tenant_id
@@ -16,10 +21,26 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-POSTS = "kind = 'run_of_show' AND key = ANY($1::text[])"
+from .footage_pickup import ASK
+
+POSTS = (
+    "(kind = 'run_of_show' AND key = ANY($1::text[]))"
+    f" OR (kind = '{ASK}' AND key = ANY($2::text[]))"
+)
+ANY_POST = "key = ANY($3::text[])"
 
 
-async def _scope(request: Request) -> tuple[str, list[str], list[str]]:
+@dataclass
+class Scope:
+    tenant: str
+    runs: list[str]
+    agenda_events: list[str]
+    sessions: list[str]
+    ids: list[str]
+    """Every id of the run a post may be keyed by: the residue's second path."""
+
+
+async def _scope(request: Request) -> Scope:
     if request.state.service != "tournament":
         raise ServiceForbidden(f"module {request.state.service} may not call this")
     body: Any = await request.json()
@@ -34,36 +55,47 @@ async def _scope(request: Request) -> tuple[str, list[str], list[str]]:
     resolver: TenantResolver = request.app.state.tenants
     if not is_tenant_id(tenant_id) or await resolver.by_id(tenant_id) is None:
         raise KitError("event not found", status=404, code="not_found")
-    return tenant_id, ids("run_ids"), ids("agenda_event_ids")
+    runs, sessions, events = ids("run_ids"), ids("session_ids"), ids("agenda_event_ids")
+    every = [*runs, *sessions, *ids("match_ids"), *ids("event_ids"), *events]
+    return Scope(tenant_id, runs, events, sessions, every)
 
 
-async def _left(d: Any, tenant: str, runs: list[str], events: list[str]) -> dict[str, int]:
-    async with d.db.tenant(tenant) as conn:
+async def _left(d: Any, s: Scope) -> dict[str, int]:
+    async with d.db.tenant(s.tenant) as conn:
         rooms = await conn.fetchval(
-            "SELECT count(*) FROM bot_match_rooms WHERE run_id = ANY($1::text[])", runs
+            "SELECT count(*) FROM bot_match_rooms WHERE run_id = ANY($1::text[])", s.runs
         )
-        posts = await conn.fetchval(f"SELECT count(*) FROM bot_posts WHERE {POSTS}", events)
+        posts = await conn.fetchval(
+            f"SELECT count(*) FROM bot_posts WHERE {POSTS} OR {ANY_POST}",
+            s.agenda_events,
+            s.sessions,
+            s.ids,
+        )
     counts = {"bot_match_rooms": int(rooms), "bot_posts": int(posts)}
     return {k: n for k, n in counts.items() if n > 0}
 
 
 async def cleanup(request: Request) -> Response:
-    tenant, runs, events = await _scope(request)
+    s = await _scope(request)
     d = request.app.state.deps
     removed: dict[str, int] = {}
-    rooms = await request.app.state.match_voice.release_runs(tenant, runs)
+    rooms = await request.app.state.match_voice.release_runs(s.tenant, s.runs)
     if rooms > 0:
         removed["bot_match_rooms"] = rooms
-    async with d.db.tenant(tenant) as conn:
-        posts = len(await conn.fetch(f"DELETE FROM bot_posts WHERE {POSTS} RETURNING 1", events))
+    async with d.db.tenant(s.tenant) as conn:
+        posts = len(
+            await conn.fetch(
+                f"DELETE FROM bot_posts WHERE {POSTS} RETURNING 1", s.agenda_events, s.sessions
+            )
+        )
     if posts > 0:
         removed["bot_posts"] = posts
     return JSONResponse({"removed": removed})
 
 
 async def residue(request: Request) -> Response:
-    tenant, runs, events = await _scope(request)
-    return JSONResponse({"left": await _left(request.app.state.deps, tenant, runs, events)})
+    s = await _scope(request)
+    return JSONResponse({"left": await _left(request.app.state.deps, s)})
 
 
 ROUTES = [

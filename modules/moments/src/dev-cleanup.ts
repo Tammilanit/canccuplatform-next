@@ -5,6 +5,12 @@
  * moments end through the engine, so Screen hears their overrides end. Then their rows, their
  * history, the sources and marks that name the run, and the claim keys of its events. Only on a
  * dev server (`devTools`) and only for the tournament.
+ *
+ * #1084: rows that carry no session or match id are the run's too: stories of its agenda items
+ * (`item:<id>`) with every round of theirs, moments of its events (the standings rule's), and the
+ * event-wide leaderboard while it is the Test Cup's (`leaderboard_source`, so the tournament sends
+ * its default cup's again). The residue also counts by a second path, any row whose text names one
+ * of the run's ids, so a filter the delete lacks shows as not clean.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError, ServiceForbidden, type SqlClient, isTenantId, withTenant } from "@canccu/kit";
@@ -20,28 +26,48 @@ export interface Scope {
   session_ids: string[];
   match_ids: string[];
   event_ids: string[];
+  agenda_event_ids: string[];
+  agenda_item_ids: string[];
+  sim_user_ids: string[];
 }
 
 type Deps = Pick<AppDeps, "engine" | "cues">;
 
-/** A story run is the run's when its source is one of its sessions, matches or rounds. */
+/** A story run is the run's when its source is one of its sessions, matches, rounds or items. */
 const RUNS = `source = ANY($1) OR source LIKE ANY($2)`;
 const runArgs = (s: Scope): [string[], string[]] => [
-  [...s.session_ids.map((id) => `session:${id}`), ...s.match_ids.map((id) => `match:${id}`)],
+  [
+    ...s.session_ids.map((id) => `session:${id}`),
+    ...s.match_ids.map((id) => `match:${id}`),
+    ...s.agenda_item_ids.map((id) => `item:${id}`),
+  ],
   s.session_ids.map((id) => `round:${id}:%`),
 ];
 /**
- * A moment is the run's when its source names a session or match (bare, as the rules write it, or
- * prefixed as a story round's `run.source` is: `match:<id>`, `session:<id>`, `round:<id>:<n>`), or
- * it is bound to a session.
+ * A moment is the run's when its source names a session, match or item (bare, as the rules write
+ * it, or prefixed as a story round's `run.source` is: `match:<id>`, `session:<id>`,
+ * `round:<id>:<n>`, `item:<id>`), it is bound to a session, a rule made it of one of the run's
+ * events, or it is a round of one of the run's stories (`story:<run id>:…`, round.ts).
  */
-const MOMENTS = `source->>'ref' = ANY($1) OR source->>'ref' LIKE ANY($3) OR binding->>'ref' = ANY($2)`;
-const momentArgs = (s: Scope) => [
+const MOMENTS = `source->>'ref' = ANY($1) OR source->>'ref' LIKE ANY($3) OR binding->>'ref' = ANY($2)
+  OR source->>'event_id' = ANY($4) OR dedupe_key LIKE ANY($5)`;
+const momentArgs = (s: Scope, runs: string[]) => [
   [...s.session_ids, ...s.match_ids, ...runArgs(s)[0]],
   s.session_ids,
   runArgs(s)[1],
+  [...s.event_ids, ...s.agenda_event_ids],
+  runs.map((id) => `story:${id}:%`),
 ];
-const like = (ids: string[]) => ids.map((id) => `%${id}%`);
+const like = (ids: string[]) => ids.filter((id) => id !== "").map((id) => `%${id}%`);
+/**
+ * The event-wide leaderboard while it is the Test Cup's: by the tournament it names, or, kept
+ * before it named one, by the simulated people in it.
+ */
+const BOARD = `kind = 'leaderboard' AND (data->>'tournament_id' = $1
+  OR (data->>'tournament_id' IS NULL AND data::text LIKE ANY($2)))`;
+/** Every id of the run a row's text may name: the residue's second path. */
+const named = (s: Scope) =>
+  like([s.tournament_id, ...s.session_ids, ...s.match_ids, ...s.agenda_item_ids, ...s.sim_user_ids]); // prettier-ignore
 
 async function ids(c: SqlClient, sql: string, args: unknown[]): Promise<string[]> {
   return ((await c.query(sql, args)).rows as { id: string }[]).map((r) => r.id);
@@ -56,28 +82,28 @@ async function rows(
   verb: "DELETE" | "COUNT",
 ): Promise<Record<string, number>> {
   const refs = [...s.session_ids, ...s.match_ids];
-  const tables: [string, string, unknown[]][] = [
-    ["moments_history", "story_run_id = ANY($1) OR moment_id = ANY($2)", [runs, moments]],
-    ["moment_slots", "moment_id = ANY($1)", [moments]],
-    ["moments", "id = ANY($1)", [moments]],
-    ["moments_story_runs", "id = ANY($1)", [runs]],
-    [
-      "moments_sources",
-      // The leaderboard is one event-wide row: it goes only while it is this Test Cup's.
-      `(kind IN ('session', 'match') AND ref = ANY($1)) OR (kind = 'leaderboard' AND data::text LIKE $2)`,
-      [refs, `%${s.tournament_id}%`],
-    ],
-    ["moments_story_marks", "key LIKE ANY($1)", [like(refs)]],
-    ["moments_rule_retries", "dedupe_key LIKE ANY($1)", [like(refs)]],
+  // [name, table, where, its values, the residue's second path on the next placeholder]
+  const tables: [string, string, string, unknown[], string?][] = [
+    ["moments_history", "moments_history", "story_run_id = ANY($1) OR moment_id = ANY($2)", [runs, moments]], // prettier-ignore
+    ["moment_slots", "moment_slots", "moment_id = ANY($1)", [moments]],
+    ["moments", "moments", "id = ANY($1)", [moments], "(source::text || content::text || coalesce(dedupe_key, '')) LIKE ANY($2)"], // prettier-ignore
+    ["moments_story_runs", "moments_story_runs", "id = ANY($1)", [runs], "(source || facts::text) LIKE ANY($2)"], // prettier-ignore
+    ["moments_sources", "moments_sources", "kind IN ('session', 'match') AND ref = ANY($1)", [refs], "kind <> 'leaderboard' AND data::text LIKE ANY($2)"], // prettier-ignore
+    ["leaderboard_source", "moments_sources", BOARD, [s.tournament_id, like(s.sim_user_ids)], "kind = 'leaderboard' AND data::text LIKE ANY($3)"], // prettier-ignore
+    ["moments_story_marks", "moments_story_marks", "key LIKE ANY($1)", [like(refs)]],
+    ["moments_rule_retries", "moments_rule_retries", "dedupe_key LIKE ANY($1)", [like(refs)]],
   ];
   const out: Record<string, number> = {};
-  for (const [table, where, args] of tables) {
+  for (const [name, table, where, args, second] of tables) {
     const sql =
       verb === "DELETE"
         ? `DELETE FROM ${table} WHERE ${where} RETURNING 1`
-        : `SELECT 1 FROM ${table} WHERE ${where}`;
-    const n = (await c.query(sql, args)).rows.length;
-    if (n > 0) out[table] = n;
+        : second === undefined
+          ? `SELECT 1 FROM ${table} WHERE ${where}`
+          : `SELECT 1 FROM ${table} WHERE (${where}) OR (${second})`;
+    const values = verb === "COUNT" && second !== undefined ? [...args, named(s)] : args;
+    const n = (await c.query(sql, values)).rows.length;
+    if (n > 0) out[name] = n;
   }
   return out;
 }
@@ -96,7 +122,8 @@ export async function cleanMoments(
       ({ name: run.story_key, finale: null } as unknown as Story);
     await endRun(ctx, run, story, "the test run was cleaned up", "cancelled");
   }
-  const moments = await ids(c, `SELECT id FROM moments WHERE ${MOMENTS}`, momentArgs(s));
+  const runs = await ids(c, `SELECT id FROM moments_story_runs WHERE ${RUNS}`, runArgs(s));
+  const moments = await ids(c, `SELECT id FROM moments WHERE ${MOMENTS}`, momentArgs(s, runs));
   for (const id of moments) {
     const m = await lockMoment(c, id);
     if (m !== null && m.ended_at === null) await deps.engine.end(c, m, "cleared", null, now);
@@ -106,7 +133,6 @@ export async function cleanMoments(
     `SELECT override_id AS id FROM moment_overrides WHERE moment_id = ANY($1)`,
     [moments],
   );
-  const runs = await ids(c, `SELECT id FROM moments_story_runs WHERE ${RUNS}`, runArgs(s));
   const removed = await rows(c, s, runs, moments, "DELETE");
   const claims = await deps.cues.deps.counters.forget(s.event_ids.map(claimKey));
   if (claims > 0) removed.claim_keys = claims;
@@ -118,8 +144,8 @@ export async function momentsResidue(
   deps: Deps,
   s: Scope,
 ): Promise<Record<string, number>> {
-  const moments = await ids(c, `SELECT id FROM moments WHERE ${MOMENTS}`, momentArgs(s));
   const runs = await ids(c, `SELECT id FROM moments_story_runs WHERE ${RUNS}`, runArgs(s));
+  const moments = await ids(c, `SELECT id FROM moments WHERE ${MOMENTS}`, momentArgs(s, runs));
   const left = await rows(c, s, runs, moments, "COUNT");
   const claims = await deps.cues.deps.counters.held(s.event_ids.map(claimKey));
   if (claims > 0) left.claim_keys = claims;
@@ -143,6 +169,9 @@ function scopeOf(request: FastifyRequest): Scope {
     session_ids: list("session_ids"),
     match_ids: list("match_ids"),
     event_ids: list("event_ids"),
+    agenda_event_ids: list("agenda_event_ids"),
+    agenda_item_ids: list("agenda_item_ids"),
+    sim_user_ids: list("sim_user_ids"),
   };
 }
 
