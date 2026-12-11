@@ -181,6 +181,14 @@ export function fitGameRows(root: ParentNode): void {
     }
     // One row always stays: a list of one game says more than "Other games" alone.
     fold(1);
+    // Banners that fold under five anyway take the frames' sizes back and fold the rest (#1088,
+    // frame r2-10c: two banners and "+6 more games" in a Dashboard box): drawn smaller, they kept
+    // no more of the list and only lost the banner's look.
+    if (playing && rows.length < MIN_PLAYING && box.dataset.rowsSmall !== undefined) {
+      delete box.dataset.rowsTight;
+      delete box.dataset.rowsSmall;
+      fold(1);
+    }
     box.dataset.rowsFit = key;
     if (over()) box.dataset.rowsOver = key;
     else delete box.dataset.rowsOver;

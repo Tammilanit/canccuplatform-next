@@ -269,6 +269,14 @@
       }
     }
 
+    /* Under them the folded games' line, "+6 more games · 10 playing", a slim line at meta (frame
+       r2-10c): at the row step it took two lines, a banner's room. */
+    &.canccu-widget--now_playing
+      .canccu-widget__row--others
+      > :is(.canccu-widget__name, .canccu-widget__meta) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
     /* Playing now's five rows, too many for the box at the row step even drawn closer
        (rows-fit.ts): a step smaller, at meta, before any of the five folds (#977). */
     &[data-rows-small]

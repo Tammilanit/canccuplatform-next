@@ -2,14 +2,15 @@
  * Playing now as banner rows (#1088; frames r3-10a, r2-10b, r2-10c and r2-10d, and
  * docs/design/screen-redesign/r2-style.md, Cards): each game a card with the game's name in the
  * display face and its player count large beside it, never lower than the frames' floor (112 px
- * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u), so the games that do not fit fold
+ * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u; the name at the type scale's title
+ * and row steps), so the games that do not fit fold
  * into the last row (rows-fit.ts) rather than shrink. A game with a cover has its own art behind
  * the row (stage.ts, withGameArt); one without keeps a tint of the theme's own colours.
  */
 @layer canccu-base {
   .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
     --canccu-banner-floor: calc(9.35 * var(--canccu-u));
-    --canccu-banner-name: calc(4.4 * var(--canccu-u));
+    --canccu-banner-name: var(--canccu-type-row);
 
     > .canccu-widget__body {
       display: flex;
@@ -138,7 +139,9 @@
       min-width: 0;
       font-size: var(--canccu-type-meta);
       font-weight: 700;
-      line-height: 1.3;
+      /* Tight, as the nicks' own padding keeps their descenders (below): at 1.3 the who line
+         alone made five banners overflow the Pulse hero, which then drew them all a step smaller. */
+      line-height: 1.1;
       white-space: nowrap;
     }
 
@@ -147,11 +150,13 @@
       flex: none;
     }
 
+    /* The frames' rings: about the nick's height, a small letter inside (r3-10a), so the who line
+       is no taller than its text and five banners keep the frames' sizes in the hero. */
     .canccu-widget__avatar {
       display: grid;
       place-items: center;
-      inline-size: 1.3em;
-      block-size: 1.3em;
+      inline-size: 1.9em;
+      block-size: 1.9em;
       margin-inline-end: calc(0.2 * var(--canccu-u));
       border: 2px solid
         color-mix(in srgb, var(--canccu-color-text) 70%, var(--canccu-color-primary));
@@ -162,14 +167,14 @@
         var(--canccu-color-primary)
       );
       font-family: var(--canccu-font-display);
-      font-size: var(--canccu-type-meta);
+      font-size: calc(0.6 * var(--canccu-type-meta));
       line-height: 1;
     }
 
     /* A padded box, so the ellipsis clip never cuts a descender (r2-style.md, Text and glow). */
     .canccu-widget__nicks {
       min-width: 0;
-      padding-block: 0.15em;
+      padding-block: 0.12em;
       overflow: hidden;
       text-overflow: ellipsis;
       color: var(--canccu-color-text);
@@ -237,15 +242,11 @@
   }
 
   /* The count stands large beside the name, as the banner's number (frames r3-10a, 10b, r2-10c):
-     title in a box, number in a hero, a step over it on a banner grown into the hero; a lone
+     title in a box, number in a hero as tall as the Pulse's (below), a step over it on a banner grown into the hero; a lone
      game is a card with a stat's count of its own (sparse-lists.css). type-scale.css sets them,
      over its row step for lists. */
   .canccu-region > .canccu-widget.canccu-widget--now_playing {
     --canccu-banner-count: var(--canccu-type-title);
-  }
-
-  .canccu-region[data-role="hero"] > .canccu-widget.canccu-widget--now_playing {
-    --canccu-banner-count: var(--canccu-type-number);
   }
 
   .canccu-region
@@ -293,7 +294,8 @@
   @container (height >= 60vmin) {
     .canccu-region[data-role="hero"] > .canccu-widget--now_playing {
       --canccu-banner-floor: calc(11.4 * var(--canccu-u));
-      --canccu-banner-name: calc(5.5 * var(--canccu-u));
+      --canccu-banner-name: var(--canccu-type-title);
+      --canccu-banner-count: var(--canccu-type-number);
 
       .canccu-widget__total-games {
         display: inline;
