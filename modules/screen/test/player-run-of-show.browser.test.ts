@@ -5,6 +5,7 @@
  * whose rows grow after the fit (a late web font) is fitted again rather than cut.
  */
 import { afterAll, describe, expect, it } from "vitest";
+import { POOL_NOW } from "./pool-facts.js";
 import { entry, inBox, start, stop } from "./box-fill-kit.js";
 import { tick } from "./player-browser.js";
 
@@ -26,6 +27,32 @@ const row = (i: number, name: string, state: string) => ({
 });
 const NAMES = ["Dinner", "Board games corner", "Pub quiz", "Speedrun showcase", "Movie night", "Breakfast"]; // prettier-ignore
 const view = { title: "Run of show", items: NAMES.map((n, i) => row(i, n, i === 0 ? "now" : "next")), later: [] }; // prettier-ignore
+
+/** The run of show with its Hours page, as compose sends it (any line: only its being there turns the pages). */
+const paged = {
+  ...view,
+  heading: "Run of show",
+  page: "Next",
+  pages: [{ state: "on" }, { state: "off" }],
+  hours: { items: [], empty: false, page: "Hours", pages: [{ state: "off" }, { state: "on" }] },
+};
+/** From the kit's clock to the start of a Next page (run-of-show.ts: Next 12 s, Hours 10 s). */
+const TO_NEXT = (22_000 - (POOL_NOW.getTime() % 22_000)) % 22_000;
+
+/** The shown rows' parts that reach under the page footer, by their text. */
+function underFooter(id: string): string[] {
+  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  const foot = box?.querySelector(":scope > .canccu-widget__pages")?.getBoundingClientRect();
+  if (box === null || foot === undefined) return ["no page footer"];
+  return [...box.querySelectorAll(".canccu-widget__row, .canccu-widget__row > *")]
+    .filter(
+      (el) =>
+        el.closest(".canccu-widget__pages") === null &&
+        el.getClientRects().length > 0 &&
+        el.getBoundingClientRect().bottom > foot.top + 1,
+    )
+    .map((el) => el.textContent);
+}
 
 interface Drawn {
   off: number;
@@ -57,6 +84,22 @@ describe.skipIf(browser === undefined)(
       expect(d.off).toBeGreaterThan(0);
       expect(d.more).toBe(`+${String(d.off)} more`);
       expect(d.over).toBe(false);
+    });
+
+    it("keeps every row above the page footer, and counts the rest", async () => {
+      const d = await inBox(
+        "Dashboard box",
+        { entry: entry("agenda_now", paged) },
+        async (page) => {
+          await tick(page, TO_NEXT + 500);
+          return {
+            under: await page.evaluate(underFooter, "right_now"),
+            drawn: await page.evaluate(drawn, "right_now"),
+          };
+        },
+      );
+      expect(d.under).toEqual([]);
+      expect(d.drawn.more).toBe(`+${String(d.drawn.off)} more`);
     });
 
     it("fits again when its rows grow after the fit", async () => {

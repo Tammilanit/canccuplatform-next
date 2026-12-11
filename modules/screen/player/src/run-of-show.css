@@ -23,6 +23,13 @@
     color: var(--canccu-color-text-muted);
   }
 
+  /* The rows' "+N more" when the box holds one row only (rows-fit.ts): the footer's own type. */
+  .canccu-widget__pages > .canccu-widget__row--more {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: inherit;
+  }
+
   .canccu-widget__dots {
     display: flex;
     gap: calc(0.6 * var(--canccu-u));

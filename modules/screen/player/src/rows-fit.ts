@@ -64,14 +64,27 @@ export function overflows(box: HTMLElement): boolean {
   const lists = [...box.children].filter((c) => c.tagName === "UL" || c.tagName === "OL");
   if (lists.length === 0) return false;
   const end = contentEnd(box);
-  return lists.some((list) =>
-    [...list.children].some((row) =>
+  return lists.some((list) => {
+    // A part drawn after the list holds its own room: the run of show's page footer (#1088).
+    const stop = Math.min(end, footTop(list) ?? end);
+    return [...list.children].some((row) =>
       [row, ...row.children].some((part) => {
         const r = part.getBoundingClientRect();
-        return r.height > 0 && r.bottom > end + 1;
+        return r.height > 0 && r.bottom > stop + 1;
       }),
-    ),
-  );
+    );
+  });
+}
+
+/** The top of the first part laid out after `list` in the box's flow, if one is. */
+function footTop(list: Element): number | undefined {
+  for (let el = list.nextElementSibling; el !== null; el = el.nextElementSibling) {
+    if (el.getClientRects().length === 0) continue;
+    const position = getComputedStyle(el).position;
+    if (position === "absolute" || position === "fixed") continue;
+    return el.getBoundingClientRect().top;
+  }
+  return undefined;
 }
 
 const countOf = (row: Element | null): number => {
@@ -185,7 +198,7 @@ export function fitAgendaRows(root: ParentNode): void {
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
     if (box.dataset.rowsFit === key && !overflows(box)) continue;
     const list = box.querySelector<HTMLElement>(":scope > .canccu-widget__body");
-    list?.querySelector(`:scope > .${MORE}`)?.remove();
+    for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
     let more: HTMLElement | null = null;
@@ -198,6 +211,19 @@ export function fitAgendaRows(root: ParentNode): void {
         list.append(more);
       }
       if (more !== null) more.textContent = `+${String(hidden)} more`;
+    }
+    // One row left and still no room for the line: it moves into the page footer, beside the
+    // page's name, which has room on its own line (run-of-show.css); a box with no footer and
+    // room for one row only (Portrait's 240 px strip) shows that row alone.
+    const pages = box.querySelector(":scope > .canccu-widget__pages");
+    if (more !== null && overflows(box)) {
+      more.remove();
+      if (pages !== null) {
+        const moved = box.ownerDocument.createElement("span");
+        moved.className = more.className;
+        moved.textContent = more.textContent;
+        pages.querySelector(":scope > .canccu-widget__dots")?.before(moved);
+      }
     }
     box.dataset.rowsFit = key;
   }
