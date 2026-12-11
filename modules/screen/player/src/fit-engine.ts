@@ -187,7 +187,9 @@ function renderDots(box: HTMLElement, pages: number, page: number): void {
 export function fitLists(root: ParentNode, now: number): void {
   for (const box of root.querySelectorAll<HTMLElement>(FITTED)) {
     const profile = profileOf(box);
-    const list = box.querySelector<HTMLElement>(":scope > .canccu-widget__body");
+    const list = box.querySelector<HTMLElement>(
+      ":scope > :is(.canccu-widget__body, .canccu-widget__tourney-names)",
+    );
     if (profile === undefined || list === null || box.clientHeight === 0) continue;
     const count = list.querySelectorAll(`:scope > .${ROW}:not(.${MORE})`).length;
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(count)}:${measureEpoch()}`;

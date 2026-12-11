@@ -34,6 +34,15 @@ const MOVE: readonly TreeNode[] = [
 export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   now_playing: [
     el("p", "title", [t("Playing now")]),
+    // Beside the heading (frames r3-10a, r2-10c): a hero's "5 games · 16 players", a box's
+    // "19 playing" (games-banner.css picks one); playing-people.ts words both.
+    sec(
+      "playing_text",
+      el("p", "subtitle", [
+        el("span", "total-games", [f("total_text")]),
+        el("span", "total-playing", [f("playing_text")]),
+      ]),
+    ),
     el("ul", "body", [
       sec(
         "games",
@@ -41,7 +50,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           // The game's own art behind the row, where Screen read its cover (stage.ts, withGameArt).
           sec("art_url", img("art_url", "cover")),
           el("strong", "name", [f("name")]),
-          el("span", "meta", [f("players"), trend("trend"), ...MOVE]),
+          // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).
+          el("span", "meta", [f("players"), trend("trend"), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
           // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
           // where the view carries it; the facts draw only in a box with room (games-banner.css).
           sec("facts", el("p", "fact", [f("text")])),

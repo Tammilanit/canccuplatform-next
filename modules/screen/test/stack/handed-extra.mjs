@@ -5,15 +5,16 @@ import { POP_DRAWN, POP_VIEWS, RAIL_HELD as POPS_HELD, withPops } from "./handed
 import { SHOW_CHECKS, SHOW_DRAWN, SHOW_VIEWS, withShow } from "./handed-show.mjs";
 import { TOURNEY_CHECKS, TOURNEY_DRAWN, TOURNEY_VIEWS, withTourney } from "./handed-tourney.mjs";
 import { FRAME_CHECKS } from "./redesign-frames.mjs";
+import { PVB_CHECKS, PVB_DRAWN, PVB_RAIL_HELD } from "./pvb-shots.mjs";
 import { REDESIGN_CHECKS } from "./redesign-shots.mjs";
 
 /** Views whose rail is held or hidden: no wait for it to fill (a takeover hides it, #983). */
-export const RAIL_HELD = [...POPS_HELD, ...TOURNEY_VIEWS, ...SHOW_VIEWS];
+export const RAIL_HELD = [...POPS_HELD, ...TOURNEY_VIEWS, ...SHOW_VIEWS, ...PVB_RAIL_HELD];
 
 export const EXTRA_VIEWS = [...POP_VIEWS, ...TOURNEY_VIEWS, ...SHOW_VIEWS];
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
-export const EXTRA_DRAWN = { ...POP_DRAWN, ...TOURNEY_DRAWN, ...SHOW_DRAWN };
+export const EXTRA_DRAWN = { ...POP_DRAWN, ...TOURNEY_DRAWN, ...SHOW_DRAWN, ...PVB_DRAWN };
 
 /** What each view checks once it has settled, before its shot. */
 export const EXTRA_CHECKS = {
@@ -21,6 +22,7 @@ export const EXTRA_CHECKS = {
   ...SHOW_CHECKS,
   ...REDESIGN_CHECKS,
   ...FRAME_CHECKS,
+  ...PVB_CHECKS,
 };
 
 export const withExtra = (view) =>

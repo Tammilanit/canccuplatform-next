@@ -23,8 +23,19 @@ const EVENING = [
   ["Quiet hours", "Quiet hours", "quiet_hours", 120, 360, null],
 ];
 
-/** The run of show with both pages for a box `columns` of the grid's twelve wide. */
-export function runOfShow(s, columns) {
+/** The rest of the frames' day in a tall box (01c, r2-10c): title and start in minutes from now. */
+const LATER = [
+  ["Pizza order 2 ready", 52],
+  ["Quiet hours begin", 112],
+  ["Breakfast", 692],
+  ["Demo Game Cup final", 872],
+];
+
+/**
+ * The run of show with both pages for a box `columns` of the grid's twelve wide; `more` rows of
+ * the day's rest after the next items, for a box as tall as the Dashboard's merged column.
+ */
+export function runOfShow(s, columns, more = 0) {
   const now = Date.now();
   const iso = (m) => new Date(now + m * MIN).toISOString();
   const time = (at) => new Intl.DateTimeFormat("en-GB", { timeZone: s.tenant.time_zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(at)); // prettier-ignore
@@ -43,7 +54,11 @@ export function runOfShow(s, columns) {
     title: "Run of show", heading: "Run of show", page: "Next",
     pages: [{ state: "on" }, { state: "off" }],
     items: [row(agenda[0], "next")],
-    later: [row(agenda[1], "next"), row(agenda[2], "next")],
+    later: [
+      row(agenda[1], "next"),
+      row(agenda[2], "next"),
+      ...LATER.slice(0, more).map(([title, from], n) => row({ id: `fr_l${String(n)}`, title, starts_at: iso(from), ends_at: iso(from + 30), location: null, kind: "activity" }, "next")), // prettier-ignore
+    ],
     hours: { ...line, page: "Hours", pages: [{ state: "off" }, { state: "on" }] },
   }; // prettier-ignore
 }

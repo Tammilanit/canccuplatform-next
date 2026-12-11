@@ -51,7 +51,7 @@ interface Drawn {
   /** The line's labels: each name, and whether a clamp, an ellipsis or the box cut it. */
   labels: { name: string; cut: boolean }[];
   /** A stair's rows (frame 10b), one line each: the name, and whether the box or an ellipsis cut it. */
-  stair: { name: string; cut: boolean }[];
+  stair: { name: string; cut: boolean; outside: boolean; ems: number; overAxis: boolean }[];
   /** The schedule's rows as shown: time, name and place, and whether any is cut. */
   rows: { text: string; cut: boolean }[];
 }
@@ -164,6 +164,9 @@ async function drawIn(
       .map((l) => ({
         name: l.textContent,
         cut: cut(l) || outside(l),
+        outside: outside(l),
+        ems: l.clientWidth / parseFloat(getComputedStyle(l).fontSize),
+        overAxis: l.getBoundingClientRect().bottom > (widget.querySelector(".canccu-widget__axis")?.getBoundingClientRect().top ?? Infinity) + 1, // prettier-ignore
       }));
     return {
       form: widget.dataset.form ?? "line",
@@ -181,21 +184,31 @@ async function drawIn(
 const RAIL: Area = { column: 9, row: 2, columns: 4, rows: 6 };
 /** The Pulse's hero: 1280 × 900. */
 const HERO: Area = { column: 1, row: 2, columns: 8, rows: 10 };
+/** A Dashboard box of the pool's eight: 640 × 450. */
+const DASH_BOX: Area = { column: 9, row: 7, columns: 4, rows: 5 };
 /** A box under the smallest the pool gives the line (640 × 360): 640 × 270, a zone's own pick. */
 const SMALL: Area = { column: 9, row: 2, columns: 4, rows: 3 };
 
 describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_000 }, () => {
-  it("shows a small box's run of show as a day schedule, every row whole", async () => {
-    const d = await drawIn(RAIL, [1920, 1080]);
-    expect(d.form).toBe("list");
-    expect(d.labels).toEqual([]);
-    expect(d.rows.length).toBe(d.items);
-    expect(d.rows[0]?.text).toMatch(/^\d\d:\d\d · Dinner · Café$/);
-    expect(d.rows.filter((r) => r.cut)).toEqual([]);
+  // Brief E (#1088): the rail and a 640 × 450 Dashboard box draw the coming hours' timeline, as
+  // frame 10b does; a long name ends in "…" at the floor (the cascade's rule 7) with room for a
+  // word, never past the box.
+  it.each([
+    ["rail", RAIL, 1920, 1080],
+    ["rail", RAIL, 3840, 2160],
+    ["640 × 450 box", DASH_BOX, 1920, 1080],
+  ] as const)("keeps the %s's long names on the stair at %i × %i", async (_, area, w, h) => {
+    const d = await drawIn(area, [w, h]);
+    expect(d.form).toBe("line");
+    expect(d.stair.length).toBeGreaterThanOrEqual(3);
+    expect(d.stair.filter((l) => l.outside)).toEqual([]);
+    for (const l of d.stair.filter((x) => x.cut)) expect(l.ems, l.name).toBeGreaterThanOrEqual(6);
+    // A row the box has no room for folds, never one on the axis.
+    expect(d.stair.filter((l) => l.overAxis).map((l) => l.name)).toEqual([]);
   });
 
-  it("shows the day schedule at 4K too, where a box of the same share cut names", async () => {
-    const d = await drawIn(RAIL, [3840, 2160]);
+  it("shows a box under the line's floor its run of show as a day schedule, every row whole", async () => {
+    const d = await drawIn(SMALL, [1920, 1080]);
     expect(d.form).toBe("list");
     expect(d.rows.filter((r) => r.cut)).toEqual([]);
   });

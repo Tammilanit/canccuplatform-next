@@ -168,7 +168,8 @@ const BEFORE: TreeNode[] = [
         "waiting",
         el("div", "tourney-panel", [
           el("p", "tourney-panel-title", [t("Still missing")]),
-          names("missing"),
+          // Each name a row of its own, so the panel fits by the cascade (fit-profiles.ts, PANELS).
+          el("ul", "tourney-names", [sec("missing", el("li", "row", [el("span", "name", [f("name")])]))]), // prettier-ignore
         ]),
       ),
     ]),

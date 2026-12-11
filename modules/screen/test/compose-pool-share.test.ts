@@ -34,6 +34,17 @@ describe("the pool's shares", () => {
     expect(seen.sort()).toEqual([...new Set(seen)].sort());
   });
 
+  it("never deals a plain list into the hero, which plays only its features (#1088, F)", () => {
+    // Whatever is live, the lists go to the boxes they suit (contracts/screen.md, The hero's
+    // features): with nothing else, the hero waits rather than play them.
+    // Every set of up to three live widgets: few, so the hero has room left over to fill.
+    const sets = Array.from({ length: 2 ** ALL_LIVE.length - 1 }, (_, m) => ALL_LIVE.filter((_, i) => ((m + 1) >> i) & 1)).filter((x) => x.length <= 3); // prettier-ignore
+    for (const live of sets) {
+      const hero = dashboard(live).find((r) => r.id === "hero");
+      for (const t of ["voice_rooms", "top_games", "activity_graph"]) expect(hero === undefined ? new Set() : played(hero), `${live.join()}: ${t}`).not.toContain(t); // prettier-ignore
+    }
+  });
+
   it("plays every live widget somewhere, its own box's pick there first", () => {
     const regions = dashboard(ALL_LIVE);
     const all = new Set(pooled(regions).flatMap((r) => [...played(r)]));

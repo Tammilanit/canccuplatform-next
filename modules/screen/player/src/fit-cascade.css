@@ -50,7 +50,40 @@
     display: none;
   }
 
-  .canccu-widget[data-fit-columns] > .canccu-widget__body {
+  /* The lobby's "Still missing" (fit-profiles.ts, PANELS): the panel takes the stage's height beside
+     the phase, and its names fit inside it as a box's rows do. */
+  .canccu-widget__tourney-panel[data-fit-stage] {
+    --canccu-type-row: calc(var(--canccu-fit-step, 4) * var(--canccu-u));
+    position: relative;
+    align-self: stretch;
+    min-height: 0;
+    overflow: hidden;
+
+    > .canccu-widget__tourney-names {
+      flex: 1 1 0;
+      min-height: 0;
+      gap: calc(0.6 * var(--canccu-u));
+      font-size: var(--canccu-type-row);
+    }
+
+    .canccu-widget__name {
+      display: block;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    .canccu-widget__name[data-fit-clip] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canccu-widget__row:is([data-fit-away], .canccu-widget__row--off) {
+      display: none;
+    }
+  }
+
+  :is(.canccu-widget, .canccu-widget__tourney-panel)[data-fit-columns]
+    > :is(.canccu-widget__body, .canccu-widget__tourney-names) {
     display: grid;
     grid-auto-flow: column;
     /* canccu-grid: fixed screen — the columns the fit cascade planned, read down then across */
@@ -72,7 +105,7 @@
     white-space: nowrap;
   }
 
-  .canccu-widget[data-fit-stage] > .canccu-fit-dots {
+  :is(.canccu-widget, .canccu-widget__tourney-panel)[data-fit-stage] > .canccu-fit-dots {
     position: absolute;
     inset-block-end: calc(0.8 * var(--canccu-u));
     inset-inline-end: calc(2 * var(--canccu-u));

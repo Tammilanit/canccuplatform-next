@@ -216,6 +216,22 @@ describe("the stage", () => {
     expect(covers).toEqual([`/games/covers/g_1.webp=${INFO.id}`]);
   });
 
+  it("puts the leader's art behind Top games, the box's own ground (#1088, frame r2-10c)", async () => {
+    const games = [
+      { name: "Quest", hours: 36, cover_url: "/games/covers/g_1.webp" },
+      { name: "Racer", hours: 34, cover_url: "/games/covers/g_2.webp" },
+    ];
+    const v = views([region("hero", { widgets: [widget("top_games", { games })] })]);
+    await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
+    const art = v.landscape.regions[0]?.widgets[0]?.view.card_art as { url: string; veil: number };
+    expect(art.url).toBe("/games/covers/g_1.webp");
+    expect(art.veil).toBeGreaterThanOrEqual(0.5);
+    // A leader with no cover leaves the box on the theme's ground.
+    const none = views([region("hero", { widgets: [widget("top_games", { games: games.slice(1) })] })]); // prettier-ignore
+    await stageOf({ ...base, views: none, art: cache(["/games/covers/g_1.webp"]) });
+    expect(none.landscape.regions[0]?.widgets[0]?.view.card_art).toBeUndefined();
+  });
+
   it("has no tint while no box asks", async () => {
     const { stage } = await stageOf({ ...base, views: views([region("hero")]), art: cache([]) });
     expect(stage).toEqual({ phase: "peak", kind: null, tint: null, game: null });

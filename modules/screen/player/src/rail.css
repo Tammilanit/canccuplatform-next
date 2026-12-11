@@ -220,6 +220,20 @@
     width: min(100%, calc(18 * var(--canccu-u)));
   }
 
+  /* The hub QR's box (#1088, G; frame r3-10a's Wi-Fi box): the code on a light card of its own,
+     its words in the accent colour and the display face, as the frame's heading and name. */
+  .canccu-widget--qr .canccu-widget__code {
+    box-sizing: border-box;
+    padding: calc(0.8 * var(--canccu-u));
+    border-radius: calc(1.2 * var(--canccu-u));
+    background: #fff;
+  }
+
+  .canccu-widget--qr .canccu-widget__caption {
+    font-family: var(--canccu-font-display);
+    color: var(--canccu-color-accent);
+  }
+
   /* A QR in the hero is the whole card (mockup 03's entrance): large, in the middle. */
   .canccu-region[data-role="hero"] > .canccu-widget--qr,
   .canccu-region[data-role="hero"] > .canccu-widget--checkin_qr {

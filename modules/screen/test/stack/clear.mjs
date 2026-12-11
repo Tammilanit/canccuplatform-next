@@ -288,9 +288,9 @@ export const CLEAR_CHECKS = {
   "claim-hero": surgingSince,
   // Pinned on the coming hours (handed.mjs, withComingHours), so they are drawn at any hour.
   "coming-hours": timelineFits,
-  // The Dashboard's narrow hero: the day schedule for the run of show's names, the line for short
-  // ones (#981).
-  "dashboard-coming-hours": (page) => timelineFits(page, "list"),
+  // The Dashboard's narrow hero draws the line, as a stair, for the run of show's names too: a
+  // long one ends in "…" at the floor (#1088, brief E; was the day schedule, #981).
+  "dashboard-coming-hours": (page) => timelineFits(page, "line"),
   "dashboard-coming-hours-short": (page) => timelineFits(page, "line"),
   "dashboard-showcase": panelFilled,
   "dashboard-showcase-small": showcaseWhole,

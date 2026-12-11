@@ -95,3 +95,19 @@ describe.skipIf(browser === undefined)("a long game name on a banner", { timeout
     },
   );
 });
+
+describe.skipIf(browser === undefined)("Playing now's heading aside", { timeout: 120_000 }, () => {
+  // Frames r3-10a and r2-10c: the hero counts its games and players, a box how many play.
+  it.each([
+    ["Pulse hero", /^5 games · \d+ players$/],
+    ["Dashboard box", /^\d+ playing$/],
+  ] as const)("%s says %s", async (box, said) => {
+    const aside = await inBox(
+      box,
+      { entry: poolEntry("now_playing", 5) },
+      (page) =>
+      page.evaluate(() => document.querySelector<HTMLElement>(".canccu-widget--now_playing .canccu-widget__subtitle")?.innerText.trim() ?? null), // prettier-ignore
+    );
+    expect(aside).toMatch(said);
+  });
+});

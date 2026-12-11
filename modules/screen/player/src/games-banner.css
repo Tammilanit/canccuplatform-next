@@ -58,10 +58,26 @@
       .canccu-widget__name {
         font-size: var(--canccu-banner-name);
       }
+    }
 
-      .canccu-widget__meta {
-        font-size: calc(1.5 * var(--canccu-banner-name));
-      }
+    /* The count's "playing" stands under it only on a banner grown into a hero (frame 10b). */
+    .canccu-widget__unit {
+      display: none;
+    }
+
+    /* Beside the heading, as top_games' window (games.css): a hero says its games and players,
+       a box how many play (frames r3-10a, r2-10c). */
+    .canccu-widget__subtitle {
+      position: absolute;
+      inset-block-start: calc(2 * var(--canccu-u));
+      inset-inline-end: calc(2.8 * var(--canccu-u));
+      margin: 0;
+      line-height: calc(4.8 * var(--canccu-u));
+      color: var(--canccu-color-text-muted);
+    }
+
+    .canccu-widget__total-games {
+      display: none;
     }
 
     .canccu-widget__row--others {
@@ -134,16 +150,18 @@
     .canccu-widget__avatar {
       display: grid;
       place-items: center;
-      inline-size: calc(4.6 * var(--canccu-u));
-      block-size: calc(4.6 * var(--canccu-u));
-      margin-inline-end: calc(-0.8 * var(--canccu-u));
-      border: 2px solid var(--canccu-color-primary);
+      inline-size: 1.3em;
+      block-size: 1.3em;
+      margin-inline-end: calc(0.2 * var(--canccu-u));
+      border: 2px solid
+        color-mix(in srgb, var(--canccu-color-text) 70%, var(--canccu-color-primary));
       border-radius: 50%;
       background: color-mix(
         in srgb,
         var(--canccu-color-background) 80%,
         var(--canccu-color-primary)
       );
+      font-family: var(--canccu-font-display);
       font-size: var(--canccu-type-meta);
       line-height: 1;
     }
@@ -175,7 +193,40 @@
 
     &[data-rows-grown] .canccu-widget__fact {
       display: block;
+      color: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
     }
+
+    /* Grown banners share the box's height, as the frames' two games fill the hero (10b). */
+    &[data-rows-grown]
+      > .canccu-widget__body
+      > .canccu-widget__row:not(.canccu-widget__row--others) {
+      flex: 1 1 0;
+    }
+  }
+
+  /* The count stands large beside the name, as the banner's number (frames r3-10a, 10b, r2-10c):
+     title in a box, number in a hero, a step over it on a banner grown into the hero; a lone
+     game is a card with a stat's count of its own (sparse-lists.css). Over the
+     type scale's row and meta steps for lists (type-scale.css), so as important as they are. */
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing
+    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+    > .canccu-widget__meta {
+    font-size: var(--canccu-type-title) !important;
+  }
+
+  .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-widget--now_playing
+    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+    > .canccu-widget__meta {
+    font-size: var(--canccu-type-number) !important;
+  }
+
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing[data-large][data-rows-grown]
+    .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+    > .canccu-widget__meta {
+    font-size: calc(1.5 * var(--canccu-type-number)) !important;
   }
 
   /* Two grown games in a wide box (sparse-lists.css) are banners too: the card's own gap. */
@@ -199,6 +250,16 @@
       > .canccu-widget__row {
       gap: calc(1.2 * var(--canccu-u));
     }
+
+    /* The two banners share the box's height, as the frame's two games fill the hero (10b). */
+    .canccu-region
+      > .canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child):has(
+        > .canccu-widget__row > .canccu-widget__cover
+      ) {
+      grid-auto-rows: minmax(0, 1fr);
+      align-content: stretch;
+    }
   }
 
   /* A hero as tall as the Pulse's has the frames' taller banners, its names a step larger; a
@@ -207,6 +268,34 @@
     .canccu-region[data-role="hero"] > .canccu-widget--now_playing {
       --canccu-banner-floor: calc(11.4 * var(--canccu-u));
       --canccu-banner-name: calc(5.5 * var(--canccu-u));
+
+      .canccu-widget__total-games {
+        display: inline;
+      }
+
+      .canccu-widget__total-playing {
+        display: none;
+      }
+
+      /* Two or so games grown into the hero (frame 10b): the count large, "playing" under it. */
+      &[data-rows-grown]
+        .canccu-widget__row:not(.canccu-widget__row--others)
+        > .canccu-widget__meta {
+        display: grid;
+        grid-template-columns: auto auto;
+        align-items: end;
+        justify-items: center;
+
+        > .canccu-widget__unit {
+          display: block;
+          grid-column: 1 / -1;
+          font-family: var(--canccu-font-body, inherit);
+          font-size: var(--canccu-type-meta);
+          font-weight: 400;
+          /* The facts' colour: the muted one fell under 4.5:1 over a cover's art. */
+          color: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
+        }
+      }
     }
   }
 }

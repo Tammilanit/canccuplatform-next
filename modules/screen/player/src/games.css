@@ -74,10 +74,13 @@
     min-height: calc(4 * var(--canccu-u));
   }
 
+  /* The rank and the hours in the display face, the rank in the accent colour (frame r2-10c). */
   .canccu-widget--top_games .canccu-widget__rank {
+    font-family: var(--canccu-font-display);
     font-size: calc(3.8 * var(--canccu-u));
     font-weight: 800;
     text-align: center;
+    color: var(--canccu-color-accent);
   }
 
   /* The bar lies under the name inside the row's height, so a row is one line (#1030). */
@@ -109,9 +112,19 @@
     text-wrap: balance;
   }
 
-  .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__rank,
   .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__name {
     color: var(--canccu-color-primary);
+  }
+
+  /* A grown short list has the room a full one lacks: each game's peak beside its hours. */
+  .canccu-widget--top_games[data-rows-grown] .canccu-widget__peak {
+    display: inline;
+  }
+
+  .canccu-widget--top_games .canccu-widget__peak {
+    font-family: var(--canccu-font-body, inherit);
+    font-weight: 400;
+    color: var(--canccu-color-text-muted);
   }
 
   .canccu-widget--top_games .canccu-widget__row--others .canccu-widget__name {
@@ -175,6 +188,7 @@
     display: flex;
     align-items: baseline;
     gap: calc(0.8 * var(--canccu-u));
+    font-family: var(--canccu-font-display);
     font-size: calc(3.6 * var(--canccu-u));
     /* Its smaller tag and move sit on the row's baseline; a taller line would grow every row and
      * fold the 5th game (#1030). */

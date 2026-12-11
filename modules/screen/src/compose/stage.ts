@@ -99,6 +99,8 @@ export function kindOf(agenda: AgendaNow | null): string | null {
 function coverOf(type: string, view: Record<string, unknown>): unknown {
   // The tournament's phase fills the stage over its game's art (#948; sheet 24, every frame).
   if (type === "tournament") return objectOr(objectOr(view.session)?.game)?.art_url ?? null;
+  // Top games wear their leader's art behind the box (#1088, frame r2-10c).
+  if (type === "top_games") return Array.isArray(view.games) ? (objectOr(view.games[0])?.cover_url ?? null) : null; // prettier-ignore
   if (type !== "hot_game" && type !== "countdown") return null;
   return objectOr(view.game)?.cover_url ?? null;
 }

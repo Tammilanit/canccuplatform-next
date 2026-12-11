@@ -35,6 +35,11 @@
     align-items: stretch;
   }
 
+  /* A row the box has no room for (timeline-fit.ts, foldStair). */
+  .canccu-widget--agenda_timeline .canccu-widget__stair > li.canccu-widget__stair-row--off {
+    display: none;
+  }
+
   .canccu-widget--agenda_timeline .canccu-widget__stair > li > * {
     grid-row: 1;
   }
@@ -49,6 +54,17 @@
     line-height: 1.35;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  /* The frame's bars are solid, the kind's colour run light to full, by length across the hours. */
+  .canccu-widget--agenda_timeline .canccu-widget__stair > li > .canccu-widget__block {
+    border-left: 0;
+    border-radius: calc(0.8 * var(--canccu-u));
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--canccu-line-kind) 70%, var(--canccu-color-text)),
+      var(--canccu-line-kind)
+    );
   }
 
   .canccu-widget--agenda_timeline .canccu-widget__stair-label--end {

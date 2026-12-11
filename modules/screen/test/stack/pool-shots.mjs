@@ -49,6 +49,8 @@ const playing = (n) => ({ available: true, games: playingGames(n) });
 
 /** A widget of `type` for a box at `area`: the server's own schedule, the sample statistics. */
 function widgetOf(s, type, area, games) {
+  // A view handed whole (pvb-shots.mjs): built for its box.
+  if (typeof type === "function") return type(s, area);
   const entry = (view, dwell = 15) => ({ widget: type, template: null, embed: null, dwell_seconds: dwell, stale_after_seconds: null, view: { ...view, qr: null, stale: false, empty: false } }); // prettier-ignore
   if (type === "now_playing") return entry(playing(games));
   // The run of show with both pages (#1088, frames 10a and 10b): the demo's rows, the line's hours.
@@ -71,7 +73,7 @@ function widgetOf(s, type, area, games) {
 }
 
 /** The server's state with the Dashboard's pool boxes `boxes` instead of its own. */
-function withBoxes(s, boxes, games) {
+export function withBoxes(s, boxes, games) {
   const rail = s.regions.find((r) => r.id === "rail");
   if (rail === undefined || s.layout?.id !== "dashboard")
     throw new Error("the demo zone is not on the Dashboard");

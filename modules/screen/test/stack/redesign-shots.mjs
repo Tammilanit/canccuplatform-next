@@ -21,7 +21,22 @@ export async function held(page, selector) {
   for (let turn = 0; turn < 3; turn++) {
     await page.waitForSelector(selector, { timeout: 30_000 });
     await page.waitForTimeout(FADE_MS);
-    if ((await page.$(selector)) !== null) return;
+    if ((await page.$(selector)) === null) continue;
+    // A theme's slower fade: the page at full strength, not caught half way.
+    const full = await page
+      .waitForFunction(
+        (sel) => {
+          const e = document.querySelector(sel);
+          return e !== null && getComputedStyle(e).opacity === "1";
+        },
+        selector,
+        { timeout: 5000 },
+      ) // prettier-ignore
+      .then(
+        () => true,
+        () => false,
+      );
+    if (full) return;
   }
   throw new Error(`${selector} never held for ${String(FADE_MS)} ms`);
 }

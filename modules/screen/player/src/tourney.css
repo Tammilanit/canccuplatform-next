@@ -175,7 +175,8 @@
   }
 
   /* A long list of who is missing: two columns, a size smaller, all still on the stage. */
-  .canccu-widget__tourney-panel .canccu-widget__tourney-names:has(> li:nth-child(8)) {
+  .canccu-widget__tourney-panel:not([data-fit-stage])
+    .canccu-widget__tourney-names:has(> li:nth-child(8)) {
     display: grid;
     /* canccu-grid: fixed screen — the player's or a layout's own grid: a long list in two columns */
     grid-template-columns: 1fr 1fr;

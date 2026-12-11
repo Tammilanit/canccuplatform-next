@@ -34,5 +34,18 @@ export function withPlayers(view: View): View {
       ...(more > 0 ? { more } : {}),
     };
   });
-  return { ...view, games };
+  const players = (view.games as View[]).reduce((sum, g) => sum + (typeof g.players === "number" ? g.players : 0), 0) + othersOf(view); // prettier-ignore
+  const count = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`; // prettier-ignore
+  return {
+    ...view,
+    games,
+    total_text: `${count(view.games.length, "game", "games")} · ${count(players, "player", "players")}`,
+    playing_text: `${String(players)} playing`,
+  };
+}
+
+/** The players of the games not listed (contracts/screen.md, `now_playing`, `others`). */
+function othersOf(view: View): number {
+  const others = view.others as { players?: unknown } | undefined;
+  return typeof others?.players === "number" ? others.players : 0;
 }

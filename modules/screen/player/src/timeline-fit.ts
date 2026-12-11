@@ -62,6 +62,10 @@ const cut = (e: Element): boolean =>
   e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
   e.scrollWidth > e.clientWidth + 1;
 
+/** A stair label with room for a word or so: six letters' width at its own type. */
+const roomy = (label: Element): boolean =>
+  label.clientWidth >= 6 * parseFloat(getComputedStyle(label).fontSize);
+
 function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
   const bottom = widget.getBoundingClientRect().bottom;
@@ -72,8 +76,9 @@ function lineFits(widget: HTMLElement): boolean {
     (span) =>
       shown(span) &&
       span.getBoundingClientRect().bottom <= bottom + 1 &&
-      // A stair's label is its own text, cut by its one line's ellipsis.
-      (stair ? [span] : [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")])
+      // A stair's label is its own one line: at the floor a long name ends in "…" (the cascade's
+      // rule 7, #1088) while its room holds a word, so the Hours page stays a timeline (frame 10b).
+      (stair ? [span].filter((l) => !roomy(l)) : [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]) // prettier-ignore
         .filter(shown)
         .every((part) => !cut(part)),
   );
@@ -91,6 +96,24 @@ function fontsIn(doc: Document): number {
   return n;
 }
 
+const STAIR_OFF = "canccu-widget__stair-row--off";
+
+/**
+ * A stair's rows the box has no room for fold from the last, two kept, as the day schedule's do:
+ * in a 640 × 450 box the fourth row ran onto the axis and pushed the footer out (brief E).
+ */
+function foldStair(widget: HTMLElement): void {
+  const rows = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")];
+  for (const row of rows) row.classList.remove(STAIR_OFF);
+  const axis = widget.querySelector(".canccu-widget__axis");
+  if (rows.length === 0 || axis === null) return;
+  const over = (): boolean => {
+    const last = rows.filter((r) => !r.classList.contains(STAIR_OFF)).at(-1);
+    return last !== undefined && (last.getBoundingClientRect().bottom > axis.getBoundingClientRect().top + 1 || overflows(widget)); // prettier-ignore
+  };
+  for (let n = rows.length - 1; n >= 2 && over(); n -= 1) rows[n]?.classList.add(STAIR_OFF);
+}
+
 export function fitTimelineForm(root: ParentNode): void {
   for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
     // Not laid out yet: it waits for a tick on the page.
@@ -100,6 +123,7 @@ export function fitTimelineForm(root: ParentNode): void {
     delete widget.dataset.form;
     const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
     for (const slot of slots) slot.classList.remove(SLOT_OFF);
+    foldStair(widget);
     if (slots.length > 0 && !lineFits(widget)) {
       widget.dataset.form = "list";
       // One row always stays: the first item says the most.

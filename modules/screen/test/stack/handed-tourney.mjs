@@ -194,14 +194,13 @@ export async function noCutText(page) {
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }
 
-export function withTourney(view) {
+/** `view`'s phase, its own fields changed by `edit` (pvb-shots.mjs: the lobby's longer lists). */
+export function withTourney(view, edit = (own) => own, phase = undefined) {
   const footage = view === FOOTAGE_VIEW;
-  const kind = footage ? "scoring" : KINDS.find((k) => view === viewOf(k));
+  const kind = phase ?? (footage ? "scoring" : KINDS.find((k) => view === viewOf(k)));
   const change = (s) => {
     const [hype, session, scored] = phases()[kind];
-    const own = footage
-      ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } }
-      : scored;
+    const own = edit(footage ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;

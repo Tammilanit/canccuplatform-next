@@ -16,16 +16,24 @@ export const PROFILES: Readonly<Record<string, Profile>> = {
   leaderboard: PAGED,
 };
 
+/**
+ * A panel of names inside a widget the engine fits as a box of its own: the tournament lobby's
+ * "Still missing" (the lead's frame r2-01-rules-b draws that very list at five sizes).
+ */
+export const PANELS = ".canccu-widget__tourney--lobby .canccu-widget__tourney-panel";
+
 /** The boxes the engine fits: a widget of a profiled type, outside the header and the ticker. */
-export const FITTED = Object.keys(PROFILES)
-  .map(
+export const FITTED = [
+  ...Object.keys(PROFILES).map(
     (type) =>
       `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
-  )
-  .join(", ");
+  ),
+  PANELS,
+].join(", ");
 
 /** The widget type of a fitted box, from its stable class. */
 export function profileOf(box: Element): Profile | undefined {
+  if (box.matches(PANELS)) return PAGED;
   for (const [type, profile] of Object.entries(PROFILES))
     if (box.classList.contains(`canccu-widget--${type}`)) return profile;
   return undefined;
