@@ -6,12 +6,15 @@
  * here, in the default template's shape. A theme's own template is folded the same way, reading a
  * row's count from the number its `canccu-widget__meta` starts with. The run of show
  * (`agenda_now`), which the pool may give a box of any size (#923 D8), keeps its first rows the
- * same way; the rest wait for the hub, as in the rail (rail.css).
+ * same way and counts the rest in "+N more" (#1088).
  */
+import { measureEpoch } from "./fit.js";
+
 const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const ROW = "canccu-widget__row";
 const OTHERS = "canccu-widget__row--others";
 const OFF = "canccu-widget__row--off";
+const MORE = "canccu-widget__row--more";
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
 /** The rows' unit, scaled down step by step until those games fit (games.css). */
@@ -171,15 +174,31 @@ export function fitGameRows(root: ParentNode): void {
   }
 }
 
+/**
+ * The run of show keeps its first rows (#923 D8) and counts the rest in one "+N more" line, the
+ * fit cascade's last step (#1088): nothing leaves unsaid. Fitted again when a row grows past the
+ * box's foot after the fit (a late web font), which its size alone would not show.
+ */
 export function fitAgendaRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--agenda_now")) {
     if (box.clientHeight === 0) continue;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
-    if (box.dataset.rowsFit === key) continue;
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
+    if (box.dataset.rowsFit === key && !overflows(box)) continue;
+    const list = box.querySelector<HTMLElement>(":scope > .canccu-widget__body");
+    list?.querySelector(`:scope > .${MORE}`)?.remove();
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
+    let more: HTMLElement | null = null;
     // One row always stays: the next item, even in a box too small for it, says the most.
-    while (overflows(box) && rows.length > 1) (rows.pop() as HTMLElement).classList.add(OFF);
+    for (let hidden = 1; overflows(box) && rows.length > 1; hidden += 1) {
+      (rows.pop() as HTMLElement).classList.add(OFF);
+      if (more === null && list !== null) {
+        more = box.ownerDocument.createElement("li");
+        more.className = `${ROW} ${MORE}`;
+        list.append(more);
+      }
+      if (more !== null) more.textContent = `+${String(hidden)} more`;
+    }
     box.dataset.rowsFit = key;
   }
 }

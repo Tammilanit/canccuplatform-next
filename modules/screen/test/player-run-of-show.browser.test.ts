@@ -1,0 +1,77 @@
+/// <reference lib="dom" />
+/**
+ * The run of show's rows in a box too small for them all (#1088; the fit cascade's last step):
+ * the rows that do not fit are counted in one "+N more" line, never dropped unsaid, and a box
+ * whose rows grow after the fit (a late web font) is fitted again rather than cut.
+ */
+import { afterAll, describe, expect, it } from "vitest";
+import { entry, inBox, start, stop } from "./box-fill-kit.js";
+import { tick } from "./player-browser.js";
+
+const browser = await start();
+afterAll(stop);
+
+const at = (h: number, m = 0) => `2026-12-02T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`; // prettier-ignore
+const row = (i: number, name: string, state: string) => ({
+  id: `it_${String(i)}`,
+  name,
+  state,
+  starts_text: `${String(13 + i)}:30`,
+  ends_text: `${String(14 + i)}:00`,
+  starts_at: at(11 + i, 30),
+  ends_at: at(12 + i),
+  delay_minutes: 0,
+  location: "Café",
+  kind: "activity",
+});
+const NAMES = ["Dinner", "Board games corner", "Pub quiz", "Speedrun showcase", "Movie night", "Breakfast"]; // prettier-ignore
+const view = { title: "Run of show", items: NAMES.map((n, i) => row(i, n, i === 0 ? "now" : "next")), later: [] }; // prettier-ignore
+
+interface Drawn {
+  off: number;
+  more: string | null;
+  over: boolean;
+}
+
+/** The rows folded away, the "+N more" line, and whether a shown row runs past the box. */
+function drawn(id: string): Drawn {
+  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  if (box === null) throw new Error("no box");
+  const foot = box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom);
+  const shown = [...box.querySelectorAll(".canccu-widget__row")].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+  return {
+    off: box.querySelectorAll(".canccu-widget__row--off").length,
+    more: box.querySelector(".canccu-widget__row--more")?.textContent ?? null,
+    over: shown.some((r) => r.getBoundingClientRect().bottom > foot + 1),
+  };
+}
+
+describe.skipIf(browser === undefined)(
+  "the run of show in a small box",
+  { timeout: 60_000 },
+  () => {
+    it("counts the rows it cannot show in one +N more line", async () => {
+      const d = await inBox("Dashboard box", { entry: entry("agenda_now", view) }, (page) =>
+        page.evaluate(drawn, "right_now"),
+      );
+      expect(d.off).toBeGreaterThan(0);
+      expect(d.more).toBe(`+${String(d.off)} more`);
+      expect(d.over).toBe(false);
+    });
+
+    it("fits again when its rows grow after the fit", async () => {
+      const d = await inBox("Pulse rail", { entry: entry("agenda_now", view) }, async (page) => {
+        const before = await page.evaluate(drawn, "rail");
+        await page.addStyleTag({
+          content:
+            ".canccu-widget--agenda_now .canccu-widget__row { padding-block: 30px !important }",
+        });
+        await tick(page, 1000);
+        return { before, after: await page.evaluate(drawn, "rail") };
+      });
+      expect(d.after.over).toBe(false);
+      expect(d.after.off).toBeGreaterThan(d.before.off);
+      expect(d.after.more).toBe(`+${String(d.after.off)} more`);
+    });
+  },
+);
