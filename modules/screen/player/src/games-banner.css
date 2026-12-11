@@ -74,7 +74,6 @@
       position: relative;
       isolation: isolate;
       overflow: hidden;
-      /* canccu-grid: fixed screen — a banner's name, facts and people beside its count */
       grid-template-rows: auto;
 
       > .canccu-widget__meta {
@@ -186,6 +185,7 @@
       > .canccu-widget__body:has(> :nth-child(2):last-child):has(
         > .canccu-widget__row > .canccu-widget__cover
       ) {
+      /* canccu-grid: fixed screen — a lone banner or two, one column each in the box */
       grid-template-columns: minmax(0, 1fr);
       justify-content: stretch;
     }

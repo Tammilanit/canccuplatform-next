@@ -44,9 +44,9 @@
       .canccu-widget__row--more,
       .canccu-widget__row--off
     ) {
-      /* canccu-grid: fixed screen — a schedule line: its time, then its title */
       display: grid;
       grid-template-areas: "starts name";
+      /* canccu-grid: fixed screen — a schedule line: its time, then its title */
       grid-template-columns: calc(11 * var(--canccu-u)) minmax(0, 1fr);
       column-gap: calc(1.6 * var(--canccu-u));
       align-items: baseline;
@@ -92,8 +92,8 @@
     /* The next item's card: the first row after what runs now, or the first row. */
     .canccu-widget__row:first-child:not(.canccu-widget__row--now),
     .canccu-widget__row--now + .canccu-widget__row {
-      /* canccu-grid: fixed screen — the card: its time, how long until it, the delay, then the title */
       grid-template-areas: "starts in delay" "name name name";
+      /* canccu-grid: fixed screen — the card: its time, how long until it, the delay, then the title */
       grid-template-columns: auto auto 1fr;
       column-gap: calc(1.6 * var(--canccu-u));
       row-gap: calc(0.6 * var(--canccu-u));
