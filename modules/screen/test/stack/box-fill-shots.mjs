@@ -33,7 +33,7 @@ const CODE = (() => {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 })(); // prettier-ignore
 
-const NAMES = ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics"];
+const NAMES = ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics", "Demo Puzzle", "Demo Rally"]; // prettier-ignore
 
 /** Each widget's view with `rows` rows where it lists any, built when the view is handed. */
 const WIDGETS = {
@@ -87,6 +87,8 @@ const BOXES = {
   "pulse-fill-food": { hero: put("food"), rail: put("stats") },
   "pulse-fill-stats": { hero: put("stats"), rail: put("now_playing") },
   "pulse-fill-playing": { hero: put("now_playing"), rail: put("top_games") },
+  // Eight games in the hero: five banners and "+3 more games" (#1088, frame r2-10b).
+  "pulse-fill-playing-8": { hero: put("now_playing", 8), rail: put("top_games") },
   "pulse-fill-top-games": { hero: put("top_games"), rail: put("voice_rooms") },
   "pulse-fill-voice": { hero: put("voice_rooms"), rail: put("countdown") },
   "pulse-sparse-playing": { hero: put("now_playing", 1), rail: put("top_games", 2) },

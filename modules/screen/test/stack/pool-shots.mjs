@@ -10,6 +10,7 @@ import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
 import { FILL_DRAWN, FILL_HANDS } from "./box-fill-shots.mjs";
+import { REDESIGN_DRAWN, withChips } from "./redesign-shots.mjs";
 
 export { FILL_CHECKS } from "./box-fill-shots.mjs";
 
@@ -53,6 +54,11 @@ const playing = (n) => ({
 function widgetOf(s, type, area, games) {
   const entry = (view, dwell = 15) => ({ widget: type, template: null, embed: null, dwell_seconds: dwell, stale_after_seconds: null, view: { ...view, qr: null, stale: false, empty: false } }); // prettier-ignore
   if (type === "now_playing") return entry(playing(games));
+  // The run of show with both pages (#1088, frames 10a and 10b): the demo's rows, the line's hours.
+  if (type === "run_of_show") {
+    const rows = widgetOf(s, "agenda_now", area, games);
+    return { ...rows, view: { ...rows.view, hours: widgetOf(s, "agenda_timeline", area, games).view } }; // prettier-ignore
+  }
   if (type === "agenda_timeline") {
     const now = Date.now();
     const time = (iso) =>
@@ -104,8 +110,15 @@ const SHAPES = {
   wide: swapped("online", ["now_playing"], undefined, at(5, 2, 8, 5)),
 };
 
+/** Four live widgets, the rail on the run of show with its Hours page. */
+const RUN_OF_SHOW = POOL_BOXES[4].map(([id, role, area, types]) => [id, role, area, id === "rail" ? ["run_of_show"] : types]); // prettier-ignore
+
 /** The views, each with what it is handed (screens.mjs, `handed`). */
 export const POOL_HANDS = {
+  // The redesign's frames no other view draws (#1088, redesign-shots.mjs).
+  "dashboard-run-of-show-next": (s) => withBoxes(s, RUN_OF_SHOW, 6),
+  "dashboard-run-of-show-hours": (s) => withBoxes(s, RUN_OF_SHOW, 6),
+  "dashboard-header-chips": (s) => withChips(withBoxes(s, POOL_BOXES[8], 6)),
   ...Object.fromEntries(
     Object.entries(POOL_BOXES).map(([n, boxes]) => [`dashboard-pool-${n}`, (s) => withBoxes(s, boxes, 6)]),
   ),
@@ -126,6 +139,7 @@ export const POOL_DRAWN = {
   ),
   ...GRAPH_DRAWN,
   ...FILL_DRAWN,
+  ...REDESIGN_DRAWN,
 }; // prettier-ignore
 
 /**
