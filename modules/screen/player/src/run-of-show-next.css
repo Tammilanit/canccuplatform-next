@@ -49,8 +49,9 @@
     ) {
       display: grid;
       grid-template-areas: "starts name";
-      /* canccu-grid: fixed screen — a schedule line: its time, then its title */
-      grid-template-columns: calc(11 * var(--canccu-u)) minmax(0, 1fr);
+      /* canccu-grid: fixed screen — a schedule line: its time, then its title. As wide as the time
+         where a theme's face draws it wider ("00:50" ran into its title in Synthwave). */
+      grid-template-columns: minmax(calc(11 * var(--canccu-u)), max-content) minmax(0, 1fr);
       column-gap: calc(1.6 * var(--canccu-u));
       align-items: baseline;
       padding: calc(0.6 * var(--canccu-u)) calc(1 * var(--canccu-u)) 0;
@@ -66,6 +67,8 @@
       grid-area: starts;
       display: block;
       font-family: var(--canccu-font-display);
+      /* One width for every time, so the titles line up when the column takes the time's. */
+      font-variant-numeric: tabular-nums;
       color: var(--canccu-color-text-muted);
     }
 
