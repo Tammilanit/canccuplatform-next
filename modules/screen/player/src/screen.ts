@@ -346,6 +346,11 @@ export class Screen {
         // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
         delete drawn.slot.dataset.rowsFit;
         delete drawn.slot.dataset.others;
+        // The fit's key and page, and the header chips' key, only count rows and chips: new text
+        // of the same count must be fitted and measured again.
+        delete drawn.slot.dataset.fitKey;
+        delete drawn.slot.dataset.fitPage;
+        delete drawn.slot.dataset.chipsKey;
         drawn.slot.classList.add(...fading);
       }
       return;

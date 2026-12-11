@@ -98,12 +98,16 @@ export const takesColumn = (r: LayoutRegion, ws: readonly WidgetEntry[], layout:
 export function foldedLine(
   boxes: readonly LayoutRegion[],
   widgetsOf: (r: LayoutRegion) => readonly WidgetEntry[],
+  grid: { columns: number; rows: number },
 ): LayoutRegion[] {
   const out = [...boxes];
   for (const line of boxes.filter((r) => only(widgetsOf(r), "agenda_timeline"))) {
     const at = out.findIndex(
       (r) =>
         showsRunOfShow(widgetsOf(r)) &&
+        // Folded into a box too small for its Hours page, the line would never be drawn.
+        r.area.columns * 3 >= grid.columns &&
+        r.area.rows * 3 >= grid.rows &&
         (r.layer ?? 0) === (line.layer ?? 0) &&
         columnsMatch(r.area, line.area) &&
         touches(r.area, line.area),

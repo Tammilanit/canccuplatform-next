@@ -158,4 +158,35 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       expect(drawn.shown.length, String(size[0])).toBeGreaterThan(0);
     }
   });
+
+  it("keeps one chip away when the clock is redrawn mid-turn with the same chips", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const two = [chip("Pizza order 2", "closes 14:55"), chip("Quiet hours", "from 15:10", null)];
+    const state = structuredClone(DASHBOARD);
+    for (const r of state.regions)
+      for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips: two };
+    const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await FONTS);
+    try {
+      await draw(page, state);
+      await tick(page, 0);
+      const shown = () =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll<HTMLElement>(".canccu-widget--clock > .canccu-widget__chip")].filter((c) => c.getClientRects().length > 0).length, // prettier-ignore
+        );
+      const before = await shown();
+      // New text, same count: the clock is redrawn in place (an identical state draws nothing).
+      const again = structuredClone(state);
+      for (const r of again.regions)
+        for (const w of r.widgets)
+          if (w.widget === "clock")
+            w.view = { ...w.view, chips: two.map((c) => ({ ...c, time: "being ordered" })) };
+      await draw(page, again);
+      await tick(page, 1000);
+      expect(before).toBe(1);
+      expect(await shown()).toBe(1);
+    } finally {
+      await page.close();
+    }
+  });
 });

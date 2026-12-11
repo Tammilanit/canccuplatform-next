@@ -7,9 +7,9 @@
  * shots judge it). A nick still too wide at the floor ends in "…".
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { entry, filled, inBox, poolEntry, start, stop } from "./box-fill-kit.js";
+import { entry, filled, inBox, poolEntry, start, stateFor, stop } from "./box-fill-kit.js";
 import type { Box } from "./box-fill-kit.js";
-import { tick } from "./player-browser.js";
+import { draw, tick } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -113,6 +113,27 @@ describe.skipIf(browser === undefined)("the fit cascade", { timeout: 600_000 }, 
     const last = await fitOf("Dashboard box", board(90), 16000);
     expect(last.page).toBe(2);
     expect(last.moreText).toBe(`+${String(last.more)} more`);
+  });
+
+  it("new scores for the same 90 players keep the pages, the dots and the +N more line", async () => {
+    const seen = await inBox("Dashboard box", { entry: board(90) }, async (page) => {
+      // The same count, other names: the shown widget is redrawn in place.
+      await draw(page, stateFor("Dashboard box", { entry: board(90, "Renamed") }));
+      await tick(page, 16000);
+      return page.evaluate(() => {
+        const w = document.querySelector<HTMLElement>(".canccu-widget[data-fit-stage]");
+        const more = [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row--more") ?? [])];
+        return {
+          pages: Number(w?.dataset.fitPages ?? 0),
+          dots: w?.querySelectorAll(".canccu-fit-dots").length ?? 0,
+          more: more.some((m) => m.getClientRects().length > 0),
+          // Every player on a page or in the "+N more" count, as before the redraw.
+          accounted:
+            [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row:not(.canccu-widget__row--more)") ?? [])].filter((r) => r.dataset.fitPage !== undefined).length + Number(w?.dataset.fitMore ?? 0), // prettier-ignore
+        };
+      });
+    });
+    expect(seen).toEqual({ pages: 3, dots: 1, more: true, accounted: 90 });
   });
 
   it("the 32-character nick ends in … at the floor, and only it", async () => {
