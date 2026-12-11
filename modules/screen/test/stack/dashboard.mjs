@@ -75,9 +75,12 @@ export function drawnWhole(doc = document) {
   const shown = [...rail.children].filter((el) => el.classList.contains("canccu-widget"));
   if (shown.length > 1) return false;
   const moving = shown[0]?.getAnimations({ subtree: true }) ?? [];
-  return moving.every(
-    (a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity,
-  );
+  // An endless one never ends, and one of 3 s or more is no turn but a hold's own motion (the run
+  // of show's turn line fills across its page's 12 s, #1088), as packages/ui's screenStill says.
+  return moving.every((a) => {
+    const t = a.effect?.getTiming();
+    return a.playState !== "running" || t?.iterations === Infinity || !(Number(t?.duration) < 3000);
+  });
 }
 
 /** Until `drawnWhole`: the last wait before every rail shot (screens.mjs, `settle`). */

@@ -58,11 +58,17 @@ const drawn = (rail: string[], hero: string[] = [""]) => {
  * `playState`. `inside` ones run in its descendants, so only `getAnimations({ subtree: true })`
  * sees them.
  */
-const animating = (sel: string, iterations: number[], inside = false, playState = "running") => {
+const animating = (
+  sel: string,
+  iterations: number[],
+  inside = false,
+  playState = "running",
+  duration = 600,
+) => {
   const el = doc.querySelector(sel) as unknown as { getAnimations: unknown };
   const list = iterations.map((n) => ({
     playState,
-    effect: { getTiming: () => ({ iterations: n }) },
+    effect: { getTiming: () => ({ iterations: n, duration }) },
   }));
   el.getAnimations = (o?: { subtree?: boolean }) => (inside && o?.subtree !== true ? [] : list);
 };
@@ -95,6 +101,12 @@ describe("drawnWhole", () => {
   it("passes endless animations, a ticker's crawl or a spotlight's glow, which never end", () => {
     drawn(["canccu-is-active"]);
     animating(".canccu-region--rail .canccu-widget", [Infinity]);
+    expect(drawnWhole(doc)).toBe(true);
+  });
+
+  it("passes a run of show's turn line, which fills across its page's whole hold (#1088)", () => {
+    drawn(["canccu-is-active"]);
+    animating(".canccu-region--rail .canccu-widget", [1], true, "running", 12_000);
     expect(drawnWhole(doc)).toBe(true);
   });
 
