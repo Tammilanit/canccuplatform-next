@@ -3,8 +3,9 @@
 // pages, "Next" for 12 s and "Hours" (the coming hours' line) for 10 s, on the zone's clock, so
 // every screen of a zone turns together. A box too small for the line keeps Next.
 import { describe, expect, it } from "vitest";
-import type { Region, ScreenState } from "../src/state.js";
+import type { Layout, Region, ScreenState } from "../src/state.js";
 import { DEFAULT_TEMPLATES } from "../src/templates.js";
+import { hoursPage, nextOnly } from "../src/run-of-show.js";
 import { renderTree } from "../src/tree.js";
 import { turnShown } from "../src/turns.js";
 import { screenState } from "./fake.js";
@@ -84,5 +85,51 @@ describe("the run of show's footer", () => {
   it("draws no footer for the one-page box", () => {
     const box = draw("agenda_now", { items: [row] });
     expect(box.querySelector(".canccu-widget__pages")).toBeNull();
+  });
+});
+
+// A box too small for the Hours page draws Next alone, as the box did before the run of show: no
+// footer of pages it never turns to, and its own heading. In the Hero layout's rail and on
+// Ambient the footer and heading took the room of the one row the box holds, and cut it.
+describe("the run of show in a box too small for Hours", () => {
+  const layout = { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } } as Layout;
+  const box = (columns: number, rows: number) =>
+    ({ id: "rail", area: { column: 1, row: 1, columns, rows } }) as unknown as Region;
+  const item = (state: string) => ({ id: `it_${state}`, name: "Dinner", state });
+  const paged = (state: string) => ({
+    ...NEXT,
+    items: [item(state)],
+    pages: [{ state: "on" }, { state: "off" }],
+  });
+
+  it("keeps both pages, the footer and the heading in a box roomy enough for Hours", () => {
+    expect(nextOnly(box(4, 4), paged("next"), layout)).toEqual(paged("next"));
+    expect(hoursPage(box(4, 4), paged("next"), layout, 12_000)).not.toBeNull();
+  });
+
+  it("draws Next alone in a smaller box: no footer, and the heading it had before", () => {
+    const small = box(3, 12);
+    expect(hoursPage(small, paged("next"), layout, 12_000)).toBeNull();
+    const next = nextOnly(small, paged("next"), layout);
+    expect(next).not.toHaveProperty("pages");
+    expect(next).not.toHaveProperty("page");
+    expect(next).not.toHaveProperty("hours");
+    expect(next.heading).toBe("Coming next");
+    // A now row labels the rows itself (#918): no heading then.
+    expect(nextOnly(small, paged("now"), layout)).not.toHaveProperty("heading");
+    // As the box draws it.
+    expect(turnShown(rail(1, paged("next")), 0, state(rail(1)), 0)?.view).not.toHaveProperty(
+      "pages",
+    );
+  });
+
+  it("leaves a view with no Hours page as compose sent it", () => {
+    const plain = {
+      title: "Now and next",
+      heading: "Coming next",
+      items: [item("next")],
+      later: [],
+    };
+    expect(nextOnly(box(3, 12), plain, layout)).toBe(plain);
   });
 });

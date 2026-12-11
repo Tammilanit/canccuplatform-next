@@ -30,3 +30,23 @@ export function hoursPage(
   const at = ((nowMs % (NEXT_MS + HOURS_MS)) + NEXT_MS + HOURS_MS) % (NEXT_MS + HOURS_MS);
   return at < NEXT_MS ? null : (hours as Record<string, unknown>);
 }
+
+/** The parts of the view that only a box with both pages draws. */
+const PAGED = new Set(["page", "pages", "hours", "heading"]);
+
+/**
+ * The view a box too small for the Hours page draws: Next alone, with no footer of pages it never
+ * turns to, and the heading the box had before the run of show (#918): "Coming next" while
+ * nothing runs now, none when a now row labels the rows itself. The footer and heading took the
+ * room of the one row the Hero layout's rail holds, and cut it.
+ */
+export function nextOnly(
+  r: Region,
+  view: Record<string, unknown>,
+  layout: Layout | null | undefined,
+): Record<string, unknown> {
+  if (typeof view.hours !== "object" || view.hours === null || roomy(r, layout)) return view;
+  const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
+  const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
+  return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };
+}

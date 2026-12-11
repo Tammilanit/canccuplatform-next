@@ -8,7 +8,7 @@ import { idleOf, zoneNameOf } from "./idle.js";
 import { lowerThirdAt } from "./lower-third.js";
 import { newsTurns } from "./news.js";
 import { placedOnce } from "./pool-place.js";
-import { hoursPage } from "./run-of-show.js";
+import { hoursPage, nextOnly } from "./run-of-show.js";
 import { shownAt } from "./rotation.js";
 import type { Shown } from "./idle.js";
 import type { Region, ScreenState, WidgetState } from "./state.js";
@@ -37,7 +37,13 @@ export function turnShown(
   const live = liveView(w.widget, w.view, now, state.tenant.time_zone);
   const shown = shownView(w.widget, live, now);
   // The header names the zone beside the event (mockup 02); the state has it, the logo's view not.
-  const view = w.widget === "logo" ? { ...shown, ...zoneNameOf(r, state) } : shown;
+  // A run of show too small for its Hours page draws Next alone (run-of-show.ts).
+  const view =
+    w.widget === "logo"
+      ? { ...shown, ...zoneNameOf(r, state) }
+      : w.widget === "agenda_now"
+        ? nextOnly(r, shown, state.layout)
+        : shown;
   // The run of show's Hours page is the coming hours' line, drawn by its own template (#1088).
   const hours = w.widget === "agenda_now" ? hoursPage(r, view, state.layout, now) : null;
   if (hours !== null) {
