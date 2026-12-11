@@ -60,7 +60,7 @@
     --canccu-type-display: calc(16 * var(--canccu-u));
   }
 
-  /* Every heading a step down together (fit.ts fitHeads, guards.css): set on each box, where the
+  /* Every heading a step down together (fit-text.ts fitHeads, guards.css): set on each box, where the
      token is; on the layout, which has none, it was 0 px. */
   .canccu-layout[data-heads-step="meta"] > .canccu-region > .canccu-widget {
     --canccu-heads-size: var(--canccu-type-meta);
@@ -88,7 +88,7 @@
 
   /*
    * An announcement, a Moments claim's too, in a box (plan D3): its title at the number step, its
-   * line at row, the rest meta; a long one steps whole steps down (fit.ts stepDown,
+   * line at row, the rest meta; a long one steps whole steps down (fit-text.ts stepDown,
    * `data-canccu-down`) before its lines clamp. A claim in the hero keeps the hall's floors (below).
    * The ticker's one line keeps its own.
    */
@@ -136,7 +136,7 @@
     /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
        title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
        large hero until it steps down, its line at title, then row; never below, a long one clamps
-       (fit.ts). */
+       (fit-text.ts). */
     [data-role="hero"] > &.canccu-is-claim .canccu-widget__title {
       font-size: var(--canccu-type-number) !important;
     }
@@ -290,7 +290,7 @@
       font-size: var(--canccu-type-band) !important;
     }
 
-    /* An event name too long for the header's line steps down (fit.ts fitTyped). */
+    /* An event name too long for the header's line steps down (fit-text.ts fitTyped). */
     &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
       font-size: var(--canccu-type-row) !important;
     }
@@ -330,7 +330,7 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit.ts
+    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit-text.ts
        fitTyped), and the password stays at meta. */
     &.canccu-widget--venue_info .canccu-widget__name {
       font-size: var(--canccu-type-title) !important;
@@ -356,7 +356,7 @@
     }
 
     /* A countdown, a hot game, Right now's numbers or the food box too large for its box steps
-       whole steps down (fit.ts stepDown, `data-canccu-down`), never to a size between. */
+       whole steps down (fit-text.ts stepDown, `data-canccu-down`), never to a size between. */
     &:is([data-canccu-down="1"]) .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
     }

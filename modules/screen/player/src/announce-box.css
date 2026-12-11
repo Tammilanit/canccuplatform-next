@@ -1,12 +1,12 @@
 /*
  * An announcement in a box of no role (a Dashboard box, the rail), #1023: the box's heading look
- * (guards.css) and a text that fits it (fit.ts). In `canccu-base`, so a theme restyles it.
+ * (guards.css) and a text that fits it (fit-text.ts). In `canccu-base`, so a theme restyles it.
  */
 @layer canccu-base {
   /*
    * Its label at the box's head, where every other box has its heading (#1023, guards.css), and
    * its title and body under it: centred as a block, the label stood lower than the other boxes'
-   * headings. A text too long for the box even at the floors ends in "…" (fit.ts, `data-clamp`),
+   * headings. A text too long for the box even at the floors ends in "…" (fit-text.ts, `data-clamp`),
    * the whole of it on the ticker, which runs an announcement's line beside its card in a box.
    */
   .canccu-region:not(
@@ -23,7 +23,7 @@
   /*
    * A short one (#1030): at the type scale's fixed steps its title and line no longer grow into
    * the box, so they sit in the middle of the room under the label, centred across too; a long
-   * one fills it from the top, the auto margins gone (fit.ts steps and clamps it).
+   * one fills it from the top, the auto margins gone (fit-text.ts steps and clamps it).
    */
   .canccu-region:not(
       [data-role="ticker"],

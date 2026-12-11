@@ -6,7 +6,7 @@
  * 4K and portrait keeps the same steps); never small type in a corner of an empty hero (R2, R21).
  * The sheet's sizes at 1080p, in units: kicker 44 px, headline 160 px stepping down to fit to no
  * less than 88 px, body 60 to 44 px, countdown 330 px (420 px full screen), sting 230 px (300 px).
- * The step down is `--canccu-fit` (fit.ts). The idle Pulse keeps its own look (stage.css): only a
+ * The step down is `--canccu-fit` (fit-text.ts). The idle Pulse keeps its own look (stage.css): only a
  * claim is drawn here. In `canccu-base` like screen.css, so a theme restyles all of it; loaded
  * last, so it wins the ties with the looks it refines.
  */

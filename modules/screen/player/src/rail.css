@@ -139,7 +139,7 @@
    * The venue card (mockup 02, sheet 9): the Wi-Fi beside the hub QR, the two parts drawn as one
    * card. Guests type the name and the password, so neither is ever cut (#985): each stays on one
    * line, never broken inside a word (a hyphen would read as a line's end and guests would type it
-   * wrong), stepped down the type scale while it is too long (fit.ts fitTyped, type-scale.css);
+   * wrong), stepped down the type scale while it is too long (fit-text.ts fitTyped, type-scale.css);
    * past that it wraps to lines of its own (`data-wrap`).
    */
   .canccu-widget--venue_info .canccu-widget__row {

@@ -11,7 +11,7 @@
 
   /*
    * The pizzeria and the pickup note are the holder's own words, of any length (#775): they wrap
-   * inside the box, a long word too, and the box's type steps down while they overflow it (fit.ts,
+   * inside the box, a long word too, and the box's type steps down while they overflow it (fit-text.ts,
    * every size below). Never under 2.8 units: the unit is 1 % of the layout's short side inside its
    * margins, so 2.6 would be 25.6 px at 1080p, under the CI check's 2.5 % of the screen (27 px).
    * Not on the ticker's one line.
@@ -26,7 +26,7 @@
     color: var(--canccu-color-text-muted);
   }
 
-  /* A pickup note too long for the box even at the type scale's floor (fit.ts clampLines). */
+  /* A pickup note too long for the box even at the type scale's floor (fit-text.ts clampLines). */
   .canccu-widget--food_status .canccu-widget__detail[data-clamp] {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -169,7 +169,7 @@
  * lead. In the hero, the rail and a Dashboard box the box is one group in its middle, as the
  * hero's pizza claim draws it (#980): before, it sat in the top-left corner with the QR in the
  * opposite one and the rest of the hero empty. Its type is sized to the box (`cqh`, `cqw`) and
- * steps down with the box's fit (fit.ts). The venue rail keeps the look above, fitted to its
+ * steps down with the box's fit (fit-text.ts). The venue rail keeps the look above, fitted to its
  * long words (#775), and so does the ticker.
  */
 @layer canccu-base {

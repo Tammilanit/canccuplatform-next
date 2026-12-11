@@ -10,8 +10,12 @@
 import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
+import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
 import { measureEpoch } from "./fit.js";
-import { contentEnd, overflows } from "./rows-fit.js";
+import { fitBand } from "./overlay-room.js";
+import { contentEnd, fitAgendaRows, fitGameRows, overflows } from "./rows-fit.js";
+import { growRows } from "./rows-grow.js";
+import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 
 /** A page is held 8 s (the PO's rq2). */
 export const PAGE_MS = 8000;
@@ -207,4 +211,25 @@ export function fitLists(root: ParentNode, now: number): void {
     }
     turn(box, list, now);
   }
+}
+
+/**
+ * Every box under `root` fitted, for the server's time `now` (ms): the one call the player makes
+ * after each draw (#1088). The order is what each fit measures: the headings first (every box's
+ * heading size), the text profile (fit-text.ts) around the band's row, which an overlay's text
+ * grows, and the timeline's form; then the lists: Playing now's banners and Top games' fold
+ * (rows-fit.ts, rows-grow.ts: grow, the floor, "+N more", no columns or pages), the day's
+ * schedule, and the paged lists of the cascade.
+ */
+export function fitAll(root: HTMLElement, now: number): void {
+  fitHeads(root);
+  fitAnnouncements(root);
+  fitBand(root);
+  fitTyped(root);
+  fitTimelineForm(root);
+  fitTimelineAxis(root);
+  fitGameRows(root);
+  growRows(root);
+  fitAgendaRows(root);
+  fitLists(root, now);
 }

@@ -42,7 +42,7 @@
 
   /*
    * "00:00:00" across about three quarters of the box in the demo themes' figures; a wider display
-   * font (Arcade's, a whole em a figure) steps the count and the name down to fit (fit.ts).
+   * font (Arcade's, a whole em a figure) steps the count and the name down to fit (fit-text.ts).
    */
   .canccu-region
     > .canccu-widget--countdown:not(.canccu-is-claim)
@@ -122,7 +122,7 @@
    * An announcement in a box of its own (the rail, a venue rail, a Dashboard box): its title and
    * body scale with the box instead of keeping the rail's 68 px over a half-empty card, never under
    * the PO's floors (announce.css: 6 and 3.5 of the screen's height) and stepping down for a long
-   * text (fit.ts). The hero, the full screen and the ticker keep announce.css's sizes.
+   * text (fit-text.ts). The hero, the full screen and the ticker keep announce.css's sizes.
    */
   .canccu-region:not(
       [data-role="ticker"],

@@ -5,7 +5,8 @@
  * test sets what the browser would measure: the text needs `need` px at full size, scaled.
  */
 import { describe, expect, it } from "vitest";
-import { fitAnnouncements, restyled } from "../src/fit.js";
+import { restyled } from "../src/fit.js";
+import { fitAnnouncements } from "../src/fit-text.js";
 
 /** What the browser would measure, changeable mid-test: a new width or font reflows the text. */
 interface Measure {
