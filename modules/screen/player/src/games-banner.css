@@ -233,7 +233,6 @@
       > .canccu-widget__body > .canccu-widget__row:only-child > .canccu-widget__cover
     )
     > .canccu-widget__body {
-    /* prettier-ignore */
     justify-content: center;
   }
 
