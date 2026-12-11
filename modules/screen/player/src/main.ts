@@ -54,6 +54,7 @@ import "./fit-cascade.css";
 import "./trend.css";
 import "./header-chips.css";
 import "./run-of-show.css";
+import "./games-banner.css";
 import "./polish.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
 import { BundleUpdate } from "./bundle-update.js";

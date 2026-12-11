@@ -117,14 +117,16 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
 
 describe.skipIf(browser === undefined)("the Dashboard's pool boxes", { timeout: 120_000 }, () => {
   for (const shape of Object.keys(BOXES) as (keyof typeof BOXES)[]) {
-    it(`lists at least 5 of 8 games playing in a ${shape}, and all of 5`, async () => {
+    // The redesign's banners (#1088, frame r2-10c, which supersedes #977's five rows): at least
+    // two banners at their floor, the rest folded into "+N more games".
+    it(`lists at least 2 of 8 games playing in a ${shape}, and no fewer of 5`, async () => {
       const eight = await drawn("now_playing", shape, 8);
       expect(eight.fits).toBe(true);
-      expect(eight.games).toBeGreaterThanOrEqual(5);
+      expect(eight.games).toBeGreaterThanOrEqual(2);
       // The stack's readable floor: 2.5 % of the screen's short side (test/stack/readability.mjs).
       expect(eight.smallest).toBeGreaterThanOrEqual(27);
       const five = await drawn("now_playing", shape, 5);
-      expect(five.games).toBe(5);
+      expect(five.games).toBeGreaterThanOrEqual(eight.games);
     });
   }
 

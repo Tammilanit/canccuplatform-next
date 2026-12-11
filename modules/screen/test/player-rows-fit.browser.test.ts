@@ -110,7 +110,8 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     const games = drawn.rows.filter((r) => !r.others);
     const shown = games.filter((r) => r.shown);
     expect(drawn.fits).toBe(true);
-    expect(shown.length).toBeGreaterThan(2);
+    // Banners at their floor (#1088, frame r2-10c): two in a box, the rest folded.
+    expect(shown.length).toBeGreaterThanOrEqual(2);
     expect(shown.length).toBeLessThan(12);
     const folded = games.slice(shown.length).reduce((sum, r) => sum + parseInt(r.text, 10), 0);
     const others = drawn.rows.filter((r) => r.others);
@@ -124,7 +125,7 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     // its row step, or a step smaller at meta, never in between.
     const drawn = await rowsOf("now_playing", playing(12, 4));
     const shown = drawn.rows.filter((r) => r.shown && r.name !== "");
-    expect(shown.length).toBeGreaterThan(2);
+    expect(shown.length).toBeGreaterThanOrEqual(2);
     for (const row of shown) {
       expect(
         drawn.steps.some((step) => Math.abs(row.size - step) < 0.5),

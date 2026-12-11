@@ -1,0 +1,90 @@
+/*
+ * Playing now as banner rows (#1088; frames r3-10a, r2-10b, r2-10c and r2-10d, and
+ * docs/design/screen-redesign/r2-style.md, Cards): each game a card with the game's name in the
+ * display face and its player count large beside it, never lower than the frames' floor (112 px
+ * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u), so the games that do not fit fold
+ * into the last row (rows-fit.ts) rather than shrink. Until Screen reads the catalogue's covers,
+ * the card's art is a tint of the theme's own colours.
+ */
+@layer canccu-base {
+  .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
+    --canccu-banner-floor: calc(9.35 * var(--canccu-u));
+    --canccu-banner-name: calc(4.4 * var(--canccu-u));
+
+    > .canccu-widget__body {
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.2 * var(--canccu-u));
+    }
+
+    .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
+      display: grid;
+      /* canccu-grid: fixed screen — the player's or a layout's own grid: a banner, name and count */
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: calc(1.2 * var(--canccu-u));
+      align-items: center;
+      box-sizing: border-box;
+      min-height: var(--canccu-banner-floor);
+      padding: calc(0.8 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+      border: 1px solid color-mix(in srgb, var(--canccu-color-primary) 40%, transparent);
+      border-radius: calc(1.2 * var(--canccu-u));
+      background:
+        linear-gradient(
+          100deg,
+          color-mix(in srgb, var(--canccu-color-background) 72%, transparent) 30%,
+          color-mix(in srgb, var(--canccu-color-primary) 20%, transparent)
+        ),
+        color-mix(in srgb, var(--canccu-color-surface) 82%, var(--canccu-color-accent));
+    }
+
+    /* In the text colour: the lead row's accent would sit on the card's own primary tint. */
+    .canccu-widget__row:not(.canccu-widget__row--others) .canccu-widget__name {
+      min-width: 0;
+      font-family: var(--canccu-font-display);
+      line-height: 1.1;
+      white-space: nowrap;
+      color: var(--canccu-color-text);
+    }
+
+    .canccu-widget__row:not(.canccu-widget__row--others) .canccu-widget__meta {
+      font-family: var(--canccu-font-display);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--canccu-color-text);
+    }
+
+    /* The frames' sizes; a short list grown to fill its box keeps the growth's (rows-grow.ts). */
+    &:not([data-rows-grown]) .canccu-widget__row:not(.canccu-widget__row--others) {
+      .canccu-widget__name {
+        font-size: var(--canccu-banner-name);
+      }
+
+      .canccu-widget__meta {
+        font-size: calc(1.5 * var(--canccu-banner-name));
+      }
+    }
+
+    .canccu-widget__row--others {
+      padding-inline: calc(2.4 * var(--canccu-u));
+    }
+  }
+
+  /* Two grown games in a wide box (sparse-lists.css) are banners too: the card's own gap. */
+  @container (aspect-ratio >= 1.4) {
+    .canccu-region
+      > .canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      gap: calc(1.2 * var(--canccu-u));
+    }
+  }
+
+  /* A hero as tall as the Pulse's has the frames' taller banners, its names a step larger; a
+     Dashboard hero is a box's size and keeps a box's. */
+  @container (height >= 60vmin) {
+    .canccu-region[data-role="hero"] > .canccu-widget--now_playing {
+      --canccu-banner-floor: calc(11.4 * var(--canccu-u));
+      --canccu-banner-name: calc(5.5 * var(--canccu-u));
+    }
+  }
+}

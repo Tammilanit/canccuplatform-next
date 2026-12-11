@@ -124,7 +124,10 @@
     text-decoration: line-through;
   }
 
-  .canccu-region[data-role="rail"] .canccu-widget__row:nth-child(n + 3) {
+  /* Playing now folds what its banners leave over into its last row instead (#1088, r2-10d). */
+  .canccu-region[data-role="rail"]
+    :where(.canccu-widget:not(.canccu-widget--now_playing))
+    .canccu-widget__row:nth-child(n + 3) {
     display: none;
   }
 
