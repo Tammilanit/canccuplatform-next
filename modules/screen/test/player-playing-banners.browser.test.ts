@@ -5,6 +5,8 @@
  * hero, 92 px in a box, at 1920 × 1080), sorted by players; the games that do not fit fold into
  * one last row, "+N more games" with the players they hold.
  */
+import { layoutProblems } from "@canccu/ui/layout-guard.js";
+import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Box } from "./box-fill-kit.js";
 import { inBox, poolEntry, start, stop } from "./box-fill-kit.js";
@@ -74,4 +76,22 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
       expect(d.more?.meta).toBe(`${String(players)} playing`);
     }
   }); // prettier-ignore
+});
+
+describe.skipIf(browser === undefined)("a long game name on a banner", { timeout: 120_000 }, () => {
+  const LONG = "Demo Quest: The Long Winter Campaign";
+  const GEOMETRY =
+    ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  const guard: () => LayoutProblem[] = layoutProblems;
+
+  it.each(["Dashboard box", "Pulse rail", "Pulse hero"] as const)(
+    "in the %s: whole, smaller or on two lines, never cut (the guard's long-names view)",
+    async (box) => {
+      const entry = poolEntry("now_playing", 5) as { view: { games: { name: string }[] } };
+      entry.view.games = entry.view.games.map((g, i) => (i === 0 ? { ...g, name: LONG } : g));
+      const problems = await inBox(box, { entry }, (page) => page.evaluate(guard), GEOMETRY);
+      // The kit places every box "outside" its place (player-fit-sweep.browser.test.ts).
+      expect(problems.filter((p) => p.check !== "outside").map((p) => `${p.check}: ${p.element}: ${p.detail}`)).toEqual([]); // prettier-ignore
+    },
+  );
 });
