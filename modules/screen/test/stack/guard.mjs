@@ -15,6 +15,7 @@ import { THEMES } from "./screen-views.mjs";
 import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
+import { fitViews, presetView } from "./fit-sweep.mjs";
 
 const LANDSCAPE = [
   [1920, 1080],
@@ -84,15 +85,31 @@ const PORTRAIT_VIEWS = [
 ]; // prettier-ignore
 
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
-export const viewsOf = (size) => (size[1] > size[0] ? PORTRAIT_VIEWS : DASHBOARD);
+/**
+ * The fit sweep (fit-sweep.mjs, #1088): the default theme takes every view of it, each other
+ * preset its one view, on the Dashboard's eight boxes all drawn.
+ */
+const POOL_8 = POOL_HANDS["dashboard-pool-8"];
+const sweptIn = (theme) =>
+  theme === "default" ? fitViews("dashboard", POOL_8) : [presetView(POOL_8)];
+export const viewsOf = (size, theme) =>
+  size[1] > size[0]
+    ? PORTRAIT_VIEWS
+    : [...DASHBOARD, ...(theme === undefined ? [] : sweptIn(theme))];
+/** The Pulse's pass of the sweep: the default theme only, at both landscape sizes. */
+const PULSE_SWEEP = { theme: "default", sizes: LANDSCAPE, views: fitViews("pulse") };
 
 /** Every check of the run, by name, for the dry run. */
-export const guardListed = (themes = THEMES) =>
-  themes.flatMap((theme) =>
+export const guardListed = (themes = THEMES) => [
+  ...themes.flatMap((theme) =>
     GUARD_SIZES.flatMap((size) =>
-      viewsOf(size).map(([view]) => `  guard ${theme} ${size.join("×")} ${view}`),
+      viewsOf(size, theme).map(([view]) => `  guard ${theme} ${size.join("×")} ${view}`),
     ),
-  );
+  ),
+  ...(themes.includes(PULSE_SWEEP.theme)
+    ? PULSE_SWEEP.sizes.flatMap((size) => PULSE_SWEEP.views.map(([view]) => `  guard ${PULSE_SWEEP.theme} ${size.join("×")} ${view}`)) // prettier-ignore
+    : []),
+];
 
 /** A view drawn whole, its fonts in, nothing mid-turn. */
 async function still(page, drawn) {
@@ -118,9 +135,13 @@ export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes =
     device = await demo.pair("Layout guard", "main");
     for (const theme of themes) {
       await publishTheme(demo, theme);
-      for (const size of GUARD_SIZES) {
-        const portrait = size[1] > size[0];
-        await saveZone(demo, "main", { layout_id: portrait ? null : "dashboard" });
+      const pulse = theme === PULSE_SWEEP.theme ? PULSE_SWEEP.sizes.map((size) => ({ size, layout: null, views: PULSE_SWEEP.views })) : []; // prettier-ignore
+      const passes = [
+        ...GUARD_SIZES.map((size) => ({ size, layout: size[1] > size[0] ? null : "dashboard", views: viewsOf(size, theme) })), // prettier-ignore
+        ...pulse,
+      ];
+      for (const { size, layout: layoutId, views } of passes) {
+        await saveZone(demo, "main", { layout_id: layoutId });
         await attempt(`guard ${theme} ${size.join("×")}`, async () => {
           const { page, close } = await open(size, device.cookie);
           // The server picks the layout of the orientation the heartbeat reports: played first as
@@ -130,7 +151,7 @@ export async function guardRun({ browser, demo, at, cookieOn, fail, ok, themes =
           await holdStream(page);
           let hand = (s) => s;
           const { unhanded } = await handStates(page, close, (s) => hand(s));
-          for (const [view, make, drawn] of viewsOf(size)) {
+          for (const [view, make, drawn] of views) {
             const name = `${theme} ${size.join("×")} ${view}`;
             hand = make;
             try {
