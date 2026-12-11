@@ -85,6 +85,16 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(checks(await problems(box("top_games", 40, 40, "top_games", long), flex))).toEqual(["cut top_games"]);
   }); // prettier-ignore
 
+  it("passes a name its own clip ends in …, though its whole line would run past the box (#1088)", async () => {
+    // The fit sweep's 32-character nick at the floor in a narrow box: the name's own clip hides
+    // the rest of its line, so the box around it cuts nothing.
+    const nick = '<p class="canccu-widget__title">Cup standings</p><strong class="canccu-widget__name" style="text-overflow: ellipsis">ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!</strong>';
+    expect(await problems(box("right_now", 40, 40, "leaderboard", nick))).toEqual([]);
+    // Without its own clip the box around it does cut it.
+    const bare = nick.replace('style="text-overflow: ellipsis"', 'style="overflow: visible"');
+    expect(checks(await problems(box("right_now", 40, 40, "leaderboard", bare)))).toEqual(["cut right_now"]);
+  }); // prettier-ignore
+
   it("fails a name a line clamp cuts across, with no …, and passes it clamped at its foot (#1023)", async () => {
     // Live, Synthwave at 2560: "World of Warcraft: F", one line cut mid-letter in a clamped box.
     const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';

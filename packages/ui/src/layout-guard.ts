@@ -65,6 +65,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     a.right <= b.right + SLACK &&
     a.top >= b.top - SLACK &&
     a.bottom <= b.bottom + SLACK;
+  /** The part of `a` inside `b`. */
+  const within = (a: Rect, b: Rect): Rect => ({ left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) }); // prettier-ignore
   const clips = (el: Element) => {
     const s = css(el);
     return s.overflowX !== "visible" || s.overflowY !== "visible";
@@ -192,10 +194,11 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       !layout.classList.contains("canccu-layout--ambient");
     let edgeHit: Element | undefined;
     for (const el of texts) {
-      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):
-      // whether it may hide them is the cut check's.
+      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023),
+      // and so is the rest of a line it ends in "…" (#1088): whether it may hide them is the cut
+      // check's, so a box around it is judged on what it draws.
       const own = el.getBoundingClientRect();
-      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)) : lines(el);
+      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)).map((r) => within(r, own)) : lines(el); // prettier-ignore
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
       const px = parseFloat(s.fontSize);
