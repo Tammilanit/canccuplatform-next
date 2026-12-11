@@ -18,6 +18,12 @@
       gap: calc(1.2 * var(--canccu-u));
     }
 
+    /* Games folded: the list is full, so its banners stand together at the top with the folded
+       games' line under them (frames r2-10c, r2-10d), not spread over the box (sparse-lists.css). */
+    > .canccu-widget__body:has(> .canccu-widget__row--off) {
+      justify-content: flex-start;
+    }
+
     .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
       display: grid;
       /* canccu-grid: fixed screen — the player's or a layout's own grid: a banner, name and count */
