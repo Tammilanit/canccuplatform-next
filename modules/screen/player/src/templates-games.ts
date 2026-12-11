@@ -38,8 +38,21 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       sec(
         "games",
         el("li", "row", [
+          // The game's own art behind the row, where Screen read its cover (stage.ts, withGameArt).
+          sec("art_url", img("art_url", "cover")),
           el("strong", "name", [f("name")]),
           el("span", "meta", [f("players"), trend("trend"), ...MOVE]),
+          // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
+          // where the view carries it; the facts draw only in a box with room (games-banner.css).
+          sec("facts", el("p", "fact", [f("text")])),
+          sec(
+            "nicks",
+            el("p", "who", [
+              el("span", "avatars", [sec("avatars", el("span", "avatar", [f("letter")]))]),
+              el("span", "nicks", [f("nicks")]),
+              sec("more", el("span", "more", [t("+"), f("more")])),
+            ]),
+          ),
         ]),
       ),
       // The games not listed and the activities that match no game: counted, never named.

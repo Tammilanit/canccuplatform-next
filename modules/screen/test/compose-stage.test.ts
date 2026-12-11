@@ -198,6 +198,24 @@ describe("the stage", () => {
     expect(v.landscape.regions[0]?.widgets[0]?.view.card_art).toBeUndefined();
   });
 
+  it("gives each Playing now game the art of its own cover, where it can be read", async () => {
+    const games = [
+      { name: "Quest", players: 5, cover_url: "/games/covers/g_1.webp" },
+      { name: "Racer", players: 4, cover_url: "/games/covers/missing.webp" },
+      { name: "Kart", players: 2 },
+    ];
+    const v = views([
+      region("hero", { widgets: [widget("now_playing", { available: true, games })] }),
+    ]);
+    const { covers } = await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
+    const drawn = v.landscape.regions[0]?.widgets[0]?.view.games as Record<string, unknown>[];
+    expect(drawn[0]?.art_url).toBe(`/api/screen/art/${INFO.id}.webp`);
+    // No art for a cover that cannot be read, and none for a game with no cover: the theme's tint.
+    expect(drawn[1]).not.toHaveProperty("art_url");
+    expect(drawn[2]).not.toHaveProperty("art_url");
+    expect(covers).toEqual([`/games/covers/g_1.webp=${INFO.id}`]);
+  });
+
   it("has no tint while no box asks", async () => {
     const { stage } = await stageOf({ ...base, views: views([region("hero")]), art: cache([]) });
     expect(stage).toEqual({ phase: "peak", kind: null, tint: null, game: null });

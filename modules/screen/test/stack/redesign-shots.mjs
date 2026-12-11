@@ -17,7 +17,7 @@ export const REDESIGN_DRAWN = {
 const FADE_MS = 1200;
 
 /** Waits until `selector` has held for a cross-fade, on one of the next three turns. */
-async function held(page, selector) {
+export async function held(page, selector) {
   for (let turn = 0; turn < 3; turn++) {
     await page.waitForSelector(selector, { timeout: 30_000 });
     await page.waitForTimeout(FADE_MS);

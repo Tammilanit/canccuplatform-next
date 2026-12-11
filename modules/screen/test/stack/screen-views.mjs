@@ -8,6 +8,7 @@ import { EXTRA_VIEWS } from "./handed-extra.mjs";
 import { GRAPH_THEMES, GRAPH_VIEWS } from "./graph-shots.mjs";
 import { POOL_HANDS } from "./pool-shots.mjs";
 import { FILL_VIEWS } from "./box-fill-shots.mjs";
+import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 
 export const THEMES = [
   "terminal",
@@ -93,6 +94,9 @@ export const themedLayoutViews = (theme) => [
   ["dashboard-chat", "dashboard"],
   // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
   ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
+  // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead
+  // holds them against.
+  ...(FRAME_THEMES.includes(theme) ? FRAME_VIEWS : []),
 ];
 // Level-up's 4K is the Pulse's and the frames' only: its other layouts set fixed sizes in rem.
 export const landscapeOf = (theme) =>

@@ -5,6 +5,8 @@
 // statistics (handed.mjs); test/player-box-fill.browser.test.ts and player-box-sparse hold the
 // same boxes to their bounds in Chromium, and the shot checks each box's height here once more.
 import { GAME, SAMPLE } from "./handed.mjs";
+import { playingGames } from "./playing-fixture.mjs";
+import { FRAME_PULSE, runOfShow } from "./redesign-frames.mjs";
 import { FILL_FACTS, drawnParts, emptiestBand, fillLimit } from "./clear.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
@@ -33,8 +35,6 @@ const CODE = (() => {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 })(); // prettier-ignore
 
-const NAMES = ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics", "Demo Puzzle", "Demo Rally"]; // prettier-ignore
-
 /** Each widget's view with `rows` rows where it lists any, built when the view is handed. */
 const WIDGETS = {
   countdown: () =>
@@ -57,11 +57,13 @@ const WIDGETS = {
     }); // prettier-ignore
   },
   stats: () => entry("stats", SAMPLE.stats),
+  // The Pulse's rail is four of the grid's twelve columns wide.
+  run_of_show: (s) => entry("agenda_now", runOfShow(s, 4)),
   now_playing: (_s, rows = 5) =>
     entry("now_playing", {
       available: true,
-      games: NAMES.slice(0, rows).map((name, i) => ({ game_id: `g_${i + 1}`, name, players: 24 - 3 * i })),
-    }), // prettier-ignore
+      games: playingGames(rows),
+    }),
   top_games: (_s, rows = 12) => {
     const games = SAMPLE.top_games.games.slice(0, rows);
     // A short list folds nothing into "Other games".
@@ -121,10 +123,14 @@ const BOXES = {
 
 export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
 
+/** The redesign's Pulse frames (frame-shots.mjs): Playing now in the hero, the run of show in the rail. */
+const FRAME_BOXES = Object.fromEntries(
+  Object.entries(FRAME_PULSE).map(([view, { games }]) => [view, { hero: put("now_playing", games), rail: put("run_of_show") }]), // prettier-ignore
+);
+
 /** The server's state with the boxes of `view` each held on its one widget. */
-function withBoxes(view) {
+function withBoxes(view, boxes = BOXES[view]) {
   return (s) => {
-    const boxes = BOXES[view];
     const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
     const rail = s.regions.find((r) => r.id === "rail");
     if (rail === undefined || !Object.keys(boxes).every((id) => placed.has(id)))
@@ -142,6 +148,7 @@ function withBoxes(view) {
 }
 
 export const FILL_HANDS = Object.fromEntries(FILL_VIEWS.map(([view]) => [view, withBoxes(view)]));
+export const FRAME_HANDS = Object.fromEntries(Object.entries(FRAME_BOXES).map(([view, boxes]) => [view, withBoxes(view, boxes)])); // prettier-ignore
 
 /** The widget's class where its name in WIDGETS is short. */
 const CLASS = { food: "food_status" };

@@ -9,8 +9,10 @@ import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
 import { unitsOf } from "./coming-hours.mjs";
 import { DASHBOARD_HANDS, SAMPLE, inBox } from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
-import { FILL_DRAWN, FILL_HANDS } from "./box-fill-shots.mjs";
+import { FILL_DRAWN, FILL_HANDS, FRAME_HANDS } from "./box-fill-shots.mjs";
+import { FRAME_DRAWN } from "./redesign-frames.mjs";
 import { REDESIGN_DRAWN, withChips } from "./redesign-shots.mjs";
+import { playingGames } from "./playing-fixture.mjs";
 
 export { FILL_CHECKS } from "./box-fill-shots.mjs";
 
@@ -42,13 +44,8 @@ export const POOL_BOXES = {
 const DWELL = { hero: 45, online: 40, voice: 50, top_games: 35, right_now: 55, rail: 30 };
 const POOLED = new Set(Object.keys(DWELL));
 
-/** "Playing now" with `n` games, each its own players. */
-const playing = (n) => ({
-  available: true,
-  games: ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics", "Demo Puzzle", "Demo Rally"]
-    .slice(0, n)
-    .map((name, i) => ({ game_id: `g_${i + 1}`, name, players: 24 - 3 * i })),
-}); // prettier-ignore
+/** "Playing now" with `n` games, as the redesign's frames draw them (playing-fixture.mjs). */
+const playing = (n) => ({ available: true, games: playingGames(n) });
 
 /** A widget of `type` for a box at `area`: the server's own schedule, the sample statistics. */
 function widgetOf(s, type, area, games) {
@@ -129,6 +126,9 @@ export const POOL_HANDS = {
   ),
 }; // prettier-ignore
 
+/** The frames' Dashboard view: the small box with 8 games (r2-10c), the shot of dashboard-playing-8-box. */
+const FRAME_DASH_HANDS = { "frame-r2-10c": POOL_HANDS["dashboard-playing-8-box"] };
+
 /** What each view draws before its shot, the graphs' (#987) and the filled boxes' (#980) too. */
 export const POOL_DRAWN = {
   ...Object.fromEntries(
@@ -140,6 +140,7 @@ export const POOL_DRAWN = {
   ...GRAPH_DRAWN,
   ...FILL_DRAWN,
   ...REDESIGN_DRAWN,
+  ...FRAME_DRAWN,
 }; // prettier-ignore
 
 /**
@@ -152,4 +153,6 @@ export const ALL_DASHBOARD_HANDS = {
   ...GRAPH_HANDS,
   ...OVERLAY_HANDS,
   ...FILL_HANDS,
+  ...FRAME_HANDS,
+  ...FRAME_DASH_HANDS,
 };

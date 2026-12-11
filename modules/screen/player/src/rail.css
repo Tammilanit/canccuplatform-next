@@ -124,9 +124,16 @@
     text-decoration: line-through;
   }
 
-  /* Playing now folds what its banners leave over into its last row instead (#1088, r2-10d). */
+  /* The lists the fit cascade fills a box with (Playing now, Top games, the voice rooms; #1088,
+     r2-10d) draw the rows the box holds, so only the rail's other rows stop at two. */
   .canccu-region[data-role="rail"]
-    :where(.canccu-widget:not(.canccu-widget--now_playing))
+    :where(
+      .canccu-widget:not(
+        .canccu-widget--now_playing,
+        .canccu-widget--top_games,
+        .canccu-widget--voice_rooms
+      )
+    )
     .canccu-widget__row:nth-child(n + 3) {
     display: none;
   }

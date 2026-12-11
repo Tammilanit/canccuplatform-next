@@ -274,4 +274,41 @@ describe("the run of show (`agenda_now` with pages)", () => {
   it("names a zone's own coming hours the run of show too: it is the box opened on Hours", () => {
     expect(viewOf("agenda_timeline", {}, f).title).toBe("Run of show");
   });
+
+  // A box under six of the grid's twelve columns draws a stair (frame 10b): a row an item, its
+  // name beside its bar, so no label has to find a lane of the whole width.
+  describe("as a stair in a narrow box", () => {
+    const evening = [
+      item("s0", "Last call", "2026-03-14T18:22:00Z", "2026-03-14T18:50:00Z"),
+      item("s1", "Warm-up", "2026-03-14T18:32:00Z", "2026-03-14T19:00:00Z"),
+      item("s2", "Arena", "2026-03-14T18:52:00Z", "2026-03-14T19:40:00Z"),
+      item("s3", "Quiet hours", "2026-03-14T20:10:00Z", "2026-03-14T22:00:00Z", { kind: "quiet_hours" }), // prettier-ignore
+      item("s4", "Fifth", "2026-03-14T20:20:00Z", "2026-03-14T20:50:00Z"),
+    ];
+    type Row = { name: string; col: number; cols: number; stair_col: number; stair_cols: number; stair_align: string }; // prettier-ignore
+
+    it("has a row for each of the first four items, and says it is a stair", () => {
+      const view = viewOf("agenda_timeline", {}, facts({ timeline: evening }), null, 59);
+      expect(view.form).toBe("stair");
+      expect((view.stair as Row[]).map((r) => r.name)).toEqual(["Last call", "Warm-up", "Arena", "Quiet hours"]); // prettier-ignore
+    });
+
+    it("puts each name after its bar where there is room, before it or over it where not", () => {
+      const rows = viewOf("agenda_timeline", {}, facts({ timeline: evening }), null, 59).stair as Row[]; // prettier-ignore
+      const [first, , , last] = rows as [Row, Row, Row, Row];
+      // The first bar ends early on: its name follows it, to the line's end.
+      expect(first.stair_align).toBe("start");
+      expect(first.stair_col).toBe(first.col + first.cols);
+      // The last bar runs to the line's end: its name goes before it, ending where the bar starts.
+      expect(last.stair_align).toBe("end");
+      expect(last.stair_col).toBe(1);
+      expect(last.stair_col + last.stair_cols).toBe(last.col);
+    });
+
+    it("leaves the lanes' form to a box as wide as the hero", () => {
+      const view = viewOf("agenda_timeline", {}, facts({ timeline: evening }));
+      expect(view).not.toHaveProperty("stair");
+      expect(view).not.toHaveProperty("form");
+    });
+  });
 });

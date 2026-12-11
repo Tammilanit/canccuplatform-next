@@ -140,5 +140,45 @@ describe.skipIf(browser === undefined)(
       expect(d.after.off).toBeGreaterThan(d.before.off);
       expect(d.after.more).toBe(`+${String(d.after.off)} more`);
     });
+
+    // Frames r3-10a and r2-10b: the next item's card leads, a short day follows it, the footer
+    // stands at the box's bottom edge.
+    const ahead = (min: number) => new Date(POOL_NOW.getTime() + min * 60_000).toISOString();
+    const upcoming = (id: number, name: string, min: number, state = "next") => ({
+      ...row(id, name, state),
+      starts_text: `18:${String(min).padStart(2, "0")}`,
+      starts_at: ahead(min),
+    });
+    const next = {
+      ...paged,
+      items: [upcoming(0, "Dinner", 0, "now"), upcoming(1, "Last call", 12)],
+      later: [upcoming(2, "Warm-up", 22), upcoming(3, "Arena 2v2", 42)],
+    };
+
+    it("leads with the next item's card: its time, how long until it, its title, then the day", async () => {
+      const d = await inBox("Pulse rail", { entry: entry("agenda_now", next) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return page.evaluate(() => {
+          const box = document.querySelector<HTMLElement>(".canccu-region--rail > .canccu-widget");
+          const shown = [...(box?.querySelectorAll(".canccu-widget__row") ?? [])].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+          const size = (r: Element | undefined, part: string) => parseFloat(getComputedStyle(r?.querySelector(part) ?? document.body).fontSize); // prettier-ignore
+          const foot = box
+            ?.querySelector(":scope > .canccu-widget__pages")
+            ?.getBoundingClientRect();
+          const inner = box === null ? 0 : box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom); // prettier-ignore
+          return {
+            rows: shown.map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""),
+            card: shown[1]?.querySelector(".canccu-widget__in")?.textContent ?? null,
+            timeBig: size(shown[1], ".canccu-widget__starts") > size(shown[2], ".canccu-widget__starts"), // prettier-ignore
+            footGap: foot === undefined ? Number.NaN : inner - foot.bottom,
+          };
+        });
+      });
+      // What runs now stays a line above the card.
+      expect(d.rows.slice(0, 3)).toEqual(["Dinner", "Last call", "Warm-up"]);
+      expect(d.card).toBe("in 12 min");
+      expect(d.timeBig, "the card's time is bigger than a schedule line's").toBe(true);
+      expect(d.footGap, "the footer stands at the box's bottom edge").toBeLessThan(2);
+    });
   },
 );

@@ -50,6 +50,8 @@ interface Drawn {
   items: number;
   /** The line's labels: each name, and whether a clamp, an ellipsis or the box cut it. */
   labels: { name: string; cut: boolean }[];
+  /** A stair's rows (frame 10b), one line each: the name, and whether the box or an ellipsis cut it. */
+  stair: { name: string; cut: boolean }[];
   /** The schedule's rows as shown: time, name and place, and whether any is cut. */
   rows: { text: string; cut: boolean }[];
 }
@@ -156,10 +158,18 @@ async function drawIn(
         .join(" · "),
       cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
     }));
+    // The stair (frame 10b): a row an item in a narrow box, its name one line beside its bar.
+    const stair = [...widget.querySelectorAll(".canccu-widget__stair-label")]
+      .filter(shown)
+      .map((l) => ({
+        name: l.textContent,
+        cut: cut(l) || outside(l),
+      }));
     return {
       form: widget.dataset.form ?? "line",
       items: widget.querySelectorAll(".canccu-widget__span").length,
       labels,
+      stair,
       rows,
     };
   });
@@ -197,11 +207,19 @@ describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_0
     expect(d.labels.filter((l) => l.cut)).toEqual([]);
   });
 
-  it("keeps the line in a small box whose names are short", async () => {
+  it("keeps the line in a small box whose names are short, as a stair of one row an item", async () => {
     const d = await drawIn(RAIL, [1920, 1080], true);
     expect(d.form).toBe("line");
-    expect(d.labels.length).toBe(d.items);
-    expect(d.labels.filter((l) => l.cut)).toEqual([]);
+    // The lanes are not drawn in a box this narrow: each item has a row of its own (frame 10b).
+    expect(d.labels).toEqual([]);
+    expect(d.stair.length).toBeGreaterThanOrEqual(3);
+    expect(d.stair.filter((l) => l.cut)).toEqual([]);
+  });
+
+  it("draws the lanes, not the stair, in a box as wide as the hero", async () => {
+    const d = await drawIn(HERO, [1920, 1080]);
+    expect(d.stair).toEqual([]);
+    expect(d.labels.length).toBeGreaterThan(0);
   });
 
   it("keeps the first rows of a schedule too long for its box, never a cut one", async () => {

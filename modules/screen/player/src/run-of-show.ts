@@ -45,7 +45,10 @@ export function nextOnly(
   view: Record<string, unknown>,
   layout: Layout | null | undefined,
 ): Record<string, unknown> {
-  if (typeof view.hours !== "object" || view.hours === null || roomy(r, layout)) return view;
+  if (typeof view.hours !== "object" || view.hours === null) return view;
+  // A box with both pages draws the short day after the next item's card (frame 10a): the items
+  // that come after it, which the view already carries.
+  if (roomy(r, layout)) return Array.isArray(view.later) ? { ...view, day: view.later } : view;
   const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
   const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
   return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };

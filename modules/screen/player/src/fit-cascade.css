@@ -45,7 +45,8 @@
     row-gap: calc(0.5 * var(--canccu-u));
   }
 
-  .canccu-widget[data-fit-lean] :is(.canccu-widget__avatar, .canccu-widget__second) {
+  .canccu-widget[data-fit-lean]
+    :is(.canccu-widget__avatar, .canccu-widget__second, .canccu-widget__who, .canccu-widget__fact) {
     display: none;
   }
 

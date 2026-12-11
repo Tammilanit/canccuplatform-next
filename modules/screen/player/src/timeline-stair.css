@@ -1,0 +1,69 @@
+/*
+ * The coming hours as a stair (#1088, frame 10b; src/compose/timeline.ts, `stair`): in a narrow
+ * box, one row an item, its bar across the hours by length and its name beside the bar, "next
+ * 4 h" beside the heading. The lanes (timeline.css) wait for a box wide enough to hold a label
+ * each; the now line, the axis and the footer are the same. In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  .canccu-widget--agenda_timeline .canccu-widget__stair:not(:has(> li)),
+  .canccu-widget--agenda_timeline .canccu-widget__span-text {
+    display: none;
+  }
+
+  .canccu-widget--agenda_timeline
+    .canccu-widget__track:has(> .canccu-widget__stair > li)
+    > .canccu-widget__lanes {
+    display: none;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__stair {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    justify-content: space-evenly;
+    gap: calc(1 * var(--canccu-u));
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__stair > li {
+    display: grid;
+    /* canccu-grid: fixed screen — the player's own line: ten-minute columns of the coming hours */
+    grid-template-columns: repeat(var(--canccu-line-columns, 36), minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__stair > li > * {
+    grid-row: 1;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__stair-label {
+    z-index: 1;
+    min-width: 0;
+    padding-inline: calc(1.4 * var(--canccu-u));
+    overflow: hidden;
+    font-size: var(--canccu-type-meta);
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .canccu-widget--agenda_timeline .canccu-widget__stair-label--end {
+    text-align: end;
+  }
+
+  /* "next 4 h" at the heading's line, at the box's right edge, as Top games' window is. */
+  .canccu-widget--agenda_timeline:has(.canccu-widget__stair > li) .canccu-widget__span-text {
+    display: block;
+    position: absolute;
+    inset-block-start: calc(2 * var(--canccu-u));
+    inset-inline-end: calc(2.8 * var(--canccu-u));
+    margin: 0;
+    line-height: calc(4.8 * var(--canccu-u));
+    font-size: var(--canccu-type-meta);
+    color: var(--canccu-color-text-muted);
+  }
+}

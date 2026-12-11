@@ -27,6 +27,14 @@ const PADDING_UNITS = 8;
 
 /** The most items the line draws: the first by start. */
 export const MAX_ITEMS = 5;
+/**
+ * A box narrower than this, in the look's unit (layouts.ts, unitsWide: six of the grid's twelve
+ * columns), draws the line as a stair (frame 10b): one row an item, its bar across the hours and
+ * its name beside the bar, where a lane's label would need the whole width. Four rows fit such a
+ * box under its heading and footer.
+ */
+const STAIR_UNITS = 90;
+const STAIR_ITEMS = 4;
 
 /** The event's own hour and minutes past it at `atMs` (time zones with half hours included). */
 function localClock(atMs: number, timeZone: string): { hour: number; intoHourMs: number } {
@@ -160,6 +168,24 @@ export function timelineFields(
       };
     });
   const iso = (ms: number) => new Date(ms).toISOString();
+  // The stair's rows (frame 10b): each name beside its bar, after it where the room is, else
+  // before it, else over the bar from its start.
+  const stair =
+    o.unitsWide >= STAIR_UNITS
+      ? undefined
+      : shown.slice(0, STAIR_ITEMS).map((i, n) => {
+          const r = reach[n] as Reach;
+          const startsText = o.time(i.starts_at);
+          const after = columns - r.last;
+          const before = r.col - 1;
+          const side =
+            after >= labelCols
+              ? { stair_col: r.last + 1, stair_cols: after, stair_align: "start" }
+              : before >= labelCols
+                ? { stair_col: 1, stair_cols: before, stair_align: "end" }
+                : { stair_col: r.col, stair_cols: columns - r.col + 1, stair_align: "start" };
+          return { name: i.title, kind: i.kind, starts_text: startsText, col: r.col, cols: r.last - r.col + 1, ...side }; // prettier-ignore
+        });
   return {
     // The run of show opened on its Hours page (#1088): a zone that lists the line draws that box.
     title: "Run of show",
@@ -199,5 +225,6 @@ export function timelineFields(
       ];
     }),
     marks,
+    ...(stair === undefined ? {} : { form: "stair", stair }),
   };
 }

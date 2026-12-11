@@ -36,6 +36,9 @@ const AGENDA_ROW = el(
     el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
       class: [t("canccu-widget__delay canccu-widget__delay--"), f("state")],
     }),
+    // "in 12 min": left empty, the player counts it (widget.ts, fillCountdowns); only the run of
+    // show's next-item card draws it (run-of-show.css).
+    sec("starts_at", el("time", "in", [], { datetime: [f("starts_at")] })),
   ],
   { class: [t("canccu-widget__row canccu-widget__row--"), f("state")] },
 );
@@ -127,7 +130,9 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
         class: [t("canccu-widget__title canccu-widget__heading")],
       }),
     ),
-    el("ul", "body", [sec("items", AGENDA_ROW)]),
+    // `day` is the player's (run-of-show.ts): the short schedule after the next item's card, only
+    // in a box with both pages.
+    el("ul", "body", [sec("items", AGENDA_ROW), sec("day", AGENDA_ROW)]),
     QR,
     PAGES,
   ],

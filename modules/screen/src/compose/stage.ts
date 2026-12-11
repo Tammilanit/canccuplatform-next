@@ -103,6 +103,28 @@ function coverOf(type: string, view: Record<string, unknown>): unknown {
   return objectOr(view.game)?.cover_url ?? null;
 }
 
+/** The games of a `now_playing` view, each of which may carry the cover of its own row. */
+const gamesOf = (view: Record<string, unknown>): Record<string, unknown>[] =>
+  Array.isArray(view.games)
+    ? (view.games as unknown[])
+        .map(objectOr)
+        .filter((g): g is Record<string, unknown> => g !== null)
+    : [];
+
+/**
+ * Each `now_playing` game's row art (contracts/screen.md, `now_playing`): the blurred art of its
+ * `cover_url`, as the stage's own, where the cover could be read. A game without one keeps the
+ * theme's tint.
+ */
+function withGameArt<V extends Record<string, unknown>>(view: V, art: Art): V {
+  if (gamesOf(view).every((g) => g.cover_url === undefined)) return view;
+  const games = gamesOf(view).map(({ cover_url, ...game }) => {
+    const info = typeof cover_url === "string" ? art.get(cover_url) : undefined;
+    return info === undefined ? game : { ...game, art_url: `/api/screen/art/${info.id}.webp` };
+  });
+  return { ...view, games };
+}
+
 /** Every distinct cover the zone's cards and its tint would show. */
 function coversOf(views: Views, tint: TintAsk | null): string[] {
   const urls = new Set<string>();
@@ -112,7 +134,10 @@ function coversOf(views: Views, tint: TintAsk | null): string[] {
   if (tint !== null) add(tint.cover_url);
   for (const { regions } of Object.values(views)) {
     for (const r of regions) {
-      for (const w of r.widgets) add(coverOf(w.widget, w.view));
+      for (const w of r.widgets) {
+        add(coverOf(w.widget, w.view));
+        if (w.widget === "now_playing") for (const g of gamesOf(w.view)) add(g.cover_url);
+      }
       if (r.idle_view !== null) add(coverOf("countdown", r.idle_view.view));
       if (r.claim !== null) {
         add(coverOf(r.claim.template, objectOr(r.claim.content) ?? {}));
@@ -152,6 +177,7 @@ function withCard<V extends Record<string, unknown>>(
   art: Art,
   colors: ThemeColors,
 ): V {
+  if (type === "now_playing") return withGameArt(view, art);
   const url = coverOf(type, view);
   const info = typeof url === "string" ? art.get(url) : undefined;
   if (typeof url !== "string" || info === undefined) return view;

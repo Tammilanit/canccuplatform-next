@@ -9,7 +9,9 @@
     display: block;
   }
 
-  .canccu-widget__pages {
+  /* Under `.canccu-widget`, or screen.css's `.canccu-widget p { margin: 0; padding: 0 }` would eat
+     the margin that sends the footer to the box's bottom edge, and its padding. */
+  .canccu-widget > .canccu-widget__pages {
     display: flex;
     flex: none;
     align-items: center;

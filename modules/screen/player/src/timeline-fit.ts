@@ -65,11 +65,15 @@ const cut = (e: Element): boolean =>
 function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
   const bottom = widget.getBoundingClientRect().bottom;
-  return [...widget.querySelectorAll(".canccu-widget__span")].every(
+  // A stair's rows stand in for the lanes, which are not drawn then (timeline-stair.css).
+  const stair = widget.querySelector(".canccu-widget__stair > li") !== null;
+  const labels = stair ? ".canccu-widget__stair-label" : ".canccu-widget__span";
+  return [...widget.querySelectorAll(labels)].every(
     (span) =>
       shown(span) &&
       span.getBoundingClientRect().bottom <= bottom + 1 &&
-      [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+      // A stair's label is its own text, cut by its one line's ellipsis.
+      (stair ? [span] : [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")])
         .filter(shown)
         .every((part) => !cut(part)),
   );

@@ -55,6 +55,31 @@ const SLOT = el("li", "slot", [
   ]),
 ]);
 
+// The stair form (frame 10b; a narrow box, src/compose/timeline.ts): a row an item, its bar by
+// the same columns and its name in the room the server found beside it.
+const STAIR_ROW = el("li", null, [
+  el("i", null, [], {
+    class: [
+      t("canccu-widget__block canccu-widget__span--"),
+      f("kind"),
+      t(" canccu-widget__col-"),
+      f("col"),
+      t(" canccu-widget__cols-"),
+      f("cols"),
+    ],
+  }),
+  el("strong", null, [f("name")], {
+    class: [
+      t("canccu-widget__stair-label canccu-widget__stair-label--"),
+      f("stair_align"),
+      t(" canccu-widget__col-"),
+      f("stair_col"),
+      t(" canccu-widget__cols-"),
+      f("stair_cols"),
+    ],
+  }),
+]);
+
 const MARK = el(
   "p",
   null,
@@ -87,11 +112,14 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   agenda_timeline: [
     el("p", "title", [f("title")]),
     sec("subtitle", el("p", "subtitle", [f("subtitle")])),
+    // The stair form's short span, beside the heading ("next 4 h"); the look draws it there only.
+    sec("form", el("p", "span-text", [t("next "), f("hours"), t(" h")])),
     el(
       "div",
       null,
       [
         el("div", "lanes", [sec("items", BOX, SPAN)]),
+        el("ol", "stair", [sec("stair", STAIR_ROW)]),
         el("div", "marks", [sec("marks", MARK)]),
         el("div", "axis", [sec("ticks", el("span", "tick", [f("text")]))]),
         // The now line is a bar over the whole line (widget.ts, fillCountdowns): its progress is

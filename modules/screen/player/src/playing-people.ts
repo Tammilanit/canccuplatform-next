@@ -1,0 +1,38 @@
+/**
+ * Who plays a game, drawn on its banner (#1088; frames r3-10a, r2-10b and 10a): up to four letter
+ * avatars, the first two nicks and "+N" for the rest of the players. `names` is the game's list of
+ * platform names, present only with `props.show_names` and only for a viewer the bot may name
+ * (contracts/screen.md, Names on a screen), so a game without it draws no one. A template cannot
+ * take the first letter of a string or count a list (templates.ts), so the player derives the
+ * fields the default template reads, as the clock's text is derived (widget.ts).
+ */
+type View = Record<string, unknown>;
+
+const AVATARS = 4;
+const NICKS = 2;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** The first character as one whole letter, also for a name that opens with an emoji. */
+const letterOf = (name: string): string =>
+  graphemes.segment(name.trim())[Symbol.iterator]().next().value?.segment.toUpperCase() ?? "";
+
+/** The view with `avatars`, `nicks` and `more` on each game that names its players. */
+export function withPlayers(view: View): View {
+  if (!Array.isArray(view.games)) return view;
+  const games = (view.games as View[]).map((game) => {
+    const named = Array.isArray(game.names)
+      ? (game.names as unknown[]).filter((n): n is string => typeof n === "string" && n.trim() !== "") // prettier-ignore
+      : [];
+    if (named.length === 0) return game;
+    const players = typeof game.players === "number" ? game.players : named.length;
+    const more = players - NICKS;
+    return {
+      ...game,
+      avatars: named.slice(0, AVATARS).map((n) => ({ letter: letterOf(n) })),
+      nicks: named.slice(0, NICKS).join(", "),
+      ...(more > 0 ? { more } : {}),
+    };
+  });
+  return { ...view, games };
+}

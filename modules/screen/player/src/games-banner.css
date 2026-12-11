@@ -3,8 +3,8 @@
  * docs/design/screen-redesign/r2-style.md, Cards): each game a card with the game's name in the
  * display face and its player count large beside it, never lower than the frames' floor (112 px
  * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u), so the games that do not fit fold
- * into the last row (rows-fit.ts) rather than shrink. Until Screen reads the catalogue's covers,
- * the card's art is a tint of the theme's own colours.
+ * into the last row (rows-fit.ts) rather than shrink. A game with a cover has its own art behind
+ * the row (stage.ts, withGameArt); one without keeps a tint of the theme's own colours.
  */
 @layer canccu-base {
   .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
@@ -67,10 +67,129 @@
     .canccu-widget__row--others {
       padding-inline: calc(2.4 * var(--canccu-u));
     }
+
+    /* The count spans the card's lines, as the frames' big number stands beside the name and who
+       plays; the name, the facts and the people share the first column. */
+    .canccu-widget__row:not(.canccu-widget__row--others) {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      /* canccu-grid: fixed screen — a banner's name, facts and people beside its count */
+      grid-template-rows: auto;
+
+      > .canccu-widget__meta {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+      }
+
+      > :is(.canccu-widget__name, .canccu-widget__fact, .canccu-widget__who) {
+        grid-column: 1;
+      }
+    }
+
+    /* The game's own art (the blurred cover Screen read) behind the row, under a veil of the
+       theme's ground that keeps the name and the count readable; a game with no art keeps the
+       theme tint the row draws without it. */
+    .canccu-widget__cover {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    .canccu-widget__row:has(> .canccu-widget__cover)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
+        color-mix(in srgb, var(--canccu-color-background) 20%, transparent)
+      );
+    }
+
+    /* Who plays: letter avatars, the first two nicks, "+N" for the rest (playing-people.ts). */
+    .canccu-widget__who {
+      display: flex;
+      align-items: center;
+      gap: calc(0.9 * var(--canccu-u));
+      margin: calc(0.3 * var(--canccu-u)) 0 0;
+      min-width: 0;
+      font-size: var(--canccu-type-meta);
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .canccu-widget__avatars {
+      display: flex;
+      flex: none;
+    }
+
+    .canccu-widget__avatar {
+      display: grid;
+      place-items: center;
+      inline-size: calc(4.6 * var(--canccu-u));
+      block-size: calc(4.6 * var(--canccu-u));
+      margin-inline-end: calc(-0.8 * var(--canccu-u));
+      border: 2px solid var(--canccu-color-primary);
+      border-radius: 50%;
+      background: color-mix(
+        in srgb,
+        var(--canccu-color-background) 80%,
+        var(--canccu-color-primary)
+      );
+      font-size: var(--canccu-type-meta);
+      line-height: 1;
+    }
+
+    /* A padded box, so the ellipsis clip never cuts a descender (r2-style.md, Text and glow). */
+    .canccu-widget__nicks {
+      min-width: 0;
+      padding-block: 0.15em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--canccu-color-text);
+    }
+
+    .canccu-widget__more {
+      flex: none;
+      color: var(--canccu-color-accent);
+    }
+
+    /* The grow step's facts (a game's own: since when, its peak): only where the box has the room
+       a grown row has, never in a full list's close rows. */
+    .canccu-widget__fact {
+      display: none;
+      margin: calc(0.3 * var(--canccu-u)) 0 0;
+      font-size: var(--canccu-type-meta);
+      line-height: 1.2;
+      /* The text colour: the muted one fell under 4.5:1 over a cover's art. */
+      color: var(--canccu-color-text);
+    }
+
+    &[data-rows-grown] .canccu-widget__fact {
+      display: block;
+    }
   }
 
   /* Two grown games in a wide box (sparse-lists.css) are banners too: the card's own gap. */
   @container (aspect-ratio >= 1.4) {
+    /* The frames' two games (10a) are two banners across the box, not a column as wide as their
+       text (sparse-lists.css), where they have art: the art is what fills the width between the
+       name and the count. A game with none stays a column, its text close together. */
+    .canccu-region
+      > .canccu-widget.canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child):has(
+        > .canccu-widget__row > .canccu-widget__cover
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+    }
+
     .canccu-region
       > .canccu-widget--now_playing[data-rows-grown]
       > .canccu-widget__body:has(> :nth-child(2):last-child)
