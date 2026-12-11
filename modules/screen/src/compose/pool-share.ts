@@ -51,6 +51,9 @@ export function poolShares(boxes: readonly ShareBox[]): Map<string, Set<string>>
   const take = (d: Drafting, type: string) => {
     d.taken.push({ type, kind: left.get(type) ?? "" });
     left.delete(type);
+    // The run of show in a box the line fits draws the coming hours as its Hours page (#1088;
+    // player/src/run-of-show.ts), so no box is dealt them as a turn of their own.
+    if (type === "agenda_now" && d.fits.has("agenda_timeline")) left.delete("agenda_timeline");
   };
   const open = (d: Drafting) => [...left.keys()].filter((t) => d.fits.has(t));
   const homeElsewhere = (d: Drafting, type: string) =>

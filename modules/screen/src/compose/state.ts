@@ -280,7 +280,8 @@ export async function composeZone(
   // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
   // version at each count for nothing.
   if (facts.phase !== "wind_down") used.delete("today_numbers");
-  const lineUsed = used.has("agenda_timeline");
+  // The run of show draws the line as its Hours page (#1088), so its window moves the version too.
+  const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
   const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook); // prettier-ignore

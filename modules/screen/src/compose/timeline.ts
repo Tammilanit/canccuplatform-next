@@ -161,7 +161,8 @@ export function timelineFields(
     });
   const iso = (ms: number) => new Date(ms).toISOString();
   return {
-    title: "The coming hours",
+    // The run of show opened on its Hours page (#1088): a zone that lists the line draws that box.
+    title: "Run of show",
     subtitle: hours === toMidnight ? "Tonight from now to midnight" : `The next ${hours} hours`,
     from: iso(from),
     to: iso(to),

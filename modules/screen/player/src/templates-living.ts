@@ -69,6 +69,20 @@ const MARK = el(
   },
 );
 
+/** The run of show's footer (#1088, frames 10a and 10b): the page it shows, and a dot a page. */
+export const PAGES = sec(
+  "page",
+  el("p", "pages", [
+    el("span", "page-label", [f("page")]),
+    el("span", "dots", [
+      sec(
+        "pages",
+        el("span", null, [], { class: [t("canccu-widget__dot canccu-widget__dot--"), f("state")] }),
+      ),
+    ]),
+  ]),
+);
+
 export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   agenda_timeline: [
     el("p", "title", [f("title")]),
@@ -94,6 +108,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       { class: [t("canccu-widget__track canccu-widget__track--h"), f("hours")] },
     ),
     el("ol", "schedule", [sec("items", SLOT)]),
+    PAGES,
   ],
   // The lead, then a row per order (D2), in the server's words; never the API's state (#771).
   // Each time with what it is (#982). A row draws both its status, for the ticker's one line, and

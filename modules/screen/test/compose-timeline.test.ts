@@ -246,3 +246,32 @@ describe("the coming hours (`agenda_timeline`)", () => {
     expect(viewOf("agenda_timeline", {}, facts()).empty).toBe(true);
   });
 });
+
+// One run-of-show box (#1088; frames 10a and 10b): the coming hours are its second page.
+describe("the run of show (`agenda_now` with pages)", () => {
+  const day = [item("b1", "Semi-finals", "2026-03-14T19:30:00Z", "2026-03-14T21:00:00Z")];
+  const f = facts({ timeline: day, agenda: { current: [], next: day } });
+
+  it("pages Next and Hours, both headed Run of show, Hours the coming hours' own view", () => {
+    const view = viewOf("agenda_now", {}, f);
+    expect(view.heading).toBe("Run of show");
+    expect(view.page).toBe("Next");
+    expect(view.pages).toEqual([{ state: "on" }, { state: "off" }]);
+    const hours = view.hours as Record<string, unknown>;
+    expect(hours.title).toBe("Run of show");
+    expect(hours.page).toBe("Hours");
+    expect(hours.pages).toEqual([{ state: "off" }, { state: "on" }]);
+    expect(hours.items).toEqual(viewOf("agenda_timeline", {}, f).items);
+  });
+
+  it("without a line to draw, is the one page it was (#918's heading)", () => {
+    const view = viewOf("agenda_now", {}, facts({ agenda: { current: [], next: day } }));
+    expect(view.hours ?? null).toBeNull();
+    expect(view.pages ?? null).toBeNull();
+    expect(view.heading).toBe("Coming next");
+  });
+
+  it("names a zone's own coming hours the run of show too: it is the box opened on Hours", () => {
+    expect(viewOf("agenda_timeline", {}, f).title).toBe("Run of show");
+  });
+});

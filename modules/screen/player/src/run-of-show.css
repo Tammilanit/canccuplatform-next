@@ -1,0 +1,43 @@
+/*
+ * The run of show (#1088; frames 10a and 10b, docs/design/screen-redesign/): its heading over
+ * both pages, and the footer that says which page shows, with a dot a page.
+ */
+@layer canccu-base {
+  /* A Pulse rail's rows label themselves (rail.css), but the box with pages says what it is. */
+  .canccu-widget--agenda_now:has(> .canccu-widget__pages) > .canccu-widget__heading {
+    display: block;
+  }
+
+  .canccu-widget__pages {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(1.2 * var(--canccu-u));
+    margin: auto 0 0;
+    padding-top: calc(0.8 * var(--canccu-u));
+    font-size: var(--canccu-type-meta);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget__dots {
+    display: flex;
+    gap: calc(0.6 * var(--canccu-u));
+    margin-inline-start: auto;
+  }
+
+  .canccu-widget__dot {
+    width: calc(0.9 * var(--canccu-u));
+    height: calc(0.9 * var(--canccu-u));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canccu-color-text-muted) 45%, transparent);
+  }
+
+  .canccu-widget__dot--on {
+    background: var(--canccu-color-primary);
+    box-shadow: 0 0 calc(0.8 * var(--canccu-u)) var(--canccu-color-primary);
+  }
+}

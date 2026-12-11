@@ -5,7 +5,7 @@
  * Its cells go to the hero when it can fill them (build.ts), else to the box beside it, by runs,
  * so the result never depends on the regions' order.
  */
-import type { Area, Layout, LayoutRegion } from "./layouts.js";
+import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 
 /** The types whose source is the bot's presence data: the ones a box may wait for. */
 const STATISTICS = new Set(["stats", "now_playing", "top_games", "activity_graph", "voice_rooms"]);
@@ -72,6 +72,50 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
 
 const columnsMatch = (a: Area, b: Area): boolean =>
   a.column === b.column && a.columns === b.columns;
+/** One area right above or below the other. */
+const touches = (a: Area, b: Area): boolean => a.row + a.rows === b.row || b.row + b.rows === a.row;
+
+/** A box of the coming hours only, or the run of show (#1088): the pair one box draws. */
+const only = (ws: readonly WidgetEntry[], type: string) =>
+  ws.length > 0 && ws.every((w) => w.widget === type);
+export const showsRunOfShow = (ws: readonly WidgetEntry[]): boolean =>
+  ws.some((w) => w.widget === "agenda_now");
+
+/**
+ * A run of show big enough for its pages takes a waiting box's column (#1088, frame 01c): a third
+ * of the screen each way, the player's floor for its Hours page (player/src/run-of-show.ts). A
+ * strip (Hero's, Ambient's) keeps its one page and its size.
+ */
+export const takesColumn = (r: LayoutRegion, ws: readonly WidgetEntry[], layout: Layout): boolean =>
+  showsRunOfShow(ws) &&
+  r.area.columns * 3 >= layout.grid.columns &&
+  r.area.rows * 3 >= layout.grid.rows;
+
+/**
+ * The coming hours stacked on the run of show fold into it (#1088, frame 01c): the run of show
+ * draws them as its Hours page, so the two boxes are one over both their cells.
+ */
+export function foldedLine(
+  boxes: readonly LayoutRegion[],
+  widgetsOf: (r: LayoutRegion) => readonly WidgetEntry[],
+): LayoutRegion[] {
+  const out = [...boxes];
+  for (const line of boxes.filter((r) => only(widgetsOf(r), "agenda_timeline"))) {
+    const at = out.findIndex(
+      (r) =>
+        showsRunOfShow(widgetsOf(r)) &&
+        (r.layer ?? 0) === (line.layer ?? 0) &&
+        columnsMatch(r.area, line.area) &&
+        touches(r.area, line.area),
+    );
+    const show = out[at];
+    if (show === undefined) continue;
+    const row = Math.min(show.area.row, line.area.row);
+    out[at] = { ...show, area: { ...show.area, row, rows: show.area.rows + line.area.rows } };
+    out.splice(out.indexOf(line), 1);
+  }
+  return out;
+}
 
 /** Runs over exactly the same columns that touch one above the other, joined (#984). */
 function stacks(left: readonly Run[]): Run[] {
@@ -103,12 +147,28 @@ export function handedOver(
   regions: readonly LayoutRegion[],
   waitingIds: ReadonlySet<string>,
   stacked = false,
+  wantsColumn: (r: LayoutRegion) => boolean = () => false,
 ): readonly LayoutRegion[] {
   if (waitingIds.size === 0) return regions;
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
   const grown = new Map<LayoutRegion, Area>();
   const left: Run[] = [];
   for (const { layer, area: run } of runs(regions.filter((r) => waitingIds.has(r.id)))) {
+    // A list that takes its column (#1088, frame 01c: the run of show) goes first, above or below.
+    const column = drawn.find(
+      (r) =>
+        wantsColumn(r) &&
+        (r.layer ?? 0) === layer &&
+        columnsMatch(r.area, run) &&
+        touches(r.area, run),
+    );
+    if (column !== undefined) {
+      const area = grown.get(column) ?? column.area;
+      const top = Math.min(area.row, run.row);
+      const foot = Math.max(area.row + area.rows, run.row + run.rows);
+      grown.set(column, { ...area, row: top, rows: foot - top });
+      continue;
+    }
     const sameRows = (r: LayoutRegion): boolean =>
       (r.layer ?? 0) === layer && rowsMatch(r.area, run);
     const taker =

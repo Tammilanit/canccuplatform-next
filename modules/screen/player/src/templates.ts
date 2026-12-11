@@ -7,7 +7,7 @@ import type { TreeNode } from "./tree.js";
 import { ANNOUNCEMENT } from "./announce-template.js";
 import { GAMES_TEMPLATES } from "./templates-games.js";
 import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
-import { LIVING_TEMPLATES } from "./templates-living.js";
+import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
 import { POP_TEMPLATES } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
@@ -129,6 +129,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     ),
     el("ul", "body", [sec("items", AGENDA_ROW)]),
     QR,
+    PAGES,
   ],
   // `starts_text`, `location` and `delay_minutes` are the player's (hero-rail.ts): the countdown's
   // view-model has only the target, so the player adds what the rail's row of the same item says.

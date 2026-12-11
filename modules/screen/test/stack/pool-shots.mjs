@@ -17,20 +17,19 @@ const at = (column, row, columns, rows) => ({ column, row, columns, rows });
 
 /** Each count's boxes: id, role, area, and the widget types of its share, as compose plays them. */
 export const POOL_BOXES = {
+  // The coming hours are the run of show's Hours page (#1088), no box's share of their own.
   3: [
     ["hero", "hero", at(1, 2, 8, 10), ["countdown"]],
-    ["online", null, at(9, 2, 4, 5), ["agenda_timeline"]],
-    ["rail", "rail", at(9, 7, 4, 5), ["agenda_now"]],
+    ["rail", "rail", at(9, 2, 4, 10), ["agenda_now"]],
   ],
   4: [
-    ["hero", "hero", at(1, 2, 4, 5), ["countdown"]],
-    ["online", null, at(5, 2, 8, 5), ["agenda_timeline"]],
-    ["right_now", null, at(1, 7, 8, 5), ["stats"]],
+    ["hero", "hero", at(1, 2, 8, 10), ["countdown"]],
+    ["right_now", null, at(9, 2, 4, 5), ["stats"]],
     ["rail", "rail", at(9, 7, 4, 5), ["agenda_now"]],
   ],
   8: [
     ["hero", "hero", at(1, 2, 4, 5), ["countdown", "now_playing"]],
-    ["online", null, at(5, 2, 4, 5), ["activity_graph", "agenda_timeline"]],
+    ["online", null, at(5, 2, 4, 5), ["activity_graph"]],
     ["voice", null, at(9, 2, 4, 5), ["voice_rooms"]],
     ["top_games", null, at(1, 7, 4, 5), ["top_games"]],
     ["right_now", null, at(5, 7, 4, 5), ["stats"]],

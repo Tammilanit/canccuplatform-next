@@ -70,10 +70,10 @@ const VENUE_RAIL: WidgetEntry[] = [
 ];
 // The idle rotation (#787 D1): the PO's items in the PO's order. One whose source has nothing is
 // skipped (`skip_empty`), so a screen plays only what the event has. Tonight's highlight, the
-// surge, the bracket and "Today in numbers" stay for the zones that list them.
+// surge, the bracket and "Today in numbers" stay for the zones that list them. The coming hours
+// are the run of show's Hours page (#1088), so the hero no longer shows them a second time.
 const HERO: WidgetEntry[] = w(
   "countdown",
-  "agenda_timeline",
   "food_status",
   "leaderboard",
   "now_playing",

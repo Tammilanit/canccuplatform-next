@@ -37,7 +37,8 @@ describe("the pool's shares", () => {
   it("plays every live widget somewhere, its own box's pick there first", () => {
     const regions = dashboard(ALL_LIVE);
     const all = new Set(pooled(regions).flatMap((r) => [...played(r)]));
-    for (const t of ALL_LIVE) expect(all, t).toContain(t);
+    // The coming hours are the run of show's Hours page (#1088), no turn of their own.
+    for (const t of ALL_LIVE.filter((x) => x !== "agenda_timeline")) expect(all, t).toContain(t);
     const box = (id: string) => regions.find((r) => r.id === id) as RegionView;
     expect(played(box("voice"))).toContain("voice_rooms");
     expect(played(box("top_games"))).toContain("top_games");
@@ -46,15 +47,14 @@ describe("the pool's shares", () => {
   });
 
   it("lets a box with no share wait and hand its cells to its neighbour", () => {
-    // Four live widgets for six boxes: Voice gives its cells to Online, Top games to Right now,
-    // never a box on its logo all evening.
+    // Four live widgets, the coming hours inside the run of show (#1088), for six boxes: the hero
+    // fills the waiting boxes' cells, Right now takes Voice's place; never a box on its logo.
     const regions = dashboard(["countdown", "agenda_now", "agenda_timeline", "stats"]);
     const ids = regions.map((r) => r.id);
-    expect(ids).not.toContain("voice");
-    expect(ids).not.toContain("top_games");
+    for (const id of ["voice", "top_games", "online"]) expect(ids).not.toContain(id);
     const area = (id: string) => regions.find((r) => r.id === id)?.area;
-    expect(area("online")).toMatchObject({ column: 5, columns: 8, rows: 5 });
-    expect(area("right_now")).toMatchObject({ column: 1, columns: 8, rows: 5 });
+    expect(area("hero")).toMatchObject({ column: 1, columns: 8, rows: 10 });
+    expect(area("right_now")).toMatchObject({ column: 9, row: 2, rows: 5 });
     for (const r of pooled(regions)) expect(played(r).size, r.id).toBeGreaterThan(0);
   });
 
@@ -163,5 +163,17 @@ describe("the activity graphs in the pool (#987)", () => {
   it("rotates them in a Pulse box too", () => {
     const all = build("pulse").map(graphs);
     expect(all.some((g) => g.size === 4)).toBe(true);
+  });
+});
+
+describe("the run of show in the draft (#1088)", () => {
+  it("takes the coming hours with it as its Hours page: no other box is dealt them", () => {
+    const live = (...types: string[]) => types.map((type) => ({ type, kind: "schedule" }));
+    const shares = poolShares([
+      { id: "rail", hero: false, area: { column: 9, row: 2, columns: 4, rows: 10 }, home: ["agenda_now"], live: live("agenda_now", "agenda_timeline") },
+      { id: "online", hero: false, area: { column: 5, row: 2, columns: 4, rows: 5 }, home: [], live: live("agenda_timeline", "countdown") },
+    ]); // prettier-ignore
+    expect([...(shares.get("rail") ?? [])]).toEqual(["agenda_now"]);
+    expect([...(shares.get("online") ?? [])]).toEqual(["countdown"]);
   });
 });
