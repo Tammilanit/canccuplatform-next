@@ -12,6 +12,7 @@
 
   .canccu-widget[data-fit-stage] > .canccu-widget__body > .canccu-widget__row {
     /* A rank, the name, the count: one line, the name taking what is left. */
+    /* canccu-grid: fixed screen — a fitted row's rank, name and count on one line */
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: baseline;
   }
@@ -19,6 +20,7 @@
   .canccu-widget[data-fit-stage]
     > .canccu-widget__body
     > .canccu-widget__row:has(> :nth-child(2):last-child) {
+    /* canccu-grid: fixed screen — a fitted row's name and count, with no rank */
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
@@ -44,6 +46,7 @@
   .canccu-widget[data-fit-columns] > .canccu-widget__body {
     display: grid;
     grid-auto-flow: column;
+    /* canccu-grid: fixed screen — the columns the fit cascade planned, read down then across */
     grid-template-columns: repeat(var(--canccu-fit-cols), minmax(0, 1fr));
     grid-template-rows: repeat(var(--canccu-fit-rows), auto);
     column-gap: calc(2 * var(--canccu-u));
