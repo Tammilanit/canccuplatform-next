@@ -127,6 +127,11 @@
     color: var(--canccu-color-text-muted);
   }
 
+  /* How many games the server's own "Other games" holds: read by rows-fit.ts, never drawn. */
+  .canccu-widget__unlisted {
+    display: none;
+  }
+
   .canccu-widget--top_games .canccu-widget__row--others .canccu-widget__name {
     grid-column: 2;
     color: var(--canccu-color-text-muted);

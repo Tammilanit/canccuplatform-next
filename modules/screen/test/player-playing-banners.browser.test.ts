@@ -76,6 +76,32 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
       expect(d.more?.meta).toBe(`${String(players)} playing`);
     }
   }); // prettier-ignore
+
+  // The server lists twelve games and counts the rest in `others` (contracts/screen.md): the
+  // folded row's "+N more games" counts the games it never listed too (the review of #1091).
+  it("counts the games the server never listed in its \"+N more games\"", async () => {
+    const entry = poolEntry("now_playing", 12) as { view: Record<string, unknown> };
+    entry.view.others = { players: 30, game_count: 8 };
+    const d = await inBox("Dashboard box", { entry }, (page) =>
+      page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
+        const rows = [...(el?.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)") ?? [])]; // prettier-ignore
+        const hidden = rows.filter((r) => r.getClientRects().length === 0);
+        const more = el?.querySelector(".canccu-widget__row--others");
+        const text = (r: Element | null | undefined, part: string) =>
+          r?.querySelector(`.canccu-widget__${part}`)?.textContent ?? "";
+        return {
+          hidden: hidden.length,
+          players: hidden.reduce((sum, r) => sum + (parseFloat(text(r, "meta")) || 0), 0),
+          name: text(more, "name"),
+          meta: text(more, "meta"),
+        };
+      }),
+    );
+    expect(d.hidden).toBeGreaterThan(0);
+    expect(d.name).toBe(`+${String(d.hidden + 8)} more games`);
+    expect(d.meta).toBe(`${String(d.players + 30)} playing`);
+  });
 });
 
 describe.skipIf(browser === undefined)("a long game name on a banner", { timeout: 120_000 }, () => {

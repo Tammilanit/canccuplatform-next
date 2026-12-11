@@ -152,6 +152,7 @@ export function fitGameRows(root: ParentNode): void {
     const rows = [...list.querySelectorAll<HTMLElement>(`.${ROW}:not(.${OTHERS})`)];
     let folded = 0;
     let games = 0;
+    const unlisted = parseFloat(sent?.querySelector(".canccu-widget__unlisted")?.textContent ?? "") || 0; // prettier-ignore
     let others: HTMLElement | null = null;
     const over = () => overflows(box);
     const fold = (keep: number) => {
@@ -163,8 +164,9 @@ export function fitGameRows(root: ParentNode): void {
         others ??= othersRow(box, list);
         const text = others.querySelector(".canccu-widget__meta")?.firstChild;
         if (text) text.textContent = shown(parseFloat(own) + folded);
-        // Playing now's last row says what it holds (#1088, frame r2-10b): "+3 more games".
-        if (playing) moreGames(others, games);
+        // Playing now's last row says what it holds (#1088, frame r2-10b): "+3 more games",
+        // the games the server sent in its own row among them.
+        if (playing) moreGames(others, games + unlisted);
       }
     };
     // Grown for a size before (rows-grow.ts): at this size it is the fit's scale again.

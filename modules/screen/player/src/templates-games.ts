@@ -71,7 +71,12 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el(
           "li",
           null,
-          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("players")])],
+          [
+            el("strong", "name", [t("Other games")]),
+            el("span", "meta", [f("players")]),
+            // Never drawn (games.css): the games it holds, for rows-fit.ts's "+N more games".
+            sec("game_count", el("span", "unlisted", [f("game_count")])),
+          ],
           { class: [t("canccu-widget__row canccu-widget__row--others")] },
         ),
       ),
