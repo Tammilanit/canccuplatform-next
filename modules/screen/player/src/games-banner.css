@@ -74,6 +74,9 @@
       position: relative;
       isolation: isolate;
       overflow: hidden;
+      /* `overflow` zeroes a flex item's automatic minimum, so without this a tight box shrinks the
+         row under its who line and clips it (the row fit, rows-fit.ts, is what keeps the list in). */
+      flex: none;
       grid-template-rows: auto;
 
       > .canccu-widget__meta {

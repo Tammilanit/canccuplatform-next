@@ -59,7 +59,7 @@
   .canccu-widget--agenda_timeline:has(.canccu-widget__stair > li) .canccu-widget__span-text {
     display: block;
     position: absolute;
-    inset-block-start: calc(2 * var(--canccu-u));
+    inset-block-start: calc(2.4 * var(--canccu-u));
     inset-inline-end: calc(2.8 * var(--canccu-u));
     margin: 0;
     line-height: calc(4.8 * var(--canccu-u));

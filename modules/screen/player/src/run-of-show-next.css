@@ -12,7 +12,10 @@
     display: none;
   }
 
-  .canccu-widget--agenda_now:has(> .canccu-widget__pages) {
+  /* Not in a takeover (full, overlay, backdrop): its type is the big title step, which the
+     time column and the one-line titles here would cut. */
+  .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget--agenda_now:has(> .canccu-widget__pages) {
     justify-content: flex-start;
 
     > .canccu-widget__body {
