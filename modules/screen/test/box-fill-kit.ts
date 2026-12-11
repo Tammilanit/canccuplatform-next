@@ -23,7 +23,7 @@ interface Region extends Json {
   widgets: unknown[];
   claim: unknown;
 }
-interface State extends Json {
+export interface State extends Json {
   time: string;
   regions: Region[];
 }
@@ -181,7 +181,7 @@ export function poolEntry(type: string, rows: number): Json {
 /** What a box holds: a widget's entry in its rotation, or a claim over it. */
 export type Holds = { entry: Json } | { claim: Json };
 
-function stateFor(box: Box, holds: Holds): State {
+export function stateFor(box: Box, holds: Holds): State {
   const shape = BOXES[box];
   const state = structuredClone(shape.base === "pulse" ? PULSE : DASHBOARD);
   state.time = POOL_NOW.toISOString();
@@ -253,17 +253,20 @@ export async function stop(): Promise<void> {
   browser = undefined;
 }
 
-/** `holds` drawn in `box`, settled, and `fn` run on the page. */
+/** `holds` drawn in `box`, settled, and `fn` run on the page; `edit` changes the rest first. */
 export async function inBox<T>(
   box: Box,
   holds: Holds,
   fn: (page: Page) => Promise<T>,
   css = "",
+  edit: (state: State) => void = () => undefined,
 ): Promise<T> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const page = await screenPage(browser, code, [1920, 1080], NOW, (await FONT) + css);
   try {
-    await draw(page, stateFor(box, holds));
+    const state = stateFor(box, holds);
+    edit(state);
+    await draw(page, state);
     await page.waitForTimeout(400);
     await tick(page, 0);
     return await fn(page);

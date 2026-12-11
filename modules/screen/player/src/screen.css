@@ -80,6 +80,11 @@
     display: none;
   }
 
+  /* A box that shows nothing under the list that took its cells (box-merge.ts, #1088). */
+  .canccu-region[data-merged-under] {
+    visibility: hidden;
+  }
+
   .canccu-region > * {
     grid-area: 1 / 1;
   }

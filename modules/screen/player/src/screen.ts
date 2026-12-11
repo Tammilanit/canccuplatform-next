@@ -24,6 +24,7 @@ import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
 import { markWide } from "./fit.js";
+import { ColumnMerge } from "./box-merge.js";
 import { fitAll } from "./fit-engine.js";
 import { syncHeaderChips } from "./header-chips.js";
 import { fitAboveMarks } from "./marks-room.js";
@@ -86,6 +87,7 @@ export class Screen {
   private readonly pace = new Choreographer();
   /** A new level waits for the hero's next turn (#787 D13); the turn the hero showed last tick. */
   private readonly gate = new LevelGate();
+  private readonly merge = new ColumnMerge();
   private heroTurn: string | null = null;
 
   constructor(private readonly host: ScreenHost) {}
@@ -206,7 +208,9 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = keptBy(full);
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
-    placeRegions(this.root, drawns, state.layout?.grid.rows ?? 12, barShown(state, now, takeover));
+    const rows = state.layout?.grid.rows ?? 12;
+    const bar = barShown(state, now, takeover);
+    placeRegions(this.root, drawns, rows, bar, this.merge.areas);
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
@@ -241,6 +245,10 @@ export class Screen {
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     markWide(this.root);
     fitAll(this.root, now);
+    this.merge.update(drawns, takeover || bar, () => {
+      placeRegions(this.root, drawns, rows, bar, this.merge.areas);
+      fitAll(this.root, now);
+    });
     syncHeaderChips(this.root, now);
     fitAboveMarks(this.root);
     animateAnnouncements(this.root, now, level);
