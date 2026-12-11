@@ -20,9 +20,16 @@
     }
 
     /* Games folded: the list is full, so its banners stand together at the top with the folded
-       games' line under them (frames r2-10c, r2-10d), not spread over the box (sparse-lists.css). */
+       games' line under them (frames r2-10c, r2-10d), not spread over the box (sparse-lists.css).
+       They share what room the fold left, as the frames' banners fill their box: two in the rail,
+       where the frame fits three, left a quarter of it empty under the line. Grown, never shrunk,
+       so the fit (rows-fit.ts) still sees a list too long for its box. */
     > .canccu-widget__body:has(> .canccu-widget__row--off) {
       justify-content: flex-start;
+
+      > .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
+        flex-grow: 1;
+      }
     }
 
     .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
@@ -46,8 +53,12 @@
     }
 
     /* In the text colour: the lead row's accent would sit on the card's own primary tint. */
+    /* A name longer than its banner ends in "…" (screen.css, Room for the ink): at the row step a
+       32-character name ran past its row, which cut it off. */
     .canccu-widget__row:not(.canccu-widget__row--others) .canccu-widget__name {
       min-width: 0;
+      overflow: clip;
+      text-overflow: ellipsis;
       font-family: var(--canccu-font-display);
       line-height: 1.1;
       white-space: nowrap;

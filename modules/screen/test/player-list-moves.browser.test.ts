@@ -105,15 +105,16 @@ describe.skipIf(browser === undefined)("every list's moves (#1030)", { timeout: 
     expect(arrow).toEqual(["canccu-widget__trend canccu-widget__trend--up", true]);
   });
 
-  it("draws a list of two rows at title, a lone row's count at the large hero's display (#1030 D4)", async () => {
+  it("draws two rows' names at title and their counts a step over number, a lone row's count at the large hero's display (#1030 D4, #1088 frame 10b)", async () => {
     const sizes = (box: Element) => {
       const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
       const at = (sel: string) => [...box.querySelectorAll(sel)].map((e) => (parseFloat(getComputedStyle(e).fontSize) / u).toFixed(1)); // prettier-ignore
       return { names: at(".canccu-widget__row .canccu-widget__name"), counts: at(".canccu-widget__row .canccu-widget__meta") }; // prettier-ignore
     };
     const game = (n: number) => ({ game_id: `g_${String(n)}`, name: `Demo Game ${String(n)}`, players: 10 - n }); // prettier-ignore
-    expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["5.5", "5.5"] }); // prettier-ignore
-    // The Pulse hero is the large hero: a lone count there is a stat at display (D6), else number.
+    expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["12.0", "12.0"] }); // prettier-ignore
+    // Two games grown into the large hero are frame 10b's banners: the count 1.5 × number beside
+    // the name. A lone count there is a stat at display (D6).
     expect(await inHero("now_playing", { available: true, games: [game(1)] }, sizes)).toEqual({ names: ["5.5"], counts: ["16.0"] }); // prettier-ignore
   });
 });
