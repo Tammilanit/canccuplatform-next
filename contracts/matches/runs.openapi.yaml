@@ -777,7 +777,10 @@
                 maxItems: 64
                 items:
                   type: string
-                description: Side ids from 1st place down.
+                description: |
+                  Side ids from 1st place down: at least the places the match's round records
+                  (a bracket match's winner), checked by the core; the rest of the order may
+                  follow, each of the match's sides once (#1083). The order is kept as sent.
     responses:
       "200":
         $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
@@ -821,7 +824,10 @@
                 maxItems: 64
                 items:
                   type: string
-                description: Side ids from 1st place down.
+                description: |
+                  Side ids from 1st place down: at least the places the match's round records
+                  (a bracket match's winner), checked by the core; the rest of the order may
+                  follow, each of the match's sides once (#1083). The order is kept as sent.
     responses:
       "200":
         $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"

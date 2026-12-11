@@ -13,7 +13,7 @@ import {
   next,
   rng_from_seed,
   TourneyError,
-  validate_result,
+  record_result,
   type Format,
   type Template,
 } from "@canccu/tourney-core";
@@ -181,7 +181,11 @@ export function decided(r: Run, m: MatchRow): boolean {
   return winnerOf(r, m) !== null;
 }
 
-/** Records a game's finishing order (ids from 1st place down), checked by the core. */
+/**
+ * Records a game's finishing order (ids from 1st place down), checked by the core: the places
+ * its round records (a bracket match's winner), and the rest, if sent, the match's sides once
+ * each (#1083: tournament's scoring sheet sends every side).
+ */
 export function checkGame(r: Run, m: MatchRow, result: string[], replacing: boolean): void {
   if (m.state === "waiting") throw conflict("match_not_started", "The match has not started.");
   if (m.state === "scored") throw conflict("match_scored", "The match is scored.");
@@ -198,7 +202,7 @@ export function checkGame(r: Run, m: MatchRow, result: string[], replacing: bool
     return;
   }
   try {
-    validate_result(
+    record_result(
       r.run.format as Format,
       { round: m.round, group: m.grp, teams: m.sides, result: null },
       result,

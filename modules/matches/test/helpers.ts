@@ -254,6 +254,7 @@ export interface RunJson {
     sides: { side_id: string; entrant_ids: string[] }[];
     steps: { step: string; state: string }[];
     winner: string | null;
+    games: { number: number; result: string[] }[];
     runner: { name: string } | null;
   }[];
   rounds: { number: number; seed: string }[];

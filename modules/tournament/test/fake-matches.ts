@@ -8,7 +8,7 @@ import { KitError } from "@canccu/kit";
 import type { Event } from "@canccu/kit";
 import { deliverAs, tenantEvent } from "@canccu/kit/testing";
 import { handleMatchesEvent } from "../src/derive.js";
-import { decideMatch, placesFromGames } from "./fake-games.js";
+import { decideMatch, placesFromGames, refusedGame } from "./fake-games.js";
 import { matchesUnavailable } from "../src/errors.js";
 import type { AppDeps } from "../src/http.js";
 import type { AsPerson, CrewAnswer, MatchesClient } from "../src/matches-client.js";
@@ -250,15 +250,15 @@ export class FakeMatches implements MatchesClient {
       if (shot !== undefined) shot.state = String(body?.decision);
       return ok();
     }
-    if (m !== undefined && method === "POST" && tail === "games") {
-      m.games.push({ number: m.games.length + 1, result: body?.result as string[] });
-      decideMatch(run, m);
-      return ok();
-    }
     const edit = /^games\/(\d+)$/.exec(tail);
-    if (m !== undefined && method === "PUT" && edit !== null) {
-      const g = m.games.find((x) => x.number === Number(edit[1]));
-      if (g !== undefined) g.result = body?.result as string[];
+    const game = (method === "POST" && tail === "games") || (method === "PUT" && edit !== null);
+    if (m !== undefined && game) {
+      const refused = refusedGame(run, m, this.sides(run).length, body?.result);
+      if (refused !== null) return refused;
+      const result = body?.result as string[];
+      if (edit === null) m.games.push({ number: m.games.length + 1, result });
+      const g = m.games.find((x) => x.number === Number(edit?.[1]));
+      if (g !== undefined) g.result = result;
       decideMatch(run, m);
       return ok();
     }

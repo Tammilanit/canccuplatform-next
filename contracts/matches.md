@@ -37,7 +37,7 @@ The tournament joins both to its `tournament_lead` and `tournament_crew` presets
 | `entrants` | `{id, user_id, discord_user_id, name}`: the owner's sign-ups, names as they were then |
 | `teams`, `leftovers`, `keep_apart` | Teams `{id, number, name, formed_by, members: [{entrant_id, pinned}]}`; the entrants in no team; the keep-apart pairs of entrant ids |
 | `rounds` | `{number, seed, opened_at, match_ids}`, each with its draw's seed |
-| `matches` | `Match`: `{id, round, group, label, state, sides, runner, steps, games, winner, scored_at}`; `state` is `waiting`, `playing`, `scoring` or `scored`; a side is `{side_id, team_id, name, entrant_ids}` (in solo play the side is the entrant); `games` are `{number, result}` with side ids from 1st place down |
+| `matches` | `Match`: `{id, round, group, label, state, sides, runner, steps, games, winner, scored_at}`; `state` is `waiting`, `playing`, `scoring` or `scored`; a side is `{side_id, team_id, name, entrant_ids}` (in solo play the side is the entrant); `games` are `{number, result}` with side ids from 1st place down, as sent |
 | `next_round_open` | Every match of the latest round is scored and the core has a next round |
 | `rooms` | `{room_key, channel_id, name}`: the voice rooms the bot made (`lobby`, `team:<team id>`) |
 | `requests` | `{id, kind, match_id, state, sent_at, answered_at}`: what the run asked of the bot, `sent` or `answered` |
@@ -77,7 +77,7 @@ Before `make_teams` is taken (otherwise 409 `teams_made`; undo it to change them
 ## Brackets and results
 - **Seeding** (D13): the crew's order (`POST …/seeding` `{side_ids}`, every side once, before Lock), else by strength from earlier results in the same game, else random.
 - **The format** at Lock: the template with `best_of`, `final_best_of`, `third_place`, `reset_final`; with no template, two sides play one match, three or more one heat. `team_limit` caps the sides (409 `over_limit`); the core refuses a format that cannot be (409 `bad_format`).
-- **Games:** `POST …/matches/{match_id}/games` `{result}` records one game (side ids from 1st place down, checked by the core; 400 on a bad result); `PUT …/games/{number}` edits one before the match is scored. A decided match takes no more (409 `match_decided`); one not started or scored, 409 `match_not_started`, `match_scored`. In solo rounds a game lists the match's players, and the match is decided after `rounds` games.
+- **Games:** `POST …/matches/{match_id}/games` `{result}` records one game (side ids from 1st place down: at least the places the match's round records, a bracket match's winner, which the core checks and decides by; the rest of the order may follow, each of the match's sides once, and the order is kept as sent; 400 on a bad result); `PUT …/games/{number}` edits one before the match is scored. A decided match takes no more (409 `match_decided`); one not started or scored, 409 `match_not_started`, `match_scored`. In solo rounds a game lists the match's players, and the match is decided after `rounds` games.
 - **Next round:** `POST …/rounds` once every match of the round is scored (409 `round_not_scored`); the core fills it from the results with its own stored seed; 409 `no_next_round` when the bracket is decided.
 - **Placements** at Score ready: the core's bands (1 the champion, then the format's bands; null "took part"). Solo rounds sum or average each player's places (a missed game counts as that game's last place + 1 in a sum); ties share the place.
 

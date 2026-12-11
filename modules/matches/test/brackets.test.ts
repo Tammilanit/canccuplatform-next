@@ -174,7 +174,7 @@ describe.skipIf(!DATABASE_URL)("brackets and results", () => {
     const [a, b] = m?.sides.map((s) => s.side_id) ?? [];
     const path = `${run.id}/matches/${m?.id ?? ""}/games`;
     expect(runOf(await post(path, { result: [a] })).matches[0]?.winner).toBeNull();
-    expect(errorCode(await post(path, { result: [a, b] }))).toBe("invalid_request");
+    expect(errorCode(await post(path, { result: [a, a] }))).toBe("invalid_request");
     expect(errorCode(await post(path, { result: ["someone"] }))).toBe("invalid_request");
     expect(runOf(await post(path, { result: [b] })).matches[0]?.winner).toBeNull();
     expect(runOf(await post(path, { result: [b] })).matches[0]?.winner).toBe(b);
