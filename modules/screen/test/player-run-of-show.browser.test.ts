@@ -114,8 +114,7 @@ describe.skipIf(browser === undefined)(
               ?.querySelector(".canccu-widget__page-label")
               ?.getBoundingClientRect();
             const dots = foot?.querySelector(".canccu-widget__dots")?.getBoundingClientRect();
-            if (foot === null || foot === undefined || label === undefined || dots === undefined)
-              return null;
+            if (foot === null || label === undefined || dots === undefined) return null;
             const before = getComputedStyle(foot, "::before");
             return { content: before.content, width: parseFloat(before.width), room: dots.left - label.right, image: before.backgroundImage }; // prettier-ignore
           });
