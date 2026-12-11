@@ -74,7 +74,7 @@ const marksIn = (box: Box, entry: Json): Promise<{ glyphs: string[]; marks: Mark
             glyph: /[▲▼–]/.test(before.content),
             width: parseFloat(before.width),
             height: parseFloat(before.height),
-            mask: before.maskImage || before.webkitMaskImage,
+            mask: before.maskImage,
             color: getComputedStyle(m).color,
             offset: (shape.top + shape.height / 2 - cap) / em,
             raise: parseFloat(before.verticalAlign),
