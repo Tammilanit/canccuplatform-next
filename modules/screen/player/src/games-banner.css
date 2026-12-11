@@ -319,4 +319,47 @@
       }
     }
   }
+
+  /* The banners' type (frames r3-10a, 10b, r2-10b, r2-10c), under type-scale.css's selector for
+     the roles, so it outranks the list's row step there. */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget:not(
+      .canccu-widget--announcement,
+      .canccu-is-claim:not(
+        .canccu-widget--hot_game,
+        .canccu-widget--countdown,
+        .canccu-widget--stats
+      )
+    ) {
+    /* Playing now's banners: the name at the banner's own
+       step and the count large beside it, a title in a box and a number in a hero, as drawn; a
+       list drawn smaller or grown keeps the steps below. */
+    &.canccu-widget--now_playing:not([data-rows-small], [data-rows-grown])
+      .canccu-widget__row:not(.canccu-widget__row--others) {
+      > .canccu-widget__name {
+        font-size: var(--canccu-banner-name) !important;
+      }
+
+      &:not(:only-child) > .canccu-widget__meta {
+        font-size: var(--canccu-banner-count) !important;
+      }
+    }
+
+    /* Two or so games grown into a hero as tall as the Pulse's (frame 10b): the count a step over
+       the number, as drawn. */
+    &.canccu-widget--now_playing[data-large][data-rows-grown]
+      .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+      > .canccu-widget__meta {
+      font-size: calc(1.5 * var(--canccu-type-number)) !important;
+    }
+
+    /* Under them the folded games' line, "+6 more games · 10 playing", a slim line at meta (frame
+       r2-10c): at the row step it took two lines, a banner's room. */
+    &.canccu-widget--now_playing
+      .canccu-widget__row--others
+      > :is(.canccu-widget__name, .canccu-widget__meta) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+  }
 }
