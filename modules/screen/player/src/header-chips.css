@@ -16,7 +16,8 @@
 
   .canccu-widget--clock > .canccu-widget__chip[data-chip-away],
   .canccu-widget--clock[data-chips-none] > .canccu-widget__chip,
-  .canccu-widget--clock[data-chips-lean] .canccu-widget__chip-detail {
+  .canccu-widget--clock[data-chips-lean] .canccu-widget__chip-detail,
+  .canccu-widget--clock[data-chips-dateless] > .canccu-widget__meta {
     display: none;
   }
 

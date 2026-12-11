@@ -21,6 +21,10 @@ const PULSE = (
     landscape: State;
   }
 ).landscape;
+/** The Dashboard's header in two halves: the clock's box is the right one (#1088, the stack's shot). */
+const DASHBOARD = JSON.parse(
+  await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
+) as State;
 
 const browser: Browser | undefined = await launch();
 const code: Bundle | undefined = browser === undefined ? undefined : await bundle();
@@ -39,11 +43,19 @@ interface Drawn {
   shown: string[];
   details: number;
   overlaps: boolean;
+  /** Whether the shown chips, the date and the time share one line inside the clock's box. */
+  oneLine: boolean;
 }
 
-async function header(chips: Json[], size: [number, number], ms = 0, css = ""): Promise<Drawn> {
+async function header(
+  chips: Json[],
+  size: [number, number],
+  ms = 0,
+  css = "",
+  base: State = PULSE,
+): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const state = structuredClone(PULSE);
+  const state = structuredClone(base);
   for (const r of state.regions)
     for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips };
   const page = await screenPage(browser, code, size, Date.parse(state.time), css);
@@ -56,12 +68,19 @@ async function header(chips: Json[], size: [number, number], ms = 0, css = ""): 
       const visible = (el: Element) => el.getClientRects().length > 0;
       const chips = [...(clock?.querySelectorAll<HTMLElement>(".canccu-widget__chip") ?? [])];
       const shown = chips.filter(visible);
-      const time = [...(clock?.querySelectorAll(":scope > .canccu-widget__meta, :scope > .canccu-widget__big") ?? [])].map((e) => e.getBoundingClientRect()); // prettier-ignore
+      const time = [...(clock?.querySelectorAll(":scope > .canccu-widget__meta, :scope > .canccu-widget__big") ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0); // prettier-ignore
       const overlaps = shown.some((c) => {
         const r = c.getBoundingClientRect();
         return time.some((t) => r.right > t.left + 1 && r.left < t.right - 1);
       });
+      const mid = (r: DOMRect) => r.top + r.height / 2;
+      const parts = [...shown.map((c) => c.getBoundingClientRect()), ...time];
+      const oneLine =
+        clock !== null &&
+        clock.scrollHeight <= clock.clientHeight + 1 &&
+        parts.every((r) => Math.abs(mid(r) - mid(time[time.length - 1] ?? r)) < r.height / 2);
       return {
+        oneLine,
         shown: shown.map((c) => c.querySelector(".canccu-widget__chip-text")?.textContent ?? ""),
         details: shown.filter((c) =>
           [...c.querySelectorAll(".canccu-widget__chip-detail")].some(visible),
@@ -112,6 +131,18 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       const drawn = await header(long, size);
       expect(drawn.overlaps, String(size[0])).toBe(false);
       expect(drawn.shown.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the date and time on the chip's line in the Dashboard's half header", async () => {
+    const two = [chip("Pizza order 2", "closes 14:55"), chip("Quiet hours", "from 15:10", null)];
+    for (const size of [
+      [1920, 1080],
+      [2560, 1440],
+    ] as [number, number][]) {
+      const drawn = await header(two, size, 0, "", DASHBOARD);
+      expect(drawn.oneLine, String(size[0])).toBe(true);
+      expect(drawn.shown.length, String(size[0])).toBeGreaterThan(0);
     }
   });
 });

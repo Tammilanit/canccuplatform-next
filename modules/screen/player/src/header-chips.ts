@@ -3,8 +3,9 @@
  * the clock's view carries every chip due, nearest first, and the header shows two at a time,
  * turning every 8 s on the server's clock (so every screen of a zone shows the same ones). A chip
  * never covers the date and time: short of room the chips drop their detail first, then the
- * second chip goes (one at a time, turning, its detail back if it fits), and with no room at all
- * none shows.
+ * second chip goes (one at a time, turning, its detail back if it fits), then the date gives way
+ * to the one chip (the time stays: the Pulse's and Dashboard's half header at 1920 holds no chip
+ * beside both), and with no room at all none shows.
  */
 import { pageAt } from "./fit-cascade.js";
 import { measureEpoch } from "./fit.js";
@@ -14,8 +15,18 @@ export const CHIP_MS = 8000;
 /** Chips side by side at most. */
 const AT_ONCE = 2;
 const AWAY = "data-chip-away";
+const LEAN = "data-chips-lean";
+const DATELESS = "data-chips-dateless";
 
-/** Whether a shown chip wraps under, or runs into, the date and time. */
+/** Whether two rectangles sit on one line: they share half the smaller one's height. */
+const sameLine = (a: DOMRect, b: DOMRect): boolean =>
+  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= Math.min(a.height, b.height) / 2;
+
+/**
+ * Whether a shown chip wraps under, or runs into, the date and time, or pushes either onto a line
+ * of its own: in the Dashboard's half header a chip and the date filled the line and the time
+ * wrapped under them, out of the header's box (#1088, the stack's shot).
+ */
 function crowded(clock: HTMLElement, chips: HTMLElement[]): boolean {
   if (clock.scrollWidth > clock.clientWidth + 1) return true;
   const times = [
@@ -23,15 +34,12 @@ function crowded(clock: HTMLElement, chips: HTMLElement[]): boolean {
   ]
     .map((t) => t.getBoundingClientRect())
     .filter((r) => r.width > 0);
-  const line = times[0];
+  const line = times[times.length - 1];
+  if (line !== undefined && times.some((t) => !sameLine(t, line))) return true;
   return chips.some((c) => {
     if (c.hasAttribute(AWAY)) return false;
     const r = c.getBoundingClientRect();
-    if (
-      line !== undefined &&
-      Math.abs(r.top + r.height / 2 - (line.top + line.height / 2)) > line.height / 2
-    )
-      return true;
+    if (line !== undefined && !sameLine(r, line)) return true;
     return times.some((t) => r.right > t.left + 1 && r.left < t.right - 1);
   });
 }
@@ -58,18 +66,17 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     const key = `${String(clock.clientWidth)}:${String(chips.length)}:${String(turn)}:${measureEpoch()}`;
     if (clock.dataset.chipsKey === key) continue;
     clock.dataset.chipsKey = key;
-    clock.removeAttribute("data-chips-lean");
     clock.removeAttribute("data-chips-none");
-    // Two whole, two without their detail, one whole, one without its detail, then none.
-    // Two whole, two without their detail, one whole, one without its detail, then none: the
-    // same for every turn, so the header does not change its shape from turn to turn.
-    const per = [AT_ONCE, 1].find((n) => {
-      clock.removeAttribute("data-chips-lean");
-      if (fitsEvery(clock, chips, n)) return true;
-      clock.setAttribute("data-chips-lean", "");
+    // Two whole, two without their detail, one whole, one without its detail, one without the
+    // date, then none: the same for every turn, so the header keeps its shape from turn to turn.
+    const tries: [number, ...string[]][] = [[AT_ONCE], [AT_ONCE, LEAN], [1], [1, LEAN], [1, LEAN, DATELESS]]; // prettier-ignore
+    const fit = tries.find(([n, ...marks]) => {
+      for (const mark of [LEAN, DATELESS]) clock.toggleAttribute(mark, marks.includes(mark));
       return fitsEvery(clock, chips, n);
     });
-    clock.toggleAttribute("data-chips-none", per === undefined);
-    show(chips, per ?? 1, pageAt(now, CHIP_MS, Math.ceil(chips.length / (per ?? 1))));
+    if (fit === undefined) for (const mark of [LEAN, DATELESS]) clock.removeAttribute(mark);
+    const per = fit?.[0] ?? 1;
+    clock.toggleAttribute("data-chips-none", fit === undefined);
+    show(chips, per, pageAt(now, CHIP_MS, Math.ceil(chips.length / per)));
   }
 }
