@@ -40,4 +40,22 @@ describe.skipIf(browser === undefined)("the fit sweep", { timeout: 300_000 }, ()
           expect(named, `${box} ${type} ${label}`).toEqual([]);
         }
       });
+
+  // The stack's guard (headings): a leaderboard of one row stood 104 px under the other boxes'
+  // headings, its short list centred in the box with its heading.
+  for (const box of ["Dashboard box", "Pulse rail"] as Box[])
+    it(`${box}: every list's heading stands at the same height, whatever its count`, async () => {
+      const tops: string[] = [];
+      for (const type of FIT_TYPES)
+        for (const n of [1, 5, 90]) {
+          const top = await inBox(box, { entry: fitEntry(type, n) }, (page) => page.evaluate((t) => {
+            const w = document.querySelector(`.canccu-region > .canccu-widget--${t}`);
+            const title = w?.querySelector(":scope > .canccu-widget__title");
+            return title && w ? Math.round(title.getBoundingClientRect().top - w.getBoundingClientRect().top) : -1;
+          }, type), GEOMETRY); // prettier-ignore
+          tops.push(`${type} ${String(n)}: ${String(top)}`);
+        }
+      const first = Number(tops[0]?.split(": ")[1]);
+      expect(tops).toEqual(tops.map((t) => `${t.split(": ")[0] ?? ""}: ${String(first)}`));
+    });
 });

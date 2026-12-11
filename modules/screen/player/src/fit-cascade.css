@@ -10,6 +10,12 @@
     --canccu-type-row: calc(var(--canccu-fit-step, 4) * var(--canccu-u));
   }
 
+  /* The list takes the box's height under its heading, so its heading stands at the box's top as
+     every box's does (the guard's headings), not centred down with a short list. */
+  .canccu-region > .canccu-widget[data-fit-stage] > .canccu-widget__body {
+    flex: 1 1 auto;
+  }
+
   .canccu-widget[data-fit-stage] > .canccu-widget__body > .canccu-widget__row {
     /* A rank, the name, the count: one line, the name taking what is left. */
     /* canccu-grid: fixed screen — a fitted row's rank, name and count on one line */
