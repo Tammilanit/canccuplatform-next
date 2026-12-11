@@ -10,7 +10,7 @@
 
 **Spec:** [issue #1088](https://github.com/Tammilanit/canccuplatform-next/issues/1088), the lead's handover `plans/s1-redesign/`: `FINAL.md` (the current frame for each item), `r2-style.md` (the style spec, including the trend marker and the header chips), `notes.md` and `r2-notes.md` (the cascade's exact rule, r2 §1; Playing now's rule, r2 §4), and `decisions-2026-12-11-redesign.md`. The type scale of [issue-1030](issue-1030.md) (§3) and the layout guard (#1007) are the base this builds on.
 
-**Status:** this plan is for the lead's OK. The questions at the end each carry a recommendation, and the plan follows those recommendations until the lead answers otherwise.
+**Status:** accepted by the lead (2026-12-11), all four questions as recommended: merge only over an empty or waiting box plus the stacked run-of-show pair; chips from food orders and `quiet_hours` (a per-kind agenda flag is a follow-up); no slow scroll; dropping `agenda_timeline` from the default rotation is additive.
 
 ## Global constraints
 - The floor is the type scale's `meta` step, **3.4u** (33 px at 1080 high, #1030). No text in a box goes below it. The cascade picks **scale steps** (`TYPE_STEPS` = 3.4, 4, 4.4, 5.5, 8, 16), never a size in between, so the guard's `scale` check keeps holding.
