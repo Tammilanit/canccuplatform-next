@@ -158,6 +158,26 @@
       .canccu-widget__body {
       font-size: var(--canccu-type-row) !important;
     }
+
+    /* Still cut there (a 60-character title and a 140-character line, E17's longest, in the
+       Dashboard's 600 px hero), the hall's floors give way before the text does: text is never
+       cut (#1088). The title steps to title, then row, and the line to meta, the cascade's
+       floor; a card that fits keeps the floors above. */
+    [data-role="hero"]
+      > &.canccu-is-claim:is([data-canccu-down="2"], [data-canccu-down="3"])
+      .canccu-widget__title {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    [data-role="hero"] > &.canccu-is-claim[data-canccu-down="4"] .canccu-widget__title {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    [data-role="hero"]
+      > &.canccu-is-claim[data-canccu-down]:is([data-canccu-down="3"], [data-canccu-down="4"])
+      .canccu-widget__body {
+      font-size: var(--canccu-type-meta) !important;
+    }
   }
 
   /* A claim's label in the hero, which is a box too: the box's heading step. */
