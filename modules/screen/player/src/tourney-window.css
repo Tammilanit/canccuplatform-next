@@ -16,7 +16,7 @@
     --canccu-tw-cyan: #67e8f9;
     --canccu-tw-gold: var(--canccu-tourney-gold, #f6c453);
     --canccu-tw-green: #86efac;
-    --canccu-tw-red: #fda4af;
+    --canccu-tw-red: #fecdd3;
     --canccu-tw-violet: #8b7cf6;
     --canccu-tw-muted: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
     gap: calc(1.6 * var(--canccu-u));
@@ -30,7 +30,8 @@
     gap: calc(2.4 * var(--canccu-u));
     min-width: 0;
   }
-  .canccu-widget__tw-chip {
+  /* Two classes: the screen's p reset outweighs one and would take the pill's padding. */
+  .canccu-widget .canccu-widget__tw-chip {
     flex: none;
     width: max-content;
     overflow: visible;
