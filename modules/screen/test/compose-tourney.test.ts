@@ -207,7 +207,7 @@ describe("the tournament's hero claim", () => {
   it("colours each team and steps the live bracket's rounds, the final with its best of and time", () => {
     const teams = feed({ kind: "teams", teams: [{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }, { name: "E" }] }); // prettier-ignore
     const drawn = (tourneyClaim(facts(teams))?.content as Record<string, any>).teams.teams;
-    expect(drawn.map((t: { color: number }) => t.color)).toEqual([1, 2, 3, 4, 1]);
+    expect(drawn.map((t: { color: number }) => t.color)).toEqual([1, 2, 3, 4, 5]);
     const bracket = feed({ mode: "bracket", round: 2, rounds: 3, matches: [
       { label: "M1", round: 1, state: "scored", live: false, winner: "Red", teams: [{ name: "Red", score: 2 }, { name: "Blue", score: 1 }] },
       { label: "M2", round: 2, state: "playing", live: true, winner: null, teams: [{ name: "Red", score: 0 }, { name: "Gold", score: 1 }] },

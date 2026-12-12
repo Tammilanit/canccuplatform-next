@@ -7,6 +7,7 @@
 import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
+import { WINDOW, windowHead, windowOwn } from "./tourney-window.js";
 
 type Data = Record<string, unknown>;
 
@@ -229,7 +230,11 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   own.voice = away.length > 0 ? { people: away } : null;
   const join = typeof fields.join_path === "string" ? facts.origin + fields.join_path : null;
   const game = (session.game ?? {}) as Data;
+  // The window's phases as the redesigned frames draw them (#1089, tourney-window.ts).
+  const window = windowOwn(kind, fields, own, session, facts);
+  if (window !== null) Object.assign(own, window);
   return {
+    ...(WINDOW.has(kind) ? windowHead(session) : {}),
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
     look: kind.replace("_", "-"),
