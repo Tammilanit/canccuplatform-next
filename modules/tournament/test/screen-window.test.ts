@@ -54,6 +54,9 @@ describe("the window's pure parts", () => {
     const linked = [{ ...row(2, "Juno", 14), person: { ...person("Juno"), discord_user_id: "d_juno" } }]; // prettier-ignore
     expect(standingOf(linked, { ...person("Juno", null), discord_user_id: "d_juno" })).toMatchObject({ text: "2nd · 14 pts" }); // prettier-ignore
     expect(standingOf(STANDINGS, person("Pike"))).toBeNull();
+    // Past 3rd: 11th to 13th, then 21st, 22nd, 23rd.
+    const far = [11, 12, 13, 21, 22, 23, 24, 101, 111].map((n) => row(n, `P${String(n)}`, 1));
+    expect(far.map((r) => standingOf(far, r.person)?.text.split(" ")[0])).toEqual(["11th", "12th", "13th", "21st", "22nd", "23rd", "24th", "101st", "111th"]); // prettier-ignore
   });
 
   test("a move since the last session: up, down, or nothing at all", () => {

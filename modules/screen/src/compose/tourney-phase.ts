@@ -7,7 +7,7 @@
 import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
-import { WINDOW, windowHead, windowOwn } from "./tourney-window.js";
+import { WINDOW, place, windowHead, windowOwn } from "./tourney-window.js";
 
 type Data = Record<string, unknown>;
 
@@ -31,8 +31,6 @@ const step = (part: number, whole: number) =>
   whole > 0 ? Math.max(0, Math.min(STEPS, Math.round((STEPS * part) / whole))) : 0;
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 const num = (v: unknown, or = 0) => (typeof v === "number" ? v : or);
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
 const initial = (name: unknown) =>
   Array.from(typeof name === "string" ? name.trim() : "")[0]?.toUpperCase() ?? "?";
 /** The teams' colours, in turn (sheet plan-screen-phases, 2): cyan, pink, gold, green. */

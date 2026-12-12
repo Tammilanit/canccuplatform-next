@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
+import { place } from "../src/compose/tourney-window.js";
 
 const NOW = new Date("2026-12-11T20:55:11Z");
 const SESSION: Record<string, unknown> = {
@@ -188,6 +189,11 @@ describe("the window's frames (#1089)", () => {
     const tip = content("live", { ...fields, race: fresh }, { ...SESSION, number: null, of: null }).live.cycle[0].race; // prettier-ignore
     expect(tip.over_text).toBe("Demo Game Cup · top 4 play the final");
     expect(tip.tip).toEqual({ name: "Juno", points_text: "1 point", goal: "to take 4th", left_text: null }); // prettier-ignore
+  });
+
+  it("writes a place past 3rd as English does: 11th to 13th, 21st, 22nd, 23rd", () => {
+    const far = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 112];
+    expect(far.map(place)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "112th"]); // prettier-ignore
   });
 
   it("takes the evening's footage around the live cycle, muted, never while a match breaks in (q7)", () => {

@@ -7,8 +7,11 @@
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-export const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
+/** A place as the screens write it: "21st", "12th", "103rd" (the scoring page's `ordinal`). */
+export const place = (n: number) => {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${String(n)}${tail}`;
+};
 const MINUTE = 60_000;
 
 /** A side's games won so far, or null before the match's first game is entered. */

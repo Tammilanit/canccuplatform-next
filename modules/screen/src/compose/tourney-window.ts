@@ -17,8 +17,11 @@ const at = (v: unknown, facts: ZoneFacts): string | null => {
   const iso = str(v);
   return iso === null || !Number.isFinite(Date.parse(iso)) ? null : textOf(iso, facts);
 };
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
+/** A place: "21st", "12th", "103rd". */
+export const place = (n: number) => {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${String(n)}${tail}`;
+};
 const initial = (name: unknown) =>
   Array.from(typeof name === "string" ? name.trim() : "")[0]?.toUpperCase() ?? "?";
 
