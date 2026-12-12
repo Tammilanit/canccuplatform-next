@@ -333,19 +333,8 @@
     --canccu-game: var(--canccu-game-4);
   }
 
-  /*
-   * A chart in a turning hero (#1102): the rotation's foot, its bar and dots 2.4u over the box's
-   * edge (widgets.css), takes a row of its own under the chart, as the Dashboard hero's spacer
-   * gives it (dashboard.css), so the hours stand above it. The type scale's 2u foot padding
-   * (type-scale.css) would put them under the bar. A hidden hour is one the player found touching
-   * its neighbour (graph-axis.ts).
-   */
-  .canccu-layout:not(.canccu-layout--dashboard)
-    > .canccu-region:has(> .canccu-rotation:not(.canccu-rotation--ring))
-    > .canccu-widget--activity_graph:not(.canccu-is-claim) {
-    padding-bottom: calc(5.2 * var(--canccu-u));
-  }
-
+  /* An hour the player found touching its neighbour (graph-axis.ts). The foot's room under the
+     hours is widgets.css's. */
   .canccu-widget__hour--off {
     visibility: hidden;
   }

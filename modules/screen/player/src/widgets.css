@@ -140,6 +140,25 @@
   }
 
   /*
+   * A time axis in a turning box (#1102): a chart's hours, the coming hours' ticks. The foot, its
+   * bar and dots 2.4u over the box's edge and 1.2u high, takes a row of its own under the axis, a
+   * spacer as the Dashboard hero's (dashboard.css), not padding: the type scale's 2u foot padding
+   * (type-scale.css) and a theme's own card padding (Terminal's, Level up's) replace the 7u above
+   * and put the hours under the bar. The spacer is the foot's whole height over the edge, so the
+   * card's padding, whatever the theme makes it, is the gap above the bar.
+   */
+  .canccu-layout:not(.canccu-layout--dashboard)
+    > .canccu-region:has(> .canccu-rotation:not(.canccu-rotation--ring))
+    > .canccu-widget:is(.canccu-widget--activity_graph, .canccu-widget--agenda_timeline):not(
+      .canccu-is-claim
+    )::after {
+    content: "";
+    flex: none;
+    order: 99;
+    height: calc(3.6 * var(--canccu-u));
+  }
+
+  /*
    * Statistics (sheet 10, Right now): each number big with its trend arrow beside it on the same
    * line and its label under it, side by side. Each keeps its own width, with a real gap: in equal
    * columns a long number ran into the next one, and its flat arrow read as a minus. One that does
