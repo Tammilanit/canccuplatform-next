@@ -13,7 +13,8 @@ not know shows as not clean.
 
 #1089: the lobby's line in `#tournaments` (`lobby_line`, keyed by run) goes with its room, edited
 to "lobby closed" as a release does; the cleanup counts the lines its release closed. A line whose
-room row is already gone (a stop between the two deletes) is deleted by key: a rerun cleans it."""
+room row is already gone (a stop between the two deletes) is deleted by key: a rerun cleans it.
+A line whose room Discord kept stays with it, for the rerun's release to close."""
 
 from __future__ import annotations
 
@@ -26,13 +27,16 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .footage_pickup import ASK
-from .match_rooms import LOBBY_LINE
+from .match_rooms import LOBBY, LOBBY_LINE
 
 POSTS = (
     "(kind = 'run_of_show' AND key = ANY($1::text[]))"
     f" OR (kind = '{ASK}' AND key = ANY($2::text[]))"
 )
-ORPHAN_LINES = f"(kind = '{LOBBY_LINE}' AND key = ANY($3::text[]))"
+ORPHAN_LINES = (
+    f"(kind = '{LOBBY_LINE}' AND key = ANY($3::text[]) AND NOT EXISTS"
+    f" (SELECT 1 FROM bot_match_rooms r WHERE r.run_id = bot_posts.key AND r.room_key = '{LOBBY}'))"
+)
 ANY_POST = "key = ANY($3::text[])"
 LINES = f"SELECT count(*) FROM bot_posts WHERE kind = '{LOBBY_LINE}' AND key = ANY($1::text[])"
 

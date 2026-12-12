@@ -111,6 +111,21 @@ async def test_a_lobby_line_left_without_its_room_goes_too(env: Any) -> None:
     assert (await post(app, "residue")).json() == {"left": {}}
 
 
+async def test_a_lobby_line_stays_while_discord_keeps_its_room(env: Any) -> None:
+    """Discord refuses the room's delete: the room row stays, and so does its line, so the rerun
+    that removes the room edits the line to "lobby closed" (never an "#unknown" mention)."""
+    w = await match_world(env)
+    room = await open_lobby(w)
+    w.env.discord.fail_next(403, path=f"/channels/{room}", method="DELETE")
+    app = app_of(w, True)
+    assert (await post(app, "cleanup")).json() == {"removed": {}}
+    both = {"bot_match_rooms": 1, "bot_posts": 1}
+    assert (await post(app, "residue")).json() == {"left": both}
+    assert (await post(app, "cleanup")).json() == {"removed": both}
+    assert w.env.discord.messages[w.tournaments][-1]["content"].endswith(": lobby closed.")
+    assert (await post(app, "residue")).json() == {"left": {}}
+
+
 async def test_the_sessions_footage_asks_go_and_the_residue_counts_any_kind(env: Any) -> None:
     """#1084: the footage ask is keyed by its session, not an agenda event; and a post of any kind
     keyed by one of the run's ids shows in the residue, so a kind the delete misses is not clean."""
