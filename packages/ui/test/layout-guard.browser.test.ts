@@ -95,6 +95,16 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(checks(await problems(box("right_now", 40, 40, "leaderboard", bare)))).toEqual(["cut right_now"]);
   }); // prettier-ignore
 
+  it("fails a list with more than one name ending in …, and passes one (#1088, the cascade's L… columns)", async () => {
+    const row = (name: string) => `<li><strong class="canccu-widget__name" style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${name}</strong></li>`;
+    const list = (names: string[]) => `<p class="canccu-widget__title">Still missing</p><ul>${names.map(row).join("")}</ul>`;
+    const nick = "ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!";
+    expect(await problems(box("right_now", 40, 40, "leaderboard", list([nick, "Nova", "Juno"])))).toEqual([]);
+    const cut = await problems(box("right_now", 40, 40, "leaderboard", list([nick, `Kestrel${nick}`, "Juno"])));
+    expect(checks(cut)).toEqual(["cut right_now"]);
+    expect(cut[0]?.detail).toBe('2 items of one list end in "…"');
+  }); // prettier-ignore
+
   it("fails a name a line clamp cuts across, with no …, and passes it clamped at its foot (#1023)", async () => {
     // Live, Synthwave at 2560: "World of Warcraft: F", one line cut mid-letter in a clamped box.
     const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';

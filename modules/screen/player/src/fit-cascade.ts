@@ -3,8 +3,9 @@
  * `r2-01-rules-b-fit-cascade`): every list box runs the same steps, in order. Grow: a short list
  * takes a larger step of the type scale, with avatars. Scale: down the scale to the floor, the
  * `meta` step (3.4u, 33 px at 1080 high, #1030), never below. Condense: columns at the floor,
- * avatars and second lines dropped, while 4 of 5 names still fit whole. Pages: at most 3, at the
- * widest column count allowed. "+N more": past 3 pages (or at once, for a list without pages) the
+ * avatars and second lines dropped, while every name still fits whole (the lead's plan-vs-build
+ * check: four columns of "L…" broke the core rule). Pages: at most 3, at the widest column count
+ * allowed. "+N more": past 3 pages (or at once, for a list without pages) the
  * last page gives its bottom row to the line. Text is never cut; only a name still too wide at the
  * floor ends in "…", which is why the floor step accepts any width.
  *
@@ -69,9 +70,6 @@ export interface CascadePlan {
 /** Pages a list turns at most: a turn stays short (8 s a page). */
 export const MAX_PAGES = 3;
 
-/** The share of names that must fit whole for a column count to be allowed: 4 of 5. */
-const WHOLE = 0.8;
-
 /**
  * Items not shown when `pages` pages of `perPage` items turn and the last holds only `lastPage`
  * beside the "+N more" line.
@@ -87,11 +85,15 @@ export function pageAt(serverMs: number, holdMs: number, pages: number): number 
   return Math.floor(serverMs / holdMs) % pages;
 }
 
-/** The width 4 of 5 names stay within, in em. */
-function wholeEms(ems: readonly number[]): number {
-  if (ems.length === 0) return 0;
-  const sorted = [...ems].sort((a, b) => a - b);
-  return sorted[Math.max(0, Math.ceil(WHOLE * sorted.length) - 1)] ?? 0;
+/**
+ * The widest name a column must hold whole, in px at `step`: every name but one nick far longer
+ * than all the others (twice the next), which may end in "…" (rule 7, the 32-character nick). A
+ * list whose names run to many lengths keeps them all whole and pages instead.
+ */
+function wholeWidth(m: Measure, step: number, lean: boolean): number {
+  const widths = m.ems.map((em) => em * step * m.u).sort((a, b) => b - a);
+  const [widest = 0, next = 0] = widths;
+  return (widest > 2 * next ? next : widest) + m.lead(step, lean);
 }
 
 export function planCascade(m: Measure, p: Profile): CascadePlan {
@@ -117,10 +119,10 @@ export function planCascade(m: Measure, p: Profile): CascadePlan {
     }
   }
 
-  // Condense: columns at the floor while 4 of 5 names fit whole.
+  // Condense: columns at the floor while every name fits whole; past that, pages.
   const lean = floor < p.leanBelow;
   const rows = rowsAt(floor, lean);
-  const name = wholeEms(m.ems) * floor * m.u + m.lead(floor, lean);
+  const name = wholeWidth(m, floor, lean);
   let columns = 1;
   for (let c = 2; p.columns; c += 1) {
     if (name > (m.width - m.gap * (c - 1)) / c) break;

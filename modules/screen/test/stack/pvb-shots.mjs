@@ -90,8 +90,8 @@ export const PVB_DRAWN = {
 }; // prettier-ignore
 
 /**
- * The cascade's rule 7 in the lobby's panel: no name cut but one the engine ends in "…" at the
- * floor (`data-fit-clip`), and no row past the panel's foot.
+ * The cascade's rule 7 in the lobby's panel: no name cut but the one the engine ends in "…" at
+ * the floor (`data-fit-clip`), and no row past the panel's foot.
  */
 async function cascadeFits(page) {
   const sel = ".canccu-region--_full .canccu-widget__tourney-panel";
@@ -108,6 +108,9 @@ async function cascadeFits(page) {
       .map((r) => r.textContent);
   });
   if (cut.length > 0) throw new Error(`the panel cuts ${cut.join(", ")}`);
+  // "…" is for the one nick too wide at the floor; more mean the columns were set too tight.
+  const dots = await page.$$eval(`${sel} .canccu-widget__name[data-fit-clip]`, (names) => names.filter((n) => n.getClientRects().length > 0).map((n) => n.textContent)); // prettier-ignore
+  if (dots.length > 1) throw new Error(`the panel ends ${dots.join(", ")} in "…"`);
 }
 
 /** What each view checks before its shot: the run of show's page, the chips, the cascade. */

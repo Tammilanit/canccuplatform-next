@@ -66,10 +66,12 @@
       font-size: var(--canccu-type-row);
     }
 
+    /* The step's size: screen.css draws every name at the band step, whatever the plan. */
     .canccu-widget__name {
       display: block;
       min-width: 0;
       white-space: nowrap;
+      font-size: var(--canccu-type-row);
     }
 
     .canccu-widget__name[data-fit-clip] {

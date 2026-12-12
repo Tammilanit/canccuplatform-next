@@ -19,7 +19,7 @@ Every box measures itself whenever its size, its content, a font or the look cha
 
 1. **Grow.** Short content gets bigger rows (up to the type scale's title step), art and extra facts; a lone row's count reads as a stat.
 2. **Scale to the floor.** Rows and type step down the type scale (#1030), never to a size in between, and never below the floor, 33 px at 1920 × 1080 (the `meta` step).
-3. **Condense.** At the floor a list goes to columns, read down then across, while 4 of 5 names still fit whole; avatars and second lines drop first (they show only while the type is 44 px or more).
+3. **Condense.** At the floor a list goes to columns, read down then across, while every name still fits whole; past that it pages. Only one nick far longer than the rest (twice the next) may end in "…" and holds no column back. Avatars and second lines drop first (they show only while the type is 44 px or more).
 4. **Pages.** Then pages of what fits, at most 3, 8 s each, with page dots. Every screen of a zone shows the same page (the server's clock). A slow scroll is for feeds only; no widget is a feed yet.
 5. **"+N more".** Past 3 pages, or at once for a list without pages, the last page gives its bottom row to "+N more", N being the items not shown.
 

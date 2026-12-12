@@ -76,10 +76,33 @@ describe("planCascade", () => {
     expect(plan).toMatchObject({ stage: "more", columns: 3, perPage: 27, pages: 3, more: 12 });
   });
 
-  it("a long 80th-percentile name holds the columns back: pages of one column", () => {
+  it("names too wide for a column hold the columns back: pages of one column", () => {
     const ems = Array.from({ length: 20 }, (_, i) => (i % 5 === 0 ? 6.5 : 30));
     const plan = planCascade(measure(490, ems), LIST);
     expect(plan).toMatchObject({ stage: "pages", columns: 1, perPage: 12, pages: 2 });
+  });
+
+  // The lead's plan-vs-build check: 60 short names and a few long ones took four columns, and the
+  // long ones ended in "…". A column is allowed only while every name still fits whole.
+  it("one name that would not fit a column whole holds the columns back, however short the rest", () => {
+    const ems = Array.from({ length: 60 }, (_, i) => (i === 7 ? 4.5 : 2.5));
+    const plan = planCascade(measure(490, ems), LIST);
+    expect(plan).toMatchObject({ stage: "pages", columns: 4, perPage: 48, pages: 2 });
+    const short = planCascade(
+      measure(
+        490,
+        Array.from({ length: 60 }, () => 2.5),
+      ),
+      LIST,
+    );
+    expect(short).toMatchObject({ stage: "condense", columns: 5 });
+  });
+
+  it("one nick far longer than the rest ends in … and holds no columns back", () => {
+    for (const nick of [30, 14]) {
+      const plan = planCascade(measure(490, [nick, ...names(59)]), LIST);
+      expect(plan).toMatchObject({ stage: "pages", columns: 3, perPage: 36, pages: 2 });
+    }
   });
 
   it("a 32-character nick takes the list to the floor, where it may end in …", () => {

@@ -17,6 +17,7 @@ import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
+import { PVB_DRAWN, PVB_HANDS } from "./pvb-shots.mjs";
 
 const LANDSCAPE = [
   [1920, 1080],
@@ -95,7 +96,15 @@ export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
 const POOL_8 = POOL_HANDS["dashboard-pool-8"];
 const sweptIn = (theme) =>
   theme === "default" ? fitViews("dashboard", POOL_8) : [presetView(POOL_8)];
-const PULSE_SWEEP = { theme: "default", views: fitViews("pulse") };
+/**
+ * The cascade's lobby with 60 and 90 names (the lead's plan-vs-build check): four columns of "L…"
+ * passed the guard, which now fails a list with more than one name ending in "…".
+ */
+const LOBBY = [60, 90].map((n) => {
+  const view = `pvb-r2-01-rules-b-fit-cascade-${String(n)}`;
+  return [`pulse-lobby-${String(n)}`, PVB_HANDS[view], PVB_DRAWN[view]];
+});
+const PULSE_SWEEP = { theme: "default", views: [...fitViews("pulse"), ...LOBBY] };
 
 /** A theme's passes, each a size on one layout with its views: the guard's, or the sweep's. */
 const passesOf = (theme, sweep) =>

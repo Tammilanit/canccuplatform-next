@@ -193,6 +193,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       unit > 0 &&
       !layout.classList.contains("canccu-layout--ambient");
     let edgeHit: Element | undefined;
+    // A list's items ending in "…": one nick too wide at the floor may (rule 7, #1088), no more.
+    const dotted = new Map<Element, Element[]>();
     for (const el of texts) {
       // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023),
       // and so is the rest of a line it ends in "…" (#1088): whether it may hide them is the cut
@@ -217,6 +219,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         if ([...range.getClientRects()].some((t) => t.width > 0 && !inside(glow(t), pad)))
           add("clipped", box, el, `its glow of ${String(blur)} px is cut at its own edge`);
       }
+      if (clips(el) && dotsAcross(s) && el.scrollWidth > el.clientWidth + SLACK) { const k = el.closest("ul, ol") ?? box.widget; dotted.set(k, [...(dotted.get(k) ?? []), el]); } // prettier-ignore
       if (
         clips(el) &&
         ((el.scrollWidth > el.clientWidth + SLACK && !dotsAcross(s)) ||
@@ -290,6 +293,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         }
       }
     }
+    for (const [, els] of dotted)
+      if (els.length > 1) add("cut", box, els[0] ?? box.widget, `${String(els.length)} items of one list end in "…"`); // prettier-ignore
     if (edgeHit !== undefined && role !== "ticker")
       add("padding", box, edgeHit, `it runs to within ${EDGE.toFixed(0)} px of its box's edge`);
     // The marks over each other.
