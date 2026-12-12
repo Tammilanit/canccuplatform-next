@@ -302,6 +302,9 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
       el.textContent = left <= 0 ? "" : `in ${chipText(left)}`;
       continue;
     }
+    // The window's "Starts 23:00 · in 04:47" keeps its time and drops the countdown once it passes.
+    const counting = el.closest<HTMLElement>(".canccu-widget__tw-in");
+    if (counting !== null) counting.hidden = left <= 0;
     // A story's step counts its last hour as minutes and seconds, at hero size (sheet 08, 7).
     el.textContent =
       left <= 3_600_000 && el.closest(".canccu-is-claim") !== null

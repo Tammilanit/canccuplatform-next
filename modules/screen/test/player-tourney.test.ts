@@ -5,7 +5,7 @@
  * dealt one at a time (tourney-motion.ts), and `tournament_progress` draws its stepped bar.
  */
 import { describe, expect, it } from "vitest";
-import { drawWidget } from "../player/src/widget.js";
+import { drawWidget, fillCountdowns } from "../player/src/widget.js";
 import { DEAL_MS, countUps, dealFinalists } from "../player/src/tourney-motion.js";
 import { tourneyClaim, tourneyFields } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
@@ -74,6 +74,22 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tourney-panel .canccu-widget__tourney-names li")).toEqual(["kestrel", "Pike"]); // prettier-ignore
     const solo = drawn({ kind: "lobby", session: { ...SESSION, team_size: 1 }, present: [], missing: [] }); // prettier-ignore
     expect(solo.querySelector(".canccu-widget__tw-teams-at")).toBeNull();
+  });
+
+  it("drops the countdowns of the lobby once the start has passed, never an empty \"Teams in\"", () => {
+    const el = drawn({ kind: "lobby", present: [{ name: "Nova" }], missing: [] });
+    const start = Date.parse(SESSION.starts_at);
+    const teams = el.querySelector<HTMLElement>(".canccu-widget__tw-teams-at");
+    const countdown = el.querySelector<HTMLElement>(".canccu-widget__tw-when .canccu-widget__tw-in"); // prettier-ignore
+    fillCountdowns(el, start - 90_000);
+    expect(teams?.hidden).toBe(false);
+    expect(countdown?.hidden).toBe(false);
+    expect(countdown?.textContent).toBe(" · in 00:01:30");
+    fillCountdowns(el, start + 60_000);
+    expect(teams?.hidden).toBe(true);
+    expect(countdown?.hidden).toBe(true);
+    // The start itself stays: "Starts 17:00".
+    expect(el.querySelector(".canccu-widget__tw-when strong")?.textContent).toBe("17:00");
   });
 
   it("draws each team in its colour with a voice disc and the cup standing per player, no voice bar", () => {

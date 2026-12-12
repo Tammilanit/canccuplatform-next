@@ -19,8 +19,8 @@ const when = (label: string, text: string, target: string): TreeNode =>
   el("p", "tw-when", [
     t(`${label} `),
     el("strong", "tw-time", [f(text)]),
-    t(" · in "),
-    el("time", "tw-time", [], { datetime: [f(target)] }),
+    // Its own box, so the player hides " · in" once the time has passed (widget.ts).
+    el("span", "tw-in", [t(" · in "), el("time", "tw-time", [], { datetime: [f(target)] })]),
   ]);
 const avatar = (field = "initial") => el("span", "tw-avatar", [f(field)], hidden);
 
@@ -69,8 +69,9 @@ const LOBBY: TreeNode = sec(
       sec("signed_up", el("p", "tw-big-line", [el("strong", "tourney-count", [f("count")]), t(" signed up")])), // prettier-ignore
       sec("bar", el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", "bar"))])),
       sec("starts_text", when("Starts", "starts_text", "session.starts_at")),
-      // "Teams in …" counts like the hub's chip (widget.ts, chip-time); none on a solo game.
-      sec("teams_at", el("p", "tw-teams-at", [t("Teams in "), el("time", "chip-time", [], { datetime: [f("teams_at")] })])), // prettier-ignore
+      // "Teams in …" counts like the hub's chip, and goes with it at the start (widget.ts,
+      // chip-time); none on a solo game.
+      sec("teams_at", el("p", null, [t("Teams in "), el("time", "chip-time", [], { datetime: [f("teams_at")] })], { class: [t("canccu-widget__tw-teams-at canccu-widget__chip")] })), // prettier-ignore
       sec(
         "room",
         el("div", "tw-room", [
