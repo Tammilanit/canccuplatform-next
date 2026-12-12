@@ -1,16 +1,22 @@
 name: CI
 
+# Tiered (#1093, docs/ci.md#ci-tiers): a pull request runs only the module legs its changed paths
+# affect; the merge queue, a push to main and the nightly run every one, so a cross-module break
+# shows at the queue at the latest and nothing reaches main unchecked. Every other job always runs.
 on:
   pull_request:
   merge_group:
   push:
     branches: [main]
+  schedule:
+    - cron: "37 1 * * *"
 
 permissions:
   contents: read
 
+# The event is in the group so the nightly run never cancels a push's run on main.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 # Job names are the required-check names for branch rules (#4). Do not rename them.
@@ -66,19 +72,36 @@ jobs:
           test "$RESULT" = success
 
   # The generic module step (#213): every modules/<name> with checks runs through
-  # scripts/check-module, so a new module needs no change here. Only `modules` is a stable
-  # check name for branch rules; the per-module names come and go with the modules.
+  # scripts/check-module, so a new module needs no change here, in one leg or, with browser tests
+  # of its own, three (`<name>:browser-<i>`, #1093). Only `modules` is a stable check name for
+  # branch rules; the per-module names come and go with the modules and with what a PR changed.
   module-list:
     name: modules (list)
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
+      # A pull request's changed paths are its merge commit against its first parent, the base it
+      # merges into (depth 2), as in demo-stack.yml's plan.
       - uses: actions/checkout@v4
-      - name: Self-test the runner
-        run: scripts/check-module --self-test
-      - id: list
-        run: echo "modules=$(scripts/check-module --list)" | tee -a "$GITHUB_OUTPUT"
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Self-test the runner and the module planner
+        run: |
+          scripts/check-module --self-test
+          node --test scripts/ci-modules.test.mjs
+      # The run's summary names each changed path and the modules it runs.
+      - name: The module legs this run needs (every one but on a pull request)
+        id: list
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          legs=$(scripts/check-module --list)
+          node scripts/ci-modules.mjs --event "$EVENT" --legs "$legs" --base HEAD^1 \
+            --summary "$GITHUB_STEP_SUMMARY" | tee -a "$GITHUB_OUTPUT"
 
   module:
     name: module (${{ matrix.module }})
@@ -99,7 +122,8 @@ jobs:
     name: modules
     needs: [module-list, module]
     # always(): a failed or cancelled module job must fail this check, not skip it, because a
-    # skipped required check counts as passed.
+    # skipped required check counts as passed. The matrix is skipped on purpose only when the run
+    # needs no module leg (a docs-only pull request).
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -113,21 +137,12 @@ jobs:
           test "$LIST" = success
           test "$RESULT" = success || { test "$RESULT" = skipped && test "$MODULES" = '[]'; }
 
+  # Beside the module legs, not after them (#1093): the required `CI` check needs both, so the
+  # module checks (the RLS and cross-tenant leak tests among them) still block a merge.
   compose:
     name: compose (deploy)
-    # The module checks (RLS and cross-tenant leak tests among them) left this required job for
-    # `modules`; needing it keeps them blocking merges whether or not the ruleset lists
-    # `modules`. always(): a failed `modules` must fail this job, since a skipped one passes.
-    needs: modules
-    if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every module check passed
-        env:
-          MODULES: ${{ needs.modules.result }}
-        run: |
-          echo "modules: $MODULES"
-          test "$MODULES" = success
       - uses: actions/checkout@v4
       - name: Fresh secrets for this run (never a fixed key in the repo)
         run: |
