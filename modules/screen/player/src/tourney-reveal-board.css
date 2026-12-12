@@ -214,6 +214,7 @@
   }
   /* The pages share one cell no wider than the zone: a nowrap line's width must not widen it. */
   .canccu-widget__tourney--reveal .canccu-widget__tw-cycle {
+    /* canccu-grid: fixed screen — the recap and standings pages stacked in one cell */
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
   .canccu-widget__tr-legend {
