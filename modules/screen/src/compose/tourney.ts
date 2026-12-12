@@ -12,6 +12,7 @@ import type { Override } from "./claims.js";
 import { isFood } from "./food.js";
 import { footageSpot } from "./tourney-spot.js";
 import type { ZoneFacts } from "./widgets.js";
+import { textOf } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { WINDOW } from "./tourney-window.js";
@@ -143,10 +144,19 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   };
 }
 
-/** The zone's claims with the tournament's phase among them. */
+/**
+ * The zone's claims with the tournament's phase among them. An announcement beside the story is
+ * the frame's small card (r2-01a): the label, its title and body, and who sent it when.
+ */
 export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   const claim = tourneyClaim(facts, claims);
-  return claim === null ? claims : [...claims, claim];
+  if (claim === null) return claims;
+  const beside = claim.regions?.[0] === "hero";
+  const card = (o: Override): Override =>
+    beside && o.template === "announcement" && besideStory(o)
+      ? { ...o, content: { ...o.content, beside_story: true, posted_text: `from the crew · ${textOf(o.starts_at, facts) ?? ""}` } } // prettier-ignore
+      : o;
+  return [...claims.map(card), claim];
 }
 
 /** A tournament widget's fields, null with nothing to show, undefined for any other type. */

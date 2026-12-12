@@ -1,0 +1,41 @@
+/*
+ * An announcement beside the tournament's story (r2-01a, #1098): the frame's small card in the
+ * rail, not the full-size block. Its label in gold, the title, the body and who sent it when, the
+ * last on the card's foot. Compose marks it (`beside_story`, compose/tourney.ts).
+ */
+@layer canccu-base {
+  .canccu-widget--announcement:has(> .canccu-widget__ann-card) {
+    --canccu-ann-ink: var(--canccu-tourney-gold, #f6c453);
+  }
+  .canccu-widget__ann-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.2 * var(--canccu-u));
+    text-align: start;
+  }
+  .canccu-widget .canccu-widget__ann-card-label {
+    font-size: calc(3.6 * var(--canccu-u));
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--canccu-ann-ink);
+  }
+  .canccu-widget .canccu-widget__ann-card-title {
+    font-size: calc(4.6 * var(--canccu-u));
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .canccu-widget .canccu-widget__ann-card-body {
+    font-size: calc(3.8 * var(--canccu-u));
+    line-height: 1.4;
+    color: var(--canccu-color-text-muted);
+  }
+  .canccu-widget .canccu-widget__ann-card-from {
+    margin-top: auto;
+    font-size: calc(3.5 * var(--canccu-u));
+    color: var(--canccu-color-text-muted);
+  }
+}

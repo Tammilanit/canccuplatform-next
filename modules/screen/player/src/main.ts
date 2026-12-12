@@ -53,6 +53,7 @@ import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";
 import "./announce-box.css";
+import "./announce-beside.css";
 import "./test-pattern.css";
 import "./guards.css";
 import "./type-scale.css";

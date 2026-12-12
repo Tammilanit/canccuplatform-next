@@ -158,7 +158,8 @@ function race() {
 /** r2-01a: the lobby in the Pulse's hero once its hot minute is over, an announcement in the rail. */
 function takeover() {
   const hand = lobby(6, 18, "hero");
-  const note = claim("rail", "announcement", { title: "Lost a black headset?", body: "It is at the info desk. Ask the night crew.", level: "info" }); // prettier-ignore
+  // As compose marks an announcement beside the story (compose/tourney.ts): the frame's card.
+  const note = claim("rail", "announcement", { title: "Lost a black headset?", body: "It is at the info desk. Ask the night crew.", level: "info", beside_story: true, posted_text: `from the crew · ${hhmm(inMs(-2 * MIN))}` }); // prettier-ignore
   return (s) => {
     const out = hand(s);
     return { ...out, regions: out.regions.map((r) => (r.role === "rail" ? { ...r, claim: note } : r)) }; // prettier-ignore

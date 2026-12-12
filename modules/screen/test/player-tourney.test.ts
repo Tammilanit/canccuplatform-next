@@ -368,6 +368,18 @@ describe("the tournament's phases on the whole stage", () => {
   });
 });
 
+describe("an announcement beside the story (r2-01a)", () => {
+  it("is the frame's card: its label, title, body and who sent it when, not the full block", () => {
+    const view = { qr: null, stale: false, empty: false, title: "Lost a black headset?", body: "It is at the info desk.", level: "info", level_label: "Info", starts_at: "2026-11-21T17:00:00Z" }; // prettier-ignore
+    const card = drawWidget("announcement", null, { ...view, beside_story: true, posted_text: "from the crew · 19:00" }, []); // prettier-ignore
+    expect(texts(card, ".canccu-widget__ann-card > p")).toEqual(["Announcement", "Lost a black headset?", "It is at the info desk.", "from the crew · 19:00"]); // prettier-ignore
+    expect(card.querySelector(".canccu-widget__level")).toBeNull();
+    const block = drawWidget("announcement", null, view, []);
+    expect(block.querySelector(".canccu-widget__ann-card")).toBeNull();
+    expect(block.querySelector(".canccu-widget__level")).not.toBeNull();
+  });
+});
+
 describe("tournament_progress", () => {
   it("lights as many of the ten steps as matches are done", () => {
     const f = facts(null, { progress: { title: "Demo Arena 5v5", text: "Round 2 of 4 · 2 of 6 matches done", matches_done: 2, matches_total: 6 } }); // prettier-ignore

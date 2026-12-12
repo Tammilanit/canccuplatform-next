@@ -158,6 +158,16 @@ describe("the tournament's window owns the hero (#1089)", () => {
     expect(shown("ov_countdown")).toBe(false);
   });
 
+  it("draws an announcement beside the story as the frame's card: who sent it and when (r2-01a)", () => {
+    const f = facts(feed("lobby", 120));
+    const [note] = withTourney([info()], f);
+    expect(note?.content).toMatchObject({ beside_story: true });
+    expect(note?.content.posted_text).toMatch(/^from the crew · \d\d:\d\d$/);
+    // On the whole stage (a hot phase) nothing sits beside the story: the announcement is its own.
+    const [alone] = withTourney([info()], facts(feed("lobby", 20)));
+    expect(alone?.content.beside_story).toBeUndefined();
+  });
+
   it("gives an Important announcement and a food update the boxes beside the story, never the hero", () => {
     const { roleOf, shown, story } = place("dashboard", feed("live", null), [important(), food()]);
     expect(roleOf(story)).toBe("hero");
