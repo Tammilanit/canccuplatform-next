@@ -156,7 +156,8 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   // of the views its files affect, as it takes WIDE_VIEWS, so the lead sees them on the PR.
   check("a change to a plan-vs-build view takes its pvb shot in Synthwave", () => {
     const pvb = (out) => listed(out).filter((n) => /^theming-synthwave-screen-pvb-/.test(n));
-    assert.deepEqual(pvb(pr("modules/screen/player/src/header-chips.ts")), ["theming-synthwave-screen-pvb-header-chips-1920x1080"]); // prettier-ignore
+    // The header's chips are also one of WIDE_VIEWS at 2560 × 1440 (#1107).
+    assert.deepEqual(pvb(pr("modules/screen/player/src/header-chips.ts")), ["theming-synthwave-screen-pvb-header-chips-1920x1080", "theming-synthwave-screen-pvb-header-chips-2560x1440"]); // prettier-ignore
     assert.ok(pvb(pr("modules/screen/player/src/fit-cascade.ts")).includes("theming-synthwave-screen-pvb-r2-01-rules-b-fit-cascade-12-1920x1080")); // prettier-ignore
     // A file that names no view draws on every one, these too.
     assert.equal(pvb(pr("modules/screen/player/src/widget.ts")).length, PVB_VIEWS.length);
