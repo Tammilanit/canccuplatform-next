@@ -68,6 +68,15 @@ async def test_the_lobby_opens_in_match_voice_with_a_ping_in_tournaments(world: 
     assert f"<#{room}>" in str(ping) and ping["allowed_mentions"] == {"parse": []}
 
 
+async def test_the_lobby_line_says_lobby_closed_once_its_room_is_gone(world: World) -> None:
+    """A deleted room's mention would read "#unknown" in `#tournaments` (#1089)."""
+    w = world
+    room = await open_lobby(w)
+    await w.send("rooms_released", "rq_end", reason="cancelled", channel_ids=[room])
+    [line] = w.env.discord.messages[w.tournaments]
+    assert line["content"] == "**Demo Game lobby**: lobby closed."
+
+
 async def test_a_bracket_sessions_two_rounds(world: World) -> None:
     w = world
     room = await open_lobby(w)

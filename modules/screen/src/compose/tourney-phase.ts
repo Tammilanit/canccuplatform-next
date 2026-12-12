@@ -7,6 +7,7 @@
 import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
+import { WINDOW, place, windowHead, windowOwn } from "./tourney-window.js";
 
 type Data = Record<string, unknown>;
 
@@ -30,8 +31,6 @@ const step = (part: number, whole: number) =>
   whole > 0 ? Math.max(0, Math.min(STEPS, Math.round((STEPS * part) / whole))) : 0;
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 const num = (v: unknown, or = 0) => (typeof v === "number" ? v : or);
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
 const initial = (name: unknown) =>
   Array.from(typeof name === "string" ? name.trim() : "")[0]?.toUpperCase() ?? "?";
 /** The teams' colours, in turn (sheet plan-screen-phases, 2): cyan, pink, gold, green. */
@@ -143,7 +142,7 @@ const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
  * The people's approved photo or clip under the scores (#951): what the player draws behind the
  * template (a template holds no `video`), and who sent it, for the template's line.
  */
-function footageOf(v: unknown): { media: Data; by: string } | null {
+export function footageOf(v: unknown): { media: Data; by: string } | null {
   const f = (v ?? {}) as Data;
   if (
     (f.kind !== "photo" && f.kind !== "clip") ||
@@ -160,8 +159,28 @@ function footageOf(v: unknown): { media: Data; by: string } | null {
   const volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;
   return {
     media: { kind: f.kind, url: f.url, muted: f.muted !== false || volume === 0, volume },
-    by: `From ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
+    // The footage card's credit (r2-07): what it is and who sent it.
+    by: `${f.kind === "clip" ? "Clip" : "Photo"} sent by ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
   };
+}
+
+/** The slot an item of the live cycle shows in: the read's, else none (never shown). */
+function slotOf(v: unknown): { since: string | null; until: string | null } {
+  const f = (v ?? {}) as Data;
+  const at = (x: unknown) => (typeof x === "string" && Number.isFinite(Date.parse(x)) ? x : null);
+  return { since: at(f.since), until: at(f.until) };
+}
+
+/**
+ * The media the player draws: behind the scores, or in the live cycle's footage page while it has
+ * one (a called match breaking in has none). The page holds a few seconds, so its clip stays muted
+ * rather than sound under the other pages.
+ */
+function phaseFootage(kind: string, own: Data, shot: ReturnType<typeof footageOf>): Data {
+  if (shot === null) return { footage: null };
+  if (kind !== "live") return { footage: shot.media };
+  const paged = list(own.cycle).some((p) => p.kind === "footage");
+  return { footage: paged ? { ...shot.media, muted: true, volume: 0 } : null };
 }
 
 /** The phase's fields as the `tournament` template reads them: its own section, by kind. */
@@ -170,7 +189,12 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   const fields: Data = rest;
   delete fields.purpose;
   const own: Data = { ...fields };
-  const shot = kind === "scoring" ? footageOf(fields.footage) : null;
+  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : null;
+  // A page of the live cycle (q7), tourney-window.ts: its credit and its slot, when the player
+  // shows it (tourney-motion.ts). While the evening's footage rotates the page keeps its turn,
+  // item or not, so the cycle's clock stays the same from one slot to the next.
+  if (kind === "live") own.footage = shot !== null ? { by: shot.by, ...slotOf(fields.footage) } : fields.footage_rotates === true ? { by: null, since: null, until: null } : null; // prettier-ignore
+  delete own.footage_rotates;
   if (kind === "live" && fields.mode === "bracket") Object.assign(own, bracket(fields, facts));
   if (kind === "live" && fields.mode !== "bracket") {
     own.match_mode = true;
@@ -229,7 +253,14 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   own.voice = away.length > 0 ? { people: away } : null;
   const join = typeof fields.join_path === "string" ? facts.origin + fields.join_path : null;
   const game = (session.game ?? {}) as Data;
+  // The window's phases as the redesigned frames draw them (#1089, tourney-window.ts).
+  const window = windowOwn(kind, fields, own, session, facts);
+  if (window !== null) Object.assign(own, window);
   return {
+    ...phaseFootage(kind, own, shot),
+    ...(WINDOW.has(kind) ? windowHead(session) : {}),
+    // The head's time top right (r2-04, 05): drawn beside the chip, outside the kind's own part.
+    head_when: window?.head_when ?? null,
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
     look: kind.replace("_", "-"),
@@ -239,7 +270,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     game_name: game.name ?? null,
     session,
     [kind]: own,
-    footage: shot?.media ?? null,
-    qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join) },
+    // "or the hub: Play" under it (r2-02): the hub's tab for the tournament (its pages/kit.ts nav).
+    qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join), hub: "Play" }, // prettier-ignore
   };
 }

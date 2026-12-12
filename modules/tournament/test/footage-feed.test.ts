@@ -5,7 +5,7 @@ import type pg from "pg";
 import sharp from "sharp";
 import { ServiceIdentity } from "@canccu/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { SLOT_MS, fairOrder, footageNow } from "../src/footage-feed.js";
+import { LIVE_SLOT_MS, SLOT_MS, fairOrder, footageNow } from "../src/footage-feed.js";
 import type { Showable } from "../src/footage-feed.js";
 import {
   DATABASE_URL,
@@ -49,6 +49,15 @@ describe("which item shows now", () => {
     expect(footageNow([], 0, 3)).toBeNull();
   });
 
+  test("the live cycle's slot is longer: its page shows the item once, in full (#1089, q7)", () => {
+    const items = [shown("a", { created_at: 2 }), shown("b", { created_at: 1, sender: "u_p2" })];
+    const at = (now: number) => footageNow(items, now, 3, items, LIVE_SLOT_MS);
+    expect(at(LIVE_SLOT_MS + 5_000)).toMatchObject({ item: { id: "b" }, since: LIVE_SLOT_MS, until: 2 * LIVE_SLOT_MS }); // prettier-ignore
+    // Still 3 an hour: a cycle of 14 slots of 90 s.
+    expect(at(2 * LIVE_SLOT_MS)).toBeNull();
+    expect(at(14 * LIVE_SLOT_MS)?.item.id).toBe("a");
+  });
+
   test("newest first, spread fairly across the people who sent them", () => {
     const items = [
       shown("p1-old", { created_at: 1 }),
@@ -82,7 +91,11 @@ async function feed() {
     headers: { host: "tournament:8080", ...SCREEN.headers("tournament") },
   });
   expect(r.statusCode).toBe(200);
-  return r.json<{ phase: Record<string, unknown> | null; changes_at: string | null }>();
+  return r.json<{
+    phase: Record<string, unknown> | null;
+    footage_spotlight: Record<string, unknown> | null;
+    changes_at: string | null;
+  }>();
 }
 
 /** The bot's call: a Discord picture or clip into the queue, by the service identity. */
@@ -154,6 +167,47 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
     });
     await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { sound: true });
     expect((await feed()).phase).toMatchObject({ footage: { muted: false, volume: 0.3 } });
+  });
+
+  test("between sessions the evening's footage is spotlit; while scored it plays under the scores (#1089)", async () => {
+    const s = await startedSession(w);
+    const up = await share(w, "p1", [
+      { name: "session_id", value: s.id },
+      fileOf("a.png", await png(), "image/png"),
+    ]);
+    const f = up.json<{ footage: FootageJson }>().footage;
+    const before = await feed();
+    expect(before.phase).toBeNull();
+    expect(before.footage_spotlight).toBeNull();
+    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved" });
+    const between = await feed();
+    expect(between.footage_spotlight).toMatchObject({ id: f.id, kind: "photo", url: f.url, muted: true }); // prettier-ignore
+    expect(between.changes_at).not.toBeNull();
+    await scoring(s);
+    const scored = await feed();
+    expect(scored.phase).toMatchObject({ kind: "scoring", footage: { id: f.id } });
+    expect(scored.footage_spotlight).toBeNull();
+  });
+
+  test("while a session is played its footage goes around the live cycle (#1089, q7)", async () => {
+    const s = await startedSession(w);
+    const up = await share(w, "p1", [
+      { name: "session_id", value: s.id },
+      fileOf("a.png", await png(), "image/png"),
+    ]);
+    const f = up.json<{ footage: FootageJson }>().footage;
+    await w.matches.lock(s.run_id);
+    expect((await feed()).phase).toMatchObject({ kind: "live", footage: null, footage_rotates: false }); // prettier-ignore
+    // Shown now: which slots of the hour show an item depends on the clock, a push on nothing.
+    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved", show_now: true }); // prettier-ignore
+    const live = await feed();
+    expect(live.phase).toMatchObject({ kind: "live", footage: { id: f.id, url: f.url }, footage_rotates: true }); // prettier-ignore
+    // The live slot (90 s): long enough for the cycle to turn to the page once, in full.
+    const { since, until } = (live.phase as { footage: { since: string; until: string } }).footage;
+    expect(Date.parse(until) - Date.parse(since)).toBe(90_000);
+    expect(live.footage_spotlight).toBeNull();
+    // The read comes again when the slot turns.
+    expect(live.changes_at).not.toBeNull();
   });
 
   test("a link without a copy and a clip still being converted never reach a screen", async () => {

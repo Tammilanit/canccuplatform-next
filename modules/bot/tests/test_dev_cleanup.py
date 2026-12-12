@@ -74,10 +74,12 @@ async def test_the_runs_rooms_and_posts_go(env: Any) -> None:
                 key,
             )
     app = app_of(w, True)
-    assert (await post(app, "residue")).json() == {"left": {"bot_match_rooms": 1, "bot_posts": 1}}
+    # the run-of-show post and the lobby's line in #tournaments (#1089), closed with its room
+    assert (await post(app, "residue")).json() == {"left": {"bot_match_rooms": 1, "bot_posts": 2}}
     r = await post(app, "cleanup")
     assert r.status_code == 200, r.text
-    assert r.json() == {"removed": {"bot_match_rooms": 1, "bot_posts": 1}}
+    assert r.json() == {"removed": {"bot_match_rooms": 1, "bot_posts": 2}}
+    assert w.env.discord.messages[w.tournaments][-1]["content"].endswith(": lobby closed.")
     assert room not in w.guild.channels
     assert await posts(w) == ["ag_demo"]
     assert (await post(app, "residue")).json() == {"left": {}}
@@ -90,7 +92,38 @@ async def test_rooms_left_with_no_discord_here_wait_for_a_rerun(env: Any) -> Non
     w.held.clear()  # another container holds the event's client
     r = await post(app_of(w, True), "cleanup")
     assert r.status_code == 503 and r.json()["error"]["code"] == "discord_unavailable"
-    assert (await post(app_of(w, True), "residue")).json()["left"] == {"bot_match_rooms": 1}
+    left = {"bot_match_rooms": 1, "bot_posts": 1}  # the lobby's line goes with its room
+    assert (await post(app_of(w, True), "residue")).json()["left"] == left
+
+
+async def test_a_lobby_line_left_without_its_room_goes_too(env: Any) -> None:
+    """#1089: the process stopped after the room row went and before its line was closed."""
+    w = await match_world(env)
+    async with w.env.deps.db.tenant(TENANT) as conn:
+        await conn.execute(
+            "INSERT INTO bot_posts (kind, key, channel_id, updated_at)"
+            " VALUES ('lobby_line', $1, 'c1', now())",
+            RUN,
+        )
+    app = app_of(w, True)
+    assert (await post(app, "residue")).json() == {"left": {"bot_posts": 1}}
+    assert (await post(app, "cleanup")).json() == {"removed": {"bot_posts": 1}}
+    assert (await post(app, "residue")).json() == {"left": {}}
+
+
+async def test_a_lobby_line_stays_while_discord_keeps_its_room(env: Any) -> None:
+    """Discord refuses the room's delete: the room row stays, and so does its line, so the rerun
+    that removes the room edits the line to "lobby closed" (never an "#unknown" mention)."""
+    w = await match_world(env)
+    room = await open_lobby(w)
+    w.env.discord.fail_next(403, path=f"/channels/{room}", method="DELETE")
+    app = app_of(w, True)
+    assert (await post(app, "cleanup")).json() == {"removed": {}}
+    both = {"bot_match_rooms": 1, "bot_posts": 1}
+    assert (await post(app, "residue")).json() == {"left": both}
+    assert (await post(app, "cleanup")).json() == {"removed": both}
+    assert w.env.discord.messages[w.tournaments][-1]["content"].endswith(": lobby closed.")
+    assert (await post(app, "residue")).json() == {"left": {}}
 
 
 async def test_the_sessions_footage_asks_go_and_the_residue_counts_any_kind(env: Any) -> None:

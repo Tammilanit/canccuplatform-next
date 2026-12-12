@@ -4,6 +4,7 @@
  * results, finalists or photos. The source is read in its own tenant context and the copy written
  * in the new one's, never both in one.
  */
+import { screenFieldsIn } from "./screen-window.js";
 import type { FastifyInstance } from "fastify";
 import { MissingRight, isTenantId, withTenant } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
@@ -106,6 +107,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
               settings: s.settings,
               show_preset: s.show_preset,
               instructions_url: s.instructions_url,
+              screen: screenFieldsIn(s),
             },
             keyFor(request, `run-${s.id}`),
             files,

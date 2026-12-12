@@ -60,7 +60,8 @@ const SIZES: [number, number][] = [
   [1920, 1080],
   [2560, 1440],
 ];
-const PHASES = ["tourney-lobby", "tourney-live"];
+// The teams' and the called matches' cards too: four teams of five fit their cards (#1098).
+const PHASES = ["tourney-lobby", "tourney-live", "tourney-teams", "tourney-called"];
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();

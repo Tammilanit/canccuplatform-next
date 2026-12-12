@@ -28,6 +28,9 @@ BACKSTOP = timedelta(hours=3, minutes=15)
 """A run's rooms go this long after its first one, nobody having released them: the lobby opens
 at about T-15, so about T+3 h (the step 7 plan)."""
 VOICE, UNKNOWN_CHANNEL = 2, 10003
+LOBBY_LINE = "lobby_line"
+"""bot_posts' kind of the lobby's line in `#tournaments`, keyed by run: edited once the room goes,
+as a deleted room's mention reads "#unknown" (#1089)."""
 
 
 @dataclass
@@ -126,9 +129,48 @@ async def ping_lobby(job: Job, channel_id: str, name: str) -> None:
         return
     body = guarded({"content": f"**{name}** is open. Join <#{channel_id}>."})
     try:
-        await job.rest.request("POST", f"/channels/{target}/messages", tenant=job.tenant, json=body)
+        sent = await job.rest.request(
+            "POST", f"/channels/{target}/messages", tenant=job.tenant, json=body
+        )
     except RestError:
         log.warning("the lobby of %s was not announced", job.tenant, exc_info=True)
+        return
+    message = sent.get("id") if isinstance(sent, dict) else None
+    if message is None:
+        return
+    async with job.d.db.tenant(job.tenant) as conn:
+        await conn.execute(
+            "INSERT INTO bot_posts (kind, key, channel_id, message_id, title, updated_at)"
+            " VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (tenant_id, kind, key) DO UPDATE"
+            " SET channel_id = EXCLUDED.channel_id, message_id = EXCLUDED.message_id,"
+            " title = EXCLUDED.title, updated_at = EXCLUDED.updated_at",
+            LOBBY_LINE,
+            job.run_id,
+            target,
+            str(message),
+            name,
+            job.d.now(),
+        )
+
+
+async def _close_line(d: Deps, tenant: str, rest: Any, run_id: str) -> None:
+    """The lobby's line once its room is gone: "lobby closed", no mention of the room."""
+    async with d.db.tenant(tenant) as conn:
+        line = await conn.fetchrow(
+            "DELETE FROM bot_posts WHERE kind = $1 AND key = $2"
+            " RETURNING channel_id, message_id, title",
+            LOBBY_LINE,
+            run_id,
+        )
+    if line is None or line["message_id"] is None:
+        return
+    body = guarded({"content": f"**{line['title']}**: lobby closed."})
+    path = f"/channels/{line['channel_id']}/messages/{line['message_id']}"
+    try:
+        await rest.request("PATCH", path, tenant=tenant, json=body)
+    except RestError:
+        # The line stays as it was: someone may have deleted it, and a mention is no harm.
+        log.warning("the lobby line of %s was not closed", tenant, exc_info=True)
 
 
 async def remove(
@@ -136,7 +178,8 @@ async def remove(
 ) -> list[str]:
     """Deletes the run's rooms (those named, or all), which drops whoever is in them; the ones
     gone, also those someone deleted by hand. A room Discord keeps stays for the next release."""
-    have = [r["channel_id"] for r in (await rooms_of(d, tenant, run_id)).values()]
+    rooms = await rooms_of(d, tenant, run_id)
+    have = [r["channel_id"] for r in rooms.values()]
     ours = have if channel_ids is None else [c for c in channel_ids if c in have]
     gone: list[str] = []
     for channel in ours:
@@ -151,6 +194,9 @@ async def remove(
         await conn.execute(
             "DELETE FROM bot_match_rooms WHERE run_id = $1 AND channel_id = ANY($2)", run_id, gone
         )
+    lobby = rooms.get(LOBBY)
+    if lobby is not None and lobby["channel_id"] in gone:
+        await _close_line(d, tenant, rest, run_id)
     return gone
 
 

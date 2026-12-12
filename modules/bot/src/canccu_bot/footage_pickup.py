@@ -204,12 +204,13 @@ async def ask(d: Deps, ctx: TenantContext, session: str) -> None:
     link = d.hosts.event_url(host, f"/tournament/footage?session={session}")
     text = (
         "The scores are being settled. Got a photo or a clip of that match? Post it here or"
-        f" share it on the hub: {link}"
+        " share it on the hub."
     )
+    # The hub's page as a link button: a raw address in the text reads long and breaks (#1089).
+    button = {"type": 2, "style": 5, "label": "Share on the hub", "url": link}
+    body = guarded({"content": text, "components": [{"type": 1, "components": [button]}]})
     try:
-        response = await d.discord.as_bot(
-            token, "POST", f"/channels/{channel}/messages", guarded({"content": text})
-        )
+        response = await d.discord.as_bot(token, "POST", f"/channels/{channel}/messages", body)
     except DiscordRefused as refused:
         log.warning("the footage ask of session %s was not posted: %s", session, refused.code)
         return

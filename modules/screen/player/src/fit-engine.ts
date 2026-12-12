@@ -104,6 +104,23 @@ function measureOf(
         })
       );
     },
+    // As drawn: the box's unit can differ from the type scale's `u` the arithmetic uses.
+    fitsColumns: (step, lean, columns, perColumn) => {
+      box.toggleAttribute("data-fit-columns", true);
+      box.style.setProperty("--canccu-fit-cols", String(columns));
+      box.style.setProperty("--canccu-fit-rows", String(perColumn));
+      setStep(box, step, lean);
+      const ok =
+        !overflows(box) &&
+        rows.every((row) => {
+          const n = name(row);
+          return n === null || textWidth(n) <= n.clientWidth + 1;
+        });
+      box.removeAttribute("data-fit-columns");
+      box.style.removeProperty("--canccu-fit-cols");
+      box.style.removeProperty("--canccu-fit-rows");
+      return ok;
+    },
   };
 }
 

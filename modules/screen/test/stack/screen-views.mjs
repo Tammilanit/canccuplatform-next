@@ -10,6 +10,7 @@ import { POOL_HANDS } from "./pool-shots.mjs";
 import { FILL_VIEWS } from "./box-fill-shots.mjs";
 import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
+import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
 
 export const THEMES = [
   "terminal",
@@ -85,6 +86,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
   // Each widget filling its box in the Pulse's hero and rail and in Dashboard boxes, with full
   // and sparse data (#980).
   ...FILL_VIEWS,
+  // The tournament's window phases at the hero's size, on the Pulse and the Dashboard (#1089).
+  ...TOURNEY_HERO_VIEWS,
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],

@@ -103,7 +103,19 @@ const ART: TreeNode = sec(
   }),
 );
 
-export const ANNOUNCEMENT: TreeNode[] = [
+/**
+ * Beside the tournament's story (r2-01a, #1098): the frame's small card, its label, title, body
+ * and who sent it when; compose sets `beside_story` and `posted_text` (compose/tourney.ts).
+ */
+const BESIDE_STORY: TreeNode = el("div", "ann-card", [
+  el("p", "ann-card-label", [t("Announcement")]),
+  el("p", "ann-card-title", [f("title")]),
+  el("p", "ann-card-body", [f("body")]),
+  el("p", "ann-card-from", [f("posted_text")]),
+]);
+
+/** The announcement's own block (D12): the label, title, body and details on one left edge. */
+const BLOCK: TreeNode[] = [
   THEME_BAND,
   ART,
   el(
@@ -129,6 +141,11 @@ export const ANNOUNCEMENT: TreeNode[] = [
   ),
   // In the ticker's place at urgent and the emergency (D6), outside the block so it spans the box.
   sec("instruction", el("p", "instruction", [f("instruction")])),
+];
+
+export const ANNOUNCEMENT: TreeNode[] = [
+  sec("beside_story", BESIDE_STORY),
+  not("beside_story", ...BLOCK),
 ];
 
 /** The claim's QR to the details, drawn in the nearby content's column (widget.ts, `drawAside`). */

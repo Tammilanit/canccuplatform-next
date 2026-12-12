@@ -10,7 +10,7 @@
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
-import { footageFor } from "./footage-feed.js";
+import { LIVE_SLOT_MS, SLOT_MS, footageOn } from "./footage-feed.js";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
@@ -23,6 +23,8 @@ import { loadSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 import { isBracket, sessionName, sessionView } from "./views.js";
+import { alreadyIn, liveExtras, phaseSince, playerOf, raceRows } from "./screen-window.js";
+import { sessionExtras, sessionOrder } from "./screen-window.js";
 import type { Missing } from "./where-to-go.js";
 import {
   advancesTo,
@@ -30,6 +32,7 @@ import {
   finalOf,
   podiumOf,
   revealScore,
+  roundAt,
   roundsOf,
   scoreOf,
   scoringMatches,
@@ -72,6 +75,7 @@ type Standings = Awaited<ReturnType<typeof standingsOf>>;
 
 interface Season {
   standings: Standings;
+  before: Standings;
   finalSize: number;
   finalists: ReturnType<typeof cardView>[];
   winnerPhoto: string | null;
@@ -92,6 +96,7 @@ async function seasonOf(c: SqlClient, l: Loaded): Promise<Season> {
   const photoId = (photo.rows[0] as { id: string } | undefined)?.id;
   return {
     standings,
+    before: await standingsOf(c, id, { withoutLast: true }),
     finalSize: l.t.settings.final_size,
     finalists: (await playerCards(c, id, people)).map((card) => cardView(card, null)),
     winnerPhoto: photoId === undefined ? null : `/api/tournament/photos/${photoId}`,
@@ -110,12 +115,23 @@ function lobbyContent(l: Loaded) {
   };
 }
 
-function teamsContent(run: RunView, rooms: Record<string, string>) {
+/** Each member with their cup standing and voice (#1089, r2-04). */
+function teamsContent(l: Loaded, run: RunView, season: Season) {
+  const player = playerOf(l, season.standings);
+  const who = (id: string) =>
+    run.entrants.find((e) => e.id === id) ?? { user_id: null, discord_user_id: null, name: entrantName(run, id) }; // prettier-ignore
   return run.teams.map((t) => ({
     name: t.name,
-    room: rooms[`team:${t.id}`] ?? null,
-    members: named(t.members.map((m) => entrantName(run, m.entrant_id))),
+    room: l.s.rooms[`team:${t.id}`] ?? null,
+    members: t.members.map((m) => player(who(m.entrant_id))),
   }));
+}
+
+/** What the feed knows beyond one session: tonight's sessions, the final, the time. */
+interface Around {
+  tonight: Loaded[];
+  final: Loaded | undefined;
+  now: number;
 }
 
 const missingContent = (l: Loaded) =>
@@ -135,23 +151,8 @@ async function finalCards(c: SqlClient, l: Loaded, season: Season) {
   return card === undefined ? null : cardView(card, season.winnerPhoto);
 }
 
-function raceContent(season: Season) {
-  const cut = season.standings[season.finalSize - 1]?.points ?? 0;
-  const rows = season.standings.slice(0, season.finalSize + 4).map((r) => {
-    const inFinal = r.rank <= season.finalSize;
-    return {
-      rank: r.rank,
-      name: r.person.name,
-      points: r.points,
-      in_final: inFinal,
-      ...(inFinal ? {} : { points_to_cut: Math.max(1, cut - r.points) }),
-    };
-  });
-  return { final_size: season.finalSize, cut_points: cut, rows };
-}
-
 /** The phase's own fields (contracts/tournament.md, The screens' read). */
-async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
+async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: Around) {
   const { l } = x;
   const run = l.s.run;
   switch (x.kind) {
@@ -163,35 +164,32 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
         registered_count: v.registered_count,
         places: v.places,
         join_path: "/tournament/",
+        ...alreadyIn(l),
+        points: l.t.settings.points,
       };
     }
     case "lobby":
       return lobbyContent(l);
     case "teams":
       return {
-        teams: run === null ? [] : teamsContent(run, l.s.rooms),
+        teams: run === null ? [] : teamsContent(l, run, season),
         not_in_voice: missingContent(l),
+        first_match_at: run === null ? null : roundAt(l, run, 1),
       };
     case "called":
       return {
-        matches:
-          run === null
-            ? []
-            : [
-                {
-                  label: l.matches[0]?.label ?? l.s.game_name,
-                  teams: teamsContent(run, l.s.rooms),
-                },
-              ],
+        matches: run === null ? [] : [{ label: l.matches[0]?.label ?? l.s.game_name, teams: teamsContent(l, run, season) }], // prettier-ignore
         not_in_voice: missingContent(l),
+        starts_at: run === null ? null : roundAt(l, run, l.matches[0]?.round ?? 1),
       };
     case "live": {
       if (run === null) return {};
+      const extras = liveExtras(l, season, around.tonight, around.final, around.now);
       if (isBracket(l.s)) {
         const round = Math.max(1, ...run.rounds.map((r) => r.number));
         const matches = run.matches.map((m) => bracketMatch(run, m));
         const [rounds, final] = [roundsOf(run), finalOf(l, run)];
-        return { mode: "bracket", round, rounds, matches, final, not_in_voice: missingContent(l) };
+        return { mode: "bracket", round, rounds, matches, final, not_in_voice: missingContent(l), ...extras }; // prettier-ignore
       }
       const m = run.matches[0];
       const lobby = l.s.rooms.lobby ?? null;
@@ -199,6 +197,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
         mode: "match",
         match: m === undefined ? null : { label: m.label, sides: sides(run, m) },
         room: lobby,
+        ...extras,
       };
     }
     case "scoring":
@@ -208,6 +207,8 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
             ? null
             : { label: x.match.label, sides: sides(run, x.match) },
         matches: run === null ? [] : scoringMatches(run, isBracket(l.s), x.match),
+        // Standings so far with the cut (r2-07).
+        standings: season.standings.length === 0 ? null : raceRows(season),
       };
     case "reveal": {
       const r = l.s.reveal ?? {};
@@ -242,7 +243,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season) {
       };
     }
     case "race":
-      return raceContent(season);
+      return raceRows(season);
     case "finalists":
       return { cards: season.finalists };
     case "champion":
@@ -326,12 +327,18 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           // The run's purpose decides the flows: these are a tournament session's, never a mini
           // tournament's (step 7 plan, The split).
           purpose: "tournament_session",
-          session: sessionRef(chosen.l),
-          ...(await phaseContent(c, chosen, season(chosen.l))),
+          session: {
+            ...sessionRef(chosen.l),
+            ...sessionExtras(chosen.l, await sessionOrder(c, chosen.l)),
+          },
+          // When the phase began (#1089): the hottest phases hold the whole zone for a minute.
+          since: phaseSince(chosen.kind, chosen.l, chosen.match),
+          ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
         };
-  // People's photos and clips under the session's scores (#951, footage-feed.ts).
-  const shots = chosen?.kind === "scoring" ? await footageFor(c, chosen.l.s.id, nowDate) : null;
+  const played = chosen?.kind === "live";
+  const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" || played ? chosen.l.s.id : null, nowDate, played ? LIVE_SLOT_MS : SLOT_MS); // prettier-ignore
   if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
+  if (phase !== null && played) Object.assign(phase, { footage_rotates: shots?.rotates === true });
   const running = sessions.find((l) => l.s.run?.state === "locked");
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
   const shown = chosen?.l ?? running ?? latest ?? sessions[0];
@@ -367,6 +374,7 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
         : { title: "The finalists", final: sessionRef(final), cards: finalSeason.finalists },
     // The evening's stories (#950): spotlights, stat highlights, rivalry, climber, recap, moments.
     ...show,
+    footage_spotlight: phase === null ? (shots?.footage ?? null) : null,
     changes_at: next === null ? null : new Date(next).toISOString(),
   };
 }

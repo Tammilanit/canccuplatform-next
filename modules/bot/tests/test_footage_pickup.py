@@ -181,7 +181,11 @@ async def test_scoring_started_asks_for_photos_and_clips_once(env: Env) -> None:
     again = replace(started, id="e2", data={**data, "match_id": "ts_1-m2"})
     await footage_pickup.on_tournament(env.deps, again)  # the next match of a bracket
     [post] = env.discord.messages[channel]
-    assert "https://a.example.test/tournament/footage?session=ts_1" in post["content"]
+    # The hub's page as a link button, not a raw address in the text (#1089).
+    link = "https://a.example.test/tournament/footage?session=ts_1"
+    assert "https://" not in post["content"]
+    [[button]] = [row["components"] for row in post["components"]]
+    assert (button["type"], button["style"], button["url"]) == (2, 5, link)
     assert post["allowed_mentions"] == {"parse": []}
     env.contexts["ev-a"]["flags"] = {}
     other = replace(started, id="e3", data={**data, "session_id": "ts_2"})

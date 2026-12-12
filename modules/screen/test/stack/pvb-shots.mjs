@@ -3,12 +3,14 @@
 // boxes in their places and its demo data, so a shot is held against its frame as is. Named
 // `pvb-<frame>`. Handed, as the demo stack has no bot: the Pulse's boxes as box-fill-shots.mjs
 // places them, the Dashboard's as pool-shots.mjs does (the run of show in the column of the empty
-// box stacked on it, frame 01c), the cascade's lists in the tournament lobby's "Still missing".
+// box stacked on it, frame 01c), the cascade's lists in the tournament lobby's "Still missing";
+// the tournament's window frames (#1089) as pvb-tourney.mjs hands them.
 import { inBox, SAMPLE } from "./handed.mjs";
 import { withBoxes as pulseBoxes } from "./box-fill-shots.mjs";
 import { lobbyMissing, withTourney } from "./handed-tourney.mjs";
 import { playingGames } from "./playing-fixture.mjs";
 import { withBoxes as dashBoxes } from "./pool-shots.mjs";
+import { PVB_TOURNEY, PVB_TOURNEY_CHECKS, PVB_TOURNEY_DRAWN } from "./pvb-tourney.mjs";
 import { FRAME_CHECKS, runOfShow } from "./redesign-frames.mjs";
 import { REDESIGN_CHECKS, withChips } from "./redesign-shots.mjs";
 
@@ -68,18 +70,23 @@ const PVB = {
   "pvb-01c-dash-merge": ["dashboard", (s) => dashBoxes(s, dash(playing(2)), 2)],
   "pvb-header-chips": ["dashboard", (s) => withChips(dashBoxes(s, dash(playing(2)), 2))],
   ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, ["pulse", lobby(n)]])), // prettier-ignore
+  ...PVB_TOURNEY,
 };
 
 export const PVB_VIEWS = Object.entries(PVB).map(([view, [layout]]) => [view, layout]);
 export const PVB_HANDS = Object.fromEntries(Object.entries(PVB).map(([view, [, hand]]) => [view, hand])); // prettier-ignore
-/** The cascade's lobby is a takeover: no rail to wait for (screens.mjs, RAIL_HELD). */
-export const PVB_RAIL_HELD = CASCADE.map((n) => `pvb-r2-01-rules-b-fit-cascade-${String(n)}`);
+/**
+ * The cascade's lobby and the window's frames are takeovers: no rail to wait for (screens.mjs,
+ * RAIL_HELD); the window's takeover (r2-01a) holds the rail with an announcement.
+ */
+export const PVB_RAIL_HELD = [...CASCADE.map((n) => `pvb-r2-01-rules-b-fit-cascade-${String(n)}`), ...Object.keys(PVB_TOURNEY)]; // prettier-ignore
 
 const ROWS = ".canccu-widget--now_playing .canccu-widget__row";
 /** What each view draws before its shot. */
 export const PVB_DRAWN = {
   ...Object.fromEntries(PVB_VIEWS.map(([view]) => [view, ROWS])),
   ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--lobby"])), // prettier-ignore
+  ...PVB_TOURNEY_DRAWN,
   "pvb-r2-10d-pulse-rail-8-games": ".canccu-region--rail .canccu-widget--now_playing .canccu-widget__row",
 }; // prettier-ignore
 
@@ -115,5 +122,9 @@ export const PVB_CHECKS = {
   "pvb-r2-10c-dash-small-8-games": REDESIGN_CHECKS["dashboard-run-of-show-next"],
   "pvb-01c-dash-merge": REDESIGN_CHECKS["dashboard-run-of-show-next"],
   "pvb-header-chips": REDESIGN_CHECKS["dashboard-header-chips"],
-  ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, cascadeFits])),
+  ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, cascadeFits])), // prettier-ignore
+  ...PVB_TOURNEY_CHECKS,
+  // The lobby's list fits by the cascade: one nick too wide at the floor may end in "…".
+  "pvb-tourney-r2-03a-lobby-12": cascadeFits,
+  "pvb-tourney-r2-03c-lobby-60": cascadeFits,
 };

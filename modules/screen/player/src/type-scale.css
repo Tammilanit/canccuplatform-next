@@ -106,8 +106,10 @@
         .canccu-widget__title *,
         .canccu-widget__body *,
         .canccu-widget__kicker,
-        .canccu-widget__kicker *
+        .canccu-widget__kicker *,
+        .canccu-widget__ann-card *
       ) {
+      /* Beside the tournament's story the card keeps the frame's sizes (announce-beside.css). */
       font-size: var(--canccu-type-meta) !important;
     }
 

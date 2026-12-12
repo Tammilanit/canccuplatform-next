@@ -2,6 +2,7 @@
  * The contract's shapes (contracts/tournament.md; events.md, Tournament): the Session, the Match
  * and the Tournament, built from the rows and the run as its latest event carried it.
  */
+import { screenFieldsIn } from "./screen-window.js";
 import type { Loaded } from "./store.js";
 import type { MatchRow, Person, RunSide, RunView, SessionRow, TournamentRow } from "./types.js";
 
@@ -71,6 +72,8 @@ export function sessionView(l: Loaded) {
     settings: s.settings,
     show_preset: s.show_preset,
     instructions_url: s.instructions_url,
+    // The screens' two (#1089): the planned heat length and the how-to-join line.
+    ...screenFieldsIn(s),
     where: s.place,
     lobby_id: s.lobby_id,
     run_id: s.run_id,

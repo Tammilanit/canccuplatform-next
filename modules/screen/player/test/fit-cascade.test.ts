@@ -143,3 +143,33 @@ describe("pageAt", () => {
     expect(pageAt(8000 * 7, 8000, 0)).toBe(0);
   });
 });
+
+/** The lobby's "Still missing" (#1098, frame r2-03a): a short list grows in balanced columns. */
+const PANEL: Profile = { ...LIST, growColumns: true };
+/** `n` short nicks (4 em: "Kestrel", "Juno"). */
+const nicks = (n: number): number[] => Array.from({ length: n }, () => 4);
+
+describe("planCascade, a panel that grows in columns", () => {
+  it("12 short nicks grow to a larger step in two columns of six", () => {
+    const plan = planCascade(measure(490, nicks(12)), PANEL);
+    expect(plan).toMatchObject({ stage: "grow", step: 5.5, columns: 2, perPage: 12, pages: 1 });
+  });
+
+  it("a list without the flag keeps one column at the floor", () => {
+    expect(planCascade(measure(490, nicks(12)), LIST)).toMatchObject({ step: 3.4, columns: 1 });
+  });
+
+  it("the columns are checked as drawn: a step that overflows is passed over", () => {
+    const drawn = { ...measure(490, nicks(12)), fitsColumns: (step: number) => step < 5.5 };
+    expect(planCascade(drawn, PANEL)).toMatchObject({ step: 4.4, columns: 2, perPage: 12 });
+  });
+
+  it("never more than two columns while it grows", () => {
+    expect(planCascade(measure(300, nicks(12)), PANEL).columns).not.toBe(3);
+  });
+
+  it("a name too wide for two columns keeps the panel in one", () => {
+    const plan = planCascade(measure(490, [...nicks(5), 30]), PANEL);
+    expect(plan.columns).toBe(1);
+  });
+});

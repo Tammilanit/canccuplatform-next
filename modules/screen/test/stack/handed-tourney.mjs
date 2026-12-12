@@ -5,6 +5,7 @@
 // game's art. The claim's content is written out, as the stack runs no TypeScript but types-only
 // files; test/compose-tourney.test.ts and test/player-tourney.test.ts hold the same shapes.
 import { keyArt } from "./handed.mjs";
+import { inZone, LIVE_PAGES, windowHead, windowHeadWhen, windowOwn } from "./handed-tourney-window.mjs"; // prettier-ignore
 
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
 const MIN = 60_000;
@@ -14,23 +15,12 @@ const SESSION = {
   name: "Demo Arena 5v5",
   game: { id: "g_1", name: "Demo Game" },
   starts_at: inMs(-10 * MIN),
+  team_size: 5,
+  template: "single_elimination",
   is_final: false,
   tournament: { id: "t_demo", name: "Demo Game Cup" },
 };
 const FINAL = { ...SESSION, id: "ts_final", name: "The final", is_final: true };
-const colored = (teams) => teams.map((t, i) => ({ ...t, color: (i % 4) + 1 }));
-const TEAMS = colored([
-  { name: "Team Alpha", room: "Team Alpha", members: names("Nova", "Pike", "Player Two", "Player Five", "Player One") }, // prettier-ignore
-  { name: "Team Bravo", room: "Team Bravo", members: names("Kestrel", "Player Three", "Player Eight", "Player Ten", "Player Six") }, // prettier-ignore
-  { name: "Team Charlie", room: "Team Charlie", members: names("Juno", "Player Four", "Player Twelve", "Player Fifteen", "Player Sixteen") }, // prettier-ignore
-  { name: "Team Delta", room: "Team Delta", members: names("Player Seven", "Player Nine", "Player Thirteen", "Player Fourteen", "Player Eleven") }, // prettier-ignore
-]);
-const AWAY = {
-  people: [
-    { name: "Pike", team: "Team Alpha", room: "Team Alpha" },
-    { name: "Juno", team: "Team Charlie", room: "Team Charlie" },
-  ],
-};
 const side = (name, won, score) => ({ name, won, score });
 const COLUMNS = [
   { number: 1, label: "Round 1", matches: [
@@ -77,8 +67,8 @@ function phases() {
   return {
     last_call: ["building", SESSION, { closes_at: inMs(7 * MIN + 30_000), registered_count: 14, places: 20, bar: 14, join_path: "/tournament/" }], // prettier-ignore
     lobby: ["live", { ...SESSION, starts_at: teamsAt }, { room: { name: "Tournament lobby" }, here: { count: 14, of: 20 }, bar: 14, teams_at: teamsAt, waiting: { count: 6 }, signed_up: null, missing: names("Pike", "Juno", "Player Nine", "Player Ten", "Player Twelve", "Player Fifteen") }], // prettier-ignore
-    teams: ["live", SESSION, { teams: TEAMS, voice: AWAY }],
-    called: ["live", SESSION, { matches: [{ label: "Demo Arena 5v5 · Match 1", teams: TEAMS.slice(0, 2) }], voice: AWAY }], // prettier-ignore
+    teams: ["live", SESSION, {}],
+    called: ["live", SESSION, {}],
     live: ["live", SESSION, { mode: "bracket", bracket: true, round: 2, rounds: 3, steps: [{ state: "done" }, { state: "now" }, { state: "next" }], done_text: "2 of 5 matches done", columns: COLUMNS, final: { best_of: 3, at: inMs(70 * MIN), at_text: "21:10", teams: [] }, voice: null }], // prettier-ignore
     scoring: ["live", SESSION, { matches: [{ text: "Team Alpha vs Team Delta", state: "scoring" }, { text: "Team Bravo vs Team Charlie", state: "scoring" }], board: { rows: STANDINGS } }], // prettier-ignore
     reveal: ["after", SESSION, {
@@ -116,27 +106,31 @@ const KICKERS = {
   champion: "Champion",
 };
 const KINDS = Object.keys(KICKERS);
+/** The phases the window draws in the redesigned frames, with the shared head. */
+export const WINDOW_KINDS = ["last_call", "lobby", "teams", "called", "live", "scoring"];
 const viewOf = (kind) => `tourney-${kind.replace("_", "-")}`;
 /** The scoring phase over the people's approved photo (#951; mockup 25, contracts/screen.md). */
 const FOOTAGE_VIEW = "tourney-scoring-footage";
-const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
+export const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
+/** The live cycle's footage page (#1089, q7): the same photo, in its page. */
+const LIVE_FOOTAGE = "tourney-live-footage";
 
-export const TOURNEY_VIEWS = [...KINDS.map(viewOf), FOOTAGE_VIEW];
+const PAGE_VIEWS = Object.keys(LIVE_PAGES);
+export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...PAGE_VIEWS, FOOTAGE_VIEW];
 
 /** What each view draws before its shot: the phase's own section on the whole stage. */
-export const TOURNEY_DRAWN = Object.fromEntries(
-  KINDS.map((kind) => [
-    viewOf(kind),
-    `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`,
-  ]),
-  [FOOTAGE_VIEW, ".canccu-region--_full .canccu-has-footage .canccu-widget__footage-media"],
-);
+export const TOURNEY_DRAWN = Object.fromEntries([
+  ...KINDS.map((kind) => [viewOf(kind), `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
+  [FOOTAGE_VIEW, ".canccu-region--_full .canccu-widget__tw-footage .canccu-widget__footage-media"],
+  ...PAGE_VIEWS.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--live"]),
+  [LIVE_FOOTAGE, ".canccu-region--_full .canccu-widget__tw-shot .canccu-widget__footage-media"],
+]);
 
 /**
  * The photo at the footage's path, a team photo after the match (a stack has no approved footage).
  * On the context: the player's service worker fetches media, which a page's route never sees.
  */
-const serveFootage = (page) =>
+export const serveFootage = (page) =>
   page
     .context()
     .route(`**${FOOTAGE_PATH}`, (route) =>
@@ -156,41 +150,61 @@ async function footageLoaded(page) {
 
 /**
  * No name or line cut anywhere on the stage (the fix round's rule): no box whose text runs past
- * its edge, no ellipsis, and no text past the stage's foot or under the next box (a phase too tall
- * for its stage); long names wrap. Run once the phase has come in.
+ * its edge, no ellipsis, no text past the stage's foot or under the next box (a phase too tall
+ * for its stage), and no card's line past the card's own foot (four teams of five, #1098); long
+ * names wrap, but a player's nick is one line cut with "…" (the fit rule; the product owner's
+ * plan-vs-build, #1098). Run once the phase has come in.
  */
 export const TOURNEY_CHECKS = {
-  ...Object.fromEntries(KINDS.map((k) => [viewOf(k), noCutText])),
-  [FOOTAGE_VIEW]: async (page) => {
-    await footageLoaded(page);
-    await noCutText(page);
-  },
+  ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, noCutText])),
+  ...Object.fromEntries(
+    [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
+      v,
+      async (page) => {
+        await footageLoaded(page);
+        await noCutText(page);
+      },
+    ]),
+  ),
 };
 
-export async function noCutText(page) {
-  const cut = await page.$$eval(".canccu-region--_full .canccu-widget__tourney *", (els) => {
-    const stage = document.querySelector(".canccu-region--_full .canccu-widget--tournament");
-    const foot = stage.getBoundingClientRect().bottom;
-    const body = document.querySelector(".canccu-region--_full .canccu-widget__tourney-body");
-    const tall = body && body.scrollHeight > body.clientHeight + 1 ? ["the phase: taller than its stage"] : []; // prettier-ignore
-    return els
-      .filter((el) => {
-        const s = getComputedStyle(el);
-        if (s.display === "none" || s.visibility === "hidden" || el.closest("[hidden]"))
-          return false;
-        const text = [...el.childNodes].some(
-          (n) => n.nodeType === 3 && n.textContent.trim() !== "",
-        );
-        if (!text) return false;
-        return (
-          s.textOverflow === "ellipsis" ||
-          el.scrollWidth > el.clientWidth + 1 ||
-          el.getBoundingClientRect().bottom > foot + 1
-        );
-      })
-      .map((el) => `${el.className}: ${el.textContent.trim()}`)
-      .concat(tall);
-  });
+/** The framed cards a phase draws: a team's, a called match's. */
+const FRAMED = ".canccu-widget__tw-team, .canccu-widget__tw-match";
+/** A nick: one line, its "…" on purpose. */
+const NICK = "canccu-widget__tw-nick";
+
+export async function noCutText(page, scope = ".canccu-region--_full") {
+  const cut = await page.$$eval(
+    `${scope} .canccu-widget__tourney *`,
+    (els, [scope, FRAMED, NICK]) => {
+      const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
+      const foot = stage.getBoundingClientRect().bottom;
+      const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
+      const tall = body && body.scrollHeight > body.clientHeight + 1 ? [`the phase: taller than its stage (${body.scrollHeight} > ${body.clientHeight} px; past its foot: ${[...body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1).map((e) => e.className).slice(0, 3).join(", ")})`] : []; // prettier-ignore
+      return els
+        .filter((el) => {
+          const s = getComputedStyle(el);
+          if (s.display === "none" || s.visibility === "hidden" || el.closest("[hidden]"))
+            return false;
+          const text = [...el.childNodes].some(
+            (n) => n.nodeType === 3 && n.textContent.trim() !== "",
+          );
+          if (!text) return false;
+          // A card's line past the card's foot is drawn over the next card or the legend.
+          const card = el.closest(FRAMED);
+          const bottom = el.getBoundingClientRect().bottom;
+          const nick = el.classList.contains(NICK);
+          return (
+            (!nick && (s.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 1)) ||
+            bottom > foot + 1 ||
+            (card !== null && bottom > card.getBoundingClientRect().bottom + 1)
+          );
+        })
+        .map((el) => `${el.className}: ${el.textContent.trim()}`)
+        .concat(tall);
+    },
+    [scope, FRAMED, NICK],
+  );
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }
 
@@ -202,17 +216,30 @@ const missing = (n) => [...LOBBY_NICKS, ...MORE].slice(0, n).map((name) => ({ na
 /** The lobby's own with `n` still missing: an edit for `withTourney` (pvb-shots.mjs, the cascade). */
 export const lobbyMissing = (n) => (own) => ({ ...own, here: { count: 20, of: 20 + n }, waiting: { count: n }, missing: missing(n) }); // prettier-ignore
 
+/** The window at the hero's size (handed-tourney-hero.mjs): the claim in the layout's hero box. */
+function heroHeld(regions, claim) {
+  if (!regions.some((r) => r.id === "hero")) throw new Error("the zone's layout has no hero");
+  return regions.map((r) => (r.id === "hero" ? { ...r, claim, widgets: [] } : r));
+}
+
 /** `view`'s phase, its own fields changed by `edit` (pvb-shots.mjs: the lobby's longer lists). */
-export function withTourney(view, edit = (own) => own, phase = undefined) {
+export function withTourney(view, edit = (own) => own, phase = undefined, role = "full") {
   const footage = view === FOOTAGE_VIEW;
-  const kind = phase ?? (footage ? "scoring" : KINDS.find((k) => view === viewOf(k)));
+  const media = footage || view === LIVE_FOOTAGE;
+  const paged = LIVE_PAGES[view];
+  const kind = phase ?? (footage ? "scoring" : paged ? "live" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
+  const window = WINDOW_KINDS.includes(kind);
   const change = (s) => {
+    inZone(s.tenant?.time_zone);
     const [hype, session, scored] = phases()[kind];
-    const own = edit(footage ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
+    const edited = edit(footage ? { ...scored, footage: { by: "Photo sent by Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
+    const own = { ...edited, ...(window ? windowOwn(kind, session, edited) : {}), ...(paged?.() ?? {}) }; // prettier-ignore
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
     const content = {
+      ...(window ? windowHead(session, "5v5 bracket") : {}),
+      head_when: windowHeadWhen(kind),
       kind,
       look: kind.replace("_", "-"),
       hype,
@@ -221,17 +248,18 @@ export function withTourney(view, edit = (own) => own, phase = undefined) {
       game_name: "Demo Game",
       session,
       [kind]: own,
-      qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url } : null, // prettier-ignore
+      qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url, hub: "Play" } : null, // prettier-ignore
       // The game's art under the server's veil (src/compose/stage.ts, Card backgrounds).
       card_art: { url: keyArt(), veil: 0.72 },
       // src/compose/tourney-phase.ts: the read's item, drawn by the player behind the scores.
-      footage: footage ? { kind: "photo", url: FOOTAGE_PATH, muted: true, volume: 0 } : null,
+      footage: media ? { kind: "photo", url: FOOTAGE_PATH, muted: true, volume: 0 } : null,
     };
     const claim = {
       override_id: `tournament:${session.id}:${kind}`,
       hidden: false,
-      role: "full",
-      rank: 50,
+      role,
+      // The window's rank over an announcement's (src/compose/tourney.ts); the race keeps its own.
+      rank: window ? 85 : 50,
       template: "tournament",
       content,
       steps: null,
@@ -246,10 +274,11 @@ export function withTourney(view, edit = (own) => own, phase = undefined) {
     // Between the header and the ticker, as compose keeps both (src/compose/zone-claims.ts).
     const top = Math.max(...s.regions.filter((r) => r.role === "header").map((r) => r.area.row + r.area.rows)); // prettier-ignore
     const foot = Math.min(...s.regions.filter((r) => r.role === "ticker").map((r) => r.area.row));
-    const regions = s.regions.map((r) =>
-      r.role === "full" ? { ...r, claim, area: { ...r.area, row: top, rows: foot - top } } : r,
-    );
+    const regions =
+      role === "full"
+        ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, area: { ...r.area, row: top, rows: foot - top } } : r)) // prettier-ignore
+        : heroHeld(s.regions, claim);
     return { ...s, regions };
   };
-  return footage ? Object.assign(change, { serve: serveFootage }) : change;
+  return media ? Object.assign(change, { serve: serveFootage }) : change;
 }

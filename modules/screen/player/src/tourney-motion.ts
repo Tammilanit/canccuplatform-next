@@ -56,3 +56,61 @@ export function countUps(root: ParentNode, still: boolean): void {
     requestAnimationFrame(step);
   }
 }
+
+/**
+ * The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, the evening's
+ * footage (q7), next up.
+ */
+const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000 }; // prettier-ignore
+/** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
+export const FRAME_MS = 10_000;
+const PAGE = "canccu-widget__tw-page--";
+
+/**
+ * The footage page's turn starting at `turn` shows its item: the first turn wholly inside the
+ * item's slot (the read's live slot outlasts a round and the hold, footage-feed.ts), so each
+ * slot's item shows once, in full, on every screen alike.
+ */
+function shows(page: HTMLElement | undefined, turn: number, hold: number, round: number): boolean {
+  const time = (c: string) => Date.parse(page?.querySelector(`time.canccu-widget__tw-shot-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
+  const [since, until] = [time("since"), time("until")];
+  return turn >= since && turn + hold <= until && turn - round < since;
+}
+
+/**
+ * One page of each live cycle is on: the one the server's clock plays now, so every screen of a
+ * zone agrees, with the share of its hold gone for its footer's bar. The called matches' frames
+ * take turns the same way.
+ */
+export function turnPages(root: ParentNode, nowMs: number): void {
+  for (const cycle of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-cycle")) {
+    const pages = [...cycle.children] as HTMLElement[];
+    const holds = pages.map((p) => {
+      const kind = [...p.classList].find((c) => c.startsWith(PAGE))?.slice(PAGE.length) ?? "";
+      return HOLDS[kind] ?? FRAME_MS;
+    });
+    const total = holds.reduce((a, b) => a + b, 0);
+    const at = total === 0 ? 0 : nowMs % total;
+    const starts = holds.map((_, i) => holds.slice(0, i).reduce((a, b) => a + b, 0));
+    // The footage's turn stays in the cycle while footage rotates (compose, tourney-phase.ts), so
+    // the round's length never changes with the slot. A turn with no item of its own goes to the
+    // page after it, which starts early and holds on.
+    const f = pages.findIndex((p) => p.classList.contains(`${PAGE}footage`));
+    const g = (f + 1) % pages.length;
+    const fs = starts[f] ?? 0;
+    const sinceTurn = (((at - fs) % total) + total) % total;
+    const given = f >= 0 && g !== f && !shows(pages[f], nowMs - sinceTurn, holds[f] ?? 0, total);
+    pages.forEach((page, i) => {
+      const len = (holds[i] ?? FRAME_MS) + (given && i === g ? (holds[f] ?? 0) : 0);
+      const gone = given && i === g ? sinceTurn : at - (starts[i] ?? 0);
+      const on = !(given && i === f) && gone >= 0 && gone < len;
+      page.classList.toggle("canccu-is-on", on);
+      if (on) page.style.setProperty("--canccu-tw-progress", String(gone / len));
+    });
+  }
+  for (const frames of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-frames")) {
+    const all = [...frames.children];
+    const on = Math.floor(nowMs / FRAME_MS) % Math.max(1, all.length);
+    all.forEach((frame, i) => frame.classList.toggle("canccu-is-on", i === on));
+  }
+}

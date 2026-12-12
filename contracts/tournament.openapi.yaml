@@ -557,6 +557,19 @@ components:
           format: uri
           maxLength: 500
           description: The session's optional instructions page (rules, how to join the game; D23 A), an https link. Pages show it as "How to play".
+        heat_minutes:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 600
+          description: Additive (#1089). The planned heat length; the hall screen shows "ends ≈" only with it.
+        how_to_join:
+          type:
+          - string
+          - 'null'
+          maxLength: 120
+          description: Additive (#1089). One line the hall screen's match called shows.
         where:
           type:
           - string
@@ -1475,6 +1488,19 @@ components:
           pattern: ^https://
           maxLength: 500
           description: An https link (400 `invalid_request` otherwise); null clears it.
+        heat_minutes:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 600
+          description: Additive (#1089). Minutes; null clears it.
+        how_to_join:
+          type:
+          - string
+          - 'null'
+          maxLength: 120
+          description: Additive (#1089). One line; null clears it.
         where:
           type:
           - string
