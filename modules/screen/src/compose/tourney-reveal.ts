@@ -195,9 +195,12 @@ function callout(fields: Data, board: Data): Data | null {
   const up = (r: Data) => (r.move as Data | null)?.dir === "up";
   // Only a move across the cut is news: from out (or new) to in, or from in to out.
   const wasIn = (r: Data) => { const b = num(r.before); return b !== null && b <= size; }; // prettier-ignore
+  // No row with a place before (a cup's first session, or a read that gives no moves): a null
+  // `before` then means "not known", not "new", so nobody climbs in.
+  const known = rows.some((r) => num(r.before) !== null);
   const parts = [
     rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
-    ...rows.slice(1, size).filter((r) => !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
+    ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
     ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
   ].filter((p): p is string => p !== null);
   return parts.length === 0 ? null : { text: parts.slice(0, 3).join(" · "), awards: null };

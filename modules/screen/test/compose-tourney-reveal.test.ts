@@ -181,6 +181,9 @@ describe("the reveal's full frames (#1090)", () => {
     // Juno 6th → 3rd and a newcomer at 4th cross in; Kestrel 3rd → 5th and Pike 4th → 6th cross out.
     const across = [row(1, "Nova", 16, 1), row(2, "Player Two", 14, 2), row(3, "Juno", 13, 6), row(4, "Newcomer", 12, null), row(5, "Kestrel", 11, 3), row(6, "Pike", 10, 4)]; // prettier-ignore
     expect(callout(across)).toEqual({ text: "Juno climbs into the top 4 · Newcomer climbs into the top 4 · Kestrel drops below the cut", awards: null }); // prettier-ignore
+    // A cup's first session (or a read with no moves): no row has a place before, so nobody climbs.
+    const first = [row(1, "Nova", 16, null), row(2, "Player Two", 14, null), row(3, "Juno", 13, null), row(4, "Kestrel", 12, null), row(5, "Pike", 11, null)]; // prettier-ignore
+    expect(callout(first)).toBeNull();
   });
 
   it("lists each award type in the legend, also those sharing an icon", () => {
