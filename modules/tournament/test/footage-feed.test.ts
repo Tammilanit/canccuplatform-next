@@ -180,6 +180,23 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
     expect(scored.footage_spotlight).toBeNull();
   });
 
+  test("while a session is played its footage goes around the live cycle (#1089, q7)", async () => {
+    const s = await startedSession(w);
+    const up = await share(w, "p1", [
+      { name: "session_id", value: s.id },
+      fileOf("a.png", await png(), "image/png"),
+    ]);
+    const f = up.json<{ footage: FootageJson }>().footage;
+    await w.matches.lock(s.run_id);
+    expect((await feed()).phase).toMatchObject({ kind: "live", footage: null });
+    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved" });
+    const live = await feed();
+    expect(live.phase).toMatchObject({ kind: "live", footage: { id: f.id, url: f.url } });
+    expect(live.footage_spotlight).toBeNull();
+    // The read comes again when the slot turns.
+    expect(live.changes_at).not.toBeNull();
+  });
+
   test("a link without a copy and a clip still being converted never reach a screen", async () => {
     const s = await startedSession(w);
     const link = (

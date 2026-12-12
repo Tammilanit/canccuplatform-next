@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { drawWidget, fillCountdowns } from "../player/src/widget.js";
-import { DEAL_MS, countUps, dealFinalists } from "../player/src/tourney-motion.js";
+import { DEAL_MS, countUps, dealFinalists, turnPages } from "../player/src/tourney-motion.js";
 import { tourneyClaim, tourneyFields } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
@@ -143,6 +143,27 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tw-players .canccu-widget__tw-nick")).toEqual(["Nova"]);
     expect(texts(el, ".canccu-widget__tourney-side-row--won")).toEqual(["Team Alpha13"]);
     expect(texts(el, ".canccu-widget__tw-next-at--approx")[0]).toMatch(/^≈ /);
+  });
+
+  it("draws the evening's footage as a page of the live cycle, in its own card (q7)", () => {
+    const url = "/api/tournament/footage/ft_1/file";
+    const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }; // prettier-ignore
+    const footage = { kind: "clip", url, muted: false, volume: 0.3, name: "Nova", tagged: [] };
+    const el = drawn({ mode: "match", now_playing, next_up: [], called: [], footage });
+    const pages = [...el.querySelectorAll(".canccu-widget__tw-page")];
+    expect(pages.map((p) => p.className.split("--")[1])).toEqual(["now", "footage"]);
+    const page = el.querySelector(".canccu-widget__tw-page--footage");
+    const video = page?.querySelector<HTMLVideoElement>(".canccu-widget__tw-shot .canccu-widget__footage video"); // prettier-ignore
+    expect(video?.getAttribute("src")).toBe(url);
+    expect(video?.muted).toBe(true);
+    expect(texts(el, ".canccu-widget__tw-shot .canccu-widget__tourney-footage-by")).toEqual(["Clip sent by Nova"]); // prettier-ignore
+    // In its page, never behind the whole phase.
+    expect(el.classList.contains("canccu-has-footage")).toBe(false);
+    // Its hold: ten seconds after now playing's twenty.
+    turnPages(el, 25_000);
+    expect(page?.classList.contains("canccu-is-on")).toBe(true);
+    turnPages(el, 31_000);
+    expect(page?.classList.contains("canccu-is-on")).toBe(false);
   });
 
   it("breaks the live cycle when a match is called: only the called frames play", () => {

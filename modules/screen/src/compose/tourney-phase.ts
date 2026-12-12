@@ -166,13 +166,27 @@ export function footageOf(v: unknown): { media: Data; by: string } | null {
   };
 }
 
+/**
+ * The media the player draws: behind the scores, or in the live cycle's footage page while it has
+ * one (a called match breaking in has none). The page holds a few seconds, so its clip stays muted
+ * rather than sound under the other pages.
+ */
+function phaseFootage(kind: string, own: Data, shot: ReturnType<typeof footageOf>): Data {
+  if (shot === null) return { footage: null };
+  if (kind !== "live") return { footage: shot.media };
+  const paged = list(own.cycle).some((p) => p.kind === "footage");
+  return { footage: paged ? { ...shot.media, muted: true, volume: 0 } : null };
+}
+
 /** The phase's fields as the `tournament` template reads them: its own section, by kind. */
 export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneFacts): Data {
   const { kind, hype, session, ...rest } = phase;
   const fields: Data = rest;
   delete fields.purpose;
   const own: Data = { ...fields };
-  const shot = kind === "scoring" ? footageOf(fields.footage) : null;
+  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : null;
+  // A page of the live cycle (q7): its credit; tourney-window.ts puts it in the cycle.
+  if (kind === "live") own.footage = shot === null ? null : { by: shot.by };
   if (kind === "live" && fields.mode === "bracket") Object.assign(own, bracket(fields, facts));
   if (kind === "live" && fields.mode !== "bracket") {
     own.match_mode = true;
@@ -235,6 +249,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   const window = windowOwn(kind, fields, own, session, facts);
   if (window !== null) Object.assign(own, window);
   return {
+    ...phaseFootage(kind, own, shot),
     ...(WINDOW.has(kind) ? windowHead(session) : {}),
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
@@ -245,7 +260,6 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     game_name: game.name ?? null,
     session,
     [kind]: own,
-    footage: shot?.media ?? null,
     qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join) },
   };
 }

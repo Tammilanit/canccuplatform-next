@@ -57,8 +57,11 @@ export function countUps(root: ParentNode, still: boolean): void {
   }
 }
 
-/** The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, next up. */
-const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, next: 8_000 };
+/**
+ * The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, the evening's
+ * footage (q7), next up.
+ */
+const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000 }; // prettier-ignore
 /** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
 export const FRAME_MS = 10_000;
 const PAGE = "canccu-widget__tw-page--";

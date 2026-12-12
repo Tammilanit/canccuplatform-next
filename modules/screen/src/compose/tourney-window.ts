@@ -28,8 +28,11 @@ export const WINDOW = new Set(["last_call", "lobby", "teams", "called", "live", 
 const SLOTS_MAX = 40;
 /** Two called matches share a frame (decision q4 A); three or more alternate. */
 const PER_FRAME = 2;
-/** The live cycle's pages in order, each with its hold (06a–d, decision q5 A). */
-export const CYCLE = ["now", "bracket", "race", "next"] as const;
+/**
+ * The live cycle's pages in order, each with its hold (06a–d, decision q5 A), and the evening's
+ * footage going around them (decision q7).
+ */
+export const CYCLE = ["now", "bracket", "race", "footage", "next"] as const;
 
 /** "Solo heat" or "2v2 bracket": the session's format in two words. */
 function formatOf(session: Data): string {
@@ -214,15 +217,17 @@ function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
     now: nowPlaying(fields, facts),
     bracket: own.bracket === true ? { bracket: true } : null,
     race: raceView((fields.race ?? null) as Data | null),
+    // The credit phaseView wrote from the read's footage; the player draws the photo in the page.
+    footage: (own.footage ?? null) as Data | null,
     next: list(fields.next_up).length === 0 ? null : { rows: nextRows(fields, facts) },
   };
   const kinds = CYCLE.filter((k) => pages[k] !== null);
-  const NAMES = { now: "Now playing", bracket: "Bracket", race: "Race to the final", next: "Next up" }; // prettier-ignore
+  const NAMES = { now: "Now playing", bracket: "Bracket", race: "Race to the final", footage: "From the hall", next: "Next up" }; // prettier-ignore
   return {
     breaking: null,
     cycle: kinds.map((kind, i) => ({
       kind,
-      // Every page names all four, null but its own: a missing name would be looked up in the
+      // Every page names all of them, null but its own: a missing name would be looked up in the
       // live section around it (tree.ts) and draw another page's part here.
       ...Object.fromEntries(CYCLE.map((k) => [k, null])),
       [kind]: pages[kind],

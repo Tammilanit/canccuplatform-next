@@ -340,7 +340,9 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           since: phaseSince(chosen.kind, chosen.l, chosen.match),
           ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
         };
-  const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" ? chosen.l.s.id : null, nowDate); // prettier-ignore
+  // Under the scores while scored, a page of the live cycle while played (#1089, q7).
+  const played = chosen?.kind === "scoring" || chosen?.kind === "live";
+  const shots = await footageOn(c, phase === null ? "" : played ? chosen.l.s.id : null, nowDate);
   if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
   const running = sessions.find((l) => l.s.run?.state === "locked");
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);

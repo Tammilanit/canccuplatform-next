@@ -69,9 +69,10 @@ const PAGES = [
   ["now", "Now playing"],
   ["bracket", "Bracket"],
   ["race", "Race to the final"],
+  ["footage", "From the hall"],
   ["next", "Next up"],
 ];
-/** A cycle holding the one page `kind`, its footer and dots as in the cycle of four. */
+/** A cycle holding the one page `kind`, its footer and dots as in the cycle of five. */
 function page(kind, data) {
   const i = PAGES.findIndex(([k]) => k === kind);
   return {
@@ -151,4 +152,6 @@ export const LIVE_PAGES = {
   "tourney-live-bracket": () => page("bracket", { bracket: true }),
   "tourney-live-race": () => page("race", RACE),
   "tourney-live-next": () => page("next", nextPage()),
+  // The evening's footage going around the cycle (q7): handed-tourney.mjs serves its photo.
+  "tourney-live-footage": () => page("footage", { by: "Photo sent by Nova, with Kestrel and Juno" }),
 };

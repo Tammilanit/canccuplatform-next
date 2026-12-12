@@ -20,6 +20,42 @@
   .canccu-widget__tw-cycle > .canccu-widget__tw-page:not(.canccu-is-on):not(:only-child) {
     visibility: hidden;
   }
+  /* The evening's footage as a page (q7): the photo or clip as large as the page holds, uncut and
+     unveiled, who sent it under it. */
+  .canccu-widget__tw-shot {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.2 * var(--canccu-u));
+  }
+  .canccu-widget__tw-shot > .canccu-widget__footage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: calc(1.4 * var(--canccu-u));
+    background: rgb(10 6 24 / 70%);
+  }
+  .canccu-widget__tw-shot > .canccu-widget__footage::after {
+    content: none;
+  }
+  .canccu-widget__tw-shot .canccu-widget__footage-media {
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+  }
+  /* Three classes: the scores' credit is a label in the stage's corner (tourney-live.css). */
+  .canccu-widget__tourney .canccu-widget__tw-shot .canccu-widget__tourney-footage-by {
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: none;
+    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
+    font-weight: 700;
+    text-align: left;
+    color: var(--canccu-tw-muted);
+  }
   .canccu-widget__tw-footer {
     margin-top: auto;
     display: flex;

@@ -224,6 +224,8 @@ const PAGE: TreeNode = el(
     ),
     sec("bracket", BRACKET_PAGE),
     sec("race", ...RACE),
+    // The evening's footage (q7): the player draws the photo or clip in this card (tourney-footage.ts).
+    sec("footage", el("div", "tw-shot", [el("p", "tourney-footage-by", [f("by")])])),
     sec(
       "next",
       el("ol", "tw-next", [

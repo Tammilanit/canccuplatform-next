@@ -112,6 +112,8 @@ const viewOf = (kind) => `tourney-${kind.replace("_", "-")}`;
 /** The scoring phase over the people's approved photo (#951; mockup 25, contracts/screen.md). */
 const FOOTAGE_VIEW = "tourney-scoring-footage";
 export const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
+/** The live cycle's footage page (#1089, q7): the same photo, in its page. */
+const LIVE_FOOTAGE = "tourney-live-footage";
 
 const PAGE_VIEWS = Object.keys(LIVE_PAGES);
 export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...PAGE_VIEWS, FOOTAGE_VIEW];
@@ -121,6 +123,7 @@ export const TOURNEY_DRAWN = Object.fromEntries([
   ...KINDS.map((kind) => [viewOf(kind), `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
   [FOOTAGE_VIEW, ".canccu-region--_full .canccu-widget__tw-footage .canccu-widget__footage-media"],
   ...PAGE_VIEWS.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--live"]),
+  [LIVE_FOOTAGE, ".canccu-region--_full .canccu-widget__tw-shot .canccu-widget__footage-media"],
 ]);
 
 /**
@@ -153,10 +156,15 @@ async function footageLoaded(page) {
  */
 export const TOURNEY_CHECKS = {
   ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, noCutText])),
-  [FOOTAGE_VIEW]: async (page) => {
-    await footageLoaded(page);
-    await noCutText(page);
-  },
+  ...Object.fromEntries(
+    [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
+      v,
+      async (page) => {
+        await footageLoaded(page);
+        await noCutText(page);
+      },
+    ]),
+  ),
 };
 
 /** The framed cards a phase draws: a team's, a called match's. */
@@ -214,6 +222,7 @@ function heroHeld(regions, claim) {
 /** `view`'s phase, its own fields changed by `edit` (pvb-shots.mjs: the lobby's longer lists). */
 export function withTourney(view, edit = (own) => own, phase = undefined, role = "full") {
   const footage = view === FOOTAGE_VIEW;
+  const media = footage || view === LIVE_FOOTAGE;
   const paged = LIVE_PAGES[view];
   const kind = phase ?? (footage ? "scoring" : paged ? "live" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
   const window = WINDOW_KINDS.includes(kind);
@@ -239,7 +248,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       // The game's art under the server's veil (src/compose/stage.ts, Card backgrounds).
       card_art: { url: keyArt(), veil: 0.72 },
       // src/compose/tourney-phase.ts: the read's item, drawn by the player behind the scores.
-      footage: footage ? { kind: "photo", url: FOOTAGE_PATH, muted: true, volume: 0 } : null,
+      footage: media ? { kind: "photo", url: FOOTAGE_PATH, muted: true, volume: 0 } : null,
     };
     const claim = {
       override_id: `tournament:${session.id}:${kind}`,
@@ -267,5 +276,5 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
         : heroHeld(s.regions, claim);
     return { ...s, regions };
   };
-  return footage ? Object.assign(change, { serve: serveFootage }) : change;
+  return media ? Object.assign(change, { serve: serveFootage }) : change;
 }

@@ -130,6 +130,31 @@ describe("the window's frames (#1089)", () => {
     expect(breaking.breaking.frames).toHaveLength(1);
   });
 
+  it("takes the evening's footage around the live cycle, muted, never while a match breaks in (q7)", () => {
+    const url = "/api/tournament/footage/ft_1/file";
+    const footage = { id: "ft_1", kind: "clip", url, muted: false, volume: 0.3, name: "Nova", tagged: ["Juno"] }; // prettier-ignore
+    const fields = {
+      mode: "match",
+      now_playing: { started_at: "2026-12-11T20:47:29Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }, // prettier-ignore
+      race: null,
+      next_up: [{ at: "2026-12-12T11:00:00Z", approx: false, title: "The cup final", line: null, where: "Demo Game Cup", note: null }], // prettier-ignore
+      called: [],
+      footage,
+    };
+    const c = content("live", fields);
+    expect(c.live.cycle.map((p: any) => p.kind)).toEqual(["now", "footage", "next"]);
+    expect(c.live.cycle[1].footer).toBe("2 / 3 · From the hall");
+    expect(c.live.cycle[1].footage).toEqual({ by: "Clip sent by Nova, with Juno" });
+    // A page of a few seconds: the clip never sounds under the other pages.
+    expect(c.footage).toEqual({ kind: "clip", url, muted: true, volume: 0 });
+    const none = content("live", { ...fields, footage: null });
+    expect(none.live.cycle.map((p: any) => p.kind)).toEqual(["now", "next"]);
+    expect(none.footage).toBeNull();
+    // A called match breaks in: no cycle, so nothing to draw the footage in.
+    const breaking = content("live", { ...fields, called: [{ label: "Match 3", teams: [] }] });
+    expect(breaking.footage).toBeNull();
+  });
+
   it("says each match's state while scoring, and the standings so far with the cut", () => {
     const c = content("scoring", {
       matches: [{ label: "Match 1", state: "scoring", sides: [{ name: "Alpha" }, { name: "Charlie" }] }, { label: "Match 2", state: "scored", sides: [{ name: "Echo" }, { name: "Bravo" }] }], // prettier-ignore
