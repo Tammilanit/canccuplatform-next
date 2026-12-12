@@ -77,7 +77,7 @@ function lineOf(session: Data, facts: ZoneFacts): string {
 
 /** "cup points: 1st 3 · 2nd 2 · took part 1". */
 export function pointsText(v: unknown, sign = ""): string | null {
-  const p = (v ?? null) as { ranks?: unknown; rest?: unknown } | null;
+  const p = v ?? null;
   const ranks = Array.isArray(p?.ranks) ? (p.ranks as unknown[]).filter((x): x is number => typeof x === "number") : []; // prettier-ignore
   if (ranks.length === 0) return null;
   const rest = num(p?.rest);
@@ -155,7 +155,7 @@ function called(matches: Data[], session: Data): Data {
 
 /** A race row as the frames draw it: its bar in 5 % steps of the leader, the move as a marker. */
 export function raceRow(r: Data, top: number): Data {
-  const move = (r.move ?? null) as { dir?: unknown; by?: unknown } | null;
+  const move = r.move ?? null;
   const points = num(r.points) ?? 0;
   return {
     ...r,

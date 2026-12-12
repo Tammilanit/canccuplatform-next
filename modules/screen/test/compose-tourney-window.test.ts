@@ -4,14 +4,14 @@
  * discs, the called matches two to a frame with three steps, the live cycle's pages and the
  * standings with the cut while scoring.
  */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment --
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument --
    a claim's content is the template's free-form view-model. */
 import { describe, expect, it } from "vitest";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
 
 const NOW = new Date("2026-12-11T20:55:11Z");
-const SESSION = {
+const SESSION: Record<string, unknown> = {
   id: "ts_1",
   name: "Demo Game Warm-up",
   game: { id: "g_1", name: "Demo Game" },
