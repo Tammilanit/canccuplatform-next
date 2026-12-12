@@ -232,5 +232,12 @@ describe.skipIf(!DATABASE_URL)("the Discord work", () => {
     expect(answer.moved?.map((p) => p.name)).toEqual(["Player 1"]);
     expect(answer.not_moved?.map((p) => p.name)).toEqual(["Player 2"]);
     expect(answer.not_in_voice).toHaveLength(2);
+    // The crew's view lists them with their team and room, so they can be moved by hand.
+    const moves = (await read(run.id)).requests.find((q) => q.kind === "moves");
+    const stuck = run.entrants.find((e) => e.name === "Player 2")?.id;
+    const team = run.teams.find((t) => t.members.some((m) => m.entrant_id === stuck));
+    expect(moves?.not_moved).toMatchObject([
+      { name: "Player 2", team: team?.name, room: { room_key: `team:${team?.id}` } },
+    ]);
   });
 });
