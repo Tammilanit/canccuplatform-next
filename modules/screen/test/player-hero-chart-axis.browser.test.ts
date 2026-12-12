@@ -4,10 +4,10 @@
  * #1082, every theme at 2560 × 1440): the rotation's foot (its progress bar and page dots) takes a
  * row of its own under the chart, as the run of show's "NEXT" row does, and no two axis labels
  * touch. In Chromium, in the default look, Synthwave with its fonts and the presets that set
- * their own card padding (Terminal, Level up; Cozy LAN beside them), at 1920 × 1080 and
- * 2560 × 1440; and the coming hours' ticks in the portrait hero at 1080 × 1920, which the foot
- * covered in Terminal, Synthwave and Cozy LAN. The layout guard's foot and axis checks find nothing
- * there either.
+ * their own card padding (Terminal, Level up; Cozy LAN and Esports beside them), at 1920 × 1080
+ * and 2560 × 1440; and the coming hours' ticks in the portrait hero at 1080 × 1920, which the foot
+ * covered in Terminal, Synthwave and Cozy LAN, and the demo day's five items ran into in Esports
+ * (#1109). The layout guard's foot and axis checks find nothing there either.
  */
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
@@ -16,6 +16,8 @@ import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { axisProblems } from "@canccu/ui/layout-guard-lines.js";
 import { graphOf } from "../src/compose/graph.js";
+import { timelineFields } from "../src/compose/timeline.js";
+import { aroundNow } from "./stack/day.mjs";
 import {
   bundle,
   draw,
@@ -67,8 +69,20 @@ function comingHours(nowMs: number) {
   return { title: "The coming hours", subtitle: "The next 4 hours", from: iso(from), to: iso(from + 4 * 3_600_000), now: iso(nowMs), from_text: "22:00", to_text: "02:00", hours: 4, span_seconds: 4 * 3600, ticks, items: [item], marks: [] }; // prettier-ignore
 }
 
+/**
+ * The demo day's coming hours as the server composes them for the portrait hero (six of six
+ * columns at 9:16): five items in three lanes, each with its name and range, as the guard saw
+ * them run into the hours in Esports and Synthwave.
+ */
+function busyHours(nowMs: number) {
+  const time = (iso: string) => new Date(iso).toISOString().slice(11, 16);
+  const view = timelineFields(aroundNow(nowMs), { nowMs, timeZone: "UTC", zoneKey: undefined, unitsWide: 100, orders: [], time }); // prettier-ignore
+  if (view === null) throw new Error("the demo day has no coming hours");
+  return view;
+}
+
 /** The Pulse with `shown` as the hero's turn, and a countdown after it, so the foot shows. */
-function pulse(shown: "chart" | "timeline", chart: [string, string]) {
+function pulse(shown: Shown, chart: [string, string]) {
   const state = structuredClone(shown === "chart" ? STATES.landscape : STATES.portrait);
   const hero = state.regions.find((r) => r.id === "hero");
   if (hero === undefined) throw new Error("the fixture has no hero");
@@ -76,20 +90,39 @@ function pulse(shown: "chart" | "timeline", chart: [string, string]) {
   hero.widgets = [
     shown === "chart"
       ? widget("activity_graph", { metric, type: "bars", shape: "bars", label, meta: "peak 213 · 01:00", ...GRAPH }) // prettier-ignore
-      : widget("agenda_timeline", comingHours(Date.parse(state.time))),
+      : widget(
+          "agenda_timeline",
+          (shown === "busy" ? busyHours : comingHours)(Date.parse(state.time)),
+        ),
     widget("countdown", { label: "Doors open", target_at: new Date(Date.parse(state.time) + 3600_000).toISOString(), ends_text: null, kind: "other", description: null, game: null, chip: null }), // prettier-ignore
   ];
   hero.order = [0, 1];
   return state;
 }
 
-type Look = "default" | "synthwave" | "terminal" | "level-up" | "cozy-lan";
+/** Esports as a screen gets it: its tokens and CSS, and its Saira pair pinned. */
+async function esportsCss(): Promise<string> {
+  const face = async (file: string, family: string, weight: number) => {
+    const bytes = await readFile(new URL(`../../theming/fonts/saira/${file}`, import.meta.url));
+    return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`;
+  };
+  const faces = await Promise.all([
+    face("saira-condensed-700.woff2", "t-heading", 700),
+    face("saira-400.woff2", "t-saira", 400),
+    face("saira-700.woff2", "t-saira", 700),
+  ]);
+  const fonts = ':root{--canccu-font-body:"t-saira";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading"}'; // prettier-ignore
+  return (await presetCss("esports", ["esports.css"])) + faces.join("") + fonts;
+}
+
+type Look = "default" | "synthwave" | "terminal" | "level-up" | "cozy-lan" | "esports";
 const LOOKS: Record<Look, () => Promise<string>> = {
   default: () => plainCss(),
   synthwave: () => synthwaveCss(),
   terminal: () => presetCss("terminal", ["theme.css"]),
   "level-up": async () => (await presetCss("level-up")) + (await themeCss("level-up", ["base.css", "cards.css", "widgets.css"])), // prettier-ignore
   "cozy-lan": () => presetCss("cozy-lan"),
+  esports: () => esportsCss(),
 };
 const SIZES: [number, number][] = [
   [1920, 1080],
@@ -101,7 +134,8 @@ const CHARTS: [string, string][] = [
   ["In voice · 24 h", "in_voice"],
 ];
 
-type Shown = "chart" | "timeline";
+/** A chart, the coming hours with one item, or the demo day's five. */
+type Shown = "chart" | "timeline" | "busy";
 
 async function drawn(
   look: Look,
@@ -124,7 +158,7 @@ async function drawn(
 const looks = Object.keys(LOOKS) as Look[];
 const cases = [
   ...looks.flatMap((look) => SIZES.flatMap((size) => CHARTS.map((chart) => [look, size, "chart", chart] as const))), // prettier-ignore
-  ...looks.map((look) => [look, [1080, 1920], "timeline", ["", ""] as [string, string]] as const),
+  ...looks.flatMap((look) => (["timeline", "busy"] as const).map((shown) => [look, [1080, 1920], shown, ["", ""] as [string, string]] as const)), // prettier-ignore
 ];
 
 describe.skipIf(browser === undefined)(
@@ -151,10 +185,26 @@ describe.skipIf(browser === undefined)(
                   const b = r.getBoundingClientRect();
                   return { text: l.textContent.trim(), left: b.left, right: b.right, top: b.top, bottom: b.bottom }; // prettier-ignore
                 });
-            return { foot: foot && { top: foot.top }, labels };
+            // The coming hours' labels and the bottom of their lanes, the row above the axis.
+            const line = hero?.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
+            const lanes = line?.querySelector(".canccu-widget__lanes")?.getBoundingClientRect();
+            const spans = [...(line?.querySelectorAll(".canccu-widget__span") ?? [])]
+              .filter((e) => e.checkVisibility())
+              .map((e) => ({
+                text: e.textContent.trim(),
+                bottom: e.getBoundingClientRect().bottom,
+              }));
+            return { foot: foot && { top: foot.top }, labels, form: line?.dataset.form ?? "line", lanes: lanes?.bottom, spans }; // prettier-ignore
           });
           expect(found.foot).toBeDefined();
           expect(found.labels.length).toBeGreaterThan(1);
+          if (shown !== "chart") {
+            // The portrait hero keeps its line (#1109): a label never runs past its lanes onto the
+            // hours, so the five items' ranges go before the line would.
+            expect(found.form).not.toBe("list");
+            expect(found.spans.length).toBe(shown === "busy" ? 5 : 1);
+            for (const sp of found.spans) expect(sp.bottom, sp.text).toBeLessThanOrEqual((found.lanes ?? 0) + 1); // prettier-ignore
+          }
           // Every label stands above the foot's row.
           for (const l of found.labels) expect(l.bottom, l.text).toBeLessThanOrEqual((found.foot?.top ?? 0) + 1); // prettier-ignore
           // Neighbouring labels keep a gap of at least a third of their height.
