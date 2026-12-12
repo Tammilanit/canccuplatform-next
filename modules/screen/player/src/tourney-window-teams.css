@@ -298,8 +298,18 @@
     font-weight: 400;
   }
   /* Rosters of four or more (5v5): the names, people and steps a size down, so two matches and
-     the three steps still fit the stage. */
+     the three steps still fit the stage. The cards' padding and the steps' discs give way too:
+     terminal's and level-up's frames leave the stage up to 32 px shorter than Synthwave's. */
   .canccu-widget__tourney--called:has(.canccu-widget__tw-people > li:nth-child(4)) {
+    .canccu-widget__tw-match {
+      padding-block: calc(1.1 * var(--canccu-u));
+    }
+    .canccu-widget__tw-versus {
+      margin-top: calc(0.5 * var(--canccu-u));
+    }
+    .canccu-widget__tw-step-n {
+      width: calc(3.7 * var(--canccu-u));
+    }
     .canccu-widget__tw-side > .canccu-widget__tw-team-name {
       font-size: max(var(--canccu-tw-min), calc(4.2 * var(--canccu-u)));
     }
