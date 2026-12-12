@@ -17,10 +17,16 @@ export interface PointsTable {
   no_show: number;
 }
 
+/** The screens' fixed icon set for awards (#1090, r2-08a): the medal is the default. */
+export const AWARD_ICONS = ["star", "crosshair", "bolt", "medal"] as const;
+export type AwardIcon = (typeof AWARD_ICONS)[number];
+
 export interface AwardType {
   id: string;
   name: string;
   points: number;
+  /** Additive (#1090): kept without one before it, read as the medal. */
+  icon?: AwardIcon;
 }
 
 export interface TournamentSettings {

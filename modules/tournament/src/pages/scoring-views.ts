@@ -92,8 +92,8 @@ function awardForm(base: string, r: RowJson, types: FullSheet["award_types"]): H
             max="100"
             class="canccu-input"
           />
-          <label for="${id}-reason">Note</label>
-          <input id="${id}-reason" name="reason" class="canccu-input" maxlength="200" />
+          <label for="${id}-reason">Reason (one line on the hall screens)</label>
+          <input id="${id}-reason" name="reason" class="canccu-input" maxlength="80" />
           <button class="canccu-button canccu-button--primary canccu-button--sm" type="submit">
             Add award
           </button>`,
