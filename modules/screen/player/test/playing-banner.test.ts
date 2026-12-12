@@ -44,6 +44,14 @@ describe("who plays a game", () => {
     expect(quest).not.toHaveProperty("folded");
     expect(farm?.folded).toEqual({ nick: "Wren", more: 1 });
   });
+
+  // The review of #1088: a count below the names drew "Kestrel +0", or "+-1" with no players.
+  it("counts the folded form's +N from the names when the players count is lower", () => {
+    const view = withPlayers({ games: [{ name: "Racer", players: 1, names: ["Kestrel", "Vega"] }, { name: "Kart", players: 0, names: ["Wren", "Quill", "Pike"] }] }); // prettier-ignore
+    const [racer, kart] = view.games as Record<string, unknown>[];
+    expect(racer?.folded).toEqual({ nick: "Kestrel", more: 1 });
+    expect(kart?.folded).toEqual({ nick: "Wren", more: 2 });
+  });
 });
 
 describe("the banner's template", () => {
