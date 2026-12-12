@@ -37,6 +37,7 @@ import { enterSlot } from "./slots.js";
 import { applySmoothness, fadeMs } from "./smoothness.js";
 import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
+import { secondTick } from "./second-tick.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists } from "./tourney-motion.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
@@ -78,7 +79,8 @@ export class Screen {
   private layoutKey = "";
   private regions = new Map<string, Drawn>();
   private state: ScreenState | null = null;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Stops the screen's clock. */
+  private timer: (() => void) | undefined;
   private frame: number | undefined;
   /** The level, pack and effects live on `<body>` (contracts/theming.md, Classes). */
   private readonly motion = new MotionLayer(document.body);
@@ -125,20 +127,12 @@ export class Screen {
   /** Run the screen's clock: every whole second of server time, so rotations change on time. */
   start(): void {
     if (this.timer !== undefined) return;
-    const next = (): void => {
-      this.timer = setTimeout(
-        () => {
-          // A tick that throws (a malformed theme tree) must not stop the screen's clock for good.
-          try {
-            this.tick();
-          } finally {
-            next();
-          }
-        },
-        1000 - (((this.host.serverNow() % 1000) + 1000) % 1000),
-      );
-    };
-    next();
+    this.timer = secondTick(
+      () => this.host.serverNow(),
+      () => {
+        this.tick();
+      },
+    );
     // Between the ticks the bars glide on the same clock (glide.ts, #922).
     const frame = (): void => {
       glideFrame(this.root, this.host.serverNow());
@@ -148,7 +142,7 @@ export class Screen {
   }
 
   stop(): void {
-    clearTimeout(this.timer);
+    this.timer?.();
     this.timer = undefined;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;

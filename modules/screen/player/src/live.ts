@@ -8,6 +8,7 @@ import { audioUnlocked } from "./audio.js";
 import type { Answer, Fetch } from "./api.js";
 import { clockText, identifyCard, keepSafetyLast, offlineMark } from "./frames.js";
 import { Heartbeat } from "./heartbeat.js";
+import { secondTick } from "./second-tick.js";
 import { applyPatch, isState } from "./state.js";
 import type { ScreenState } from "./state.js";
 import { SoundPlayer } from "./sound.js";
@@ -210,17 +211,20 @@ export class Live {
     this.host.root.append(card);
     keepSafetyLast(this.host.root);
     const left = card.querySelector(".canccu-identify__left, .canccu-test-pattern__left");
+    const end = (): void => {
+      stop();
+      clearTimeout(ends);
+      card.remove();
+      if (this.overlay === card) this.overlay = null;
+    };
     const step = (): void => {
       const ms = until - this.host.now();
-      if (ms <= 0 || this.overlay !== card) {
-        clearInterval(timer);
-        card.remove();
-        if (this.overlay === card) this.overlay = null;
-        return;
-      }
-      if (left !== null) left.textContent = `${Math.ceil(ms / 1000)} s left`;
+      if (ms <= 0 || this.overlay !== card) end();
+      else if (left !== null) left.textContent = `${Math.ceil(ms / 1000)} s left`;
     };
-    const timer = setInterval(step, 1000);
+    // The card goes when its time is up; "N s left" changes on each of its seconds.
+    const ends = setTimeout(end, IDENTIFY_MS);
+    const stop = secondTick(() => this.host.now() - until, step);
     step();
   }
 
