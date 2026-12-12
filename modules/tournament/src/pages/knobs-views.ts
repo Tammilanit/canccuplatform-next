@@ -7,7 +7,7 @@
 import { button, field, html, icon } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import type { Loaded } from "../store.js";
-import type { RunView } from "../types.js";
+import type { RunRequest, RunView } from "../types.js";
 import { form, press } from "./kit.js";
 import { resultForm } from "./timeline-views.js";
 
@@ -235,6 +235,25 @@ function duringPlay(base: string, run: RunView): Html {
   }`;
 }
 
+/** Each match's latest answered move (a later one replaces it): whom the bot could not move. */
+function unmoved(run: RunView): Html {
+  const latest = new Map<string | null, RunRequest>();
+  for (const q of run.requests)
+    if (q.kind === "moves" && q.state === "answered") latest.set(q.match_id, q);
+  const people = [...latest.values()].flatMap((q) => q.not_moved ?? []);
+  if (people.length === 0) return html``;
+  return html`<p class="trn-hint">In voice but not moved: move them by hand.</p>
+    <ul class="trn-people">
+      ${people.map(
+        (p) =>
+          html`<li class="trn-person">
+            <span>${p.name}</span>
+            <small class="trn-hint">${[p.team, p.room?.name].filter((x) => x).join(" · ")}</small>
+          </li>`,
+      )}
+    </ul>`;
+}
+
 function bot(base: string, run: RunView, now: Date): Html {
   const waiting = run.requests.filter((q) => q.state === "sent");
   const late = waiting.filter((q) => now.getTime() - new Date(q.sent_at).getTime() > LATE_MS);
@@ -247,7 +266,7 @@ function bot(base: string, run: RunView, now: Date): Html {
       : html`<p class="trn-bot">
           ${icon("check-circle")} The bot is up · a manual move always works
         </p>`;
-  return html`${status}${
+  return html`${status}${unmoved(run)}${
     waiting.length === 0
       ? ""
       : html`<ul class="trn-people">
