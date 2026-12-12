@@ -82,7 +82,11 @@ async function feed() {
     headers: { host: "tournament:8080", ...SCREEN.headers("tournament") },
   });
   expect(r.statusCode).toBe(200);
-  return r.json<{ phase: Record<string, unknown> | null; changes_at: string | null }>();
+  return r.json<{
+    phase: Record<string, unknown> | null;
+    footage_spotlight: Record<string, unknown> | null;
+    changes_at: string | null;
+  }>();
 }
 
 /** The bot's call: a Discord picture or clip into the queue, by the service identity. */
