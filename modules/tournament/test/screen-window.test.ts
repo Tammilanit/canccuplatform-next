@@ -218,7 +218,7 @@ describe.skipIf(!DATABASE_URL)("the window's players in the screens' read", () =
     const f = await feed();
     expect(f.phase).toMatchObject({ kind: "teams", since: w.now.toISOString() });
     // The first match at round 1's planned start (#1098, r2-04's "First match").
-    expect(f.phase?.first_match_at).toBe(new Date(Date.parse(String(s.starts_at)) + run.delay_minutes * 60_000).toISOString()); // prettier-ignore
+    expect(f.phase?.first_match_at).toBe(new Date(Date.parse(s.starts_at) + run.delay_minutes * 60_000).toISOString()); // prettier-ignore
     const members = (f.phase?.teams as { members: { name: string; voice: unknown; standing: unknown }[] }[]).flatMap((t) => t.members); // prettier-ignore
     const voice = Object.fromEntries(members.map((m) => [m.name, m.voice]));
     expect(voice).toEqual({ "Player 1": "in", "Player 2": "in", "Player 3": "out", "Player 4": null }); // prettier-ignore
