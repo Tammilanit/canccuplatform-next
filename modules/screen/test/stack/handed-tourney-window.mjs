@@ -103,9 +103,13 @@ function nowPage() {
   const started = inMs(-7 * MIN - 12_000);
   const players = [["Nova", "1st · 16 pts"], ["Player Five", "2nd · 14 pts"], ["Kestrel", "3rd · 13 pts"], ["Pike", "4th · 12 pts"], ["Juno", "5th · 11 pts"], ["Player Six", "6th · 10 pts"], ["Player Seven", null], ["Player Nine", null]]; // prettier-ignore
   return {
+    heading: "Demo Game Warm-up",
+    over_text: `Demo Game Cup · Solo heat · ${String(players.length)} racing`,
     started_at: started,
-    racing_text: `${String(players.length)} playing`,
+    ends_at: inMs(5 * MIN),
+    bar_span: "720s",
     ends_text: `about 12 min · ends ≈ ${hhmm(inMs(5 * MIN))}`,
+    stake_tail: null,
     players: players.map(([name, standing]) => ({ name, standing, initial: initial(name) })),
     stake_text: "1st +3 · 2nd +2 · took part +1",
   };

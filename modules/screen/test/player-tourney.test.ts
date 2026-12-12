@@ -160,6 +160,11 @@ describe("the tournament's phases on the whole stage", () => {
     expect(pages.map((p) => p.className.split("--")[1])).toEqual(["now", "bracket", "next"]);
     expect(texts(el, ".canccu-widget__tw-footer .canccu-widget__tw-label")).toEqual(["1 / 3 · Now playing", "2 / 3 · Bracket", "3 / 3 · Next up"]); // prettier-ignore
     expect(el.querySelector(".canccu-widget__tw-elapsed")?.getAttribute("datetime")).toBe(now_playing.started_at); // prettier-ignore
+    // Its own head (06a): the name beside the live chip, the heat's bar a heat long up to its end.
+    expect(texts(el, ".canccu-widget__tw-now-title .canccu-widget__tw-heading")).toEqual([SESSION.name]); // prettier-ignore
+    const bar = el.querySelector(".canccu-widget__tw-heat-bar");
+    expect(bar?.classList.contains("canccu-widget__bar--720s")).toBe(true);
+    expect(bar?.getAttribute("datetime")).toBe(now_playing.ends_at);
     expect(texts(el, ".canccu-widget__tw-players .canccu-widget__tw-nick")).toEqual(["Nova"]);
     expect(texts(el, ".canccu-widget__tourney-side-row--won")).toEqual(["Team Alpha13"]);
     expect(texts(el, ".canccu-widget__tw-next-at--approx")[0]).toMatch(/^≈ /);

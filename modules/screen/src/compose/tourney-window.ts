@@ -230,19 +230,41 @@ function racePage(race: Data | null, raw: Data | null, session: Data): Data | nu
   };
 }
 
-function nowPlaying(fields: Data, facts: ZoneFacts): Data | null {
+function nowPlaying(fields: Data, facts: ZoneFacts, session: Data): Data | null {
   const now = (fields.now_playing ?? null) as Data | null;
   if (now === null) return null;
   const ends = str(now.ends_at);
   const heat = num(now.heat_minutes);
   const players = list(now.players).map((p) => ({ ...p, initial: initial(p.name) }));
+  const cup = str((session.tournament as Data | undefined)?.name);
   return {
+    // Its own head (06a): the live chip beside the name, the cup line with the heat's bar.
+    heading: str(session.name) ?? "",
+    over_text: [cup, formatOf(session), `${String(players.length)} racing`].filter((p) => p !== null).join(" · "), // prettier-ignore
     started_at: str(now.started_at),
+    ends_at: ends,
+    // The bar fills over the heat's length up to its end (widget.ts, a bar's span in its class).
+    bar_span: ends === null || heat === null ? null : `${String(heat * 60)}s`,
     ends_text: ends === null ? null : `about ${String(heat)} min · ends ≈ ${at(ends, facts) ?? ""}`,
-    racing_text: `${String(players.length)} playing`,
     players,
     stake_text: pointsText(fields.points, "+"),
+    stake_tail: topWith(fields, players),
   };
+}
+
+/**
+ * "a win puts Nova top of the cup": the best placed player in the heat whom a win's points take
+ * level with the cup's leader or past, when the leader is not playing; else null.
+ */
+function topWith(fields: Data, players: Data[]): string | null {
+  const rows = list(((fields.race ?? null) as Data | null)?.rows);
+  const points = (fields.points ?? null) as Data | null;
+  const win = Array.isArray(points?.ranks) ? num((points.ranks as unknown[])[0]) : null;
+  const leader = rows[0];
+  const playing = new Set(players.map((p) => p.name));
+  if (win === null || leader === undefined || playing.has(leader.name)) return null;
+  const who = rows.find((r) => playing.has(r.name) && (num(r.points) ?? 0) + win >= (num(leader.points) ?? 0)); // prettier-ignore
+  return who === undefined ? null : `a win puts ${String(who.name)} top of the cup`;
 }
 
 function nextRows(fields: Data, facts: ZoneFacts): Data[] {
@@ -261,7 +283,7 @@ function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
   const calledNow = list(fields.called);
   if (calledNow.length > 0) return { cycle: null, breaking: called(calledNow, session, null, facts) }; // prettier-ignore
   const pages: Record<(typeof CYCLE)[number], Data | null> = {
-    now: nowPlaying(fields, facts),
+    now: nowPlaying(fields, facts, session),
     bracket: own.bracket === true ? { bracket: true } : null,
     race: racePage(raceView((fields.race ?? null) as Data | null), (fields.race ?? null) as Data | null, session), // prettier-ignore
     // The credit phaseView wrote from the read's footage; the player draws the photo in the page.

@@ -156,6 +156,24 @@ describe("the window's frames (#1089)", () => {
     expect(breaking.breaking.frames).toHaveLength(1);
   });
 
+  it("heads now playing itself: the name, the cup line with the heat's bar, who a win puts on top (06a)", () => {
+    const players = [{ name: "Nova", standing: "2nd · 13 pts" }, { name: "Kestrel", standing: "3rd · 12 pts" }]; // prettier-ignore
+    const row = (rank: number, name: string, points: number) => ({ rank, name, points, in_final: rank <= 4, move: null }); // prettier-ignore
+    const race = { final_size: 4, rows: [row(1, "Pike", 16), row(2, "Nova", 13), row(3, "Kestrel", 12)] }; // prettier-ignore
+    const fields = { mode: "match", now_playing: { started_at: "2026-12-11T20:47:29Z", ends_at: "2026-12-11T21:12:00Z", heat_minutes: 12, players }, points: POINTS, race, next_up: [], called: [] }; // prettier-ignore
+    const now = content("live", fields).live.cycle[0].now;
+    expect(now).toMatchObject({ heading: "Demo Game Warm-up", over_text: "Demo Game Cup · Solo heat · 2 racing", ends_at: "2026-12-11T21:12:00Z", bar_span: "720s" }); // prettier-ignore
+    expect(now.ends_text).toBe("about 12 min · ends ≈ 23:12");
+    expect(now.stake_tail).toBe("a win puts Nova top of the cup");
+    // The leader plays, or a win is not enough: no tail. No heat length: no bar.
+    const leads = { ...race, rows: [row(1, "Nova", 16), row(2, "Kestrel", 12)] };
+    expect(content("live", { ...fields, race: leads }).live.cycle[0].now.stake_tail).toBeNull();
+    const far = { ...race, rows: [row(1, "Pike", 30), row(2, "Nova", 13)] };
+    expect(content("live", { ...fields, race: far }).live.cycle[0].now.stake_tail).toBeNull();
+    const open = { ...fields, now_playing: { ...fields.now_playing, ends_at: null, heat_minutes: null } }; // prettier-ignore
+    expect(content("live", open).live.cycle[0].now).toMatchObject({ ends_at: null, bar_span: null, ends_text: null }); // prettier-ignore
+  });
+
   it("heads the race and next up with their own lines, and tips who is closest to the cut (r4-06c, 06d)", () => {
     const row = (rank: number, name: string, points: number, move: unknown = null, cut?: number) => ({ rank, name, points, in_final: rank <= 4, move, ...(cut === undefined ? {} : { points_to_cut: cut }) }); // prettier-ignore
     const race = { final_size: 4, rows: [row(1, "Nova", 16), row(4, "Pike", 12, { dir: "up", by: 1 }), row(5, "Juno", 11, { dir: "down", by: 1 }, 2), row(6, "Player Six", 10, null, 3)] }; // prettier-ignore

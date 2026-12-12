@@ -236,15 +236,25 @@ const PAGE: TreeNode = el(
   [
     sec(
       "now",
-      el("div", "tw-heat", [
-        el("p", "tw-heat-label", [t("Heat time")]),
-        el("time", "tw-elapsed", [], { datetime: [f("started_at")] }),
+      // Its own head (06a): the live chip and the name, the heat's time top right; under them the
+      // cup line, the heat's bar and its end. The look hides the window's head while it is on.
+      el("div", "tw-now-head", [
+        el("div", "tw-now-title", [el("p", "tw-chip", [t("Live")]), el("p", "tw-heading", [f("heading")])]), // prettier-ignore
+        el("div", "tw-heat", [
+          el("p", "tw-heat-label", [t("Heat time")]),
+          el("time", "tw-elapsed", [], { datetime: [f("started_at")] }),
+        ]),
       ]),
-      el("p", "tw-line", [f("racing_text"), sec("ends_text", t(" · "), f("ends_text"))]),
+      el("div", "tw-now-line", [
+        el("p", "tourney-over", [f("over_text")]),
+        // A bar a heat long up to its end (widget.ts: the span in the class).
+        sec("bar_span", el("time", null, [], { class: [t("canccu-widget__bar canccu-widget__tw-heat-bar canccu-widget__bar--"), f("bar_span")], datetime: [f("ends_at")] })), // prettier-ignore
+        sec("ends_text", el("p", "tw-ends", [f("ends_text")])),
+      ]),
       el("ul", "tw-players", [
         sec("players", el("li", null, [avatar(), el("p", "tw-nick", [f("name")]), sec("standing", el("p", "tw-standing", [t("cup "), f("standing")]))])), // prettier-ignore
       ]),
-      sec("stake_text", el("p", "tw-stake", [el("strong", null, [t("At stake: ")]), f("stake_text")])), // prettier-ignore
+      sec("stake_text", el("p", "tw-stake", [el("strong", null, [t("At stake: ")]), f("stake_text"), sec("stake_tail", el("span", "tw-stake-tail", [t(" · "), f("stake_tail")]))])), // prettier-ignore
     ),
     sec("bracket", BRACKET_PAGE),
     sec("race", pageHead("Race to the final"), ...RACE, TIP),
