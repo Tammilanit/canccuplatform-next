@@ -6,6 +6,8 @@
  */
 import type { Layout, Region } from "./state.js";
 
+type Row = Record<string, unknown>;
+
 const NEXT_MS = 12_000;
 const HOURS_MS = 10_000;
 
@@ -44,12 +46,45 @@ export function nextOnly(
   r: Region,
   view: Record<string, unknown>,
   layout: Layout | null | undefined,
+  nowMs = Date.now(),
+  timeZone?: string,
 ): Record<string, unknown> {
   if (typeof view.hours !== "object" || view.hours === null) return view;
   // A box with both pages draws the short day after the next item's card (frame 10a): the items
   // that come after it, which the view already carries.
-  if (roomy(r, layout)) return Array.isArray(view.later) ? { ...view, day: view.later } : view;
+  if (roomy(r, layout))
+    return Array.isArray(view.later)
+      ? { ...view, day: dayHeadings(view.later as Row[], nowMs, timeZone) }
+      : view;
   const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
   const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
   return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };
+}
+
+/** The calendar day of `ms` in the zone, and its weekday's name. */
+function dayOf(ms: number, timeZone?: string): { date: string; name: string } {
+  const format = (options: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
+    } catch {
+      return new Intl.DateTimeFormat("en-GB", options).format(ms);
+    }
+  };
+  return { date: format({ dateStyle: "short" }), name: format({ weekday: "long" }) };
+}
+
+/**
+ * The rows with the first of each new day carrying its weekday (`day_heading`), as frames r2-10c
+ * and 01c head the items past midnight with "SATURDAY": the times alone ran on with no day.
+ */
+export function dayHeadings(rows: readonly Row[], nowMs: number, timeZone?: string): Row[] {
+  let day = dayOf(nowMs, timeZone).date;
+  return rows.map((row) => {
+    const at = typeof row.starts_at === "string" ? Date.parse(row.starts_at) : NaN;
+    if (Number.isNaN(at)) return row;
+    const { date, name } = dayOf(at, timeZone);
+    if (date === day) return row;
+    day = date;
+    return { ...row, day_heading: name };
+  });
 }

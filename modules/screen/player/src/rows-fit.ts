@@ -209,6 +209,24 @@ export function fitGameRows(root: ParentNode): void {
 }
 
 /**
+ * " on Saturday" when every row folded away is on the one day a heading named (run-of-show.ts,
+ * `day_heading`; frame r2-10c, "+4 more on Saturday"), else nothing.
+ */
+function onDay(kept: HTMLElement[], hidden: number): string {
+  const list = kept[0]?.parentElement;
+  if (!list) return "";
+  const all = [...list.querySelectorAll<HTMLElement>(`:scope > .${ROW}:not(.${MORE})`)];
+  let day = "";
+  const days = all.map((row) => {
+    day = row.querySelector(".canccu-widget__day")?.textContent.trim() || day;
+    return day;
+  });
+  const folded = new Set(days.slice(all.length - hidden));
+  const [only] = folded;
+  return folded.size === 1 && only ? ` on ${only}` : "";
+}
+
+/**
  * The run of show keeps its first rows (#923 D8) and counts the rest in one "+N more" line, the
  * fit cascade's last step (#1088): nothing leaves unsaid. Fitted again when a row grows past the
  * box's foot after the fit (a late web font), which its size alone would not show.
@@ -231,7 +249,7 @@ export function fitAgendaRows(root: ParentNode): void {
         more.className = `${ROW} ${MORE}`;
         list.append(more);
       }
-      if (more !== null) more.textContent = `+${String(hidden)} more`;
+      if (more !== null) more.textContent = `+${String(hidden)} more${onDay(rows, hidden)}`;
     }
     // One row left and still no room for the line: it moves into the page footer, beside the
     // page's name, which has room on its own line (run-of-show.css); a box with no footer and

@@ -150,3 +150,37 @@ describe("the run of show in a box too small for Hours", () => {
     expect(nextOnly(box(3, 12), plain, layout)).toBe(plain);
   });
 });
+
+// The lead's plan-vs-build check (frames r2-10c, 01c): the items past midnight ran on with no day;
+// the frames head the first of them with its weekday.
+describe("the run of show across midnight", () => {
+  const row = (name: string, at: string) => ({ name, state: "next", starts_text: at.slice(11, 16), starts_at: at }); // prettier-ignore
+  const later = [
+    row("Pizza order 2 ready", "2026-03-14T23:30:00Z"),
+    row("Quiet hours begin", "2026-03-15T00:30:00Z"),
+    row("Breakfast", "2026-03-15T10:00:00Z"),
+  ];
+  const now = Date.parse("2026-03-14T22:38:00Z");
+  const LAYOUT = { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } } as Layout;
+
+  it("heads the first item of a new day with its weekday, and only that one", () => {
+    const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
+    const day = view.day as { name: string; day_heading?: string }[];
+    expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "Sunday", null]);
+  });
+
+  it("reads the day in the zone's time zone", () => {
+    const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "Pacific/Auckland");
+    // 22:38 UTC is already the 15th in Auckland, and so is every item until its own midnight.
+    const day = view.day as { day_heading?: string }[];
+    expect(day.map((r) => r.day_heading ?? null)).toEqual([null, null, null]);
+  });
+
+  it("draws the weekday in the row the day starts with", () => {
+    const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
+    const root = document.createElement("div");
+    root.append(...renderTree(DEFAULT_TEMPLATES.agenda_now ?? [], view));
+    const rows = [...root.querySelectorAll(".canccu-widget__row")];
+    expect(rows.map((r) => r.querySelector(".canccu-widget__day")?.textContent ?? null)).toEqual([null, "Sunday", null]); // prettier-ignore
+  });
+});

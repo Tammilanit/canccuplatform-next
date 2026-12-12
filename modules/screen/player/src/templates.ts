@@ -28,6 +28,8 @@ const AGENDA_ROW = el(
   "li",
   null,
   [
+    // The weekday over the first item of a new day (run-of-show.ts, the player's; frame r2-10c).
+    sec("day_heading", el("span", "day", [f("day_heading")])),
     el("span", "state", [f("state")]),
     el("strong", "name", [f("name")]),
     sec("ends_text", el("span", "until", [t("until "), f("ends_text")])),

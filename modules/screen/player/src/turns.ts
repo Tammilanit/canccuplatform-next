@@ -42,7 +42,7 @@ export function turnShown(
     w.widget === "logo"
       ? { ...shown, ...zoneNameOf(r, state) }
       : w.widget === "agenda_now"
-        ? nextOnly(r, shown, state.layout)
+        ? nextOnly(r, shown, state.layout, now, state.tenant.time_zone)
         : shown;
   // The run of show's Hours page is the coming hours' line, drawn by its own template (#1088).
   const hours = w.widget === "agenda_now" ? hoursPage(r, view, state.layout, now) : null;

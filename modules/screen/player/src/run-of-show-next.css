@@ -96,6 +96,21 @@
       display: none;
     }
 
+    /* The weekday over the first item of a new day, "SATURDAY" (run-of-show.ts; frames r2-10c
+       and 01c): the times past midnight ran on with no day. */
+    .canccu-widget__row:has(> .canccu-widget__day) {
+      grid-template-areas: "day day" "starts name";
+    }
+
+    .canccu-widget__day {
+      grid-area: day;
+      padding-block-end: calc(0.6 * var(--canccu-u));
+      color: var(--canccu-color-accent);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
     /* The next item's card: the first row after what runs now, or the first row. */
     .canccu-widget__row:first-child:not(.canccu-widget__row--now),
     .canccu-widget__row--now + .canccu-widget__row {
@@ -151,7 +166,8 @@
       .canccu-widget__until,
       .canccu-widget__in,
       .canccu-widget__delay,
-      .canccu-widget__where
+      .canccu-widget__where,
+      .canccu-widget__day
     ) {
       font-size: var(--canccu-type-meta) !important;
     }

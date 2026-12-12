@@ -25,11 +25,12 @@ const EVENING = [
 ];
 
 /** The rest of the frames' day in a tall box (01c, r2-10c): title and start in minutes from now. */
+/** Minutes from now, or `{ day }`: that minute of the next day in the zone, as the frames' Saturday. */
 const LATER = [
   ["Pizza order 2 ready", 52],
   ["Quiet hours begin", 112],
-  ["Breakfast", 692],
-  ["Demo Game Cup final", 872],
+  ["Breakfast", { day: 600 }],
+  ["Demo Game Cup final", { day: 780 }],
 ];
 
 /**
@@ -58,10 +59,16 @@ export function runOfShow(s, columns, more = 0) {
     later: [
       row(agenda[1], "next"),
       row(agenda[2], "next"),
-      ...LATER.slice(0, more).map(([title, from], n) => row({ id: `fr_l${String(n)}`, title, starts_at: iso(from), ends_at: iso(from + 30), location: null, kind: "activity" }, "next")), // prettier-ignore
+      ...LATER.slice(0, more).map(([title, at], n) => [title, typeof at === "number" ? at : 1440 - minuteOfDay(now, s.tenant.time_zone) + at.day, n]).map(([title, from, n]) => row({ id: `fr_l${String(n)}`, title, starts_at: iso(from), ends_at: iso(from + 30), location: null, kind: "activity" }, "next")), // prettier-ignore
     ],
     hours: { ...line, page: "Hours", pages: [{ state: "off" }, { state: "on" }] },
   }; // prettier-ignore
+}
+
+/** The minute of the day `ms` is in the zone. */
+function minuteOfDay(ms, timeZone) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms).split(":").map(Number); // prettier-ignore
+  return h * 60 + m;
 }
 
 /** The Pulse's hero on `games` games and its rail on the run of show, as each frame draws them. */

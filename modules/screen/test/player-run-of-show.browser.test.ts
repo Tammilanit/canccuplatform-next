@@ -86,6 +86,23 @@ describe.skipIf(browser === undefined)(
       expect(d.over).toBe(false);
     });
 
+    // The lead's plan-vs-build check (frame r2-10c): past midnight the rows are headed by their
+    // day, and a cut day's line says which day it counts, "+4 more on Saturday".
+    it("heads the next day's rows with their weekday and counts them as that day's", async () => {
+      const next = (i: number, name: string) => ({ ...row(i, name, "next"), starts_at: `2026-03-15T${String(6 + i).padStart(2, "0")}:00:00Z` }); // prettier-ignore
+      const midnight = { ...paged, items: [row(0, "Dinner", "next")], later: NAMES.map((n, i) => next(i + 1, n)) }; // prettier-ignore
+      const d = await inBox("Dashboard box", { entry: entry("agenda_now", midnight) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return {
+          drawn: await page.evaluate(drawn, "right_now"),
+          days: await page.evaluate(() => [...document.querySelectorAll(".canccu-widget__day")].map((d) => d.textContent)), // prettier-ignore
+        };
+      }); // prettier-ignore
+      expect(d.days).toEqual(["Sunday"]);
+      expect(d.drawn.off).toBeGreaterThan(0);
+      expect(d.drawn.more).toBe(`+${String(d.drawn.off)} more on Sunday`);
+    });
+
     it("keeps every row above the page footer, and counts the rest", async () => {
       const d = await inBox(
         "Dashboard box",
