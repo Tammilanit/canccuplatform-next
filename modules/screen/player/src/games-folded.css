@@ -25,11 +25,14 @@
         font-weight: 400;
       }
 
-      /* The names the line holds whole (rows-fit.ts measures it), so it never cuts one. */
+      /* The names the line holds whole (rows-fit.ts measures it), so it never cuts one. It clips
+         as the names do, its ink's room past its box (screen.css, #779): with `hidden`, Synthwave's
+         body face lost a comma's foot at the line's edge. */
       > .canccu-widget__folded {
         flex: 0 1 auto;
         min-width: 0;
-        overflow: hidden;
+        overflow: clip;
+        overflow-clip-margin: 0.13em;
       }
 
       > :is(.canccu-widget__folded, .canccu-widget__meta)::before {

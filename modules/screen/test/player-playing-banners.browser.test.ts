@@ -20,6 +20,8 @@ interface Drawn {
   hidden: number[];
   hiddenNames: string[];
   more: { name: string; meta: string; folded: string } | null;
+  /** The folded line past a box that clips it (2 px of slack), or its own text cut. */
+  foldedCut: boolean;
   over: boolean;
 }
 
@@ -37,6 +39,37 @@ const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
         const shown = games.filter((r) => r.getClientRects().length > 0);
         const more = el.querySelector<HTMLElement>(".canccu-widget__row--others");
         const visible = more !== null && more.getClientRects().length > 0;
+        const line = more?.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])");
+        // As test/stack/readability.mjs judges it: the line's box inside each ancestor that clips.
+        const clippedBy = (e: HTMLElement) => {
+          const r = e.getBoundingClientRect();
+          for (let n = e.parentElement; n; n = n.parentElement) {
+            if (getComputedStyle(n).overflow === "visible") continue;
+            const c = n.getBoundingClientRect();
+            if (r.left < c.left - 2 || r.right > c.right + 2) return true;
+            if (r.top < c.top - 2 || r.bottom > c.bottom + 2) return true;
+          }
+          if (e.scrollWidth > e.clientWidth + 1) return true;
+          // Its letters' ink against its own clip (readability's inkCut), with a tenth of a letter
+          // to spare: at the edge in this face, CI's Synthwave cut a comma's foot by a pixel.
+          const style = getComputedStyle(e);
+          const spare = 0.1 * parseFloat(style.fontSize);
+          const room = style.overflowY === "clip" ? parseFloat(style.overflowClipMargin) || 0 : 0;
+          const own = e.getBoundingClientRect();
+          const pen = document.createElement("canvas").getContext("2d");
+          if (pen === null || style.overflowY === "visible") return false;
+          pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const m = pen.measureText(e.textContent.trim());
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          return [...range.getClientRects()].some((l) => {
+            const baseline = l.bottom - m.fontBoundingBoxDescent;
+            return (
+              baseline - m.actualBoundingBoxAscent < own.top - room + spare ||
+              baseline + m.actualBoundingBoxDescent > own.bottom + room - spare
+            );
+          });
+        };
         return {
           rows: shown.map((r) => {
             const name = r.querySelector<HTMLElement>(".canccu-widget__name");
@@ -58,6 +91,7 @@ const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
               }
             : null,
           over: el.scrollHeight > el.clientHeight + 1,
+          foldedCut: line != null && clippedBy(line),
         };
       }),
     css,
@@ -97,6 +131,16 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     const whole = eight.hiddenNames.map((_, i) => eight.hiddenNames.slice(0, i + 1).join(", "));
     const lines = whole.map((w, i) => (i < whole.length - 1 ? `${w} …` : w));
     expect(lines).toContain(eight.more?.folded);
+  });
+
+  // CI's readability check (#1088): in Synthwave the folded line ran past the box around it; it
+  // holds as many whole names as fit, the rest in "…", never one cut mid-glyph.
+  it("8 games in the Pulse hero in Synthwave: the folded line fits by whole names", async () => {
+    const d = await drawn("Pulse hero", 8, await synthwaveCss());
+    expect(d.more?.name).toBe(`+${String(d.hidden.length)} more games`);
+    expect(d.foldedCut).toBe(false);
+    const whole = d.hiddenNames.map((_, i) => d.hiddenNames.slice(0, i + 1).join(", "));
+    expect([...whole.slice(0, -1).map((w) => `${w} …`), whole.at(-1)]).toContain(d.more?.folded);
   });
 
   // The lead's plan-vs-build check (frame r2-10d): in Synthwave the rail fitted two banners and
