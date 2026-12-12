@@ -23,40 +23,44 @@ interface Drawn {
   over: boolean;
 }
 
-const drawn = (box: Box, games: number): Promise<Drawn> =>
-  inBox(box, { entry: poolEntry("now_playing", games) }, (page) =>
-    page.evaluate(() => {
-      const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
-      if (el === null) throw new Error("no Playing now");
-      const count = (row: Element) =>
-        parseFloat(row.querySelector(".canccu-widget__meta")?.textContent ?? "") || 0;
-      const games = [...el.querySelectorAll<HTMLElement>(".canccu-widget__row:not(.canccu-widget__row--others)")]; // prettier-ignore
-      const shown = games.filter((r) => r.getClientRects().length > 0);
-      const more = el.querySelector<HTMLElement>(".canccu-widget__row--others");
-      const visible = more !== null && more.getClientRects().length > 0;
-      return {
-        rows: shown.map((r) => {
-          const name = r.querySelector<HTMLElement>(".canccu-widget__name");
-          return {
-            name: name?.textContent ?? "",
-            height: r.getBoundingClientRect().height,
-            players: count(r),
-            cut: name !== null && name.scrollWidth > name.clientWidth + 1,
-            size: name === null ? 0 : parseFloat(getComputedStyle(name).fontSize),
-          };
-        }),
-        hidden: games.filter((r) => r.getClientRects().length === 0).map(count),
-        hiddenNames: games.filter((r) => r.getClientRects().length === 0).map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""), // prettier-ignore
-        more: visible
-          ? {
-              name: more.querySelector(".canccu-widget__name")?.textContent ?? "",
-              meta: more.querySelector(".canccu-widget__meta")?.textContent ?? "",
-              folded: more.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? "", // prettier-ignore
-            }
-          : null,
-        over: el.scrollHeight > el.clientHeight + 1,
-      };
-    }),
+const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
+  inBox(
+    box,
+    { entry: poolEntry("now_playing", games) },
+    (page) =>
+      page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
+        if (el === null) throw new Error("no Playing now");
+        const count = (row: Element) =>
+          parseFloat(row.querySelector(".canccu-widget__meta")?.textContent ?? "") || 0;
+        const games = [...el.querySelectorAll<HTMLElement>(".canccu-widget__row:not(.canccu-widget__row--others)")]; // prettier-ignore
+        const shown = games.filter((r) => r.getClientRects().length > 0);
+        const more = el.querySelector<HTMLElement>(".canccu-widget__row--others");
+        const visible = more !== null && more.getClientRects().length > 0;
+        return {
+          rows: shown.map((r) => {
+            const name = r.querySelector<HTMLElement>(".canccu-widget__name");
+            return {
+              name: name?.textContent ?? "",
+              height: r.getBoundingClientRect().height,
+              players: count(r),
+              cut: name !== null && name.scrollWidth > name.clientWidth + 1,
+              size: name === null ? 0 : parseFloat(getComputedStyle(name).fontSize),
+            };
+          }),
+          hidden: games.filter((r) => r.getClientRects().length === 0).map(count),
+          hiddenNames: games.filter((r) => r.getClientRects().length === 0).map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""), // prettier-ignore
+          more: visible
+            ? {
+                name: more.querySelector(".canccu-widget__name")?.textContent ?? "",
+                meta: more.querySelector(".canccu-widget__meta")?.textContent ?? "",
+                folded: more.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? "", // prettier-ignore
+              }
+            : null,
+          over: el.scrollHeight > el.clientHeight + 1,
+        };
+      }),
+    css,
   );
 
 describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_000 }, () => {
@@ -93,6 +97,15 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     const whole = eight.hiddenNames.map((_, i) => eight.hiddenNames.slice(0, i + 1).join(", "));
     const lines = whole.map((w, i) => (i < whole.length - 1 ? `${w} …` : w));
     expect(lines).toContain(eight.more?.folded);
+  });
+
+  // The lead's plan-vs-build check (frame r2-10d): in Synthwave the rail fitted two banners and
+  // the line; the frame fits three, its banners' padding trimmed, never their letters.
+  it("8 games in the Pulse rail in Synthwave: three banners and the folded line", async () => {
+    const d = await drawn("Pulse rail", 8, await synthwaveCss());
+    expect(d.over).toBe(false);
+    expect(d.rows.length).toBe(3);
+    expect(d.more?.name).toBe("+5 more games");
   });
 
   // The lead's plan-vs-build check: the letters in the display face read as outlined in
