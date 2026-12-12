@@ -104,6 +104,9 @@ describe("the tournament's phases on the whole stage", () => {
     expect(el.querySelector(".canccu-widget__tw-team--2")).not.toBeNull();
     const discs = [...el.querySelectorAll(".canccu-widget__tw-members .canccu-widget__tw-voice")];
     expect(discs.map((d) => d.className.split("--")[1])).toEqual(["out", "in"]);
+    // The row carries the word too, for its tint across the hall (#1109).
+    const rows = [...el.querySelectorAll(".canccu-widget__tw-members > li")];
+    expect(rows.map((r) => r.className)).toEqual(["canccu-widget__tw-member canccu-widget__tw-member--out", "canccu-widget__tw-member canccu-widget__tw-member--in"]); // prettier-ignore
     expect(texts(el, ".canccu-widget__tw-standing")).toEqual(["3rd · 13 pts"]);
     expect(el.querySelector(".canccu-widget__tourney-voice")).toBeNull();
     // The legend's discs in their own looks.
@@ -115,13 +118,21 @@ describe("the tournament's phases on the whole stage", () => {
     const side = (name: string) => ({
       name,
       room: `${name} voice`,
-      members: [{ name: `${name} 1` }],
+      members: [
+        { name: `${name} 1`, voice: "out" },
+        { name: `${name} 2`, voice: "in" },
+      ],
     });
     const match = (label: string) => ({ label, teams: [side(`${label} A`), side(`${label} B`)] });
     const el = drawn({ kind: "called", matches: ["M1", "M2", "M3"].map(match) });
     expect(el.querySelectorAll(".canccu-widget__tw-frame")).toHaveLength(2);
     expect(texts(el, ".canccu-widget__tw-frame:first-child .canccu-widget__tw-match > .canccu-widget__tw-label")).toEqual(["M1", "M2"]); // prettier-ignore
     expect(texts(el, ".canccu-widget__tw-side-room")[0]).toBe("Voice: M1 A voice");
+    // Each side's people with the teams frame's disc and row mark (#1109).
+    const people = [...el.querySelectorAll(".canccu-widget__tw-people > li")].slice(0, 2);
+    expect(people.map((p) => p.className.split("--")[1])).toEqual(["out", "in"]);
+    expect(people.map((p) => p.querySelector(".canccu-widget__tw-voice")?.className.split("--")[1])).toEqual(["out", "in"]); // prettier-ignore
+    expect(people.map((p) => p.textContent)).toEqual(["M1 A 1", "M1 A 2"]);
     expect(texts(el, ".canccu-widget__tw-steps li .canccu-widget__tw-step-n")).toEqual(["1", "2", "3"]); // prettier-ignore
     expect(texts(el, ".canccu-widget__tw-steps li strong")[1]).toBe("Open Demo Game");
     const told = drawn({ kind: "called", session: { ...SESSION, how_to_join: "Lobby code DEMO" }, matches: [match("M1")] }); // prettier-ignore

@@ -64,7 +64,6 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
       (c) => [`${c[0]} ${c[1].join("×")} ${c[2] ? "a chip" : "no chip"} ${c[3]}`, c] as const,
     ),
   )(
-    // prettier-ignore
     "puts every header item on its box's centre line: %s",
     async (_, [look, size, chip, layout]) => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
