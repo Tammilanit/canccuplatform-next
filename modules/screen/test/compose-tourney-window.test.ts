@@ -4,7 +4,7 @@
  * discs, the called matches two to a frame with three steps, the live cycle's pages and the
  * standings with the cut while scoring.
  */
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument --
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return --
    a claim's content is the template's free-form view-model. */
 import { describe, expect, it } from "vitest";
 import type { ZoneFacts } from "../src/compose/widgets.js";
@@ -79,7 +79,7 @@ describe("the window's frames (#1089)", () => {
   });
 
   it("names a place only when the session has one", () => {
-    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 1, places: null }, { ...SESSION, places: null, place: "The stage" } as any); // prettier-ignore
+    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 1, places: null }, { ...SESSION, places: null, place: "The stage" }); // prettier-ignore
     expect(c.last_call.line).toBe("Solo heat · starts 23:00 · The stage");
     expect(c.last_call.slots).toBeNull();
   });

@@ -77,10 +77,10 @@ function lineOf(session: Data, facts: ZoneFacts): string {
 
 /** "cup points: 1st 3 · 2nd 2 · took part 1". */
 export function pointsText(v: unknown, sign = ""): string | null {
-  const p = v ?? null;
-  const ranks = Array.isArray(p?.ranks) ? (p.ranks as unknown[]).filter((x): x is number => typeof x === "number") : []; // prettier-ignore
+  const p: Data = typeof v === "object" && v !== null ? (v as Data) : {};
+  const ranks = Array.isArray(p.ranks) ? (p.ranks as unknown[]).filter((x): x is number => typeof x === "number") : []; // prettier-ignore
   if (ranks.length === 0) return null;
-  const rest = num(p?.rest);
+  const rest = num(p.rest);
   const shown = ranks.slice(0, 3).map((r, i) => `${place(i + 1)} ${sign}${String(r)}`);
   return [...shown, ...(rest === null || rest === 0 ? [] : [`took part ${sign}${String(rest)}`])].join(" · "); // prettier-ignore
 }
@@ -155,7 +155,7 @@ function called(matches: Data[], session: Data): Data {
 
 /** A race row as the frames draw it: its bar in 5 % steps of the leader, the move as a marker. */
 export function raceRow(r: Data, top: number): Data {
-  const move = r.move ?? null;
+  const move = typeof r.move === "object" && r.move !== null ? (r.move as Data) : null;
   const points = num(r.points) ?? 0;
   return {
     ...r,
