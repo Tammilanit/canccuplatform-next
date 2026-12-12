@@ -177,7 +177,7 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
       const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
       const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
-      const tall = body && body.scrollHeight > body.clientHeight + 1 ? ["the phase: taller than its stage"] : []; // prettier-ignore
+      const tall = body && body.scrollHeight > body.clientHeight + 1 ? [`the phase: taller than its stage (${body.scrollHeight} > ${body.clientHeight} px; past its foot: ${[...body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1).map((e) => e.className).slice(0, 3).join(", ")})`] : []; // prettier-ignore
       return els
         .filter((el) => {
           const s = getComputedStyle(el);
@@ -245,7 +245,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       game_name: "Demo Game",
       session,
       [kind]: own,
-      qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url } : null, // prettier-ignore
+      qr: kind === "last_call" && hub ? { url: hub.url, label: "Scan to sign up", image_url: hub.image_url, hub: "Play" } : null, // prettier-ignore
       // The game's art under the server's veil (src/compose/stage.ts, Card backgrounds).
       card_art: { url: keyArt(), veil: 0.72 },
       // src/compose/tourney-phase.ts: the read's item, drawn by the player behind the scores.

@@ -302,6 +302,46 @@
     border-top: calc(0.25 * var(--canccu-u)) dashed var(--canccu-tw-gold);
   }
 
+  /* The race and next up head themselves (r4-06c, 06d): while one is on, the window's head and
+     the session's name give way to the page's chip and line. */
+  .canccu-widget__tourney:has(
+      :is(.canccu-widget__tw-page--race, .canccu-widget__tw-page--next):is(
+        .canccu-is-on,
+        :only-child
+      )
+    )
+    > :is(.canccu-widget__tw-head, .canccu-widget__tw-heading) {
+    display: none;
+  }
+  .canccu-widget__tw-page-head {
+    display: flex;
+    align-items: center;
+    gap: calc(2.4 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__tw-page--race .canccu-widget__tw-chip {
+    background: var(--canccu-tw-gold);
+    color: #1a0b24;
+  }
+  .canccu-widget__tw-page--next .canccu-widget__tw-chip {
+    background: var(--canccu-tw-cyan);
+    color: #1a0b24;
+  }
+  /* The tip (r4-06c): a gold-rimmed pill under the bars, the points in gold. */
+  .canccu-widget .canccu-widget__tw-tip {
+    align-self: center;
+    max-width: 100%;
+    padding: calc(1 * var(--canccu-u)) calc(3.4 * var(--canccu-u));
+    border: calc(0.2 * var(--canccu-u)) solid var(--canccu-tw-gold);
+    border-radius: 999px;
+    font-size: max(var(--canccu-tw-min), calc(3.8 * var(--canccu-u)));
+    font-weight: 700;
+    text-align: center;
+  }
+  .canccu-widget__tw-tip strong {
+    color: var(--canccu-tw-gold);
+  }
+
   /* The hero (the Pulse's, the Dashboard's grown one): the cards two a row; a called side keeps
      its name and room, its people are on the team cards and in the hub; the step hints go. */
   @container (aspect-ratio < 1.75) {

@@ -262,6 +262,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     game_name: game.name ?? null,
     session,
     [kind]: own,
-    qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join) },
+    // "or the hub: Play" under it (r2-02): the hub's tab for the tournament (its pages/kit.ts nav).
+    qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join), hub: "Play" }, // prettier-ignore
   };
 }

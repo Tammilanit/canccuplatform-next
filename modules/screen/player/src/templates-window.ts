@@ -54,6 +54,7 @@ const LAST_CALL: TreeNode = sec(
         el("figure", "tw-qr", [
           el("span", "tw-qr-card", [img("image_url", "code")]),
           el("figcaption", "caption", [f("label")]),
+          sec("hub", el("p", "tw-qr-hub", [t("or the hub: "), f("hub")])),
         ]),
       ),
     ]),
@@ -205,6 +206,18 @@ const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
   ),
 ]);
 
+/**
+ * A page's own head in place of the session's (r4-06c, 06d): its chip and line; the look hides the
+ * window's head while the page is on.
+ */
+const pageHead = (chip: string): TreeNode =>
+  sec("over_text", el("div", "tw-page-head", [el("p", "tw-chip", [t(chip)]), el("p", "tourney-over", [f("over_text")])])); // prettier-ignore
+/** "Juno needs 2 points to take 4th back · 3 sessions left" (r4-06c). */
+const TIP: TreeNode = sec(
+  "tip",
+  el("p", "tw-tip", [f("name"), t(" needs "), el("strong", null, [f("points_text")]), t(" "), f("goal"), sec("left_text", t(" · "), f("left_text"))]), // prettier-ignore
+);
+
 /** The live cycle's pages (06a–d), one shown at a time by the clock (tourney-motion.ts). */
 const PAGE: TreeNode = el(
   "li",
@@ -223,11 +236,12 @@ const PAGE: TreeNode = el(
       sec("stake_text", el("p", "tw-stake", [el("strong", null, [t("At stake: ")]), f("stake_text")])), // prettier-ignore
     ),
     sec("bracket", BRACKET_PAGE),
-    sec("race", ...RACE),
+    sec("race", pageHead("Race to the final"), ...RACE, TIP),
     // The evening's footage (q7): the player draws the photo or clip in this card (tourney-footage.ts).
     sec("footage", el("div", "tw-shot", [el("p", "tourney-footage-by", [f("by")])])),
     sec(
       "next",
+      pageHead("Next up"),
       el("ol", "tw-next", [
         sec(
           "rows",

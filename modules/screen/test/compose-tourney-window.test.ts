@@ -78,6 +78,11 @@ describe("the window's frames (#1089)", () => {
     expect(c.points_text).toBe("1st 3 · 2nd 2 · took part 1");
   });
 
+  it("names the hub's page under the last call's QR (r2-02)", () => {
+    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 9, places: 16, join_path: "/tournament/" }); // prettier-ignore
+    expect(c.qr).toMatchObject({ label: "Scan to sign up", hub: "Play" });
+  });
+
   it("names a place only when the session has one", () => {
     const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 1, places: null }, { ...SESSION, places: null, place: "The stage" }); // prettier-ignore
     expect(c.last_call.line).toBe("Solo heat · starts 23:00 · The stage");
@@ -144,6 +149,22 @@ describe("the window's frames (#1089)", () => {
     const breaking = content("live", { ...fields, called: [{ label: "Match 3", teams: [] }] }).live;
     expect(breaking.cycle).toBeNull();
     expect(breaking.breaking.frames).toHaveLength(1);
+  });
+
+  it("heads the race and next up with their own lines, and tips who is closest to the cut (r4-06c, 06d)", () => {
+    const row = (rank: number, name: string, points: number, move: unknown = null, cut?: number) => ({ rank, name, points, in_final: rank <= 4, move, ...(cut === undefined ? {} : { points_to_cut: cut }) }); // prettier-ignore
+    const race = { final_size: 4, rows: [row(1, "Nova", 16), row(4, "Pike", 12, { dir: "up", by: 1 }), row(5, "Juno", 11, { dir: "down", by: 1 }, 2), row(6, "Player Six", 10, null, 3)] }; // prettier-ignore
+    const next_up = [{ at: "2026-12-12T11:00:00Z", approx: false, title: "The cup final", line: "top 4", where: "Demo Game Cup", note: "the final" }]; // prettier-ignore
+    const fields = { mode: "match", race, next_up, called: [], points: POINTS };
+    const [racePage, nextPage] = content("live", fields, { ...SESSION, number: 4 }).live.cycle;
+    expect(racePage.race.over_text).toBe("Demo Game Cup · after 3 of 6 sessions · top 4 play the final"); // prettier-ignore
+    expect(racePage.race.tip).toEqual({ name: "Juno", points_text: "2 points", goal: "to take 4th back", left_text: "3 sessions left" }); // prettier-ignore
+    expect(nextPage.next.over_text).toBe("Demo Game Cup tonight");
+    // Never in the cup before: no "back"; one point; the session's place unknown, no count left.
+    const fresh = { ...race, rows: [row(1, "Nova", 16), row(5, "Juno", 11, null, 1)] };
+    const tip = content("live", { ...fields, race: fresh }, { ...SESSION, number: null, of: null }).live.cycle[0].race; // prettier-ignore
+    expect(tip.over_text).toBe("Demo Game Cup · top 4 play the final");
+    expect(tip.tip).toEqual({ name: "Juno", points_text: "1 point", goal: "to take 4th", left_text: null }); // prettier-ignore
   });
 
   it("takes the evening's footage around the live cycle, muted, never while a match breaks in (q7)", () => {

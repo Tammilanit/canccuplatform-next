@@ -139,6 +139,15 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(called, ".canccu-widget__tw-steps li strong")[2]).toBe("Be in the lobby by 17:34");
   });
 
+  it("heads the race page itself, with the tip under the bars (r4-06c)", () => {
+    const rows = [{ rank: 4, name: "Pike", points: 12, in_final: true, move: null }, { rank: 5, name: "Juno", points: 11, in_final: false, move: { dir: "down", by: 1 }, points_to_cut: 2 }]; // prettier-ignore
+    const el = drawn({ kind: "live", mode: "match", session: { ...SESSION, number: 4, of: 6 }, race: { final_size: 4, rows }, next_up: [], called: [] }); // prettier-ignore
+    const page = ".canccu-widget__tw-page--race";
+    expect(texts(el, `${page} .canccu-widget__tw-page-head .canccu-widget__tw-chip`)).toEqual(["Race to the final"]); // prettier-ignore
+    expect(texts(el, `${page} .canccu-widget__tw-page-head .canccu-widget__tourney-over`)).toEqual(["Demo Game Cup · after 3 of 6 sessions · top 4 play the final"]); // prettier-ignore
+    expect(texts(el, `${page} .canccu-widget__tw-tip`)).toEqual(["Juno needs 2 points to take 4th back · 3 sessions left"]); // prettier-ignore
+  });
+
   it("cycles the live pages: now playing, the bracket, next up, each with its footer", () => {
     const matches = [
       { label: "Semi 1", round: 1, state: "scored", live: false, winner: "Team Alpha", teams: [{ name: "Team Alpha", score: 13 }, { name: "Team Bravo", score: 9 }] }, // prettier-ignore

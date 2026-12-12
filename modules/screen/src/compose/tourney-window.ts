@@ -193,6 +193,37 @@ export function raceView(race: Data | null): Data | null {
   };
 }
 
+/**
+ * The race page's own head and tip (r4-06c): "Demo Game Cup · after 3 of 6 sessions · top 4 play
+ * the final", and "Juno needs 2 points to take 4th back · 3 sessions left" for the closest out (back
+ * when the last session took them out of the final). Sessions done: those before this one.
+ */
+function racePage(race: Data | null, raw: Data | null, session: Data): Data | null {
+  if (race === null || raw === null) return null;
+  const cup = str((session.tournament as Data | undefined)?.name) ?? "The cup";
+  const size = num(race.final_size) ?? 0;
+  const [n, of] = [num(session.number), num(session.of)];
+  const done = n === null || of === null ? null : n - 1;
+  const after = done === null ? null : `after ${String(done)} of ${String(of)} sessions`;
+  const over_text = [cup, after, `top ${String(size)} play the final`].filter((p) => p !== null).join(" · "); // prettier-ignore
+  const closest = list(raw.rows).find((r) => r.in_final !== true && typeof r.points_to_cut === "number"); // prettier-ignore
+  if (closest === undefined) return { ...race, over_text, tip: null };
+  const need = num(closest.points_to_cut) ?? 0;
+  const move = (closest.move ?? null) as Data | null;
+  const was = move?.dir === "down" ? (num(closest.rank) ?? 0) - (num(move.by) ?? 0) : null;
+  const left = done === null || of === null ? null : of - done;
+  return {
+    ...race,
+    over_text,
+    tip: {
+      name: closest.name,
+      points_text: `${String(need)} point${need === 1 ? "" : "s"}`,
+      goal: `to take ${place(size)}${was !== null && was <= size ? " back" : ""}`,
+      left_text: left === null ? null : `${String(left)} session${left === 1 ? "" : "s"} left`,
+    },
+  };
+}
+
 function nowPlaying(fields: Data, facts: ZoneFacts): Data | null {
   const now = (fields.now_playing ?? null) as Data | null;
   if (now === null) return null;
@@ -226,10 +257,11 @@ function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
   const pages: Record<(typeof CYCLE)[number], Data | null> = {
     now: nowPlaying(fields, facts),
     bracket: own.bracket === true ? { bracket: true } : null,
-    race: raceView((fields.race ?? null) as Data | null),
+    race: racePage(raceView((fields.race ?? null) as Data | null), (fields.race ?? null) as Data | null, session), // prettier-ignore
     // The credit phaseView wrote from the read's footage; the player draws the photo in the page.
     footage: (own.footage ?? null) as Data | null,
-    next: list(fields.next_up).length === 0 ? null : { rows: nextRows(fields, facts) },
+    // Its own head (06d): the evening's schedule, not this session's.
+    next: list(fields.next_up).length === 0 ? null : { rows: nextRows(fields, facts), over_text: `${str((session.tournament as Data | undefined)?.name) ?? "The cup"} tonight` }, // prettier-ignore
   };
   const kinds = CYCLE.filter((k) => pages[k] !== null);
   const NAMES = { now: "Now playing", bracket: "Bracket", race: "Race to the final", footage: "From the hall", next: "Next up" }; // prettier-ignore

@@ -160,8 +160,9 @@ export function windowOwn(kind, session, own) {
 /** The live cycle's other pages, each a view of its own: the shot shows one page at a time. */
 export const LIVE_PAGES = {
   "tourney-live-bracket": () => page("bracket", { bracket: true }),
-  "tourney-live-race": () => page("race", RACE),
-  "tourney-live-next": () => page("next", nextPage()),
+  // Their own heads and the race's tip (r4-06c, 06d), as tourney-window.ts writes them.
+  "tourney-live-race": () => page("race", { ...RACE, over_text: "Demo Game Cup · after 2 of 6 sessions · top 4 play the final", tip: { name: "Juno", points_text: "1 point", goal: "to take 4th", left_text: "4 sessions left" } }), // prettier-ignore
+  "tourney-live-next": () => page("next", { ...nextPage(), over_text: "Demo Game Cup tonight" }),
   // The evening's footage going around the cycle (q7): handed-tourney.mjs serves its photo.
   "tourney-live-footage": () =>
     page("footage", { by: "Photo sent by Nova, with Kestrel and Juno" }),

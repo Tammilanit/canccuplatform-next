@@ -111,7 +111,9 @@
     flex-direction: column;
     gap: calc(2.2 * var(--canccu-u));
   }
+  /* Its last line sits on the phase's foot: room for a display font's glyphs below the line box. */
   .canccu-widget__tw-aside {
+    padding-bottom: calc(0.6 * var(--canccu-u));
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -238,6 +240,26 @@
     color: var(--canccu-color-text);
     font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     font-weight: 700;
+  }
+  .canccu-widget__tw-qr-hub {
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
+    color: var(--canccu-tw-muted);
+  }
+  .canccu-widget__tw-qr:has(.canccu-widget__tw-qr-hub) .canccu-widget__code {
+    width: calc(17 * var(--canccu-u));
+  }
+  /* The game's art behind the last call (r2-02; r2-style.md, story boxes): a scrim from the text's
+     side, 90 % → 72 % → 22 %, so the art shows beside the QR. Generated art where no cover was
+     read (game-art.ts). */
+  .canccu-widget--tournament:has(> .canccu-widget__tourney--last-call)
+    > .canccu-widget__art::after {
+    opacity: 1;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--canccu-color-surface) 90%, transparent),
+      color-mix(in srgb, var(--canccu-color-surface) 72%, transparent) 45%,
+      color-mix(in srgb, var(--canccu-color-surface) 22%, transparent)
+    );
   }
 
   /* Lobby (r2-03): the voice room as an instruction; the missing list's box keeps its size. */

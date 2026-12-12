@@ -24,12 +24,15 @@ function frame(kind, session, format, own, role = "full", more = {}) {
   const hand = withTourney(view, undefined, kind, role);
   return (s) => {
     const out = hand(s);
-    const content = (c) => ({ ...c, session, title: session.name, game_name: session.game.name, over_text: over(session, format), heading: session.name, [kind]: { ...c[kind], ...own(c[kind]) }, ...more }); // prettier-ignore
+    const content = (c) => ({ ...c, session, title: session.name, game_name: session.game.name, over_text: over(session, format), heading: session.name, [kind]: { ...c[kind], ...own(c[kind]) }, ...(typeof more === "function" ? more(c) : more) }); // prettier-ignore
     return { ...out, regions: out.regions.map((r) => (r.claim?.template === "tournament" ? { ...r, claim: { ...r.claim, content: content(r.claim.content) } } : r)) }; // prettier-ignore
   };
 }
 
-/** r2-02: a solo heat of 16, 9 signed up, sign-up closing in five minutes. */
+/**
+ * r2-02: a solo heat of 16, 9 signed up, sign-up closing in five minutes; no cover read, so the
+ * player draws the game's generated art (game-art.ts).
+ */
 function lastCall() {
   const s = solo("Demo Game Warm-up", 3);
   const closes = inMs(4 * MIN + 49_000);
@@ -40,7 +43,7 @@ function lastCall() {
     slots: Array.from({ length: 16 }, (_, i) => ({ state: i < 9 ? "filled" : "open" })),
     left_text: "7 places left of 16", points_text: "1st 3 · 2nd 2 · took part 1",
     already: { people: people.map((name) => ({ initial: initial(name) })), text: "Nova, Kestrel, Juno + 6" },
-  })); // prettier-ignore
+  }), "full", (c) => ({ card_art: null, qr: c.qr === null ? null : { ...c.qr, hub: "Play" } })); // prettier-ignore
 }
 
 /** r2-03a and r2-03c (and the takeover's r2-01a): `here` of `here + n` in, `n` still missing. */
@@ -120,7 +123,9 @@ function nextUp() {
     r(81 * MIN, false, "Last call", "Demo Kart Sprint · 9 of 16 signed up", "Demo Kart Sprint", "session 5 of 6"),
     r(13.5 * 60 * MIN, false, "The cup final", "top 4 of the standings", "Demo Game Cup", "the final", "Sat "),
   ]; // prettier-ignore
-  return frame("live", arena(), "2v2 bracket", () => page("next", { rows }));
+  return frame("live", arena(), "2v2 bracket", () =>
+    page("next", { rows, over_text: "Demo Game Cup tonight" }),
+  );
 }
 
 /** r4-06c: after 3 of 6 sessions, the top 4 to the final, Juno 2 points from 4th. */
@@ -133,7 +138,18 @@ function race() {
     in_rows: [row(1, "Nova", 16, up), row(2, "Player Five", 14, down), row(3, "Kestrel", 13), row(4, "Pike", 12, up)],
     out_rows: [row(5, "Juno", 11, down), row(6, "Player Six", 10), row(7, "Player Seven", 8), row(8, "Player Eight", 6)],
   }; // prettier-ignore
-  return frame("live", arena(), "2v2 bracket", () => page("race", data));
+  return frame("live", arena(), "2v2 bracket", () =>
+    page("race", {
+      ...data,
+      over_text: "Demo Game Cup · after 3 of 6 sessions · top 4 play the final",
+      tip: {
+        name: "Juno",
+        points_text: "2 points",
+        goal: "to take 4th back",
+        left_text: "3 sessions left",
+      },
+    }),
+  );
 }
 
 /** r2-01a: the lobby in the Pulse's hero once its hot minute is over, an announcement in the rail. */
