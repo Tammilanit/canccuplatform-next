@@ -251,9 +251,9 @@ describe("the hero's rotation in Studio", () => {
     await submit();
     const saved = (calls.at(-1)?.body.regions as Record<string, { widgets: unknown[] }>).hero;
     expect(saved?.widgets[1]).toEqual({ widget: "food_status", enabled: false });
-    // The coming hours left the hero for the run of show's Hours page (#1088).
+    // The coming hours left the hero for the run of show's Hours page (#1088), Right now too (#1105).
     expect(saved?.widgets.map((w) => (w as { widget: string }).widget)).toEqual([
-      "countdown", "food_status", "leaderboard", "now_playing", "photo", "playlist", "stats",
+      "countdown", "food_status", "leaderboard", "now_playing", "photo", "playlist",
     ]); // prettier-ignore
   });
 
@@ -314,6 +314,18 @@ describe("a chip in a box (#919)", () => {
     add.value = "next_chip";
     (region("rail").querySelector("[data-widget-add]") as HTMLElement).click();
     expect(rows().map(meta)).toEqual(["40 s", t("zone.widget_chip")]);
+  });
+});
+
+describe("what a box offers to add", () => {
+  const offered = (box: HTMLElement) =>
+    [...box.querySelectorAll("[name=add] option")].map((o) => o.getAttribute("value"));
+
+  it("never offers Right now as a hero item, and still offers it to the rail (#1105)", async () => {
+    const { region } = await open(zone());
+    expect(offered(region("hero"))).not.toContain("stats");
+    expect(offered(region("hero"))).toContain("countdown");
+    expect(offered(region("rail"))).toContain("stats");
   });
 });
 
