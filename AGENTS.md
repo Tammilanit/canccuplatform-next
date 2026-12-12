@@ -17,8 +17,12 @@ Monorepo for CanccuPlatform (working name; renamed `canccuplatform` at the switc
 - Names use the `canccu` prefix: `CANCCU_` env vars, `@canccu/` npm, `canccu_` / `canccu-` for Python, cookies, CSS and units ([ADR 0017](docs/decisions/0017-naming.md)); `scripts/check-naming` enforces it.
 - English throughout. Secrets never in the repo.
 - No editing on the VMs: code reaches them only through a merge to main and the deploy that follows.
-- **The comment rule:** comment the why (reasons, invariants, contracts, traps, links to decisions), never the what the code already shows.
-- **The file-size rule:** about 400 lines at most per source file. Generated files are exempt, and so are files listed with a reason in `scripts/file-size-exemptions.txt`; the CI `file-size` job warns on the rest ([docs/ci.md](docs/ci.md#file-size)).
+
+## Comment rule
+Comment the why (reasons, invariants, contracts, traps, links to decisions), never the what the code already shows. A comment that only restates the next line goes.
+
+## File-size rule
+About 400 lines at most per source file. Generated files are exempt, and so are files listed with a reason in `scripts/file-size-exemptions.txt`; the CI `file-size` job warns on the rest ([docs/ci.md](docs/ci.md#file-size)).
 
 ## Building on the legacy
 We build a commercial-scale, polished and intuitive platform, not a port of the old one ([0020](docs/decisions/0020-best-of-old-freely-new.md)).
