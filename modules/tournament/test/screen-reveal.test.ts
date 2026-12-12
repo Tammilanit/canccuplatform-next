@@ -130,6 +130,8 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
       standings: { final_size: 4, tie: null },
       recap: { stat: null, clip: null },
     });
+    // The placing points beside the total, which holds a solo player's awards too.
+    expect((p.results as Record<string, unknown>[]).map((r) => [r.rank, r.points_placing])).toEqual([[1, 3], [2, 2], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1]]); // prettier-ignore
     // 6, 5, 3, 2, then four on 1 point: equal points share a rank.
     expect(p.standings.rows.map((r) => [r.rank, r.name, r.points, r.gained, r.before])).toEqual([
       [1, "Player 1", 6, 3, 1],

@@ -195,7 +195,7 @@ export async function revealContent(
       .sort((a, b) => (a.rank as number) - (b.rank as number))
       .map((x) => {
         const people = list(x.people);
-        return { rank: x.rank, name: x.name, points: x.points, members: people.length > 1 ? people.map((p) => ({ name: p.name })) : [] }; // prettier-ignore
+        return { rank: x.rank, name: x.name, points: x.points, points_placing: typeof x.points_placing === "number" ? x.points_placing : null, members: people.length > 1 ? people.map((p) => ({ name: p.name })) : [] }; // prettier-ignore
       }),
     awards: list(r.awards).map((a) => ({
       name: (a.person as { name?: string } | undefined)?.name ?? "",

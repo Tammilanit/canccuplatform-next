@@ -24,7 +24,7 @@ const SESSION = {
   tournament: { id: "t_1", name: "Demo Game Cup" },
 };
 const HEAT = ["Nova", "Pike", "Kestrel", "Juno", "Player Six", "Player Seven", "Player Eight", "Player Nine"]; // prettier-ignore
-const RESULTS = HEAT.map((name, i) => ({ rank: i + 1, name, points: [3, 2, 1][i] ?? 1, members: [] })); // prettier-ignore
+const RESULTS = HEAT.map((name, i) => ({ rank: i + 1, name, points: [3, 2, 1][i] ?? 1, points_placing: [3, 2, 1][i] ?? 1, members: [] })); // prettier-ignore
 const SEQUENCE = [
   { frame: "winner", seconds: 6 },
   { frame: "places", seconds: 10 },
@@ -111,6 +111,18 @@ describe("the reveal's full frames (#1090)", () => {
     });
   });
 
+  it("says what each one after the podium got only when their placing points are the same", () => {
+    const took = (results: Data[]) => ((revealOwn({ ...REVEAL, results }, SESSION, since, facts(at(8))).frames as Data[]).find((f) => f.kind === "places")?.places as Data).took_part as Data; // prettier-ignore
+    // 4th also won a 2-point award: its total is 3, its placing point still 1, as the others'.
+    const award = RESULTS.map((r, i) => (i === 3 ? { ...r, points: 3 } : r));
+    expect(took(award).label).toBe("Took part, +1 each");
+    // A table with more than three ranks: 4th got 2 and the rest 1, so no "each".
+    const ranks = RESULTS.map((r, i) => (i === 3 ? { ...r, points: 2, points_placing: 2 } : r));
+    expect(took(ranks).label).toBe("Took part");
+    // A read without the placing points never guesses from the totals.
+    expect(took(RESULTS.map((r) => ({ ...r, points_placing: undefined }))).label).toBe("Took part");
+  });
+
   it("draws one award big, two or three as cards, four in two frames", () => {
     const one = revealOwn({ ...REVEAL, awards: AWARDS.slice(0, 1) }, SESSION, since, facts(at(3)));
     const single = (one.frames as Data[]).find((f) => f.kind === "awards")?.awards as Data;
@@ -161,6 +173,22 @@ describe("the reveal's full frames (#1090)", () => {
     expect(board.callout).toEqual({ text: "Juno level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore
   });
 
+  it("names in the callout only the moves that cross the cut", () => {
+    const callout = (rows: Data[]) => ((revealOwn({ ...REVEAL, awards: [], standings: { ...STANDINGS, rows } }, SESSION, since, facts(at(30))).frames as Data[]).find((f) => f.kind === "standings")?.standings as Data).callout; // prettier-ignore
+    // Juno 3rd → 2nd and Pike 6th → 7th stay on their side of the cut: nothing to say.
+    const within = [row(1, "Nova", 16, 1), row(2, "Juno", 14, 3), row(3, "Kestrel", 13, 2), row(4, "Player Four", 12, 4), row(5, "Player Five", 11, 5), row(6, "Player Six", 10, 7), row(7, "Pike", 9, 6)]; // prettier-ignore
+    expect(callout(within)).toBeNull();
+    // Juno 6th → 3rd and a newcomer at 4th cross in; Kestrel 3rd → 5th and Pike 4th → 6th cross out.
+    const across = [row(1, "Nova", 16, 1), row(2, "Player Two", 14, 2), row(3, "Juno", 13, 6), row(4, "Newcomer", 12, null), row(5, "Kestrel", 11, 3), row(6, "Pike", 10, 4)]; // prettier-ignore
+    expect(callout(across)).toEqual({ text: "Juno climbs into the top 4 · Newcomer climbs into the top 4 · Kestrel drops below the cut", awards: null }); // prettier-ignore
+  });
+
+  it("lists each award type in the legend, also those sharing an icon", () => {
+    const medal = (name: string) => ({ icon: "medal", name, fresh: false });
+    const board = boardView({ ...STANDINGS, rows: [row(1, "Nova", 16, 1, 0, [medal("MVP"), medal("Clutch")]), row(2, "Juno", 14, 2, 0, [medal("MVP"), medal("Iron wall")])] }, facts(NOW)); // prettier-ignore
+    expect(board?.legend).toEqual([{ icon: "medal", name: "MVP" }, { icon: "medal", name: "Clutch" }, { icon: "medal", name: "Iron wall" }]); // prettier-ignore
+  });
+
   it("lays 16 in two columns, 40 in three, and more as +N more", () => {
     const many = (n: number) => ({ ...STANDINGS, rows: Array.from({ length: n }, (_, i) => row(i + 1, `Player ${String(i + 1)}`, 60 - i, i + 1)) }); // prettier-ignore
     const cols = (n: number) => ((boardView(many(n), facts(NOW)) as Data).columns as Data[]).map((c) => (c.rows as Data[]).length); // prettier-ignore
@@ -180,6 +208,8 @@ describe("the reveal's full frames (#1090)", () => {
     expect(pages[0]?.recap).toMatchObject({
       over_text: "Demo Game Cup · session 3 of 6",
       heading: "Demo Game Warm-up",
+      steps: [{ name: "Pike" }, { name: "Nova" }, { name: "Kestrel" }],
+      took_part: { label: "Took part, +1 each" },
       stat: { label: "Most kills", name: "Nova", value: 24 },
       clip: { by: "Best clip · muted · sent by Juno" },
     });

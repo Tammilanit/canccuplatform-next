@@ -82,7 +82,9 @@ function podium(fields: Data): Data | null {
   );
   if (top.length === 0) return null;
   const rest = results.slice(3);
-  const each = num(rest[0]?.points);
+  // A solo result's `points` holds its awards too: only the placing points are the same for all.
+  const placed = new Set(rest.map((r) => num(r.points_placing)));
+  const each = placed.size === 1 ? ([...placed][0] ?? null) : null;
   const shown = rest.slice(0, 5);
   return {
     steps: top,
@@ -137,6 +139,7 @@ function boardRow(r: Data, i: number, size: number): Data {
   const marks = list(r.awards).map((a) => ({ icon: str(a.icon) ?? "medal", name: a.name, fresh: a.fresh === true ? "fresh" : "old" })); // prettier-ignore
   return {
     rank,
+    before,
     name: r.name,
     initial: initial(r.name),
     points: num(r.points) ?? 0,
@@ -164,14 +167,15 @@ export function boardView(standings: Data | null, facts: ZoneFacts): Data | null
   const columns = Array.from({ length: cols }, (_, c) => ({ rows: rows.slice(c * per, (c + 1) * per) })).filter((c) => c.rows.length > 0); // prettier-ignore
   const more = all.length - rows.length + (num(standings.more) ?? 0);
   const final = str(standings.final_at);
-  const icons = new Map<string, string>();
-  for (const r of rows) for (const m of list(r.marks)) icons.set(String(m.icon), String(m.name));
+  // By name, not icon: every award kept without an icon (and every crew's own) is a medal.
+  const legend = new Map<string, Data>();
+  for (const r of rows) for (const m of list(r.marks)) legend.set(String(m.name), { icon: m.icon, name: m.name }); // prettier-ignore
   return {
     density: cols === 3 ? "three" : "two",
     columns,
     more_text: more > 0 ? `+${String(more)} more` : null,
     final_text: size > 0 ? `top ${String(size)} play the final${final === null ? "" : ` ${whenText(final, facts)}`}` : null, // prettier-ignore
-    legend: [...icons].map(([icon, name]) => ({ icon, name })),
+    legend: [...legend.values()],
     tie: str(standings.tie),
     size,
   };
@@ -189,10 +193,12 @@ function callout(fields: Data, board: Data): Data | null {
   if (given.length > 0)
     return { text: null, awards: given.map((a) => ({ icon: str(a.icon) ?? "medal", text: `${String(a.name)}, ${String(a.award)}` })) }; // prettier-ignore
   const up = (r: Data) => (r.move as Data | null)?.dir === "up";
+  // Only a move across the cut is news: from out (or new) to in, or from in to out.
+  const wasIn = (r: Data) => { const b = num(r.before); return b !== null && b <= size; }; // prettier-ignore
   const parts = [
     rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
-    ...rows.slice(1, size).filter(up).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
-    ...rows.slice(size).filter((r) => (r.move as Data | null)?.dir === "down" && num(r.rank) !== null).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
+    ...rows.slice(1, size).filter((r) => !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
+    ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
   ].filter((p): p is string => p !== null);
   return parts.length === 0 ? null : { text: parts.slice(0, 3).join(" · "), awards: null };
 }
