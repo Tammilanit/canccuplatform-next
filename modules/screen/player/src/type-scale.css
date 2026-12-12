@@ -296,6 +296,12 @@
       font-size: var(--canccu-type-title) !important;
     }
 
+    /* A header chip with no room beside the date and the time (header-chips.ts): the time a step
+       down, never the date gone. */
+    &.canccu-widget--clock[data-chips-small] .canccu-widget__big {
+      font-size: var(--canccu-type-band) !important;
+    }
+
     /* The countdown: its headline the title, its start and place a row, its digits a number. */
     &.canccu-widget--countdown .canccu-widget__headline {
       font-size: var(--canccu-type-title) !important;

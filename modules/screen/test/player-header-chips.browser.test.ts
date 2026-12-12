@@ -66,6 +66,8 @@ interface Drawn {
   overlaps: boolean;
   /** Whether the shown chips, the date and the time share one line inside the clock's box. */
   oneLine: boolean;
+  /** Whether the date is drawn. */
+  date: boolean;
 }
 
 async function header(
@@ -102,6 +104,7 @@ async function header(
         parts.every((r) => Math.abs(mid(r) - mid(time[time.length - 1] ?? r)) < r.height / 2);
       return {
         oneLine,
+        date: [...(clock?.querySelectorAll(":scope > .canccu-widget__meta") ?? [])].some(visible),
         shown: shown.map((c) => c.querySelector(".canccu-widget__chip-text")?.textContent ?? ""),
         details: shown.filter((c) =>
           [...c.querySelectorAll(".canccu-widget__chip-detail")].some(visible),
@@ -151,7 +154,9 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     ] as [number, number][]) {
       const drawn = await header(long, size);
       expect(drawn.overlaps, String(size[0])).toBe(false);
-      expect(drawn.shown.length).toBeGreaterThan(0);
+      // The date never gives way (the lead's plan-vs-build check): a chip this long has no room
+      // beside it in the half header, so it waits rather than take the date's place.
+      expect(drawn.date, String(size[0])).toBe(true);
     }
   });
 
@@ -163,17 +168,20 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     ] as [number, number][]) {
       const drawn = await header(two, size, 0, "", DASHBOARD);
       expect(drawn.oneLine, String(size[0])).toBe(true);
+      expect(drawn.date, String(size[0])).toBe(true);
       expect(drawn.shown.length, String(size[0])).toBeGreaterThan(0);
     }
   });
 
   // Synthwave's wide display face (the lead's pvb-header-chips shot, #1088): the half header
-  // still shows a chip, the date giving way to it, and the chip covers neither. (Its time alone is
-  // taller than the header's content box, chips or none, so the one-line check is not for it.)
-  it("shows a chip in the Dashboard's half header in Synthwave too", async () => {
+  // shows a chip, the date and the time together, as every frame does; the date never gives way.
+  // (Its time alone is taller than the header's content box, chips or none, so the one-line check
+  // is not for it.)
+  it("shows a chip, the date and the time in the Dashboard's half header in Synthwave too", async () => {
     const two = [chip("Pizza order 2", "closes 22:45"), chip("Quiet hours", "from 22:58", null)];
     const drawn = await header(two, [1920, 1080], 0, await synthwaveCss(), DASHBOARD);
     expect(drawn.shown.length).toBeGreaterThan(0);
+    expect(drawn.date).toBe(true);
     expect(drawn.overlaps).toBe(false);
   });
 
@@ -208,9 +216,9 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     }
   });
 
-  // The half header gave the date away to the chip; when the last chip leaves, the clock is
-  // redrawn in place, and the date comes back with no reload (the review of #1091).
-  it("shows the date again when the last chip leaves a dateless header", async () => {
+  // The date stands beside a chip in the half header, and stays when the last chip leaves and the
+  // clock is redrawn in place (the review of #1091; the lead's plan-vs-build check).
+  it("keeps the date beside a chip and after the last chip leaves", async () => {
     if (browser === undefined || code === undefined) throw new Error("no browser");
     const withChips = (chips: Json[]) => {
       const state = structuredClone(DASHBOARD);
@@ -228,7 +236,7 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
         );
       await draw(page, state);
       await tick(page, 0);
-      expect(await date()).toBe(0);
+      expect(await date()).toBe(1);
       await draw(page, withChips([]));
       await tick(page, 1000);
       expect(await date()).toBe(1);

@@ -2,10 +2,11 @@
  * The header's schedule chips (#1088; r2-style.md, Header: schedule chips; compose/chips.ts):
  * the clock's view carries every chip due, nearest first, and the header shows two at a time,
  * turning every 8 s on the server's clock (so every screen of a zone shows the same ones). A chip
- * never covers the date and time: short of room the chips drop their detail first, then the
- * second chip goes (one at a time, turning, its detail back if it fits), then the date gives way
- * to the one chip (the time stays: the Pulse's and Dashboard's half header at 1920 holds no chip
- * beside both), and with no room at all none shows.
+ * never covers the date and time, and never takes the date's place (the lead's plan-vs-build
+ * check: the frames show chip, date and time together): short of room the chips drop their
+ * detail first, then the second chip goes (one at a time, turning, its detail back if it fits),
+ * then the time steps down to the band step (in the half header at 1920 a wide face left no room
+ * for the one chip), and with no room at all none shows.
  */
 import { pageAt } from "./fit-cascade.js";
 import { measureEpoch } from "./fit.js";
@@ -16,7 +17,7 @@ export const CHIP_MS = 8000;
 const AT_ONCE = 2;
 const AWAY = "data-chip-away";
 const LEAN = "data-chips-lean";
-const DATELESS = "data-chips-dateless";
+const SMALL = "data-chips-small";
 
 /** Whether two rectangles sit on one line: they share half the smaller one's height. */
 const sameLine = (a: DOMRect, b: DOMRect): boolean =>
@@ -64,7 +65,7 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     if (chips.length === 0) {
       // An in-place redraw keeps the slot's attributes: with the last chip gone, the date the
       // chips took must come back.
-      for (const mark of [LEAN, DATELESS, "data-chips-none"]) clock.removeAttribute(mark);
+      for (const mark of [LEAN, SMALL, "data-chips-none"]) clock.removeAttribute(mark);
       delete clock.dataset.chipsKey;
       continue;
     }
@@ -74,14 +75,14 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     if (clock.dataset.chipsKey === key) continue;
     clock.dataset.chipsKey = key;
     clock.removeAttribute("data-chips-none");
-    // Two whole, two without their detail, one whole, one without its detail, one without the
-    // date, then none: the same for every turn, so the header keeps its shape from turn to turn.
-    const tries: [number, ...string[]][] = [[AT_ONCE], [AT_ONCE, LEAN], [1], [1, LEAN], [1, LEAN, DATELESS]]; // prettier-ignore
+    // Two whole, two without their detail, one whole, one without its detail, the same with a
+    // smaller time, then none: the same for every turn, so the header keeps its shape.
+    const tries: [number, ...string[]][] = [[AT_ONCE], [AT_ONCE, LEAN], [1], [1, LEAN], [1, LEAN, SMALL]]; // prettier-ignore
     const fit = tries.find(([n, ...marks]) => {
-      for (const mark of [LEAN, DATELESS]) clock.toggleAttribute(mark, marks.includes(mark));
+      for (const mark of [LEAN, SMALL]) clock.toggleAttribute(mark, marks.includes(mark));
       return fitsEvery(clock, chips, n);
     });
-    if (fit === undefined) for (const mark of [LEAN, DATELESS]) clock.removeAttribute(mark);
+    if (fit === undefined) for (const mark of [LEAN, SMALL]) clock.removeAttribute(mark);
     const per = fit?.[0] ?? 1;
     clock.toggleAttribute("data-chips-none", fit === undefined);
     show(chips, per, pageAt(now, CHIP_MS, Math.ceil(chips.length / per)));

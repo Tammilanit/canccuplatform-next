@@ -16,28 +16,34 @@
        taller than the header's box in Synthwave. */
     align-self: center;
     align-items: baseline;
-    gap: 0.45em;
+    gap: 0.3em;
     white-space: nowrap;
-    margin-inline-end: 0.6em;
+  }
+
+  /* With a chip the header holds chip, date and time on one line, as every frame draws them (the
+     lead's plan-vs-build check: Synthwave's wide date left no room): the gaps narrower, the date
+     and the time at their size, the box's padding kept (guards.css). */
+  .canccu-region[data-role="header"] > .canccu-widget--clock:has(> .canccu-widget__chip) {
+    gap: var(--canccu-u);
   }
 
   .canccu-widget--clock > .canccu-widget__chip[data-chip-away],
   .canccu-widget--clock[data-chips-none] > .canccu-widget__chip,
-  .canccu-widget--clock[data-chips-lean] .canccu-widget__chip-detail,
-  .canccu-widget--clock[data-chips-dateless] > .canccu-widget__meta {
+  .canccu-widget--clock[data-chips-lean] .canccu-widget__chip-detail {
     display: none;
   }
 
   .canccu-widget__chip-label {
     --canccu-chip-colour: var(--canccu-color-status-degraded);
     align-self: center;
-    padding: 0.08em 0.6em;
+    /* The frames' slim pill (r2-10d): with the date beside it, the half header has no room for more. */
+    padding: 0.08em 0.3em;
     border-radius: 99em;
     background: var(--canccu-chip-colour);
     box-shadow: 0 0 0.6em color-mix(in srgb, var(--canccu-chip-colour) 55%, transparent);
     color: var(--canccu-color-background);
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
