@@ -152,7 +152,8 @@ async function footageLoaded(page) {
  * No name or line cut anywhere on the stage (the fix round's rule): no box whose text runs past
  * its edge, no ellipsis, no text past the stage's foot or under the next box (a phase too tall
  * for its stage), and no card's line past the card's own foot (four teams of five, #1098); long
- * names wrap. Run once the phase has come in.
+ * names wrap, but a player's nick is one line cut with "…" (the fit rule; the product owner's
+ * plan-vs-build, #1098). Run once the phase has come in.
  */
 export const TOURNEY_CHECKS = {
   ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, noCutText])),
@@ -169,11 +170,13 @@ export const TOURNEY_CHECKS = {
 
 /** The framed cards a phase draws: a team's, a called match's. */
 const FRAMED = ".canccu-widget__tw-team, .canccu-widget__tw-match";
+/** A nick: one line, its "…" on purpose. */
+const NICK = "canccu-widget__tw-nick";
 
 export async function noCutText(page, scope = ".canccu-region--_full") {
   const cut = await page.$$eval(
     `${scope} .canccu-widget__tourney *`,
-    (els, [scope, FRAMED]) => {
+    (els, [scope, FRAMED, NICK]) => {
       const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
       const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
@@ -190,9 +193,9 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
           // A card's line past the card's foot is drawn over the next card or the legend.
           const card = el.closest(FRAMED);
           const bottom = el.getBoundingClientRect().bottom;
+          const nick = el.classList.contains(NICK);
           return (
-            s.textOverflow === "ellipsis" ||
-            el.scrollWidth > el.clientWidth + 1 ||
+            (!nick && (s.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 1)) ||
             bottom > foot + 1 ||
             (card !== null && bottom > card.getBoundingClientRect().bottom + 1)
           );
@@ -200,7 +203,7 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
         .map((el) => `${el.className}: ${el.textContent.trim()}`)
         .concat(tall);
     },
-    [scope, FRAMED],
+    [scope, FRAMED, NICK],
   );
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }

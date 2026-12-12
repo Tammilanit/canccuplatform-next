@@ -122,7 +122,12 @@
     min-width: 0;
     font-size: max(var(--canccu-tw-min), var(--canccu-tw-row, calc(3.5 * var(--canccu-u))));
     font-weight: 700;
-    overflow-wrap: anywhere;
+    /* One line, cut with "…" (the fit rule): a nick never breaks inside a word. The clip, not
+       hidden, keeps the ink's room (screen.css, #779). */
+    white-space: nowrap;
+    overflow: clip;
+    overflow-clip-margin: 0.13em;
+    text-overflow: ellipsis;
   }
   .canccu-widget__tw-standing {
     flex: none;
