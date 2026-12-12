@@ -62,6 +62,14 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
               el("span", "avatars", [sec("avatars", el("span", "avatar", [f("letter")]))]),
               el("span", "nicks", [f("nicks")]),
               sec("more", el("span", "more", [t("+"), f("more")])),
+              // Shown instead where the second nick has no room (who-fit.ts): the first and "+N".
+              sec(
+                "folded",
+                el("span", "who-folded", [
+                  el("span", "nicks", [f("nick")]),
+                  el("span", "more", [t("+"), f("more")]),
+                ]),
+              ),
             ]),
           ),
         ]),

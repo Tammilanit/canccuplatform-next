@@ -211,6 +211,22 @@
       color: var(--canccu-color-accent);
     }
 
+    /* The line's folded form, the first nick and "+N", stands in for the two nicks where they
+       would not fit whole (who-fit.ts). */
+    .canccu-widget__who-folded {
+      display: none;
+    }
+
+    .canccu-widget__who[data-who-folded] {
+      > .canccu-widget__who-folded {
+        display: contents;
+      }
+
+      > :is(.canccu-widget__nicks, .canccu-widget__more) {
+        display: none;
+      }
+    }
+
     /* The grow step's facts (a game's own: since when, its peak): only where the box has the room
        a grown row has, never in a full list's close rows. */
     .canccu-widget__fact {

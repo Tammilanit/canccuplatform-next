@@ -36,6 +36,14 @@ describe("who plays a game", () => {
     expect(farm).toMatchObject({ nicks: "Wren, Quill" });
     expect(farm).not.toHaveProperty("more");
   });
+
+  it("gives the line's folded form, the first nick and +N, where two nicks are drawn", () => {
+    const view = withPlayers({ games: [{ name: "Racer", players: 4, names: ["Kestrel", "Vega"] }, { name: "Quest", players: 4, names: ["Juno"] }, { name: "Farm", players: 2, names: ["Wren", "Quill"] }] }); // prettier-ignore
+    const [racer, quest, farm] = view.games as Record<string, unknown>[];
+    expect(racer?.folded).toEqual({ nick: "Kestrel", more: 3 });
+    expect(quest).not.toHaveProperty("folded");
+    expect(farm?.folded).toEqual({ nick: "Wren", more: 1 });
+  });
 });
 
 describe("the banner's template", () => {

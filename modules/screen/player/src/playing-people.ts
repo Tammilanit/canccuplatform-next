@@ -1,6 +1,7 @@
 /**
  * Who plays a game, drawn on its banner (#1088; frames r3-10a, r2-10b and 10a): up to four letter
- * avatars, the first two nicks and "+N" for the rest of the players. `names` is the game's list of
+ * avatars, the first two nicks and "+N" for the rest of the players; where the second nick has no
+ * room, it folds into "+N" (who-fit.ts). `names` is the game's list of
  * platform names, present only with `props.show_names` and only for a viewer the bot may name
  * (contracts/screen.md, Names on a screen), so a game without it draws no one. A template cannot
  * take the first letter of a string or count a list (templates.ts), so the player derives the
@@ -33,6 +34,9 @@ export function withPlayers(view: View): View {
       avatars: named.slice(0, AVATARS).map((n) => ({ letter: letterOf(n) })),
       nicks: named.slice(0, NICKS).join(", "),
       ...(more > 0 ? { more } : {}),
+      // The line with the second nick folded into "+N", for a banner too narrow for both whole
+      // (who-fit.ts): a nick is never cut.
+      ...(named.length >= NICKS ? { folded: { nick: named[0], more: players - 1 } } : {}),
     };
   });
   const players = (view.games as View[]).reduce((sum, g) => sum + (typeof g.players === "number" ? g.players : 0), 0) + othersOf(view); // prettier-ignore

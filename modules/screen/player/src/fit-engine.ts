@@ -16,6 +16,7 @@ import { fitBand } from "./overlay-room.js";
 import { contentEnd, fitAgendaRows, fitGameRows, overflows } from "./rows-fit.js";
 import { growRows } from "./rows-grow.js";
 import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
+import { fitWho } from "./who-fit.js";
 
 /** A page is held 8 s (the PO's rq2). */
 export const PAGE_MS = 8000;
@@ -232,6 +233,7 @@ export function fitAll(root: HTMLElement, now: number): void {
   fitTimelineAxis(root);
   fitGameRows(root);
   growRows(root);
+  fitWho(root);
   fitAgendaRows(root);
   fitLists(root, now);
 }
