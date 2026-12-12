@@ -105,7 +105,6 @@ const STAIR_OFF = "canccu-widget__stair-row--off";
  */
 function foldStair(widget: HTMLElement): void {
   const rows = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")];
-  for (const row of rows) row.classList.remove(STAIR_OFF);
   const axis = widget.querySelector(".canccu-widget__axis");
   if (rows.length === 0 || axis === null) return;
   const over = (): boolean => {
@@ -157,6 +156,8 @@ export function fitTimelineForm(root: ParentNode): void {
     delete widget.dataset.form;
     const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
     for (const slot of slots) slot.classList.remove(SLOT_OFF);
+    // The rows folded at the last fit shown first: hidden, placeStair found nothing to place.
+    for (const row of widget.querySelectorAll(`.${STAIR_OFF}`)) row.classList.remove(STAIR_OFF);
     placeStair(widget);
     foldStair(widget);
     if (slots.length > 0 && !lineFits(widget)) {

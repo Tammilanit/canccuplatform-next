@@ -54,6 +54,8 @@ interface Drawn {
   stair: { name: string; cut: boolean; outside: boolean; wide: boolean; overAxis: boolean }[];
   /** The schedule's rows as shown: time, name and place, and whether any is cut. */
   rows: { text: string; cut: boolean }[];
+  /** The stair's rows folded before the box grew to `grow`, else 0. */
+  folded: number;
 }
 
 /**
@@ -79,6 +81,7 @@ async function drawIn(
   size: [number, number],
   short = false,
   late = false,
+  grow?: { to: Area; names: ReadonlyMap<string, string> },
 ): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
@@ -92,11 +95,13 @@ async function drawIn(
       hourCycle: "h23",
     }).format(Date.parse(iso));
   // Short, the three that share two lanes: a small box shows two (timeline.css).
-  const agenda = aroundNow(now).flatMap((i) => {
-    if (!short) return [i];
-    const title = SHORT.get(i.title);
-    return title === undefined || title === "Games" || title === "Final" ? [] : [{ ...i, title }];
-  });
+  const agenda = aroundNow(now)
+    .flatMap((i) => {
+      if (!short) return [i];
+      const title = SHORT.get(i.title);
+      return title === undefined || title === "Games" || title === "Final" ? [] : [{ ...i, title }];
+    })
+    .map((i) => ({ ...i, title: grow?.names.get(i.title) ?? i.title }));
   const view = timelineFields(agenda, {
     nowMs: now,
     timeZone: zone,
@@ -127,6 +132,13 @@ async function drawIn(
   const page = await screenPage(browser, code, size, now, css);
   await draw(page, state);
   if (late) await lateFont(page);
+  let folded = 0;
+  if (grow !== undefined) {
+    folded = await page.$$eval(".canccu-widget__stair-row--off", (rows) => rows.length);
+    hero.area = grow.to;
+    await draw(page, state);
+    await tick(page, 1000);
+  }
   const drawn = await page.evaluate(() => {
     const widget = document.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
     if (widget === null) throw new Error("the coming hours were not drawn");
@@ -178,7 +190,7 @@ async function drawIn(
     };
   });
   await page.close();
-  return drawn;
+  return { ...drawn, folded };
 }
 
 /** The Pulse's rail at 1080p: 640 × 540, as the split's rail and the Dashboard's boxes. */
@@ -243,6 +255,18 @@ describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_0
     expect(d.rows.length).toBeLessThan(d.items);
     expect(d.rows[0]?.text).toContain("Dinner");
     expect(d.rows.filter((r) => r.cut)).toEqual([]);
+  });
+
+  // The review of #1088: a row the stair folded at one size came back at the next unplaced, at the
+  // server's guess of its side, so its name could end in "…" with room for it on its row.
+  it("places the rows it folded again when the box grows", async () => {
+    // The fourth row, folded in the 640 × 450 box, named so that the server's side cuts it.
+    const names = new Map([["Pub quiz", "Demo Game Cup, bronze"]]);
+    const d = await drawIn(DASH_BOX, [1920, 1080], false, false, { to: { ...DASH_BOX, row: 2, rows: 10 }, names }); // prettier-ignore
+    expect(d.folded, "a row folded before the box grew").toBeGreaterThan(0);
+    expect(d.stair.map((l) => l.name)).toContain("Demo Game Cup, bronze");
+    expect(d.form).toBe("line");
+    expect(d.stair.filter((l) => l.cut && !l.wide).map((l) => l.name)).toEqual([]);
   });
 
   it("fits the form again when a late web font no longer fits the line", async () => {
