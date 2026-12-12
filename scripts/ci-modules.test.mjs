@@ -70,6 +70,20 @@ test("a pizza-only change runs pizza, and admin, whose role test reads every mod
   assert.deepEqual(pr("modules/pizza/README.md"), ["pizza"]);
 });
 
+test("a theming font runs theming and screen, whose browser tests load it", () => {
+  assert.deepEqual(pr("modules/theming/fonts/press-jersey/press-start-2p-400.woff2"), [
+    "screen",
+    "screen:browser-1",
+    "screen:browser-2",
+    "theming",
+  ]);
+});
+
+test("the event-bucket doc runs admin, whose help page serves it; other docs run nothing", () => {
+  assert.deepEqual(pr("docs/operations/event-bucket.md"), ["admin"]);
+  assert.deepEqual(pr("docs/operations/other.md", "docs/event-bucket.md"), []);
+});
+
 test("a screen change runs its unit leg and both browser legs", () => {
   assert.deepEqual(pr("modules/screen/test/zones.test.ts"), [
     "screen",
