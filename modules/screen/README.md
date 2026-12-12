@@ -61,6 +61,8 @@ The dev seed (#788, only while `CANCCU_VERSION` is `dev`, otherwise it refuses a
 npm ci && npm run lint && npm run typecheck && npm test
 ```
 
+`npm test` runs every test. CI cuts it in three legs (#1093, [docs/ci.md](../../docs/ci.md#modules)): `module (screen)` runs `npm run test:unit`, every test but the Chromium ones (`test/*.browser.test.ts`), and `module (screen:browser-1)` and `-2` each half of `npm run test:browser`, cut by the files' CI durations in `test/browser-legs.ts`; a new slow browser file gets its line there.
+
 The media tests run the real `ffprobe`: `CANCCU_FFPROBE` if set, otherwise the build of the `@ffprobe-installer/ffprobe` dev dependency, so they need no ffmpeg on the machine. The tests need a Postgres for RLS and skip without one. Point `CANCCU_DATABASE_URL` at a throwaway database whose name ends in `_test` (the tests drop and recreate the screen tables, and refuse any other name; [docs/ci.md](../../docs/ci.md#modules)) as a superuser; requests still run as the app role, which RLS binds:
 
 ```sh

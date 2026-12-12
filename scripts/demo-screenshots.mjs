@@ -23,7 +23,7 @@
 //             pages' screens at 4K and in portrait (BOOK_ONLY),
 //   --shots   only the views that take these screen shots (a comma list of names: a package's
 //             affected views, or the local per-shot run, scripts/shots-local.sh),
-//   --part    the I-th of N cuts of the rest (a screens shard of the full run).
+//   --part    the I-th of N cuts of the rest (a screens shard), and of the layout guard's themes.
 //   Every other group runs whole.
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -46,6 +46,7 @@ import {
 import {
   attemptOf,
   chosen,
+  guardThemes,
 } from "../modules/screen/test/stack/screen-views.mjs";
 import {
   PLAYLIST_PAGES,
@@ -205,7 +206,7 @@ if (opts["dry-run"]) {
         ]
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
-    ...(want("guard") ? guardListed() : []), ...(want("fit") ? guardListed(undefined, true) : []),
+    ...(want("guard") ? guardListed(guardThemes(part)) : []), ...(want("fit") ? guardListed(undefined, true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -331,8 +332,8 @@ try {
       fail(`the screens' themes: ${firstLine(err)}`);
     }
   }
-  // Every theme's layout, then the fit sweep (#1007, #1088): each ends on the screens' theme.
-  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
+  // Each theme's layout (its `--part` share, #1093), then the fit sweep (#1007, #1088).
+  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
   if (want("fit")) await guardRun({ browser, demo, at, cookieOn, fail, ok, sweep: true }).catch((err) => fail(`fit: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {
