@@ -157,10 +157,12 @@
 			respond "not found" 404
 		}
 
-		# Notify has no page at /notify/; its first page is the topic list admin's menu links to.
+		# Every screen's hub QR points at /notify/ (contracts/screen.md), so a guest goes to the
+		# event's front door below; the topic list is for organisers, and admin's menu links it
+		# directly. The hub (App track) may later take /notify/ itself.
 		@notify-bare path /notify /notify/
 		handle @notify-bare {
-			redir * /notify/admin/topics{?query} 308
+			redir * /{?query} 308
 		}
 
 		handle {

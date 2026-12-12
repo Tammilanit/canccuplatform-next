@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # The page prefixes' tests of scripts/demo-stack-test, which sources this file after its helpers
-# (call, check, want, status_is) and its variables: the bare /agenda and /notify go to their pages
-# with the query, and nothing of a module but its pages answers under its page prefix.
+# (call, check, want, status_is) and its variables: the bare /agenda goes to its pages and the bare
+# /notify to the event's front door, both with the query, and nothing of a module but its pages
+# answers under its page prefix.
 
 if want agenda notify; then
   # shellcheck disable=SC2329
@@ -12,7 +13,7 @@ if want agenda notify; then
   # shellcheck disable=SC2329
   bare_prefixes_redirect() {
     redirects_to "/agenda?day=2026-11-10" "/agenda/?day=2026-11-10" && redirects_to /agenda /agenda/ &&
-      redirects_to "/notify?x=1" "/notify/admin/topics?x=1" && redirects_to /notify/ /notify/admin/topics
+      redirects_to "/notify?x=1" "/?x=1" && redirects_to /notify/ /
   }
   check "${TESTS[20]}" bare_prefixes_redirect
   # shellcheck disable=SC2329
