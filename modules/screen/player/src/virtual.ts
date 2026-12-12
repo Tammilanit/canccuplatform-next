@@ -8,6 +8,7 @@
 import { call } from "./api.js";
 import type { Answer, Fetch } from "./api.js";
 import { frame, setClock } from "./frames.js";
+import { secondTick } from "./second-tick.js";
 import type { FrameText } from "./frames.js";
 import { Live } from "./live.js";
 import { Screen } from "./screen.js";
@@ -65,7 +66,8 @@ export class VirtualScreen {
   readonly live: Live;
   private readonly screen: Screen;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private clockTimer: ReturnType<typeof setInterval> | undefined;
+  /** Stops the header clock's tick. */
+  private clockTimer: (() => void) | undefined;
   private failures = 0;
   private previewing = false;
   private readonly now: () => number;
@@ -104,9 +106,13 @@ export class VirtualScreen {
 
   async start(): Promise<void> {
     // A frame's header has a date and a clock, as on a kiosk (Player's): set and kept going here.
-    this.clockTimer ??= setInterval(() => {
-      this.clock();
-    }, 1000);
+    // Just after each whole second of the server's time, as the screen's countdowns (#1100).
+    this.clockTimer ??= secondTick(
+      () => this.live.heartbeat.serverNow(),
+      () => {
+        this.clock();
+      },
+    );
     if (this.env.root.firstElementChild === null) {
       this.show({ title: "Connecting…", lines: ["Reading the zone's screens."] });
     }

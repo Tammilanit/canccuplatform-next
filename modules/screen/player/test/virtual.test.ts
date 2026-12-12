@@ -178,6 +178,17 @@ describe("the virtual screen", () => {
     expect(clock()).toBe(clockText(T0 + 60_000));
   });
 
+  it("turns its clock over just after the minute, whatever phase it started at (#1100)", async () => {
+    vi.setSystemTime(T0 + 500);
+    const api = new FakeApi().on(`GET ${ZONE_STATE}`, () => problem(403, "forbidden"));
+    await setup(api).start();
+    const clock = () => document.body.querySelector(".canccu-frame__clock")?.textContent;
+    await vi.advanceTimersByTimeAsync(59_500 - 1);
+    expect(clock()).toBe(clockText(T0));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(clock()).toBe(clockText(T0 + 60_000));
+  });
+
   it("retries while the server does not answer", async () => {
     let up = false;
     const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () =>

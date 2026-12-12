@@ -6,7 +6,7 @@
  * a late answer of a flow the page has left never draws over the current one.
  */
 import { call, isDeviceAnswer } from "./api.js";
-import type { Answer, Fetch } from "./api.js";
+import type { Answer } from "./api.js";
 import {
   frame,
   keepSafetyLast,
@@ -33,14 +33,16 @@ import {
 } from "./frame-words.js";
 import type { FrameKind, FrameText } from "./frames.js";
 import { Live, STATE_PATH } from "./live.js";
-import type { Saved } from "./offline.js";
+import type { PlayerEnv } from "./player-env.js";
 import { Screen } from "./screen.js";
+import { secondTick } from "./second-tick.js";
 import { mountBehindStage } from "./stage.js";
 import { isState } from "./state.js";
 import type { ScreenState } from "./state.js";
 import { backoffMs } from "./stream.js";
 
 export { OFFLINE_AFTER_MS, POLL_MS } from "./live.js";
+export type { Nav, PlayerEnv } from "./player-env.js";
 /** How often a refused, parked or moved screen asks again (mockup 05: "every 30 s"). */
 export const RETRY_MS = 30_000;
 /** How long the moved frame shows before the page goes to the new address. */
@@ -54,43 +56,16 @@ function venueRefused(answer: Answer): boolean {
   return answer.status === 403 && answer.code !== null && VENUE_CODES.has(answer.code);
 }
 
-export interface Nav {
-  hash(): string;
-  clearHash(): void;
-  origin(): string;
-  go(url: string): void;
-  reload(): void;
-}
-
-export interface PlayerEnv {
-  fetch: Fetch;
-  nav: Nav;
-  /** `<body>`: frames replace its content. */
-  root: HTMLElement;
-  bundle: string;
-  /** Whether the page is a secure context, where `Secure` cookies stick (main.ts asks the browser). */
-  secure?: () => boolean;
-  /** Whether the browser asks for reduced motion; the default reads `prefers-reduced-motion`. */
-  reducedMotion?: () => boolean;
-  now?: () => number;
-  random?: () => number;
-  /** The last state kept for a boot without the server (offline.ts); none on the virtual screen. */
-  offline?: {
-    load(): Promise<Saved | null>;
-    save(state: ScreenState): void;
-    clear(): void;
-    seen(): void;
-  };
-}
-
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Player {
   private generation = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private ticker: ReturnType<typeof setInterval> | undefined;
-  private tick: (() => void) | null = null;
+  /** Stops the frame's 1 s tick. */
+  private ticker: (() => void) | undefined;
+  /** What the frame counts down, and the clock whose whole seconds change it (a code's time left). */
+  private tick: { clock: () => number; run: () => void } | null = null;
   private failures = 0;
   /** Whether any frame has been drawn: the loader's `<body>` starts empty. */
   private drawn = false;
@@ -139,10 +114,7 @@ export class Player {
   }
 
   async start(): Promise<void> {
-    this.ticker ??= setInterval(() => {
-      this.tick?.();
-      this.clock();
-    }, 1000);
+    if (this.ticker === undefined) this.runTicker();
     const gen = this.next();
     const transfer = /^#transfer=([A-Za-z0-9_-]{16,64})$/.exec(this.env.nav.hash())?.[1];
     if (transfer !== undefined) this.env.nav.clearHash();
@@ -193,6 +165,18 @@ export class Player {
     this.mount(node, code === undefined ? [] : [safetyCode(code)]);
     this.clock();
     return node;
+  }
+
+  /** The frame's tick: on the seconds of what it counts down, else of the server's clock (#1100). */
+  private runTicker(): void {
+    this.ticker?.();
+    this.ticker = secondTick(
+      () => this.tick?.clock() ?? this.live.heartbeat.serverNow(),
+      () => {
+        this.tick?.run();
+        this.clock();
+      },
+    );
   }
 
   /** The shown frame's date and clock, on the server's time once a heartbeat has set it. */
@@ -319,13 +303,18 @@ export class Player {
     const node = this.show({ kind: "pairing", event, where: SETUP, ...PAIRING }, code);
     const studio = `${this.env.nav.origin()}/admin/screen/devices#pair=${encodeURIComponent(code)}`;
     pairQr(node, studio);
-    this.tick = () => {
-      setFoot(
-        node,
-        `Code expires in ${minutesLeft(until - this.now())} · a reload keeps the same code`,
-      );
+    this.tick = {
+      clock: () => this.now() - until,
+      run: () => {
+        setFoot(
+          node,
+          `Code expires in ${minutesLeft(until - this.now())} · a reload keeps the same code`,
+        );
+      },
     };
-    this.tick();
+    this.tick.run();
+    // Re-aligned now: a tick on the old seconds could land on the edge of one of the code's.
+    this.runTicker();
     const poll = async (): Promise<void> => {
       const gen = this.generation;
       const answer = await call(this.env.fetch, "GET", `/api/screen/pairing/${id}`);
