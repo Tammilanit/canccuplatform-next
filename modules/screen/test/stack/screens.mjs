@@ -24,7 +24,7 @@ import {
 import { DIRECTOR_STRIPS, directorStrip, withDirector } from "./director.mjs";
 import { EXTRA_CHECKS, EXTRA_DRAWN, EXTRA_VIEWS, RAIL_HELD, withExtra } from "./handed-extra.mjs";
 import { ALL_DASHBOARD_HANDS, FILL_CHECKS, POOL_DRAWN } from "./pool-shots.mjs";
-import { PVB_HANDS } from "./pvb-shots.mjs";
+import { LAYOUT_HANDS } from "./layout-hands.mjs";
 import { livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
 import { storiesOff } from "./stories.mjs";
@@ -278,7 +278,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
      */
     async function layoutShot(theme, id, size, view = id) {
       await saveZone(demo, "main", { layout_id: id });
-      const hands = ALL_DASHBOARD_HANDS[view] ?? PVB_HANDS[view];
+      const hands = ALL_DASHBOARD_HANDS[view] ?? LAYOUT_HANDS[view];
       if (hands !== undefined) return handed(theme, view, size, hands);
       if (view === "ambient-takeover") return handed(theme, view, size, withTakeover);
       if (view === "ambient-online") return handed(theme, view, size, withCounts);

@@ -53,6 +53,11 @@ export interface Override {
    * never an override's field, so Moments' takeovers keep the whole screen.
    */
   keep_header?: boolean;
+  /**
+   * On a layout whose hero is its main box (Pulse), the hero before `full`, and the rail plays
+   * Playing now meanwhile: Screen's own tournament claim only (#1089, r2-10d), never an override's.
+   */
+  main_hero?: boolean;
   /** `source.module`: a pizza-sourced announcement shows the food box beside it (#780). */
   source_module: string | null;
   /** `source.ref`: an announcement's card and its ticker line share it (#899). */

@@ -143,3 +143,12 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
         : (Math.floor(now.getTime() / SLOT_MS) + 1) * SLOT_MS,
   };
 }
+
+/**
+ * People's photos and clips on the screens: under the scores of the session being scored (#951),
+ * or, with `session` "", the evening's spotlit between sessions while no phase runs (#1089, q7).
+ * Null: no footage now (another phase holds the screens).
+ */
+export async function footageOn(c: SqlClient, session: string | null, now: Date) {
+  return session === null ? null : footageFor(c, session, now);
+}

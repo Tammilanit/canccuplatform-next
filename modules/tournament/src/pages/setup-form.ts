@@ -11,6 +11,7 @@ import type { PointsTable, SessionRow } from "../types.js";
 import { segment, sizeBlock } from "./setup-format.js";
 import type { Preview } from "./setup-format.js";
 import { form, formText } from "./kit.js";
+import { screenFieldsIn } from "../screen-window.js";
 
 /** A time for `datetime-local` in the event's zone, and back. */
 export const local = (d: Date | null, zone: string): string =>
@@ -88,6 +89,8 @@ function gameSection(i: FormInput): Html {
       </div>
     </div>
     ${field({ name: "instructions_url", label: "Instructions page (optional)", value: s?.instructions_url ?? "", hint: "Rules, how to join the game." })}
+    ${field({ name: "how_to_join", label: "How to join, one line (optional)", value: (s === null ? null : screenFieldsIn(s).how_to_join) ?? "", hint: "The hall screen's match called shows it, e.g. Open the game, then Custom game." })}
+    ${field({ name: "heat_minutes", label: "Planned heat length in minutes (optional)", type: "number", value: (s === null ? null : screenFieldsIn(s).heat_minutes) ?? "", hint: "The hall screen shows when the heat ends." })}
   </fieldset>`;
 }
 
@@ -235,6 +238,8 @@ export function sessionBody(
     // Empty clears it. The show preset is not on the form (nothing reads it yet, #1064): sending
     // none leaves the stored one as it is.
     instructions_url: t("instructions_url"),
+    how_to_join: t("how_to_join"),
+    heat_minutes: n("heat_minutes") ?? null,
     ...(isNew ? { is_final: on("is_final") } : {}),
     ...(isNew ? {} : { where }),
   };

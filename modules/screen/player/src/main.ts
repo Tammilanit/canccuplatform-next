@@ -42,6 +42,9 @@ import "./hero.css";
 // After hero.css: the tournament draws its claim its own way, not as the centred block.
 import "./tourney.css";
 import "./tourney-live.css";
+import "./tourney-window.css";
+import "./tourney-window-teams.css";
+import "./tourney-window-live.css";
 import "./tourney-moments.css";
 import "./tourney-finale.css";
 import "./announce.css";

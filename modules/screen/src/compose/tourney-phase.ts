@@ -7,6 +7,7 @@
 import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
+import { WINDOW, windowHead, windowOwn } from "./tourney-window.js";
 
 type Data = Record<string, unknown>;
 
@@ -143,7 +144,7 @@ const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
  * The people's approved photo or clip under the scores (#951): what the player draws behind the
  * template (a template holds no `video`), and who sent it, for the template's line.
  */
-function footageOf(v: unknown): { media: Data; by: string } | null {
+export function footageOf(v: unknown): { media: Data; by: string } | null {
   const f = (v ?? {}) as Data;
   if (
     (f.kind !== "photo" && f.kind !== "clip") ||
@@ -160,7 +161,8 @@ function footageOf(v: unknown): { media: Data; by: string } | null {
   const volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;
   return {
     media: { kind: f.kind, url: f.url, muted: f.muted !== false || volume === 0, volume },
-    by: `From ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
+    // The footage card's credit (r2-07): what it is and who sent it.
+    by: `${f.kind === "clip" ? "Clip" : "Photo"} sent by ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
   };
 }
 
@@ -229,7 +231,11 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   own.voice = away.length > 0 ? { people: away } : null;
   const join = typeof fields.join_path === "string" ? facts.origin + fields.join_path : null;
   const game = (session.game ?? {}) as Data;
+  // The window's phases as the redesigned frames draw them (#1089, tourney-window.ts).
+  const window = windowOwn(kind, fields, own, session, facts);
+  if (window !== null) Object.assign(own, window);
   return {
+    ...(WINDOW.has(kind) ? windowHead(session) : {}),
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
     look: kind.replace("_", "-"),

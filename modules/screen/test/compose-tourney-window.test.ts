@@ -1,0 +1,142 @@
+/**
+ * The window's phases as the redesigned frames draw them (#1089): the shared head, the last call's
+ * places and who is in, the lobby's list in alphabetical order, the teams' standings and voice
+ * discs, the called matches two to a frame with three steps, the live cycle's pages and the
+ * standings with the cut while scoring.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return --
+   a claim's content is the template's free-form view-model. */
+import { describe, expect, it } from "vitest";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+import { tourneyClaim } from "../src/compose/tourney.js";
+
+const NOW = new Date("2026-12-11T20:55:11Z");
+const SESSION: Record<string, unknown> = {
+  id: "ts_1",
+  name: "Demo Game Warm-up",
+  game: { id: "g_1", name: "Demo Game" },
+  starts_at: "2026-12-11T21:00:00Z",
+  is_final: false,
+  tournament: { id: "t_1", name: "Demo Game Cup" },
+  team_size: 1,
+  template: "heat",
+  places: 16,
+  place: null,
+  number: 3,
+  of: 6,
+  how_to_join: null,
+};
+
+function content(kind: string, fields: Record<string, unknown>, session = SESSION): any {
+  const facts: ZoneFacts = {
+    now: NOW,
+    timeZone: "Europe/Helsinki",
+    origin: "https://demo.example",
+    eventName: "Demo Event",
+    logoUrl: null,
+    agenda: { current: [], next: [] },
+    venue: null,
+    ticker: { text: null, until: null, source: null },
+    tourney: {
+      phase: { kind, hype: "live", purpose: "tournament_session", session, since: null, ...fields },
+      bracket: null,
+      leaderboard: null,
+      progress: null,
+      finalists: null,
+      changes_at: null,
+    },
+  };
+  return tourneyClaim(facts)?.content;
+}
+
+const POINTS = { ranks: [3, 2], rest: 1, no_show: 0 };
+
+describe("the window's frames (#1089)", () => {
+  it("heads every phase with the cup, the session's place in it, its format and its name", () => {
+    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 9, places: 16 }); // prettier-ignore
+    expect(c.over_text).toBe("Demo Game Cup · Session 3 of 6 · Solo heat");
+    expect(c.heading).toBe("Demo Game Warm-up");
+    expect(c.kicker).toBe("Last call");
+  });
+
+  it("draws the last call's places one slot each, who is already in and the points rule", () => {
+    const c = content("last_call", {
+      closes_at: "2026-12-11T20:58:00Z",
+      registered_count: 9,
+      places: 16,
+      already_in: [{ name: "Nova" }, { name: "Kestrel" }, { name: "Juno" }, { name: "Pike" }, { name: "Player Five" }], // prettier-ignore
+      already_more: 4,
+      points: POINTS,
+    }).last_call;
+    expect(c.line).toBe("Solo heat · up to 16 players · starts 23:00");
+    expect(c.closes_text).toBe("22:58");
+    expect(c.slots).toHaveLength(16);
+    expect(c.slots.filter((s: any) => s.state === "filled")).toHaveLength(9);
+    expect(c.left_text).toBe("7 places left of 16");
+    expect(c.already.text).toBe("Nova, Kestrel, Juno + 6");
+    expect(c.already.people.map((p: any) => p.initial)).toEqual(["N", "K", "J", "P", "P"]);
+    expect(c.points_text).toBe("1st 3 · 2nd 2 · took part 1");
+  });
+
+  it("names a place only when the session has one", () => {
+    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 1, places: null }, { ...SESSION, places: null, place: "The stage" }); // prettier-ignore
+    expect(c.last_call.line).toBe("Solo heat · starts 23:00 · The stage");
+    expect(c.last_call.slots).toBeNull();
+  });
+
+  it("lists who is still missing alphabetically, and never counts a solo lobby down to teams", () => {
+    const c = content("lobby", { present: [{ name: "A" }], missing: [{ name: "wren" }, { name: "Pike" }, { name: "Echo" }] }).lobby; // prettier-ignore
+    expect(c.missing.map((m: any) => m.name)).toEqual(["Echo", "Pike", "wren"]);
+    expect(c.teams_at).toBeNull();
+    expect(c.starts_text).toBe("23:00");
+  });
+
+  it("gives each team its colour and each player a voice disc; no Not-in-voice bar", () => {
+    const c = content("teams", {
+      teams: [{ name: "Team Alpha", members: [{ name: "Nova", standing: "1st · 16 pts", voice: "in" }, { name: "Pike", standing: null, voice: null }] }], // prettier-ignore
+      not_in_voice: [{ name: "Pike", team: "Team Alpha", room: "Team Alpha" }],
+    }).teams;
+    expect(c.teams[0].color).toBe(1);
+    expect(c.teams[0].members.map((m: any) => m.voice)).toEqual(["in", "none"]);
+    expect(c.voice).toBeNull();
+  });
+
+  it("puts two called matches on a frame, with three steps and the session's how-to-join line", () => {
+    const m = (n: number) => ({ label: `Match ${String(n)}`, teams: [{ name: "A", members: [] }, { name: "B", members: [] }] }); // prettier-ignore
+    const c = content("called", { matches: [m(1), m(2), m(3)] }, { ...SESSION, how_to_join: "Open Demo Game, then Custom game" }).called; // prettier-ignore
+    expect(c.frames.map((f: any) => f.matches.length)).toEqual([2, 1]);
+    expect(c.steps.map((s: any) => s.text)).toEqual(["Join your team's voice room", "Open Demo Game, then Custom game", "Be in the lobby now"]); // prettier-ignore
+  });
+
+  it("cycles the live pages that have something, and a called match breaks in", () => {
+    const fields = {
+      mode: "match",
+      now_playing: { started_at: "2026-12-11T20:47:29Z", ends_at: "2026-12-11T21:12:00Z", heat_minutes: 12, players: [{ name: "Nova", standing: "2nd · 13 pts" }] }, // prettier-ignore
+      points: POINTS,
+      race: { final_size: 4, rows: [{ rank: 1, name: "Nova", points: 16, in_final: true, move: { dir: "up", by: 1 } }, { rank: 5, name: "Juno", points: 11, in_final: false, move: null }] }, // prettier-ignore
+      next_up: [{ at: "2026-12-12T11:00:00Z", approx: false, title: "The cup final", line: "top 4 of the standings", where: "Demo Game Cup", note: "the final" }], // prettier-ignore
+      called: [],
+    };
+    const c = content("live", fields).live;
+    expect(c.cycle.map((p: any) => p.kind)).toEqual(["now", "race", "next"]);
+    expect(c.cycle[0].footer).toBe("1 / 3 · Now playing");
+    expect(c.cycle[0].now.ends_text).toBe("about 12 min · ends ≈ 23:12");
+    expect(c.cycle[0].now.stake_text).toBe("1st +3 · 2nd +2 · took part +1");
+    expect(c.cycle[1].race.in_rows[0]).toMatchObject({ bar: 20, trend: { dir: "up", by: 1 } });
+    expect(c.cycle[1].race.out_rows[0].trend).toBeNull();
+    expect(c.cycle[2].next.rows[0].at_text).toBe("Sat 13:00");
+    const breaking = content("live", { ...fields, called: [{ label: "Match 3", teams: [] }] }).live;
+    expect(breaking.cycle).toBeNull();
+    expect(breaking.breaking.frames).toHaveLength(1);
+  });
+
+  it("says each match's state while scoring, and the standings so far with the cut", () => {
+    const c = content("scoring", {
+      matches: [{ label: "Match 1", state: "scoring", sides: [{ name: "Alpha" }, { name: "Charlie" }] }, { label: "Match 2", state: "scored", sides: [{ name: "Echo" }, { name: "Bravo" }] }], // prettier-ignore
+      standings: { final_size: 4, rows: [{ rank: 1, name: "Nova", points: 16, in_final: true }] },
+    }).scoring;
+    expect(c.states.map((s: any) => s.state_text)).toEqual(["being scored", "done"]);
+    expect(c.states[0].text).toBe("Alpha vs Charlie");
+    expect(c.standings.in_rows).toHaveLength(1);
+  });
+});

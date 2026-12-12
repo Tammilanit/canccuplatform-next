@@ -1,0 +1,292 @@
+/**
+ * The tournament's window as the redesigned frames draw it (#1089; s1-redesign FINAL.md): last
+ * call, lobby, teams, match called, the live cycle and scoring, each its own section of the
+ * `tournament` template (templates-tourney.ts holds the frame and the phases after them). The
+ * words come ready from compose (src/compose/tourney-window.ts); tourney-window.css lays each out
+ * at 1920 × 1080 and scales it to the hero; tourney-motion.ts turns the live cycle's pages and the
+ * called matches' frames, and counts the heat's time up.
+ */
+import type { TreeNode } from "./tree.js";
+import { el, f, img, not, sec, t } from "./tree-build.js";
+
+/** A class with a value in it: a template cannot branch on a value, the look can. */
+const cls = (base: string, field: string) => ({
+  class: [t(`canccu-widget__${base} canccu-widget__${base}--`), f(field)],
+});
+const hidden = { "aria-hidden": [t("true")] };
+/** "Starts 23:00 · in 04:47": the absolute time first, then the countdown the player counts. */
+const when = (label: string, text: string, target: string): TreeNode =>
+  el("p", "tw-when", [
+    t(`${label} `),
+    el("strong", "tw-time", [f(text)]),
+    t(" · in "),
+    el("time", "tw-time", [], { datetime: [f(target)] }),
+  ]);
+const avatar = (field = "initial") => el("span", "tw-avatar", [f(field)], hidden);
+
+/** The last call (r2-02): the line, sign-up closing, the places, who is in, the QR on its card. */
+const LAST_CALL: TreeNode = sec(
+  "last_call",
+  el("div", "tw-split", [
+    el("div", "tw-main", [
+      el("p", "tw-line", [f("line")]),
+      sec("closes_text", when("Sign-up closes", "closes_text", "closes_at")),
+      sec("points_text", el("p", "tw-note", [t("Everyone plays once · cup points: "), f("points_text")])), // prettier-ignore
+      el("div", "tw-signed", [
+        el("p", "tw-big-line", [el("strong", "tourney-count", [f("registered_count")]), t(" signed up")]), // prettier-ignore
+        sec("left_text", el("p", "tw-left", [f("left_text")])),
+      ]),
+      // A section over a list repeats per item, so the list's box is guarded by a plain field.
+      sec("left_text", el("ol", "tw-slots", [sec("slots", el("li", null, [], cls("tw-slot", "state")))])), // prettier-ignore
+      not("slots", sec("bar", el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", "bar"))]))), // prettier-ignore
+    ]),
+    el("div", "tw-aside", [
+      sec(
+        "already",
+        el("div", "tw-already", [
+          el("p", "tw-label", [t("Already in")]),
+          el("p", "tw-faces", [sec("people", avatar())]),
+          el("p", "tw-already-names", [f("text")]),
+        ]),
+      ),
+      sec(
+        "qr",
+        el("figure", "tw-qr", [
+          el("span", "tw-qr-card", [img("image_url", "code")]),
+          el("figcaption", "caption", [f("label")]),
+        ]),
+      ),
+    ]),
+  ]),
+);
+
+/** Lobby open (r2-03a–d): who is here, the start, the voice room; who is missing in its box. */
+const LOBBY: TreeNode = sec(
+  "lobby",
+  el("div", "tw-split", [
+    el("div", "tw-main", [
+      sec("here", el("p", "tw-big-line", [el("strong", "tourney-count", [f("count")]), t(" of "), f("of"), t(" here")])), // prettier-ignore
+      sec("signed_up", el("p", "tw-big-line", [el("strong", "tourney-count", [f("count")]), t(" signed up")])), // prettier-ignore
+      sec("bar", el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", "bar"))])),
+      sec("starts_text", when("Starts", "starts_text", "session.starts_at")),
+      // "Teams in …" counts like the hub's chip (widget.ts, chip-time); none on a solo game.
+      sec("teams_at", el("p", "tw-teams-at", [t("Teams in "), el("time", "chip-time", [], { datetime: [f("teams_at")] })])), // prettier-ignore
+      sec(
+        "room",
+        el("div", "tw-room", [
+          el("p", "tw-room-title", [t("Join the voice room")]),
+          el("p", "tw-room-name", [el("strong", null, [f("name")]), t(" in Discord")]),
+        ]),
+      ),
+    ]),
+    // Each name a row of its own, so the panel fits by the cascade (fit-profiles.ts, PANELS).
+    sec(
+      "waiting",
+      el("div", "tourney-panel", [
+        el("p", "tourney-panel-title", [t("Still missing "), el("strong", null, [f("count")])]),
+        el("ul", "tourney-names", [sec("missing", el("li", "row", [el("span", "name", [f("name")])]))]), // prettier-ignore
+      ]),
+    ),
+  ]),
+);
+
+/** A player's row on a team card: the voice disc, the nick, the cup standing. */
+const MEMBER: TreeNode = el("li", null, [
+  el("span", null, [], { ...cls("tw-voice", "voice"), ...hidden }),
+  el("span", "tw-nick", [f("name")]),
+  sec("standing", el("span", "tw-standing", [f("standing")])),
+]);
+
+/** The teams (r2-04): a card each in its colour, a legend for the discs. */
+const TEAMS: TreeNode = sec(
+  "teams",
+  el("ul", "tw-teams", [
+    sec(
+      "teams",
+      el("li", null, [el("p", "tw-team-name", [f("name")]), el("ul", "tw-members", [sec("members", MEMBER)])], cls("tw-team", "color")), // prettier-ignore
+    ),
+  ]),
+  el("p", "tw-legend", [
+    el("span", null, [], {
+      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--in")],
+      ...hidden,
+    }),
+    t(" in your team's voice room "),
+    el("span", null, [], {
+      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--out")],
+      ...hidden,
+    }),
+    t(" not in voice yet: join your team's room"),
+  ]),
+);
+
+/** A called match's side: its name in its colour, its people, its voice room. */
+const SIDE: TreeNode = el(
+  "div",
+  null,
+  [
+    el("p", "tw-team-name", [f("name")]),
+    el("ul", "tw-people", [sec("members", el("li", null, [f("name")]))]),
+    sec("room", el("p", "tw-side-room", [t("Voice: "), el("strong", null, [f("room")])])),
+  ],
+  cls("tw-side", "color"),
+);
+
+/** Match called (05): the called matches two to a frame, frames dealt in turn; three steps. */
+const CALLED_FRAMES: TreeNode[] = [
+  el("ul", "tw-frames", [
+    sec(
+      "frames",
+      el("li", "tw-frame", [
+        sec(
+          "matches",
+          el("div", "tw-match", [
+            el("p", "tw-label", [f("label")]),
+            el("div", "tw-versus", [sec("teams", SIDE)]),
+          ]),
+        ),
+      ]),
+    ),
+  ]),
+  el("div", "tw-steps", [
+    el("p", "tw-label", [t("What to do now")]),
+    el("ol", null, [
+      sec(
+        "steps",
+        el("li", null, [
+          el("span", "tw-step-n", [f("n")]),
+          el("strong", null, [f("text")]),
+          sec("hint", el("span", "tw-hint", [f("hint")])),
+        ]),
+      ),
+    ]),
+  ]),
+];
+
+/** Rows of the race or the standings: rank, avatar, the bar with the name, the marker, points. */
+const raceRows = (field: string): TreeNode =>
+  el("ol", "tw-race", [
+    sec(
+      field,
+      el(
+        "li",
+        null,
+        [
+          el("span", "tw-rank", [f("rank")]),
+          avatar(),
+          el("span", "tw-lane", [
+            el("span", null, [f("name")], { class: [t("canccu-widget__tw-bar-name canccu-widget__tw-bar canccu-widget__tw-bar--"), f("bar")] }), // prettier-ignore
+            sec("trend", el("span", "tw-trend", [el("span", null, [], { ...cls("tw-trend-mark", "dir"), ...hidden }), f("by")])), // prettier-ignore
+          ]),
+          el("strong", "tw-points", [f("points")]),
+        ],
+        cls("tw-race-row", "zone"),
+      ),
+    ),
+  ]);
+const RACE: TreeNode[] = [
+  raceRows("in_rows"),
+  el("p", "tw-cut", [f("cut_label")]),
+  raceRows("out_rows"),
+];
+
+/** The bracket page: the rounds the engine has, as the bracket widget draws them (tourney-live.css). */
+const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
+  sec(
+    "columns",
+    el("div", "tourney-round", [
+      el("p", "tourney-round-label", [f("label")]),
+      sec(
+        "matches",
+        el("div", null, [sec("teams", el("p", null, [el("span", null, [f("name")]), sec("score", el("strong", null, [f("score")]))], { class: [t("canccu-widget__tourney-side-row canccu-widget__tourney-side-row--"), f("won")] }))], cls("tourney-match", "state")), // prettier-ignore
+      ),
+    ]),
+  ),
+]);
+
+/** The live cycle's pages (06a–d), one shown at a time by the clock (tourney-motion.ts). */
+const PAGE: TreeNode = el(
+  "li",
+  null,
+  [
+    sec(
+      "now",
+      el("div", "tw-heat", [
+        el("p", "tw-heat-label", [t("Heat time")]),
+        el("time", "tw-elapsed", [], { datetime: [f("started_at")] }),
+      ]),
+      el("p", "tw-line", [f("racing_text"), sec("ends_text", t(" · "), f("ends_text"))]),
+      el("ul", "tw-players", [
+        sec("players", el("li", null, [avatar(), el("p", "tw-nick", [f("name")]), sec("standing", el("p", "tw-standing", [t("cup "), f("standing")]))])), // prettier-ignore
+      ]),
+      sec("stake_text", el("p", "tw-stake", [el("strong", null, [t("At stake: ")]), f("stake_text")])), // prettier-ignore
+    ),
+    sec("bracket", BRACKET_PAGE),
+    sec("race", ...RACE),
+    sec(
+      "next",
+      el("ol", "tw-next", [
+        sec(
+          "rows",
+          el("li", null, [
+            el("span", null, [f("at_text")], cls("tw-next-at", "approx")),
+            el("p", "tw-next-title", [f("title"), sec("line", el("span", "tw-next-line", [f("line")]))]), // prettier-ignore
+            el("p", "tw-next-where", [f("where"), el("span", "tw-next-line", [f("note")])]),
+          ]),
+        ),
+      ]),
+    ),
+    el("div", "tw-footer", [
+      el("p", "tw-label", [f("footer")]),
+      el("span", "tw-progress", [], hidden),
+      el("span", "tw-dots", [sec("dots", el("span", null, [], cls("tw-dot", "state")))], hidden),
+    ]),
+  ],
+  cls("tw-page", "kind"),
+);
+
+const LIVE: TreeNode = sec(
+  "live",
+  not("breaking", el("ul", "tw-cycle", [sec("cycle", PAGE)])),
+  sec("breaking", ...CALLED_FRAMES),
+);
+
+/** Scoring (r2-07): Match over on one line, each match's state, the footage card, the standings. */
+const SCORING: TreeNode = sec(
+  "scoring",
+  el("div", "tw-split", [
+    el("div", "tw-main", [
+      el("p", "tw-over", [t("Match over")]),
+      el("p", "tw-settling", [t("Scores are being settled"), el("span", "tourney-dots", [el("span", null, []), el("span", null, []), el("span", null, [])], hidden)]), // prettier-ignore
+      el("ul", "tw-states", [
+        sec(
+          "states",
+          el("li", null, [
+            el("span", "tw-label", [f("label")]),
+            el("span", "tw-state-text", [f("text")]),
+            el("span", null, [f("state_text")], cls("tw-state", "state")),
+          ]),
+        ),
+      ]),
+      // The approved photo or clip is drawn in this card by the player (tourney-footage.ts).
+      sec("footage", el("div", "tw-footage", [el("p", "tw-label", [t("Meanwhile · from the hall")]), el("p", "tourney-footage-by", [f("by")])])), // prettier-ignore
+    ]),
+    sec(
+      "standings",
+      el("div", "tw-standings", [
+        el("p", "tourney-panel-title", [t("Standings so far")]),
+        el("p", "tw-note", [t("top "), f("final_size"), t(" to the final")]),
+        ...RACE,
+      ]),
+    ),
+  ]),
+);
+
+export const WINDOW_PHASES: TreeNode[] = [
+  LAST_CALL,
+  LOBBY,
+  TEAMS,
+  sec("called", ...CALLED_FRAMES),
+  LIVE,
+  SCORING,
+];

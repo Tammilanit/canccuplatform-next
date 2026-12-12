@@ -1,0 +1,274 @@
+/**
+ * The tournament's window as the redesigned frames draw it (#1089; ~/handover s1-redesign,
+ * FINAL.md): the head every phase shares (the phase as a chip, the cup and the session's place in
+ * it, the game or session name biggest, "Starts 23:00 · in 04:47" with the absolute time first)
+ * and each phase's own words. A template cannot compare, count or format a time, so the words come
+ * ready here; the countdowns are `<time>` targets the player counts (widget.ts).
+ */
+import type { ZoneFacts } from "./widgets.js";
+import { textOf } from "./widgets.js";
+
+type Data = Record<string, unknown>;
+const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+/** A time of the read as the clock says it; null for none or one that is not a time. */
+const at = (v: unknown, facts: ZoneFacts): string | null => {
+  const iso = str(v);
+  return iso === null || !Number.isFinite(Date.parse(iso)) ? null : textOf(iso, facts);
+};
+const ORDINAL = ["", "1st", "2nd", "3rd"];
+const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
+const initial = (name: unknown) =>
+  Array.from(typeof name === "string" ? name.trim() : "")[0]?.toUpperCase() ?? "?";
+
+/** The window's phases; after them the reveal and the race draw their own frames (#1088 T3). */
+export const WINDOW = new Set(["last_call", "lobby", "teams", "called", "live", "scoring"]);
+/** Places drawn one slot each up to this many; a bigger session gets the bar. */
+const SLOTS_MAX = 40;
+/** Two called matches share a frame (decision q4 A); three or more alternate. */
+const PER_FRAME = 2;
+/** The live cycle's pages in order, each with its hold (06a–d, decision q5 A). */
+export const CYCLE = ["now", "bracket", "race", "next"] as const;
+
+/** "Solo heat" or "2v2 bracket": the session's format in two words. */
+function formatOf(session: Data): string {
+  const size = num(session.team_size) ?? 1;
+  const bracket = session.template === "single_elimination" || session.template === "double_elimination"; // prettier-ignore
+  const who = size === 1 ? "Solo" : `${String(size)}v${String(size)}`;
+  return `${who} ${bracket ? "bracket" : session.template === "heat" || size === 1 ? "heat" : "match"}`; // prettier-ignore
+}
+
+/** A time of day, with its weekday when it is not today (next up's "Sat 13:00"). */
+export function whenText(iso: string, facts: ZoneFacts): string {
+  const day = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: facts.timeZone }).format(d);
+  const time = textOf(iso, facts) ?? "";
+  if (day(new Date(iso)) === day(facts.now)) return time;
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: facts.timeZone }).format(new Date(iso)); // prettier-ignore
+  return `${weekday} ${time}`;
+}
+
+/** The head every window phase shares: chip, the cup line, the heading. */
+export function windowHead(session: Data): Data {
+  const cup = str((session.tournament as Data | undefined)?.name);
+  const [n, of] = [num(session.number), num(session.of)];
+  const parts = [
+    cup,
+    n !== null && of !== null ? `Session ${String(n)} of ${String(of)}` : null,
+    formatOf(session),
+  ].filter((p) => p !== null);
+  return { over_text: parts.join(" · "), heading: str(session.name) ?? "" };
+}
+
+/** "Solo heat · up to 16 players · starts 23:00", with the place only when the session has one. */
+function lineOf(session: Data, facts: ZoneFacts): string {
+  const places = num(session.places);
+  const starts = str(session.starts_at);
+  return [
+    formatOf(session),
+    places === null ? null : `up to ${String(places)} players`,
+    starts === null ? null : `starts ${at(starts, facts) ?? ""}`,
+    str(session.place),
+  ]
+    .filter((p) => p !== null)
+    .join(" · ");
+}
+
+/** "cup points: 1st 3 · 2nd 2 · took part 1". */
+export function pointsText(v: unknown, sign = ""): string | null {
+  const p: Data = typeof v === "object" && v !== null ? (v as Data) : {};
+  const ranks = Array.isArray(p.ranks) ? (p.ranks as unknown[]).filter((x): x is number => typeof x === "number") : []; // prettier-ignore
+  if (ranks.length === 0) return null;
+  const rest = num(p.rest);
+  const shown = ranks.slice(0, 3).map((r, i) => `${place(i + 1)} ${sign}${String(r)}`);
+  return [...shown, ...(rest === null || rest === 0 ? [] : [`took part ${sign}${String(rest)}`])].join(" · "); // prettier-ignore
+}
+
+function lastCall(fields: Data, session: Data, facts: ZoneFacts): Data {
+  const places = num(fields.places);
+  const count = num(fields.registered_count) ?? 0;
+  const closes = str(fields.closes_at);
+  const names = list(fields.already_in);
+  const more = num(fields.already_more) ?? 0;
+  const shown = names.slice(0, 3).map((n) => String(n.name));
+  const rest = names.length - shown.length + more;
+  return {
+    line: lineOf(session, facts),
+    closes_text: at(closes, facts),
+    slots:
+      places === null || places > SLOTS_MAX
+        ? null
+        : Array.from({ length: places }, (_, i) => ({ state: i < count ? "filled" : "open" })),
+    left_text: places === null ? null : `${String(Math.max(0, places - count))} places left of ${String(places)}`, // prettier-ignore
+    already:
+      names.length === 0
+        ? null
+        : { people: names.map((n) => ({ initial: initial(n.name) })), text: `${shown.join(", ")}${rest > 0 ? ` + ${String(rest)}` : ""}` }, // prettier-ignore
+    points_text: pointsText(fields.points),
+  };
+}
+
+function lobby(fields: Data, session: Data, facts: ZoneFacts): Data {
+  const starts = str(session.starts_at);
+  // Alphabetical, so a player finds their own name fast (r2 open question 1, A).
+  const missing = [...list(fields.missing)].sort((a, b) =>
+    String(a.name).localeCompare(String(b.name), "en", { sensitivity: "base" }),
+  );
+  return {
+    missing,
+    starts_text: at(starts, facts),
+    // Solo has no teams to wait for (r2-03): no "Teams in …".
+    teams_at: session.team_size === 1 ? null : starts,
+  };
+}
+
+/** A team with its colour (1–6) and each member's standing and voice disc. */
+function coloured(teams: Data[]): Data[] {
+  return teams.map((t, i) => ({
+    ...t,
+    color: (i % 6) + 1,
+    members: list(t.members).map((m) => ({
+      ...m,
+      // A word for the look's class: no bot word yet draws no disc.
+      voice: m.voice === "in" || m.voice === "out" ? m.voice : "none",
+    })),
+  }));
+}
+
+/** Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. */
+function called(matches: Data[], session: Data): Data {
+  const game = str((session.game as Data | undefined)?.name) ?? "the game";
+  const join = str(session.how_to_join);
+  const all = matches.map((m) => ({ ...m, teams: coloured(list(m.teams)) }));
+  const frames: Data[] = [];
+  for (let i = 0; i < all.length; i += PER_FRAME) frames.push({ matches: all.slice(i, i + PER_FRAME) }); // prettier-ignore
+  return {
+    frames,
+    steps: [
+      { n: 1, text: "Join your team's voice room", hint: "the room is on your match card" },
+      { n: 2, text: join ?? `Open ${game}`, hint: join === null ? "rules in the hub" : null },
+      { n: 3, text: "Be in the lobby now", hint: "the crew starts the match" },
+    ],
+  };
+}
+
+/** A race row as the frames draw it: its bar in 5 % steps of the leader, the move as a marker. */
+export function raceRow(r: Data, top: number): Data {
+  const move = typeof r.move === "object" && r.move !== null ? (r.move as Data) : null;
+  const points = num(r.points) ?? 0;
+  return {
+    ...r,
+    initial: initial(r.name),
+    bar: Math.max(1, Math.min(20, Math.round((20 * points) / Math.max(1, top)))),
+    zone: r.in_final === true ? "in" : "out",
+    trend: move?.dir === "up" || move?.dir === "down" ? { dir: move.dir, by: move.by } : null,
+  };
+}
+
+/** The race or the standings so far: the rows, the cut after the last place in the final. */
+export function raceView(race: Data | null): Data | null {
+  if (race === null) return null;
+  const rows = list(race.rows);
+  const top = Math.max(1, ...rows.map((r) => num(r.points) ?? 0));
+  const size = num(race.final_size) ?? 0;
+  return {
+    final_size: size,
+    in_rows: rows.filter((r) => r.in_final === true).map((r) => raceRow(r, top)),
+    out_rows: rows.filter((r) => r.in_final !== true).map((r) => raceRow(r, top)),
+    cut_label: `The cut · top ${String(size)}`,
+  };
+}
+
+function nowPlaying(fields: Data, facts: ZoneFacts): Data | null {
+  const now = (fields.now_playing ?? null) as Data | null;
+  if (now === null) return null;
+  const ends = str(now.ends_at);
+  const heat = num(now.heat_minutes);
+  const players = list(now.players).map((p) => ({ ...p, initial: initial(p.name) }));
+  return {
+    started_at: str(now.started_at),
+    ends_text: ends === null ? null : `about ${String(heat)} min · ends ≈ ${at(ends, facts) ?? ""}`,
+    racing_text: `${String(players.length)} playing`,
+    players,
+    stake_text: pointsText(fields.points, "+"),
+  };
+}
+
+function nextRows(fields: Data, facts: ZoneFacts): Data[] {
+  return list(fields.next_up).map((r) => ({
+    ...r,
+    at_text: `${r.approx === true ? "≈ " : ""}${typeof r.at === "string" ? whenText(r.at, facts) : ""}`,
+    approx: r.approx === true ? "approx" : "set",
+  }));
+}
+
+/**
+ * The live cycle (06a–d): the pages that have something, each with its footer ("1 / 4 · Now
+ * playing") and dots. A called match breaks in at once: then only its frames play.
+ */
+function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
+  const calledNow = list(fields.called);
+  if (calledNow.length > 0) return { cycle: null, breaking: called(calledNow, session) };
+  const pages: Record<(typeof CYCLE)[number], Data | null> = {
+    now: nowPlaying(fields, facts),
+    bracket: own.bracket === true ? { bracket: true } : null,
+    race: raceView((fields.race ?? null) as Data | null),
+    next: list(fields.next_up).length === 0 ? null : { rows: nextRows(fields, facts) },
+  };
+  const kinds = CYCLE.filter((k) => pages[k] !== null);
+  const NAMES = { now: "Now playing", bracket: "Bracket", race: "Race to the final", next: "Next up" }; // prettier-ignore
+  return {
+    breaking: null,
+    cycle: kinds.map((kind, i) => ({
+      kind,
+      // Every page names all four, null but its own: a missing name would be looked up in the
+      // live section around it (tree.ts) and draw another page's part here.
+      ...Object.fromEntries(CYCLE.map((k) => [k, null])),
+      [kind]: pages[kind],
+      footer: `${String(i + 1)} / ${String(kinds.length)} · ${NAMES[kind]}`,
+      dots: kinds.map((_, j) => ({ state: j === i ? "on" : "off" })),
+    })),
+  };
+}
+
+function scoring(fields: Data): Data {
+  return {
+    states: list(fields.matches).map((m) => ({
+      label: m.label,
+      text: list(m.sides)
+        .map((s) => String(s.name))
+        .join(" vs "),
+      state: m.state === "scored" ? "done" : "scoring",
+      state_text: m.state === "scored" ? "done" : "being scored",
+    })),
+    standings: raceView((fields.standings ?? null) as Data | null),
+  };
+}
+
+/** A window phase's own words, merged over its section; null for the phases after it. */
+export function windowOwn(
+  kind: string,
+  fields: Data,
+  own: Data,
+  session: Data,
+  facts: ZoneFacts,
+): Data | null {
+  // prettier-ignore
+  switch (kind) {
+    case "last_call":
+      return lastCall(fields, session, facts);
+    case "lobby":
+      return lobby(fields, session, facts);
+    case "teams":
+      return { teams: coloured(list(fields.teams)), voice: null };
+    case "called":
+      return { ...called(list(fields.matches), session), voice: null };
+    case "live":
+      return live(fields, own, facts, session);
+    case "scoring":
+      return scoring(fields);
+    default:
+      return null;
+  }
+}

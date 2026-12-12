@@ -72,7 +72,8 @@ describe("the tournament's hero claim", () => {
     expect(claim).toMatchObject({
       id: "tournament:ts_1:live",
       kind: "takeover",
-      rank: 50,
+      // The tournament's window (#1089): above Moments' stories and announcements.
+      rank: 85,
       template: "tournament",
       // The whole stage above the ticker, the header kept; the hero where a higher claim holds a box.
       regions: ["full", "hero", "rail"],
@@ -117,9 +118,13 @@ describe("the tournament's hero claim", () => {
       facts: facts({ ...live, bracket: { title: "Demo Game 5v5", matches: MATCHES } }),
     };
     const view = placeZone(input, withTourney([], input.facts), true);
-    expect(view.placed.find((p) => p.override_id === "tournament:ts_1:live")?.role).toBe("full");
-    const full = view.regions.find((r) => r.id === "_full");
-    // The Pulse's header is row 1 and its ticker row 12: the stage is rows 2 to 11.
+    // Pulse's hero is its main box: the story plays there (#1089, r2-10d); Dashboard's is small.
+    expect(view.placed.find((p) => p.override_id === "tournament:ts_1:live")?.role).toBe("hero");
+    const dash = { ...input, zone: { ...input.zone, layoutId: "dashboard" } };
+    const whole = placeZone(dash, withTourney([], input.facts), true);
+    expect(whole.placed.find((p) => p.override_id === "tournament:ts_1:live")?.role).toBe("full");
+    const full = whole.regions.find((r) => r.id === "_full");
+    // The header is row 1 and the ticker row 12: the stage is rows 2 to 11.
     expect(full?.area).toEqual({ column: 1, row: 2, columns: 12, rows: 10 });
     expect(full?.claim).toMatchObject({ keep_ticker: true, keep_header: true, hidden: false });
     const rail = view.regions.find((r) => r.id === "venue_rail");
@@ -138,7 +143,7 @@ describe("the tournament's hero claim", () => {
     const own = withTourney([], input.facts);
     const tall = placeZone(input, own, true);
     expect(tall.regions.find((r) => r.id === "_full")?.area).toEqual({ column: 1, row: 3, columns: 6, rows: 13 }); // prettier-ignore
-    const spot = { ...(own[0] as (typeof own)[number]), id: "spot", rank: 80, kind: "block" as const, regions: ["hero"], keep_ticker: false, keep_header: false }; // prettier-ignore
+    const spot = { ...(own[0] as (typeof own)[number]), id: "spot", rank: 90, kind: "block" as const, regions: ["hero"], keep_ticker: false, keep_header: false }; // prettier-ignore
     const under = placeZone({ ...input, portrait: false, zone: { ...input.zone, layoutId: "pulse" } }, [spot, ...own], true); // prettier-ignore
     expect(under.placed.find((p) => p.override_id === "tournament:ts_1:live")?.role).toBe("rail");
   });
@@ -202,7 +207,7 @@ describe("the tournament's hero claim", () => {
   it("colours each team and steps the live bracket's rounds, the final with its best of and time", () => {
     const teams = feed({ kind: "teams", teams: [{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }, { name: "E" }] }); // prettier-ignore
     const drawn = (tourneyClaim(facts(teams))?.content as Record<string, any>).teams.teams;
-    expect(drawn.map((t: { color: number }) => t.color)).toEqual([1, 2, 3, 4, 1]);
+    expect(drawn.map((t: { color: number }) => t.color)).toEqual([1, 2, 3, 4, 5]);
     const bracket = feed({ mode: "bracket", round: 2, rounds: 3, matches: [
       { label: "M1", round: 1, state: "scored", live: false, winner: "Red", teams: [{ name: "Red", score: 2 }, { name: "Blue", score: 1 }] },
       { label: "M2", round: 2, state: "playing", live: true, winner: null, teams: [{ name: "Red", score: 0 }, { name: "Gold", score: 1 }] },
@@ -234,7 +239,7 @@ describe("the tournament's hero claim", () => {
     const scoring = feed({ kind: "scoring", match: { label: "M1" }, matches: [], footage: shot });
     const content = tourneyClaim(facts(scoring))?.content as Record<string, any>;
     expect(content.footage).toEqual({ kind: "clip", url: shot.url, muted: false, volume: 0.3 });
-    expect(content.scoring.footage).toEqual({ by: "From Nova, with Kestrel and Juno" });
+    expect(content.scoring.footage).toEqual({ by: "Clip sent by Nova, with Kestrel and Juno" });
     const elsewhere = feed({ kind: "scoring", matches: [], footage: { ...shot, url: "https://files.example/x.mp4" } }); // prettier-ignore
     const none = tourneyClaim(facts(elsewhere))?.content as Record<string, any>;
     expect(none.footage).toBeNull();

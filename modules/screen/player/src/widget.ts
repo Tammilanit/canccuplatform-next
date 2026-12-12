@@ -64,7 +64,10 @@ export function drawWidget(
   const art = cardArt(view);
   if (art !== null) el.prepend(art);
   const footage = type === "tournament" ? drawFootage(view, media) : null;
-  if (footage !== null) {
+  // The scoring frame's card holds it (#1089, r2-07); elsewhere it fills the phase behind.
+  const card = el.querySelector(".canccu-widget__tw-footage");
+  if (footage !== null && card !== null) card.prepend(footage);
+  else if (footage !== null) {
     el.prepend(footage);
     el.classList.add("canccu-has-footage");
   }
@@ -278,6 +281,12 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
     }
     if (el.textContent !== "" && el.dataset.canccuCountdown === undefined) continue;
     el.dataset.canccuCountdown = "";
+    // The heat's time counts up from its start (#1089, 06a), minutes and seconds in its first hour.
+    if (el.classList.contains("canccu-widget__tw-elapsed")) {
+      const since = Math.max(0, nowMs - target);
+      el.textContent = since < 3_600_000 ? countdownText(since).slice(3) : countdownText(since);
+      continue;
+    }
     const left = target - nowMs;
     // The hero's chip (#779): when an earlier item starts, in words, so the card keeps one clock.
     // Once it has started the chip goes, also offline, rather than say "in 1 min" until a new state.

@@ -82,7 +82,11 @@ async function feed() {
     headers: { host: "tournament:8080", ...SCREEN.headers("tournament") },
   });
   expect(r.statusCode).toBe(200);
-  return r.json<{ phase: Record<string, unknown> | null; changes_at: string | null }>();
+  return r.json<{
+    phase: Record<string, unknown> | null;
+    footage_spotlight: Record<string, unknown> | null;
+    changes_at: string | null;
+  }>();
 }
 
 /** The bot's call: a Discord picture or clip into the queue, by the service identity. */
@@ -154,6 +158,26 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
     });
     await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { sound: true });
     expect((await feed()).phase).toMatchObject({ footage: { muted: false, volume: 0.3 } });
+  });
+
+  test("between sessions the evening's footage is spotlit; while scored it plays under the scores (#1089)", async () => {
+    const s = await startedSession(w);
+    const up = await share(w, "p1", [
+      { name: "session_id", value: s.id },
+      fileOf("a.png", await png(), "image/png"),
+    ]);
+    const f = up.json<{ footage: FootageJson }>().footage;
+    const before = await feed();
+    expect(before.phase).toBeNull();
+    expect(before.footage_spotlight).toBeNull();
+    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved" });
+    const between = await feed();
+    expect(between.footage_spotlight).toMatchObject({ id: f.id, kind: "photo", url: f.url, muted: true }); // prettier-ignore
+    expect(between.changes_at).not.toBeNull();
+    await scoring(s);
+    const scored = await feed();
+    expect(scored.phase).toMatchObject({ kind: "scoring", footage: { id: f.id } });
+    expect(scored.footage_spotlight).toBeNull();
   });
 
   test("a link without a copy and a clip still being converted never reach a screen", async () => {

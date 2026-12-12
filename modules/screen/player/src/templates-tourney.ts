@@ -7,19 +7,15 @@
  */
 import type { TreeNode } from "./tree.js";
 import { el, f, img, not, sec, t } from "./tree-build.js";
+import { WINDOW_PHASES } from "./templates-window.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
 const cls = (base: string, field: string, extra = "") => ({
   class: [t(`${extra}canccu-widget__${base} canccu-widget__${base}--`), f(field)],
 });
-const names = (field: string, part = "tourney-names"): TreeNode =>
-  el("ul", part, [sec(field, el("li", null, [f("name")]))]);
 const title = (...children: TreeNode[]) => el("h1", "tourney-title", children);
 /** A number the look counts up from 0 as the phase comes in (tourney-motion.ts). */
 const count = (field: string) => el("strong", "tourney-count", [f(field)]);
-/** A bar in 5 % steps (tourney.css): `field` is 0–20. */
-const fill = (field: string) =>
-  sec(field, el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", field))]));
 const avatar = (field = "initial") =>
   el("span", "tourney-avatar", [f(field)], { "aria-hidden": [t("true")] });
 
@@ -33,196 +29,6 @@ const CARD: TreeNode[] = [
   el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
   el("p", "tourney-points", [count("points"), t(" season points")]),
   sec("best", el("p", "tourney-best", [t("Best: "), f("place"), t(" · "), f("session")])),
-];
-
-/** A team or a side: its name and its people, in its colour (1–4, tourney.css). */
-const TEAM: TreeNode = el(
-  "li",
-  null,
-  [
-    el("p", "tourney-team-name", [f("name")]),
-    sec("room", el("p", "tourney-room", [t("Voice: "), f("room")])),
-    names("members"),
-  ],
-  cls("tourney-team", "color"),
-);
-
-/** After Announce, who is not in voice yet and the room each joins (U22): a band at the foot. */
-const VOICE: TreeNode = sec(
-  "voice",
-  el("div", "tourney-voice", [
-    el("p", "tourney-voice-title", [t("Not in voice yet?")]),
-    el("ul", null, [sec("people", el("li", null, [f("name"), sec("room", t(": "), f("room"))]))]),
-  ]),
-);
-
-/** A bracket match: its sides with their games won, LIVE while it is played. */
-const MATCH: TreeNode = el(
-  "div",
-  null,
-  [
-    sec("live", el("span", "tourney-live", [t("Live")])),
-    sec(
-      "teams",
-      el(
-        "p",
-        null,
-        [el("span", null, [f("name")]), sec("score", el("strong", null, [f("score")]))],
-        cls("tourney-side-row", "won"),
-      ),
-    ),
-    not("teams", el("p", "tourney-tbd", [f("label")])),
-  ],
-  cls("tourney-match", "state"),
-);
-
-const LIVE: TreeNode = sec(
-  "live",
-  sec(
-    "bracket",
-    title(t("Live · round "), f("round"), t(" of "), f("rounds")),
-    el("div", "tourney-progress", [
-      el("ol", "tourney-steps", [sec("steps", el("li", null, [], cls("tourney-step", "state")))]),
-      el("p", "tourney-line", [f("done_text")]),
-    ]),
-    el("div", "tourney-rounds", [
-      sec(
-        "columns",
-        el("div", "tourney-round", [
-          el("p", "tourney-round-label", [f("label")]),
-          sec("matches", MATCH),
-        ]),
-      ),
-      sec(
-        "final",
-        el("div", "tourney-final", [
-          el("p", "tourney-final-name", [t("The final")]),
-          sec("teams", el("p", "tourney-final-team", [f("name")])),
-          el("p", "tourney-final-line", [
-            t("best of "),
-            f("best_of"),
-            sec("at_text", t(" · "), f("at_text")),
-          ]),
-        ]),
-      ),
-    ]),
-  ),
-  sec(
-    "match_mode",
-    title(f("kicker")),
-    sec(
-      "match",
-      el("p", "tourney-lead", [f("label")]),
-      el("ul", "tourney-teams", [sec("sides", TEAM)]),
-    ),
-    sec("lobby_room", el("p", "tourney-line", [t("Lobby: "), f("lobby_room")])),
-  ),
-  VOICE,
-);
-
-const BEFORE: TreeNode[] = [
-  sec(
-    "last_call",
-    el("div", "tourney-split", [
-      el("div", "tourney-main", [
-        title(f("kicker")),
-        el("p", "tourney-lead", [
-          t("Sign-up closes in "),
-          el("time", "tourney-countdown", [], { datetime: [f("closes_at")] }),
-        ]),
-        el("p", "tourney-here", [
-          count("registered_count"),
-          sec("places", el("span", null, [t(" of "), f("places"), t(" places taken")])),
-          not("places", el("span", null, [t(" signed up")])),
-        ]),
-        fill("bar"),
-      ]),
-      sec(
-        "qr",
-        el("figure", "tourney-qr", [
-          img("image_url", "code"),
-          el("figcaption", "caption", [f("label")]),
-        ]),
-      ),
-    ]),
-  ),
-  sec(
-    "lobby",
-    el("div", "tourney-split", [
-      el("div", "tourney-main", [
-        title(f("kicker")),
-        sec(
-          "here",
-          el("p", "tourney-here", [count("count"), el("span", null, [t(" of "), f("of"), t(" here")])]), // prettier-ignore
-        ),
-        sec("signed_up", el("p", "tourney-here", [count("count"), el("span", null, [t(" signed up")])])), // prettier-ignore
-        fill("bar"),
-        // The hub's chip countdown (widget.ts): "6 min", and it goes once the teams are due.
-        sec(
-          "teams_at",
-          el("p", null, [t("Teams in "), el("time", null, [], { class: [t("canccu-widget__chip-time")], datetime: [f("teams_at")] })], { class: [t("canccu-widget__chip canccu-widget__tourney-soon")] }), // prettier-ignore
-        ),
-        sec("room", el("p", "tourney-line", [t("Join "), f("name"), t(" in Discord")])),
-      ]),
-      sec(
-        "waiting",
-        el("div", "tourney-panel", [
-          el("p", "tourney-panel-title", [t("Still missing")]),
-          // Each name a row of its own, so the panel fits by the cascade (fit-profiles.ts, PANELS).
-          el("ul", "tourney-names", [sec("missing", el("li", "row", [el("span", "name", [f("name")])]))]), // prettier-ignore
-        ]),
-      ),
-    ]),
-  ),
-  sec("teams", title(f("kicker")), el("ul", "tourney-teams", [sec("teams", TEAM)]), VOICE),
-  sec(
-    "called",
-    title(f("kicker")),
-    sec(
-      "matches",
-      el("p", "tourney-lead", [f("label")]),
-      el("ul", "tourney-teams", [sec("teams", TEAM)]),
-    ),
-    VOICE,
-  ),
-  LIVE,
-  sec(
-    "scoring",
-    el("div", "tourney-split", [
-      el("div", "tourney-main", [
-        title(f("kicker")),
-        el("p", "tourney-lead", [t("Scores are being settled")]),
-        el("p", "tourney-dots", [el("span", null, []), el("span", null, []), el("span", null, [])], { "aria-hidden": [t("true")] }), // prettier-ignore
-        el("ul", "tourney-scoring", [
-          sec(
-            "matches",
-            el("li", null, [
-              el("p", "tourney-scoring-match", [f("text")]),
-              el("p", null, [f("state")], cls("tourney-tag", "state")),
-            ]),
-          ),
-        ]),
-        // Who sent the photo or clip playing behind (#951; the player draws it, tourney-footage.ts).
-        sec("footage", el("p", "tourney-footage-by", [f("by")])),
-      ]),
-      sec(
-        "board",
-        el("div", "tourney-panel", [
-          el("p", "tourney-panel-title", [t("Standings so far")]),
-          el("ol", "tourney-standings", [
-            sec(
-              "rows",
-              el("li", null, [
-                el("span", "tourney-rank", [f("rank")]),
-                el("span", "tourney-row-name", [f("name")]),
-                el("strong", null, [f("points")]),
-              ]),
-            ),
-          ]),
-        ]),
-      ),
-    ]),
-  ),
 ];
 
 const AFTER: TreeNode[] = [
@@ -343,8 +149,17 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       [
         // The reveal's and the champion's confetti, drawn by the look (tourney-moments.css).
         el("div", "tourney-confetti", [], { "aria-hidden": [t("true")] }),
-        el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")]),
-        el("div", "tourney-body", [...BEFORE, ...AFTER]),
+        // The window's head (#1089): the phase as a chip, the cup line, the name biggest.
+        sec(
+          "over_text",
+          el("div", "tw-head", [
+            el("p", "tw-chip", [f("kicker")]),
+            el("p", "tourney-over", [f("over_text")]),
+          ]),
+          el("h1", "tw-heading", [f("heading")]),
+        ),
+        not("over_text", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")])), // prettier-ignore
+        el("div", "tourney-body", [...WINDOW_PHASES, ...AFTER]),
       ],
       cls("tourney", "look"),
     ),

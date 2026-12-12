@@ -60,68 +60,104 @@ const texts = (el: HTMLElement, sel: string) =>
   [...el.querySelectorAll(sel)].map((n) => n.textContent.trim());
 
 describe("the tournament's phases on the whole stage", () => {
-  it("names the tournament and the session over the phase, its kind a class for the look", () => {
-    const el = drawn({ kind: "lobby", present: [{ name: "Nova" }], missing: [{ name: "Pike" }] });
+  it("heads a window phase with its chip, the cup line and the session's name, its kind a class", () => {
+    const el = drawn({ kind: "lobby", present: [{ name: "Nova" }], missing: [{ name: "Pike" }, { name: "kestrel" }] }); // prettier-ignore
     expect(el.querySelector(".canccu-widget__tourney--lobby")).not.toBeNull();
-    expect(texts(el, ".canccu-widget__tourney-over")).toEqual(["Demo Game Cup · Demo Arena 5v5"]);
-    expect(texts(el, ".canccu-widget__tourney-title")).toEqual(["Lobby open"]);
-    expect(texts(el, ".canccu-widget__tourney-here")).toEqual(["1 of 2 here"]);
-    expect(el.querySelector(".canccu-widget__tourney-fill--10")).not.toBeNull();
-    // "Teams in …": the hub's chip countdown to the session's start (widget.ts).
-    const soon = el.querySelector(".canccu-widget__tourney-soon time");
-    expect(soon?.className).toBe("canccu-widget__chip-time");
-    expect(soon?.getAttribute("datetime")).toBe(SESSION.starts_at);
-    expect(texts(el, ".canccu-widget__tourney-names li")).toEqual(["Pike"]);
+    expect(texts(el, ".canccu-widget__tw-chip")).toEqual(["Lobby open"]);
+    expect(texts(el, ".canccu-widget__tw-head .canccu-widget__tourney-over")[0]).toMatch(/^Demo Game Cup · /); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-heading")).toEqual(["Demo Arena 5v5"]);
+    expect(texts(el, ".canccu-widget__tw-big-line")).toEqual(["1 of 3 here"]);
+    // The start, then the countdown the player counts; "Teams in …" for a team game only.
+    expect(el.querySelector(".canccu-widget__tw-when time")?.getAttribute("datetime")).toBe(SESSION.starts_at); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-teams-at time")?.className).toBe("canccu-widget__chip-time"); // prettier-ignore
+    // Still missing, alphabetical, a row each for the panel's fit cascade.
+    expect(texts(el, ".canccu-widget__tourney-panel .canccu-widget__tourney-names li")).toEqual(["kestrel", "Pike"]); // prettier-ignore
+    const solo = drawn({ kind: "lobby", session: { ...SESSION, team_size: 1 }, present: [], missing: [] }); // prettier-ignore
+    expect(solo.querySelector(".canccu-widget__tw-teams-at")).toBeNull();
   });
 
-  it("shows who is not in voice yet after Announce, with the room each joins", () => {
-    const teams = [{ name: "Team Alpha", room: "Team Alpha", members: [{ name: "Pike" }] }];
+  it("draws each team in its colour with a voice disc and the cup standing per player, no voice bar", () => {
+    const members = [{ name: "Pike", voice: "out", standing: "3rd · 13 pts" }, { name: "Nova", voice: "in", standing: null }]; // prettier-ignore
+    const teams = [
+      { name: "Team Alpha", members },
+      { name: "Team Bravo", members: [] },
+    ];
     const el = drawn({ kind: "teams", teams, not_in_voice: [{ name: "Pike", team: "Team Alpha", room: "Team Alpha" }] }); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-team-name")).toEqual(["Team Alpha"]);
-    expect(el.querySelector(".canccu-widget__tourney-team--1")).not.toBeNull();
-    expect(texts(el, ".canccu-widget__tourney-voice li")).toEqual(["Pike: Team Alpha"]);
-    const none = drawn({ kind: "teams", teams, not_in_voice: [] });
-    expect(none.querySelector(".canccu-widget__tourney-voice")).toBeNull();
+    expect(texts(el, ".canccu-widget__tw-team-name")).toEqual(["Team Alpha", "Team Bravo"]);
+    expect(el.querySelector(".canccu-widget__tw-team--1")).not.toBeNull();
+    expect(el.querySelector(".canccu-widget__tw-team--2")).not.toBeNull();
+    const discs = [...el.querySelectorAll(".canccu-widget__tw-members .canccu-widget__tw-voice")];
+    expect(discs.map((d) => d.className.split("--")[1])).toEqual(["out", "in"]);
+    expect(texts(el, ".canccu-widget__tw-standing")).toEqual(["3rd · 13 pts"]);
+    expect(el.querySelector(".canccu-widget__tourney-voice")).toBeNull();
+    // The legend's discs in their own looks.
+    expect(el.querySelector(".canccu-widget__tw-legend .canccu-widget__tw-voice--in")).not.toBeNull(); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-legend .canccu-widget__tw-voice--out")).not.toBeNull(); // prettier-ignore
   });
 
-  it("draws the live bracket: the stepped rounds, scores, LIVE, and the final with its best of", () => {
+  it("calls only the called matches, two to a frame, each side's room, and three steps", () => {
+    const side = (name: string) => ({
+      name,
+      room: `${name} voice`,
+      members: [{ name: `${name} 1` }],
+    });
+    const match = (label: string) => ({ label, teams: [side(`${label} A`), side(`${label} B`)] });
+    const el = drawn({ kind: "called", matches: ["M1", "M2", "M3"].map(match) });
+    expect(el.querySelectorAll(".canccu-widget__tw-frame")).toHaveLength(2);
+    expect(texts(el, ".canccu-widget__tw-frame:first-child .canccu-widget__tw-match > .canccu-widget__tw-label")).toEqual(["M1", "M2"]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-side-room")[0]).toBe("Voice: M1 A voice");
+    expect(texts(el, ".canccu-widget__tw-steps li .canccu-widget__tw-step-n")).toEqual(["1", "2", "3"]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-steps li strong")[1]).toBe("Open Demo Game");
+    const told = drawn({ kind: "called", session: { ...SESSION, how_to_join: "Lobby code DEMO" }, matches: [match("M1")] }); // prettier-ignore
+    expect(texts(told, ".canccu-widget__tw-steps li strong")[1]).toBe("Lobby code DEMO");
+  });
+
+  it("cycles the live pages: now playing, the bracket, next up, each with its footer", () => {
     const matches = [
       { label: "Semi 1", round: 1, state: "scored", live: false, winner: "Team Alpha", teams: [{ name: "Team Alpha", score: 13 }, { name: "Team Bravo", score: 9 }] }, // prettier-ignore
-      { label: "Semi 2", round: 1, state: "playing", live: true, winner: null, teams: [{ name: "Team Charlie", score: null }, { name: "Team Delta", score: null }] }, // prettier-ignore
       { label: "Final", round: 2, state: "waiting", live: false, winner: null, teams: [] },
     ];
-    const el = drawn({ mode: "bracket", round: 1, rounds: 2, matches, final: { best_of: 3, at: "2026-11-21T19:10:00Z" }, not_in_voice: [] }); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-title")).toEqual(["Live · round 1 of 2"]);
-    expect([...el.querySelectorAll(".canccu-widget__tourney-step")].map((s) => s.className.split("--")[1])).toEqual(["now", "next"]); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-round-label")).toEqual(["Round 1"]);
+    const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: "2026-11-21T17:32:00Z", heat_minutes: 12, players: [{ name: "Nova", standing: { text: "3rd · 13 pts" } }] }; // prettier-ignore
+    const next_up = [{ at: "2026-11-21T18:00:00Z", approx: true, title: "Heat 2", line: null, where: "Stage", note: null }]; // prettier-ignore
+    const el = drawn({ mode: "bracket", round: 1, rounds: 2, matches, final: null, not_in_voice: [], now_playing, next_up, called: [] }); // prettier-ignore
+    const pages = [...el.querySelectorAll(".canccu-widget__tw-page")];
+    expect(pages.map((p) => p.className.split("--")[1])).toEqual(["now", "bracket", "next"]);
+    expect(texts(el, ".canccu-widget__tw-footer .canccu-widget__tw-label")).toEqual(["1 / 3 · Now playing", "2 / 3 · Bracket", "3 / 3 · Next up"]); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-elapsed")?.getAttribute("datetime")).toBe(now_playing.started_at); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-players .canccu-widget__tw-nick")).toEqual(["Nova"]);
     expect(texts(el, ".canccu-widget__tourney-side-row--won")).toEqual(["Team Alpha13"]);
-    expect(texts(el, ".canccu-widget__tourney-live")).toEqual(["Live"]);
-    expect(texts(el, ".canccu-widget__tourney-final-line")).toEqual(["best of 3 · 19:10"]);
-    expect(texts(el, ".canccu-widget__tourney-line")).toEqual(["1 of 3 matches done"]);
+    expect(texts(el, ".canccu-widget__tw-next-at--approx")[0]).toMatch(/^≈ /);
   });
 
-  it("never draws the lobby's room as a side's room in a single match", () => {
-    const match = { label: "Demo Arena", sides: [{ name: "Nova", names: ["Nova"], members: [] }] };
-    const el = drawn({ mode: "match", match, room: "Tournament lobby" });
-    expect(el.querySelector(".canccu-widget__tourney-room")).toBeNull();
-    expect(texts(el, ".canccu-widget__tourney-line")).toContain("Lobby: Tournament lobby");
+  it("breaks the live cycle when a match is called: only the called frames play", () => {
+    const called = [{ label: "Semi 2", teams: [{ name: "Team Charlie", room: "Team Charlie", members: [] }] }]; // prettier-ignore
+    const el = drawn({ mode: "bracket", round: 1, rounds: 2, matches: [], not_in_voice: [], called }); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-cycle")).toBeNull();
+    expect(texts(el, ".canccu-widget__tw-match > .canccu-widget__tw-label")).toEqual(["Semi 2"]);
+    // The lobby's room is never drawn as a side's room.
+    expect(texts(el, ".canccu-widget__tw-side-room")).toEqual(["Voice: Team Charlie"]);
+    const roomless = [{ label: "Solo 1", teams: [{ name: "Nova", members: [{ name: "Nova" }] }] }];
+    const solo = drawn({ mode: "match", room: "Tournament lobby", matches: [], not_in_voice: [], called: roomless }); // prettier-ignore
+    expect(solo.querySelector(".canccu-widget__tw-side-room")).toBeNull();
+    expect(solo.querySelector(".canccu-widget__tw-standing")).toBeNull();
   });
 
-  it("says Match over while the round is scored, each match tagged, the standings beside", () => {
-    const el = drawn({ kind: "scoring", matches: [{ label: "M1", state: "scoring", sides: [{ name: "Team Alpha" }, { name: "Team Delta" }] }] }); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-title")).toEqual(["Match over"]);
-    expect(texts(el, ".canccu-widget__tourney-scoring-match")).toEqual([
-      "Team Alpha vs Team Delta",
-    ]);
-    expect(texts(el, ".canccu-widget__tourney-tag--scoring")).toEqual(["scoring"]);
+  it("says Match over on one line while the round is scored, each match's state, the standings beside", () => {
+    const standings = { final_size: 1, rows: [{ rank: 1, name: "Nova", points: 14, in_final: true }, { rank: 2, name: "Pike", points: 7, in_final: false }] }; // prettier-ignore
+    const el = drawn({ kind: "scoring", standings, matches: [{ label: "M1", state: "scoring", sides: [{ name: "Team Alpha" }, { name: "Team Delta" }] }, { label: "M2", state: "scored", sides: [] }] }); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-over")).toEqual(["Match over"]);
+    expect(texts(el, ".canccu-widget__tw-state-text")[0]).toBe("Team Alpha vs Team Delta");
+    expect(texts(el, ".canccu-widget__tw-state--scoring")).toEqual(["being scored"]);
+    expect(texts(el, ".canccu-widget__tw-state--done")).toEqual(["done"]);
+    expect(texts(el, ".canccu-widget__tw-standings .canccu-widget__tw-bar-name")).toEqual(["Nova", "Pike"]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-standings .canccu-widget__tw-cut")).toEqual(["The cut · top 1"]); // prettier-ignore
   });
 
-  it("plays the approved footage behind the scores: a photo, a clip muted unless allowed (#951)", () => {
+  it("plays the approved footage in its card beside the scores: a photo, a clip muted unless allowed (#951)", () => {
     const url = "/api/tournament/footage/ft_1/file";
     const photo = drawn({ kind: "scoring", matches: [], footage: { kind: "photo", url, muted: true, volume: 0, name: "Nova", tagged: [] } }); // prettier-ignore
-    expect(photo.classList.contains("canccu-has-footage")).toBe(true);
-    expect(photo.querySelector(".canccu-widget__footage img")?.getAttribute("src")).toBe(url);
-    expect(texts(photo, ".canccu-widget__tourney-footage-by")).toEqual(["From Nova"]);
+    expect(photo.querySelector(".canccu-widget__tw-footage .canccu-widget__footage img")?.getAttribute("src")).toBe(url); // prettier-ignore
+    expect(texts(photo, ".canccu-widget__tourney-footage-by")).toEqual(["Photo sent by Nova"]);
     const phase = { kind: "scoring", matches: [], footage: { kind: "clip", url, muted: false, volume: 0.3, name: "Nova", tagged: [] } }; // prettier-ignore
     const claim = tourneyClaim(facts(phase));
     const view = { qr: null, stale: false, empty: false, ...claim?.content };
@@ -135,6 +171,7 @@ describe("the tournament's phases on the whole stage", () => {
     expect(video?.volume).toBe(0.3);
     const plain = drawn({ kind: "scoring", matches: [] });
     expect(plain.querySelector(".canccu-widget__footage")).toBeNull();
+    expect(plain.querySelector(".canccu-widget__tw-footage")).toBeNull();
   });
 
   it("reveals the winner in gold with the score, the MVP with a star and stat, and the moves", () => {
@@ -242,12 +279,16 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tourney-portrait .canccu-widget__tourney-initial")).toEqual(["N"]); // prettier-ignore
   });
 
-  it("puts the sign-up QR on the last call, its kind a class with a hyphen", () => {
-    const el = drawn({ kind: "last_call", closes_at: "2026-11-21T18:00:00Z", registered_count: 12, places: 16, join_path: "/tournament/" }); // prettier-ignore
+  it("puts the last call's places a slot each, who is already in, and the QR on its card", () => {
+    const el = drawn({ kind: "last_call", closes_at: "2026-11-21T18:00:00Z", registered_count: 3, places: 4, join_path: "/tournament/", already_in: [{ name: "Nova" }, { name: "Kestrel" }, { name: "Juno" }, { name: "Pike" }], already_more: 2 }); // prettier-ignore
     expect(el.querySelector(".canccu-widget__tourney--last-call")).not.toBeNull();
-    expect(el.querySelector(".canccu-widget__tourney-qr img")).not.toBeNull();
-    expect(texts(el, ".canccu-widget__tourney-here")).toEqual(["12 of 16 places taken"]);
-    expect(el.querySelector(".canccu-widget__tourney-fill--15")).not.toBeNull();
+    expect(el.querySelector(".canccu-widget__tw-qr-card img")).not.toBeNull();
+    const slots = [...el.querySelectorAll(".canccu-widget__tw-slot")];
+    expect(slots.map((s) => s.className.split("--")[1])).toEqual(["filled", "filled", "filled", "open"]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-left")).toEqual(["1 places left of 4"]);
+    expect(texts(el, ".canccu-widget__tw-already-names")).toEqual(["Nova, Kestrel, Juno + 3"]);
+    expect(texts(el, ".canccu-widget__tw-faces .canccu-widget__tw-avatar")).toEqual(["N", "K", "J", "P"]); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-when time")?.getAttribute("datetime")).toBe("2026-11-21T18:00:00Z"); // prettier-ignore
   });
 });
 
