@@ -8,5 +8,13 @@ interface Region {
   widgets: { widget: string; view?: unknown }[];
 }
 export const TOURNEY_VIEWS: string[];
-export function withTourney(view: string): <S extends { regions: Region[] }>(s: S) => S;
+type Own = Record<string, unknown>;
+export function withTourney(
+  view: string,
+  edit?: (own: Own) => Own,
+  phase?: string,
+): <S extends { regions: Region[] }>(s: S) => S;
+/** The cascade frame's names, the 32-character nick among them. */
+export const LOBBY_NICKS: string[];
+export function lobbyMissing(n: number): (own: Own) => Own;
 export function noCutText(page: Page): Promise<void>;

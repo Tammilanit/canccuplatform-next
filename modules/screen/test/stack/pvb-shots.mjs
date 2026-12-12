@@ -6,7 +6,7 @@
 // box stacked on it, frame 01c), the cascade's lists in the tournament lobby's "Still missing".
 import { inBox, SAMPLE } from "./handed.mjs";
 import { withBoxes as pulseBoxes } from "./box-fill-shots.mjs";
-import { withTourney } from "./handed-tourney.mjs";
+import { lobbyMissing, withTourney } from "./handed-tourney.mjs";
 import { playingGames } from "./playing-fixture.mjs";
 import { withBoxes as dashBoxes } from "./pool-shots.mjs";
 import { FRAME_CHECKS, runOfShow } from "./redesign-frames.mjs";
@@ -55,13 +55,7 @@ const race = () =>
     rows: ["Nova", "Player Five", "Kestrel", "Pike", "Juno", "Player Six", "Player Seven", "Player Eight"].map((name, i) => ({ rank: i + 1, name, points: [16, 14, 13, 12, 11, 10, 8, 6][i], is_finalist: i < 4 })), // prettier-ignore
   }); // prettier-ignore
 
-/** The names of the cascade frame's lists (r2-01-rules-b), the 32-character nick among them. */
-const NICKS = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "Talon", "Ember", "Sable", "Rook", "Wren", "Moth", "Quill", "Brine", "Cinder", "Drift", "Echo", "Flint", "Gale", "Bolt", "Kite", "Nyx", "Ash", "ThisNickIsExactlyThirtyTwoChars!"]; // prettier-ignore
-/** Short nicks past the frame's own, as its 60 and 90 are: a syllable and an ending each. */
-const MORE = ["Ka", "Ro", "Mi", "Ze", "Lu", "Ty", "No", "Va", "Si", "Bo"].flatMap((a) => ["rx", "n", "lo", "ve", "sh", "ko", "ra"].map((b) => a + b)); // prettier-ignore
-const missing = (n) => [...NICKS, ...MORE].slice(0, n).map((name) => ({ name }));
-const lobby = (n) =>
-  withTourney("tourney-lobby", (own) => ({ ...own, here: { count: 20, of: 20 + n }, waiting: { count: n }, missing: missing(n) }), "lobby"); // prettier-ignore
+const lobby = (n) => withTourney("tourney-lobby", lobbyMissing(n), "lobby");
 const CASCADE = [12, 24, 60, 90];
 
 /** Each view: its layout and what it is handed. */
