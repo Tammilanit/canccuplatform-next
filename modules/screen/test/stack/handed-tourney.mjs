@@ -171,7 +171,8 @@ const NICKS = ["canccu-widget__tw-nick", ...REVEAL_NICKS];
  * The stage's own motion over (#1090): a frame's slam, a podium's rise or a card dealt 1.5 s after
  * the last moves its box, and a box mid-move overflows the stage it fits at rest. An endless one
  * (a medal's ripple) and a hold's long own motion (3 s or more) are part of the frame, as
- * `drawnWhole` (dashboard.mjs) says.
+ * `drawnWhole` (dashboard.mjs) says. A background's transition moves no box: the live cycle's
+ * progress bar eases its fill every second (tourney-window-live.css), so it is never still.
  */
 export async function stageStill(page, scope = ".canccu-region--_full") {
   await page.waitForFunction(
@@ -180,7 +181,10 @@ export async function stageStill(page, scope = ".canccu-region--_full") {
       return (stage?.getAnimations({ subtree: true }) ?? []).every((a) => {
         const t = a.effect?.getTiming();
         return (
-          a.playState !== "running" || t?.iterations === Infinity || !(Number(t?.duration) < 3000)
+          a.playState !== "running" ||
+          String(a.transitionProperty).startsWith("background") ||
+          t?.iterations === Infinity ||
+          !(Number(t?.duration) < 3000)
         );
       });
     },
