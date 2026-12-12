@@ -104,6 +104,7 @@ A **Session** is the catalogue's ([events.md](events.md#tournament)) with these 
   - `live` also: `now_playing` (or null with nobody playing: `started_at` (the latest start of a match being played), `ends_at` (that plus `heat_minutes`, or null without it), `heat_minutes`, `players` (each `name`, `standing`, `voice`)), `points`, `race` (the race's fields below, or null in the final or without standings), `next_up` (at most five, each `at`, `approx` (true for an estimate), `title`, `line`, `where`, `note`: the run's waiting matches at a match's minutes per round after the current one plus the run's delay, tonight's sessions not started, then the final) and `called` (the bracket's matches announced and not started: each `label`, `teams` (each `name`, `room`, `members`));
   - `scoring` also: `standings` (the race's fields, or null without standings);
   - `race` rows (in `race`, `live.race` and `scoring.standings`) also have `move` (the rank's change since the latest finished session: `dir` `up` or `down` and `by`, or null for no change or a newcomer).
+- `footage_spotlight` (additive, #1089; decision q7): while no phase runs (between sessions), the evening's approved footage the screens spotlight now, in the scoring phase's `footage` shape (one item per 30 s slot, by the same showing rules), or null; while a session is scored its footage plays under the scores instead.
 - `changes_at`: when the answer next changes by the clock alone (a hold ending, a window opening), or null; Screen builds the zone again then.
 
 ## Footage

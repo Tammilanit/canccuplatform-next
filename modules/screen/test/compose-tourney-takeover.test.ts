@@ -194,4 +194,22 @@ describe("the tournament's window owns the hero (#1089)", () => {
     const hot = place("pulse", feed("called", 10), []);
     expect(hot.roleOf(hot.story)).toBe("full");
   });
+  it("spotlights the evening's footage in the hero between sessions (q7)", () => {
+    const url = "/api/tournament/footage/ft_1/file";
+    const shot = { id: "ft_1", kind: "photo", url, muted: true, volume: 0, name: "Nova", tagged: [] }; // prettier-ignore
+    const between: TourneyFeed = { ...feed("lobby", null), phase: null, footage_spotlight: shot };
+    const { roleOf } = place("pulse", between, []);
+    expect(roleOf("tournament:footage")).toBe("hero");
+    expect(tourneyClaim(facts(between))?.content).toMatchObject({
+      kind: "footage",
+      footage: { kind: "photo", url, muted: true },
+      heading: "Photo sent by Nova",
+    });
+    // Only the tournament's own files: another address is never drawn.
+    const elsewhere = {
+      ...between,
+      footage_spotlight: { ...shot, url: "https://x.example/a.png" },
+    };
+    expect(tourneyClaim(facts(elsewhere))).toBeNull();
+  });
 });

@@ -10,7 +10,7 @@
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
-import { footageFor } from "./footage-feed.js";
+import { footageOn } from "./footage-feed.js";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
@@ -340,8 +340,7 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           since: phaseSince(chosen.kind, chosen.l, chosen.match),
           ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
         };
-  // People's photos and clips under the session's scores (#951, footage-feed.ts).
-  const shots = chosen?.kind === "scoring" ? await footageFor(c, chosen.l.s.id, nowDate) : null;
+  const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" ? chosen.l.s.id : null, nowDate); // prettier-ignore
   if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
   const running = sessions.find((l) => l.s.run?.state === "locked");
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
@@ -378,6 +377,7 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
         : { title: "The finalists", final: sessionRef(final), cards: finalSeason.finalists },
     // The evening's stories (#950): spotlights, stat highlights, rivalry, climber, recap, moments.
     ...show,
+    footage_spotlight: phase === null ? (shots?.footage ?? null) : null,
     changes_at: next === null ? null : new Date(next).toISOString(),
   };
 }

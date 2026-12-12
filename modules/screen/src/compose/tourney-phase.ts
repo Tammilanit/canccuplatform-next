@@ -144,7 +144,7 @@ const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
  * The people's approved photo or clip under the scores (#951): what the player draws behind the
  * template (a template holds no `video`), and who sent it, for the template's line.
  */
-function footageOf(v: unknown): { media: Data; by: string } | null {
+export function footageOf(v: unknown): { media: Data; by: string } | null {
   const f = (v ?? {}) as Data;
   if (
     (f.kind !== "photo" && f.kind !== "clip") ||

@@ -10,6 +10,7 @@
 import type { TenantContext } from "@canccu/kit";
 import type { Override } from "./claims.js";
 import { isFood } from "./food.js";
+import { footageSpot } from "./tourney-spot.js";
 import type { ZoneFacts } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
@@ -33,6 +34,8 @@ export interface TourneyFeed {
   climber?: Data | null;
   recap?: Data | null;
   best_moments?: Data | null;
+  /** Between sessions, the evening's footage to spotlight (#1089, q7), in the scoring's shape. */
+  footage_spotlight?: Data | null;
   changes_at: string | null;
 }
 
@@ -104,7 +107,8 @@ const besideStory = (o: Override): boolean =>
  */
 export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = []): Override | null {
   const phase = facts.tourney?.phase ?? null;
-  if (phase?.purpose !== PURPOSE) return null;
+  if (phase === null) return footageSpot(facts);
+  if (phase.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
   const window = phase.kind !== "race";

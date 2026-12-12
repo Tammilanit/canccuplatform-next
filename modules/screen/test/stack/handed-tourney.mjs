@@ -111,7 +111,7 @@ export const WINDOW_KINDS = ["last_call", "lobby", "teams", "called", "live", "s
 const viewOf = (kind) => `tourney-${kind.replace("_", "-")}`;
 /** The scoring phase over the people's approved photo (#951; mockup 25, contracts/screen.md). */
 const FOOTAGE_VIEW = "tourney-scoring-footage";
-const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
+export const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
 
 const PAGE_VIEWS = Object.keys(LIVE_PAGES);
 export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...PAGE_VIEWS, FOOTAGE_VIEW];
@@ -127,7 +127,7 @@ export const TOURNEY_DRAWN = Object.fromEntries([
  * The photo at the footage's path, a team photo after the match (a stack has no approved footage).
  * On the context: the player's service worker fetches media, which a page's route never sees.
  */
-const serveFootage = (page) =>
+export const serveFootage = (page) =>
   page
     .context()
     .route(`**${FOOTAGE_PATH}`, (route) =>
