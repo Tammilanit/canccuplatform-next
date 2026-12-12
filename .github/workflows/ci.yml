@@ -108,6 +108,8 @@ jobs:
     needs: module-list
     if: needs.module-list.outputs.modules != '[]'
     runs-on: ubuntu-latest
+    # A module leg takes minutes; a stuck runner must fail it, not hold the queue for 6 h.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
