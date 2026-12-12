@@ -11,6 +11,9 @@ const GROWING = [5.5, 4.4, 4, 3.4] as const;
 /** A list that may take columns and pages: voice rooms, a leaderboard. */
 const PAGED: Profile = { steps: GROWING, base: 4, leanBelow: 4.4, columns: true, pages: true };
 
+/** The lobby's panel of nicks: it grows in balanced columns before it scales down (#1098). */
+const PANEL: Profile = { ...PAGED, growColumns: true };
+
 export const PROFILES: Readonly<Record<string, Profile>> = {
   voice_rooms: PAGED,
   leaderboard: PAGED,
@@ -33,7 +36,7 @@ export const FITTED = [
 
 /** The widget type of a fitted box, from its stable class. */
 export function profileOf(box: Element): Profile | undefined {
-  if (box.matches(PANELS)) return PAGED;
+  if (box.matches(PANELS)) return PANEL;
   for (const [type, profile] of Object.entries(PROFILES))
     if (box.classList.contains(`canccu-widget--${type}`)) return profile;
   return undefined;

@@ -28,6 +28,12 @@ export interface Profile {
   columns: boolean;
   /** Whether the list may turn pages. */
   pages: boolean;
+  /**
+   * Whether a short list may grow in balanced columns before it scales down: a panel of nicks
+   * (the lobby's "Still missing", frame r2-03a draws 12 in two columns of six). Ranked lists keep
+   * one column until the floor.
+   */
+  growColumns?: boolean;
 }
 
 /** What the browser measured of a box and its list. */
@@ -52,6 +58,8 @@ export interface Measure {
    * widget sets its rows side by side (a wide box, box-wide.css) the row arithmetic cannot know.
    */
   fits?: (step: number, lean: boolean, whole: boolean) => boolean;
+  /** Whether the list fits in `columns` of `perColumn` rows at a step, every name whole, as drawn. */
+  fitsColumns?: (step: number, lean: boolean, columns: number, perColumn: number) => boolean;
 }
 
 export interface CascadePlan {
@@ -66,6 +74,9 @@ export interface CascadePlan {
   /** Items the "+N more" line counts; 0 draws no line. */
   more: number;
 }
+
+/** Columns a panel grows in at most: the frames draw two (r2-03a, r2-01a), three only paged. */
+const GROW_COLUMNS = 2;
 
 /** Pages a list turns at most: a turn stays short (8 s a page). */
 export const MAX_PAGES = 3;
@@ -110,13 +121,28 @@ export function planCascade(m: Measure, p: Profile): CascadePlan {
     m.fits ??
     ((step: number, lean: boolean, whole: boolean) =>
       n <= rowsAt(step, lean) && (!whole || widest * step * m.u + m.lead(step, lean) <= m.width));
+  // A panel may take two columns at a step above the floor, every name whole and the columns
+  // balanced (six and six, not nine and three).
+  const balanced = (step: number, lean: boolean, stage: Stage): CascadePlan | null => {
+    const name = widest * step * m.u + m.lead(step, lean);
+    for (let c = 2; p.growColumns === true && step !== floor && c <= GROW_COLUMNS; c += 1) {
+      if (name > (m.width - m.gap * (c - 1)) / c) return null;
+      const per = Math.ceil(n / c);
+      if (per > rowsAt(step, lean)) continue;
+      if (m.fitsColumns !== undefined && !m.fitsColumns(step, lean, c, per)) return null;
+      return { stage, step, lean, columns: c, perPage: per * c, pages: 1, more: 0 };
+    }
+    return null;
+  };
   for (const step of p.steps) {
     const lean = step < p.leanBelow;
     const rows = rowsAt(step, lean);
+    const stage: Stage = step > p.base ? "grow" : step === p.base ? "fit" : "scale";
     if (fits(step, lean, step !== floor)) {
-      const stage: Stage = step > p.base ? "grow" : step === p.base ? "fit" : "scale";
       return { stage, step, lean, columns: 1, perPage: Math.max(rows, n), pages: 1, more: 0 };
     }
+    const columned = balanced(step, lean, stage);
+    if (columned !== null) return columned;
   }
 
   // Condense: columns at the floor while every name fits whole; past that, pages.

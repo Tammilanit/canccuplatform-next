@@ -10,36 +10,53 @@
     display: grid;
     /* canccu-grid: fixed screen — the frame's three cards a row */
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    /* A card is never shorter than its people: a row that shrank drew them over the next card. */
-    grid-auto-rows: auto;
-    align-content: start;
+    /* A card is never shorter than its people (a row that shrank drew them over the next card),
+       and grows to fill the frame (T1's grow step, r2-04): no small cards in a big empty box. */
+    grid-auto-rows: minmax(auto, 1fr);
     gap: calc(2 * var(--canccu-u));
   }
-  /* Four teams and more take a second row of cards (#1098): the cards' lines tighten so four teams
-     of five fit the frame at 1920 × 1080, above the readable floor. */
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) {
+  /* Pairs (r2-04's 2v2), or one row of cards of up to three: bigger rows, spread over the grown
+     card. Two rows of cards of three or more keep the base rows, which fill the frame already. */
+  .canccu-widget__tw-teams:not(:has(.canccu-widget__tw-members > li:nth-child(3))),
+  .canccu-widget__tw-teams:not(:has(> li:nth-child(4))):not(
+      :has(.canccu-widget__tw-members > li:nth-child(4))
+    ) {
+    --canccu-tw-row: calc(4.4 * var(--canccu-u));
+  }
+  .canccu-widget__tw-team {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .canccu-widget__tw-members {
+    justify-content: space-evenly;
+  }
+  /* Four teams and more take a second row of cards (#1098): with three players or more a team
+     the cards' lines tighten, so four teams of five fit the frame at 1920 × 1080, above the
+     readable floor. */
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) {
     row-gap: calc(1.6 * var(--canccu-u));
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) > .canccu-widget__tw-team {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) > .canccu-widget__tw-team {
     padding: calc(1.1 * var(--canccu-u)) calc(2 * var(--canccu-u));
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) .canccu-widget__tw-team-name {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) .canccu-widget__tw-team-name {
     font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     line-height: 1.1;
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) .canccu-widget__tw-members {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) .canccu-widget__tw-members {
     gap: calc(0.4 * var(--canccu-u));
     margin-top: calc(0.4 * var(--canccu-u));
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) .canccu-widget__tw-nick {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) .canccu-widget__tw-nick {
     font-size: max(var(--canccu-tw-min), calc(3.15 * var(--canccu-u)));
     line-height: 1.1;
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) .canccu-widget__tw-standing {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) .canccu-widget__tw-standing {
     padding-block: calc(0.15 * var(--canccu-u));
     line-height: 1;
   }
-  .canccu-widget__tw-teams:has(> li:nth-child(4)) .canccu-widget__tw-voice {
+  .canccu-widget__tw-teams:has(> li:nth-child(4)):has(.canccu-widget__tw-members > li:nth-child(3)) .canccu-widget__tw-voice {
     width: calc(3.3 * var(--canccu-u));
   }
   .canccu-widget__tw-team,
@@ -76,7 +93,7 @@
     --canccu-tw-team: #fb923c;
   }
   .canccu-widget__tw-team-name {
-    font-size: max(var(--canccu-tw-min), calc(3.9 * var(--canccu-u)));
+    font-size: max(var(--canccu-tw-min), var(--canccu-tw-row, calc(3.9 * var(--canccu-u))));
     font-weight: 700;
     color: var(--canccu-tw-team);
   }
@@ -95,7 +112,7 @@
   .canccu-widget__tw-nick {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
+    font-size: max(var(--canccu-tw-min), var(--canccu-tw-row, calc(3.5 * var(--canccu-u))));
     font-weight: 700;
     overflow-wrap: anywhere;
   }
