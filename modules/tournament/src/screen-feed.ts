@@ -10,7 +10,7 @@
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
-import { footageOn } from "./footage-feed.js";
+import { LIVE_SLOT_MS, SLOT_MS, footageOn } from "./footage-feed.js";
 import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
@@ -335,8 +335,10 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           since: phaseSince(chosen.kind, chosen.l, chosen.match),
           ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
         };
-  const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" || chosen?.kind === "live" ? chosen.l.s.id : null, nowDate); // prettier-ignore
+  const played = chosen?.kind === "live";
+  const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" || played ? chosen.l.s.id : null, nowDate, played ? LIVE_SLOT_MS : SLOT_MS); // prettier-ignore
   if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
+  if (phase !== null && played) Object.assign(phase, { footage_rotates: shots?.rotates === true });
   const running = sessions.find((l) => l.s.run?.state === "locked");
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
   const shown = chosen?.l ?? running ?? latest ?? sessions[0];

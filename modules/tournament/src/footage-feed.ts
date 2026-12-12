@@ -10,6 +10,12 @@ import { fileUrl } from "./footage.js";
 
 /** One showing: also a clip's longest play (D22: "about 30 s at most"). */
 export const SLOT_MS = 30_000;
+/**
+ * A slot of the live cycle's footage page (#1089, q7): the screen shows the slot's item once, on
+ * the first turn of the page that fits in the slot, so the slot outlasts the longest cycle (65 s,
+ * the screen player's holds, tourney-motion.ts) and the page's own 10 s hold.
+ */
+export const LIVE_SLOT_MS = 90_000;
 /** The crew's "low sound": the screens play an allowed clip at this volume. */
 export const LOW_VOLUME = 0.3;
 const HOUR_MS = 3_600_000;
@@ -59,24 +65,25 @@ export function footageNow(
   perHour: number,
   /** Where a pushed or pinned item is looked for: any approved item, not just the pool in rotation. */
   overrides: Showable[] = items,
-): { item: Showable; until: number } | null {
+  slotMs = SLOT_MS,
+): { item: Showable; since: number; until: number } | null {
   if (items.length === 0 && overrides.length === 0) return null;
-  const slot = Math.floor(now / SLOT_MS);
-  const until = (slot + 1) * SLOT_MS;
+  const slot = Math.floor(now / slotMs);
+  const [since, until] = [slot * slotMs, (slot + 1) * slotMs];
   const pushed = overrides
-    .filter((x) => x.push_at !== null && x.push_at > now - SLOT_MS && x.push_at <= now)
+    .filter((x) => x.push_at !== null && x.push_at > now - slotMs && x.push_at <= now)
     .sort((a, b) => (b.push_at ?? 0) - (a.push_at ?? 0))[0];
-  if (pushed !== undefined) return { item: pushed, until };
+  if (pushed !== undefined) return { item: pushed, since, until };
   const pinned = overrides.find((x) => x.pinned);
-  if (pinned !== undefined) return { item: pinned, until };
+  if (pinned !== undefined) return { item: pinned, since, until };
   const order = fairOrder(items);
-  const cycle = Math.max(order.length, Math.ceil(HOUR_MS / (SLOT_MS * Math.max(1, perHour))));
+  const cycle = Math.max(order.length, Math.ceil(HOUR_MS / (slotMs * Math.max(1, perHour))));
   const item = order[slot % cycle];
-  return item === undefined ? null : { item, until };
+  return item === undefined ? null : { item, since, until };
 }
 
 /** The view the screens' read carries in the scoring phase (contracts/tournament.md). */
-export function footageView(x: { item: Showable; until: number }) {
+export function footageView(x: { item: Showable; since: number; until: number }) {
   return {
     id: x.item.id,
     kind: x.item.kind,
@@ -85,6 +92,7 @@ export function footageView(x: { item: Showable; until: number }) {
     volume: x.item.sound ? LOW_VOLUME : 0,
     name: x.item.name,
     tagged: x.item.tagged,
+    since: new Date(x.since).toISOString(),
     until: new Date(x.until).toISOString(),
   };
 }
@@ -93,7 +101,7 @@ export function footageView(x: { item: Showable; until: number }) {
  * The item a screen plays now, of the approved ones it may play: a file, and a clip only once the codec step is done; a
  * link without a copy never. The session's own come before the evening's others.
  */
-export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
+export async function footageFor(c: SqlClient, sessionId: string, now: Date, slotMs = SLOT_MS) {
   const { rows } = await c.query(
     `SELECT id, kind, sound, pinned, push_at, coalesce(user_id, discord_user_id, id) AS sender, name,
        tagged, created_at, session_id, (SELECT shows_per_hour FROM tournament_footage_settings) AS per_hour
@@ -133,14 +141,14 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
       }));
   const mine = items(true);
   const pool = mine.length > 0 ? mine : items(false);
-  const shown = footageNow(pool, now.getTime(), all[0]?.per_hour ?? 3, items(null));
+  const shown = footageNow(pool, now.getTime(), all[0]?.per_hour ?? 3, items(null), slotMs);
+  // Any approved item, in rotation, pinned or pushed: the live cycle keeps the page's turn.
+  const rotates = all.length > 0;
   return {
     footage: shown === null ? null : footageView(shown),
+    rotates,
     // While there is footage to show, the screens read again when the slot turns.
-    next:
-      pool.length === 0 && all.length === 0
-        ? null
-        : (Math.floor(now.getTime() / SLOT_MS) + 1) * SLOT_MS,
+    next: rotates ? (Math.floor(now.getTime() / slotMs) + 1) * slotMs : null,
   };
 }
 
@@ -150,6 +158,6 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date) {
  * between sessions while no phase runs (#1089, q7).
  * Null: no footage now (another phase holds the screens).
  */
-export async function footageOn(c: SqlClient, session: string | null, now: Date) {
-  return session === null ? null : footageFor(c, session, now);
+export async function footageOn(c: SqlClient, session: string | null, now: Date, slotMs = SLOT_MS) {
+  return session === null ? null : footageFor(c, session, now, slotMs);
 }

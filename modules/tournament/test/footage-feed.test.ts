@@ -5,7 +5,7 @@ import type pg from "pg";
 import sharp from "sharp";
 import { ServiceIdentity } from "@canccu/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { SLOT_MS, fairOrder, footageNow } from "../src/footage-feed.js";
+import { LIVE_SLOT_MS, SLOT_MS, fairOrder, footageNow } from "../src/footage-feed.js";
 import type { Showable } from "../src/footage-feed.js";
 import {
   DATABASE_URL,
@@ -47,6 +47,15 @@ describe("which item shows now", () => {
     expect(footageNow(items, 40 * SLOT_MS, 3)?.item.id).toBe("a");
     expect(footageNow(items, 10_000, 3)?.until).toBe(SLOT_MS);
     expect(footageNow([], 0, 3)).toBeNull();
+  });
+
+  test("the live cycle's slot is longer: its page shows the item once, in full (#1089, q7)", () => {
+    const items = [shown("a", { created_at: 2 }), shown("b", { created_at: 1, sender: "u_p2" })];
+    const at = (now: number) => footageNow(items, now, 3, items, LIVE_SLOT_MS);
+    expect(at(LIVE_SLOT_MS + 5_000)).toMatchObject({ item: { id: "b" }, since: LIVE_SLOT_MS, until: 2 * LIVE_SLOT_MS }); // prettier-ignore
+    // Still 3 an hour: a cycle of 14 slots of 90 s.
+    expect(at(2 * LIVE_SLOT_MS)).toBeNull();
+    expect(at(14 * LIVE_SLOT_MS)?.item.id).toBe("a");
   });
 
   test("newest first, spread fairly across the people who sent them", () => {
@@ -188,10 +197,14 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
     ]);
     const f = up.json<{ footage: FootageJson }>().footage;
     await w.matches.lock(s.run_id);
-    expect((await feed()).phase).toMatchObject({ kind: "live", footage: null });
-    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved" });
+    expect((await feed()).phase).toMatchObject({ kind: "live", footage: null, footage_rotates: false }); // prettier-ignore
+    // Shown now: which slots of the hour show an item depends on the clock, a push on nothing.
+    await w.call("mika", "PUT", `/api/tournament/footage/${f.id}`, { state: "approved", show_now: true }); // prettier-ignore
     const live = await feed();
-    expect(live.phase).toMatchObject({ kind: "live", footage: { id: f.id, url: f.url } });
+    expect(live.phase).toMatchObject({ kind: "live", footage: { id: f.id, url: f.url }, footage_rotates: true }); // prettier-ignore
+    // The live slot (90 s): long enough for the cycle to turn to the page once, in full.
+    const { since, until } = (live.phase as { footage: { since: string; until: string } }).footage;
+    expect(Date.parse(until) - Date.parse(since)).toBe(90_000);
     expect(live.footage_spotlight).toBeNull();
     // The read comes again when the slot turns.
     expect(live.changes_at).not.toBeNull();

@@ -259,7 +259,8 @@ const PAGE: TreeNode = el(
     sec("bracket", BRACKET_PAGE),
     sec("race", pageHead("Race to the final"), ...RACE, TIP),
     // The evening's footage (q7): the player draws the photo or clip in this card (tourney-footage.ts).
-    sec("footage", el("div", "tw-shot", [el("p", "tourney-footage-by", [f("by")])])),
+    // Its slot, for its turns (tourney-motion.ts): a template holds no data- attribute.
+    sec("footage", el("div", "tw-shot", [el("p", "tourney-footage-by", [f("by")]), el("time", "tw-shot-since", [], { datetime: [f("since")] }), el("time", "tw-shot-until", [], { datetime: [f("until")] })])), // prettier-ignore
     sec(
       "next",
       pageHead("Next up"),

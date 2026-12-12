@@ -166,6 +166,13 @@ export function footageOf(v: unknown): { media: Data; by: string } | null {
   };
 }
 
+/** The slot an item of the live cycle shows in: the read's, else none (never shown). */
+function slotOf(v: unknown): { since: string | null; until: string | null } {
+  const f = (v ?? {}) as Data;
+  const at = (x: unknown) => (typeof x === "string" && Number.isFinite(Date.parse(x)) ? x : null);
+  return { since: at(f.since), until: at(f.until) };
+}
+
 /**
  * The media the player draws: behind the scores, or in the live cycle's footage page while it has
  * one (a called match breaking in has none). The page holds a few seconds, so its clip stays muted
@@ -185,8 +192,11 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   delete fields.purpose;
   const own: Data = { ...fields };
   const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : null;
-  // A page of the live cycle (q7): its credit; tourney-window.ts puts it in the cycle.
-  if (kind === "live") own.footage = shot === null ? null : { by: shot.by };
+  // A page of the live cycle (q7), tourney-window.ts: its credit and its slot, when the player
+  // shows it (tourney-motion.ts). While the evening's footage rotates the page keeps its turn,
+  // item or not, so the cycle's clock stays the same from one slot to the next.
+  if (kind === "live") own.footage = shot !== null ? { by: shot.by, ...slotOf(fields.footage) } : fields.footage_rotates === true ? { by: null, since: null, until: null } : null; // prettier-ignore
+  delete own.footage_rotates;
   if (kind === "live" && fields.mode === "bracket") Object.assign(own, bracket(fields, facts));
   if (kind === "live" && fields.mode !== "bracket") {
     own.match_mode = true;

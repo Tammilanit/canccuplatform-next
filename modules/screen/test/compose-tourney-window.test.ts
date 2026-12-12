@@ -204,12 +204,20 @@ describe("the window's frames (#1089)", () => {
     const c = content("live", fields);
     expect(c.live.cycle.map((p: any) => p.kind)).toEqual(["now", "footage", "next"]);
     expect(c.live.cycle[1].footer).toBe("2 / 3 · From the hall");
-    expect(c.live.cycle[1].footage).toEqual({ by: "Clip sent by Nova, with Juno" });
+    // Its slot, for the player's turns: none in the read, so the page is never shown.
+    expect(c.live.cycle[1].footage).toEqual({ by: "Clip sent by Nova, with Juno", since: null, until: null }); // prettier-ignore
+    const slot = { since: "2026-12-11T20:48:00Z", until: "2026-12-11T20:49:30Z" };
+    expect(content("live", { ...fields, footage: { ...footage, ...slot } }).live.cycle[1].footage).toMatchObject(slot); // prettier-ignore
     // A page of a few seconds: the clip never sounds under the other pages.
     expect(c.footage).toEqual({ kind: "clip", url, muted: true, volume: 0 });
     const none = content("live", { ...fields, footage: null });
     expect(none.live.cycle.map((p: any) => p.kind)).toEqual(["now", "next"]);
     expect(none.footage).toBeNull();
+    // While the evening's footage rotates the page keeps its turn, item or not: a stable round.
+    const rotates = content("live", { ...fields, footage: null, footage_rotates: true });
+    expect(rotates.live.cycle.map((p: any) => p.kind)).toEqual(["now", "footage", "next"]);
+    expect(rotates.live.cycle[1].footage).toEqual({ by: null, since: null, until: null });
+    expect(rotates.footage).toBeNull();
     // A called match breaks in: no cycle, so nothing to draw the footage in.
     const breaking = content("live", { ...fields, called: [{ label: "Match 3", teams: [] }] });
     expect(breaking.footage).toBeNull();
