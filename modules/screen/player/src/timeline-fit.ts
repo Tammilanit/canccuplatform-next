@@ -76,8 +76,9 @@ function lineFits(widget: HTMLElement): boolean {
     (span) =>
       shown(span) &&
       span.getBoundingClientRect().bottom <= bottom + 1 &&
-      // A stair's label is its own one line: at the floor a long name ends in "…" (the cascade's
-      // rule 7, #1088) while its room holds a word, so the Hours page stays a timeline (frame 10b).
+      // A stair's label is its own one line (placeStair): a name wider than its whole row ends in
+      // "…" (the cascade's rule 7, #1088) while its room holds a word, so the Hours page stays a
+      // timeline (frame 10b).
       (stair ? [span].filter((l) => !roomy(l)) : [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]) // prettier-ignore
         .filter(shown)
         .every((part) => !cut(part)),
@@ -114,6 +115,39 @@ function foldStair(widget: HTMLElement): void {
   for (let n = rows.length - 1; n >= 2 && over(); n -= 1) rows[n]?.classList.add(STAIR_OFF);
 }
 
+/**
+ * A stair's name beside its bar (frame 10b): the server picks its side by a guess at the name's
+ * width, which only the browser knows. A name its room cuts takes the bar's other side, then the
+ * bar's row from the bar's start (over the bar, the server's own last choice), then the whole
+ * row; only a name wider than its row ends in "…" (#1088).
+ */
+function placeStair(widget: HTMLElement): void {
+  for (const row of widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")) {
+    const bar = row.querySelector(".canccu-widget__block");
+    const label = row.querySelector<HTMLElement>(".canccu-widget__stair-label");
+    if (bar === null || label === null) continue;
+    label.style.removeProperty("grid-column");
+    label.style.removeProperty("text-align");
+    if (label.scrollWidth <= label.clientWidth + 1) continue;
+    const n = getComputedStyle(row).gridTemplateColumns.split(" ").length;
+    const width = row.getBoundingClientRect().width / n;
+    const left = row.getBoundingClientRect().left;
+    const b = bar.getBoundingClientRect();
+    const first = Math.round((b.left - left) / width) + 1;
+    const last = Math.round((b.right - left) / width);
+    const need = label.scrollWidth;
+    const rooms: [number, number, string][] = [
+      [last + 1, n, "start"],
+      [1, first - 1, "end"],
+      [first, n, "start"],
+      [1, n, "start"],
+    ];
+    const room = rooms.find(([a, z]) => z >= a && (z - a + 1) * width >= need - 1) ?? [1, n, "start"]; // prettier-ignore
+    label.style.setProperty("grid-column", `${String(room[0])} / ${String(room[1] + 1)}`);
+    label.style.setProperty("text-align", room[2]);
+  }
+}
+
 export function fitTimelineForm(root: ParentNode): void {
   for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
     // Not laid out yet: it waits for a tick on the page.
@@ -123,6 +157,7 @@ export function fitTimelineForm(root: ParentNode): void {
     delete widget.dataset.form;
     const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
     for (const slot of slots) slot.classList.remove(SLOT_OFF);
+    placeStair(widget);
     foldStair(widget);
     if (slots.length > 0 && !lineFits(widget)) {
       widget.dataset.form = "list";

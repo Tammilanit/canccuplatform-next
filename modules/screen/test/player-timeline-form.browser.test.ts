@@ -51,7 +51,7 @@ interface Drawn {
   /** The line's labels: each name, and whether a clamp, an ellipsis or the box cut it. */
   labels: { name: string; cut: boolean }[];
   /** A stair's rows (frame 10b), one line each: the name, and whether the box or an ellipsis cut it. */
-  stair: { name: string; cut: boolean; outside: boolean; ems: number; overAxis: boolean }[];
+  stair: { name: string; cut: boolean; outside: boolean; wide: boolean; overAxis: boolean }[];
   /** The schedule's rows as shown: time, name and place, and whether any is cut. */
   rows: { text: string; cut: boolean }[];
 }
@@ -165,7 +165,8 @@ async function drawIn(
         name: l.textContent,
         cut: cut(l) || outside(l),
         outside: outside(l),
-        ems: l.clientWidth / parseFloat(getComputedStyle(l).fontSize),
+        // Wider than its whole row: the one name that may end in "…" (#1088).
+        wide: l.scrollWidth > (l.parentElement?.clientWidth ?? 0) + 1,
         overAxis: l.getBoundingClientRect().bottom > (widget.querySelector(".canccu-widget__axis")?.getBoundingClientRect().top ?? Infinity) + 1, // prettier-ignore
       }));
     return {
@@ -191,18 +192,18 @@ const SMALL: Area = { column: 9, row: 2, columns: 4, rows: 3 };
 
 describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_000 }, () => {
   // Brief E (#1088): the rail and a 640 × 450 Dashboard box draw the coming hours' timeline, as
-  // frame 10b does; a long name ends in "…" at the floor (the cascade's rule 7) with room for a
-  // word, never past the box.
+  // frame 10b does; a name wider than the room the server gave it beside its bar takes the row's
+  // other side or the row itself, so only a name wider than its whole row ends in "…".
   it.each([
-    ["rail", RAIL, 1920, 1080],
-    ["rail", RAIL, 3840, 2160],
-    ["640 × 450 box", DASH_BOX, 1920, 1080],
-  ] as const)("keeps the %s's long names on the stair at %i × %i", async (_, area, w, h) => {
+    ["rail", 1920, 1080, RAIL],
+    ["rail", 3840, 2160, RAIL],
+    ["640 × 450 box", 1920, 1080, DASH_BOX],
+  ] as const)("keeps the %s's long names on the stair at %i × %i", async (_, w, h, area) => {
     const d = await drawIn(area, [w, h]);
     expect(d.form).toBe("line");
     expect(d.stair.length).toBeGreaterThanOrEqual(3);
     expect(d.stair.filter((l) => l.outside)).toEqual([]);
-    for (const l of d.stair.filter((x) => x.cut)) expect(l.ems, l.name).toBeGreaterThanOrEqual(6);
+    expect(d.stair.filter((l) => l.cut && !l.wide).map((l) => l.name)).toEqual([]);
     // A row the box has no room for folds, never one on the axis.
     expect(d.stair.filter((l) => l.overAxis).map((l) => l.name)).toEqual([]);
   });
