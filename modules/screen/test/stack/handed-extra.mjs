@@ -4,6 +4,7 @@
 import { POP_DRAWN, POP_VIEWS, RAIL_HELD as POPS_HELD, withPops } from "./handed-pops.mjs";
 import { SHOW_CHECKS, SHOW_DRAWN, SHOW_VIEWS, withShow } from "./handed-show.mjs";
 import { TOURNEY_CHECKS, TOURNEY_DRAWN, TOURNEY_VIEWS, withTourney } from "./handed-tourney.mjs";
+import { TOURNEY_HERO_CHECKS, TOURNEY_HERO_DRAWN } from "./handed-tourney-hero.mjs";
 import { FRAME_CHECKS } from "./redesign-frames.mjs";
 import { PVB_CHECKS, PVB_DRAWN, PVB_RAIL_HELD } from "./pvb-shots.mjs";
 import { REDESIGN_CHECKS } from "./redesign-shots.mjs";
@@ -14,11 +15,12 @@ export const RAIL_HELD = [...POPS_HELD, ...TOURNEY_VIEWS, ...SHOW_VIEWS, ...PVB_
 export const EXTRA_VIEWS = [...POP_VIEWS, ...TOURNEY_VIEWS, ...SHOW_VIEWS];
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
-export const EXTRA_DRAWN = { ...POP_DRAWN, ...TOURNEY_DRAWN, ...SHOW_DRAWN, ...PVB_DRAWN };
+export const EXTRA_DRAWN = { ...POP_DRAWN, ...TOURNEY_DRAWN, ...TOURNEY_HERO_DRAWN, ...SHOW_DRAWN, ...PVB_DRAWN }; // prettier-ignore
 
 /** What each view checks once it has settled, before its shot. */
 export const EXTRA_CHECKS = {
   ...TOURNEY_CHECKS,
+  ...TOURNEY_HERO_CHECKS,
   ...SHOW_CHECKS,
   ...REDESIGN_CHECKS,
   ...FRAME_CHECKS,

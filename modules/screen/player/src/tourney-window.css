@@ -9,13 +9,16 @@
 @layer canccu-base {
   .canccu-widget__tourney:has(> .canccu-widget__tw-head) {
     --canccu-u: min(var(--canccu-tourney-screen-u), 0.5625cqw, 1.26cqh);
-    --canccu-tw-pink: color-mix(in oklab, #ff4fd8 80%, var(--canccu-color-text));
-    --canccu-tw-cyan: #22d3ee;
+    /* The screen's readable floor (2.5 % of its short side, readability.mjs): the hero's smaller
+       unit never takes the small lines under it. Of the viewport, as a box's own units shrink. */
+    --canccu-tw-min: 2.5vmin;
+    --canccu-tw-pink: color-mix(in oklab, #ff4fd8 55%, var(--canccu-color-text));
+    --canccu-tw-cyan: #67e8f9;
     --canccu-tw-gold: var(--canccu-tourney-gold, #f6c453);
-    --canccu-tw-green: #4ade80;
-    --canccu-tw-red: #f43f5e;
+    --canccu-tw-green: #86efac;
+    --canccu-tw-red: #fda4af;
     --canccu-tw-violet: #8b7cf6;
-    --canccu-tw-muted: color-mix(in srgb, var(--canccu-color-text) 72%, transparent);
+    --canccu-tw-muted: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
     gap: calc(1.6 * var(--canccu-u));
     padding: calc(3.4 * var(--canccu-u)) calc(5 * var(--canccu-u)) calc(2.6 * var(--canccu-u));
   }
@@ -29,11 +32,16 @@
   }
   .canccu-widget__tw-chip {
     flex: none;
-    padding: calc(0.6 * var(--canccu-u)) calc(1.8 * var(--canccu-u));
+    width: max-content;
+    overflow: visible;
+    white-space: nowrap;
+    line-height: 1.3;
+    padding: calc(0.5 * var(--canccu-u)) calc(2 * var(--canccu-u)) calc(0.5 * var(--canccu-u))
+      calc(2.2 * var(--canccu-u));
     border-radius: 999px;
     background: var(--canccu-tw-pink);
     color: #1a0b24;
-    font-size: calc(3.1 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.1 * var(--canccu-u)));
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -50,12 +58,12 @@
     background: var(--canccu-tw-gold);
   }
   .canccu-widget__tourney--live .canccu-widget__tw-chip {
-    background: var(--canccu-tw-red);
+    background: #be123c;
     color: #fff;
   }
   .canccu-widget__tourney:has(> .canccu-widget__tw-head) .canccu-widget__tourney-over {
     min-width: 0;
-    font-size: calc(3.2 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
     color: var(--canccu-tw-pink);
     letter-spacing: 0.1em;
   }
@@ -103,11 +111,11 @@
   }
   .canccu-widget__tw-line,
   .canccu-widget__tw-note {
-    font-size: calc(3.5 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-label {
-    font-size: calc(2.9 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.9 * var(--canccu-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -149,7 +157,7 @@
     gap: calc(2 * var(--canccu-u));
   }
   .canccu-widget__tw-left {
-    font-size: calc(3.5 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-slots {
@@ -190,13 +198,13 @@
       color-mix(in srgb, var(--canccu-color-text) 70%, transparent);
     background: color-mix(in srgb, var(--canccu-tw-violet) 45%, var(--canccu-color-background));
     font-family: var(--canccu-font-display);
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
   }
   .canccu-widget__tw-faces .canccu-widget__tw-avatar + .canccu-widget__tw-avatar {
     margin-left: calc(-1.2 * var(--canccu-u));
   }
   .canccu-widget__tw-already-names {
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     font-weight: 700;
   }
   .canccu-widget .canccu-widget__tw-qr {
@@ -217,7 +225,8 @@
     height: auto;
   }
   .canccu-widget__tw-qr .canccu-widget__caption {
-    font-size: calc(3.4 * var(--canccu-u));
+    color: var(--canccu-color-text);
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     font-weight: 700;
   }
 
@@ -231,11 +240,11 @@
     background: color-mix(in srgb, var(--canccu-tw-cyan) 10%, transparent);
   }
   .canccu-widget__tw-room-title {
-    font-size: calc(3.5 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     font-weight: 700;
   }
   .canccu-widget__tw-room-name {
-    font-size: calc(3.5 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-room-name strong {

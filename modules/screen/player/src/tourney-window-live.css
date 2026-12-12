@@ -51,14 +51,14 @@
   }
 
   /* Now playing (06a): the heat's time top right, the players' cards, what is at stake. */
+  /* The heat's time first on the page, its label beside it (06a). */
   .canccu-widget__tw-heat {
-    position: absolute;
-    top: calc(3.4 * var(--canccu-u));
-    right: calc(5 * var(--canccu-u));
-    text-align: right;
+    display: flex;
+    align-items: baseline;
+    gap: calc(1.6 * var(--canccu-u));
   }
   .canccu-widget__tw-heat-label {
-    font-size: calc(2.9 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.9 * var(--canccu-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -100,11 +100,11 @@
   .canccu-widget__tw-players .canccu-widget__tw-standing {
     border: none;
     padding: 0;
-    font-size: calc(3.1 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.1 * var(--canccu-u)));
     font-weight: 400;
   }
   .canccu-widget__tw-stake {
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
     font-weight: 700;
   }
   .canccu-widget__tw-stake strong {
@@ -123,11 +123,11 @@
     grid-template-columns: calc(4 * var(--canccu-u)) auto minmax(0, 1fr) calc(7 * var(--canccu-u));
     align-items: center;
     gap: calc(1.4 * var(--canccu-u));
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
   }
   .canccu-widget__tw-race .canccu-widget__tw-avatar {
     width: calc(4.6 * var(--canccu-u));
-    font-size: calc(2.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.4 * var(--canccu-u)));
   }
   .canccu-widget__tw-rank,
   .canccu-widget__tw-points {
@@ -145,18 +145,18 @@
   }
   .canccu-widget__tw-bar {
     flex: none;
-    min-width: 0;
-    max-width: 86%;
+    /* The bar is at least its name: a name is never cut (the fit check), a short bar grows. */
+    min-width: max-content;
     padding: calc(0.4 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
     border-radius: calc(0.8 * var(--canccu-u));
-    background: linear-gradient(90deg, var(--canccu-tw-violet), #5b4bd6);
+    /* Solid: the readability check reads a box's colour, not an image's. */
+    background: #4c3fc4;
+    color: #fff;
     font-weight: 700;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .canccu-widget__tw-race-row--in .canccu-widget__tw-bar {
-    background: linear-gradient(90deg, var(--canccu-tw-gold), #f29a5c);
+    background: var(--canccu-tw-gold);
     color: #1a0b24;
   }
   /* 5 % steps of the leader's points (compose's `bar`, 1–20): 86 % of the lane at most. */
@@ -246,7 +246,7 @@
     display: flex;
     align-items: center;
     gap: calc(1.4 * var(--canccu-u));
-    font-size: calc(2.9 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.9 * var(--canccu-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -258,11 +258,16 @@
     border-top: calc(0.25 * var(--canccu-u)) dashed var(--canccu-tw-gold);
   }
 
-  /* A narrow box (the Pulse hero): the cards go two a row. */
+  /* The hero (the Pulse's, the Dashboard's grown one): the cards two a row; a called side keeps
+     its name and room, its people are on the team cards and in the hub; the step hints go. */
   @container (aspect-ratio < 1.75) {
     .canccu-widget__tw-teams,
     .canccu-widget__tw-players {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .canccu-widget__tw-people,
+    .canccu-widget__tw-steps .canccu-widget__tw-hint {
+      display: none;
     }
   }
 

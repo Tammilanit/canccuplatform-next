@@ -90,6 +90,9 @@ describe("the tournament's phases on the whole stage", () => {
     expect(discs.map((d) => d.className.split("--")[1])).toEqual(["out", "in"]);
     expect(texts(el, ".canccu-widget__tw-standing")).toEqual(["3rd · 13 pts"]);
     expect(el.querySelector(".canccu-widget__tourney-voice")).toBeNull();
+    // The legend's discs in their own looks.
+    expect(el.querySelector(".canccu-widget__tw-legend .canccu-widget__tw-voice--in")).not.toBeNull(); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tw-legend .canccu-widget__tw-voice--out")).not.toBeNull(); // prettier-ignore
   });
 
   it("calls only the called matches, two to a frame, each side's room, and three steps", () => {

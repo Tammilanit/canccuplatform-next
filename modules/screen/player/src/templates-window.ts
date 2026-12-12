@@ -107,9 +107,15 @@ const TEAMS: TreeNode = sec(
     ),
   ]),
   el("p", "tw-legend", [
-    el("span", "tw-voice tw-voice--in", [], hidden),
+    el("span", null, [], {
+      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--in")],
+      ...hidden,
+    }),
     t(" in your team's voice room "),
-    el("span", "tw-voice tw-voice--out", [], hidden),
+    el("span", null, [], {
+      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--out")],
+      ...hidden,
+    }),
     t(" not in voice yet: join your team's room"),
   ]),
 );
@@ -150,7 +156,7 @@ const CALLED_FRAMES: TreeNode[] = [
         el("li", null, [
           el("span", "tw-step-n", [f("n")]),
           el("strong", null, [f("text")]),
-          sec("hint", el("span", "tw-hint", [t(" · "), f("hint")])),
+          sec("hint", el("span", "tw-hint", [f("hint")])),
         ]),
       ),
     ]),

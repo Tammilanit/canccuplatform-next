@@ -48,7 +48,7 @@
     --canccu-tw-team: #fb923c;
   }
   .canccu-widget__tw-team-name {
-    font-size: calc(3.9 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.9 * var(--canccu-u)));
     font-weight: 700;
     color: var(--canccu-tw-team);
   }
@@ -67,7 +67,7 @@
   .canccu-widget__tw-nick {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: calc(3.5 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.5 * var(--canccu-u)));
     font-weight: 700;
     overflow-wrap: anywhere;
   }
@@ -77,7 +77,7 @@
     border: calc(0.15 * var(--canccu-u)) solid
       color-mix(in srgb, var(--canccu-color-text) 35%, transparent);
     border-radius: calc(0.7 * var(--canccu-u));
-    font-size: calc(2.8 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.8 * var(--canccu-u)));
     font-weight: 700;
     color: var(--canccu-tw-muted);
   }
@@ -131,7 +131,7 @@
     display: flex;
     align-items: center;
     gap: calc(1 * var(--canccu-u));
-    font-size: calc(3.2 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
 
@@ -185,11 +185,16 @@
   .canccu-widget__tw-versus > :nth-child(2) > * {
     min-width: 0;
   }
+  /* A called side's people on one wrapping line: the frame holds two matches and the steps. */
   .canccu-widget__tw-people {
-    font-size: calc(3.4 * var(--canccu-u));
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: calc(1.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
+    color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-side-room {
-    font-size: calc(3.1 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.1 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-side-room strong {
@@ -205,17 +210,24 @@
   .canccu-widget__tw-steps > .canccu-widget__tw-label {
     color: var(--canccu-tw-pink);
   }
+  /* The three steps side by side (05): a row under the matches, not a column beside them. */
   .canccu-widget__tw-steps ol {
-    display: flex;
-    flex-direction: column;
-    gap: calc(1.2 * var(--canccu-u));
+    display: grid;
+    /* canccu-grid: fixed screen — the frame's three steps */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(2.4 * var(--canccu-u));
     margin-top: calc(1.2 * var(--canccu-u));
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
   }
   .canccu-widget__tw-steps li {
-    display: flex;
-    align-items: baseline;
-    gap: calc(1.4 * var(--canccu-u));
+    display: grid;
+    /* canccu-grid: fixed screen — the number beside its step and hint */
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: calc(1.4 * var(--canccu-u));
+  }
+  .canccu-widget__tw-steps .canccu-widget__tw-hint {
+    grid-column: 2;
   }
   .canccu-widget__tw-step-n {
     flex: none;
@@ -254,19 +266,19 @@
   .canccu-widget__tw-next-title {
     display: flex;
     flex-direction: column;
-    font-size: calc(3.9 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.9 * var(--canccu-u)));
     font-weight: 700;
   }
   .canccu-widget__tw-next-where {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    font-size: calc(3.2 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
     font-weight: 700;
     text-align: right;
   }
   .canccu-widget__tw-next-line {
-    font-size: calc(3.2 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
     font-weight: 400;
     color: var(--canccu-tw-muted);
   }
@@ -304,11 +316,11 @@
     background: rgb(10 6 24 / 60%);
   }
   .canccu-widget__tw-state-text {
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
     font-weight: 700;
   }
   .canccu-widget__tw-state {
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     font-weight: 700;
     color: var(--canccu-tw-gold);
   }
@@ -341,7 +353,7 @@
     object-fit: cover;
   }
   .canccu-widget__tw-footage .canccu-widget__tourney-footage-by {
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-standings {
