@@ -6,7 +6,9 @@
  * `translate` until its visual centre is the box's: a text's capitals' middle over its baseline, an
  * image's or a chip's (a box with its own ground or border) its box's middle. The layout guard
  * judges it by the same rule (packages/ui, layout-guard-lines.ts, headerProblems). A portrait
- * header stacks its lines (logo.css), so it is left as laid out.
+ * header stacks its lines (logo.css), so it is left as laid out. A box mid-entrance is measured
+ * once its entrance has ended: the arcade pack scales a box in (screen.css), and a scaled line box
+ * against the font's unscaled metrics put Arcade's clock 2.4 px high for good.
  */
 import { measureEpoch } from "./fit.js";
 
@@ -52,6 +54,17 @@ function centreOf(item: HTMLElement): number {
   return (r.top + r.bottom) / 2;
 }
 
+/** Boxes whose entrance is being waited for (fitHeaderLine). */
+const waiting = new WeakSet<HTMLElement>();
+
+/** A box's own animations still running that end: its turn's entrance; not a chip's endless pulse. */
+function entering(box: HTMLElement): Animation[] {
+  if (typeof box.getAnimations !== "function") return [];
+  return box
+    .getAnimations({ subtree: true })
+    .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity);
+}
+
 export function fitHeaderLine(root: ParentNode): void {
   // The player hands its root, which is the layout itself: a search under it finds nothing.
   const layout =
@@ -64,6 +77,17 @@ export function fitHeaderLine(root: ParentNode): void {
     const items = [...box.children] as HTMLElement[];
     const key = `${String(portrait)}:${String(box.clientWidth)}:${String(box.clientHeight)}:${box.textContent}:${items.map((i) => String(i.clientWidth)).join(",")}:${measureEpoch()}`; // prettier-ignore
     if (box.dataset.lineFit === key) continue;
+    const moving = entering(box);
+    if (moving.length > 0) {
+      if (!waiting.has(box)) {
+        waiting.add(box);
+        void Promise.allSettled(moving.map((a) => a.finished)).then(() => {
+          waiting.delete(box);
+          fitHeaderLine(root);
+        });
+      }
+      continue;
+    }
     for (const item of items) item.style.removeProperty("translate");
     box.dataset.lineFit = key;
     if (portrait || box.clientHeight === 0) continue;

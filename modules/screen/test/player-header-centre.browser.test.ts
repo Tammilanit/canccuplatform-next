@@ -11,6 +11,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
+import { screenStill } from "@canccu/ui/layout-guard.js";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { headerProblems } from "@canccu/ui/layout-guard-lines.js";
 import {
@@ -105,11 +106,43 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
         await draw(page, state);
         await page.waitForTimeout(300);
         await draw(page, state);
+        // Judged once the turn's entrance has ended, as the guard judges it (guard.mjs).
+        await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 100 });
         const shown = await page.$$eval(
           ".canccu-region--header-2 .canccu-widget__chip",
           (els) => els.filter((e) => e.getClientRects().length > 0).length,
         );
         if (chip) expect(shown).toBeGreaterThan(0);
+        expect(await page.evaluate(check)).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    },
+  );
+
+  /*
+   * The arcade pack brings a box in scaled to 0.94 (screen.css): measured then, a tall face's
+   * line box stood 2 px nearer the middle than its font's metrics say, and the clock was moved
+   * 2.4 px up for good (Arcade on the demo stack). Judged once the entrance has ended, as the
+   * guard judges it.
+   */
+  it.each(
+    SIZES.flatMap((size) =>
+      (["pulse", "dashboard"] as const).map(
+        (layout) => [`${size.join("×")} ${layout}`, size, layout] as const,
+      ),
+    ),
+  )(
+    // prettier-ignore
+    "centres them once the arcade pack's entrance has ended: %s",
+    async (_, size, layout) => {
+      if (browser === undefined || code === undefined) throw new Error("no browser");
+      const state = headed(layout === "pulse" ? PULSE : DASHBOARD, true) as State & { display?: Json }; // prettier-ignore
+      state.display = { ...state.display, motion_style: { ...(state.display?.motion_style as Json), pack: "arcade" } }; // prettier-ignore
+      const page = await screenPage(browser, code, size, Date.parse(state.time), await cozyCss());
+      try {
+        await draw(page, state);
+        await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 100 });
         expect(await page.evaluate(check)).toEqual([]);
       } finally {
         await page.close();
