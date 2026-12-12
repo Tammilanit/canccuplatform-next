@@ -33,8 +33,10 @@
     line-height: 1.4;
     color: var(--canccu-color-text-muted);
   }
+  /* On the card's foot, an empty band above it however short the card (the frame's ~95 px). */
   .canccu-widget .canccu-widget__ann-card-from {
     margin-top: auto;
+    padding-top: 2.4em;
     font-size: calc(3.5 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
   }
