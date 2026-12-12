@@ -53,7 +53,11 @@ function centreOf(item: HTMLElement): number {
 }
 
 export function fitHeaderLine(root: ParentNode): void {
-  const layout = root.querySelector<HTMLElement>(".canccu-layout");
+  // The player hands its root, which is the layout itself: a search under it finds nothing.
+  const layout =
+    root instanceof HTMLElement && root.matches(".canccu-layout")
+      ? root
+      : root.querySelector<HTMLElement>(".canccu-layout");
   if (layout === null) return;
   const portrait = layout.clientHeight > layout.clientWidth;
   for (const box of root.querySelectorAll<HTMLElement>(HEADERS)) {

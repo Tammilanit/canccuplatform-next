@@ -4,13 +4,24 @@
  * name and subtitle, a chip, the date and the clock share one vertical centre line, a face with an
  * unusual box (Synthwave's) centred by its capitals, not its line box. In Chromium, in the default
  * look and in Synthwave with its fonts, at 1920 × 1080 and 2560 × 1440, with and without a chip,
- * on the Pulse and the Dashboard: the layout guard's header check finds nothing.
+ * on the Pulse and the Dashboard: the layout guard's header check finds nothing. Cozy LAN's
+ * Nunito, whose line box holds much more ascent than descent, stood 2.6 px high at 2560 × 1440 on
+ * the demo stack, where the player never moved it: the default and Synthwave faces sat inside
+ * the guard's 2 px as laid out.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { headerProblems } from "@canccu/ui/layout-guard-lines.js";
-import { bundle, draw, launch, plainCss, screenPage, synthwaveCss } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  launch,
+  plainCss,
+  presetCss,
+  screenPage,
+  synthwaveCss,
+} from "./player-browser.js";
 
 type Json = Record<string, unknown>;
 interface State {
@@ -45,12 +56,32 @@ function headed(base: State, chip: boolean): State {
   return state;
 }
 
-type Look = "default" | "synthwave";
+/** Cozy LAN as the stack draws it: its colours, the Fredoka and Nunito pair, the name in Nunito. */
+async function cozyCss(): Promise<string> {
+  const face = async (file: string, family: string, weight: number) => {
+    const bytes = await readFile(new URL(`../../theming/fonts/fredoka-nunito/${file}`, import.meta.url)); // prettier-ignore
+    return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`; // prettier-ignore
+  };
+  const faces = await Promise.all([
+    face("fredoka-600.woff2", "Fredoka", 600),
+    face("nunito-400.woff2", "Nunito", 400),
+    face("nunito-700.woff2", "Nunito", 700),
+  ]);
+  const fonts = ':root{--canccu-font-body:"Nunito";--canccu-font-heading:"Fredoka";--canccu-font-display:"Nunito"}'; // prettier-ignore
+  return (await presetCss("cozy-lan")) + faces.join("") + fonts;
+}
+
+type Look = "default" | "synthwave" | "cozy-lan";
+const CSS: Record<Look, () => Promise<string>> = {
+  default: () => plainCss(),
+  synthwave: () => synthwaveCss(),
+  "cozy-lan": cozyCss,
+};
 const SIZES: [number, number][] = [
   [1920, 1080],
   [2560, 1440],
 ];
-const cases = (["default", "synthwave"] as Look[]).flatMap((look) =>
+const cases = (["default", "synthwave", "cozy-lan"] as Look[]).flatMap((look) =>
   SIZES.flatMap((size) =>
     [false, true].flatMap((chip) =>
       (["pulse", "dashboard"] as const).map((layout) => [look, size, chip, layout] as const),
@@ -67,7 +98,7 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
     "puts every header item on its box's centre line: %s",
     async (_, [look, size, chip, layout]) => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
-      const css = look === "synthwave" ? await synthwaveCss() : await plainCss();
+      const css = await CSS[look]();
       const state = headed(layout === "pulse" ? PULSE : DASHBOARD, chip);
       const page = await screenPage(browser, code, size, Date.parse(state.time), css);
       try {
