@@ -10,6 +10,7 @@ import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Box } from "./box-fill-kit.js";
 import { inBox, poolEntry, start, stop } from "./box-fill-kit.js";
+import { synthwaveCss } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -92,6 +93,30 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     const whole = eight.hiddenNames.map((_, i) => eight.hiddenNames.slice(0, i + 1).join(", "));
     const lines = whole.map((w, i) => (i < whole.length - 1 ? `${w} …` : w));
     expect(lines).toContain(eight.more?.folded);
+  });
+
+  // The lead's plan-vs-build check: the letters in the display face read as outlined in
+  // Synthwave; frame r3-10a draws them solid, in the body face, bold.
+  it("draws the avatars' letters in the body face, bold", async () => {
+    const entry = poolEntry("now_playing", 5) as { view: { games: Record<string, unknown>[] } };
+    entry.view.games = entry.view.games.map((g) => ({ ...g, names: ["Juno", "Pike"] }));
+    const look = await inBox(
+      "Pulse hero",
+      { entry },
+      (page) =>
+        page.evaluate(() => {
+          const avatar = document.querySelector(".canccu-widget__avatar");
+          const body = getComputedStyle(document.documentElement).getPropertyValue("--canccu-font-body"); // prettier-ignore
+          const probe = document.createElement("span");
+          probe.style.fontFamily = body;
+          document.body.append(probe);
+          const s = avatar === null ? null : getComputedStyle(avatar);
+          return { family: s?.fontFamily, body: getComputedStyle(probe).fontFamily, weight: Number(s?.fontWeight) }; // prettier-ignore
+        }),
+      await synthwaveCss(),
+    );
+    expect(look.family).toBe(look.body);
+    expect(look.weight).toBeGreaterThanOrEqual(700);
   });
 
   // The server lists twelve games and counts the rest in `others` (contracts/screen.md): the

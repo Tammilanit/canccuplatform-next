@@ -177,11 +177,15 @@
       border-radius: 50%;
       background: color-mix(
         in srgb,
-        var(--canccu-color-background) 80%,
+        var(--canccu-color-background) 88%,
         var(--canccu-color-primary)
       );
-      font-family: var(--canccu-font-display);
+      /* Solid letters in the body face, bold, as frame r3-10a draws them: Synthwave's display
+         face reads as outlined (the lead's plan-vs-build check). */
+      color: var(--canccu-color-text);
+      font-family: var(--canccu-font-body);
       font-size: var(--canccu-type-meta);
+      font-weight: 700;
       line-height: 1;
     }
 
