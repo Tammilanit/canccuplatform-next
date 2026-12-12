@@ -87,8 +87,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     QR,
   ],
   // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with
-  // its "new" or "rising" tag, a bar against the leader, the hours with the move against an hour
-  // ago. No banner yet: the catalogue's covers come with the games module.
+  // its "new" or "rising" tag, the hours with the move against an hour ago, the leader's art at
+  // the box's right (frame r2-10c; games.css).
   top_games: [
     el("p", "title", [t("Top games")]),
     // The window beside the heading, at the type scale's meta step (#1030): each row says "h".
@@ -98,13 +98,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "games",
         el("li", "row", [
           el("span", "rank", [f("rank")]),
-          el("span", "game", [
-            el("strong", "name", [f("name")]),
-            el("span", null, [], {
-              class: [t("canccu-widget__bar canccu-widget__bar--"), f("level")],
-              "aria-hidden": [t("true")],
-            }),
-          ]),
+          el("span", "game", [el("strong", "name", [f("name")])]),
           el("span", "meta", [
             f("hours"),
             t(" h"),

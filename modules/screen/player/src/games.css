@@ -39,9 +39,8 @@
   }
 
   /*
-   * Top games (stage.html's Top games, #917): the rank, the name over its bar, the hours with the
-   * move against an hour ago. The bar's width is its level, a tenth of the leader's hours each,
-   * since a template sets no style; it grows in once, as the hours bars of the design do.
+   * Top games (stage.html's Top games, #917; frame r2-10c): the rank, the name, the hours with the
+   * move against an hour ago.
    */
   /* The window beside the heading, on its line (#1030): the rows keep the box's height. */
   .canccu-widget--top_games .canccu-widget__subtitle {
@@ -82,17 +81,21 @@
     color: var(--canccu-color-accent);
   }
 
-  /* The bar lies under the name inside the row's height, so a row is one line (#1030). */
+  /* No bar under the names: it read as a link's underline (the lead's plan-vs-build check). */
   .canccu-widget--top_games .canccu-widget__game {
-    position: relative;
     min-width: 0;
   }
 
-  .canccu-widget--top_games .canccu-widget__game > .canccu-widget__bar {
-    position: absolute;
-    inset-inline-start: 0;
-    inset-block-end: calc(-0.35 * var(--canccu-u));
-    height: calc(0.35 * var(--canccu-u));
+  /* The leader's art at the box's right under a lighter veil, fading into the box's ground to
+     the left (frame r2-10c), not a veiled ground over the whole box, where it did not show. */
+  .canccu-widget--top_games > .canccu-widget__art {
+    inset-inline-start: 35%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 55%);
+    mask-image: linear-gradient(to right, transparent, #000 55%);
+  }
+
+  .canccu-widget--top_games > .canccu-widget__art::after {
+    opacity: calc(0.6 * var(--canccu-card-veil, 1));
   }
 
   /*
