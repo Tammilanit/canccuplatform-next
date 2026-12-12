@@ -192,7 +192,10 @@ const RACE: TreeNode[] = [
   raceRows("out_rows"),
 ];
 
-/** The bracket page: the rounds the engine has, as the bracket widget draws them (tourney-live.css). */
+/**
+ * The bracket page: the rounds the engine has, as the bracket widget draws them (tourney-live.css),
+ * and the last round apart as the final's card (compose takes it out of `columns`).
+ */
 const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
   sec(
     "columns",
@@ -202,6 +205,14 @@ const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
         "matches",
         el("div", null, [sec("teams", el("p", null, [el("span", null, [f("name")]), sec("score", el("strong", null, [f("score")]))], { class: [t("canccu-widget__tourney-side-row canccu-widget__tourney-side-row--"), f("won")] }))], cls("tourney-match", "state")), // prettier-ignore
       ),
+    ]),
+  ),
+  sec(
+    "final",
+    el("div", "tourney-final", [
+      el("p", "tourney-final-name", [t("The final")]),
+      sec("teams", el("p", "tourney-final-team", [f("name")])),
+      el("p", "tourney-final-line", [t("best of "), f("best_of"), sec("at_text", t(" · "), f("at_text"))]), // prettier-ignore
     ]),
   ),
 ]);

@@ -165,6 +165,20 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tw-next-at--approx")[0]).toMatch(/^≈ /);
   });
 
+  it("draws the bracket's final round on its page, apart as the final's card (best of, its time)", () => {
+    const matches = [
+      { label: "Semi 1", round: 1, state: "scored", live: false, winner: "Team Alpha", teams: [{ name: "Team Alpha", score: 13 }, { name: "Team Bravo", score: 9 }] }, // prettier-ignore
+      { label: "Semi 2", round: 1, state: "scored", live: false, winner: "Team Delta", teams: [{ name: "Team Charlie", score: 4 }, { name: "Team Delta", score: 13 }] }, // prettier-ignore
+      { label: "Final", round: 2, state: "playing", live: true, winner: null, teams: [{ name: "Team Alpha" }, { name: "Team Delta" }] }, // prettier-ignore
+    ];
+    const final = { best_of: 3, at: "2026-11-21T19:10:00Z" };
+    const el = drawn({ mode: "bracket", round: 2, rounds: 2, matches, final, not_in_voice: [], now_playing: null, next_up: [], called: [] }); // prettier-ignore
+    const page = el.querySelector(".canccu-widget__tw-page--bracket") as HTMLElement;
+    expect(texts(page, ".canccu-widget__tourney-round-label")).toEqual(["Round 1"]);
+    expect(texts(page, ".canccu-widget__tourney-final-team")).toEqual(["Team Alpha", "Team Delta"]);
+    expect(texts(page, ".canccu-widget__tourney-final-line")[0]).toMatch(/^best of 3 · /);
+  });
+
   it("draws the evening's footage as a page of the live cycle, in its own card (q7)", () => {
     const url = "/api/tournament/footage/ft_1/file";
     const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }; // prettier-ignore
