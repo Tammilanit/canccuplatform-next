@@ -76,7 +76,7 @@ describe("the tournament's phases on the whole stage", () => {
     expect(solo.querySelector(".canccu-widget__tw-teams-at")).toBeNull();
   });
 
-  it("drops the countdowns of the lobby once the start has passed, never an empty \"Teams in\"", () => {
+  it('drops the countdowns of the lobby once the start has passed, never an empty "Teams in"', () => {
     const el = drawn({ kind: "lobby", present: [{ name: "Nova" }], missing: [] });
     const start = Date.parse(SESSION.starts_at);
     const teams = el.querySelector<HTMLElement>(".canccu-widget__tw-teams-at");

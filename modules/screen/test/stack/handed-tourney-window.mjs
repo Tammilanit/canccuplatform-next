@@ -153,5 +153,6 @@ export const LIVE_PAGES = {
   "tourney-live-race": () => page("race", RACE),
   "tourney-live-next": () => page("next", nextPage()),
   // The evening's footage going around the cycle (q7): handed-tourney.mjs serves its photo.
-  "tourney-live-footage": () => page("footage", { by: "Photo sent by Nova, with Kestrel and Juno" }),
+  "tourney-live-footage": () =>
+    page("footage", { by: "Photo sent by Nova, with Kestrel and Juno" }),
 };
