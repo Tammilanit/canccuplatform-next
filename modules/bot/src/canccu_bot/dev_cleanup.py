@@ -9,7 +9,10 @@ the cleanup's rerun finishes it. Only on a dev server and only for the tournamen
 
 #1084: the footage asks of its sessions go too (keyed by the session, footage_pickup.py). The
 residue also counts a post of any kind keyed by one of the run's ids, so a kind the delete does
-not know shows as not clean."""
+not know shows as not clean.
+
+#1089: the lobby's line in `#tournaments` (`lobby_line`, keyed by run) goes with its room, edited
+to "lobby closed" as a release does; the cleanup counts the lines its release closed."""
 
 from __future__ import annotations
 
@@ -22,12 +25,14 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .footage_pickup import ASK
+from .match_rooms import LOBBY_LINE
 
 POSTS = (
     "(kind = 'run_of_show' AND key = ANY($1::text[]))"
     f" OR (kind = '{ASK}' AND key = ANY($2::text[]))"
 )
 ANY_POST = "key = ANY($3::text[])"
+LINES = f"SELECT count(*) FROM bot_posts WHERE kind = '{LOBBY_LINE}' AND key = ANY($1::text[])"
 
 
 @dataclass
@@ -79,6 +84,8 @@ async def cleanup(request: Request) -> Response:
     s = await _scope(request)
     d = request.app.state.deps
     removed: dict[str, int] = {}
+    async with d.db.tenant(s.tenant) as conn:
+        lines = int(await conn.fetchval(LINES, s.runs))
     rooms = await request.app.state.match_voice.release_runs(s.tenant, s.runs)
     if rooms > 0:
         removed["bot_match_rooms"] = rooms
@@ -88,6 +95,7 @@ async def cleanup(request: Request) -> Response:
                 f"DELETE FROM bot_posts WHERE {POSTS} RETURNING 1", s.agenda_events, s.sessions
             )
         )
+        posts += lines - int(await conn.fetchval(LINES, s.runs))
     if posts > 0:
         removed["bot_posts"] = posts
     return JSONResponse({"removed": removed})
