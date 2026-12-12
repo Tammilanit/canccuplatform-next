@@ -1,7 +1,7 @@
 /**
  * The evening's footage spotlit between sessions (#1089; s1-redesign decision q7): while no phase
  * of a session runs, the screens' read names the approved photo or clip of the slot, and Screen
- * plays it in the hero over a spotlight's rank, its sender named in the window's head. The media
+ * plays it in the hero below a crew spotlight, its sender named in the window's head. The media
  * is drawn by the player as under the scores (tourney-footage.ts), only from the tournament's own
  * files (footageOf).
  */
@@ -9,8 +9,13 @@ import type { Override } from "./claims.js";
 import type { ZoneFacts } from "./widgets.js";
 import { footageOf } from "./tourney-phase.js";
 
-/** A crew spotlight's rank (Moments' spotlight class): a story outranks it only in the window. */
-export const TOURNEY_SPOT_RANK = 70;
+/**
+ * Below a crew spotlight (Moments' 70): a person's own spotlight wins the hero over the automatic
+ * rotation. A class an event's order puts at 65 (the finals) wins too: the claim's fixed early
+ * start loses every tie (claims.ts, byRank).
+ */
+export const TOURNEY_SPOT_RANK = 65;
+const LOSES_TIES = new Date(0).toISOString();
 
 export function footageSpot(facts: ZoneFacts): Override | null {
   const shot = footageOf(facts.tourney?.footage_spotlight ?? null);
@@ -33,7 +38,7 @@ export function footageSpot(facts: ZoneFacts): Override | null {
       footage: shot.media,
       qr: null,
     },
-    starts_at: facts.now.toISOString(),
+    starts_at: LOSES_TIES,
     ends_at: null,
     regions: ["hero"],
     expires_at: null,

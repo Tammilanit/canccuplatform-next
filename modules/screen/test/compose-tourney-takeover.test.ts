@@ -135,6 +135,15 @@ describe("the tournament's window owns the hero (#1089)", () => {
     expect(tourneyClaim(facts(feed("race", null)))?.rank).toBe(50);
   });
 
+  it("keeps the rotation's rank after scoring: the reveal, finalists and champion are no window", () => {
+    for (const kind of ["reveal", "finalists", "champion"]) {
+      const claim = tourneyClaim(facts(feed(kind, 20)), [info()]);
+      expect(claim?.rank).toBe(50);
+      expect(claim?.regions).toEqual(["full", "hero", "rail"]);
+      expect(claim?.main_hero).toBe(false);
+    }
+  });
+
   it("keeps a countdown for the session out of the hero on Dashboard: the story takes the zone", () => {
     const { roleOf, shown, story } = place("dashboard", feed("last_call", 600), [countdown()]);
     expect(roleOf(story)).toBe("full");
@@ -211,5 +220,25 @@ describe("the tournament's window owns the hero (#1089)", () => {
       footage_spotlight: { ...shot, url: "https://x.example/a.png" },
     };
     expect(tourneyClaim(facts(elsewhere))).toBeNull();
+  });
+
+  it("gives a crew spotlight the hero over the footage, even when the footage started later", () => {
+    const url = "/api/tournament/footage/ft_1/file";
+    const shot = { id: "ft_1", kind: "photo", url, muted: true, volume: 0, name: "Nova", tagged: [] }; // prettier-ignore
+    const between: TourneyFeed = { ...feed("lobby", null), phase: null, footage_spotlight: shot };
+    const spotlight = moment("ov_spotlight", {
+      rank: 70,
+      template: "standings",
+      content: { title: "Standings" },
+      starts_at: ago(600),
+      regions: ["hero"],
+    });
+    // A finals rule at 65 too: the footage loses the tie whatever its start.
+    const finals = moment("ov_finals", { rank: 65, starts_at: ago(600), regions: ["hero"] });
+    for (const crew of [spotlight, finals]) {
+      const { roleOf, shown } = place("pulse", between, [crew]);
+      expect(roleOf(crew.id)).toBe("hero");
+      expect(shown("tournament:footage")).toBe(false);
+    }
   });
 });

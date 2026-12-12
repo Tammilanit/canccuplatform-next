@@ -14,6 +14,7 @@ import { footageSpot } from "./tourney-spot.js";
 import type { ZoneFacts } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
+import { WINDOW } from "./tourney-window.js";
 
 type Data = Record<string, unknown>;
 
@@ -46,7 +47,7 @@ export interface TourneySource {
 /** Below Moments' moments (a crew spotlight, the match called, an announcement), above the rotation. */
 export const TOURNEY_RANK = 50;
 /**
- * From last call to recap the tournament is the most important thing at the event (#1089, PO rule
+ * From last call to scoring the tournament is the most important thing at the event (#1089, PO rule
  * 1): above every story, countdown, spotlight and announcement Moments ranks (contracts/moments.md,
  * 80 and below), below a stream and the emergency.
  */
@@ -111,7 +112,8 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   if (phase.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
-  const window = phase.kind !== "race";
+  // Only last call to scoring: the race and the phases after scoring keep the rotation's rank.
+  const window = WINDOW.has(phase.kind);
   const hot = window && hotUntil(facts) !== null;
   const beside = window && !hot && others.some(besideStory);
   return {
@@ -134,7 +136,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     hero_min_share: null,
     keep_ticker: true,
     keep_header: true,
-    main_hero: !hot,
+    main_hero: window && !hot,
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
