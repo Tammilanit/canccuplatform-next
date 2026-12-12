@@ -144,6 +144,14 @@
         color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
         color-mix(in srgb, var(--canccu-color-background) 20%, transparent)
       );
+      /* The count's side thickens with the ground's lightness: generated art is a dark sky, so a
+         light theme's dark count fell under 3:1 over the thin end (Daylight); a dark theme's
+         ground keeps about the 20 % above. */
+      background: linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
+        oklch(from var(--canccu-color-background) l c h / calc(0.2 + 0.6 * l * l))
+      );
     }
 
     /* Who plays: letter avatars, the first two nicks, "+N" for the rest (playing-people.ts). */

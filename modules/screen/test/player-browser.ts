@@ -95,6 +95,21 @@ export async function synthwaveCss(extra = ""): Promise<string> {
   return faces.join("") + tokens + (await themeCss("synthwave", ["synthwave.css"])) + extra;
 }
 
+/** A preset's colours and box opacity as theming serves them, read from its theme.yaml. */
+async function tokensOf(theme: string): Promise<string> {
+  const yaml = await readFile(new URL(`${theme}/theme.yaml`, THEMES), "utf8");
+  const colours = [...yaml.matchAll(/^ {4}(\w+): "(#[0-9a-f]{6})"$/gim)].map(
+    ([, key = "", value = ""]) => `--canccu-color-${key.replaceAll("_", "-")}:${value}`,
+  );
+  const opacity = /^ {2}box_opacity: ([\d.]+)$/m.exec(yaml)?.[1];
+  if (opacity !== undefined) colours.push(`--canccu-box-opacity:${opacity}`);
+  return `:root{${colours.join(";")}}`;
+}
+
+/** A demo preset on the default look: its tokens and its CSS `files`, if it has any. */
+export const presetCss = async (theme: string, files: string[] = []): Promise<string> =>
+  plainCss((await tokensOf(theme)) + (files.length === 0 ? "" : await themeCss(theme, files)));
+
 /** The default look with Synthwave's body face pinned for every font token. */
 export async function plainCss(extra = ""): Promise<string> {
   const bytes = await readFile(new URL("audiowide-titillium/titillium-web-400.woff2", PAIRS));

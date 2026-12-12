@@ -6,40 +6,23 @@
  * Level up, Terminal) carry it through their own tokens and keep their character; Arcade's boxes
  * stay opaque.
  */
-import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { VIEWS, inBox, poolEntry, start, stop } from "./box-fill-kit.js";
-import { plainCss, synthwaveCss, themeCss } from "./player-browser.js";
+import { plainCss, presetCss, synthwaveCss } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
 
-const THEMES = new URL("../../../events/demo/themes/", import.meta.url);
-
-/** A preset's colours and box opacity as theming serves them, read from its theme.yaml. */
-async function tokensOf(theme: string): Promise<string> {
-  const yaml = await readFile(new URL(`${theme}/theme.yaml`, THEMES), "utf8");
-  const colours = [...yaml.matchAll(/^ {4}(\w+): "(#[0-9a-f]{6})"$/gim)].map(
-    ([, key = "", value = ""]) => `--canccu-color-${key.replaceAll("_", "-")}:${value}`,
-  );
-  const opacity = /^ {2}box_opacity: ([\d.]+)$/m.exec(yaml)?.[1];
-  if (opacity !== undefined) colours.push(`--canccu-box-opacity:${opacity}`);
-  return `:root{${colours.join(";")}}`;
-}
-
-const preset = async (theme: string, files: string[] = []): Promise<string> =>
-  plainCss((await tokensOf(theme)) + (files.length === 0 ? "" : await themeCss(theme, files)));
-
 const PRESETS: [string, () => Promise<string>][] = [
   ["the default look", () => plainCss()],
-  ["default", () => preset("default")],
-  ["daylight", () => preset("daylight")],
-  ["cozy-lan", () => preset("cozy-lan")],
+  ["default", () => presetCss("default")],
+  ["daylight", () => presetCss("daylight")],
+  ["cozy-lan", () => presetCss("cozy-lan")],
   ["synthwave", () => synthwaveCss()],
-  ["arcade", () => preset("arcade", ["arcade.css"])],
-  ["esports", () => preset("esports", ["esports.css"])],
-  ["terminal", () => preset("terminal", ["theme.css"])],
-  ["level-up", () => preset("level-up", ["base.css", "cards.css", "widgets.css"])],
+  ["arcade", () => presetCss("arcade", ["arcade.css"])],
+  ["esports", () => presetCss("esports", ["esports.css"])],
+  ["terminal", () => presetCss("terminal", ["theme.css"])],
+  ["level-up", () => presetCss("level-up", ["base.css", "cards.css", "widgets.css"])],
 ];
 
 interface Look {
