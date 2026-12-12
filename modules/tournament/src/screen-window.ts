@@ -145,11 +145,14 @@ export function alreadyIn(l: Loaded) {
   return { already_in: names.slice(0, ALREADY_IN), already_more: Math.max(0, names.length - ALREADY_IN) }; // prettier-ignore
 }
 
-const same = (a: Person, b: Pick<Person, "user_id" | "name">) =>
-  a.user_id !== null && b.user_id !== null ? a.user_id === b.user_id : a.name === b.name;
+/** The same person: by account, else by Discord account; never by the nick, which two may share. */
+const same = (a: Person, b: Person) =>
+  a.user_id !== null && b.user_id !== null
+    ? a.user_id === b.user_id
+    : a.discord_user_id !== null && a.discord_user_id === b.discord_user_id;
 
 /** A player's cup standing as the frames write it after the nick ("3rd · 13 pts"), or null. */
-export function standingOf(standings: StandingRow[], who: Pick<Person, "user_id" | "name">) {
+export function standingOf(standings: StandingRow[], who: Person) {
   const r = standings.find((x) => same(x.person, who));
   return r === undefined
     ? null

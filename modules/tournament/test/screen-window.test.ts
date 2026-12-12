@@ -47,9 +47,12 @@ const row = (rank: number, name: string, points: number): StandingRow => ({
 const STANDINGS = [row(1, "Nova", 16), row(2, "Juno", 14), row(3, "Kestrel", 13)];
 
 describe("the window's pure parts", () => {
-  test("a player's cup standing after the nick, by account, else by name; none without points", () => {
+  test("a player's cup standing after the nick, by account, else by Discord; none without points", () => {
     expect(standingOf(STANDINGS, person("Kestrel"))).toEqual({ rank: 3, points: 13, text: "3rd · 13 pts" }); // prettier-ignore
-    expect(standingOf(STANDINGS, person("Juno", null))).toMatchObject({ text: "2nd · 14 pts" });
+    // Never by the nick alone: a Discord-only entrant is not a signed-in player of the same name.
+    expect(standingOf(STANDINGS, person("Juno", null))).toBeNull();
+    const linked = [{ ...row(2, "Juno", 14), person: { ...person("Juno"), discord_user_id: "d_juno" } }]; // prettier-ignore
+    expect(standingOf(linked, { ...person("Juno", null), discord_user_id: "d_juno" })).toMatchObject({ text: "2nd · 14 pts" }); // prettier-ignore
     expect(standingOf(STANDINGS, person("Pike"))).toBeNull();
   });
 
