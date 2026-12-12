@@ -1,0 +1,191 @@
+/**
+ * The tournament owns the screen in its window (#1089, PO rule 1; frames r2-01a-takeover and
+ * r2-01-rules-a-takeover): from last call to recap no countdown or other story holds the hero, the
+ * hottest phases open on the whole zone for their first minute, and an announcement or a food
+ * update gets a small box beside the story (decision q1 B).
+ */
+import { describe, expect, it } from "vitest";
+import type { BuildInput } from "../src/compose/build.js";
+import { overrideOf } from "../src/compose/claims.js";
+import type { Override } from "../src/compose/claims.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+import { placeZone } from "../src/compose/zone-claims.js";
+import { tourneyChangeAt, tourneyClaim, withTourney } from "../src/compose/tourney.js";
+import type { TourneyFeed } from "../src/compose/tourney.js";
+
+const NOW = new Date("2026-12-11T20:57:00Z");
+const ago = (s: number) => new Date(NOW.getTime() - s * 1000).toISOString();
+const SESSION = {
+  id: "ts_1",
+  name: "Demo Game Warm-up",
+  game: { id: "g_1", name: "Demo Game" },
+  starts_at: "2026-12-11T21:00:00Z",
+  is_final: false,
+  tournament: { id: "t_1", name: "Demo Game Cup" },
+};
+
+function feed(kind: string, sinceSeconds: number | null): TourneyFeed {
+  return {
+    phase: {
+      kind,
+      hype: "live",
+      purpose: "tournament_session",
+      session: SESSION,
+      since: sinceSeconds === null ? null : ago(sinceSeconds),
+      present: [],
+      missing: [{ name: "Pike" }],
+    },
+    bracket: null,
+    leaderboard: null,
+    progress: null,
+    finalists: null,
+    changes_at: null,
+  };
+}
+
+function facts(tourney: TourneyFeed): ZoneFacts {
+  return {
+    now: NOW,
+    timeZone: "Europe/Helsinki",
+    origin: "https://demo.example",
+    eventName: "Demo Event",
+    logoUrl: null,
+    agenda: { current: [], next: [] },
+    venue: null,
+    ticker: { text: null, until: null, source: null },
+    tourney,
+  };
+}
+
+function moment(id: string, over: Record<string, unknown>): Override {
+  const o = overrideOf({
+    id,
+    kind: "block",
+    zones: [],
+    rank: 60,
+    template: "countdown",
+    content: { title: "Demo Game Warm-up", target_at: SESSION.starts_at },
+    starts_at: ago(30),
+    regions: ["hero", "rail"],
+    ...over,
+  });
+  if (o === null) throw new Error(`bad override ${id}`);
+  return o;
+}
+
+/** A Moments countdown for the session (a storyboard, rank 60). */
+const countdown = () => moment("ov_countdown", {});
+/** An Info announcement: the rail, then the ticker. */
+const info = () =>
+  moment("ov_info", {
+    rank: 80,
+    template: "announcement",
+    content: { title: "Lost a black headset?", body: "", level: "info", starts_at: ago(30) },
+    regions: ["rail", "ticker"],
+  });
+/** An Important announcement: the hero first (contracts/moments.md, Levels). */
+const important = () =>
+  moment("ov_important", {
+    rank: 80,
+    template: "announcement",
+    content: { title: "Doors close soon", body: "", level: "important", starts_at: ago(30) },
+    regions: ["hero", "full", "rail", "ticker"],
+  });
+/** A food update from the pizza rule. */
+const food = () =>
+  moment("ov_food", {
+    rank: 55,
+    template: "pizza_placed",
+    source: { module: "pizza", event_id: null, ref: "o_2" },
+    content: { title: "Pizza order 2", state: "placed" },
+    regions: ["hero", "venue_rail", "ticker"],
+  });
+const emergency = () =>
+  moment("ov_emergency", {
+    rank: 100,
+    kind: "takeover",
+    template: "announcement",
+    content: { title: "Please leave the hall", body: "", level: "emergency", starts_at: ago(5) },
+    regions: ["full"],
+  });
+
+function place(layoutId: string, tourney: TourneyFeed, others: Override[]) {
+  const f = facts(tourney);
+  const input: Omit<BuildInput, "showcase"> = {
+    zone: { key: "main", layoutId, regions: {} },
+    windowLayoutId: null,
+    themeLayouts: [],
+    portrait: false,
+    facts: f,
+  };
+  const view = placeZone(input, withTourney(others, f), true);
+  const roleOf = (id: string) => view.placed.find((p) => p.override_id === id)?.role ?? null;
+  const shown = (id: string) => roleOf(id) !== null && !view.hidden.includes(id);
+  return { view, roleOf, shown, story: `tournament:ts_1:${String(tourney.phase?.kind)}` };
+}
+
+describe("the tournament's window owns the hero (#1089)", () => {
+  it("outranks a Moments countdown and every story in the window, below the emergency", () => {
+    const claim = tourneyClaim(facts(feed("lobby", 120)));
+    expect(claim?.rank).toBeGreaterThan(80);
+    expect(claim?.rank).toBeLessThan(100);
+    // Between sessions the race keeps the rotation's rank: a story may still take the hero.
+    expect(tourneyClaim(facts(feed("race", null)))?.rank).toBe(50);
+  });
+
+  it("keeps a countdown for the session out of the hero on Dashboard: the story takes the zone", () => {
+    const { roleOf, shown, story } = place("dashboard", feed("last_call", 600), [countdown()]);
+    expect(roleOf(story)).toBe("full");
+    expect(shown("ov_countdown")).toBe(false);
+  });
+
+  it("shrinks to the hero with the announcement in a small box beside it (q1 B)", () => {
+    const { roleOf, shown, story } = place("dashboard", feed("lobby", 120), [info(), countdown()]);
+    expect(roleOf(story)).toBe("hero");
+    expect(roleOf("ov_info")).toBe("rail");
+    expect(shown("ov_info")).toBe(true);
+    expect(shown("ov_countdown")).toBe(false);
+  });
+
+  it("gives an Important announcement and a food update the boxes beside the story, never the hero", () => {
+    const { roleOf, shown, story } = place("dashboard", feed("live", null), [important(), food()]);
+    expect(roleOf(story)).toBe("hero");
+    expect(roleOf("ov_important")).not.toBe("hero");
+    expect(shown("ov_important")).toBe(true);
+    expect(roleOf("ov_food")).not.toBe("hero");
+  });
+
+  it("opens a hot phase on the whole zone for its first minute, then shrinks beside an announcement", () => {
+    for (const kind of ["lobby", "teams", "called"]) {
+      const first = place("dashboard", feed(kind, 20), [info()]);
+      expect(first.roleOf(first.story)).toBe("full");
+      expect(first.shown("ov_info")).toBe(false);
+      const later = place("dashboard", feed(kind, 61), [info()]);
+      expect(later.roleOf(later.story)).toBe("hero");
+    }
+    // The last call is not a hot phase: it makes room for the announcement at once.
+    const lastCall = place("dashboard", feed("last_call", 20), [info()]);
+    expect(lastCall.roleOf(lastCall.story)).toBe("hero");
+  });
+
+  it("builds the zone again when the hot phase's first minute ends", () => {
+    expect(tourneyChangeAt(facts(feed("teams", 20)))).toBe(NOW.getTime() + 40_000);
+    expect(tourneyChangeAt(facts(feed("teams", 90)))).toBeNull();
+  });
+
+  it("still yields the whole screen to the emergency", () => {
+    const { roleOf, shown, story } = place("dashboard", feed("lobby", 20), [emergency()]);
+    expect(roleOf("ov_emergency")).toBe("full");
+    expect(shown(story)).toBe(false);
+  });
+
+  it("plays the story at the Pulse hero's size, with Playing now on the rail (r2-10d)", () => {
+    const { view, roleOf, story } = place("pulse", feed("live", null), [countdown()]);
+    expect(roleOf(story)).toBe("hero");
+    const rail = view.regions.find((r) => r.role === "rail");
+    expect(rail?.widgets.map((w) => w.widget)).toEqual(["now_playing"]);
+    // The hottest minute still takes the whole zone on Pulse.
+    const hot = place("pulse", feed("called", 10), []);
+    expect(hot.roleOf(hot.story)).toBe("full");
+  });
+});
