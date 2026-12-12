@@ -1,0 +1,335 @@
+/*
+ * Playing now as banner rows (#1088; frames r3-10a, r2-10b, r2-10c and r2-10d, and
+ * docs/design/screen-redesign/r2-style.md, Cards): each game a card with the game's name in the
+ * display face and its player count large beside it, never lower than the frames' floor (112 px
+ * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u; the name at the type scale's title
+ * and row steps), so the games that do not fit fold
+ * into the last row (rows-fit.ts) rather than shrink. Every game has its own art behind the row:
+ * its cover where Screen read one (stage.ts, withGameArt), else the player's own (game-art.ts).
+ */
+@layer canccu-base {
+  .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
+    --canccu-banner-floor: calc(9.35 * var(--canccu-u));
+    --canccu-banner-name: var(--canccu-type-row);
+
+    /* The frames' gap between banners (r2-10d: three in the rail with the folded line under). */
+    > .canccu-widget__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--canccu-u);
+    }
+
+    /* Games folded: the list is full, so its banners stand together at the top with the folded
+       games' line under them (frames r2-10c, r2-10d), not spread over the box (sparse-lists.css).
+       They share what room the fold left, as the frames' banners fill their box: two in the rail,
+       where the frame fits three, left a quarter of it empty under the line. Grown, never shrunk,
+       so the fit (rows-fit.ts) still sees a list too long for its box. */
+    > .canccu-widget__body:has(> .canccu-widget__row--off) {
+      justify-content: flex-start;
+
+      > .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
+        flex-grow: 1;
+      }
+    }
+
+    .canccu-widget__row:not(.canccu-widget__row--others, .canccu-widget__row--off) {
+      display: grid;
+      /* canccu-grid: fixed screen — the player's or a layout's own grid: a banner, name and count */
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: calc(1.2 * var(--canccu-u));
+      align-items: center;
+      box-sizing: border-box;
+      min-height: var(--canccu-banner-floor);
+      padding: calc(0.8 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+      border: 1px solid color-mix(in srgb, var(--canccu-color-primary) 40%, transparent);
+      border-radius: calc(1.2 * var(--canccu-u));
+      background:
+        linear-gradient(
+          100deg,
+          color-mix(in srgb, var(--canccu-color-background) 72%, transparent) 30%,
+          color-mix(in srgb, var(--canccu-color-primary) 20%, transparent)
+        ),
+        color-mix(in srgb, var(--canccu-color-surface) 82%, var(--canccu-color-accent));
+    }
+
+    /* In the text colour: the lead row's accent would sit on the card's own primary tint. */
+    /* A name longer than its banner ends in "…" (screen.css, Room for the ink): at the row step a
+       32-character name ran past its row, which cut it off. */
+    .canccu-widget__row:not(.canccu-widget__row--others) .canccu-widget__name {
+      min-width: 0;
+      overflow: clip;
+      text-overflow: ellipsis;
+      font-family: var(--canccu-font-display);
+      line-height: 1.1;
+      white-space: nowrap;
+      color: var(--canccu-color-text);
+    }
+
+    .canccu-widget__row:not(.canccu-widget__row--others) .canccu-widget__meta {
+      font-family: var(--canccu-font-display);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--canccu-color-text);
+    }
+
+    /* The frames' sizes; a short list grown to fill its box keeps the growth's (rows-grow.ts). */
+    &:not([data-rows-grown]) .canccu-widget__row:not(.canccu-widget__row--others) {
+      .canccu-widget__name {
+        font-size: var(--canccu-banner-name);
+      }
+    }
+
+    /* The count's "playing" stands under it only on a banner grown into a hero (frame 10b). */
+    .canccu-widget__unit {
+      display: none;
+    }
+
+    /* Beside the heading, as top_games' window (games.css): a hero says its games and players,
+       a box how many play (frames r3-10a, r2-10c). */
+    .canccu-widget__subtitle {
+      position: absolute;
+      inset-block-start: calc(2 * var(--canccu-u));
+      inset-inline-end: calc(2.8 * var(--canccu-u));
+      margin: 0;
+      line-height: calc(4.8 * var(--canccu-u));
+      color: var(--canccu-color-text-muted);
+    }
+
+    .canccu-widget__total-games {
+      display: none;
+    }
+
+    /* The count spans the card's lines, as the frames' big number stands beside the name and who
+       plays; the name, the facts and the people share the first column. */
+    .canccu-widget__row:not(.canccu-widget__row--others) {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      /* `overflow` zeroes a flex item's automatic minimum, so without this a tight box shrinks the
+         row under its who line and clips it (the row fit, rows-fit.ts, is what keeps the list in). */
+      flex: none;
+      grid-template-rows: auto;
+      /* A banner grown taller than its lines keeps them together in its middle (frame 10b). */
+      align-content: center;
+
+      > .canccu-widget__meta {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+      }
+
+      > :is(.canccu-widget__name, .canccu-widget__fact, .canccu-widget__who) {
+        grid-column: 1;
+      }
+    }
+
+    /* The game's own art (the blurred cover Screen read, or game-art.ts's) behind the row, under
+       a veil of the theme's ground that keeps the name and the count readable; a row with no art
+       (a game without a name) keeps the theme tint the row draws without it. */
+    .canccu-widget__cover {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    .canccu-widget__row:has(> .canccu-widget__cover)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
+        color-mix(in srgb, var(--canccu-color-background) 20%, transparent)
+      );
+      /* The count's side thickens with the ground's lightness: generated art is a dark sky, so a
+         light theme's dark count fell under 3:1 over the thin end (Daylight); a dark theme's
+         ground keeps about the 20 % above. */
+      background: linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
+        oklch(from var(--canccu-color-background) l c h / calc(0.2 + 0.6 * l * l))
+      );
+    }
+
+    /* The grow step's facts (a game's own: since when, its peak): only where the box has the room
+       a grown row has, never in a full list's close rows. */
+    .canccu-widget__fact {
+      display: none;
+      margin: calc(0.3 * var(--canccu-u)) 0 0;
+      font-size: var(--canccu-type-meta);
+      line-height: 1.2;
+      /* The text colour: the muted one fell under 4.5:1 over a cover's art. */
+      color: var(--canccu-color-text);
+    }
+
+    &[data-rows-grown] .canccu-widget__fact {
+      display: block;
+      color: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
+    }
+
+    /* Grown banners share the box's height, as the frames' two games fill the hero (10b). A lone
+       game is not stretched: it grows a step and stands in the middle (below). */
+    &[data-rows-grown]
+      > .canccu-widget__body
+      > .canccu-widget__row:not(.canccu-widget__row--others, :only-child) {
+      flex: 1 1 0;
+    }
+  }
+
+  /* A lone game (the lead's brief, #1088): the banner grown as the grow step grows the frames'
+     two (10b): as tall as one of two would be, half the box (and twice the floor at least), with
+     its art, its facts and who plays, the content centred and the banner in the middle of the box
+     (no empty band over 40 % of it, #980). Over sparse-lists.css's lone card, its name over its
+     count, where the game has art, as two games are banners across a wide box only with art: the
+     art fills the width between the name and the count. A game with none stays that card. */
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing
+    > .canccu-widget__body
+    > .canccu-widget__row:only-child:not(.canccu-widget__row--others):has(> .canccu-widget__cover) {
+    display: grid;
+    flex: none;
+    align-content: center;
+    align-items: center;
+    gap: 0 calc(2.4 * var(--canccu-u));
+    min-height: min(100%, max(50%, calc(2 * var(--canccu-banner-floor))));
+    text-align: start;
+
+    > .canccu-widget__meta {
+      align-self: center;
+    }
+  }
+
+  .canccu-region
+    > .canccu-widget.canccu-widget--now_playing:has(
+      > .canccu-widget__body > .canccu-widget__row:only-child > .canccu-widget__cover
+    )
+    > .canccu-widget__body {
+    justify-content: center;
+  }
+
+  /* The count stands large beside the name, as the banner's number (frames r3-10a, 10b, r2-10c):
+     title in a box, number in a hero as tall as the Pulse's (below), a step over it on a banner grown into the hero; a lone
+     game is a card with a stat's count of its own (sparse-lists.css). type-scale.css sets them,
+     over its row step for lists. */
+  .canccu-region > .canccu-widget.canccu-widget--now_playing {
+    --canccu-banner-count: var(--canccu-type-title);
+  }
+
+  /* Two grown games in a wide box (sparse-lists.css) are banners too: the card's own gap. */
+  @container (aspect-ratio >= 1.4) {
+    /* The frames' two games (10a) are two banners across the box, not a column as wide as their
+       text (sparse-lists.css), where they have art: the art is what fills the width between the
+       name and the count. A game with none stays a column, its text close together. */
+    .canccu-region
+      > .canccu-widget.canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child):has(
+        > .canccu-widget__row > .canccu-widget__cover
+      ) {
+      /* canccu-grid: fixed screen — a lone banner or two, one column each in the box */
+      grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+    }
+
+    .canccu-region
+      > .canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child)
+      > .canccu-widget__row {
+      gap: calc(1.2 * var(--canccu-u));
+    }
+
+    /* The two banners share the box's height, as the frame's two games fill the hero (10b). */
+    .canccu-region
+      > .canccu-widget--now_playing[data-rows-grown]
+      > .canccu-widget__body:has(> :nth-child(2):last-child):has(
+        > .canccu-widget__row > .canccu-widget__cover
+      ) {
+      grid-auto-rows: minmax(0, 1fr);
+      align-content: stretch;
+    }
+  }
+
+  /* A hero as tall as the Pulse's has the frames' taller banners, its names a step larger; a
+     Dashboard hero is a box's size and keeps a box's. */
+  @container (height >= 60vmin) {
+    .canccu-region[data-role="hero"] > .canccu-widget--now_playing {
+      --canccu-banner-floor: calc(11.4 * var(--canccu-u));
+      --canccu-banner-name: var(--canccu-type-title);
+      --canccu-banner-count: var(--canccu-type-number);
+
+      .canccu-widget__total-games {
+        display: inline;
+      }
+
+      .canccu-widget__total-playing {
+        display: none;
+      }
+
+      /* Two or so games grown into the hero (frame 10b): the count large, "playing" under it. */
+      &[data-rows-grown]
+        .canccu-widget__row:not(.canccu-widget__row--others)
+        > .canccu-widget__meta {
+        display: grid;
+        /* canccu-grid: fixed screen — a grown banner's count, "playing" across under it */
+        grid-template-columns: auto auto;
+        align-items: end;
+        justify-items: center;
+
+        > .canccu-widget__unit {
+          display: block;
+          grid-column: 1 / -1;
+          font-family: var(--canccu-font-body, inherit);
+          font-size: var(--canccu-type-meta);
+          font-weight: 400;
+          /* The facts' colour: the muted one fell under 4.5:1 over a cover's art. */
+          color: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
+        }
+      }
+    }
+  }
+
+  /* The banners' type (frames r3-10a, 10b, r2-10b, r2-10c), under type-scale.css's selector for
+     the roles, so it outranks the list's row step there. */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget:not(
+      .canccu-widget--announcement,
+      .canccu-is-claim:not(
+        .canccu-widget--hot_game,
+        .canccu-widget--countdown,
+        .canccu-widget--stats
+      )
+    ) {
+    /* Playing now's banners: the name at the banner's own
+       step and the count large beside it, a title in a box and a number in a hero, as drawn; a
+       list grown keeps the steps below. */
+    &.canccu-widget--now_playing:not([data-rows-grown])
+      .canccu-widget__row:not(.canccu-widget__row--others) {
+      > .canccu-widget__name {
+        font-size: var(--canccu-banner-name) !important;
+      }
+
+      &:not(:only-child) > .canccu-widget__meta {
+        font-size: var(--canccu-banner-count) !important;
+      }
+    }
+
+    /* Two or so games grown into a hero as tall as the Pulse's (frame 10b): the count a step over
+       the number, as drawn. */
+    &.canccu-widget--now_playing[data-large][data-rows-grown]
+      .canccu-widget__row:not(.canccu-widget__row--others, :only-child)
+      > .canccu-widget__meta {
+      font-size: calc(1.5 * var(--canccu-type-number)) !important;
+    }
+
+    /* Under them the folded games' line, "+6 more games · 10 playing", a slim line at meta (frame
+       r2-10c): at the row step it took two lines, a banner's room. */
+    &.canccu-widget--now_playing
+      .canccu-widget__row--others
+      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__folded) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+  }
+}

@@ -48,12 +48,16 @@ const rowsOf = (n: number, band: boolean): string =>
     ? `repeat(${String(n - 1)}, minmax(0, 1fr)) var(--canccu-overlay-band)`
     : `repeat(${String(n)}, minmax(0, 1fr))`;
 
-/** Draws each region in its cells: the composed state's, or the overlay's room while it shows. */
+/**
+ * Draws each region in its cells: the composed state's, the overlay's room while it shows, or a
+ * list's merged column (`merged`, box-merge.ts).
+ */
 export function placeRegions(
   root: HTMLElement,
   drawn: Iterable<{ el: HTMLElement; state: Placed }>,
   rows: number,
   bar: boolean,
+  merged: ReadonlyMap<string, Area> = new Map(),
 ): void {
   const list = [...drawn];
   const room = bar
@@ -67,7 +71,7 @@ export function placeRegions(
   if (root.style.getPropertyValue("grid-template-rows") !== template)
     root.style.setProperty("grid-template-rows", template);
   for (const { el, state } of list) {
-    const a = room?.areas.get(state.id) ?? state.area;
+    const a = room?.areas.get(state.id) ?? merged.get(state.id) ?? state.area;
     const area = gridArea(a);
     if (el.style.getPropertyValue("grid-area") !== area) el.style.setProperty("grid-area", area);
     el.toggleAttribute("data-under-bar", room?.covered.has(state.id) === true);

@@ -178,6 +178,9 @@
     border-top: calc(0.25 * var(--canccu-u)) solid
       color-mix(in srgb, var(--canccu-color-text, #fff) 35%, transparent);
     color: var(--canccu-color-text-muted, currentColor);
+    /* The hours in the display face, as frame 10b draws them (the lead's plan-vs-build check). */
+    font-family: var(--canccu-font-display);
+    font-variant-numeric: tabular-nums;
     font-size: max(2.6vmin, min(calc(2.6 * var(--canccu-u)), 3.6cqh));
   }
 

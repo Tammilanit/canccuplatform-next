@@ -70,12 +70,13 @@ function openOrder(s, closes) {
  * column, and growing to the left from the line's second half.
  */
 function timeline(s, closes) {
+  // The hero's own, or the run of show's Hours page (#1088), where the built-ins now show them.
   const line = s.regions
-    .filter((r) => r.role === "hero")
     .flatMap((r) => r.widgets)
-    .find((w) => w.widget === "agenda_timeline");
+    .map((w) => (w.widget === "agenda_now" && w.view.hours ? { view: w.view.hours } : w))
+    .find((w) => w.widget === "agenda_timeline" || (w.widget === undefined && w.view));
   if (line === undefined || line.view.empty)
-    throw new Error("the demo zone's hero composed no coming hours");
+    throw new Error("the demo zone composed no coming hours");
   const columns = line.view.hours * 6;
   const col = Math.min(
     columns,

@@ -1,0 +1,201 @@
+/// <reference lib="dom" />
+/**
+ * The run of show's rows in a box too small for them all (#1088; the fit cascade's last step):
+ * the rows that do not fit are counted in one "+N more" line, never dropped unsaid, and a box
+ * whose rows grow after the fit (a late web font) is fitted again rather than cut.
+ */
+import { afterAll, describe, expect, it } from "vitest";
+import { POOL_NOW } from "./pool-facts.js";
+import { entry, inBox, start, stop } from "./box-fill-kit.js";
+import { tick } from "./player-browser.js";
+
+const browser = await start();
+afterAll(stop);
+
+const at = (h: number, m = 0) => `2026-12-02T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`; // prettier-ignore
+const row = (i: number, name: string, state: string) => ({
+  id: `it_${String(i)}`,
+  name,
+  state,
+  starts_text: `${String(13 + i)}:30`,
+  ends_text: `${String(14 + i)}:00`,
+  starts_at: at(11 + i, 30),
+  ends_at: at(12 + i),
+  delay_minutes: 0,
+  location: "Café",
+  kind: "activity",
+});
+const NAMES = ["Dinner", "Board games corner", "Pub quiz", "Speedrun showcase", "Movie night", "Breakfast"]; // prettier-ignore
+const view = { title: "Run of show", items: NAMES.map((n, i) => row(i, n, i === 0 ? "now" : "next")), later: [] }; // prettier-ignore
+
+/** The run of show with its Hours page, as compose sends it (any line: only its being there turns the pages). */
+const paged = {
+  ...view,
+  heading: "Run of show",
+  page: "Next",
+  pages: [{ state: "on" }, { state: "off" }],
+  hours: { items: [], empty: false, page: "Hours", pages: [{ state: "off" }, { state: "on" }] },
+};
+/** From the kit's clock to the start of a Next page (run-of-show.ts: Next 12 s, Hours 10 s). */
+const TO_NEXT = (22_000 - (POOL_NOW.getTime() % 22_000)) % 22_000;
+
+/** The shown rows' parts that reach under the page footer, by their text. */
+function underFooter(id: string): string[] {
+  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  const foot = box?.querySelector(":scope > .canccu-widget__pages")?.getBoundingClientRect();
+  if (box === null || foot === undefined) return ["no page footer"];
+  return [...box.querySelectorAll(".canccu-widget__row, .canccu-widget__row > *")]
+    .filter(
+      (el) =>
+        el.closest(".canccu-widget__pages") === null &&
+        el.getClientRects().length > 0 &&
+        el.getBoundingClientRect().bottom > foot.top + 1,
+    )
+    .map((el) => el.textContent);
+}
+
+interface Drawn {
+  off: number;
+  more: string | null;
+  over: boolean;
+}
+
+/** The rows folded away, the "+N more" line, and whether a shown row runs past the box. */
+function drawn(id: string): Drawn {
+  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  if (box === null) throw new Error("no box");
+  const foot = box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom);
+  const shown = [...box.querySelectorAll(".canccu-widget__row")].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+  return {
+    off: box.querySelectorAll(".canccu-widget__row--off").length,
+    more: box.querySelector(".canccu-widget__row--more")?.textContent ?? null,
+    over: shown.some((r) => r.getBoundingClientRect().bottom > foot + 1),
+  };
+}
+
+describe.skipIf(browser === undefined)(
+  "the run of show in a small box",
+  { timeout: 60_000 },
+  () => {
+    it("counts the rows it cannot show in one +N more line", async () => {
+      const d = await inBox("Dashboard box", { entry: entry("agenda_now", view) }, (page) =>
+        page.evaluate(drawn, "right_now"),
+      );
+      expect(d.off).toBeGreaterThan(0);
+      expect(d.more).toBe(`+${String(d.off)} more`);
+      expect(d.over).toBe(false);
+    });
+
+    // The lead's plan-vs-build check (frame r2-10c): past midnight the rows are headed by their
+    // day, and a cut day's line says which day it counts, "+4 more on Saturday".
+    it("heads the next day's rows with their weekday and counts them as that day's", async () => {
+      const next = (i: number, name: string) => ({ ...row(i, name, "next"), starts_at: `2026-03-15T${String(6 + i).padStart(2, "0")}:00:00Z` }); // prettier-ignore
+      const midnight = { ...paged, items: [row(0, "Dinner", "next")], later: NAMES.map((n, i) => next(i + 1, n)) }; // prettier-ignore
+      const d = await inBox("Dashboard box", { entry: entry("agenda_now", midnight) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return {
+          drawn: await page.evaluate(drawn, "right_now"),
+          days: await page.evaluate(() => [...document.querySelectorAll(".canccu-widget__day")].map((d) => d.textContent)), // prettier-ignore
+        };
+      }); // prettier-ignore
+      expect(d.days).toEqual(["Sunday"]);
+      expect(d.drawn.off).toBeGreaterThan(0);
+      expect(d.drawn.more).toBe(`+${String(d.drawn.off)} more on Sunday`);
+    });
+
+    it("keeps every row above the page footer, and counts the rest", async () => {
+      const d = await inBox(
+        "Dashboard box",
+        { entry: entry("agenda_now", paged) },
+        async (page) => {
+          await tick(page, TO_NEXT + 500);
+          return {
+            under: await page.evaluate(underFooter, "right_now"),
+            drawn: await page.evaluate(drawn, "right_now"),
+          };
+        },
+      );
+      expect(d.under).toEqual([]);
+      expect(d.drawn.more).toBe(`+${String(d.drawn.off)} more`);
+    });
+
+    it("draws a turn line between the page's name and its dots, as frame 10b", async () => {
+      const line = await inBox(
+        "Dashboard box",
+        { entry: entry("agenda_now", paged) },
+        async (page) => {
+          await tick(page, TO_NEXT + 500);
+          return page.evaluate(() => {
+            const foot = document.querySelector(".canccu-region--right_now .canccu-widget__pages");
+            const label = foot
+              ?.querySelector(".canccu-widget__page-label")
+              ?.getBoundingClientRect();
+            const dots = foot?.querySelector(".canccu-widget__dots")?.getBoundingClientRect();
+            if (foot === null || label === undefined || dots === undefined) return null;
+            const before = getComputedStyle(foot, "::before");
+            return { content: before.content, width: parseFloat(before.width), room: dots.left - label.right, image: before.backgroundImage }; // prettier-ignore
+          });
+        },
+      );
+      expect(line?.content).toBe('""');
+      expect(line?.image).toContain("gradient");
+      // The line takes most of the room between the name and the dots.
+      expect(line?.width ?? 0).toBeGreaterThan(0.5 * (line?.room ?? 0));
+    });
+
+    it("fits again when its rows grow after the fit", async () => {
+      const d = await inBox("Pulse rail", { entry: entry("agenda_now", view) }, async (page) => {
+        const before = await page.evaluate(drawn, "rail");
+        await page.addStyleTag({
+          content:
+            ".canccu-widget--agenda_now .canccu-widget__row { padding-block: 30px !important }",
+        });
+        await tick(page, 1000);
+        return { before, after: await page.evaluate(drawn, "rail") };
+      });
+      expect(d.after.over).toBe(false);
+      expect(d.after.off).toBeGreaterThan(d.before.off);
+      expect(d.after.more).toBe(`+${String(d.after.off)} more`);
+    });
+
+    // Frames r3-10a and r2-10b: the next item's card leads, a short day follows it, the footer
+    // stands at the box's bottom edge.
+    const ahead = (min: number) => new Date(POOL_NOW.getTime() + min * 60_000).toISOString();
+    const upcoming = (id: number, name: string, min: number, state = "next") => ({
+      ...row(id, name, state),
+      starts_text: `18:${String(min).padStart(2, "0")}`,
+      starts_at: ahead(min),
+    });
+    const next = {
+      ...paged,
+      items: [upcoming(0, "Dinner", 0, "now"), upcoming(1, "Last call", 12)],
+      later: [upcoming(2, "Warm-up", 22), upcoming(3, "Arena 2v2", 42)],
+    };
+
+    it("leads with the next item's card: its time, how long until it, its title, then the day", async () => {
+      const d = await inBox("Pulse rail", { entry: entry("agenda_now", next) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return page.evaluate(() => {
+          const box = document.querySelector<HTMLElement>(".canccu-region--rail > .canccu-widget");
+          const shown = [...(box?.querySelectorAll(".canccu-widget__row") ?? [])].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+          const size = (r: Element | undefined, part: string) => parseFloat(getComputedStyle(r?.querySelector(part) ?? document.body).fontSize); // prettier-ignore
+          const foot = box
+            ?.querySelector(":scope > .canccu-widget__pages")
+            ?.getBoundingClientRect();
+          const inner = box === null ? 0 : box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom); // prettier-ignore
+          return {
+            rows: shown.map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""),
+            card: shown[1]?.querySelector(".canccu-widget__in")?.textContent ?? null,
+            timeBig: size(shown[1], ".canccu-widget__starts") > size(shown[2], ".canccu-widget__starts"), // prettier-ignore
+            footGap: foot === undefined ? Number.NaN : inner - foot.bottom,
+          };
+        });
+      });
+      // What runs now stays a line above the card.
+      expect(d.rows.slice(0, 3)).toEqual(["Dinner", "Last call", "Warm-up"]);
+      expect(d.card).toBe("in 12 min");
+      expect(d.timeBig, "the card's time is bigger than a schedule line's").toBe(true);
+      expect(d.footGap, "the footer stands at the box's bottom edge").toBeLessThan(2);
+    });
+  },
+);

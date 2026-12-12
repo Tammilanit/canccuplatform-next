@@ -1,0 +1,40 @@
+/**
+ * Which steps of the fit cascade each list widget may take (#1088, fit-cascade.ts), keyed by its
+ * stable class, so a theme's own template of the widget fits the same way. Steps are the type
+ * scale's (#1030): title 5.5, band 4.4, row 4, the floor meta 3.4; a list grows at most to title
+ * (#1030 D4). Avatars and second lines drop under the band step (44 px at 1920).
+ */
+import type { Profile } from "./fit-cascade.js";
+
+const GROWING = [5.5, 4.4, 4, 3.4] as const;
+
+/** A list that may take columns and pages: voice rooms, a leaderboard. */
+const PAGED: Profile = { steps: GROWING, base: 4, leanBelow: 4.4, columns: true, pages: true };
+
+export const PROFILES: Readonly<Record<string, Profile>> = {
+  voice_rooms: PAGED,
+  leaderboard: PAGED,
+};
+
+/**
+ * A panel of names inside a widget the engine fits as a box of its own: the tournament lobby's
+ * "Still missing" (the lead's frame r2-01-rules-b draws that very list at five sizes).
+ */
+export const PANELS = ".canccu-widget__tourney--lobby .canccu-widget__tourney-panel";
+
+/** The boxes the engine fits: a widget of a profiled type, outside the header and the ticker. */
+export const FITTED = [
+  ...Object.keys(PROFILES).map(
+    (type) =>
+      `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
+  ),
+  PANELS,
+].join(", ");
+
+/** The widget type of a fitted box, from its stable class. */
+export function profileOf(box: Element): Profile | undefined {
+  if (box.matches(PANELS)) return PAGED;
+  for (const [type, profile] of Object.entries(PROFILES))
+    if (box.classList.contains(`canccu-widget--${type}`)) return profile;
+  return undefined;
+}

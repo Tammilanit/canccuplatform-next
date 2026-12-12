@@ -192,7 +192,9 @@ describe("now playing", () => {
     const many = Array.from({ length: 14 }, (_, i) => game(`g_${String(i)}`, `Game ${String(i)}`, 20 - i)); // prettier-ignore
     const view = playingView(many, [], T0) as { games: { players: number }[]; others: unknown };
     expect(view.games).toHaveLength(12);
-    expect(view.others).toEqual({ players: 7 + 8 });
+    // The two games past the twelfth: their players, and (#1088) how many they are, for the
+    // folded row's "+N more games".
+    expect(view.others).toEqual({ players: 7 + 8, game_count: 2 });
   });
 
   it("never names an activity: without the catalogue it is only the others", () => {

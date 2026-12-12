@@ -62,7 +62,10 @@ export const SHOW_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   ],
   climber: [
     el("p", "title", [f("title")]),
-    el("p", "show-value", [t("▲"), el("strong", null, [f("delta")])]),
+    el("p", "show-value", [
+      el("span", null, [], { class: [t("canccu-widget__trend canccu-widget__trend--up")] }),
+      el("strong", null, [f("delta")]),
+    ]),
     who(),
     el("p", "show-line", [f("text")]),
   ],

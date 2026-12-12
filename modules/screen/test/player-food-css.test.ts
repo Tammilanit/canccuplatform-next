@@ -67,7 +67,7 @@ describe("food.css", () => {
     expect(rulesOf(`${BOX} .canccu-widget__name`)).not.toMatch(/white-space|text-overflow/);
   });
 
-  it("steps its type down with the fit (fit.ts), never under 27 px at 1080p (2.8 units)", () => {
+  it("steps its type down with the fit (fit-text.ts), never under 27 px at 1080p (2.8 units)", () => {
     const stepped = (base: number, floor = 2.8) =>
       new RegExp(
         `font-size:\\s*max\\(${floor} \\* var\\(--canccu-u\\), calc\\(${base} \\* var\\(--canccu-u\\) \\* var\\(--canccu-fit, 1\\)\\)\\);`,
@@ -77,7 +77,7 @@ describe("food.css", () => {
     expect(rulesOf(`${BOX} .canccu-widget__big`)).toMatch(stepped(7.4, 4.4));
     expect(rulesOf(`${BOX} .canccu-widget__name`)).toMatch(stepped(4.4));
     expect(rulesOf(`${BOX} .canccu-widget__row .canccu-widget__meta`)).toMatch(stepped(3.4));
-    expect(read("fit.ts")).toContain('`.canccu-region:not([data-role="ticker"]) > ${FOOD}`');
+    expect(read("fit-text.ts")).toContain('`.canccu-region:not([data-role="ticker"]) > ${FOOD}`');
   });
 
   it("shows two orders at most in the venue rail, so a long status never pushes one half out", () => {

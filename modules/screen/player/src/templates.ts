@@ -7,7 +7,7 @@ import type { TreeNode } from "./tree.js";
 import { ANNOUNCEMENT } from "./announce-template.js";
 import { GAMES_TEMPLATES } from "./templates-games.js";
 import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
-import { LIVING_TEMPLATES } from "./templates-living.js";
+import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
 import { POP_TEMPLATES } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
@@ -28,6 +28,8 @@ const AGENDA_ROW = el(
   "li",
   null,
   [
+    // The weekday over the first item of a new day (run-of-show.ts, the player's; frame r2-10c).
+    sec("day_heading", el("span", "day", [f("day_heading")])),
     el("span", "state", [f("state")]),
     el("strong", "name", [f("name")]),
     sec("ends_text", el("span", "until", [t("until "), f("ends_text")])),
@@ -36,6 +38,9 @@ const AGENDA_ROW = el(
     el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
       class: [t("canccu-widget__delay canccu-widget__delay--"), f("state")],
     }),
+    // "in 12 min": left empty, the player counts it (widget.ts, fillCountdowns); only the run of
+    // show's next-item card draws it (run-of-show.css).
+    sec("starts_at", el("time", "in", [], { datetime: [f("starts_at")] })),
   ],
   { class: [t("canccu-widget__row canccu-widget__row--"), f("state")] },
 );
@@ -97,7 +102,25 @@ const figure = (field: string, label: TreeNode[]): TreeNode =>
 const FROM_CREW: TreeNode = sec("from_crew", el("p", "kicker", [t("From the crew")]));
 
 export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
-  clock: [el("p", "meta", [f("date")]), el("time", "big", [f("time")], { datetime: [f("iso")] })],
+  // The header's schedule chips (#1088) before the date and time; header-chips.ts shows two.
+  clock: [
+    sec(
+      "chips",
+      el(
+        "span",
+        "chip",
+        [
+          el("span", "chip-label", [f("label")]),
+          el("strong", "chip-text", [f("text")]),
+          el("span", "chip-time", [f("time")]),
+          sec("detail", el("span", "chip-detail", [t("· "), f("detail")])),
+        ],
+        { "data-kind": [f("kind")] },
+      ),
+    ),
+    el("p", "meta", [f("date")]),
+    el("time", "big", [f("time")], { datetime: [f("iso")] }),
+  ],
   // Each row is labelled (NOW, NEXT), so "Now and next" above them would say it twice. While no
   // row runs now, the box's heading says what it holds ("Coming next", the PO's of #918) and the
   // Dashboard's look drops each row's NEXT (dashboard.css); elsewhere the heading stays out.
@@ -109,8 +132,11 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
         class: [t("canccu-widget__title canccu-widget__heading")],
       }),
     ),
-    el("ul", "body", [sec("items", AGENDA_ROW)]),
+    // `day` is the player's (run-of-show.ts): the short schedule after the next item's card, only
+    // in a box with both pages.
+    el("ul", "body", [sec("items", AGENDA_ROW), sec("day", AGENDA_ROW)]),
     QR,
+    PAGES,
   ],
   // `starts_text`, `location` and `delay_minutes` are the player's (hero-rail.ts): the countdown's
   // view-model has only the target, so the player adds what the rail's row of the same item says.

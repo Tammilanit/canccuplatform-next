@@ -17,8 +17,22 @@ import { placeDay } from "./stack/day.mjs";
 
 const HOUR_MS = 3600_000;
 
-const playsLine = (r: { order: number[]; widgets: { widget: string }[] }): boolean =>
-  r.order.some((i) => r.widgets[i]?.widget === "agenda_timeline");
+interface Box {
+  order: number[];
+  widgets: { widget: string; view: Record<string, unknown> }[];
+}
+
+/** The line a box plays: its own coming hours, or the run of show's Hours page (#1088). */
+function lineOf(r: Box | undefined): Record<string, unknown> | undefined {
+  for (const i of r?.order ?? []) {
+    const w = r?.widgets[i];
+    if (w?.widget === "agenda_timeline") return w.view;
+    const hours = w?.widget === "agenda_now" ? w.view.hours : undefined;
+    if (typeof hours === "object" && hours !== null) return hours as Record<string, unknown>;
+  }
+  return undefined;
+}
+const playsLine = (r: Box): boolean => lineOf(r) !== undefined;
 
 /** The stack fixture's run of show (day.mjs) as the agenda module gives it, seeded at `seeded`. */
 function demoAgenda(seeded: number): AgendaItem[] {
@@ -83,12 +97,9 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     ({ at, timeZone, layoutId }) => {
       const nowMs = Date.parse(at);
       // The box whose share holds the run of show (#977): the hero or another of the pool.
-      const hero = compose(nowMs, timeZone, layoutId).regions.find(playsLine);
-      const index = hero?.widgets.findIndex((w) => w.widget === "agenda_timeline") ?? -1;
-      expect(hero?.order).toContain(index);
-      const view = hero?.widgets[index]?.view as Record<string, unknown>;
-      expect(view.empty).toBe(false);
-      expect((view.items as unknown[]).length).toBeGreaterThan(0);
+      const view = lineOf(compose(nowMs, timeZone, layoutId).regions.find(playsLine));
+      expect((view?.items as unknown[] | undefined)?.length).toBeGreaterThan(0);
+      if (view === undefined) return;
       // The window starts at the event's hour (02:00) and runs past midnight's turn, not to it.
       expect(Date.parse(view.from as string)).toBe(nowMs - 30 * 60_000);
       const hours = view.hours as number;

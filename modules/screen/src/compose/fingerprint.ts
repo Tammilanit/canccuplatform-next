@@ -32,6 +32,8 @@ export interface FingerprintInput {
   scene?: ZoneScene | null;
   /** Moments' preload: a new video is a new version, so the screens fetch it ahead. */
   prefetch?: readonly string[];
+  /** The header's schedule chips (#1088): they appear and change their words by the clock alone. */
+  chips?: readonly unknown[];
 }
 
 /**
@@ -59,6 +61,8 @@ export function zoneFingerprint(input: FingerprintInput): string {
     ...(input.prefetch === undefined || input.prefetch.length === 0
       ? {}
       : { prefetch: input.prefetch }),
+    // Absent while none is due, as the preload, so a zone's version stays as it was before.
+    ...(input.chips === undefined || input.chips.length === 0 ? {} : { chips: input.chips }),
   };
   return createHash("sha256").update(JSON.stringify(stable)).digest("base64url");
 }

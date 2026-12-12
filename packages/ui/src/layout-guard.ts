@@ -8,7 +8,8 @@
  */
 
 /** Which rule a problem breaks. */
-export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale";
+// prettier-ignore
+export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale" | "clipped";
 
 /**
  * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of these
@@ -64,6 +65,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     a.right <= b.right + SLACK &&
     a.top >= b.top - SLACK &&
     a.bottom <= b.bottom + SLACK;
+  /** The part of `a` inside `b`. */
+  const within = (a: Rect, b: Rect): Rect => ({ left: Math.max(a.left, b.left), right: Math.min(a.right, b.right), top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) }); // prettier-ignore
   const clips = (el: Element) => {
     const s = css(el);
     return s.overflowX !== "visible" || s.overflowY !== "visible";
@@ -190,16 +193,33 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       unit > 0 &&
       !layout.classList.contains("canccu-layout--ambient");
     let edgeHit: Element | undefined;
+    // A list's items ending in "…": one nick too wide at the floor may (rule 7, #1088), no more.
+    const dotted = new Map<Element, Element[]>();
     for (const el of texts) {
-      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023):
-      // whether it may hide them is the cut check's.
+      // The lines its own clip hides are laid out past it, and drawn nowhere (a clamp's, #1023),
+      // and so is the rest of a line it ends in "…" (#1088): whether it may hide them is the cut
+      // check's, so a box around it is judged on what it draws.
       const own = el.getBoundingClientRect();
-      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)) : lines(el);
+      const rects = clips(el) ? lines(el).filter((r) => overlap(r, own)).map((r) => within(r, own)) : lines(el); // prettier-ignore
       // Cut inside its own box: more text than the box shows, and no "…" to say so.
       const s = css(el);
       const px = parseFloat(s.fontSize);
       if (scaled && el.tagName !== "IMG" && !STEPS.some((n) => Math.abs(px - n * unit) <= 0.5))
         add("scale", box, el, `its text is ${String(Math.round(px))} px, off the type scale (${STEPS.map((n) => String(Math.round(n * unit))).join(", ")} px)`); // prettier-ignore
+      // A glow cut into a rectangle by the text's own clip (#1088, r2-style.md: only ellipsized
+      // text may clip): its blur reaches past the clip's padding box.
+      const blur = Math.max(0, ...[...s.textShadow.matchAll(/px\s+[-\d.]+px\s+([\d.]+)px/g)].map((m) => parseFloat(m[1] ?? "0"))); // prettier-ignore
+      if (blur > 0 && clips(el) && !dotsAcross(s)) {
+        const r = el.getBoundingClientRect();
+        const b = (side: string) => parseFloat(s.getPropertyValue(`border-${side}-width`));
+        const pad = { left: r.left + b("left"), right: r.right - b("right"), top: r.top + b("top"), bottom: r.bottom - b("bottom") }; // prettier-ignore
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        const glow = (t: DOMRect) => ({ left: t.left - blur / 2, right: t.right + blur / 2, top: t.top - blur / 2, bottom: t.bottom + blur / 2 }); // prettier-ignore
+        if ([...range.getClientRects()].some((t) => t.width > 0 && !inside(glow(t), pad)))
+          add("clipped", box, el, `its glow of ${String(blur)} px is cut at its own edge`);
+      }
+      if (clips(el) && dotsAcross(s) && el.scrollWidth > el.clientWidth + SLACK) { const k = el.closest("ul, ol") ?? box.widget; dotted.set(k, [...(dotted.get(k) ?? []), el]); } // prettier-ignore
       if (
         clips(el) &&
         ((el.scrollWidth > el.clientWidth + SLACK && !dotsAcross(s)) ||
@@ -273,6 +293,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         }
       }
     }
+    for (const [, els] of dotted)
+      if (els.length > 1) add("cut", box, els[0] ?? box.widget, `${String(els.length)} items of one list end in "…"`); // prettier-ignore
     if (edgeHit !== undefined && role !== "ticker")
       add("padding", box, edgeHit, `it runs to within ${EDGE.toFixed(0)} px of its box's edge`);
     // The marks over each other.
@@ -364,6 +386,7 @@ export function layoutSummary(problems: LayoutProblem[]): string[] {
     lines.push(`Headings differ in ${String(heads.length)} ${heads.length === 1 ? "box" : "boxes"}: ${list(heads)}`); // prettier-ignore
   const say: [LayoutCheck, string][] = [
     ["cut", "Text is cut in"],
+    ["clipped", "A glow is cut into a rectangle in"],
     ["outside", "Content spills out of"],
     ["padding", "Content touches the edge of"],
     ["marks", "Turn marks cover text in"],

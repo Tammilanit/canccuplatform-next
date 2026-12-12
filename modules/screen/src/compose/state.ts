@@ -44,7 +44,9 @@ import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodClaim } from "./food-view.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
+import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
 import type { DraftUse, PreviewLook } from "../preview/look.js";
 
@@ -280,7 +282,8 @@ export async function composeZone(
   // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
   // version at each count for nothing.
   if (facts.phase !== "wind_down") used.delete("today_numbers");
-  const lineUsed = used.has("agenda_timeline");
+  // The run of show draws the line as its Hours page (#1088), so its window moves the version too.
+  const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
   const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook); // prettier-ignore
@@ -322,6 +325,8 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
+    chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey),
   ].filter((t) => t != null);
   return {
     fingerprint: zoneFingerprint({
@@ -339,6 +344,8 @@ export async function composeZone(
       play: read.play,
       scene: read.told.scene,
       prefetch: read.prefetch,
+      // What the chips say moves with the clock, which the fingerprint leaves out.
+      chips: (viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? [],
     }),
     zone: read.zone,
     showName: read.showName,

@@ -34,12 +34,44 @@ const MOVE: readonly TreeNode[] = [
 export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   now_playing: [
     el("p", "title", [t("Playing now")]),
+    // Beside the heading (frames r3-10a, r2-10c): a hero's "5 games · 16 players", a box's
+    // "19 playing" (games-banner.css picks one); playing-people.ts words both.
+    sec(
+      "playing_text",
+      el("p", "subtitle", [
+        el("span", "total-games", [f("total_text")]),
+        el("span", "total-playing", [f("playing_text")]),
+      ]),
+    ),
     el("ul", "body", [
       sec(
         "games",
         el("li", "row", [
+          // The game's own art behind the row: its cover where Screen read one (stage.ts,
+          // withGameArt), else the player's own (game-art.ts).
+          sec("art_url", img("art_url", "cover")),
           el("strong", "name", [f("name")]),
-          el("span", "meta", [f("players"), trend("trend"), ...MOVE]),
+          // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).
+          el("span", "meta", [f("players"), trend("trend"), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
+          // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
+          // where the view carries it; the facts draw only in a box with room (games-banner.css).
+          sec("facts", el("p", "fact", [f("text")])),
+          sec(
+            "nicks",
+            el("p", "who", [
+              el("span", "avatars", [sec("avatars", el("span", "avatar", [f("letter")]))]),
+              el("span", "nicks", [f("nicks")]),
+              sec("more", el("span", "more", [t("+"), f("more")])),
+              // Shown instead where the second nick has no room (who-fit.ts): the first and "+N".
+              sec(
+                "folded",
+                el("span", "who-folded", [
+                  el("span", "nicks", [f("nick")]),
+                  el("span", "more", [t("+"), f("more")]),
+                ]),
+              ),
+            ]),
+          ),
         ]),
       ),
       // The games not listed and the activities that match no game: counted, never named.
@@ -48,7 +80,12 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el(
           "li",
           null,
-          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("players")])],
+          [
+            el("strong", "name", [t("Other games")]),
+            el("span", "meta", [f("players")]),
+            // Never drawn (games.css): the games it holds, for rows-fit.ts's "+N more games".
+            sec("game_count", el("span", "unlisted", [f("game_count")])),
+          ],
           { class: [t("canccu-widget__row canccu-widget__row--others")] },
         ),
       ),
@@ -58,8 +95,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     QR,
   ],
   // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with
-  // its "new" or "rising" tag, a bar against the leader, the hours with the move against an hour
-  // ago. No banner yet: the catalogue's covers come with the games module.
+  // its "new" or "rising" tag, the hours with the move against an hour ago, the leader's art at
+  // the box's right (frame r2-10c; games.css).
   top_games: [
     el("p", "title", [t("Top games")]),
     // The window beside the heading, at the type scale's meta step (#1030): each row says "h".
@@ -69,13 +106,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "games",
         el("li", "row", [
           el("span", "rank", [f("rank")]),
-          el("span", "game", [
-            el("strong", "name", [f("name")]),
-            el("span", null, [], {
-              class: [t("canccu-widget__bar canccu-widget__bar--"), f("level")],
-              "aria-hidden": [t("true")],
-            }),
-          ]),
+          el("span", "game", [el("strong", "name", [f("name")])]),
           el("span", "meta", [
             f("hours"),
             t(" h"),

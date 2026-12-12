@@ -1,10 +1,12 @@
 // Every widget fills its box (#980), in the screen shots: the countdown, the hot game, the food
-// box, Right now, Playing now, Top games and the voice rooms each in the Pulse's hero and rail and
-// in Dashboard boxes, with full data and with one or two rows (a box grown over its neighbour's
+// box, Right now and Playing now each in the Pulse's hero and rail, Top games and the voice rooms
+// in its rail (the hero plays only its features, #1088), and each in Dashboard boxes, with full data and with one or two rows (a box grown over its neighbour's
 // cells too, the PO's one game in a 1280 × 450 box). Handed, as the demo stack has no bot for the
 // statistics (handed.mjs); test/player-box-fill.browser.test.ts and player-box-sparse hold the
 // same boxes to their bounds in Chromium, and the shot checks each box's height here once more.
 import { GAME, SAMPLE } from "./handed.mjs";
+import { playingGames } from "./playing-fixture.mjs";
+import { FRAME_PULSE, runOfShow } from "./redesign-frames.mjs";
 import { FILL_FACTS, drawnParts, emptiestBand, fillLimit } from "./clear.mjs";
 
 const at = (column, row, columns, rows) => ({ column, row, columns, rows });
@@ -33,8 +35,6 @@ const CODE = (() => {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 })(); // prettier-ignore
 
-const NAMES = ["Demo Game", "Demo Racer", "Demo Quest", "Demo Arena", "Demo Kart", "Demo Tactics"];
-
 /** Each widget's view with `rows` rows where it lists any, built when the view is handed. */
 const WIDGETS = {
   countdown: () =>
@@ -57,11 +57,13 @@ const WIDGETS = {
     }); // prettier-ignore
   },
   stats: () => entry("stats", SAMPLE.stats),
+  // The Pulse's rail is four of the grid's twelve columns wide.
+  run_of_show: (s) => entry("agenda_now", runOfShow(s, 4)),
   now_playing: (_s, rows = 5) =>
     entry("now_playing", {
       available: true,
-      games: NAMES.slice(0, rows).map((name, i) => ({ game_id: `g_${i + 1}`, name, players: 24 - 3 * i })),
-    }), // prettier-ignore
+      games: playingGames(rows),
+    }),
   top_games: (_s, rows = 12) => {
     const games = SAMPLE.top_games.games.slice(0, rows);
     // A short list folds nothing into "Other games".
@@ -87,11 +89,14 @@ const BOXES = {
   "pulse-fill-food": { hero: put("food"), rail: put("stats") },
   "pulse-fill-stats": { hero: put("stats"), rail: put("now_playing") },
   "pulse-fill-playing": { hero: put("now_playing"), rail: put("top_games") },
-  "pulse-fill-top-games": { hero: put("top_games"), rail: put("voice_rooms") },
-  "pulse-fill-voice": { hero: put("voice_rooms"), rail: put("countdown") },
+  // Eight games in the hero: five banners and "+3 more games" (#1088, frame r2-10b).
+  "pulse-fill-playing-8": { hero: put("now_playing", 8), rail: put("top_games") },
+  // The hero plays only its features (widgets.md, Hero features): the plain lists fill the rail.
+  "pulse-fill-top-games": { hero: put("stats"), rail: put("top_games", 5) },
+  "pulse-fill-voice": { hero: put("countdown"), rail: put("voice_rooms") },
   "pulse-sparse-playing": { hero: put("now_playing", 1), rail: put("top_games", 2) },
-  "pulse-sparse-top-games": { hero: put("top_games", 1), rail: put("voice_rooms", 2) },
-  "pulse-sparse-voice": { hero: put("voice_rooms", 1), rail: put("now_playing", 2) },
+  "pulse-sparse-top-games": { hero: put("hot_game"), rail: put("top_games", 1) },
+  "pulse-sparse-voice": { hero: put("now_playing", 2), rail: put("voice_rooms", 1) },
   "dashboard-fill": {
     hero: put("now_playing"), online: put("hot_game"), voice: put("food"),
     top_games: put("stats"), right_now: put("countdown"), rail: put("voice_rooms"),
@@ -119,10 +124,17 @@ const BOXES = {
 
 export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
 
-/** The server's state with the boxes of `view` each held on its one widget. */
-function withBoxes(view) {
+/** The redesign's Pulse frames (frame-shots.mjs): Playing now in the hero, the run of show in the rail. */
+const FRAME_BOXES = Object.fromEntries(
+  Object.entries(FRAME_PULSE).map(([view, { games }]) => [view, { hero: put("now_playing", games), rail: put("run_of_show") }]), // prettier-ignore
+);
+
+/**
+ * The server's state with the boxes of `view` each held on its one widget: a name in WIDGETS, or
+ * a view handed whole (pvb-shots.mjs).
+ */
+export function withBoxes(view, boxes = BOXES[view]) {
   return (s) => {
-    const boxes = BOXES[view];
     const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
     const rail = s.regions.find((r) => r.id === "rail");
     if (rail === undefined || !Object.keys(boxes).every((id) => placed.has(id)))
@@ -130,7 +142,7 @@ function withBoxes(view) {
     const drawn = Object.entries(boxes).map(([id, { widget, rows, area }]) => ({
       ...rail, id, role: id === "hero" || id === "rail" ? id : null, area: area ?? placed.get(id).area,
       rotation: "sequence", idle: "logo", idle_view: null, claim: null,
-      widgets: [WIDGETS[widget](s, rows)], order: [0],
+      widgets: [typeof widget === "function" ? widget(s) : WIDGETS[widget](s, rows)], order: [0],
     })); // prettier-ignore
     // A grown box takes its neighbour's cells: Online's 8 × 5 leaves no Voice.
     const gone = boxes.online?.area === GROWN ? ["voice"] : [];
@@ -140,6 +152,7 @@ function withBoxes(view) {
 }
 
 export const FILL_HANDS = Object.fromEntries(FILL_VIEWS.map(([view]) => [view, withBoxes(view)]));
+export const FRAME_HANDS = Object.fromEntries(Object.entries(FRAME_BOXES).map(([view, boxes]) => [view, withBoxes(view, boxes)])); // prettier-ignore
 
 /** The widget's class where its name in WIDGETS is short. */
 const CLASS = { food: "food_status" };

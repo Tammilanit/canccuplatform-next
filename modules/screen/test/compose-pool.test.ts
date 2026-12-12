@@ -239,14 +239,13 @@ describe("which boxes take the pool", () => {
   });
 
   it("lets a statistics box with no share of the pool give its cells to its neighbour", () => {
-    // Four live widgets (the coming hours too) for six boxes (#977): Online takes the run of
-    // show and Voice's cells, Right now Top games' cells; no box shows its logo all evening.
+    // Four live widgets for six boxes (#977), the coming hours inside the run of show (#1088): the
+    // hero fills the waiting boxes' cells; no box shows its logo all evening.
     const next = facts().agenda?.next ?? [];
     const regions = build({ layoutId: "dashboard" }, { facts: facts({ timeline: next }) });
-    expect(played(regionOf(regions, "online"))).toContain("agenda_timeline");
+    expect(played(regionOf(regions, "rail"))).toContain("agenda_now");
     const ids = regions.map((r) => r.id);
-    for (const id of ["voice", "top_games"]) expect(ids).not.toContain(id);
-    expect(regionOf(regions, "online")?.area).toMatchObject({ columns: 8, rows: 5 });
-    expect(regionOf(regions, "right_now")?.area).toMatchObject({ columns: 8, rows: 5 });
+    for (const id of ["voice", "top_games", "online"]) expect(ids).not.toContain(id);
+    expect(regionOf(regions, "hero")?.area).toMatchObject({ columns: 8, rows: 10 });
   });
 });

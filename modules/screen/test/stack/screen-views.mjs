@@ -8,6 +8,8 @@ import { EXTRA_VIEWS } from "./handed-extra.mjs";
 import { GRAPH_THEMES, GRAPH_VIEWS } from "./graph-shots.mjs";
 import { POOL_HANDS } from "./pool-shots.mjs";
 import { FILL_VIEWS } from "./box-fill-shots.mjs";
+import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
+import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
 
 export const THEMES = [
   "terminal",
@@ -93,6 +95,11 @@ export const themedLayoutViews = (theme) => [
   ["dashboard-chat", "dashboard"],
   // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
   ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
+  // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead
+  // holds them against.
+  ...(FRAME_THEMES.includes(theme) ? FRAME_VIEWS : []),
+  // The lead's plan-vs-build shots, one per frame (#1088, pvb-shots.mjs).
+  ...(theme === PVB_THEME ? PVB_VIEWS : []),
 ];
 // Level-up's 4K is the Pulse's and the frames' only: its other layouts set fixed sizes in rem.
 export const landscapeOf = (theme) =>
@@ -129,6 +136,13 @@ const WIDE = new Set(
     views.map(([view, size]) => nameOf(theme, view, size)),
   ),
 );
+
+/**
+ * The lead's plan-vs-build shots (pvb-shots.mjs, #1088), drawn only in Synthwave: taken in every
+ * run of Synthwave, and in a run of the default theme whenever a change affects them, by name or
+ * as a file that names no view, so a pull request shows the lead its frames without a full run.
+ */
+const PVB = new Set(PVB_VIEWS.map(([view]) => nameOf(PVB_THEME, view, HD[0])));
 
 /** The views a theme's pass takes while it is published, with their sizes: #787's strips, WIDE_VIEWS. */
 export const themedViews = (theme) => [
@@ -237,10 +251,11 @@ export function chosen({
   const sized = (n) =>
     sizeOf(n) === "1920x1080" ||
     (book && (sizeOf(n) === "1080x1920" || BOOK_4K.includes(attemptOf(n))));
-  const keep = (n) =>
-    WIDE.has(n)
-      ? themes.includes(themeOf(n)) || shots !== null
-      : themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
+  const keep = (n) => {
+    if (WIDE.has(n)) return themes.includes(themeOf(n)) || shots !== null;
+    if (PVB.has(n)) return themes.includes(PVB_THEME) || shots !== null || themes.includes("default"); // prettier-ignore
+    return themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
+  };
   let attempts = [...new Set(all.filter(keep).map(attemptOf))];
   if (shots) {
     const named = new Set(shots.map(attemptOf));

@@ -15,7 +15,7 @@ import { poolShares } from "./pool-share.js";
 import { shuffled } from "./seeded.js";
 import type { HeaderMode, HubQrMode } from "./parts.js";
 import { grown, traded } from "./showcase.js";
-import { handedOver, isUpright, isWaiting } from "./waiting.js";
+import { foldedLine, handedOver, isUpright, isWaiting, takesColumn } from "./waiting.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -161,6 +161,7 @@ function sharesOf(boxes: readonly LayoutRegion[], layout: Layout, input: BuildIn
       const home = r.widgets.map((e) => e.widget);
       return [{ id: r.id, hero: role === "hero", area: r.area, home, live }];
     }),
+    layout.grid,
   );
 }
 
@@ -216,7 +217,10 @@ function settled(
       swapped.filter((r) => !waiting.has(r.id)),
       swapped.filter((r) => waiting.has(r.id)),
       input,
-    ) ?? handedOver(swapped, waiting, stacked);
+    ) ??
+    handedOver(swapped, waiting, stacked, (r) =>
+      takesColumn(r, boxWidgets(r, input.zone.regions), layout),
+    );
   let waiting = new Set<string>();
   for (;;) {
     const placed = placedWith(waiting);
@@ -364,7 +368,11 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
   const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };
   // The zone's boxes first, then the trade, then the waiting boxes leave, then the hero grows or,
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
-  const boxes = placedBoxes(layout, input.zone.regions);
+  const boxes = foldedLine(
+    placedBoxes(layout, input.zone.regions),
+    (r) => boxWidgets(r, input.zone.regions),
+    layout.grid,
+  );
   const swapped = traded(boxes, input.zone.regions, input.zone.heroRegion ?? null);
   const { placed, shares } = settled(swapped, layout, input);
   const built = placed.flatMap((r) => regionsOf(r, layout, input, shares));

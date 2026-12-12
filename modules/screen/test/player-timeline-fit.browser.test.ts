@@ -62,7 +62,7 @@ function view(hours: number, nowMs: number) {
   };
 }
 
-async function axisOf(hours: number) {
+async function axisOf(hours: number, css = "") {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const hero = state.regions.find((r) => r.id === "hero");
@@ -80,7 +80,7 @@ async function axisOf(hours: number) {
       view: { qr: null, stale: false, empty: false, ...view(hours, Date.parse(state.time)) },
     },
   ];
-  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), "");
+  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), css);
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
@@ -91,6 +91,7 @@ async function axisOf(hours: number) {
       const r = range.getBoundingClientRect();
       return {
         off: el.classList.contains("canccu-widget__tick--off"),
+        face: getComputedStyle(el).fontFamily,
         left: r.left,
         right: r.right,
         top: r.top,
@@ -103,6 +104,12 @@ async function axisOf(hours: number) {
 }
 
 describe.skipIf(browser === undefined)("the coming hours' axis stride", { timeout: 60_000 }, () => {
+  // The lead's plan-vs-build check (frame 10b): the axis times in the display face.
+  it("draws the hours in the display face", async () => {
+    const ticks = await axisOf(3, ':root{--canccu-font-display:"Demo Display"}');
+    expect(ticks.map((t) => t.face)).toEqual(ticks.map(() => '"Demo Display"'));
+  });
+
   it("keeps every hour's time where there is room", async () => {
     expect((await axisOf(3)).map((t) => t.off)).toEqual([false, false, false, false]);
   });

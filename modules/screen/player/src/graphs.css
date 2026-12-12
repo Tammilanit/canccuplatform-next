@@ -18,7 +18,7 @@
 
   /*
    * The heading on one line with its peak beside it, in every theme (guards.css, #1006):
-   * fitHeads (fit.ts) steps both down while they do not fit, and only a heading still too long at
+   * fitHeads (fit-text.ts) steps both down while they do not fit, and only a heading still too long at
    * the readable floor ends in "…".
    */
   .canccu-widget--activity_graph .canccu-widget__head {

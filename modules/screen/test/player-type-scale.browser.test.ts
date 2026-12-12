@@ -239,14 +239,15 @@ describe.skipIf(browser === undefined)(
   () => {
     for (const [look, css] of [["the built-in look", () => plainCss()], ["Synthwave", () => synthwaveCss()]] as const)
     for (const size of SIZES)
-      it(`shows 5 games and Other games, and all 6 rooms, at ${size.join(" × ")} in ${look}`, async () => {
+      it(`shows 5 top games, two banners of games and the rest folded, and all 6 rooms, at ${size.join(" × ")} in ${look}`, async () => {
         if (browser === undefined || code === undefined) throw new Error("no browser");
         const page = await screenPage(browser, code, size, Date.parse(STATE.time), await css());
         try {
           await draw(page, withRooms(LISTS));
           const lists = await page.evaluate(rowsOf);
           expect(lists.top_games).toEqual([5, true]);
-          expect(lists.right_now).toEqual([5, true]);
+          // Playing now's banners (#1088, frame r2-10c): two and "+N more games" in a box.
+          expect(lists.right_now).toEqual([2, true]);
           expect(lists.voice).toEqual([6, false]);
           // Top games' peak column stays out of a 4-column box, leaving the name its room (C2).
           const peaks = await page.$$eval(".canccu-widget--top_games .canccu-widget__peak", (p) => p.filter((e) => getComputedStyle(e).display !== "none").length); // prettier-ignore
@@ -256,7 +257,7 @@ describe.skipIf(browser === undefined)(
           hero.widgets = [...hero.widgets, { ...(entries().get("countdown") as object) }];
           hero.order = [0, 1];
           await draw(page, state);
-          expect((await page.evaluate(rowsOf)).hero).toEqual([5, true]);
+          expect((await page.evaluate(rowsOf)).hero).toEqual([2, true]);
           expect(await page.evaluate(offScale)).toEqual([]);
         } finally {
           await page.close();

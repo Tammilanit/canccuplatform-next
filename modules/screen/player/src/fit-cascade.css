@@ -1,0 +1,129 @@
+/*
+ * The fit cascade's look (#1088; fit-engine.ts sets the attributes): a fitted list's rows at the
+ * step its plan took, avatars and second lines dropped when lean, columns read down then across
+ * (the lead's frame `r2-01-rules-b-fit-cascade`), one page on screen, the "+N more" line, and the
+ * page dots. A name still too wide at the floor ends in "…", and only then is it clipped, so a
+ * glow is never cut (r2-style.md, Text and glow). In `canccu-base`, so a theme restyles it.
+ */
+@layer canccu-base {
+  .canccu-region > .canccu-widget[data-fit-stage] {
+    --canccu-type-row: calc(var(--canccu-fit-step, 4) * var(--canccu-u));
+  }
+
+  /* The list takes the box's height under its heading, so its heading stands at the box's top as
+     every box's does (the guard's headings), not centred down with a short list. */
+  .canccu-region > .canccu-widget[data-fit-stage] > .canccu-widget__body {
+    flex: 1 1 auto;
+  }
+
+  .canccu-widget[data-fit-stage] > .canccu-widget__body > .canccu-widget__row {
+    /* A rank, the name, the count: one line, the name taking what is left. */
+    /* canccu-grid: fixed screen — a fitted row's rank, name and count on one line */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .canccu-widget[data-fit-stage]
+    > .canccu-widget__body
+    > .canccu-widget__row:has(> :nth-child(2):last-child) {
+    /* canccu-grid: fixed screen — a fitted row's name and count, with no rank */
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__row > .canccu-widget__name {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__name[data-fit-clip] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* At the floor the rows sit close, as the lead's frame draws them. */
+  .canccu-widget[data-fit-lean] > .canccu-widget__body {
+    row-gap: calc(0.5 * var(--canccu-u));
+  }
+
+  .canccu-widget[data-fit-lean]
+    :is(.canccu-widget__avatar, .canccu-widget__second, .canccu-widget__who, .canccu-widget__fact) {
+    display: none;
+  }
+
+  /* The lobby's "Still missing" (fit-profiles.ts, PANELS): the panel takes the stage's height beside
+     the phase, and its names fit inside it as a box's rows do. */
+  .canccu-widget__tourney-panel[data-fit-stage] {
+    --canccu-type-row: calc(var(--canccu-fit-step, 4) * var(--canccu-u));
+    position: relative;
+    align-self: stretch;
+    min-height: 0;
+    overflow: hidden;
+
+    > .canccu-widget__tourney-names {
+      flex: 1 1 0;
+      min-height: 0;
+      gap: calc(0.6 * var(--canccu-u));
+      font-size: var(--canccu-type-row);
+    }
+
+    /* The step's size: screen.css draws every name at the band step, whatever the plan. */
+    .canccu-widget__name {
+      display: block;
+      min-width: 0;
+      white-space: nowrap;
+      font-size: var(--canccu-type-row);
+    }
+
+    .canccu-widget__name[data-fit-clip] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canccu-widget__row:is([data-fit-away], .canccu-widget__row--off) {
+      display: none;
+    }
+  }
+
+  :is(.canccu-widget, .canccu-widget__tourney-panel)[data-fit-columns]
+    > :is(.canccu-widget__body, .canccu-widget__tourney-names) {
+    display: grid;
+    grid-auto-flow: column;
+    /* canccu-grid: fixed screen — the columns the fit cascade planned, read down then across */
+    grid-template-columns: repeat(var(--canccu-fit-cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--canccu-fit-rows), auto);
+    column-gap: calc(2 * var(--canccu-u));
+    align-content: start;
+  }
+
+  .canccu-widget[data-fit-stage] .canccu-widget__row[data-fit-away] {
+    display: none;
+  }
+
+  .canccu-widget__row.canccu-widget__row--more {
+    display: block;
+    color: var(--canccu-color-accent);
+    font-size: var(--canccu-type-row);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  :is(.canccu-widget, .canccu-widget__tourney-panel)[data-fit-stage] > .canccu-fit-dots {
+    position: absolute;
+    inset-block-end: calc(0.8 * var(--canccu-u));
+    inset-inline-end: calc(2 * var(--canccu-u));
+    display: flex;
+    gap: calc(0.8 * var(--canccu-u));
+  }
+
+  .canccu-fit-dots > span {
+    inline-size: calc(1.2 * var(--canccu-u));
+    block-size: calc(1.2 * var(--canccu-u));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canccu-color-text) 30%, transparent);
+  }
+
+  .canccu-fit-dots > span[data-on] {
+    background: var(--canccu-color-primary);
+    box-shadow: 0 0 calc(0.8 * var(--canccu-u)) var(--canccu-color-primary);
+  }
+}

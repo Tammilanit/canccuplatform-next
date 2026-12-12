@@ -82,6 +82,17 @@ describe("what ticks on the device", () => {
     expect(chip(20_000)).toBe("1 min");
   });
 
+  // #1088, frame r3-10a: the run of show's next item says "in 12 min", not a clock that ticks.
+  it("says how long until the run of show's next item in words, and none once it has started", () => {
+    const box = document.createElement("div");
+    const target = new Date(at + 12 * 60_000 - 20_000).toISOString();
+    box.innerHTML = `<time class="canccu-widget__in" datetime="${target}"></time>`;
+    fillCountdowns(box, at);
+    expect(box.textContent).toBe("in 12 min");
+    fillCountdowns(box, at + 12 * 60_000);
+    expect(box.textContent).toBe("");
+  });
+
   it("drops the chip once its item has started, also with no new state", () => {
     const box = document.createElement("div");
     const target = new Date(at + 30_000).toISOString();

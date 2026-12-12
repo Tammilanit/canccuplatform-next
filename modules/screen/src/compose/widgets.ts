@@ -4,6 +4,7 @@
  */
 import qrcode from "qrcode-generator";
 import { graphFields, todayFields } from "./features.js";
+import { headerChips } from "./chips.js";
 import { foodView } from "./food-view.js";
 import { timelineFields } from "./timeline.js";
 import type { FoodOrder } from "./food.js";
@@ -225,6 +226,17 @@ function checkinFields(code: CheckinCode, facts: ZoneFacts): Record<string, unkn
   };
 }
 
+/** The coming hours' line (`agenda_timeline`), also the run of show's Hours page. */
+const lineOf = (facts: ZoneFacts, unitsWide: number): Record<string, unknown> | null =>
+  timelineFields(facts.timeline ?? [], {
+    nowMs: facts.now.getTime(),
+    timeZone: facts.timeZone,
+    zoneKey: facts.zoneKey,
+    unitsWide,
+    orders: facts.food?.orders ?? [],
+    time: (iso) => textOf(iso, facts),
+  });
+
 /** A type's fields, or null when it has nothing to show; `unitsWide` is its box's width. */
 function fields(
   type: string,
@@ -239,20 +251,29 @@ function fields(
         iso: facts.now.toISOString(),
         time: clockText(facts.now, facts.timeZone, "time"),
         date: clockText(facts.now, facts.timeZone, "date"),
+        // The header's schedule chips (#1088): every one due, nearest first.
+        chips: headerChips({
+          orders: facts.food?.orders ?? [],
+          items: facts.timeline ?? [],
+          nowMs: facts.now.getTime(),
+          zoneKey: facts.zoneKey ?? "",
+          time: (iso) => textOf(iso, facts),
+        }),
       };
     case "agenda_timeline":
-      return timelineFields(facts.timeline ?? [], {
-        nowMs: facts.now.getTime(),
-        timeZone: facts.timeZone,
-        zoneKey: facts.zoneKey,
-        unitsWide,
-        orders: facts.food?.orders ?? [],
-        time: (iso) => textOf(iso, facts),
-      });
+      return lineOf(facts, unitsWide);
     case "agenda_now": {
       const items = agendaRows(facts);
       const later = rows(facts.agenda?.later ?? [], "next", facts);
       if (items.length === 0) return null;
+      // The run of show (#1088, frames 10a and 10b): with a line to draw, the coming hours are its
+      // second page, and the box says what it is above both. The player turns the pages.
+      const line = lineOf(facts, unitsWide);
+      if (line !== null) {
+        const hours = { ...line, page: "Hours", pages: [{ state: "off" }, { state: "on" }] };
+        const pages = [{ state: "on" }, { state: "off" }];
+        return { title: "Run of show", heading: "Run of show", items, later, page: "Next", pages, hours }; // prettier-ignore
+      }
       // The box's own title while nothing runs now (#918): "Coming next", and its rows drop their
       // NEXT label (dashboard.css). A now row labels the rows itself, so there is none then.
       const heading = items.some((i) => i.state === "now") ? {} : { heading: "Coming next" };

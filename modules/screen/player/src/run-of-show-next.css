@@ -1,0 +1,189 @@
+/*
+ * The run of show's Next page (#1088; frames r3-10a and r2-10b, docs/design/screen-redesign/): the
+ * next item leads as a card, its time big, "in 12 min" beside it and its title under; what runs
+ * now stays a small line above it, and a short day schedule follows (run-of-show.ts, `day`), the
+ * footer at the box's bottom edge (run-of-show.css). Only a box with both pages (`__pages`); a
+ * box that draws Next alone keeps rail.css's rows. The sizes are the type scale's steps, set
+ * again here (type-scale.css puts every agenda text at the title step): the same `!important`
+ * and a longer selector.
+ */
+@layer canccu-base {
+  .canccu-widget__in {
+    display: none;
+  }
+
+  /* Not in a takeover (full, overlay, backdrop): its type is the big title step, which the
+     time column and the one-line titles here would cut. */
+  .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget--agenda_now:has(> .canccu-widget__pages) {
+    justify-content: flex-start;
+
+    > .canccu-widget__body {
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.2 * var(--canccu-u));
+      flex: 0 1 auto;
+      min-height: 0;
+      margin-top: calc(1 * var(--canccu-u));
+    }
+
+    /* What runs now: one small line over the card, "NOW Dinner until 18:10". */
+    .canccu-widget__row--now {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: calc(0.4 * var(--canccu-u)) calc(1.2 * var(--canccu-u));
+      padding: 0 calc(1 * var(--canccu-u));
+      color: var(--canccu-color-text-muted);
+    }
+
+    .canccu-widget__row--now .canccu-widget__name {
+      color: var(--canccu-color-text);
+    }
+
+    /* The rows after the card: a time and a title on one line. */
+    .canccu-widget__row:not(
+      .canccu-widget__row--now,
+      .canccu-widget__row--more,
+      .canccu-widget__row--off
+    ) {
+      display: grid;
+      grid-template-areas: "starts name";
+      /* The time's column is as wide as the time where a theme's face draws it wider
+         ("00:50" ran into its title in Synthwave). */
+      /* canccu-grid: fixed screen — a schedule line: its time, then its title */
+      grid-template-columns: minmax(calc(11 * var(--canccu-u)), max-content) minmax(0, 1fr);
+      column-gap: calc(1.6 * var(--canccu-u));
+      align-items: baseline;
+      padding: calc(0.6 * var(--canccu-u)) calc(1 * var(--canccu-u)) 0;
+      border-top: 1px solid color-mix(in srgb, var(--canccu-color-text-muted) 25%, transparent);
+    }
+
+    .canccu-widget__row:not(
+        .canccu-widget__row--now,
+        .canccu-widget__row--more,
+        .canccu-widget__row--off
+      )
+      .canccu-widget__starts {
+      grid-area: starts;
+      display: block;
+      font-family: var(--canccu-font-display);
+      /* One width for every time, so the titles line up when the column takes the time's. */
+      font-variant-numeric: tabular-nums;
+      color: var(--canccu-color-text-muted);
+    }
+
+    .canccu-widget__row:not(
+        .canccu-widget__row--now,
+        .canccu-widget__row--more,
+        .canccu-widget__row--off
+      )
+      .canccu-widget__name {
+      grid-area: name;
+      display: block;
+      -webkit-line-clamp: unset;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canccu-widget__row:not(
+        .canccu-widget__row--now,
+        .canccu-widget__row--more,
+        .canccu-widget__row--off
+      )
+      :is(.canccu-widget__state, .canccu-widget__where) {
+      display: none;
+    }
+
+    /* The weekday over the first item of a new day, "SATURDAY" (run-of-show.ts; frames r2-10c
+       and 01c): the times past midnight ran on with no day. */
+    .canccu-widget__row:has(> .canccu-widget__day) {
+      grid-template-areas: "day day" "starts name";
+    }
+
+    .canccu-widget__day {
+      grid-area: day;
+      padding-block-end: calc(0.6 * var(--canccu-u));
+      color: var(--canccu-color-accent);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* The next item's card: the first row after what runs now, or the first row. */
+    .canccu-widget__row:first-child:not(.canccu-widget__row--now),
+    .canccu-widget__row--now + .canccu-widget__row {
+      grid-template-areas: "starts in delay" "name name name";
+      /* canccu-grid: fixed screen — the card: its time, how long until it, the delay, then the title */
+      grid-template-columns: auto auto 1fr;
+      column-gap: calc(1.6 * var(--canccu-u));
+      row-gap: calc(0.6 * var(--canccu-u));
+      margin-top: calc(0.4 * var(--canccu-u));
+      padding: calc(1.2 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+      border: 1px solid color-mix(in srgb, var(--canccu-color-accent) 70%, transparent);
+      border-radius: calc(1.2 * var(--canccu-u));
+      background: color-mix(in srgb, var(--canccu-color-accent) 12%, var(--canccu-color-surface));
+    }
+
+    .canccu-widget__row:first-child:not(.canccu-widget__row--now) .canccu-widget__starts,
+    .canccu-widget__row--now + .canccu-widget__row .canccu-widget__starts {
+      color: var(--canccu-color-accent);
+    }
+
+    .canccu-widget__row:first-child:not(.canccu-widget__row--now) .canccu-widget__in,
+    .canccu-widget__row--now + .canccu-widget__row .canccu-widget__in {
+      grid-area: in;
+      display: block;
+      white-space: nowrap;
+      font-weight: 700;
+      color: var(--canccu-color-status-degraded);
+    }
+
+    .canccu-widget__row:first-child:not(.canccu-widget__row--now) .canccu-widget__delay,
+    .canccu-widget__row--now + .canccu-widget__row .canccu-widget__delay {
+      grid-area: delay;
+      justify-self: start;
+    }
+
+    .canccu-widget__row:first-child:not(.canccu-widget__row--now) .canccu-widget__name,
+    .canccu-widget__row--now + .canccu-widget__row .canccu-widget__name {
+      white-space: normal;
+      font-weight: 700;
+    }
+
+    /* A card past midnight keeps its weekday above its time: without a day area the weekday drew
+       in a column of its own past the title (hero-rail.ts makes the day's first row the card). */
+    :is(
+      .canccu-widget__row:first-child:not(.canccu-widget__row--now),
+      .canccu-widget__row--now + .canccu-widget__row
+    ):has(> .canccu-widget__day) {
+      grid-template-areas: "day day day" "starts in delay" "name name name";
+    }
+  }
+
+  /* The type scale: the card's time at the title step and every other text of a line at meta
+     (type-scale.css sets the title step for every agenda text, and the frames' lines are small). */
+  .canccu-layout:not(.canccu-layout--ambient)
+    > .canccu-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .canccu-widget.canccu-widget--agenda_now:has(> .canccu-widget__pages)
+    > .canccu-widget__body
+    > .canccu-widget__row {
+    :is(
+      .canccu-widget__name,
+      .canccu-widget__starts,
+      .canccu-widget__until,
+      .canccu-widget__in,
+      .canccu-widget__delay,
+      .canccu-widget__where,
+      .canccu-widget__day
+    ) {
+      font-size: var(--canccu-type-meta) !important;
+    }
+
+    &:is(:first-child:not(.canccu-widget__row--now), .canccu-widget__row--now + .canccu-widget__row)
+      .canccu-widget__starts {
+      font-size: var(--canccu-type-title) !important;
+    }
+  }
+}

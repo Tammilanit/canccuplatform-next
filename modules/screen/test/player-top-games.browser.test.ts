@@ -26,8 +26,8 @@ const GAMES = [
   { game_id: "g_3", name: "Demo Game 3", rank: 3, hours: 120, level: 3, move: "down", moved: 1 },
 ];
 
-/** Each row's meta as the look draws it: whether its move mark shows, and the mark's glyph. */
-async function movesOf() {
+/** Top games drawn in the Pulse's hero, and `look` read from the page. */
+async function drawn<T>(look: (page: import("playwright-core").Page) => Promise<T>): Promise<T> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const hero = state.regions.find((r) => r.id === "hero");
@@ -46,21 +46,49 @@ async function movesOf() {
   const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), "");
   await draw(page, state);
   await tick(page, 0);
-  const moves = await page.$$eval(".canccu-widget--top_games .canccu-widget__move", (marks) =>
+  try {
+    return await look(page);
+  } finally {
+    await page.close();
+  }
+}
+
+/** Each row's meta as the look draws it: whether its move mark shows, and the mark's glyph. */
+const movesOf = () =>
+  drawn((page) => page.$$eval(".canccu-widget--top_games .canccu-widget__move", (marks) =>
     marks.map((m) => ({
       shown: getComputedStyle(m).display !== "none",
-      glyph: getComputedStyle(m, "::before").content,
+      // The drawn trend marker (#1088): a masked shape, turned for a fall; never a glyph.
+      shape: getComputedStyle(m, "::before").maskImage.includes("svg"),
+      turned: getComputedStyle(m, "::before").transform !== "none",
     })),
-  );
-  await page.close();
-  return moves;
-}
+  )); // prettier-ignore
 
 describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, () => {
   it("draws no mark for a game that did not move, and the arrows for the others", async () => {
     const [flat, up, down] = await movesOf();
     expect(flat?.shown).toBe(false);
-    expect(up).toEqual({ shown: true, glyph: '"▲"' });
-    expect(down).toEqual({ shown: true, glyph: '"▼"' });
+    expect(up).toEqual({ shown: true, shape: true, turned: false });
+    expect(down).toEqual({ shown: true, shape: true, turned: true });
+  });
+
+  // The lead's plan-vs-build check (frame r2-10c): the bars under the names read as links'
+  // underlines, and the leader's art over the whole box under its veil did not show.
+  it("draws no bar under the names, and the leader's art at the box's right", async () => {
+    const look = await drawn((page) =>
+      page.$eval(".canccu-widget--top_games", (box) => {
+        const art = box.querySelector(":scope > .canccu-widget__art");
+        const b = box.getBoundingClientRect();
+        const a = art?.getBoundingClientRect();
+        return {
+          bars: box.querySelectorAll(".canccu-widget__row .canccu-widget__bar").length,
+          art: a === undefined ? null : { right: Math.round(b.right - a.right), from: (a.left - b.left) / b.width }, // prettier-ignore
+        };
+      }),
+    );
+    expect(look.bars).toBe(0);
+    // Inside the box's border, at its right edge.
+    expect(look.art?.right).toBeLessThanOrEqual(3);
+    expect(look.art?.from).toBeGreaterThan(0.25);
   });
 });
