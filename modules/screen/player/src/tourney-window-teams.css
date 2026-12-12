@@ -300,8 +300,8 @@
   /* Next up (06d): a day schedule, the time first; an estimate in gold with "≈". */
   .canccu-widget__tw-next > li {
     display: grid;
-    /* canccu-grid: fixed screen — time, what, where */
-    grid-template-columns: calc(26 * var(--canccu-u)) minmax(0, 1fr) auto;
+    /* canccu-grid: fixed screen — time, what, where; the time column holds "Sat 13:00" whole */
+    grid-template-columns: calc(34 * var(--canccu-u)) minmax(0, 1fr) auto;
     align-items: center;
     gap: calc(2 * var(--canccu-u));
     padding: calc(1.2 * var(--canccu-u)) 0;
@@ -309,6 +309,7 @@
       color-mix(in srgb, var(--canccu-color-text) 18%, transparent);
   }
   .canccu-widget__tw-next-at {
+    white-space: nowrap;
     font-family: var(--canccu-font-display);
     font-size: calc(4.8 * var(--canccu-u));
     color: var(--canccu-tw-cyan);
