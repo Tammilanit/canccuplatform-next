@@ -239,12 +239,13 @@ describe("the activity graph", () => {
     expect(voice).toMatchObject({ metric: "in_voice", peak: { count: 12 } });
     expect(voice.scale).toEqual([{ value: 15 }, { value: 10 }, { value: 5 }, { value: 0 }]);
     expect(online.scale).toEqual([{ value: 300 }, { value: 200 }, { value: 100 }, { value: 0 }]);
-    // The 24-hour graph in a Dashboard box labels every sixth hour, on its bar.
+    // The 24-hour graph in a Dashboard box labels every sixth hour, on its bar; with none among
+    // these hours it names the last full one, never now, the bar still filling (#1102).
     expect(online.points).toEqual([
       { time_text: "15:00", value: 100, level: 3 },
       { time_text: "16:00", value: 150, level: 5 },
-      { time_text: "17:00", value: 200, level: 7 },
-      { time_text: "18:00", value: 230, level: 8, tick_text: "18:00" },
+      { time_text: "17:00", value: 200, level: 7, tick_text: "17:00" },
+      { time_text: "18:00", value: 230, level: 8 },
     ]);
     const two = { online: presence.online.slice(2), in_voice: [] };
     expect(viewOf("activity_graph", {}, facts({ presence: two })).empty).toBe(true);
