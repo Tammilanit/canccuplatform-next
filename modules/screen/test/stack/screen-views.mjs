@@ -133,7 +133,9 @@ export const nameOf = (theme, view, [w, h]) => `theming-${theme}-screen-${view}-
  * the header's and the ticker's side gutter (#1069): taken with that theme, or whenever a run names
  * them (a change to what they draw), though 2K is not one of a run's sizes.
  */
-export const WIDE_VIEWS = { synthwave: [["tourney-lobby", [2560, 1440]], ["tourney-live", [2560, 1440]]] }; // prettier-ignore
+// The PO's Synthwave at 2560 × 1440 (#1102, #1107): a chart as the Pulse hero's turn above its
+// foot, under the header without a chip, and the Dashboard's header with one.
+export const WIDE_VIEWS = { synthwave: [["tourney-lobby", [2560, 1440]], ["tourney-live", [2560, 1440]], ["pulse-chart-hero", [2560, 1440]], ["pvb-header-chips", [2560, 1440]]] }; // prettier-ignore
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
     views.map(([view, size]) => nameOf(theme, view, size)),

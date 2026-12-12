@@ -1,0 +1,89 @@
+/// <reference lib="dom" />
+/**
+ * Both header boxes read as one line (#1107, the PO's finding of #1082): the logo, the event's
+ * name and subtitle, a chip, the date and the clock share one vertical centre line, a face with an
+ * unusual box (Synthwave's) centred by its capitals, not its line box. In Chromium, in the default
+ * look and in Synthwave with its fonts, at 1920 × 1080 and 2560 × 1440, with and without a chip,
+ * on the Pulse and the Dashboard: the layout guard's header check finds nothing.
+ */
+import { readFile } from "node:fs/promises";
+import { afterAll, describe, expect, it } from "vitest";
+import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { headerProblems } from "@canccu/ui/layout-guard-lines.js";
+import { bundle, draw, launch, plainCss, screenPage, synthwaveCss } from "./player-browser.js";
+
+type Json = Record<string, unknown>;
+interface State {
+  time: string;
+  regions: { id: string; widgets: { widget: string; view: Json }[] }[];
+}
+
+const read = async (file: string) =>
+  JSON.parse(await readFile(new URL(`fixtures/${file}`, import.meta.url), "utf8")) as unknown;
+const PULSE = ((await read("pulse-states.json")) as { landscape: State }).landscape;
+const DASHBOARD = (await read("dashboard-state.json")) as State;
+
+/** The guard's check as the page runs it: on its own document. */
+const check: () => LayoutProblem[] = headerProblems;
+
+const browser = await launch();
+const code = browser === undefined ? undefined : await bundle();
+afterAll(async () => {
+  await browser?.close();
+});
+
+const CHIP = { kind: "food", label: "Food", text: "Order closes", time: "20:00", detail: null, at: "2026-03-14T20:00:00Z" }; // prettier-ignore
+
+/** `base` with its header's subtitle (the zone's name), and a chip beside the clock or none. */
+function headed(base: State, chip: boolean): State {
+  const state = structuredClone(base);
+  for (const r of state.regions)
+    for (const w of r.widgets) {
+      if (w.widget === "logo") w.view = { ...w.view, zone_name: "Main hall" };
+      if (w.widget === "clock") w.view = { ...w.view, chips: chip ? [CHIP] : [] };
+    }
+  return state;
+}
+
+type Look = "default" | "synthwave";
+const SIZES: [number, number][] = [
+  [1920, 1080],
+  [2560, 1440],
+];
+const cases = (["default", "synthwave"] as Look[]).flatMap((look) =>
+  SIZES.flatMap((size) =>
+    [false, true].flatMap((chip) =>
+      (["pulse", "dashboard"] as const).map((layout) => [look, size, chip, layout] as const),
+    ),
+  ),
+);
+
+describe.skipIf(browser === undefined)("the header's centre line", { timeout: 120_000 }, () => {
+  it.each(
+    cases.map(
+      (c) => [`${c[0]} ${c[1].join("×")} ${c[2] ? "a chip" : "no chip"} ${c[3]}`, c] as const,
+    ),
+  )(
+    // prettier-ignore
+    "puts every header item on its box's centre line: %s",
+    async (_, [look, size, chip, layout]) => {
+      if (browser === undefined || code === undefined) throw new Error("no browser");
+      const css = look === "synthwave" ? await synthwaveCss() : await plainCss();
+      const state = headed(layout === "pulse" ? PULSE : DASHBOARD, chip);
+      const page = await screenPage(browser, code, size, Date.parse(state.time), css);
+      try {
+        await draw(page, state);
+        await page.waitForTimeout(300);
+        await draw(page, state);
+        const shown = await page.$$eval(
+          ".canccu-region--header-2 .canccu-widget__chip",
+          (els) => els.filter((e) => e.getClientRects().length > 0).length,
+        );
+        if (chip) expect(shown).toBeGreaterThan(0);
+        expect(await page.evaluate(check)).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    },
+  );
+});

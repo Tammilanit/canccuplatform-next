@@ -27,6 +27,7 @@ import { markWide } from "./fit.js";
 import { ColumnMerge } from "./box-merge.js";
 import { fitAll } from "./fit-engine.js";
 import { syncHeaderChips } from "./header-chips.js";
+import { fitHeaderLine } from "./header-line.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
 import { placeRegions } from "./overlay-room.js";
@@ -245,6 +246,7 @@ export class Screen {
       fitAll(this.root, now);
     });
     syncHeaderChips(this.root, now);
+    fitHeaderLine(this.root);
     fitAboveMarks(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {

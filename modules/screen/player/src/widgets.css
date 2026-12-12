@@ -26,6 +26,13 @@
     gap: calc(1.8 * var(--canccu-u));
   }
 
+  /* In the header the date, a chip and the time stand on one centre line, not on the time's
+     baseline (#1107): the date sat low beside the large time. header-line.ts centres each face
+     by its capitals. */
+  .canccu-region[data-role="header"] > .canccu-widget--clock {
+    align-items: center;
+  }
+
   .canccu-widget--clock .canccu-widget__big {
     font-family: var(--canccu-font-body);
     font-size: calc(5.5 * var(--canccu-u));
