@@ -25,9 +25,10 @@ import { screensFor } from "./demo-stack-shots.mjs";
 
 const PATH_EVENTS = new Set(["pull_request", "merge_group", "push"]);
 const FULL_EVENTS = new Set(["schedule", "workflow_dispatch"]);
-// The full run's screens in this many shards, cut by screen-views.mjs `chosen` (`--part`), so no
-// shard runs past about 15 minutes.
-const SCREEN_PARTS = 2;
+// The screens in this many shards when they take every view (the full run, or a change every view
+// draws on: about 20 minutes in one), cut by screen-views.mjs `chosen` (`--part`), and the layout
+// guard always, by theme (`guardThemes`, #1093), so no shard runs past about 12 minutes.
+const PARTS = 2;
 
 /** The options scripts/demo-screenshots takes for a choice of screen shots. */
 const flags = ({ themes, strips, book, shots }) =>
@@ -40,16 +41,16 @@ const flags = ({ themes, strips, book, shots }) =>
     .filter(Boolean)
     .join(" ");
 
-const shardsFor = (wanted, select, parts) =>
+const shardsFor = (wanted, select) =>
   SHARDS.flatMap(({ shard, groups }) => {
     const own = groups.filter((g) => wanted.has(g)).join(",");
     if (!own) return [];
-    if (shard !== "screens" || parts === 1)
-      return [{ shard, groups: own, select }];
-    return Array.from({ length: parts }, (_, i) => ({
+    const cut = shard === "guard" || (shard === "screens" && !/--shots /.test(select));
+    if (!cut) return [{ shard, groups: own, select }];
+    return Array.from({ length: PARTS }, (_, i) => ({
       shard: `${shard}-${i + 1}`,
       groups: own,
-      select: `${select} --part ${i + 1}/${parts}`.trim(),
+      select: `${select} --part ${i + 1}/${PARTS}`.trim(),
     }));
   });
 
@@ -81,7 +82,7 @@ export function plan({ event, paths, book = false }) {
       run: book ? "book" : "full",
       groups: GROUPS.join(","),
       select,
-      shards: shardsFor(new Set(GROUPS), select, SCREEN_PARTS),
+      shards: shardsFor(new Set(GROUPS), select),
       why: [
         book
           ? `${event}, the book: every view in every theme, the strips, portrait and one 4K shot per layout`
@@ -137,7 +138,7 @@ export function plan({ event, paths, book = false }) {
     ...tier,
     groups: inOrder(wanted),
     select,
-    shards: shardsFor(wanted, select, 1),
+    shards: shardsFor(wanted, select),
     why,
   };
 }

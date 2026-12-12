@@ -113,7 +113,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   check("a widget's change runs only that widget's shots, at 1920×1080 in one theme", () => {
     const out = pr("modules/screen/player/src/claims.css");
     // The layout guard checks the player in every theme beside it (#1007).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard"]);
+    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard-1", "guard-2"]);
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
@@ -165,7 +165,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   check("views drawn only in portrait leave the screens out of a package's run", () => {
     const out = pr("modules/screen/player/src/entrance.css");
     // The layout guard still checks the player, portrait too (#1007).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["guard"]);
+    assert.deepEqual(out.shards.map((s) => s.shard), ["guard-1", "guard-2"]);
     assert.match(out.why.join("\n"), /portrait or at 4K/);
   });
   check("nightly: every theme at 1920×1080 with the strips, the screens in two even shards", () => {
@@ -236,6 +236,19 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.deepEqual(none.shards, []);
     assert.deepEqual(forGroups(out, GROUPS, "step-6"), out);
   });
+  // The guard's two shards (#1093): each takes half the themes, every check once between them.
+  check("the layout guard's parts take every theme's checks, each once", () => {
+    const guard = (...args) =>
+      execFileSync("node", [new URL("demo-screenshots.mjs", import.meta.url).pathname, "--dry-run", "--groups", "guard", ...args], { encoding: "utf8" })
+        .split("\n")
+        .filter((l) => l.startsWith("  guard "));
+    const all = guard();
+    const [one, two] = [guard("--part", "1/2"), guard("--part", "2/2")];
+    const themes = (lines) => new Set(lines.map((l) => l.split(" ")[3]));
+    assert.ok(one.length > 0 && two.length > 0);
+    assert.deepEqual([...one, ...two].sort(), [...all].sort());
+    assert.deepEqual([...themes(one)].filter((t) => themes(two).has(t)), []);
+  }); // prettier-ignore
   check("a revision's groups are the ones its own scripts list", () =>
     assert.deepEqual(groupsAt("HEAD"), GROUPS),
   );

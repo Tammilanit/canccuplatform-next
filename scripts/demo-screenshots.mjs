@@ -23,7 +23,7 @@
 //             pages' screens at 4K and in portrait (BOOK_ONLY),
 //   --shots   only the views that take these screen shots (a comma list of names: a package's
 //             affected views, or the local per-shot run, scripts/shots-local.sh),
-//   --part    the I-th of N cuts of the rest (a screens shard of the full run).
+//   --part    the I-th of N cuts of the rest (a screens shard), and of the layout guard's themes.
 //   Every other group runs whole.
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -46,6 +46,7 @@ import {
 import {
   attemptOf,
   chosen,
+  guardThemes,
 } from "../modules/screen/test/stack/screen-views.mjs";
 import {
   PLAYLIST_PAGES,
@@ -205,7 +206,7 @@ if (opts["dry-run"]) {
         ]
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
-    ...(want("guard") ? guardListed() : []),
+    ...(want("guard") ? guardListed(guardThemes(part)) : []),
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -332,7 +333,7 @@ try {
     }
   }
   // Every shipped theme's layout checked, no shot (#1007): it ends on the theme the screens end on.
-  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
+  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {
     // After the screens, so the zone plays the fixture's run of show.
