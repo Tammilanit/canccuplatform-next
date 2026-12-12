@@ -211,9 +211,9 @@ async def _check_in(request: Request, purpose: str, code: str, back: str) -> Res
 
 
 # What the bot does with Discord (#893): each sentence as contracts/bot.md (Counts), tenants.md
-# (Privacy flags: name_hidden, the product owner's decision of 2026-11-29: no opt-out of the
-# counts), notify.md (Discord DMs) and bot.md (Message content, scoped: #912) have it. No named
-# list exists before the flag's own path (#150) and #122's link 2b, hence "comes to this page".
+# (the product owner's decision of 2026-11-29: no opt-out of the counts), 0034 (names are public,
+# so no option hides one), notify.md (Discord DMs) and bot.md (Message content, scoped: #912)
+# have it.
 FROM_DISCORD = (
     '<section class="canccu-privacy__part"><h2>From Discord</h2>'
     "<p><b>Counts.</b> With the event's bot on its Discord server, the platform counts, as the"
@@ -221,9 +221,8 @@ FROM_DISCORD = (
     " how many messages are sent in the channels everyone can read, never what they say. The"
     " counts are without names. Everyone is counted. The counts per minute are kept 48 hours;"
     " the counts per hour stay with the event until the event is deleted.</p>"
-    "<p><b>Named lists.</b> Where a list shows names, for example who plays what, “Don't show my"
-    " name” leaves you out of it, at every event. You are still counted. The choice comes to"
-    " this page with the first list that shows names.</p>"
+    "<p><b>Names.</b> Your name on the event's Discord is public there, so a list of who plays"
+    " what or who is in a voice room may show it on the platform too, as Discord does.</p>"
     "<p><b>Messages.</b> If you choose “Discord message” for a topic in the hub, the platform"
     " uses your Discord id to send it to you as a direct message from the event's bot. A"
     " personal notification that reaches none of your phones may come that way too. The bot"
