@@ -182,7 +182,9 @@ export const PVB_TOURNEY = {
   "pvb-tourney-05-match-called": ["pulse", lazy(called), "called"],
   "pvb-tourney-06a-live-now-playing": ["pulse", lazy(nowPlaying), "live"],
   "pvb-tourney-06d-live-next-up": ["pulse", lazy(nextUp), "live"],
-  "pvb-tourney-r4-06c-race-a-tip": ["pulse", lazy(race), "live"],
+  // Frame r4-06c-race-a-tip: no one-letter word in a shot's name, or a changed file named `a`
+  // would take this shot alone (scripts/demo-stack-shots.mjs).
+  "pvb-tourney-r4-06c-race-tip": ["pulse", lazy(race), "live"],
   "pvb-tourney-r2-01a-takeover": ["pulse", lazy(takeover), "lobby"],
 };
 
