@@ -3,6 +3,8 @@
  * matches, changed until Lock, removed before it starts; and the run's entrants kept in step with
  * the sign-ups.
  */
+import { saveScreenFields, screenFieldsIn, screenFieldsOf } from "./screen-window.js";
+import type { ScreenFields } from "./screen-window.js";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
 import { NO_ART, keepArt, storedArt } from "./game-art.js";
@@ -123,6 +125,8 @@ export interface NewSession {
   settings: RunSettings;
   show_preset: string | null;
   instructions_url: string | null;
+  /** The screens' two (#1089, screen-window.ts). */
+  screen: ScreenFields;
 }
 
 export async function readNewSession(
@@ -146,6 +150,7 @@ export async function readNewSession(
     settings,
     show_preset: nullableStr(b, "show_preset", 60) ?? null,
     instructions_url: httpsLink(b, "instructions_url", 500) ?? null,
+    screen: screenFieldsOf(b),
   };
 }
 
@@ -205,6 +210,7 @@ export async function insertSession(
       n.instructions_url,
     ],
   );
+  await saveScreenFields(c, n.id, n.screen);
   if (!isBracket({ settings: n.settings } as SessionRow)) {
     await c.query(`INSERT INTO tournament_matches (session_id, id, label) VALUES ($1, $2, $3)`, [
       n.id,
@@ -284,6 +290,8 @@ export async function changeSession(
     ["lobby_id", lobby, s.lobby_id],
   ] as const)
     if (a !== z) changed.add(k);
+  const kept = screenFieldsIn(s);
+  for (const k of await saveScreenFields(w.c, s.id, screenFieldsOf(b, kept), kept)) changed.add(k);
   if (changed.has("mode") || changed.has("settings") || changed.has("game")) {
     const run = await deps.matches.change(
       tenant,
