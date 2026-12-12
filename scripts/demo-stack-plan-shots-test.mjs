@@ -6,6 +6,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { GROUPS, SHARDS, needsOf } from "./demo-screenshots-groups.mjs";
 import { bookOnly } from "./demo-screenshots-shot.mjs";
+import { PVB_VIEWS } from "../modules/screen/test/stack/pvb-shots.mjs";
 
 const BIG = /3840|2160x|x1920|-4k|portrait/;
 // #918's Done when: the Dashboard look's zone shots at 2K and 4K are the one exception.
@@ -150,6 +151,16 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.ok(listed(motion).some((n) => /motion-.*-f4$/.test(n)));
     for (const path of ["modules/screen/player/src/stage.css", "modules/screen/player/src/director.ts"])
       assert.match(pr(path).select, /--strips/, path);
+  });
+  // The lead's plan-vs-build shots are drawn only in Synthwave (#1088): a PR still takes those
+  // of the views its files affect, as it takes WIDE_VIEWS, so the lead sees them on the PR.
+  check("a change to a plan-vs-build view takes its pvb shot in Synthwave", () => {
+    const pvb = (out) => listed(out).filter((n) => /^theming-synthwave-screen-pvb-/.test(n));
+    assert.deepEqual(pvb(pr("modules/screen/player/src/header-chips.ts")), ["theming-synthwave-screen-pvb-header-chips-1920x1080"]); // prettier-ignore
+    assert.ok(pvb(pr("modules/screen/player/src/fit-cascade.ts")).includes("theming-synthwave-screen-pvb-r2-01-rules-b-fit-cascade-12-1920x1080")); // prettier-ignore
+    // A file that names no view draws on every one, these too.
+    assert.equal(pvb(pr("modules/screen/player/src/widget.ts")).length, PVB_VIEWS.length);
+    assert.deepEqual(pvb(pr("modules/screen/player/src/claims.css")), []);
   });
   check("portrait and 4K never run on a PR or the merge queue", () => {
     for (const event of ["pull_request", "merge_group"]) {

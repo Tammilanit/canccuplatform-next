@@ -137,6 +137,13 @@ const WIDE = new Set(
   ),
 );
 
+/**
+ * The lead's plan-vs-build shots (pvb-shots.mjs, #1088), drawn only in Synthwave: taken in every
+ * run of Synthwave, and in a run of the default theme whenever a change affects them, by name or
+ * as a file that names no view, so a pull request shows the lead its frames without a full run.
+ */
+const PVB = new Set(PVB_VIEWS.map(([view]) => nameOf(PVB_THEME, view, HD[0])));
+
 /** The views a theme's pass takes while it is published, with their sizes: #787's strips, WIDE_VIEWS. */
 export const themedViews = (theme) => [
   ...(LIVING_THEMES.includes(theme)
@@ -244,10 +251,11 @@ export function chosen({
   const sized = (n) =>
     sizeOf(n) === "1920x1080" ||
     (book && (sizeOf(n) === "1080x1920" || BOOK_4K.includes(attemptOf(n))));
-  const keep = (n) =>
-    WIDE.has(n)
-      ? themes.includes(themeOf(n)) || shots !== null
-      : themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
+  const keep = (n) => {
+    if (WIDE.has(n)) return themes.includes(themeOf(n)) || shots !== null;
+    if (PVB.has(n)) return themes.includes(PVB_THEME) || shots !== null || themes.includes("default"); // prettier-ignore
+    return themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
+  };
   let attempts = [...new Set(all.filter(keep).map(attemptOf))];
   if (shots) {
     const named = new Set(shots.map(attemptOf));
