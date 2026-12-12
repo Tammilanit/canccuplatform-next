@@ -229,7 +229,7 @@ const namedOnly = (games: Record<string, number>): Record<string, number> =>
 /**
  * The `now_playing` view-model: up to twelve busiest games, each with its trend once 20 minutes
  * of reads are kept, and the players of every other game, unmatched activities among them, as
- * `others`. The games are the catalogue's, or Discord's detected ones while the event has none;
+ * `others` (with how many games past the twelfth it holds). The games are the catalogue's, or Discord's detected ones while the event has none;
  * free text never reaches a screen (contracts/bot.md, Who plays what); null while nobody plays.
  */
 export function playingView(
@@ -255,7 +255,11 @@ export function playingView(
     // An absent trend, never an undefined one: the fingerprint and the player read the same JSON.
     return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }), ...move }; // prettier-ignore
   });
-  return { available: true, games: listed, ...(others > 0 ? { others: { players: others } } : {}) };
+  // How many games `others` holds (#1088): the player's "+N more games" counts them with the rows
+  // it folds, as it cannot see them.
+  const unlisted = named.length - shown.length;
+  const rest = { players: others, ...(unlisted > 0 ? { game_count: unlisted } : {}) };
+  return { available: true, games: listed, ...(others > 0 ? { others: rest } : {}) };
 }
 
 /**

@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
 import { ALL_LIVE, POOL_NOW, liveFacts, playing } from "./pool-facts.js";
-import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, fontFace, launch, screenPage, tick } from "./player-browser.js";
 
 interface Region {
   id: string;
@@ -22,6 +22,19 @@ interface Region {
 const STATE = JSON.parse(
   await readFile(new URL("fixtures/dashboard-state.json", import.meta.url), "utf8"),
 ) as { time: string; regions: Region[] };
+
+/**
+ * One font on every machine (as box-fill-kit's): the player's `system-ui` is a much wider face on
+ * the CI runner, and the room measured here is the header's or the box's.
+ */
+const FONTS = Promise.all([
+  fontFace("level-up", "exo-2-500.woff2", "t-body"),
+  fontFace("level-up", "chakra-petch-700.woff2", "t-display"),
+]).then(
+  (faces) =>
+    faces.join("") +
+    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+);
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -83,7 +96,7 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
   hero.order = [0, 1];
   // At the start of the shown widget's turn: on the epoch, as the cycle is anchored.
   const at = Math.ceil(POOL_NOW.getTime() / 90_000) * 90_000;
-  const page = await screenPage(browser, code, [1920, 1080], at, "");
+  const page = await screenPage(browser, code, [1920, 1080], at, await FONTS);
   await draw(page, state);
   await page.waitForTimeout(400);
   await tick(page, 0);
@@ -117,14 +130,16 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
 
 describe.skipIf(browser === undefined)("the Dashboard's pool boxes", { timeout: 120_000 }, () => {
   for (const shape of Object.keys(BOXES) as (keyof typeof BOXES)[]) {
-    it(`lists at least 5 of 8 games playing in a ${shape}, and all of 5`, async () => {
+    // The redesign's banners (#1088, frame r2-10c, which supersedes #977's five rows): at least
+    // two banners at their floor, the rest folded into "+N more games".
+    it(`lists at least 2 of 8 games playing in a ${shape}, and no fewer of 5`, async () => {
       const eight = await drawn("now_playing", shape, 8);
       expect(eight.fits).toBe(true);
-      expect(eight.games).toBeGreaterThanOrEqual(5);
+      expect(eight.games).toBeGreaterThanOrEqual(2);
       // The stack's readable floor: 2.5 % of the screen's short side (test/stack/readability.mjs).
       expect(eight.smallest).toBeGreaterThanOrEqual(27);
       const five = await drawn("now_playing", shape, 5);
-      expect(five.games).toBe(5);
+      expect(five.games).toBeGreaterThanOrEqual(eight.games);
     });
   }
 

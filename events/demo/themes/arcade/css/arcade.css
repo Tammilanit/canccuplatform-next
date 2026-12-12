@@ -65,13 +65,17 @@
   }
 }
 
-/* Chunky boxes: a 4 px border with stepped corners drawn by shadows, never round. */
+/* Chunky boxes: a 4 px border with stepped corners drawn by shadows, never round. The redesign's
+   polish (#1088, docs/design/screen-redesign/r2-style.md) in the cabinet's terms: the border in the
+   primary mixed into the night, solid as the box stays, and a CRT glow of the primary behind the
+   steps. */
 .canccu-surface--screen .canccu-widget {
-  border: 4px solid var(--canccu-color-border);
+  border: 4px solid color-mix(in srgb, var(--canccu-color-primary) 75%, var(--canccu-color-background));
   border-radius: 0;
   box-shadow:
     4px 4px 0 0 var(--canccu-color-background),
-    8px 8px 0 0 color-mix(in srgb, var(--canccu-color-primary) 70%, var(--canccu-color-background));
+    8px 8px 0 0 color-mix(in srgb, var(--canccu-color-primary) 70%, var(--canccu-color-background)),
+    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
 }
 
 /* Every box's heading, its kickers and the announcement's label too, in the cabinet face at the
@@ -85,7 +89,9 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--canccu-color-primary);
-  text-shadow: 3px 3px 0 var(--canccu-color-background);
+  text-shadow:
+    3px 3px 0 var(--canccu-color-background),
+    0 0 calc(1.4 * var(--canccu-u)) color-mix(in srgb, currentColor 55%, transparent);
 }
 
 .canccu-surface--screen .canccu-widget__kicker {

@@ -37,7 +37,10 @@ const rankOf = (type: string): number => POOL.findIndex((p) => p.widget === type
  * entries it has (tonight's highlight and the next item's countdown are one), as a screen shows
  * one countdown at a time.
  */
-export function poolShares(boxes: readonly ShareBox[]): Map<string, Set<string>> {
+export function poolShares(
+  boxes: readonly ShareBox[],
+  grid?: { columns: number; rows: number },
+): Map<string, Set<string>> {
   const size = (b: ShareBox) => b.area.columns * b.area.rows;
   const drafting: Drafting[] = boxes
     .map((box, place) => ({ box, place }))
@@ -51,6 +54,15 @@ export function poolShares(boxes: readonly ShareBox[]): Map<string, Set<string>>
   const take = (d: Drafting, type: string) => {
     d.taken.push({ type, kind: left.get(type) ?? "" });
     left.delete(type);
+    // The run of show in a box the line fits draws the coming hours as its Hours page (#1088;
+    // player/src/run-of-show.ts), so no box is dealt them as a turn of their own.
+    // Only where the run of show passes the player's floor for that page, a third of the grid
+    // each way (waiting.ts, takesColumn); a smaller one strips it, so the hours stay in the pool.
+    const roomy =
+      grid === undefined ||
+      (d.box.area.columns * 3 >= grid.columns && d.box.area.rows * 3 >= grid.rows);
+    if (type === "agenda_now" && roomy && d.fits.has("agenda_timeline"))
+      left.delete("agenda_timeline");
   };
   const open = (d: Drafting) => [...left.keys()].filter((t) => d.fits.has(t));
   const homeElsewhere = (d: Drafting, type: string) =>

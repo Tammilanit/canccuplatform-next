@@ -50,8 +50,12 @@ interface Drawn {
   items: number;
   /** The line's labels: each name, and whether a clamp, an ellipsis or the box cut it. */
   labels: { name: string; cut: boolean }[];
+  /** A stair's rows (frame 10b), one line each: the name, and whether the box or an ellipsis cut it. */
+  stair: { name: string; cut: boolean; outside: boolean; wide: boolean; overAxis: boolean }[];
   /** The schedule's rows as shown: time, name and place, and whether any is cut. */
   rows: { text: string; cut: boolean }[];
+  /** The stair's rows folded before the box grew to `grow`, else 0. */
+  folded: number;
 }
 
 /**
@@ -77,6 +81,7 @@ async function drawIn(
   size: [number, number],
   short = false,
   late = false,
+  grow?: { to: Area; names: ReadonlyMap<string, string> },
 ): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
@@ -90,11 +95,13 @@ async function drawIn(
       hourCycle: "h23",
     }).format(Date.parse(iso));
   // Short, the three that share two lanes: a small box shows two (timeline.css).
-  const agenda = aroundNow(now).flatMap((i) => {
-    if (!short) return [i];
-    const title = SHORT.get(i.title);
-    return title === undefined || title === "Games" || title === "Final" ? [] : [{ ...i, title }];
-  });
+  const agenda = aroundNow(now)
+    .flatMap((i) => {
+      if (!short) return [i];
+      const title = SHORT.get(i.title);
+      return title === undefined || title === "Games" || title === "Final" ? [] : [{ ...i, title }];
+    })
+    .map((i) => ({ ...i, title: grow?.names.get(i.title) ?? i.title }));
   const view = timelineFields(agenda, {
     nowMs: now,
     timeZone: zone,
@@ -125,6 +132,13 @@ async function drawIn(
   const page = await screenPage(browser, code, size, now, css);
   await draw(page, state);
   if (late) await lateFont(page);
+  let folded = 0;
+  if (grow !== undefined) {
+    folded = await page.$$eval(".canccu-widget__stair-row--off", (rows) => rows.length);
+    hero.area = grow.to;
+    await draw(page, state);
+    await tick(page, 1000);
+  }
   const drawn = await page.evaluate(() => {
     const widget = document.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
     if (widget === null) throw new Error("the coming hours were not drawn");
@@ -156,36 +170,58 @@ async function drawIn(
         .join(" · "),
       cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
     }));
+    // The stair (frame 10b): a row an item in a narrow box, its name one line beside its bar.
+    const stair = [...widget.querySelectorAll(".canccu-widget__stair-label")]
+      .filter(shown)
+      .map((l) => ({
+        name: l.textContent,
+        cut: cut(l) || outside(l),
+        outside: outside(l),
+        // Wider than its whole row: the one name that may end in "…" (#1088).
+        wide: l.scrollWidth > (l.parentElement?.clientWidth ?? 0) + 1,
+        overAxis: l.getBoundingClientRect().bottom > (widget.querySelector(".canccu-widget__axis")?.getBoundingClientRect().top ?? Infinity) + 1, // prettier-ignore
+      }));
     return {
       form: widget.dataset.form ?? "line",
       items: widget.querySelectorAll(".canccu-widget__span").length,
       labels,
+      stair,
       rows,
     };
   });
   await page.close();
-  return drawn;
+  return { ...drawn, folded };
 }
 
 /** The Pulse's rail at 1080p: 640 × 540, as the split's rail and the Dashboard's boxes. */
 const RAIL: Area = { column: 9, row: 2, columns: 4, rows: 6 };
 /** The Pulse's hero: 1280 × 900. */
 const HERO: Area = { column: 1, row: 2, columns: 8, rows: 10 };
+/** A Dashboard box of the pool's eight: 640 × 450. */
+const DASH_BOX: Area = { column: 9, row: 7, columns: 4, rows: 5 };
 /** A box under the smallest the pool gives the line (640 × 360): 640 × 270, a zone's own pick. */
 const SMALL: Area = { column: 9, row: 2, columns: 4, rows: 3 };
 
 describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_000 }, () => {
-  it("shows a small box's run of show as a day schedule, every row whole", async () => {
-    const d = await drawIn(RAIL, [1920, 1080]);
-    expect(d.form).toBe("list");
-    expect(d.labels).toEqual([]);
-    expect(d.rows.length).toBe(d.items);
-    expect(d.rows[0]?.text).toMatch(/^\d\d:\d\d · Dinner · Café$/);
-    expect(d.rows.filter((r) => r.cut)).toEqual([]);
+  // Brief E (#1088): the rail and a 640 × 450 Dashboard box draw the coming hours' timeline, as
+  // frame 10b does; a name wider than the room the server gave it beside its bar takes the row's
+  // other side or the row itself, so only a name wider than its whole row ends in "…".
+  it.each([
+    ["rail", 1920, 1080, RAIL],
+    ["rail", 3840, 2160, RAIL],
+    ["640 × 450 box", 1920, 1080, DASH_BOX],
+  ] as const)("keeps the %s's long names on the stair at %i × %i", async (_, w, h, area) => {
+    const d = await drawIn(area, [w, h]);
+    expect(d.form).toBe("line");
+    expect(d.stair.length).toBeGreaterThanOrEqual(3);
+    expect(d.stair.filter((l) => l.outside)).toEqual([]);
+    expect(d.stair.filter((l) => l.cut && !l.wide).map((l) => l.name)).toEqual([]);
+    // A row the box has no room for folds, never one on the axis.
+    expect(d.stair.filter((l) => l.overAxis).map((l) => l.name)).toEqual([]);
   });
 
-  it("shows the day schedule at 4K too, where a box of the same share cut names", async () => {
-    const d = await drawIn(RAIL, [3840, 2160]);
+  it("shows a box under the line's floor its run of show as a day schedule, every row whole", async () => {
+    const d = await drawIn(SMALL, [1920, 1080]);
     expect(d.form).toBe("list");
     expect(d.rows.filter((r) => r.cut)).toEqual([]);
   });
@@ -197,11 +233,19 @@ describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_0
     expect(d.labels.filter((l) => l.cut)).toEqual([]);
   });
 
-  it("keeps the line in a small box whose names are short", async () => {
+  it("keeps the line in a small box whose names are short, as a stair of one row an item", async () => {
     const d = await drawIn(RAIL, [1920, 1080], true);
     expect(d.form).toBe("line");
-    expect(d.labels.length).toBe(d.items);
-    expect(d.labels.filter((l) => l.cut)).toEqual([]);
+    // The lanes are not drawn in a box this narrow: each item has a row of its own (frame 10b).
+    expect(d.labels).toEqual([]);
+    expect(d.stair.length).toBeGreaterThanOrEqual(3);
+    expect(d.stair.filter((l) => l.cut)).toEqual([]);
+  });
+
+  it("draws the lanes, not the stair, in a box as wide as the hero", async () => {
+    const d = await drawIn(HERO, [1920, 1080]);
+    expect(d.stair).toEqual([]);
+    expect(d.labels.length).toBeGreaterThan(0);
   });
 
   it("keeps the first rows of a schedule too long for its box, never a cut one", async () => {
@@ -211,6 +255,18 @@ describe.skipIf(browser === undefined)("the coming hours' form", { timeout: 60_0
     expect(d.rows.length).toBeLessThan(d.items);
     expect(d.rows[0]?.text).toContain("Dinner");
     expect(d.rows.filter((r) => r.cut)).toEqual([]);
+  });
+
+  // The review of #1088: a row the stair folded at one size came back at the next unplaced, at the
+  // server's guess of its side, so its name could end in "…" with room for it on its row.
+  it("places the rows it folded again when the box grows", async () => {
+    // The fourth row, folded in the 640 × 450 box, named so that the server's side cuts it.
+    const names = new Map([["Pub quiz", "Demo Game Cup, bronze"]]);
+    const d = await drawIn(DASH_BOX, [1920, 1080], false, false, { to: { ...DASH_BOX, row: 2, rows: 10 }, names }); // prettier-ignore
+    expect(d.folded, "a row folded before the box grew").toBeGreaterThan(0);
+    expect(d.stair.map((l) => l.name)).toContain("Demo Game Cup, bronze");
+    expect(d.form).toBe("line");
+    expect(d.stair.filter((l) => l.cut && !l.wide).map((l) => l.name)).toEqual([]);
   });
 
   it("fits the form again when a late web font no longer fits the line", async () => {

@@ -37,7 +37,7 @@
   .canccu-region[data-role="hero"] > .canccu-widget--announcement.canccu-is-claim,
   .canccu-region--_full > .canccu-widget--announcement.canccu-is-claim {
     align-items: stretch;
-    /* A block too tall for its box runs off its foot, where fit.ts measures it, never into the
+    /* A block too tall for its box runs off its foot, where fit-text.ts measures it, never into the
        padding at its head (#983). */
     justify-content: safe center;
     text-align: start;
@@ -148,7 +148,7 @@
     color: var(--canccu-color-text-muted);
   }
 
-  /* A card too tall at its last step gives up the line (fit.ts, #983). */
+  /* A card too tall at its last step gives up the line (fit-text.ts, #983). */
   .canccu-region[data-role] > .canccu-widget--announcement[data-no-details] .canccu-widget__details,
   .canccu-region--_full > .canccu-widget--announcement[data-no-details] .canccu-widget__details {
     display: none;

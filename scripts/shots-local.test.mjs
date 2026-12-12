@@ -230,8 +230,9 @@ test("--changed picks the screen shots a changed file is named for, and says wha
   assert.deepEqual(views(run(["modules/screen/player/src/dashboard.css"])), [
     "ann-important-dashboard", "dashboard", "dashboard-chat", "dashboard-claim-full", "dashboard-claim-overlay", "dashboard-coming-hours",
     "dashboard-coming-hours-short", "dashboard-fill", "dashboard-fill-announcement", "dashboard-fill-lists", "dashboard-graphs",
+    "dashboard-header-chips",
     ...[5, 8].flatMap((n) => ["box", "hero", "rail", "wide"].map((s) => `dashboard-playing-${n}-${s}`)),
-    "dashboard-pool-3", "dashboard-pool-4", "dashboard-pool-8",
+    "dashboard-pool-3", "dashboard-pool-4", "dashboard-pool-8", "dashboard-run-of-show-hours", "dashboard-run-of-show-next",
     "dashboard-showcase", "dashboard-showcase-small", "dashboard-sparse", "dashboard-sparse-rooms", "dashboard-waiting",
   ]);
   assert.deepEqual(views(run(["modules/screen/test/stack/living.mjs"])), [

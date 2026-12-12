@@ -34,11 +34,19 @@
   min-width: 0;
   padding: var(--t-pad);
   overflow: hidden;
-  border: var(--canccu-border-width) solid color-mix(in srgb, var(--canccu-color-border) 85%, transparent);
+  /* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the glass: a tint of
+     the primary and the accent over it, an ember border and its glow under the drop shadow. */
+  border: var(--canccu-border-width) solid color-mix(in srgb, var(--canccu-color-primary) 60%, var(--canccu-color-border));
   border-radius: var(--canccu-radius);
-  background: var(--t-glass);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--canccu-color-primary) 12%, transparent), transparent 55%, color-mix(in srgb, var(--canccu-color-accent) 7%, transparent)),
+    var(--t-glass);
   backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 18px 48px rgb(0 0 0 / 35%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
+    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent),
+    0 18px 48px rgb(0 0 0 / 35%);
 }
 /* The accent edge: decoration only, never under text. */
 .canccu-surface--screen .canccu-widget::before {

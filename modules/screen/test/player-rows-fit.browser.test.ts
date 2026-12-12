@@ -89,13 +89,18 @@ async function rowsOf(
   }
   const drawn = await page.$eval(`.canccu-widget--${widget}`, (box) => ({
     fits: box.scrollHeight <= box.clientHeight,
-    rows: [...box.querySelectorAll(".canccu-widget__row")].map((row) => ({
-      shown: getComputedStyle(row).display !== "none",
-      others: row.classList.contains("canccu-widget__row--others"),
-      text: (row.querySelector(".canccu-widget__meta")?.textContent ?? "").trim(),
-      name: (row.querySelector(".canccu-widget__name")?.textContent ?? "").trim(),
-      size: parseFloat(getComputedStyle(row.querySelector(".canccu-widget__name") ?? row).fontSize),
-    })),
+    more: box.querySelector(".canccu-widget__row--more")?.textContent ?? null,
+    rows: [...box.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--more)")].map(
+      (row) => ({
+        shown: getComputedStyle(row).display !== "none",
+        others: row.classList.contains("canccu-widget__row--others"),
+        text: (row.querySelector(".canccu-widget__meta")?.textContent ?? "").trim(),
+        name: (row.querySelector(".canccu-widget__name")?.textContent ?? "").trim(),
+        size: parseFloat(
+          getComputedStyle(row.querySelector(".canccu-widget__name") ?? row).fontSize,
+        ),
+      }),
+    ),
     steps: ["row", "meta"].map((step) =>
       parseFloat(getComputedStyle(box).getPropertyValue(`--canccu-type-${step}`)),
     ),
@@ -110,7 +115,8 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     const games = drawn.rows.filter((r) => !r.others);
     const shown = games.filter((r) => r.shown);
     expect(drawn.fits).toBe(true);
-    expect(shown.length).toBeGreaterThan(2);
+    // Banners at their floor (#1088, frame r2-10c): two in a box, the rest folded.
+    expect(shown.length).toBeGreaterThanOrEqual(2);
     expect(shown.length).toBeLessThan(12);
     const folded = games.slice(shown.length).reduce((sum, r) => sum + parseInt(r.text, 10), 0);
     const others = drawn.rows.filter((r) => r.others);
@@ -124,7 +130,7 @@ describe.skipIf(browser === undefined)("full boxes of games", { timeout: 60_000 
     // its row step, or a step smaller at meta, never in between.
     const drawn = await rowsOf("now_playing", playing(12, 4));
     const shown = drawn.rows.filter((r) => r.shown && r.name !== "");
-    expect(shown.length).toBeGreaterThan(2);
+    expect(shown.length).toBeGreaterThanOrEqual(2);
     for (const row of shown) {
       expect(
         drawn.steps.some((step) => Math.abs(row.size - step) < 0.5),
@@ -191,6 +197,8 @@ describe.skipIf(browser === undefined)("a run of show in any box", { timeout: 60
       expect(shown.map((r) => r.name)).toEqual(
         drawn.rows.slice(0, shown.length).map((r) => r.name),
       );
+      // The rest are counted, never dropped unsaid (#1088, the fit cascade's "+N more").
+      expect(drawn.more).toBe(`+${String(7 - shown.length)} more`);
     });
   }
 

@@ -9,6 +9,8 @@ import { currentItem, drawMedia } from "./media.js";
 import { skipVideo, videoItem, videoPosition } from "./story-video.js";
 import type { MediaOptions } from "./media.js";
 import { ASIDE_QR, CARD_URL, announceView } from "./announce-template.js";
+import { withPlayers } from "./playing-people.js";
+import { withGameArt } from "./game-art.js";
 import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
 import { setGlide } from "./glide.js";
@@ -40,6 +42,7 @@ export function drawWidget(
   themeTemplates: unknown,
   media: MediaOptions = { sound: false, nowMs: Date.now() },
 ): HTMLElement {
+  view = withGameArt(type, view);
   const el =
     type === "embed"
       ? drawEmbed(view, media.reducedMotion === true)
@@ -170,6 +173,7 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     const at = format(since, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     return { ...view, since_text: at };
   }
+  if (type === "now_playing") return withPlayers(view);
   if (type === "playlist") {
     const rest = Object.fromEntries(Object.entries(view).filter(([k]) => k !== "next_item"));
     return { ...rest, item: currentItem(view, nowMs) };
@@ -281,6 +285,12 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
       const chip = el.closest<HTMLElement>(".canccu-widget__chip");
       if (chip !== null) chip.hidden = left <= 0;
       el.textContent = left <= 0 ? "" : chipText(left);
+      continue;
+    }
+    // The run of show's next item says how long until it starts, in words, and stays silent once
+    // it has (the server's next push moves on to the following item).
+    if (el.classList.contains("canccu-widget__in")) {
+      el.textContent = left <= 0 ? "" : `in ${chipText(left)}`;
       continue;
     }
     // A story's step counts its last hour as minutes and seconds, at hero size (sheet 08, 7).

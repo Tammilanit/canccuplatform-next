@@ -60,7 +60,7 @@
     --canccu-type-display: calc(16 * var(--canccu-u));
   }
 
-  /* Every heading a step down together (fit.ts fitHeads, guards.css): set on each box, where the
+  /* Every heading a step down together (fit-text.ts fitHeads, guards.css): set on each box, where the
      token is; on the layout, which has none, it was 0 px. */
   .canccu-layout[data-heads-step="meta"] > .canccu-region > .canccu-widget {
     --canccu-heads-size: var(--canccu-type-meta);
@@ -88,7 +88,7 @@
 
   /*
    * An announcement, a Moments claim's too, in a box (plan D3): its title at the number step, its
-   * line at row, the rest meta; a long one steps whole steps down (fit.ts stepDown,
+   * line at row, the rest meta; a long one steps whole steps down (fit-text.ts stepDown,
    * `data-canccu-down`) before its lines clamp. A claim in the hero keeps the hall's floors (below).
    * The ticker's one line keeps its own.
    */
@@ -136,7 +136,7 @@
     /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
        title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
        large hero until it steps down, its line at title, then row; never below, a long one clamps
-       (fit.ts). */
+       (fit-text.ts). */
     [data-role="hero"] > &.canccu-is-claim .canccu-widget__title {
       font-size: var(--canccu-type-number) !important;
     }
@@ -157,6 +157,25 @@
       > &.canccu-is-claim[data-canccu-down]:not([data-canccu-down="0"])
       .canccu-widget__body {
       font-size: var(--canccu-type-row) !important;
+    }
+
+    /* Still cut there (a 60-character title and a 140-character line, E17's longest, in the
+       Dashboard's 600 px hero), the hall's floors give way before the text does: text is never
+       cut (#1088). A step at a time (`data-canccu-under`, fit-text.ts): the title to title, the
+       line to meta, the cascade's floor, then the title to row; a card that fits keeps the
+       floors above. */
+    [data-role="hero"] > &.canccu-is-claim[data-canccu-under] .canccu-widget__title {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    [data-role="hero"] > &.canccu-is-claim[data-canccu-under="3"] .canccu-widget__title {
+      font-size: var(--canccu-type-row) !important;
+    }
+
+    [data-role="hero"]
+      > &.canccu-is-claim[data-canccu-under]:is([data-canccu-under="2"], [data-canccu-under="3"])
+      .canccu-widget__body {
+      font-size: var(--canccu-type-meta) !important;
     }
   }
 
@@ -236,15 +255,9 @@
       font-size: var(--canccu-type-row) !important;
     }
 
-    /* Playing now's five rows, too many for the box at the row step even drawn closer
-       (rows-fit.ts): a step smaller, at meta, before any of the five folds (#977). */
-    &[data-rows-small]
-      .canccu-widget__row
-      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank) {
-      font-size: var(--canccu-type-meta) !important;
-    }
+    /* Playing now's banners keep their own steps: games-banner.css, under this selector. */
 
-    /* A list of one or two rows (rows-grow.ts): its rows at the title step, a lone row's count
+    /* A list of one or two rows (rows-grow.ts; a fitted list grown, fit-engine.ts): its rows at the title step, a lone row's count
        at the number step (plan D4). */
     &[data-rows-grown]
       .canccu-widget__row
@@ -253,12 +266,14 @@
       font-size: var(--canccu-type-title) !important;
     }
 
-    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+    &[data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta,
+    &[data-fit-stage="grow"] .canccu-widget__row:only-child > .canccu-widget__meta {
       font-size: var(--canccu-type-number) !important;
     }
 
     /* In the large hero its count is a stat as the hero's numbers are, at display (plan D6). */
-    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta {
+    &[data-large][data-rows-grown] .canccu-widget__row:only-child > .canccu-widget__meta,
+    &[data-large][data-fit-stage="grow"] .canccu-widget__row:only-child > .canccu-widget__meta {
       font-size: var(--canccu-type-display) !important;
     }
 
@@ -268,7 +283,7 @@
       font-size: var(--canccu-type-band) !important;
     }
 
-    /* An event name too long for the header's line steps down (fit.ts fitTyped). */
+    /* An event name too long for the header's line steps down (fit-text.ts fitTyped). */
     &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
       font-size: var(--canccu-type-row) !important;
     }
@@ -279,6 +294,12 @@
 
     &.canccu-widget--clock .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
+    }
+
+    /* A header chip with no room beside the date and the time (header-chips.ts): the time a step
+       down, never the date gone. */
+    &.canccu-widget--clock[data-chips-small] .canccu-widget__big {
+      font-size: var(--canccu-type-band) !important;
     }
 
     /* The countdown: its headline the title, its start and place a row, its digits a number. */
@@ -308,7 +329,7 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit.ts
+    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit-text.ts
        fitTyped), and the password stays at meta. */
     &.canccu-widget--venue_info .canccu-widget__name {
       font-size: var(--canccu-type-title) !important;
@@ -334,7 +355,7 @@
     }
 
     /* A countdown, a hot game, Right now's numbers or the food box too large for its box steps
-       whole steps down (fit.ts stepDown, `data-canccu-down`), never to a size between. */
+       whole steps down (fit-text.ts stepDown, `data-canccu-down`), never to a size between. */
     &:is([data-canccu-down="1"]) .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
     }

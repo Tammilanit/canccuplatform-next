@@ -207,6 +207,7 @@ if (opts["dry-run"]) {
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
     ...(want("guard") ? guardListed(guardThemes(part)) : []),
+    ...(want("fit") ? guardListed(undefined, true) : []),
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -332,8 +333,10 @@ try {
       fail(`the screens' themes: ${firstLine(err)}`);
     }
   }
-  // Every shipped theme's layout checked, no shot (#1007): it ends on the theme the screens end on.
+  // Every theme's layout (`--part` its share, #1093), then the fit sweep (#1007, #1088): each ends
+  // on the screens' theme.
   if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
+  if (want("fit")) await guardRun({ browser, demo, at, cookieOn, fail, ok, sweep: true }).catch((err) => fail(`fit: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {
     // After the screens, so the zone plays the fixture's run of show.

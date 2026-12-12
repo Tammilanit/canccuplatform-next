@@ -38,6 +38,11 @@ function zoneAt(hour) {
  * which keep their instants, as do its food marks. Without it the morning and the late night showed the afternoon's line.
  */
 function lineIn(w, area, zone) {
+  // The run of show's Hours page (#1088) is the same line, drawn again the same way.
+  if (w.widget === "agenda_now" && w.view.hours && area !== undefined) {
+    const hours = lineIn({ widget: "agenda_timeline", view: w.view.hours }, area, zone).view;
+    return { ...w, view: { ...w.view, hours } };
+  }
   if (w.widget !== "agenda_timeline" || w.view.empty || area === undefined) return w;
   const time = (iso) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(iso)); // prettier-ignore

@@ -124,7 +124,17 @@
     text-decoration: line-through;
   }
 
-  .canccu-region[data-role="rail"] .canccu-widget__row:nth-child(n + 3) {
+  /* The lists the fit cascade fills a box with (Playing now, Top games, the voice rooms; #1088,
+     r2-10d) draw the rows the box holds, so only the rail's other rows stop at two. */
+  .canccu-region[data-role="rail"]
+    :where(
+      .canccu-widget:not(
+        .canccu-widget--now_playing,
+        .canccu-widget--top_games,
+        .canccu-widget--voice_rooms
+      )
+    )
+    .canccu-widget__row:nth-child(n + 3) {
     display: none;
   }
 
@@ -136,7 +146,7 @@
    * The venue card (mockup 02, sheet 9): the Wi-Fi beside the hub QR, the two parts drawn as one
    * card. Guests type the name and the password, so neither is ever cut (#985): each stays on one
    * line, never broken inside a word (a hyphen would read as a line's end and guests would type it
-   * wrong), stepped down the type scale while it is too long (fit.ts fitTyped, type-scale.css);
+   * wrong), stepped down the type scale while it is too long (fit-text.ts fitTyped, type-scale.css);
    * past that it wraps to lines of its own (`data-wrap`).
    */
   .canccu-widget--venue_info .canccu-widget__row {
@@ -208,6 +218,20 @@
 
   .canccu-widget--checkin_qr .canccu-widget__bar {
     width: min(100%, calc(18 * var(--canccu-u)));
+  }
+
+  /* The hub QR's box (#1088, G; frame r3-10a's Wi-Fi box): the code on a light card of its own,
+     its words in the accent colour and the display face, as the frame's heading and name. */
+  .canccu-widget--qr .canccu-widget__code {
+    box-sizing: border-box;
+    padding: calc(0.8 * var(--canccu-u));
+    border-radius: calc(1.2 * var(--canccu-u));
+    background: #fff;
+  }
+
+  .canccu-widget--qr .canccu-widget__caption {
+    font-family: var(--canccu-font-display);
+    color: var(--canccu-color-accent);
   }
 
   /* A QR in the hero is the whole card (mockup 03's entrance): large, in the middle. */

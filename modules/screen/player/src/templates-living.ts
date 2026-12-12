@@ -55,6 +55,31 @@ const SLOT = el("li", "slot", [
   ]),
 ]);
 
+// The stair form (frame 10b; a narrow box, src/compose/timeline.ts): a row an item, its bar by
+// the same columns and its name in the room the server found beside it.
+const STAIR_ROW = el("li", null, [
+  el("i", null, [], {
+    class: [
+      t("canccu-widget__block canccu-widget__span--"),
+      f("kind"),
+      t(" canccu-widget__col-"),
+      f("col"),
+      t(" canccu-widget__cols-"),
+      f("cols"),
+    ],
+  }),
+  el("strong", null, [f("name")], {
+    class: [
+      t("canccu-widget__stair-label canccu-widget__stair-label--"),
+      f("stair_align"),
+      t(" canccu-widget__col-"),
+      f("stair_col"),
+      t(" canccu-widget__cols-"),
+      f("stair_cols"),
+    ],
+  }),
+]);
+
 const MARK = el(
   "p",
   null,
@@ -69,15 +94,32 @@ const MARK = el(
   },
 );
 
+/** The run of show's footer (#1088, frames 10a and 10b): the page it shows, and a dot a page. */
+export const PAGES = sec(
+  "page",
+  el("p", "pages", [
+    el("span", "page-label", [f("page")]),
+    el("span", "dots", [
+      sec(
+        "pages",
+        el("span", null, [], { class: [t("canccu-widget__dot canccu-widget__dot--"), f("state")] }),
+      ),
+    ]),
+  ]),
+);
+
 export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   agenda_timeline: [
     el("p", "title", [f("title")]),
     sec("subtitle", el("p", "subtitle", [f("subtitle")])),
+    // The stair form's short span, beside the heading ("next 4 h"); the look draws it there only.
+    sec("form", el("p", "span-text", [t("next "), f("hours"), t(" h")])),
     el(
       "div",
       null,
       [
         el("div", "lanes", [sec("items", BOX, SPAN)]),
+        el("ol", "stair", [sec("stair", STAIR_ROW)]),
         el("div", "marks", [sec("marks", MARK)]),
         el("div", "axis", [sec("ticks", el("span", "tick", [f("text")]))]),
         // The now line is a bar over the whole line (widget.ts, fillCountdowns): its progress is
@@ -94,6 +136,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       { class: [t("canccu-widget__track canccu-widget__track--h"), f("hours")] },
     ),
     el("ol", "schedule", [sec("items", SLOT)]),
+    PAGES,
   ],
   // The lead, then a row per order (D2), in the server's words; never the API's state (#771).
   // Each time with what it is (#982). A row draws both its status, for the ticker's one line, and

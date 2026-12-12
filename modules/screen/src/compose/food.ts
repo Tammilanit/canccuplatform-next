@@ -31,7 +31,7 @@ const OVER = new Set(["done", "cancelled"]);
 /** U11: a called-in order that never arrived leaves the box after this. */
 export const PLACED_FOR_MS = 3 * 3600_000;
 /** An order marked here but never done (the scheduler's timer is 2 h by default) leaves too. */
-const HERE_FOR_MS = 3 * 3600_000;
+export const HERE_FOR_MS = 3 * 3600_000;
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -125,7 +125,7 @@ function urgency(a: FoodOrder, b: FoodOrder): number {
 }
 
 /** What the box shows of an order now, or nothing (L3, U11). */
-function shown(o: FoodOrder, nowMs: number): boolean {
+export function shown(o: FoodOrder, nowMs: number): boolean {
   if (o.state === "placed") return o.placed_at === null || nowMs - at(o.placed_at) < PLACED_FOR_MS;
   if (o.state === "arrived") return o.arrived_at === null || nowMs - at(o.arrived_at) < HERE_FOR_MS;
   return o.state === "open" || o.state === "closed";

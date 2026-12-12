@@ -194,14 +194,21 @@ export async function noCutText(page) {
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }
 
-export function withTourney(view) {
+/** The names of the cascade frame's lists (r2-01-rules-b), the 32-character nick among them. */
+export const LOBBY_NICKS = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "Talon", "Ember", "Sable", "Rook", "Wren", "Moth", "Quill", "Brine", "Cinder", "Drift", "Echo", "Flint", "Gale", "Bolt", "Kite", "Nyx", "Ash", "ThisNickIsExactlyThirtyTwoChars!"]; // prettier-ignore
+/** Short nicks past the frame's own, as its 60 and 90 are: a syllable and an ending each. */
+const MORE = ["Ka", "Ro", "Mi", "Ze", "Lu", "Ty", "No", "Va", "Si", "Bo"].flatMap((a) => ["rx", "n", "lo", "ve", "sh", "ko", "ra"].map((b) => a + b)); // prettier-ignore
+const missing = (n) => [...LOBBY_NICKS, ...MORE].slice(0, n).map((name) => ({ name }));
+/** The lobby's own with `n` still missing: an edit for `withTourney` (pvb-shots.mjs, the cascade). */
+export const lobbyMissing = (n) => (own) => ({ ...own, here: { count: 20, of: 20 + n }, waiting: { count: n }, missing: missing(n) }); // prettier-ignore
+
+/** `view`'s phase, its own fields changed by `edit` (pvb-shots.mjs: the lobby's longer lists). */
+export function withTourney(view, edit = (own) => own, phase = undefined) {
   const footage = view === FOOTAGE_VIEW;
-  const kind = footage ? "scoring" : KINDS.find((k) => view === viewOf(k));
+  const kind = phase ?? (footage ? "scoring" : KINDS.find((k) => view === viewOf(k)));
   const change = (s) => {
     const [hype, session, scored] = phases()[kind];
-    const own = footage
-      ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } }
-      : scored;
+    const own = edit(footage ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;

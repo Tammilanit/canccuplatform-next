@@ -55,6 +55,16 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(await problems(box("top_games", 40, 40, "top_games", TOP) + box("online", 680, 40, "activity_graph", GRAPH))).toEqual([]);
   }); // prettier-ignore
 
+  it("fails a glow its own clip cuts into a rectangle, and passes it with room or ellipsized (#1088)", async () => {
+    const glowing = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__game">Demo Game</strong>';
+    const glow = ".canccu-widget__game { display: block; width: 400px; text-shadow: 0 0 30px #f0f; }";
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", glowing), glow + ".canccu-widget__game { overflow: hidden; }"))).toEqual(["clipped top_games"]);
+    expect(await problems(box("top_games", 40, 40, "top_games", glowing), glow)).toEqual([]);
+    expect(await problems(box("top_games", 40, 40, "top_games", glowing), glow + ".canccu-widget__game { overflow: hidden; padding: 16px; }")).toEqual([]);
+    const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name" style="text-overflow: ellipsis; text-shadow: 0 0 30px #f0f">ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!</strong>';
+    expect(checks(await problems(box("top_games", 40, 40, "top_games", long)))).not.toContain("clipped top_games");
+  }); // prettier-ignore
+
   it("still reports a cut name beside an endless pseudo-element roll on the body", async () => {
     const long = '<p class="canccu-widget__title">Top games</p><strong class="canccu-widget__name">Demo Quest: The Long Winter Campaign</strong>';
     const roll = `body::before { content: ""; position: fixed; inset: 0; pointer-events: none; animation: roll 9s linear infinite; }
@@ -73,6 +83,26 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     // A flex box draws no "…" whatever its text-overflow says (Arcade's names, #1006).
     const flex = ".canccu-widget__name { text-overflow: ellipsis; display: flex; }";
     expect(checks(await problems(box("top_games", 40, 40, "top_games", long), flex))).toEqual(["cut top_games"]);
+  }); // prettier-ignore
+
+  it("passes a name its own clip ends in …, though its whole line would run past the box (#1088)", async () => {
+    // The fit sweep's 32-character nick at the floor in a narrow box: the name's own clip hides
+    // the rest of its line, so the box around it cuts nothing.
+    const nick = '<p class="canccu-widget__title">Cup standings</p><strong class="canccu-widget__name" style="text-overflow: ellipsis">ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!</strong>';
+    expect(await problems(box("right_now", 40, 40, "leaderboard", nick))).toEqual([]);
+    // Without its own clip the box around it does cut it.
+    const bare = nick.replace('style="text-overflow: ellipsis"', 'style="overflow: visible"');
+    expect(checks(await problems(box("right_now", 40, 40, "leaderboard", bare)))).toEqual(["cut right_now"]);
+  }); // prettier-ignore
+
+  it("fails a list with more than one name ending in …, and passes one (#1088, the cascade's L… columns)", async () => {
+    const row = (name: string) => `<li><strong class="canccu-widget__name" style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${name}</strong></li>`;
+    const list = (names: string[]) => `<p class="canccu-widget__title">Still missing</p><ul>${names.map(row).join("")}</ul>`;
+    const nick = "ThisNickIsExactlyThirtyTwoChars!ThisNickIsExactlyThirtyTwoChars!";
+    expect(await problems(box("right_now", 40, 40, "leaderboard", list([nick, "Nova", "Juno"])))).toEqual([]);
+    const cut = await problems(box("right_now", 40, 40, "leaderboard", list([nick, `Kestrel${nick}`, "Juno"])));
+    expect(checks(cut)).toEqual(["cut right_now"]);
+    expect(cut[0]?.detail).toBe('2 items of one list end in "…"');
   }); // prettier-ignore
 
   it("fails a name a line clamp cuts across, with no …, and passes it clamped at its foot (#1023)", async () => {

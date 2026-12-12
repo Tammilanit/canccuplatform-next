@@ -47,13 +47,20 @@ async function inHero<T>(widget: string, view: object, css: (box: Element) => T)
   }
 }
 
-/** Each row's marks as drawn: the glyph and text of every shown move or tag. */
+/** Each row's marks as drawn: the marker and text of every shown move or tag. */
 function marks(box: Element): string[][] {
+  // A move's drawn trend marker (#1088), written ▲ or ▼; nothing for a tag. Inside: the page
+  // runs this function's text, so it closes over nothing.
+  const direction = (m: HTMLElement): string => {
+    const shape = getComputedStyle(m, "::before");
+    if (!shape.maskImage.includes("svg")) return "";
+    return shape.transform === "none" ? "▲" : "▼";
+  };
   return [...box.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)")].map(
     (row) =>
       [...row.querySelectorAll<HTMLElement>(".canccu-widget__move, .canccu-widget__tag")]
         .filter((m) => getComputedStyle(m).display !== "none")
-        .map((m) => `${getComputedStyle(m, "::before").content.replace(/^"|"$|^none$/g, "")}${m.textContent}`), // prettier-ignore
+        .map((m) => `${direction(m)}${m.textContent}`),
   );
 }
 
@@ -98,15 +105,16 @@ describe.skipIf(browser === undefined)("every list's moves (#1030)", { timeout: 
     expect(arrow).toEqual(["canccu-widget__trend canccu-widget__trend--up", true]);
   });
 
-  it("draws a list of two rows at title, a lone row's count at the large hero's display (#1030 D4)", async () => {
+  it("draws two rows' names at title and their counts a step over number, a lone row's count at the large hero's display (#1030 D4, #1088 frame 10b)", async () => {
     const sizes = (box: Element) => {
       const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
       const at = (sel: string) => [...box.querySelectorAll(sel)].map((e) => (parseFloat(getComputedStyle(e).fontSize) / u).toFixed(1)); // prettier-ignore
       return { names: at(".canccu-widget__row .canccu-widget__name"), counts: at(".canccu-widget__row .canccu-widget__meta") }; // prettier-ignore
     };
     const game = (n: number) => ({ game_id: `g_${String(n)}`, name: `Demo Game ${String(n)}`, players: 10 - n }); // prettier-ignore
-    expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["5.5", "5.5"] }); // prettier-ignore
-    // The Pulse hero is the large hero: a lone count there is a stat at display (D6), else number.
+    expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["12.0", "12.0"] }); // prettier-ignore
+    // Two games grown into the large hero are frame 10b's banners: the count 1.5 × number beside
+    // the name. A lone count there is a stat at display (D6).
     expect(await inHero("now_playing", { available: true, games: [game(1)] }, sizes)).toEqual({ names: ["5.5"], counts: ["16.0"] }); // prettier-ignore
   });
 });

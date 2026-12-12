@@ -6,12 +6,16 @@
  * here, in the default template's shape. A theme's own template is folded the same way, reading a
  * row's count from the number its `canccu-widget__meta` starts with. The run of show
  * (`agenda_now`), which the pool may give a box of any size (#923 D8), keeps its first rows the
- * same way; the rest wait for the hub, as in the rail (rail.css).
+ * same way and counts the rest in "+N more" (#1088).
  */
+import { measureEpoch } from "./fit.js";
+
 const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const ROW = "canccu-widget__row";
 const OTHERS = "canccu-widget__row--others";
 const OFF = "canccu-widget__row--off";
+const MORE = "canccu-widget__row--more";
+const FOLDED = "canccu-widget__folded";
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
 /** The rows' unit, scaled down step by step until those games fit (games.css). */
@@ -37,7 +41,7 @@ export function readable(box: HTMLElement): boolean {
  * Where the box's content must end: above its padding and a spacer at its foot (the Dashboard
  * hero's room for its turn marks, dashboard.css).
  */
-function contentEnd(box: HTMLElement): number {
+export function contentEnd(box: HTMLElement): number {
   const style = getComputedStyle(box);
   let end =
     box.getBoundingClientRect().bottom -
@@ -61,14 +65,27 @@ export function overflows(box: HTMLElement): boolean {
   const lists = [...box.children].filter((c) => c.tagName === "UL" || c.tagName === "OL");
   if (lists.length === 0) return false;
   const end = contentEnd(box);
-  return lists.some((list) =>
-    [...list.children].some((row) =>
+  return lists.some((list) => {
+    // A part drawn after the list holds its own room: the run of show's page footer (#1088).
+    const stop = Math.min(end, footTop(list) ?? end);
+    return [...list.children].some((row) =>
       [row, ...row.children].some((part) => {
         const r = part.getBoundingClientRect();
-        return r.height > 0 && r.bottom > end + 1;
+        return r.height > 0 && r.bottom > stop + 1;
       }),
-    ),
-  );
+    );
+  });
+}
+
+/** The top of the first part laid out after `list` in the box's flow, if one is. */
+function footTop(list: Element): number | undefined {
+  for (let el = list.nextElementSibling; el !== null; el = el.nextElementSibling) {
+    if (el.getClientRects().length === 0) continue;
+    const position = getComputedStyle(el).position;
+    if (position === "absolute" || position === "fixed") continue;
+    return el.getBoundingClientRect().top;
+  }
+  return undefined;
 }
 
 const countOf = (row: Element | null): number => {
@@ -99,25 +116,66 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
   return row;
 }
 
+/**
+ * "+N more games · Demo Chess, Demo Puzzle … · M playing" on Playing now's folded row (#1088,
+ * frame r2-10b), else as the server sent it: the folded games named, as many as the line holds
+ * whole, the rest in "…" (the games the server never listed have no name to give).
+ */
+function moreGames(others: HTMLElement, games: number, names: string[]): void {
+  const name = others.querySelector(".canccu-widget__name");
+  if (name !== null) name.textContent = `+${String(games)} more games`;
+  const meta = others.querySelector(".canccu-widget__meta");
+  const count = meta?.firstChild;
+  if (count && !(count.textContent ?? "").endsWith(" playing"))
+    count.textContent = `${count.textContent ?? ""} playing`;
+  let folded = others.querySelector<HTMLElement>(`:scope > .${FOLDED}`);
+  if (folded === null) {
+    folded = others.ownerDocument.createElement("span");
+    folded.className = FOLDED;
+    if (meta) meta.before(folded);
+    else others.append(folded);
+  }
+  folded.hidden = false;
+  for (let shown = names.length; shown > 0; shown -= 1) {
+    folded.textContent = names.slice(0, shown).join(", ") + (shown < names.length ? " …" : "");
+    if (folded.scrollWidth <= folded.clientWidth + 1) return;
+  }
+  folded.hidden = true;
+}
+
 export function fitGameRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(LISTS)) {
     // Not laid out yet: it waits for a tick on the page.
     if (box.clientHeight === 0) continue;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
+    // The fonts so far too: the folded line clips rather than overflows the box, so a late, wider
+    // face would cut its names unseen (#1088 review).
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
     // Fitted at this size, unless it overflows again (a font that loaded after the fit) where
     // the last fit did not end over already (one row in a box too small for it).
     const fitted = !overflows(box) || box.dataset.rowsOver === key;
     if (box.dataset.rowsFit === key && fitted) continue;
     const list = box.querySelector(".canccu-widget__body");
     if (list === null) continue;
+    const playing = box.classList.contains("canccu-widget--now_playing");
     // A new size: back to the list as sent, then fold again.
     for (const row of list.querySelectorAll(`.${OFF}`)) row.classList.remove(OFF);
     list.querySelector<HTMLElement>(`.${OTHERS}[data-added]`)?.remove();
+    list.querySelector(`.${FOLDED}`)?.remove();
     const sent = list.querySelector(`.${OTHERS}`);
     const own = box.dataset.others ?? String(countOf(sent));
     box.dataset.others = own;
+    // The server's own row as sent: a fold at the last size renamed it.
+    if (playing && sent !== null) {
+      const name = sent.querySelector(".canccu-widget__name");
+      if (name !== null) name.textContent = "Other games";
+      const meta = sent.querySelector(".canccu-widget__meta")?.firstChild;
+      if (meta) meta.textContent = shown(parseFloat(own));
+    }
     const rows = [...list.querySelectorAll<HTMLElement>(`.${ROW}:not(.${OTHERS})`)];
     let folded = 0;
+    let games = 0;
+    const names: string[] = [];
+    const unlisted = parseFloat(sent?.querySelector(".canccu-widget__unlisted")?.textContent ?? "") || 0; // prettier-ignore
     let others: HTMLElement | null = null;
     const over = () => overflows(box);
     const fold = (keep: number) => {
@@ -125,22 +183,24 @@ export function fitGameRows(root: ParentNode): void {
         const row = rows.pop() as HTMLElement;
         row.classList.add(OFF);
         folded += countOf(row);
+        games += 1;
+        names.unshift(row.querySelector(".canccu-widget__name")?.textContent.trim() ?? "");
         others ??= othersRow(box, list);
         const text = others.querySelector(".canccu-widget__meta")?.firstChild;
         if (text) text.textContent = shown(parseFloat(own) + folded);
+        // Playing now's last row says what it holds (#1088, frame r2-10b): "+3 more games",
+        // the games the server sent in its own row among them, and the folded games' names.
+        if (playing) moreGames(others, games + unlisted, names.filter(Boolean));
       }
     };
     // Grown for a size before (rows-grow.ts): at this size it is the fit's scale again.
     delete box.dataset.rowsGrown;
     delete box.dataset.rowsTight;
-    delete box.dataset.rowsSmall;
-    // "Playing now": the rows at the row step as many as fit, at least five; then the five drawn
-    // closer, then a step smaller (the type scale's meta, #1030), as a box of three games told
-    // too little.
-    if (box.classList.contains("canccu-widget--now_playing")) {
+    // "Playing now": five banners before any folds, drawn closer if they must; past that the
+    // banners fold, never shrink (#1088, frame r2-10b: five at full size and "+3 more games").
+    if (playing) {
       fold(Math.min(MIN_PLAYING, rows.length));
       if (over()) box.dataset.rowsTight = "";
-      if (over()) box.dataset.rowsSmall = "";
     }
     // One row always stays: a list of one game says more than "Other games" alone.
     fold(1);
@@ -150,15 +210,62 @@ export function fitGameRows(root: ParentNode): void {
   }
 }
 
+/**
+ * " on Saturday" when every row folded away is on the one day a heading named (run-of-show.ts,
+ * `day_heading`; frame r2-10c, "+4 more on Saturday"), else nothing.
+ */
+function onDay(kept: HTMLElement[], hidden: number): string {
+  const list = kept[0]?.parentElement;
+  if (!list) return "";
+  const all = [...list.querySelectorAll<HTMLElement>(`:scope > .${ROW}:not(.${MORE})`)];
+  let day = "";
+  const days = all.map((row) => {
+    day = row.querySelector(".canccu-widget__day")?.textContent.trim() || day;
+    return day;
+  });
+  const folded = new Set(days.slice(all.length - hidden));
+  const [only] = folded;
+  return folded.size === 1 && only ? ` on ${only}` : "";
+}
+
+/**
+ * The run of show keeps its first rows (#923 D8) and counts the rest in one "+N more" line, the
+ * fit cascade's last step (#1088): nothing leaves unsaid. Fitted again when a row grows past the
+ * box's foot after the fit (a late web font), which its size alone would not show.
+ */
 export function fitAgendaRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--agenda_now")) {
     if (box.clientHeight === 0) continue;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
-    if (box.dataset.rowsFit === key) continue;
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
+    if (box.dataset.rowsFit === key && !overflows(box)) continue;
+    const list = box.querySelector<HTMLElement>(":scope > .canccu-widget__body");
+    for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
+    let more: HTMLElement | null = null;
     // One row always stays: the next item, even in a box too small for it, says the most.
-    while (overflows(box) && rows.length > 1) (rows.pop() as HTMLElement).classList.add(OFF);
+    for (let hidden = 1; overflows(box) && rows.length > 1; hidden += 1) {
+      (rows.pop() as HTMLElement).classList.add(OFF);
+      if (more === null && list !== null) {
+        more = box.ownerDocument.createElement("li");
+        more.className = `${ROW} ${MORE}`;
+        list.append(more);
+      }
+      if (more !== null) more.textContent = `+${String(hidden)} more${onDay(rows, hidden)}`;
+    }
+    // One row left and still no room for the line: it moves into the page footer, beside the
+    // page's name, which has room on its own line (run-of-show.css); a box with no footer and
+    // room for one row only (Portrait's 240 px strip) shows that row alone.
+    const pages = box.querySelector(":scope > .canccu-widget__pages");
+    if (more !== null && overflows(box)) {
+      more.remove();
+      if (pages !== null) {
+        const moved = box.ownerDocument.createElement("span");
+        moved.className = more.className;
+        moved.textContent = more.textContent;
+        pages.querySelector(":scope > .canccu-widget__dots")?.before(moved);
+      }
+    }
     box.dataset.rowsFit = key;
   }
 }

@@ -243,17 +243,17 @@ describe("the hero's rotation in Studio", () => {
     ownList(region("hero"));
     const rows = [...region("hero").querySelectorAll("[data-widgets] li")];
     expect(rows.every((r) => switchOf(r).checked)).toBe(true);
-    toggle(switchOf(rows[2] as Element));
+    toggle(switchOf(rows[1] as Element));
     expect(changes()).toContain(
       t("change.switched_off", { region: "Hero", widget: "Food status" }),
     );
     expect(changes().some((l) => l.includes(t("change.removed", { region: "Hero", widget: "Food status" })))).toBe(false); // prettier-ignore
     await submit();
     const saved = (calls.at(-1)?.body.regions as Record<string, { widgets: unknown[] }>).hero;
-    expect(saved?.widgets[2]).toEqual({ widget: "food_status", enabled: false });
+    expect(saved?.widgets[1]).toEqual({ widget: "food_status", enabled: false });
+    // The coming hours left the hero for the run of show's Hours page (#1088).
     expect(saved?.widgets.map((w) => (w as { widget: string }).widget)).toEqual([
-      "countdown", "agenda_timeline", "food_status", "leaderboard", "now_playing", "photo",
-      "playlist", "stats",
+      "countdown", "food_status", "leaderboard", "now_playing", "photo", "playlist", "stats",
     ]); // prettier-ignore
   });
 

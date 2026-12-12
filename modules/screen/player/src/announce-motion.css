@@ -108,7 +108,7 @@
   /*
    * A full screen that stays alive (D11): the drifting ground and the breathing frame. The ground
    * and the particles sit in their own clipped layer, so their moves never count as the card's
-   * overflow, which would step its type down to the floor (fit.ts).
+   * overflow, which would step its type down to the floor (fit-text.ts).
    */
   .canccu-widget__ambient {
     position: absolute;

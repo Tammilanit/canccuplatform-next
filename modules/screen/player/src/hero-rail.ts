@@ -110,13 +110,20 @@ export function joinHeroAndRail<P extends Part>(
   // chip) is among what comes after next, and Coming next listed it under the next item (#1006).
   const shows = (r: Row) => hero !== undefined && isItem(r, hero.view);
   const without = (view: View): View => {
-    const later = rowsIn(view.later).filter((r) => !shows(r));
+    // A run of show's short day (run-of-show.ts, nextOnly) lists what comes after next itself:
+    // taken in here as well, each of those items showed twice (#1088, frame r2-10c).
+    const later = Array.isArray(view.day) ? [] : rowsIn(view.later).filter((r) => !shows(r));
     const kept = rowsOf(view).filter((r) => !shows(r));
-    if (kept.length === rowsOf(view).length && later.length === 0) return view;
+    const day = Array.isArray(view.day) ? rowsIn(view.day).filter((r) => !shows(r)) : null;
+    const dayKept = day === null || day.length === rowsIn(view.day).length;
+    if (kept.length === rowsOf(view).length && later.length === 0 && dayKept) return view;
     const ids = new Set(kept.map((r) => r.id));
-    const items = [...kept, ...later.filter((r) => !ids.has(r.id))];
+    // With the next item in the hero, the day's first item is the rail's Next.
+    const up = day !== null && kept.length === 0 ? day.slice(0, 1) : [];
+    const items = [...kept, ...up, ...later.filter((r) => !ids.has(r.id))];
+    const rest = day === null ? {} : { day: day.slice(up.length) };
     // Nothing left: `empty` hands the region to its idle choice (screen.ts), never an empty card.
-    return items.length === 0 ? { ...view, items, empty: true } : { ...view, items };
+    return items.length === 0 ? { ...view, ...rest, items, empty: true } : { ...view, ...rest, items }; // prettier-ignore
   };
   return parts.map((p) => {
     if (p === null) return p;

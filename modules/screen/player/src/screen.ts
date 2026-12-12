@@ -23,13 +23,13 @@ import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
 import { shownAt } from "./rotation.js";
 import { fitTickers, speedOf } from "./ticker.js";
-import { fitAnnouncements, fitHeads, fitTyped, markWide } from "./fit.js";
-import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
-import { fitAgendaRows, fitGameRows } from "./rows-fit.js";
-import { growRows } from "./rows-grow.js";
+import { markWide } from "./fit.js";
+import { ColumnMerge } from "./box-merge.js";
+import { fitAll } from "./fit-engine.js";
+import { syncHeaderChips } from "./header-chips.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
-import { fitBand, placeRegions } from "./overlay-room.js";
+import { placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -87,6 +87,7 @@ export class Screen {
   private readonly pace = new Choreographer();
   /** A new level waits for the hero's next turn (#787 D13); the turn the hero showed last tick. */
   private readonly gate = new LevelGate();
+  private readonly merge = new ColumnMerge();
   private heroTurn: string | null = null;
 
   constructor(private readonly host: ScreenHost) {}
@@ -207,7 +208,9 @@ export class Screen {
     if (takeover) this.root.dataset.takeover = keptBy(full);
     else delete this.root.dataset.takeover;
     const drawns = [...this.regions.values()];
-    placeRegions(this.root, drawns, state.layout?.grid.rows ?? 12, barShown(state, now, takeover));
+    const rows = state.layout?.grid.rows ?? 12;
+    const bar = barShown(state, now, takeover);
+    placeRegions(this.root, drawns, rows, bar, this.merge.areas);
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
@@ -241,16 +244,12 @@ export class Screen {
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
     markWide(this.root);
-    // First: it sets every box's heading size, which the fits after it measure with.
-    fitHeads(this.root);
-    fitAnnouncements(this.root);
-    fitBand(this.root);
-    fitTyped(this.root);
-    fitTimelineForm(this.root);
-    fitTimelineAxis(this.root);
-    fitGameRows(this.root);
-    growRows(this.root);
-    fitAgendaRows(this.root);
+    fitAll(this.root, now);
+    this.merge.update(drawns, takeover || bar, () => {
+      placeRegions(this.root, drawns, rows, bar, this.merge.areas);
+      fitAll(this.root, now);
+    });
+    syncHeaderChips(this.root, now);
     fitAboveMarks(this.root);
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
@@ -347,6 +346,11 @@ export class Screen {
         // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
         delete drawn.slot.dataset.rowsFit;
         delete drawn.slot.dataset.others;
+        // The fit's key and page, and the header chips' key, only count rows and chips: new text
+        // of the same count must be fitted and measured again.
+        delete drawn.slot.dataset.fitKey;
+        delete drawn.slot.dataset.fitPage;
+        delete drawn.slot.dataset.chipsKey;
         drawn.slot.classList.add(...fading);
       }
       return;

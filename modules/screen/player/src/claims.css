@@ -10,7 +10,7 @@
     box-shadow: inset 0 0 0 calc(0.3 * var(--canccu-u)) var(--canccu-color-primary);
   }
 
-  /* `--canccu-fit` steps the type down while a long text overflows its card (fit.ts, E17); never under the
+  /* `--canccu-fit` steps the type down while a long text overflows its card (fit-text.ts, E17); never under the
      2.6 readability floor, which test/player-readable.test.ts holds. */
   .canccu-widget--announcement .canccu-widget__title {
     font-size: max(2.6 * var(--canccu-u), calc(6.6 * var(--canccu-u) * var(--canccu-fit, 1)));
@@ -207,7 +207,7 @@
    * text, small in a hero-sized box. 16:9, as the catalogue's covers and `card_art` are drawn; a
    * box under 60 % of the screen high gives the cover less of its height, so the text keeps its own,
    * and a box that still cannot hold it all (the Dashboard hero, above its turn marks) steps the
-   * cover and the name down together (fit.ts).
+   * cover and the name down together (fit-text.ts).
    */
   .canccu-region > .canccu-widget--hot_game {
     container-type: size;

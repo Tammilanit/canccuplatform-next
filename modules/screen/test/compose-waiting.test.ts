@@ -337,3 +337,38 @@ describe("the hand-over by runs", () => {
     expect(handedOver(regions, new Set())).toBe(regions);
   });
 });
+
+// The box merge (#1088, frame 01c): the run of show is a list that takes its column, from a box
+// that waits or from the coming hours stacked on it; a box with content is never hidden.
+describe("the run of show takes its column", () => {
+  it("is handed a waiting run over its own columns first, before a box beside the run", () => {
+    const regions = [
+      box("a", at(1, 1, 8, 6)),
+      box("b", at(1, 7, 8, 6)),
+      box("w1", at(9, 1, 4, 6)),
+      box("show", at(9, 7, 4, 6)),
+    ];
+    const out = handedOver(regions, new Set(["w1"]), false, (r) => r.id === "show");
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+      a: at(1, 1, 8, 6),
+      b: at(1, 7, 8, 6),
+      show: at(9, 1, 4, 12),
+    });
+  });
+
+  it("folds the coming hours stacked on the run of show into it: one box, both pages", () => {
+    const line = { widgets: [{ widget: "agenda_timeline" }] };
+    const blank = { idle: "blank" };
+    const kept = { online: blank, top_games: blank, right_now: blank };
+    const regions = build({ regions: { ...kept, voice: line } });
+    expect(areas(regions)).toMatchObject({ rail: at(9, 2, 4, 10) });
+    expect(regions.some((r) => r.id === "voice")).toBe(false);
+  });
+
+  it("leaves a box with other content where it is", () => {
+    const blank = { idle: "blank" };
+    const kept = { online: blank, top_games: blank, right_now: blank };
+    const regions = build({ regions: { ...kept, voice: { widgets: [{ widget: "clock" }] } } });
+    expect(areas(regions)).toMatchObject({ voice: at(9, 2, 4, 5) });
+  });
+});

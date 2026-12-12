@@ -43,6 +43,16 @@ function stateOf(live: readonly LiveType[], layoutId: string): ScreenState {
 const typeOf = (el: Element): string =>
   [...el.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15) ?? "";
 
+/**
+ * What a box draws, as its turn: the run of show's Hours page is the coming hours' line in the run
+ * of show's own box and turn (#1088), so a box not dealt the line draws it as `agenda_now`.
+ */
+const turnOf = (r: ScreenState["regions"][number], el: Element): string => {
+  const type = typeOf(el);
+  const dealt = r.order.some((i) => r.widgets[i]?.widget === type);
+  return type === "agenda_timeline" && !dealt ? "agenda_now" : type;
+};
+
 interface Run {
   /** Per second, the problems seen then. */
   problems: string[];
@@ -73,11 +83,11 @@ async function run(state: ScreenState): Promise<Run> {
       const drawn = [...box.children].filter(
         (c) => c.classList.contains("canccu-widget") && !c.classList.contains("canccu-slot--in"),
       );
-      for (const d of drawn) where.set(typeOf(d), [...(where.get(typeOf(d)) ?? []), r.id]);
-      const shows = drawn.map(typeOf).filter((t) => live.has(t));
+      for (const d of drawn) where.set(turnOf(r, d), [...(where.get(turnOf(r, d)) ?? []), r.id]);
+      const shows = drawn.map((d) => turnOf(r, d)).filter((t) => live.has(t));
       if (shows.length === 0) blank.push(r.id);
       const own = box.querySelector(":scope > .canccu-widget.canccu-is-active");
-      const now = own === null ? "" : typeOf(own);
+      const now = own === null ? "" : turnOf(r, own);
       const list = turns.get(r.id) ?? [];
       if (now !== "" && list.at(-1)?.type !== now) list.push({ type: now, at: s });
       turns.set(r.id, list);

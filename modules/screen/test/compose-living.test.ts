@@ -72,9 +72,9 @@ const hero = (regions: Record<string, Record<string, unknown>> = {}): RegionView
 };
 
 describe("the idle rotation's items (D1, D4)", () => {
+  // The coming hours left the hero for the run of show's Hours page (#1088).
   const PO_ITEMS = [
     "countdown",
-    "agenda_timeline",
     "food_status",
     "leaderboard",
     "now_playing",
@@ -116,13 +116,16 @@ describe("the idle rotation's items (D1, D4)", () => {
     };
     const types = played("hero");
     // The PO's items are the hero's own picks, twice a cycle among the pool (#923 D7), each in
-    // the hero or, as its share of the pool, the rail (#977); the empty ones are skipped.
-    for (const own of ["countdown", "agenda_timeline", "food_status", "stats"]) {
+    // the hero or, as its share of the pool, the rail (#977); the empty ones are skipped. The
+    // coming hours are the run of show's Hours page (#1088).
+    for (const own of ["countdown", "food_status", "stats"]) {
       const inHero = types.filter((t) => t === own).length;
       expect(inHero === 2 || (inHero === 0 && played("rail").includes(own)), own).toBe(true);
     }
     expect(types.length).toBeGreaterThan(0);
     expect(types).not.toContain("photo");
+    const rail = regions.find((x) => x.id === "rail");
+    expect(rail?.widgets.find((w) => w.widget === "agenda_now")?.view.hours).toBeTruthy();
   });
 });
 
