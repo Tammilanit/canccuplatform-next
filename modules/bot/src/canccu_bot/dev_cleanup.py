@@ -12,7 +12,8 @@ residue also counts a post of any kind keyed by one of the run's ids, so a kind 
 not know shows as not clean.
 
 #1089: the lobby's line in `#tournaments` (`lobby_line`, keyed by run) goes with its room, edited
-to "lobby closed" as a release does; the cleanup counts the lines its release closed."""
+to "lobby closed" as a release does; the cleanup counts the lines its release closed. A line whose
+room row is already gone (a stop between the two deletes) is deleted by key: a rerun cleans it."""
 
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ POSTS = (
     "(kind = 'run_of_show' AND key = ANY($1::text[]))"
     f" OR (kind = '{ASK}' AND key = ANY($2::text[]))"
 )
+ORPHAN_LINES = f"(kind = '{LOBBY_LINE}' AND key = ANY($3::text[]))"
 ANY_POST = "key = ANY($3::text[])"
 LINES = f"SELECT count(*) FROM bot_posts WHERE kind = '{LOBBY_LINE}' AND key = ANY($1::text[])"
 
@@ -90,12 +92,15 @@ async def cleanup(request: Request) -> Response:
     if rooms > 0:
         removed["bot_match_rooms"] = rooms
     async with d.db.tenant(s.tenant) as conn:
-        posts = len(
+        closed = lines - int(await conn.fetchval(LINES, s.runs))
+        posts = closed + len(
             await conn.fetch(
-                f"DELETE FROM bot_posts WHERE {POSTS} RETURNING 1", s.agenda_events, s.sessions
+                f"DELETE FROM bot_posts WHERE {POSTS} OR {ORPHAN_LINES} RETURNING 1",
+                s.agenda_events,
+                s.sessions,
+                s.runs,
             )
         )
-        posts += lines - int(await conn.fetchval(LINES, s.runs))
     if posts > 0:
         removed["bot_posts"] = posts
     return JSONResponse({"removed": removed})

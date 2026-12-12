@@ -96,6 +96,21 @@ async def test_rooms_left_with_no_discord_here_wait_for_a_rerun(env: Any) -> Non
     assert (await post(app_of(w, True), "residue")).json()["left"] == left
 
 
+async def test_a_lobby_line_left_without_its_room_goes_too(env: Any) -> None:
+    """#1089: the process stopped after the room row went and before its line was closed."""
+    w = await match_world(env)
+    async with w.env.deps.db.tenant(TENANT) as conn:
+        await conn.execute(
+            "INSERT INTO bot_posts (kind, key, channel_id, updated_at)"
+            " VALUES ('lobby_line', $1, 'c1', now())",
+            RUN,
+        )
+    app = app_of(w, True)
+    assert (await post(app, "residue")).json() == {"left": {"bot_posts": 1}}
+    assert (await post(app, "cleanup")).json() == {"removed": {"bot_posts": 1}}
+    assert (await post(app, "residue")).json() == {"left": {}}
+
+
 async def test_the_sessions_footage_asks_go_and_the_residue_counts_any_kind(env: Any) -> None:
     """#1084: the footage ask is keyed by its session, not an agenda event; and a post of any kind
     keyed by one of the run's ids shows in the residue, so a kind the delete misses is not clean."""
