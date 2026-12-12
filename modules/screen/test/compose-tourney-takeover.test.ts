@@ -166,6 +166,14 @@ describe("the tournament's window owns the hero (#1089)", () => {
     // On the whole stage (a hot phase) nothing sits beside the story: the announcement is its own.
     const [alone] = withTourney([info()], facts(feed("lobby", 20)));
     expect(alone?.content.beside_story).toBeUndefined();
+    // The footage spotlight between sessions is no story with a box beside it: an announcement
+    // keeps its own look, art, details and all.
+    const shot = { id: "ft_1", kind: "photo", url: "/api/tournament/footage/ft_1/file", muted: true, volume: 0, name: "Nova", tagged: [] }; // prettier-ignore
+    const between: TourneyFeed = { ...feed("lobby", null), phase: null, footage_spotlight: shot };
+    for (const o of withTourney([info(), important()], facts(between)).slice(0, 2)) {
+      expect(o.content.beside_story).toBeUndefined();
+      expect(o.content.posted_text).toBeUndefined();
+    }
   });
 
   it("gives an Important announcement and a food update the boxes beside the story, never the hero", () => {

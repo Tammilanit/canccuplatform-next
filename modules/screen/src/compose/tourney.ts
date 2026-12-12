@@ -151,7 +151,10 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
 export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   const claim = tourneyClaim(facts, claims);
   if (claim === null) return claims;
-  const beside = claim.regions?.[0] === "hero";
+  // Only the window's story beside a box (["hero", "rail"]); the footage spotlight between
+  // sessions takes the hero alone, and an announcement there keeps its own look.
+  const regions = claim.regions ?? [];
+  const beside = regions[0] === "hero" && regions.includes("rail");
   const card = (o: Override): Override =>
     beside && o.template === "announcement" && besideStory(o)
       ? { ...o, content: { ...o.content, beside_story: true, posted_text: `from the crew · ${textOf(o.starts_at, facts) ?? ""}` } } // prettier-ignore
