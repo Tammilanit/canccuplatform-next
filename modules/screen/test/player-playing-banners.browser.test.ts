@@ -10,7 +10,8 @@ import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Box } from "./box-fill-kit.js";
 import { inBox, poolEntry, start, stop } from "./box-fill-kit.js";
-import { synthwaveCss } from "./player-browser.js";
+import { readFile } from "node:fs/promises";
+import { synthwaveCss, tick } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -141,6 +142,38 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     expect(d.foldedCut).toBe(false);
     const whole = d.hiddenNames.map((_, i) => d.hiddenNames.slice(0, i + 1).join(", "));
     expect([...whole.slice(0, -1).map((w) => `${w} …`), whole.at(-1)]).toContain(d.more?.folded);
+  });
+
+  // The review of #1088: the folded line was measured once, in the face loaded then, so a wider
+  // face that came later ran its names past the line, clipped mid-name with no "…".
+  it("fits the folded line again when a wider web font arrives late", async () => {
+    const wide = await readFile(new URL("../../theming/fonts/press-jersey/press-start-2p-400.woff2", import.meta.url)); // prettier-ignore
+    const line = () =>
+      document.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? ""; // prettier-ignore
+    const d = await inBox(
+      "Pulse hero",
+      { entry: poolEntry("now_playing", 8) },
+      async (page) => {
+        const before = await page.evaluate(line);
+        // As a theme's face arrives: its sheet's @font-face, loaded once the line asks for it.
+        await page.evaluate(async (b64) => {
+          const sheet = document.createElement("style");
+          sheet.textContent = `@font-face{font-family:"t-late";src:url(data:font/woff2;base64,${b64})}`;
+          document.head.append(sheet);
+          await document.fonts.load('16px "t-late"');
+        }, wide.toString("base64"));
+        await page.waitForTimeout(100);
+        await tick(page, 1000);
+        const cut = await page.evaluate(() => {
+          const el = document.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])");
+          return el !== null && el.scrollWidth > el.clientWidth + 1;
+        });
+        return { before, after: await page.evaluate(line), cut };
+      },
+      '.canccu-widget__folded{font-family:"t-late",sans-serif}',
+    );
+    expect(d.before, "the fallback face holds more names").not.toBe(d.after);
+    expect(d.cut, `"${d.after}" whole in the wide face`).toBe(false);
   });
 
   // The lead's plan-vs-build check (frame r2-10d): in Synthwave the rail fitted two banners and

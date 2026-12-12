@@ -147,7 +147,9 @@ export function fitGameRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(LISTS)) {
     // Not laid out yet: it waits for a tick on the page.
     if (box.clientHeight === 0) continue;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
+    // The fonts so far too: the folded line clips rather than overflows the box, so a late, wider
+    // face would cut its names unseen (#1088 review).
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
     // Fitted at this size, unless it overflows again (a font that loaded after the fit) where
     // the last fit did not end over already (one row in a box too small for it).
     const fitted = !overflows(box) || box.dataset.rowsOver === key;
