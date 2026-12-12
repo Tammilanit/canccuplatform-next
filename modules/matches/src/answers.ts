@@ -32,6 +32,16 @@ async function answered(w: Work, id: string, answer: Data): Promise<void> {
 
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 
+async function forget(w: Work, data: Data): Promise<string[]> {
+  const given: unknown[] = Array.isArray(data.channel_ids) ? data.channel_ids : [];
+  const ids = given.filter((x): x is string => typeof x === "string");
+  await w.c.query(`DELETE FROM matches_rooms WHERE run_id = $1 AND channel_id = ANY($2)`, [
+    w.r.run.id,
+    ids,
+  ]);
+  return ids;
+}
+
 async function apply(w: Work, type: string, id: string, data: Data): Promise<void> {
   const q = w.r.requests.find((x) => x.id === id);
   if (q === undefined || q.state === "answered") return;
@@ -60,11 +70,7 @@ async function apply(w: Work, type: string, id: string, data: Data): Promise<voi
       break;
     }
     case "bot.voice_channels.removed": {
-      const ids = list(data.channel_ids).filter((x): x is never => typeof x === "string");
-      await w.c.query(`DELETE FROM matches_rooms WHERE run_id = $1 AND channel_id = ANY($2)`, [
-        w.r.run.id,
-        ids,
-      ]);
+      const ids = await forget(w, data);
       await answered(w, id, { channel_ids: ids, reason: data.reason ?? null });
       break;
     }
@@ -83,7 +89,11 @@ async function apply(w: Work, type: string, id: string, data: Data): Promise<voi
       break;
     }
     case "bot.voice_members.moved":
-      await answered(w, id, { moved: data.moved ?? [], not_in_voice: data.not_in_voice ?? [] });
+      await answered(w, id, {
+        moved: data.moved ?? [],
+        not_in_voice: data.not_in_voice ?? [],
+        not_moved: data.not_moved ?? [],
+      });
       break;
   }
 }
@@ -97,8 +107,19 @@ export async function handleBotEvent(deps: AppDeps, event: Event): Promise<void>
   await deps.db.tenant(async (c) => {
     const { rows } = await c.query(`SELECT run_id FROM matches_requests WHERE id = $1`, [id]);
     const run = (rows[0] as { run_id: string } | undefined)?.run_id;
-    if (run === undefined) return;
-    await onRun(deps, c, run, BOT, (w) => apply(w, event.type, id, event.data));
+    if (run !== undefined) {
+      await onRun(deps, c, run, BOT, (w) => apply(w, event.type, id, event.data));
+      return;
+    }
+    // The backstop answers no request: its `ref` names the run (contracts/bot.md, Match voice).
+    if (event.type !== "bot.voice_channels.removed" || event.data.reason !== "backstop") return;
+    const found = await c.query(`SELECT 1 FROM matches_runs WHERE id = $1`, [id]);
+    if (found.rows.length === 0) return;
+    await onRun(deps, c, id, BOT, async (w) => {
+      const ids = await forget(w, event.data);
+      // Delivered again, it finds nothing left: the run's revision stays.
+      if (w.r.rooms.some((r) => ids.includes(r.channel_id))) w.touch();
+    });
   });
   await deps.outbox.flush();
 }

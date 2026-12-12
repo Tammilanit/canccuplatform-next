@@ -20,6 +20,8 @@ export class FakeBot {
   private channel = 0;
   /** People in voice now, by Discord id: who the bot can move and whom the roster sees. */
   inVoice = new Map<string, Person>();
+  /** Discord ids in voice whom Discord refuses to move. */
+  stuck = new Set<string>();
   /** Someone in the lobby who never signed up. */
   strangers: Person[] = [];
   /** The DMs it sent: the urgent "where to go" to people not in voice. */
@@ -32,7 +34,7 @@ export class FakeBot {
     return { module: "matches", id: e.data.request_id as string };
   }
 
-  private async send(type: string, data: Record<string, unknown>, tenant = "demo") {
+  async send(type: string, data: Record<string, unknown>, tenant = "demo") {
     const event = tenantEvent(tenant, type, data);
     await deliverAs((x) => handleBotEvent(this.w.deps, x), event);
   }
@@ -63,12 +65,23 @@ export class FakeBot {
         }
         case "matches.run.moves_requested": {
           const moves = e.data.moves as { person: Person; to: unknown }[];
-          const moved = moves.filter((m) => this.inVoice.has(m.person.discord_user_id ?? ""));
-          const absent = moves.filter((m) => !this.inVoice.has(m.person.discord_user_id ?? ""));
+          const id = (m: { person: Person }) => m.person.discord_user_id ?? "";
+          const here = moves.filter((m) => this.inVoice.has(id(m)));
+          const absent = moves.filter((m) => !this.inVoice.has(id(m)));
           if (e.data.urgent === true) for (const m of absent) this.dms.push(m);
+          const entry = (m: { person: Person; team?: string; to: unknown }) => ({
+            ...m.person,
+            team: m.team ?? null,
+            room: m.to,
+          });
           await this.send(
             "bot.voice_members.moved",
-            { ref, moved: moved.map((m) => m.person), not_in_voice: absent.map((m) => m.person) },
+            {
+              ref,
+              moved: here.filter((m) => !this.stuck.has(id(m))).map(entry),
+              not_in_voice: absent.map(entry),
+              not_moved: here.filter((m) => this.stuck.has(id(m))).map(entry),
+            },
             tenant,
           );
           break;

@@ -193,4 +193,44 @@ describe.skipIf(!DATABASE_URL)("the Discord work", () => {
     expect(released?.data).toMatchObject({ reason: "cancelled" });
     expect((released?.data.channel_ids as string[]).length).toBe(1);
   });
+
+  test("the bot's backstop names the run: its listed rooms are forgotten", async () => {
+    const run = await createRun(w, { entrants: players(3) });
+    await w.internal("POST", `/internal/matches/runs/${run.id}/lobby`, {});
+    await bot.answer();
+    const [lobby] = (await read(run.id)).rooms;
+    const backstop = (tenant: string, id: string) =>
+      bot.send(
+        "bot.voice_channels.removed",
+        { ref: { module: "matches", id }, channel_ids: [lobby?.channel_id], reason: "backstop" },
+        tenant,
+      );
+    await backstop("two", run.id); // another event's bot
+    await backstop("demo", "run_nope");
+    expect((await read(run.id)).rooms).toHaveLength(1);
+
+    await backstop("demo", run.id);
+    const after = await read(run.id);
+    expect(after.rooms).toEqual([]);
+    expect(after.requests.every((q) => q.state === "answered")).toBe(true);
+    await backstop("demo", run.id); // delivered again
+    expect((await read(run.id)).rooms).toEqual([]);
+  });
+
+  test("who was in voice but not moved stays in the answer", async () => {
+    const run = await teamsRun();
+    const [p1, p2] = players(2);
+    for (const p of [p1, p2]) if (p) bot.inVoice.set(p.discord_user_id, p);
+    if (p2) bot.stuck.add(p2.discord_user_id);
+    await post(`${run.id}/steps/announce`);
+    await bot.answer();
+    const { rows } = await pool.query(
+      `SELECT answer FROM matches_requests WHERE run_id = $1 AND kind = 'moves'`,
+      [run.id],
+    );
+    const answer = (rows[0] as { answer: Record<string, { name: string }[]> }).answer;
+    expect(answer.moved?.map((p) => p.name)).toEqual(["Player 1"]);
+    expect(answer.not_moved?.map((p) => p.name)).toEqual(["Player 2"]);
+    expect(answer.not_in_voice).toHaveLength(2);
+  });
 });
