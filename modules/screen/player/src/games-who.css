@@ -1,0 +1,81 @@
+/*
+ * Who plays, on Playing now's banners (#1088; frames r3-10a, r2-10b and 10a; beside
+ * games-banner.css): letter avatars, the first two nicks and "+N" (playing-people.ts), or the
+ * line's folded form where the two nicks would not fit whole (who-fit.ts).
+ */
+@layer canccu-base {
+  .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
+    /* Who plays: letter avatars, the first two nicks, "+N" for the rest (playing-people.ts). */
+    .canccu-widget__who {
+      display: flex;
+      align-items: center;
+      gap: calc(0.9 * var(--canccu-u));
+      margin: calc(0.3 * var(--canccu-u)) 0 0;
+      min-width: 0;
+      font-size: var(--canccu-type-meta);
+      font-weight: 700;
+      /* Tight, as the nicks' own padding keeps their descenders (below): at 1.3 the who line
+         alone made five banners overflow the Pulse hero, which then drew them all a step smaller. */
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .canccu-widget__avatars {
+      display: flex;
+      flex: none;
+    }
+
+    .canccu-widget__avatar {
+      display: grid;
+      place-items: center;
+      inline-size: 1.3em;
+      block-size: 1.3em;
+      margin-inline-end: calc(0.2 * var(--canccu-u));
+      border: 2px solid
+        color-mix(in srgb, var(--canccu-color-text) 70%, var(--canccu-color-primary));
+      border-radius: 50%;
+      background: color-mix(
+        in srgb,
+        var(--canccu-color-background) 88%,
+        var(--canccu-color-primary)
+      );
+      /* Solid letters in the body face, bold, as frame r3-10a draws them: Synthwave's display
+         face reads as outlined (the lead's plan-vs-build check). */
+      color: var(--canccu-color-text);
+      font-family: var(--canccu-font-body);
+      font-size: var(--canccu-type-meta);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* A padded box, so the ellipsis clip never cuts a descender (r2-style.md, Text and glow). */
+    .canccu-widget__nicks {
+      min-width: 0;
+      padding-block: 0.12em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--canccu-color-text);
+    }
+
+    .canccu-widget__more {
+      flex: none;
+      color: var(--canccu-color-accent);
+    }
+
+    /* The line's folded form, the first nick and "+N", stands in for the two nicks where they
+       would not fit whole (who-fit.ts). */
+    .canccu-widget__who-folded {
+      display: none;
+    }
+
+    .canccu-widget__who[data-who-folded] {
+      > .canccu-widget__who-folded {
+        display: contents;
+      }
+
+      > :is(.canccu-widget__nicks, .canccu-widget__more) {
+        display: none;
+      }
+    }
+  }
+}
