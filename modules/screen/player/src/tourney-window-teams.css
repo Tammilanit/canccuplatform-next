@@ -297,6 +297,28 @@
     min-width: 0;
     font-weight: 400;
   }
+  /* Rosters of four or more (5v5): the names, people and steps a size down, so two matches and
+     the three steps still fit the stage. */
+  .canccu-widget__tourney--called:has(.canccu-widget__tw-people > li:nth-child(4)) {
+    .canccu-widget__tw-side > .canccu-widget__tw-team-name {
+      font-size: max(var(--canccu-tw-min), calc(4.2 * var(--canccu-u)));
+    }
+    .canccu-widget__tw-people {
+      font-size: max(var(--canccu-tw-min), calc(3 * var(--canccu-u)));
+      line-height: 1.15;
+    }
+    .canccu-widget__tw-side-room {
+      margin-top: 0;
+    }
+    .canccu-widget__tw-steps {
+      padding-block: calc(1.2 * var(--canccu-u));
+    }
+    .canccu-widget__tw-steps ol {
+      gap: calc(0.8 * var(--canccu-u));
+      margin-top: calc(0.8 * var(--canccu-u));
+      font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
+    }
+  }
   .canccu-widget__tw-step-n {
     flex: none;
     display: inline-grid;
