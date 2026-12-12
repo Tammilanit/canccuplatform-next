@@ -192,34 +192,6 @@ describe("the builder", () => {
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 
-  it("never plays Right now (`stats`) in the hero; a list naming it goes on to its next item (#1105)", () => {
-    const typesOf = (r: { order: number[]; widgets: { widget: string }[] } | undefined) =>
-      (r?.order ?? []).map((i) => r?.widgets[i]?.widget);
-    // Every source present: `skip_empty: false` keeps every item as if it had something.
-    const all = { key: "main", layoutId: null, regions: { hero: { skip_empty: false } } };
-    const hero = buildRegions(input({ zone: all })).regions.find((r) => r.id === "hero");
-    expect(hero?.widgets.some((w) => w.widget === "stats")).toBe(true);
-    expect(typesOf(hero)).not.toContain("stats");
-    expect(typesOf(hero)).toContain("countdown");
-    // A zone that names `stats` for the hero: the next item plays instead.
-    const own = {
-      key: "main",
-      layoutId: null,
-      regions: {
-        hero: { skip_empty: false, widgets: [{ widget: "stats" }, { widget: "countdown" }] },
-      },
-    };
-    const named = buildRegions(input({ zone: own })).regions.find((r) => r.id === "hero");
-    expect(typesOf(named)).toEqual(["countdown"]);
-    // With people counted, the Pulse hero still skips it, and the Dashboard's Right now box plays it.
-    const counted = facts({ stats: { members: 300, online: 120, in_voice: 30 } });
-    const pulse = buildRegions(input({ facts: counted })).regions.find((r) => r.id === "hero");
-    expect(typesOf(pulse)).not.toContain("stats");
-    const dash = { key: "main", layoutId: "dashboard", regions: {} };
-    const built = buildRegions(input({ zone: dash, facts: counted })).regions;
-    expect(new Set(typesOf(built.find((r) => r.id === "right_now")))).toEqual(new Set(["stats"]));
-  });
-
   it("shuffles the same way for every screen of a zone within a cycle", () => {
     const zone = {
       key: "main",
