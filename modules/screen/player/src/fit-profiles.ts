@@ -11,8 +11,12 @@ const GROWING = [5.5, 4.4, 4, 3.4] as const;
 /** A list that may take columns and pages: voice rooms, a leaderboard. */
 const PAGED: Profile = { steps: GROWING, base: 4, leanBelow: 4.4, columns: true, pages: true };
 
-/** The lobby's panel of nicks: it grows in balanced columns before it scales down (#1098). */
-const PANEL: Profile = { ...PAGED, growColumns: true };
+/**
+ * The lobby's panel of nicks: it grows in balanced columns before it scales down (#1098), in
+ * finer steps above the band's, so a short list fills its box (r2-03a: twelve names, r2-01a:
+ * eighteen) rather than stop a step short with its lower third empty.
+ */
+const PANEL: Profile = { ...PAGED, steps: [7, 6.4, 5.8, 5.2, 4.8, 4.4, 4, 3.4], growColumns: true };
 
 export const PROFILES: Readonly<Record<string, Profile>> = {
   voice_rooms: PAGED,

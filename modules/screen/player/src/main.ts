@@ -43,6 +43,7 @@ import "./hero.css";
 import "./tourney.css";
 import "./tourney-live.css";
 import "./tourney-window.css";
+import "./tourney-window-scoring.css";
 import "./tourney-window-teams.css";
 import "./tourney-window-now.css";
 import "./tourney-window-live.css";
