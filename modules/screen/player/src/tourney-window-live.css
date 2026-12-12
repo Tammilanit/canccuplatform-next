@@ -26,6 +26,14 @@
     align-items: center;
     gap: calc(2 * var(--canccu-u));
   }
+  /*
+   * The footer sits on the stage's foot: at the inherited 1.2 a body font's glyphs (about 1.33 em)
+   * run past its line box, and so past the stage, which the no-cut check counts as a phase taller
+   * than its stage. `normal` is the font's own height, so the line box holds its glyphs.
+   */
+  .canccu-widget__tw-footer > .canccu-widget__tw-label {
+    line-height: normal;
+  }
   .canccu-widget__tw-progress {
     flex: 1;
     height: calc(0.5 * var(--canccu-u));
