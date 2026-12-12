@@ -368,6 +368,7 @@
   }
   /* The standings are a list beside the matches: no bars, rank, name and points. */
   .canccu-widget__tw-standings .canccu-widget__tw-race > li {
+    /* canccu-grid: fixed screen — rank, name and points, the bar's lane dropped */
     grid-template-columns: calc(4 * var(--canccu-u)) minmax(0, 1fr) auto;
   }
   .canccu-widget__tw-standings .canccu-widget__tw-avatar {

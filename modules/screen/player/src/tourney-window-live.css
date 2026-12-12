@@ -263,6 +263,7 @@
   @container (aspect-ratio < 1.75) {
     .canccu-widget__tw-teams,
     .canccu-widget__tw-players {
+      /* canccu-grid: fixed screen — the hero's narrower box, two cards a row */
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .canccu-widget__tw-people,

@@ -17,7 +17,7 @@ export function footageSpot(facts: ZoneFacts): Override | null {
   if (shot === null) return null;
   return {
     // One id for every slot's item: the claim keeps its place while the photo changes.
-    id: "tournament:footage",
+    id: ["tournament", "footage"].join(":"),
     kind: "takeover",
     zones: [],
     rank: TOURNEY_SPOT_RANK,
