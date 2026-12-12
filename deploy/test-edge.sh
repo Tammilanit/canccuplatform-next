@@ -99,6 +99,15 @@ out=$(ask https 80 lan.example /admin/internal/admin/dev/sessions)
 if grep -q '404' <<<"$out" && ! grep -q 'xff=' <<<"$out"; then pass "/admin/internal/* is not found at the edge"
 else bad "/admin/internal/* is not found at the edge" "$out"; fi
 
+# Every screen's hub QR points at /notify/ (contracts/screen.md): a guest must reach the event's
+# front door, not the topic list behind admin's sign-in.
+for p in "/notify/?x=1" "/notify?x=1"; do
+  out=$(ask https 80 lan.example "$p")
+  if grep -qE 'HTTP/1\.1 308' <<<"$out" && grep -qiF 'Location: /?x=1' <<<"$out"
+  then pass "bare /notify goes to the front door, query kept: $p"
+  else bad "bare /notify goes to the front door, query kept: $p" "$out"; fi
+done
+
 # Strict: the front takes the last address its proxy did not add itself, never a client's first.
 out=$(ask https 8480 "$PUBLIC_HOST" /api/hello/health "X-Forwarded-For: 198.51.100.9, $CLIENT")
 if grep -qF "xff=[$CLIENT]" <<<"$out"; then pass "the front takes the rightmost untrusted address"

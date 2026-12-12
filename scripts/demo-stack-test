@@ -56,7 +56,7 @@ TESTS=(
   "notify's internal paths are not routed under /notify/"
   "agenda's internal paths are not routed under /agenda/"
   "screen stores an uploaded file on the files volume and serves it back through Caddy"
-  "bare /agenda and /notify go to their pages and keep the query"
+  "bare /agenda goes to its pages and bare /notify to the front door, keeping the query"
   "agenda's and notify's API and health are not routed under their page prefix"
   "screen pushes a ticker change to a paired screen's stream within a second (p95 of 20)"
   "the second event answers on its own hostname"
