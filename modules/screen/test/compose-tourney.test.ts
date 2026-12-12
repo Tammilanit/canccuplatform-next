@@ -246,42 +246,35 @@ describe("the tournament's hero claim", () => {
     expect(none.scoring.footage).toBeNull();
   });
 
-  it("says the reveal's score and where the winner goes, the MVP and how the standings moved", () => {
+  it("slams the match's winner with its players, the score and where it goes on (08t1)", () => {
     const reveal = feed({
       kind: "reveal",
       hype: "after",
+      since: new Date(NOW.getTime() - 2000).toISOString(),
+      sequence: [{ frame: "winner", seconds: 8 }],
       results: [
-        { rank: 1, name: "Team Alpha", points: 3 },
-        { rank: 2, name: "Team Delta", points: 2 },
+        { rank: 1, name: "Team Alpha", points: 3, members: [{ name: "Nova" }, { name: "Juno" }] },
+        {
+          rank: 2,
+          name: "Team Delta",
+          points: 2,
+          members: [{ name: "Kestrel" }, { name: "Pike" }],
+        },
       ],
       score: { winner: 13, other: 9 },
       advances_to: "the final",
-      awards: [{ name: "Nova", award: "MVP", points: 1, stat: "24 kills" }],
-      moves: [
-        { name: "Nova", before: 3, after: 1, points: 12, move: "up" },
-        { name: "Kestrel", before: 1, after: 2, points: 11, move: "down" },
-        { name: "Juno", before: null, after: 5, points: 4, move: "new" },
-      ],
+      awards: [],
+      moves: [],
     });
     const own = (tourneyClaim(facts(reveal))?.content as Record<string, any>).reveal;
-    expect(own.winner).toMatchObject({ name: "Team Alpha" });
-    expect(own.line).toBe("13 to 9 · into the final");
-    expect(own.mvp).toEqual({ name: "Nova", award: "MVP", points: 1, stat: "24 kills" });
-    expect(
-      own.moves.map((m: Record<string, unknown>) => [
-        m.before_text ?? null,
-        m.after_text,
-        m.delta ?? null,
-      ]),
-    ).toEqual([
-      // prettier-ignore
-      ["3rd", "1st", 2],
-      ["1st", "2nd", 1],
-      [null, "5th", null],
-    ]);
-    const bare = feed({ kind: "reveal", results: [{ rank: 1, name: "Nova" }], awards: [], moves: [] }); // prettier-ignore
-    const plain = (tourneyClaim(facts(bare))?.content as Record<string, any>).reveal;
-    expect([plain.line, plain.mvp]).toEqual([null, null]);
+    expect(own.frames[0].winner).toMatchObject({
+      name: "Team Alpha",
+      team: true,
+      score: { winner: 13, other: 9 },
+      members: [{ initial: "N" }, { initial: "J" }],
+      others: [{ initial: "K" }, { initial: "P" }],
+      line: "Nova · Juno → the final",
+    });
   });
 
   it("deals the finalists one card at a time, each saying its place in the deck and who is next", () => {

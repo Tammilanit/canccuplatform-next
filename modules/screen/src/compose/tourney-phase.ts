@@ -8,6 +8,7 @@ import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
 import { WINDOW, place, windowHead, windowOwn } from "./tourney-window.js";
+import { revealOwn } from "./tourney-reveal.js";
 
 type Data = Record<string, unknown>;
 
@@ -106,35 +107,6 @@ function race(fields: Data): Data {
   };
 }
 
-/** The reveal: the winner, the score and where it goes on, the MVP, how the standings moved. */
-function reveal(fields: Data): Data {
-  const score = (fields.score ?? null) as Data | null;
-  const parts = [
-    score === null ? null : `${String(score.winner)} to ${String(score.other)}`,
-    typeof fields.advances_to === "string" ? `into ${fields.advances_to}` : null,
-  ].filter((p) => p !== null);
-  const moves = list(fields.moves)
-    .slice(0, 3)
-    .map((m) => {
-      const [before, after] = [m.before, num(m.after)];
-      const delta = typeof before === "number" && before !== after ? Math.abs(before - after) : null; // prettier-ignore
-      return {
-        ...m,
-        before_text: typeof before === "number" ? place(before) : null,
-        after_text: place(after),
-        delta,
-      };
-    });
-  return {
-    winner: list(fields.results)[0] ?? null,
-    line: parts.length > 0 ? parts.join(" · ") : null,
-    mvp: list(fields.awards)[0] ?? null,
-    moves,
-    // The standings card once, the moves in it: a section over a list repeats its whole body.
-    moved: moves.length > 0 ? true : null,
-  };
-}
-
 /** Only the tournament's own footage files: a screen never plays an address a feed names. */
 const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
 
@@ -178,6 +150,8 @@ function slotOf(v: unknown): { since: string | null; until: string | null } {
  */
 function phaseFootage(kind: string, own: Data, shot: ReturnType<typeof footageOf>): Data {
   if (shot === null) return { footage: null };
+  // The recap's best clip (09a), in its card while the recap has one (not in the full frames).
+  if (kind === "reveal") return { footage: list(own.pages).some((p) => (p.recap as Data | null)?.clip != null) ? shot.media : null }; // prettier-ignore
   if (kind !== "live") return { footage: shot.media };
   const paged = list(own.cycle).some((p) => p.kind === "footage");
   return { footage: paged ? { ...shot.media, muted: true, volume: 0 } : null };
@@ -189,7 +163,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   const fields: Data = rest;
   delete fields.purpose;
   const own: Data = { ...fields };
-  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : null;
+  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : kind === "reveal" ? footageOf({ ...((fields.recap as Data | null)?.clip as Data | null), kind: "clip", muted: true }) : null; // prettier-ignore
   // A page of the live cycle (q7), tourney-window.ts: its credit and its slot, when the player
   // shows it (tourney-motion.ts). While the evening's footage rotates the page keeps its turn,
   // item or not, so the cycle's clock stays the same from one slot to the next.
@@ -204,7 +178,8 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     if (match !== null) own.match = { ...match, sides: colored(list(match.sides)) };
   }
   if (kind === "race") Object.assign(own, race(fields));
-  if (kind === "reveal") Object.assign(own, reveal(fields));
+  // The full frames (#1090): the run full bleed, then the recap and the standings in the zone.
+  if (kind === "reveal") Object.assign(own, revealOwn(fields, session, phase.since, facts));
   if (kind === "teams") own.teams = colored(list(fields.teams));
   if (kind === "called")
     own.matches = list(fields.matches).map((m) => ({ ...m, teams: colored(list(m.teams)) }));
