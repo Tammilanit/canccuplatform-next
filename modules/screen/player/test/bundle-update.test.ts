@@ -250,6 +250,61 @@ describe("a screen's own update to a new bundle", () => {
     expect(r.reloads()).toBe(1);
   });
 
+  // #1119: the probe is out for a moment, and a Moment may go on air in it.
+  it("waits for a claim that began while the probe was out, and reloads once it ends", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const r = make(newer(), memory(), (rr) => {
+      rr.api.on(PROBE, () => new Promise<Response>((resolve) => (answer = resolve)));
+    });
+    const moment = claim({ starts_at: iso(T0 + 500), ends_at: iso(T0 + 30_000) });
+    r.state.current = newer({
+      regions: [region({ id: "_overlay", role: "overlay", claim: moment })],
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(r.api.calls.filter((c) => c === PROBE)).toHaveLength(1);
+    r.api.on(PROBE, () => new Response(null, { status: 200 }));
+    answer(new Response(null, { status: 200 }));
+    await vi.advanceTimersByTimeAsync(28_000);
+    expect(r.reloads()).toBe(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(r.reloads()).toBe(1);
+  });
+
+  const offlineFor15Minutes = async (r: Rig, moment: ClaimState): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(15 * 60_000);
+    r.state.current = newer({
+      regions: [region({ id: "_overlay", role: "overlay", claim: moment })],
+    });
+    r.offline.current = false;
+  };
+
+  it("back online after 15 minutes during a claim, waits for the claim to end", async () => {
+    const r = make(newer(), memory(), (rr) => {
+      rr.offline.current = true;
+    });
+    const back = T0 + 15 * 60_000;
+    await offlineFor15Minutes(
+      r,
+      claim({ starts_at: iso(back - 1000), ends_at: iso(back + 60_000) }),
+    );
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(r.reloads()).toBe(0);
+    expect(r.api.calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(r.reloads()).toBe(1);
+  });
+
+  it("counts the 10 minutes without a quiet moment only while online", async () => {
+    const r = make(newer(), memory(), (rr) => {
+      rr.offline.current = true;
+    });
+    await offlineFor15Minutes(r, claim({ starts_at: iso(T0), ends_at: null }));
+    await vi.advanceTimersByTimeAsync(LATEST_MS - 1000);
+    expect(r.reloads()).toBe(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(r.reloads()).toBe(1);
+  });
+
   it("never reloads into a bundle it cannot fetch, and asks again a minute later", async () => {
     const r = make(newer(), memory(), (rr) => {
       rr.api.on(PROBE, () => new Response(null, { status: 404 }));
