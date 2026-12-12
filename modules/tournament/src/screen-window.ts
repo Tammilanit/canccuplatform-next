@@ -14,7 +14,7 @@ import { int, nullableStr } from "./validate.js";
 import type { Body } from "./validate.js";
 import { sessionName } from "./views.js";
 import type { Missing } from "./where-to-go.js";
-import { place } from "./screen-extras.js";
+import { place, roundAt } from "./screen-extras.js";
 
 const MINUTE = 60_000;
 /** The longest heat the set-up form takes, and the how-to-join line's length (one screen line). */
@@ -84,9 +84,10 @@ export function phaseSince(kind: string, l: Loaded, match?: RunMatch): string | 
     case "called":
       return stepAt(run?.steps ?? [], "announce");
     case "live":
-      return startedAt(run) ?? stepAt(run?.steps ?? [], "lock_and_start");
+      return startedAt(run);
     case "scoring":
-      return match === undefined ? null : stepAt(match.steps, "start_scoring");
+      // A bracket scores a match; any other session scores the run (contracts/matches.md).
+      return (match === undefined ? null : stepAt(match.steps, "start_scoring")) ?? stepAt(run?.steps ?? [], "start_scoring"); // prettier-ignore
     case "reveal":
       return iso((l.s.reveal as { at?: string } | null)?.at);
     default:
@@ -94,7 +95,10 @@ export function phaseSince(kind: string, l: Loaded, match?: RunMatch): string | 
   }
 }
 
-/** The latest start of a match being played: the heat timer's zero. */
+/**
+ * The heat timer's zero: the latest start of a match being played, else the run's Lock and start
+ * (only a bracket's matches have steps, contracts/matches.md; a heat is clocked from the run).
+ */
 function startedAt(run: RunView | null): string | null {
   const starts = (run?.matches ?? [])
     .filter((m) => m.state === "playing")
@@ -103,7 +107,7 @@ function startedAt(run: RunView | null): string | null {
       return t === null ? [] : [t];
     })
     .sort();
-  return starts[starts.length - 1] ?? null;
+  return starts[starts.length - 1] ?? stepAt(run?.steps ?? [], "lock_and_start");
 }
 
 /** The session's own extras for every frame: its place, size, format and number in the cup. */
@@ -184,24 +188,25 @@ export interface NextRow {
 }
 
 /**
- * Next up as a day schedule (frame 06d): the run's waiting matches at their estimate (a match's
- * minutes per round after the one being played, and the run's delay), then tonight's sessions not
- * started, then the final.
+ * Next up as a day schedule (frame 06d), this tournament's only ("<cup> tonight"): the run's
+ * waiting matches at their round's planned start (an estimate that holds still between reads),
+ * then tonight's sessions not started, then the final.
  */
 export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefined, now: number) {
   const rows: NextRow[] = [];
   const run = here.s.run;
   const name = sessionName(here.s);
   if (run !== null) {
-    const round = Math.max(1, ...run.matches.filter((m) => m.state !== "waiting").map((m) => m.round)); // prettier-ignore
     for (const m of run.matches.filter((x) => x.state === "waiting")) {
-      const ahead =
-        Math.max(1, m.round - round) * here.s.settings.match_minutes + run.delay_minutes;
-      rows.push({ at: new Date(now + ahead * MINUTE).toISOString(), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session" }); // prettier-ignore
+      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session" }); // prettier-ignore
     }
   }
+  const cup = (l: Loaded) => l.s.tournament_id === here.s.tournament_id;
   const later = tonight
-    .filter((l) => l.s.id !== here.s.id && !l.s.is_final && new Date(l.s.starts_at).getTime() > now)
+    .filter(
+      (l) =>
+        cup(l) && l.s.id !== here.s.id && !l.s.is_final && new Date(l.s.starts_at).getTime() > now,
+    )
     .filter((l) => l.s.status !== "cancelled" && l.s.status !== "finished")
     .sort((a, b) => new Date(a.s.starts_at).getTime() - new Date(b.s.starts_at).getTime());
   for (const l of later) {
@@ -209,7 +214,7 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
     const of = l.s.places === null ? "" : ` of ${String(l.s.places)}`;
     rows.push({ at: new Date(l.s.starts_at).toISOString(), approx: false, title: sessionName(l.s), line: `${String(signed)}${of} signed up`, where: l.s.game_name, note: "next session" }); // prettier-ignore
   }
-  if (final !== undefined && final.s.id !== here.s.id) {
+  if (final !== undefined && cup(final) && final.s.id !== here.s.id) {
     const size = final.t.settings.final_size;
     rows.push({ at: new Date(final.s.starts_at).toISOString(), approx: false, title: sessionName(final.s), line: `top ${String(size)} of the standings`, where: final.t.name, note: "the final" }); // prettier-ignore
   }

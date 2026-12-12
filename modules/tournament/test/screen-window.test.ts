@@ -18,7 +18,14 @@ import {
   type World,
 } from "./helpers.js";
 import { roundAt } from "../src/screen-extras.js";
-import { moveOf, nextUp, standingOf, voiceOf } from "../src/screen-window.js";
+import {
+  liveExtras,
+  moveOf,
+  nextUp,
+  phaseSince,
+  standingOf,
+  voiceOf,
+} from "../src/screen-window.js";
 import type { Loaded } from "../src/store.js";
 import type { StandingRow } from "../src/points.js";
 import type { RunView } from "../src/types.js";
@@ -76,7 +83,7 @@ describe("the window's pure parts", () => {
     const now = Date.parse("2026-12-11T21:29:00Z");
     const session = (id: string, over: Record<string, unknown>) =>
       ({
-        s: { id, label: "", game_name: "Demo Kart", starts_at: new Date("2026-12-11T22:50:00Z"), status: "registration_open", is_final: false, settings: { match_minutes: 20 }, run: null, ...over }, // prettier-ignore
+        s: { id, tournament_id: "t_cup", label: "", game_name: "Demo Kart", starts_at: new Date("2026-12-11T22:50:00Z"), status: "registration_open", is_final: false, settings: { match_minutes: 20 }, run: null, ...over }, // prettier-ignore
         t: { settings: { final_size: 4 } },
         registrations: [],
       }) as unknown as Loaded;
@@ -100,6 +107,36 @@ describe("the window's pure parts", () => {
     expect(rows.map((r) => r.title)).toEqual(["Upper semi-final 1", "Demo Kart", "The cup final"]);
     expect(rows[0]).toMatchObject({ approx: true, line: "Team Delta vs Winner M1", note: "this session" }); // prettier-ignore
     expect(rows[2]).toMatchObject({ approx: false, line: "top 4 of the standings", note: "the final" }); // prettier-ignore
+    // A waiting match's "≈" is its round's planned start (round 2: 22:50 + 20 min), not now + a
+    // round, so it does not move later with each read.
+    expect(rows[0]?.at).toBe("2026-12-11T23:10:00.000Z");
+    expect(nextUp(here, [here, later], final, now + 10 * 60_000)[0]?.at).toBe(rows[0]?.at);
+    // Only this tournament's sessions and final: the heading says "<cup> tonight".
+    const other = session("ts_other", { tournament_id: "t_other" });
+    const otherFinal = session("ts_other_final", { tournament_id: "t_other", is_final: true, starts_at: new Date("2026-12-12T11:00:00Z") }); // prettier-ignore
+    expect(nextUp(here, [here, other], otherFinal, now).map((r) => r.title)).toEqual(["Upper semi-final 1"]); // prettier-ignore
+  });
+
+  // A heat (not a bracket) has no match steps (contracts/matches.md): its clock is the run's.
+  const heatRun = (steps: { step: string; state: string; taken_at: string | null }[]) =>
+    ({
+      s: { id: "ts_heat", tournament_id: "t_cup", label: "", game_name: "Demo Kart", is_final: false, starts_at: new Date("2026-12-11T22:00:00Z"), status: "running", heat_minutes: 12, how_to_join: null, settings: { match_minutes: 20 }, lobby_roster: null, not_in_voice: [], rooms: {}, // prettier-ignore
+        run: { delay_minutes: 0, steps, entrants: [{ id: "e1", name: "Nova" }], matches: [{ id: "m1", round: 1, label: "Heat", state: "playing", sides: [{ name: "Nova", team_id: null, entrant_ids: ["e1"] }], steps: [] }] } }, // prettier-ignore
+      t: { settings: { points: [10, 8], final_size: 4 } },
+      registrations: [],
+    }) as unknown as Loaded;
+
+  test("a heat's timer and its end run from the run's Lock and start", () => {
+    const l = heatRun([{ step: "lock_and_start", state: "done", taken_at: "2026-12-11T22:03:00.000Z" }]); // prettier-ignore
+    const extras = liveExtras(l, { standings: [], before: [], finalSize: 4 }, [l], undefined, Date.parse("2026-12-11T22:05:00Z")); // prettier-ignore
+    expect(extras.now_playing).toMatchObject({ started_at: "2026-12-11T22:03:00.000Z", ends_at: "2026-12-11T22:15:00.000Z", heat_minutes: 12 }); // prettier-ignore
+  });
+
+  test("a heat's scoring began at the run's Start scoring", () => {
+    const l = heatRun([{ step: "start_scoring", state: "done", taken_at: "2026-12-11T22:20:00.000Z" }]); // prettier-ignore
+    const match = l.s.run?.matches[0];
+    expect(phaseSince("scoring", l, match)).toBe("2026-12-11T22:20:00.000Z");
+    expect(phaseSince("scoring", l)).toBe("2026-12-11T22:20:00.000Z");
   });
 });
 
