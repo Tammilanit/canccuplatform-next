@@ -113,6 +113,11 @@ describe("the window's frames (#1089)", () => {
     expect(c.steps.map((s: any) => s.text)).toEqual(["Join your team's voice room", "Open Demo Game, then Custom game", "Be in the lobby now"]); // prettier-ignore
   });
 
+  it("splits the how-to-join line at its first dot: the action bold, the rest its thin detail (05)", () => {
+    const c = content("called", { matches: [] }, { ...SESSION, how_to_join: "Open Demo Game → Custom game · lobby CUP-1 · rules in the hub" }).called; // prettier-ignore
+    expect(c.steps[1]).toMatchObject({ text: "Open Demo Game → Custom game", hint: "lobby CUP-1 · rules in the hub" }); // prettier-ignore
+  });
+
   it("names the first match's time top right on the teams (r2-04)", () => {
     const c = content("teams", { teams: [], first_match_at: "2026-12-11T21:20:00Z" });
     expect(c.head_when).toEqual({ label: "First match", text: "23:20", at: null });

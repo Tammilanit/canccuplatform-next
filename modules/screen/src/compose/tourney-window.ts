@@ -149,6 +149,12 @@ function headWhen(label: string, v: unknown, facts: ZoneFacts, counted: boolean)
  * Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. Step 3 says by
  * when while the planned start (`starts`) is ahead (05), else now.
  */
+/** The crew's how-to-join line as a step: the action up to its first " · " bold, the rest its detail. */
+function joinStep(join: string): Data {
+  const cut = join.indexOf(" · ");
+  return cut === -1 ? { n: 2, text: join, hint: null } : { n: 2, text: join.slice(0, cut), hint: join.slice(cut + 3) }; // prettier-ignore
+}
+
 function called(matches: Data[], session: Data, starts: string | null, facts: ZoneFacts): Data {
   const game = str((session.game as Data | undefined)?.name) ?? "the game";
   const join = str(session.how_to_join);
@@ -160,7 +166,7 @@ function called(matches: Data[], session: Data, starts: string | null, facts: Zo
     frames,
     steps: [
       { n: 1, text: "Join your team's voice room", hint: "the room is on your match card" },
-      { n: 2, text: join ?? `Open ${game}`, hint: join === null ? "rules in the hub" : null },
+      join === null ? { n: 2, text: `Open ${game}`, hint: "rules in the hub" } : joinStep(join),
       { n: 3, text: ahead ? `Be in the lobby by ${at(starts, facts) ?? ""}` : "Be in the lobby now", hint: "the crew starts the match" }, // prettier-ignore
     ],
   };

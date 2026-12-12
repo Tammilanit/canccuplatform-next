@@ -245,14 +245,20 @@
   }
   /* A called side's people on one wrapping line: the frame holds two matches and the steps. */
   /* One name a line (05): a roster that flowed read as one long name. */
+  /* The frame's sizes (05): the team's name a size over the teams' cards, its people under it. */
+  .canccu-widget__tw-side > .canccu-widget__tw-team-name {
+    font-size: max(var(--canccu-tw-min), calc(5.2 * var(--canccu-u)));
+    line-height: 1.15;
+  }
   .canccu-widget__tw-people {
     display: flex;
     flex-direction: column;
-    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
+    font-size: max(var(--canccu-tw-min), calc(3.8 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-side-room {
-    font-size: max(var(--canccu-tw-min), calc(3.1 * var(--canccu-u)));
+    margin-top: calc(0.8 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
     color: var(--canccu-tw-muted);
   }
   .canccu-widget__tw-side-room strong {
@@ -268,24 +274,28 @@
   .canccu-widget__tw-steps > .canccu-widget__tw-label {
     color: var(--canccu-tw-pink);
   }
-  /* The three steps side by side (05): a row under the matches, not a column beside them. */
+  /* The three steps a row each (05): the number, the action bold, its thin detail after it. */
   .canccu-widget__tw-steps ol {
-    display: grid;
-    /* canccu-grid: fixed screen — the frame's three steps */
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: calc(2.4 * var(--canccu-u));
-    margin-top: calc(1.2 * var(--canccu-u));
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.6 * var(--canccu-u));
+    margin-top: calc(1.6 * var(--canccu-u));
     font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
   }
   .canccu-widget__tw-steps li {
-    display: grid;
-    /* canccu-grid: fixed screen — the number beside its step and hint */
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    column-gap: calc(1.4 * var(--canccu-u));
+    display: flex;
+    align-items: baseline;
+    gap: calc(1.6 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__tw-steps li > strong {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .canccu-widget__tw-steps .canccu-widget__tw-hint {
-    grid-column: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 400;
   }
   .canccu-widget__tw-step-n {
     flex: none;

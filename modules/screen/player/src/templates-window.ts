@@ -158,7 +158,7 @@ const CALLED_FRAMES: TreeNode[] = [
         el("li", null, [
           el("span", "tw-step-n", [f("n")]),
           el("strong", null, [f("text")]),
-          sec("hint", el("span", "tw-hint", [f("hint")])),
+          sec("hint", el("span", "tw-hint", [t("· "), f("hint")])),
         ]),
       ),
     ]),

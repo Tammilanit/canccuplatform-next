@@ -93,7 +93,8 @@ function called() {
   }); // prettier-ignore
   const steps = [
     { n: 1, text: "Join your team's voice room", hint: "the room is on your match card" },
-    { n: 2, text: "Open Demo Arena → Custom game · lobby CUP-1 or CUP-2 by match · password and rules in the hub", hint: null },
+    // Compose splits the how-to-join line at its first " · ": the action, then its detail.
+    { n: 2, text: "Open Demo Arena → Custom game", hint: "lobby CUP-1 or CUP-2 by match · password and rules in the hub" }, // prettier-ignore
     { n: 3, text: `Be in the lobby by ${windowHeadWhen("called").text}`, hint: "the crew starts the match" },
   ]; // prettier-ignore
   const own = () => ({ frames: [{ matches: [match(1, "Team Alpha", "Team Charlie"), match(2, "Team Echo", "Team Bravo")] }], steps, voice: null }); // prettier-ignore
