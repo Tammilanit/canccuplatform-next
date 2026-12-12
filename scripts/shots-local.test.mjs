@@ -233,7 +233,10 @@ test("--changed picks the screen shots a changed file is named for, and says wha
     "dashboard-header-chips",
     ...[5, 8].flatMap((n) => ["box", "hero", "rail", "wide"].map((s) => `dashboard-playing-${n}-${s}`)),
     "dashboard-pool-3", "dashboard-pool-4", "dashboard-pool-8", "dashboard-run-of-show-hours", "dashboard-run-of-show-next",
-    "dashboard-showcase", "dashboard-showcase-small", "dashboard-sparse", "dashboard-sparse-rooms", "dashboard-waiting",
+    "dashboard-showcase", "dashboard-showcase-small", "dashboard-sparse", "dashboard-sparse-rooms",
+    // The tournament's window in the Dashboard's hero (#1089, handed-tourney-hero.mjs).
+    ...["called", "last-call", "live", "lobby", "scoring", "teams"].map((k) => `dashboard-tourney-hero-${k}`),
+    "dashboard-waiting",
   ]);
   assert.deepEqual(views(run(["modules/screen/test/stack/living.mjs"])), [
     "living-day", "living-food", "living-hype", "living-rotation", "living-slideshow", "living-stepdown",
