@@ -91,7 +91,7 @@
     min-height: 0;
     display: flex;
     gap: calc(6.5 * var(--canccu-u));
-    margin: calc(3 * var(--canccu-u)) calc(3 * var(--canccu-u)) 0;
+    margin: calc(1 * var(--canccu-u)) calc(3 * var(--canccu-u)) 0;
     padding: 0;
     list-style: none;
   }
@@ -103,7 +103,7 @@
     align-items: center;
     justify-content: center;
     gap: calc(1.5 * var(--canccu-u));
-    padding: calc(4 * var(--canccu-u)) calc(3.7 * var(--canccu-u));
+    padding: calc(2.6 * var(--canccu-u)) calc(3.7 * var(--canccu-u));
     border-radius: calc(2.6 * var(--canccu-u));
     border: calc(0.28 * var(--canccu-u)) solid var(--tr-c);
     background: rgb(18 7 36 / 70%);
