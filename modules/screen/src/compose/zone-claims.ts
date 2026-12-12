@@ -10,8 +10,10 @@ import { placeClaims } from "./claims.js";
 import { isFood } from "./food.js";
 import type { Override, Placement } from "./claims.js";
 import type { Layout } from "./layouts.js";
+import { roleOf } from "./layouts.js";
 import { heroShare, isShowcase } from "./showcase.js";
 import type { ZoneFacts } from "./widgets.js";
+import { viewOf } from "./widgets.js";
 
 export interface ZoneView extends Placement {
   layout: Layout;
@@ -46,10 +48,14 @@ export function placeZone(
   grow: boolean,
 ): ZoneView {
   const input = withoutRepeatedNews(zoneInput, given);
-  const overrides = given.map((o) => announceClaim(o, input.facts));
   const mode = grow ? "grow" : "keep";
   const build = (showcase?: "grow" | "keep") =>
     buildRegions({ ...input, ...(showcase === undefined ? {} : { showcase }) });
+  const overrides = mainHero(
+    given.map((o) => announceClaim(o, input.facts)),
+    build,
+    input.zone.regions,
+  );
   // The grow rule measures the hero as a claim in it would make it: grown where the zone lets it
   // grow, else at its size, never the plain build's hero that fills waiting boxes for want of one.
   const share = overrides.some((o) => o.hero_min_share !== null)
@@ -58,11 +64,57 @@ export function placeZone(
   const once = (showcase?: "grow" | "keep"): ZoneView => {
     const { layout, regions } = build(showcase);
     const placed = placeClaims(regions, overrides, share === undefined ? {} : { heroShare: share });
-    return { layout, ...placed, regions: finished(placed.regions, layout, overrides, input.facts) };
+    const done = finished(placed.regions, layout, overrides, input.facts);
+    return { layout, ...placed, regions: playingOnRail(done, input.facts) };
   };
   const plain = once();
   if (!isShowcase(plain.regions)) return plain;
   return once(mode);
+}
+
+/** A hero this big is the layout's main box (Pulse 0.56, Split 0.49; Dashboard's is 0.14). */
+const MAIN_HERO_SHARE = 0.4;
+
+/**
+ * A `main_hero` claim (the tournament's story, #1089) asks for the hero before `full` where the
+ * hero is the layout's main box: Pulse draws the stories at its hero's size (r2-10d).
+ */
+function mainHero(
+  overrides: Override[],
+  build: () => { layout: Layout },
+  settings: Record<string, Record<string, unknown>>,
+): Override[] {
+  if (!overrides.some((o) => o.main_hero === true && o.regions !== null)) return overrides;
+  // The layout's own hero, not the plain build's: that one fills the waiting boxes' cells.
+  const { layout } = build();
+  const hero = layout.regions.find((r) => roleOf(r.id, settings[r.id]?.role) === "hero");
+  const share = hero === undefined ? 0 : (hero.area.columns * hero.area.rows) / (layout.grid.columns * layout.grid.rows); // prettier-ignore
+  if (share < MAIN_HERO_SHARE) return overrides;
+  return overrides.map((o) =>
+    o.main_hero === true && o.regions !== null
+      ? { ...o, regions: ["hero", ...o.regions.filter((r) => r !== "hero")] }
+      : o,
+  );
+}
+
+/**
+ * While the tournament's story holds the hero, Playing now moves to the rail (#1089, r2-10d): the
+ * hero's rotation is paused, and the games are what the hall plays around the tournament. A rail
+ * keeps its own when the bot has no games to show.
+ */
+function playingOnRail(regions: RegionView[], facts: ZoneFacts): RegionView[] {
+  const hero = regions.find((r) => r.role === "hero");
+  const story = hero?.claim;
+  if (story == null || story.hidden || !story.override_id.startsWith("tournament:")) return regions;
+  const rail = regions.find((r) => r.role === "rail");
+  if (rail === undefined || rail.claim !== null) return regions;
+  const view = viewOf("now_playing", {}, facts, null);
+  if (view.empty) return regions;
+  const dwell = rail.widgets[0]?.dwell_seconds ?? 40;
+  const widget = { widget: "now_playing", template: null, embed: null, dwell_seconds: dwell, stale_after_seconds: null, view }; // prettier-ignore
+  return regions.map((r) =>
+    r === rail ? { ...r, rotation: "sequence" as const, order: [0], widgets: [widget] } : r,
+  );
 }
 
 /** A placed `full` claim's ticker kept running, and its nearby content (#780). */

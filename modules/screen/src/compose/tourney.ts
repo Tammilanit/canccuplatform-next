@@ -9,6 +9,7 @@
  */
 import type { TenantContext } from "@canccu/kit";
 import type { Override } from "./claims.js";
+import { isFood } from "./food.js";
 import type { ZoneFacts } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
@@ -17,7 +18,10 @@ type Data = Record<string, unknown>;
 
 /** The tournament's answer (contracts/tournament.md, The screens' read). */
 export interface TourneyFeed {
-  phase: (Data & { kind: string; hype: string; purpose: string; session: Data }) | null;
+  /** `since`: when the phase began (#1089), for the hottest phases' first minute on the zone. */
+  phase:
+    | (Data & { kind: string; hype: string; purpose: string; session: Data; since?: string | null })
+    | null;
   bracket: Data | null;
   leaderboard: Data | null;
   progress: Data | null;
@@ -38,6 +42,15 @@ export interface TourneySource {
 
 /** Below Moments' moments (a crew spotlight, the match called, an announcement), above the rotation. */
 export const TOURNEY_RANK = 50;
+/**
+ * From last call to recap the tournament is the most important thing at the event (#1089, PO rule
+ * 1): above every story, countdown, spotlight and announcement Moments ranks (contracts/moments.md,
+ * 80 and below), below a stream and the emergency.
+ */
+export const TOURNEY_WINDOW_RANK = 85;
+/** The phases that open on the whole zone, and for how long (frame r2-01-rules-a, note 6). */
+const HOT = new Set(["lobby", "teams", "called"]);
+export const HOT_MS = 60_000;
 const PURPOSE = "tournament_session";
 
 /** The widget types a phase already shows, left out of the zone's other boxes meanwhile (D7). */
@@ -61,29 +74,54 @@ export async function readTourney(
 
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 
+const sinceOf = (facts: ZoneFacts): number => {
+  const at = facts.tourney?.phase?.since;
+  return typeof at === "string" ? Date.parse(at) : NaN;
+};
+
+/** The hottest phases' first minute, while it runs: the story keeps the whole zone. */
+function hotUntil(facts: ZoneFacts): number | null {
+  const kind = facts.tourney?.phase?.kind ?? "";
+  const end = sinceOf(facts) + HOT_MS;
+  return HOT.has(kind) && Number.isFinite(end) && facts.now.getTime() < end ? end : null;
+}
+
+/**
+ * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
+ * the whole screen anyway) or a food update.
+ */
+const besideStory = (o: Override): boolean =>
+  isFood(o) || (o.template === "announcement" && o.content.level !== "emergency");
+
 /**
  * The claim for the tournament's phase now, or null: Screen's own claim (its id starts with
- * `tournament:`), placed by rank as Moments' are, so a Moments moment above it still wins. It
- * takes the whole stage between the header and the ticker, both kept (the plan's full frames,
- * sheet 24), and steps down to the hero, then the rail, where a higher claim holds a box.
+ * `tournament:`), placed by rank as Moments' are. Outside the window (the race between sessions)
+ * a Moments moment above it still wins. In the window (#1089) it outranks them: it takes the
+ * whole stage between the header and the ticker, both kept (sheet 24), or the hero with small
+ * boxes beside it while an announcement or a food update runs; a hot phase keeps the whole stage
+ * for its first minute. On a layout whose hero is its main box (Pulse) the story plays there, with
+ * Playing now on the rail (`main_hero`, zone-claims.ts).
  */
-export function tourneyClaim(facts: ZoneFacts): Override | null {
+export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = []): Override | null {
   const phase = facts.tourney?.phase ?? null;
   if (phase?.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
+  const window = phase.kind !== "race";
+  const hot = window && hotUntil(facts) !== null;
+  const beside = window && !hot && others.some(besideStory);
   return {
     // A claim id (contracts/screen.md, The tournament's hero), no Valkey key.
     id: ["tournament", id, phase.kind].join(":"),
     kind: "takeover",
     zones: [],
-    rank: TOURNEY_RANK,
+    rank: window ? TOURNEY_WINDOW_RANK : TOURNEY_RANK,
     template: "tournament",
     content: phaseView(phase, facts),
     // The session's start: the same for every build of the phase, so placement never flaps.
     starts_at: typeof session.starts_at === "string" ? session.starts_at : facts.now.toISOString(),
     ends_at: null,
-    regions: ["full", "hero", "rail"],
+    regions: hot ? ["full"] : beside ? ["hero", "rail"] : ["full", "hero", "rail"],
     expires_at: null,
     sound: null,
     steps: null,
@@ -92,6 +130,7 @@ export function tourneyClaim(facts: ZoneFacts): Override | null {
     hero_min_share: null,
     keep_ticker: true,
     keep_header: true,
+    main_hero: !hot,
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
@@ -100,7 +139,7 @@ export function tourneyClaim(facts: ZoneFacts): Override | null {
 
 /** The zone's claims with the tournament's phase among them. */
 export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
-  const claim = tourneyClaim(facts);
+  const claim = tourneyClaim(facts, claims);
   return claim === null ? claims : [...claims, claim];
 }
 
@@ -135,5 +174,7 @@ export function tourneyFields(type: string, facts: ZoneFacts): Data | null | und
 export function tourneyChangeAt(facts: ZoneFacts): number | null {
   const at = facts.tourney?.changes_at;
   const ms = typeof at === "string" ? Date.parse(at) : NaN;
-  return Number.isFinite(ms) ? ms : null;
+  // The hottest phase's first minute ends: the story makes room beside it then.
+  const times = [ms, hotUntil(facts) ?? NaN].filter(Number.isFinite);
+  return times.length === 0 ? null : Math.min(...times);
 }

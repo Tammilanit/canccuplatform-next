@@ -54,6 +54,8 @@ function facts(tourney: TourneyFeed): ZoneFacts {
     venue: null,
     ticker: { text: null, until: null, source: null },
     tourney,
+    // The bot's games, for Playing now on the Pulse rail.
+    playing: { games: [{ name: "Demo Quest", count: 5 }], others: 0 },
   };
 }
 
@@ -180,8 +182,12 @@ describe("the tournament's window owns the hero (#1089)", () => {
   });
 
   it("plays the story at the Pulse hero's size, with Playing now on the rail (r2-10d)", () => {
-    const { view, roleOf, story } = place("pulse", feed("live", null), [countdown()]);
+    const { view, roleOf, story } = place("pulse", feed("live", null), []);
     expect(roleOf(story)).toBe("hero");
+    // A countdown for the session never takes the hero from it there either.
+    expect(place("pulse", feed("live", null), [countdown()]).roleOf("ov_countdown")).not.toBe(
+      "hero",
+    );
     const rail = view.regions.find((r) => r.role === "rail");
     expect(rail?.widgets.map((w) => w.widget)).toEqual(["now_playing"]);
     // The hottest minute still takes the whole zone on Pulse.
