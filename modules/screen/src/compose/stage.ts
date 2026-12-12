@@ -115,8 +115,8 @@ const gamesOf = (view: Record<string, unknown>): Record<string, unknown>[] =>
 
 /**
  * Each `now_playing` game's row art (contracts/screen.md, `now_playing`): the blurred art of its
- * `cover_url`, as the stage's own, where the cover could be read. A game without one keeps the
- * theme's tint.
+ * `cover_url`, as the stage's own, where the cover could be read. A game without one gets the
+ * player's own art (player/src/game-art.ts).
  */
 function withGameArt<V extends Record<string, unknown>>(view: V, art: Art): V {
   if (gamesOf(view).every((g) => g.cover_url === undefined)) return view;

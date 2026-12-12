@@ -1,7 +1,8 @@
 // The redesign's frames for Playing now and the run of show (#1088; docs/design/screen-redesign/:
 // r3-10a, r2-10b, r2-10c, 10b), one shot each at 1920 × 1080 in the Default and Synthwave themes,
 // for the lead's plan-vs-build check. Handed, as the demo stack has no bot: each game with its
-// art, names, trend and, with room, its facts (playing-fixture.mjs); the run of show with the next
+// names, trend and, with room, its facts (playing-fixture.mjs), its art the player's own
+// (game-art.ts); the run of show with the next
 // item's card, a short day schedule and the coming hours as a stair.
 import { timelineFields } from "../../src/compose/timeline.ts";
 import { unitsOf } from "./coming-hours.mjs";

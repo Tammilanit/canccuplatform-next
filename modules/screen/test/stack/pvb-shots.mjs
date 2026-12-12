@@ -7,7 +7,7 @@
 import { inBox, SAMPLE } from "./handed.mjs";
 import { withBoxes as pulseBoxes } from "./box-fill-shots.mjs";
 import { withTourney } from "./handed-tourney.mjs";
-import { gameArt, playingGames } from "./playing-fixture.mjs";
+import { playingGames } from "./playing-fixture.mjs";
 import { withBoxes as dashBoxes } from "./pool-shots.mjs";
 import { FRAME_CHECKS, runOfShow } from "./redesign-frames.mjs";
 import { REDESIGN_CHECKS, withChips } from "./redesign-shots.mjs";
@@ -29,13 +29,12 @@ const rail =
   (s) =>
     entry("agenda_now", runOfShow(s, 4, more));
 
-/** Frame r2-10c's Top games: three games and the rest, the leader's art behind the box. */
+/** Frame r2-10c's Top games: three games and the rest, the leader's art (game-art.ts) behind the box. */
 const topGames = () =>
   entry("top_games", {
     ...SAMPLE.top_games,
     games: SAMPLE.top_games.games.slice(0, 3),
     others: { hours: 175 },
-    card_art: { url: gameArt(0), veil: 0.72 },
   });
 const chat = (s, area) =>
   inBox(entry("activity_graph", { metric: "messages", label: "Chat · 24 h", peak: { count: 9, at: new Date().toISOString(), time_text: "22:30" } }), area); // prettier-ignore

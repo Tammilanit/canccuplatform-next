@@ -210,7 +210,7 @@ describe("the stage", () => {
     const { covers } = await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
     const drawn = v.landscape.regions[0]?.widgets[0]?.view.games as Record<string, unknown>[];
     expect(drawn[0]?.art_url).toBe(`/api/screen/art/${INFO.id}.webp`);
-    // No art for a cover that cannot be read, and none for a game with no cover: the theme's tint.
+    // No art for a cover that cannot be read, and none for a game with no cover: the player draws its own.
     expect(drawn[1]).not.toHaveProperty("art_url");
     expect(drawn[2]).not.toHaveProperty("art_url");
     expect(covers).toEqual([`/games/covers/g_1.webp=${INFO.id}`]);

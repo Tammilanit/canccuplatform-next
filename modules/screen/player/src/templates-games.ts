@@ -47,7 +47,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       sec(
         "games",
         el("li", "row", [
-          // The game's own art behind the row, where Screen read its cover (stage.ts, withGameArt).
+          // The game's own art behind the row: its cover where Screen read one (stage.ts,
+          // withGameArt), else the player's own (game-art.ts).
           sec("art_url", img("art_url", "cover")),
           el("strong", "name", [f("name")]),
           // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).

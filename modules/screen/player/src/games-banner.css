@@ -4,8 +4,8 @@
  * display face and its player count large beside it, never lower than the frames' floor (112 px
  * in a hero, 92 px in a box at 1920 × 1080: 11.4u and 9.35u; the name at the type scale's title
  * and row steps), so the games that do not fit fold
- * into the last row (rows-fit.ts) rather than shrink. A game with a cover has its own art behind
- * the row (stage.ts, withGameArt); one without keeps a tint of the theme's own colours.
+ * into the last row (rows-fit.ts) rather than shrink. Every game has its own art behind the row:
+ * its cover where Screen read one (stage.ts, withGameArt), else the player's own (game-art.ts).
  */
 @layer canccu-base {
   .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
@@ -127,9 +127,9 @@
       }
     }
 
-    /* The game's own art (the blurred cover Screen read) behind the row, under a veil of the
-       theme's ground that keeps the name and the count readable; a game with no art keeps the
-       theme tint the row draws without it. */
+    /* The game's own art (the blurred cover Screen read, or game-art.ts's) behind the row, under
+       a veil of the theme's ground that keeps the name and the count readable; a row with no art
+       (a game without a name) keeps the theme tint the row draws without it. */
     .canccu-widget__cover {
       position: absolute;
       inset: 0;

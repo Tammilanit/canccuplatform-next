@@ -10,6 +10,7 @@ import { skipVideo, videoItem, videoPosition } from "./story-video.js";
 import type { MediaOptions } from "./media.js";
 import { ASIDE_QR, CARD_URL, announceView } from "./announce-template.js";
 import { withPlayers } from "./playing-people.js";
+import { withGameArt } from "./game-art.js";
 import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
 import { setGlide } from "./glide.js";
@@ -41,6 +42,7 @@ export function drawWidget(
   themeTemplates: unknown,
   media: MediaOptions = { sound: false, nowMs: Date.now() },
 ): HTMLElement {
+  view = withGameArt(type, view);
   const el =
     type === "embed"
       ? drawEmbed(view, media.reducedMotion === true)
