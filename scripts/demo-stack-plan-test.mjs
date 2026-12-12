@@ -43,25 +43,20 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     shards: shards.map(({ shard, groups }) => ({ shard, groups })),
   });
   const pr = (...paths) => core(plan({ event: "pull_request", paths }));
+  // The layout guard runs in two shards by theme, and the screens in two when they take every
+  // view (#1093): neither runs past about 12 minutes.
+  const cut = (s) =>
+    s.shard === "screens" || s.shard === "guard"
+      ? [1, 2].map((i) => ({ ...s, shard: `${s.shard}-${i}` }))
+      : [s];
   const FULL = {
     tier: "full",
     api: "all",
     soak: true,
     check: false,
-    shards: SHARDS.map(({ shard, groups }) => ({
-      shard,
-      groups: groups.join(","),
-    })),
+    shards: SHARDS.flatMap(({ shard, groups }) => cut({ shard, groups: groups.join(",") })),
   };
-  // The full run cuts the screens in two.
-  const FULL_RUN = {
-    ...FULL,
-    shards: FULL.shards.flatMap((s) =>
-      s.shard === "screens"
-        ? [1, 2].map((i) => ({ ...s, shard: `screens-${i}` }))
-        : [s],
-    ),
-  };
+  const FULL_RUN = FULL;
 
   check("docs, contracts, ADRs and any .md need no stack", () =>
     assert.deepEqual(
@@ -103,7 +98,8 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
         soak: true,
         check: false,
         shards: [
-          { shard: "screens", groups: "screens" },
+          { shard: "screens-1", groups: "screens" },
+          { shard: "screens-2", groups: "screens" },
           { shard: "studio", groups: "screen-studio" },
         ],
       }),
@@ -112,15 +108,36 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
   // The fit sweep (#1088) too, on its own shard.
   check("a player change runs the screens, the layout guard and the fit sweep, not the Screen studio", () =>
     assert.deepEqual(pr("modules/screen/player/src/templates.ts").shards, [
-      { shard: "screens", groups: "screens" },
-      { shard: "guard", groups: "guard" },
+      { shard: "screens-1", groups: "screens" },
+      { shard: "screens-2", groups: "screens" },
+      { shard: "guard-1", groups: "guard" },
+      { shard: "guard-2", groups: "guard" },
       { shard: "fit", groups: "fit" },
     ]),
   );
+  check("each half of the guard and of every view gets its part; named views stay whole", () => {
+    const parts = (paths) =>
+      plan({ event: "pull_request", paths }).shards.map((s) => [s.shard, /--part (\S+)/.exec(s.select)?.[1]]);
+    assert.deepEqual(parts(["modules/screen/player/src/claims.css"]), [
+      ["screens", undefined],
+      ["guard-1", "1/2"],
+      ["guard-2", "2/2"],
+      ["fit", undefined],
+    ]);
+    assert.deepEqual(parts(["modules/screen/src/zones.ts"]), [
+      ["screens-1", "1/2"],
+      ["screens-2", "2/2"],
+      ["studio", undefined],
+    ]);
+    assert.deepEqual(
+      plan({ event: "schedule", paths: [] }).shards.filter((s) => s.shard.startsWith("guard")).map((s) => s.select),
+      ["--strips --part 1/2", "--strips --part 2/2"],
+    );
+  }); // prettier-ignore
   check("a theme change and the guard itself are the full run, guard and all", () => {
     for (const path of ["events/demo/themes/synthwave/css/synthwave.css", "packages/ui/src/layout-guard.ts"])
-      assert.ok(pr(path).shards.some((s) => s.shard === "guard"), path);
-    assert.ok(!pr("modules/screen/src/zones.ts").shards.some((s) => s.shard === "guard"));
+      assert.ok(pr(path).shards.some((s) => s.shard.startsWith("guard-")), path);
+    assert.ok(!pr("modules/screen/src/zones.ts").shards.some((s) => s.shard.startsWith("guard")));
   }); // prettier-ignore
   check(
     "a module without pages gets its API tests and the platform smoke, no shots",
@@ -140,7 +157,8 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
         { shard: "pages", groups: "admin" },
       ]);
       assert.deepEqual(pr("modules/screen-render/a.ts").shards, [
-        { shard: "screens", groups: "screens" },
+        { shard: "screens-1", groups: "screens" },
+        { shard: "screens-2", groups: "screens" },
       ]);
     },
   );

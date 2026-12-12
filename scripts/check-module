@@ -4,6 +4,7 @@
 # See docs/ci.md#modules.
 # Usage: check-module --list [ROOT]           JSON array of the modules under ROOT/modules with checks
 #        check-module [--dry-run] MODULE [ROOT]  run the checks of ROOT/modules/MODULE
+#        check-module [--dry-run] MODULE:browser-I [ROOT]  run its I-th browser leg (see BROWSER_LEGS)
 #        check-module [--dry-run] packages/NAME [ROOT]  run the checks of ROOT/packages/NAME
 #        check-module --needs MODULE|packages/NAME [ROOT]  what its CI leg sets up, as key=value
 #        check-module --self-test
@@ -136,11 +137,41 @@ python=false
 postgres=true
 valkey=false" --needs own "$t"
   check "needs: the module name rules hold" 2 "check-module: not a module name: ../x" --needs ../x "$t"
-  check "no arguments is a usage error" 2 "usage: check-module --list [ROOT] | [--dry-run|--needs] MODULE|packages/NAME [ROOT] | --self-test"
+  # Browser legs (#1093): a module with `test:unit` and `test:browser` scripts runs its browser
+  # tests in legs of their own, beside a leg of lint, types and the other tests.
+  mkdir -p "$t/legs/modules/"{split,half,plain}
+  echo '{"dependencies": {"@canccu/ui": "file:../../packages/ui"}, "scripts": {"test": "vitest run", "test:unit": "u", "test:browser": "b"}}' > "$t/legs/modules/split/package.json"
+  echo '{"scripts": {"test:browser": "b"}}' > "$t/legs/modules/half/package.json"
+  echo '{"scripts": {"test": "vitest run"}}' > "$t/legs/modules/plain/package.json"
+  mkdir -p "$t/legs/packages/ui"; echo '{}' > "$t/legs/packages/ui/package.json"
+  mkdir -p "$t/legs/modules/split/test"; echo 'CANCCU_DATABASE_URL' > "$t/legs/modules/split/test/db.ts"
+  rm -rf "$t/legs/modules/half"
+  check "list names a split module's browser legs after it" 0 '["plain","split","split:browser-1","split:browser-2"]' --list "$t/legs"
+  check "a split module's own leg runs test:unit, not every test" 0 "\
++ (packages/ui) npm ci
++ (modules/split) npm ci
++ (modules/split) npm run lint
++ (modules/split) npm run typecheck
++ (modules/split) npm run test:unit" --dry-run split "$t/legs"
+  check "a browser leg runs its part of test:browser only" 0 "\
++ (packages/ui) npm ci
++ (modules/split) npm ci
++ (modules/split) npm run test:browser -- --shard=2/2" --dry-run split:browser-2 "$t/legs"
+  check "a browser leg sets up what its module's checks use" 0 "\
+node=true
+python=false
+postgres=true
+valkey=false" --needs split:browser-1 "$t/legs"
+  check "a browser leg past the last is an error" 2 "check-module: split has 2 browser legs, not 3" --dry-run split:browser-3 "$t/legs"
+  check "a module without the split has no browser legs" 2 "check-module: plain has no test:unit and test:browser scripts" --dry-run plain:browser-1 "$t/legs"
+  check "a browser leg is never a package's" 2 "check-module: not a module name: packages/ui:browser-1" --dry-run packages/ui:browser-1 "$t/legs"
+  mkdir -p "$t/legs/modules/half"; echo '{"scripts": {"test:browser": "b"}}' > "$t/legs/modules/half/package.json"
+  check "list refuses test:browser without test:unit, which would run the browser tests twice" 2 "check-module: modules/half has test:browser but no test:unit" --list "$t/legs"
+  check "no arguments is a usage error" 2 "usage: check-module --list [ROOT] | [--dry-run|--needs] MODULE[:browser-I]|packages/NAME [ROOT] | --self-test"
   exit "$fail"
 fi
 
-usage="usage: check-module --list [ROOT] | [--dry-run|--needs] MODULE|packages/NAME [ROOT] | --self-test"
+usage="usage: check-module --list [ROOT] | [--dry-run|--needs] MODULE[:browser-I]|packages/NAME [ROOT] | --self-test"
 
 # A `check` that lost its exec bit must not fall back to the defaults: for screen-render
 # that would skip the real-deck tests without anyone noticing.
@@ -151,6 +182,13 @@ own_check() { # ROOT, DIR (relative): true if DIR has its own check; exits 2 on 
 }
 has_checks() { own_check "$1" "$2" || [ -f "$1/$2/package.json" ] || [ -f "$1/$2/pyproject.toml" ]; }
 name_ok() { [[ "$1" =~ ^[a-z][a-z0-9-]*$ ]]; }
+# Browser legs (#1093): a module whose package.json has `test:unit` and `test:browser` scripts
+# runs its browser tests in BROWSER_LEGS CI legs of their own, `<module>:browser-<i>` (the i-th
+# part of `test:browser`, vitest's --shard), so no leg runs past about 8 minutes; its own leg runs
+# lint, types and `test:unit`, the other tests.
+BROWSER_LEGS=2
+script_in() { grep -qsE "\"$3\"[[:space:]]*:" "$1/$2/package.json"; } # ROOT, DIR, SCRIPT
+split() { ! own_check "$1" "$2" && script_in "$1" "$2" test:unit && script_in "$1" "$2" test:browser; }
 
 if [ "${1:-}" = "--list" ]; then
   root="${2:-$(git rev-parse --show-toplevel)}"
@@ -161,8 +199,16 @@ if [ "${1:-}" = "--list" ]; then
     has_checks "$root" "modules/$n" || continue
     name_ok "$n" || { echo "check-module: not a module name: modules/$n"; exit 2; }
     names+=("$n")
+    # Without test:unit, the own leg's `npm test` would run the browser tests a second time.
+    if ! own_check "$root" "modules/$n" && script_in "$root" "modules/$n" test:browser \
+      && ! script_in "$root" "modules/$n" test:unit; then
+      echo "check-module: modules/$n has test:browser but no test:unit"; exit 2
+    fi
+    if split "$root" "modules/$n"; then
+      for i in $(seq 1 "$BROWSER_LEGS"); do names+=("$n:browser-$i"); done
+    fi
   done
-  # The CI matrix reads this line as JSON; name_ok leaves nothing to escape.
+  # The CI matrix reads this line as JSON; name_ok and the legs' suffix leave nothing to escape.
   # ${names[@]+…}: an empty array is unbound under set -u in bash before 4.4 (macOS).
   printf '['; sep=""
   for n in $(printf '%s\n' ${names[@]+"${names[@]}"} | LC_ALL=C sort); do printf '%s"%s"' "$sep" "$n"; sep=","; done
@@ -174,7 +220,10 @@ dry=0 needs=0
 if [ "${1:-}" = "--dry-run" ]; then dry=1; shift
 elif [ "${1:-}" = "--needs" ]; then needs=1; shift; fi
 [ $# -ge 1 ] || { echo "$usage"; exit 2; }
-module=$1
+module=$1 leg=""
+if [[ "$module" =~ ^([a-z][a-z0-9-]*):browser-([0-9]+)$ ]]; then
+  module=${BASH_REMATCH[1]} leg=${BASH_REMATCH[2]}
+fi
 root="${2:-$(git rev-parse --show-toplevel)}"
 # The name comes from the CI matrix and becomes a path: refuse anything but a plain name.
 if [[ "$module" == packages/* ]] && name_ok "${module#packages/}"; then
@@ -186,6 +235,12 @@ else
 fi
 [ -d "$root/$dir" ] || { echo "check-module: no $kind $dir"; exit 2; }
 has_checks "$root" "$dir" || { echo "check-module: $dir has no checks (no check script, package.json or pyproject.toml)"; exit 2; }
+if [ -n "$leg" ]; then
+  split "$root" "$dir" || { echo "check-module: $module has no test:unit and test:browser scripts"; exit 2; }
+  if [ "$leg" -lt 1 ] || [ "$leg" -gt "$BROWSER_LEGS" ]; then
+    echo "check-module: $module has $BROWSER_LEGS browser legs, not $leg"; exit 2
+  fi
+fi
 
 if [ "$needs" = 1 ]; then
   # A service is needed when the tests (or the own check) read its URL. CI sets both URLs on
@@ -210,9 +265,15 @@ else
     while read -r pkg; do
       [ -f "$root/$pkg/package.json" ] && steps+=("$pkg|npm ci")
     done < <(grep -o 'file:\.\./\.\./packages/[a-z0-9-]*' "$root/$dir/package.json" | sed 's|^file:\.\./\.\./||' | sort -u)
-    steps+=("$dir|npm ci" "$dir|npm run lint" "$dir|npm run typecheck" "$dir|npm test")
+    if [ -n "$leg" ]; then
+      steps+=("$dir|npm ci" "$dir|npm run test:browser -- --shard=$leg/$BROWSER_LEGS")
+    elif split "$root" "$dir"; then
+      steps+=("$dir|npm ci" "$dir|npm run lint" "$dir|npm run typecheck" "$dir|npm run test:unit")
+    else
+      steps+=("$dir|npm ci" "$dir|npm run lint" "$dir|npm run typecheck" "$dir|npm test")
+    fi
   fi
-  if [ -f "$root/$dir/pyproject.toml" ]; then
+  if [ -z "$leg" ] && [ -f "$root/$dir/pyproject.toml" ]; then
     steps+=("$dir|python3 -m pip install -e '.[dev]'" "$dir|ruff check ." "$dir|ruff format --check ." "$dir|mypy ." "$dir|pytest")
   fi
 fi

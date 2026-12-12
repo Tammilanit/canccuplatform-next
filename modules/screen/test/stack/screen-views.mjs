@@ -267,6 +267,18 @@ export function chosen({
 }
 
 /**
+ * The layout guard's themes for `part` [i, n] (its CI shards, #1093): the i-th of n runs of the
+ * themes in order, each about as long, since every theme checks the same views. All without one.
+ */
+export function guardThemes(part = null) {
+  if (!part) return THEMES;
+  const [i, n] = part;
+  if (!(Number.isInteger(i) && Number.isInteger(n) && i >= 1 && i <= n))
+    throw new Error(`bad part ${i}/${n}`);
+  return THEMES.filter((_, k) => Math.floor((k * n) / THEMES.length) === i - 1);
+}
+
+/**
  * The i-th (from 1) of n runs of `attempts`, cut in order by weight: a page opened and each PNG
  * it takes, which is most of a view's time (a strip's frames, the Pulse's four).
  */
