@@ -224,6 +224,18 @@
     display: none;
   }
 
+  /* Top games' moves count since each game's last place (#1108), so most rows hold still for
+     hours: the PO asked for "–" on a game whose place never changed, muted beside the arrows. */
+  .canccu-widget--top_games .canccu-widget__move--flat {
+    display: inline;
+    margin-inline-start: 0.22em;
+    color: var(--canccu-color-text-muted);
+  }
+
+  .canccu-widget--top_games .canccu-widget__move--flat::before {
+    content: "–";
+  }
+
   @keyframes canccu-bar-grow {
     from {
       transform: scaleX(0);

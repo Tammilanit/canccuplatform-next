@@ -79,6 +79,13 @@ DEFAULT_GAMES = [
     game("Mid Game", "800", 2.0, 2),
     game("Rocket Game", "900", 1.0, None),
 ]
+# The screens' read says each game's last place (#1108): on the first list seen, its own.
+SCREEN_OWN_GAMES = [game("Rocket Game", "900", 1.0, 1)]
+SCREEN_DEFAULT_GAMES = [
+    game("Trial Game", "700", 10.0, 1),
+    game("Mid Game", "800", 2.0, 2),
+    game("Rocket Game", "900", 1.0, 3),
+]
 
 
 async def overview(env: Env) -> dict[str, Any]:
@@ -130,7 +137,7 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
             "since": "2026-11-27T05:00:00Z",
             "window_hours": 3,
             "window_defaulted": False,
-            "games": OWN_GAMES,
+            "games": SCREEN_OWN_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
             "hours": [
@@ -142,7 +149,7 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
         {
             "window_hours": 96,
             "window_defaulted": True,
-            "games": DEFAULT_GAMES,
+            "games": SCREEN_DEFAULT_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
             "hours": [

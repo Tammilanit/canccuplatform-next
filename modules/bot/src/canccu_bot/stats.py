@@ -108,7 +108,7 @@ async def screen_games(request: Request) -> Response:
     with tenant_scope(tenant):
         w = await window(d)
     end = d.now()
-    top, others = await top_games(d, tenant, w, end)
+    top, others = await top_games(d, tenant, w, end, last_place=True)
     # The screens keep the counts they heard for a day: they count only from the oldest count kept
     # here, so counts deleted with the event's data leave their graphs and peaks too (#918).
     async with d.db.tenant(tenant) as conn:

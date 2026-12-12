@@ -1,10 +1,11 @@
 /**
  * The `top_games` widget (contracts/screen.md, Widgets; docs/design/widgets.md; #917): the games
  * by player-hours over the event's statistics window, from the bot's module read, at most once a
- * minute per event, so a game's move against an hour ago holds at least 60 s. Counts only. The
- * same read brings the bot's statistics reset (`since`) and its oldest kept count (`counts_from`),
- * from which the peaks and the graphs count too (`countsFromMs`), so every statistics box starts
- * from the minute the organiser chose and holds no count the bot no longer has.
+ * minute per event; a game's move counts since its last place (the bot's `previous_rank`, #1108).
+ * Counts only. The same read brings the bot's statistics reset (`since`) and its oldest kept
+ * count (`counts_from`), from which the peaks and the graphs count too (`countsFromMs`), so every
+ * statistics box starts from the minute the organiser chose and holds no count the bot no longer
+ * has.
  */
 import { tenantKey } from "@canccu/kit";
 import type { Kv } from "../kv.js";
@@ -13,7 +14,7 @@ import { placeMove } from "./list-move.js";
 import type { BotGameHours, Sources } from "./sources.js";
 
 export const GAME_HOURS_REREAD_MS = 60_000;
-/** Places up in an hour from which a game is "rising" (widgets.md). */
+/** Places up from which a game is "rising" (widgets.md). */
 const RISING = 2;
 
 const gameHoursKey = (): string => tenantKey("screen", "gamehours", "read");
@@ -33,9 +34,9 @@ const shown = (hours: number): number =>
   hours >= 10 ? Math.round(hours) : Math.round(hours * 10) / 10;
 
 /**
- * The view-model: each game's `rank`, `hours`, bar `level` (1–10 against the leader), and against
- * an hour ago its `move` (`up`, `down`, `flat`; with `moved` places) or its `tag` `new`; `rising`
- * for two places up or more. `others`: the hours never named. Null while nothing was played.
+ * The view-model: each game's `rank`, `hours`, bar `level` (1–10 against the leader), and since
+ * its last place its `move` (`up`, `down`, `flat`; with `moved` places) or its `tag` `new`;
+ * `rising` for two places up or more. `others`: the hours never named. Null while nothing was played.
  */
 export function topGamesView(answer: BotGameHours): Record<string, unknown> | null {
   const others = shown(answer.others_hours);
