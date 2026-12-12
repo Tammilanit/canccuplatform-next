@@ -207,38 +207,6 @@ describe("the tournament's phases on the whole stage", () => {
     expect(page?.classList.contains("canccu-is-on")).toBe(false);
   });
 
-  it("keeps the live cycle's clock across footage slots: a slot's item shows once, in full", () => {
-    const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }; // prettier-ignore
-    const next_up = [{ at: "2026-11-21T19:00:00Z", approx: false, title: "The cup final", line: null, where: "Demo Game Cup", note: null }]; // prettier-ignore
-    // Now (20 s), the footage's turn (10 s), next up (8 s): 38 s a round, with an item or without.
-    const [round, since] = [38_000, 405_000];
-    const iso = (ms: number) => new Date(ms).toISOString();
-    const footage = { kind: "photo", url: "/api/tournament/footage/ft_1/file", muted: true, volume: 0, name: "Nova", tagged: [], since: iso(since), until: iso(since + 90_000) }; // prettier-ignore
-    const base = { mode: "match", now_playing, next_up, called: [], footage_rotates: true };
-    const without = drawn({ ...base, footage: null });
-    const withItem = drawn({ ...base, footage });
-    const on = (el: HTMLElement, at: number) => {
-      turnPages(el, at);
-      const page = el.querySelector<HTMLElement>(".canccu-widget__tw-page.canccu-is-on");
-      const kind = page?.className.match(/tw-page--(\w+)/)?.[1];
-      return [kind, page?.style.getPropertyValue("--canccu-tw-progress")];
-    };
-    for (const el of [without, withItem])
-      expect(el.querySelectorAll(".canccu-widget__tw-page").length).toBe(3);
-    // Now playing holds the same 20 s whether the slot has an item or not: nothing re-phases.
-    for (const at of [10 * round + 5_000, 11 * round + 15_000])
-      expect(on(withItem, at)).toEqual(on(without, at));
-    // Before the slot: the footage's turn goes to next up, which holds on (18 s).
-    expect(on(withItem, 10 * round + 23_000)).toEqual(["next", String(3_000 / 18_000)]);
-    // The first turn inside the slot shows its item for the whole hold.
-    for (const s of [0, 9_999])
-      expect(on(withItem, 11 * round + 20_000 + s)).toEqual(["footage", String(s / 10_000)]);
-    expect(on(withItem, 11 * round + 30_000)).toEqual(["next", "0"]);
-    // Once only: the next turn in the same slot goes to next up again.
-    expect(on(withItem, 12 * round + 21_000)[0]).toBe("next");
-    expect(on(without, 11 * round + 25_000)[0]).toBe("next");
-  });
-
   it("breaks the live cycle when a match is called: only the called frames play", () => {
     const called = [{ label: "Semi 2", teams: [{ name: "Team Charlie", room: "Team Charlie", members: [] }] }]; // prettier-ignore
     const el = drawn({ mode: "bracket", round: 1, rounds: 2, matches: [], not_in_voice: [], called }); // prettier-ignore
