@@ -27,11 +27,16 @@ export const roundsOf = (run: RunView) =>
  * the run's delay. A plan, not a promise: the time moves with the delay the crew sets.
  */
 export function finalOf(l: Loaded, run: RunView) {
-  const before = (roundsOf(run) - 1) * l.s.settings.match_minutes + run.delay_minutes;
-  return {
-    best_of: l.s.settings.final_best_of,
-    at: new Date(new Date(l.s.starts_at).getTime() + before * MINUTE).toISOString(),
-  };
+  return { best_of: l.s.settings.final_best_of, at: roundAt(l, run, roundsOf(run)) };
+}
+
+/**
+ * A round's planned start: the session's start plus a match's minutes for each round before it
+ * and the run's delay (the teams' "First match", a called match's "Starts", #1098).
+ */
+export function roundAt(l: Pick<Loaded, "s">, run: Pick<RunView, "delay_minutes">, round: number) {
+  const before = (round - 1) * l.s.settings.match_minutes + run.delay_minutes;
+  return new Date(new Date(l.s.starts_at).getTime() + before * MINUTE).toISOString();
 }
 
 /** The highest round the run has a match in: the one being played or scored. */

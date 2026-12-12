@@ -17,6 +17,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
+import { roundAt } from "../src/screen-extras.js";
 import { moveOf, nextUp, standingOf, voiceOf } from "../src/screen-window.js";
 import type { Loaded } from "../src/store.js";
 import type { StandingRow } from "../src/points.js";
@@ -62,6 +63,13 @@ describe("the window's pure parts", () => {
     expect(voiceOf(l({}), "Nova")).toBeNull();
     const away = [{ name: "Nova", team: "Team 1", room: "Team 1" }];
     expect(voiceOf(l({ lobby_roster: roster, not_in_voice: away }), "Nova")).toBe("out");
+  });
+
+  test("a round's planned start: the session's start, a match's minutes a round before, the delay", () => {
+    const l = { s: { starts_at: new Date("2026-12-11T22:00:00Z"), settings: { match_minutes: 20 } } } as unknown as Loaded; // prettier-ignore
+    const run = { delay_minutes: 5 } as RunView;
+    expect(roundAt(l, run, 1)).toBe("2026-12-11T22:05:00.000Z");
+    expect(roundAt(l, run, 3)).toBe("2026-12-11T22:45:00.000Z");
   });
 
   test("next up: the run's waiting matches, then tonight's next sessions, then the final", () => {
@@ -209,6 +217,8 @@ describe.skipIf(!DATABASE_URL)("the window's players in the screens' read", () =
     });
     const f = await feed();
     expect(f.phase).toMatchObject({ kind: "teams", since: w.now.toISOString() });
+    // The first match at round 1's planned start (#1098, r2-04's "First match").
+    expect(f.phase?.first_match_at).toBe(new Date(Date.parse(String(s.starts_at)) + run.delay_minutes * 60_000).toISOString()); // prettier-ignore
     const members = (f.phase?.teams as { members: { name: string; voice: unknown; standing: unknown }[] }[]).flatMap((t) => t.members); // prettier-ignore
     const voice = Object.fromEntries(members.map((m) => [m.name, m.voice]));
     expect(voice).toEqual({ "Player 1": "in", "Player 2": "in", "Player 3": "out", "Player 4": null }); // prettier-ignore

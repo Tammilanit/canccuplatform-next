@@ -251,6 +251,8 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   return {
     ...phaseFootage(kind, own, shot),
     ...(WINDOW.has(kind) ? windowHead(session) : {}),
+    // The head's time top right (r2-04, 05): drawn beside the chip, outside the kind's own part.
+    head_when: window?.head_when ?? null,
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
     look: kind.replace("_", "-"),

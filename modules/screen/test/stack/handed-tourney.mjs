@@ -5,7 +5,7 @@
 // game's art. The claim's content is written out, as the stack runs no TypeScript but types-only
 // files; test/compose-tourney.test.ts and test/player-tourney.test.ts hold the same shapes.
 import { keyArt } from "./handed.mjs";
-import { inZone, LIVE_PAGES, windowHead, windowOwn } from "./handed-tourney-window.mjs";
+import { inZone, LIVE_PAGES, windowHead, windowHeadWhen, windowOwn } from "./handed-tourney-window.mjs"; // prettier-ignore
 
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
 const MIN = 60_000;
@@ -236,6 +236,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
     const content = {
       ...(window ? windowHead(session, "5v5 bracket") : {}),
+      head_when: windowHeadWhen(kind),
       kind,
       look: kind.replace("_", "-"),
       hype,

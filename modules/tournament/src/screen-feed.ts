@@ -32,6 +32,7 @@ import {
   finalOf,
   podiumOf,
   revealScore,
+  roundAt,
   roundsOf,
   scoreOf,
   scoringMatches,
@@ -173,19 +174,13 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
       return {
         teams: run === null ? [] : teamsContent(l, run, season),
         not_in_voice: missingContent(l),
+        first_match_at: run === null ? null : roundAt(l, run, 1),
       };
     case "called":
       return {
-        matches:
-          run === null
-            ? []
-            : [
-                {
-                  label: l.matches[0]?.label ?? l.s.game_name,
-                  teams: teamsContent(l, run, season),
-                },
-              ],
+        matches: run === null ? [] : [{ label: l.matches[0]?.label ?? l.s.game_name, teams: teamsContent(l, run, season) }], // prettier-ignore
         not_in_voice: missingContent(l),
+        starts_at: run === null ? null : roundAt(l, run, l.matches[0]?.round ?? 1),
       };
     case "live": {
       if (run === null) return {};

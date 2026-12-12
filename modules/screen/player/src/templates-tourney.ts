@@ -155,6 +155,8 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
           el("div", "tw-head", [
             el("p", "tw-chip", [f("kicker")]),
             el("p", "tourney-over", [f("over_text")]),
+            // "First match 23:20" (r2-04), "Starts 23:24 · in 03:00" (05): top right.
+            sec("head_when", el("p", "tw-head-when", [f("label"), t(" "), el("strong", "tw-time", [f("text")]), sec("at", el("span", "tw-in", [t(" · in "), el("time", "tw-time", [], { datetime: [f("at")] })]))])), // prettier-ignore
           ]),
           el("h1", "tw-heading", [f("heading")]),
         ),

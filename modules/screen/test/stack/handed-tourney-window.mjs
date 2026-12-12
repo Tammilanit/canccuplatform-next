@@ -24,6 +24,14 @@ export const windowHead = (session, format) => ({
   heading: session.name,
 });
 
+/** The head's time top right, as tourney-window.ts `headWhen` writes it (r2-04, 05). */
+export function windowHeadWhen(kind) {
+  const at = inMs(4 * MIN);
+  if (kind === "teams") return { label: "First match", text: hhmm(at), at: null };
+  if (kind === "called") return { label: "Starts", text: hhmm(at), at };
+  return null;
+}
+
 const POINTS = "1st 3 · 2nd 2 · took part 1";
 const member = (name, voice, standing = null) => ({ name, voice, standing });
 const TEAMS = [
@@ -38,6 +46,8 @@ const STEPS = [
   { n: 2, text: "Open Demo Game", hint: "rules in the hub" },
   { n: 3, text: "Be in the lobby now", hint: "the crew starts the match" },
 ];
+/** Step 3 once the called matches' start is known (05). */
+const by = () => STEPS.map((s) => (s.n === 3 ? { ...s, text: `Be in the lobby by ${windowHeadWhen("called").text}` } : s)); // prettier-ignore
 const CALLED = {
   frames: [
     {
@@ -131,7 +141,7 @@ export function windowOwn(kind, session, own) {
     case "teams":
       return { teams: TEAMS, voice: null };
     case "called":
-      return CALLED;
+      return { ...CALLED, steps: by() };
     case "live":
       return page("now", nowPage());
     case "scoring":

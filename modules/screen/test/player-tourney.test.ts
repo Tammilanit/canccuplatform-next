@@ -128,6 +128,17 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(told, ".canccu-widget__tw-steps li strong")[1]).toBe("Lobby code DEMO");
   });
 
+  it("puts the head's time top right: the teams' first match, a called match's start counted", () => {
+    const teams = drawn({ kind: "teams", teams: [], first_match_at: "2026-11-21T17:20:00Z" });
+    expect(texts(teams, ".canccu-widget__tw-head .canccu-widget__tw-head-when")).toEqual(["First match 17:20"]); // prettier-ignore
+    expect(teams.querySelector(".canccu-widget__tw-head-when time")).toBeNull();
+    const called = drawn({ kind: "called", matches: [], starts_at: "2026-11-21T17:34:00Z" });
+    const when = called.querySelector(".canccu-widget__tw-head .canccu-widget__tw-head-when");
+    expect(when?.querySelector("strong")?.textContent).toBe("17:34");
+    expect(when?.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-21T17:34:00Z");
+    expect(texts(called, ".canccu-widget__tw-steps li strong")[2]).toBe("Be in the lobby by 17:34");
+  });
+
   it("cycles the live pages: now playing, the bracket, next up, each with its footer", () => {
     const matches = [
       { label: "Semi 1", round: 1, state: "scored", live: false, winner: "Team Alpha", teams: [{ name: "Team Alpha", score: 13 }, { name: "Team Bravo", score: 9 }] }, // prettier-ignore

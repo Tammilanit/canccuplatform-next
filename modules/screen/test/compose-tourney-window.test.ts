@@ -108,6 +108,22 @@ describe("the window's frames (#1089)", () => {
     expect(c.steps.map((s: any) => s.text)).toEqual(["Join your team's voice room", "Open Demo Game, then Custom game", "Be in the lobby now"]); // prettier-ignore
   });
 
+  it("names the first match's time top right on the teams (r2-04)", () => {
+    const c = content("teams", { teams: [], first_match_at: "2026-12-11T21:20:00Z" });
+    expect(c.head_when).toEqual({ label: "First match", text: "23:20", at: null });
+    expect(content("teams", { teams: [], first_match_at: null }).head_when).toBeNull();
+  });
+
+  it("counts a called match down top right, and step 3 says by when (05)", () => {
+    const c = content("called", { matches: [], starts_at: "2026-12-11T21:24:00Z" });
+    expect(c.head_when).toEqual({ label: "Starts", text: "23:24", at: "2026-12-11T21:24:00Z" });
+    expect(c.called.steps[2].text).toBe("Be in the lobby by 23:24");
+    // A planned start that has passed: the time stays, step 3 says now.
+    const late = content("called", { matches: [], starts_at: "2026-12-11T20:50:00Z" });
+    expect(late.head_when.text).toBe("22:50");
+    expect(late.called.steps[2].text).toBe("Be in the lobby now");
+  });
+
   it("cycles the live pages that have something, and a called match breaks in", () => {
     const fields = {
       mode: "match",

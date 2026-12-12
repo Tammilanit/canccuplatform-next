@@ -5,7 +5,7 @@
 // `pvb-tourney-<frame>`, so a change to a tourney file takes them (scripts/demo-stack-shots.mjs).
 import { claim } from "./handed.mjs";
 import { lobbyMissing, noCutText, withTourney } from "./handed-tourney.mjs";
-import { hhmm, page } from "./handed-tourney-window.mjs";
+import { hhmm, inZone, page, windowHeadWhen } from "./handed-tourney-window.mjs";
 
 const MIN = 60_000;
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
@@ -47,14 +47,21 @@ function lastCall() {
 function lobby(here, n, role = "full") {
   const s = { ...solo("Demo Game Warm-up", 3), places: null };
   const head = role === "full" ? over(s, "Solo heat") : "Demo Game Cup · Solo heat";
-  const hand = frame("lobby", s, "Solo heat", (own) => {
-    const listed = lobbyMissing(n)(own).missing;
-    return {
+  const hand = frame(
+    "lobby",
+    s,
+    "Solo heat",
+    (own) => {
+      const listed = lobbyMissing(n)(own).missing;
+      return {
       here: { count: here, of: here + n }, bar: Math.max(1, Math.round((20 * here) / (here + n))),
       waiting: { count: n }, signed_up: null, teams_at: null, room: { name: "Demo Game lobby" },
       starts_text: hhmm(s.starts_at), missing: [...listed].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })),
     }; // prettier-ignore
-  }, role, { over_text: head });
+    },
+    role,
+    { over_text: head },
+  );
   return hand;
 }
 
@@ -84,7 +91,7 @@ function called() {
   const steps = [
     { n: 1, text: "Join your team's voice room", hint: "the room is on your match card" },
     { n: 2, text: "Open Demo Arena → Custom game · lobby CUP-1 or CUP-2 by match · password and rules in the hub", hint: null },
-    { n: 3, text: "Be in the lobby now", hint: "the crew starts the match" },
+    { n: 3, text: `Be in the lobby by ${windowHeadWhen("called").text}`, hint: "the crew starts the match" },
   ]; // prettier-ignore
   const own = () => ({ frames: [{ matches: [match(1, "Team Alpha", "Team Charlie"), match(2, "Team Echo", "Team Bravo")] }], steps, voice: null }); // prettier-ignore
   return frame("called", arena(), "2v2 bracket", own);
@@ -139,17 +146,28 @@ function takeover() {
   };
 }
 
+/**
+ * A frame's hand built when the shot is taken, in the event's zone: its times (a countdown, "by
+ * 23:24") hold however long after the import the shot runs.
+ */
+const lazy =
+  (build, ...args) =>
+  (s) => {
+    inZone(s.tenant?.time_zone);
+    return build(...args)(s);
+  };
+
 /** Each frame's view: its layout, its hand, the phase it draws. */
 export const PVB_TOURNEY = {
-  "pvb-tourney-r2-02-last-call": ["pulse", lastCall(), "last-call"],
-  "pvb-tourney-r2-03a-lobby-12": ["pulse", lobby(8, 12), "lobby"],
-  "pvb-tourney-r2-03c-lobby-60": ["pulse", lobby(6, 60), "lobby"],
-  "pvb-tourney-r2-04-teams-revealed": ["pulse", teams(), "teams"],
-  "pvb-tourney-05-match-called": ["pulse", called(), "called"],
-  "pvb-tourney-06a-live-now-playing": ["pulse", nowPlaying(), "live"],
-  "pvb-tourney-06d-live-next-up": ["pulse", nextUp(), "live"],
-  "pvb-tourney-r4-06c-race-a-tip": ["pulse", race(), "live"],
-  "pvb-tourney-r2-01a-takeover": ["pulse", takeover(), "lobby"],
+  "pvb-tourney-r2-02-last-call": ["pulse", lazy(lastCall), "last-call"],
+  "pvb-tourney-r2-03a-lobby-12": ["pulse", lazy(lobby, 8, 12), "lobby"],
+  "pvb-tourney-r2-03c-lobby-60": ["pulse", lazy(lobby, 6, 60), "lobby"],
+  "pvb-tourney-r2-04-teams-revealed": ["pulse", lazy(teams), "teams"],
+  "pvb-tourney-05-match-called": ["pulse", lazy(called), "called"],
+  "pvb-tourney-06a-live-now-playing": ["pulse", lazy(nowPlaying), "live"],
+  "pvb-tourney-06d-live-next-up": ["pulse", lazy(nextUp), "live"],
+  "pvb-tourney-r4-06c-race-a-tip": ["pulse", lazy(race), "live"],
+  "pvb-tourney-r2-01a-takeover": ["pulse", lazy(takeover), "lobby"],
 };
 
 const TAKEOVER = "pvb-tourney-r2-01a-takeover";

@@ -69,6 +69,14 @@
     color: var(--canccu-tw-pink);
     letter-spacing: 0.1em;
   }
+  /* The head's time (r2-04, 05): at the far right of the chip's line. */
+  .canccu-widget .canccu-widget__tw-head-when {
+    flex: none;
+    margin-inline-start: auto;
+    white-space: nowrap;
+    font-size: calc(4 * var(--canccu-u));
+    font-weight: 700;
+  }
   .canccu-widget__tw-heading {
     font-family: var(--canccu-font-display);
     font-size: calc(9.6 * var(--canccu-u));

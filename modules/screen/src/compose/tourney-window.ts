@@ -139,10 +139,20 @@ function coloured(teams: Data[]): Data[] {
   }));
 }
 
-/** Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. */
-function called(matches: Data[], session: Data): Data {
+/** "First match 23:20", or "Starts 23:24 · in 03:00" counted: the head's time, top right. */
+function headWhen(label: string, v: unknown, facts: ZoneFacts, counted: boolean): Data | null {
+  const text = at(v, facts);
+  return text === null ? null : { label, text, at: counted ? str(v) : null };
+}
+
+/**
+ * Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. Step 3 says by
+ * when while the planned start (`starts`) is ahead (05), else now.
+ */
+function called(matches: Data[], session: Data, starts: string | null, facts: ZoneFacts): Data {
   const game = str((session.game as Data | undefined)?.name) ?? "the game";
   const join = str(session.how_to_join);
+  const ahead = starts !== null && Date.parse(starts) > facts.now.getTime();
   const all = matches.map((m) => ({ ...m, teams: coloured(list(m.teams)) }));
   const frames: Data[] = [];
   for (let i = 0; i < all.length; i += PER_FRAME) frames.push({ matches: all.slice(i, i + PER_FRAME) }); // prettier-ignore
@@ -151,7 +161,7 @@ function called(matches: Data[], session: Data): Data {
     steps: [
       { n: 1, text: "Join your team's voice room", hint: "the room is on your match card" },
       { n: 2, text: join ?? `Open ${game}`, hint: join === null ? "rules in the hub" : null },
-      { n: 3, text: "Be in the lobby now", hint: "the crew starts the match" },
+      { n: 3, text: ahead ? `Be in the lobby by ${at(starts, facts) ?? ""}` : "Be in the lobby now", hint: "the crew starts the match" }, // prettier-ignore
     ],
   };
 }
@@ -212,7 +222,7 @@ function nextRows(fields: Data, facts: ZoneFacts): Data[] {
  */
 function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
   const calledNow = list(fields.called);
-  if (calledNow.length > 0) return { cycle: null, breaking: called(calledNow, session) };
+  if (calledNow.length > 0) return { cycle: null, breaking: called(calledNow, session, null, facts) }; // prettier-ignore
   const pages: Record<(typeof CYCLE)[number], Data | null> = {
     now: nowPlaying(fields, facts),
     bracket: own.bracket === true ? { bracket: true } : null,
@@ -266,9 +276,9 @@ export function windowOwn(
     case "lobby":
       return lobby(fields, session, facts);
     case "teams":
-      return { teams: coloured(list(fields.teams)), voice: null };
+      return { teams: coloured(list(fields.teams)), voice: null, head_when: headWhen("First match", fields.first_match_at, facts, false) };
     case "called":
-      return { ...called(list(fields.matches), session), voice: null };
+      return { ...called(list(fields.matches), session, str(fields.starts_at), facts), voice: null, head_when: headWhen("Starts", fields.starts_at, facts, true) };
     case "live":
       return live(fields, own, facts, session);
     case "scoring":
