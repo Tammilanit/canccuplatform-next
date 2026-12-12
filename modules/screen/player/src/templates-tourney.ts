@@ -8,6 +8,7 @@
 import type { TreeNode } from "./tree.js";
 import { el, f, img, not, sec, t } from "./tree-build.js";
 import { WINDOW_PHASES } from "./templates-window.js";
+import { REVEAL } from "./templates-reveal.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
 const cls = (base: string, field: string, extra = "") => ({
@@ -32,49 +33,7 @@ const CARD: TreeNode[] = [
 ];
 
 const AFTER: TreeNode[] = [
-  sec(
-    "reveal",
-    sec("winner", el("h1", "tourney-winner", [f("name"), t(" wins")])),
-    sec("line", el("p", "tourney-lead", [f("line")])),
-    sec(
-      "mvp",
-      el("div", "tourney-mvp", [
-        el("p", "tourney-mvp-label", [f("award")]),
-        el("p", "tourney-mvp-name", [
-          f("name"),
-          el("span", "tourney-star", [t("★")], { "aria-hidden": [t("true")] }),
-          t(" +"),
-          f("points"),
-        ]),
-        sec("stat", el("p", "tourney-mvp-stat", [f("stat")])),
-      ]),
-    ),
-    sec(
-      "moved",
-      el("div", "tourney-moves", [
-        el("p", "tourney-panel-title", [t("Standings")]),
-        el("ul", null, [
-          sec(
-            "moves",
-            el(
-              "li",
-              null,
-              [
-                el("span", "tourney-row-name", [
-                  f("name"),
-                  sec("before_text", t(" "), f("before_text"), t(" →")),
-                  t(" "),
-                  f("after_text"),
-                ]),
-                sec("delta", el("strong", null, [f("delta")])),
-              ],
-              cls("tourney-move", "move"),
-            ),
-          ),
-        ]),
-      ]),
-    ),
-  ),
+  REVEAL,
   sec(
     "race",
     title(f("kicker")),
@@ -160,7 +119,8 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
           ]),
           el("h1", "tw-heading", [f("heading")]),
         ),
-        not("over_text", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")])), // prettier-ignore
+        // The reveal's frames carry their own kickers and heads (#1090).
+        not("over_text", not("reveal", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")]))), // prettier-ignore
         el("div", "tourney-body", [...WINDOW_PHASES, ...AFTER]),
       ],
       cls("tourney", "look"),

@@ -1,0 +1,121 @@
+// @vitest-environment happy-dom
+/**
+ * The reveal's full frames in the player (#1090; tourney-motion.ts, templates-reveal.ts): the run's
+ * frames drawn with their own sections, the clock showing the one it is in, then the recap and the
+ * standings as pages, the best clip in the recap's card.
+ */
+import { describe, expect, it } from "vitest";
+import { drawWidget } from "../player/src/widget.js";
+import { turnFrames } from "../player/src/tourney-motion.js";
+import { tourneyClaim } from "../src/compose/tourney.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+
+const NOW = new Date("2026-12-11T21:40:00Z");
+const SESSION = {
+  id: "ts_3",
+  name: "Demo Game Warm-up",
+  game: { name: "Demo Game" },
+  starts_at: "2026-12-11T21:00:00Z",
+  team_size: 1,
+  number: 3,
+  of: 6,
+  tournament: { id: "t_1", name: "Demo Game Cup" },
+};
+const NAMES = ["Nova", "Pike", "Kestrel", "Juno", "Player Six"];
+const REVEAL = {
+  sequence: [
+    { frame: "winner", seconds: 6 },
+    { frame: "places", seconds: 10 },
+    { frame: "awards", seconds: 10 },
+    { frame: "standings", seconds: 15 },
+  ],
+  results: NAMES.map((name, i) => ({ rank: i + 1, name, points: [3, 2, 1][i] ?? 1, members: [] })),
+  awards: [{ name: "Pike", award: "MVP", points: 1, icon: "star", reason: "24 overtakes, the most", stat: null }], // prettier-ignore
+  score: null,
+  advances_to: null,
+  standings: {
+    final_size: 2,
+    final_at: null,
+    tie: null,
+    more: 0,
+    rows: NAMES.map((name, i) => ({ rank: i + 1, name, points: 10 - i, before: i === 0 ? 2 : i === 1 ? 1 : i + 1, gained: 1, awards: name === "Pike" ? [{ icon: "star", name: "MVP", fresh: true }] : [] })), // prettier-ignore
+  },
+  recap: {
+    stat: null,
+    clip: { url: "/api/tournament/footage/ft_1/file", name: "Juno", muted: true },
+  },
+};
+
+function drawn(seconds: number): HTMLElement {
+  const facts = {
+    now: new Date(NOW.getTime() + seconds * 1000),
+    timeZone: "UTC",
+    origin: "https://demo.example",
+    eventName: "Demo Event",
+    logoUrl: null,
+    agenda: { current: [], next: [] },
+    venue: null,
+    ticker: { text: null, until: null, source: null },
+    tourney: {
+      phase: { kind: "reveal", hype: "after", purpose: "tournament_session", session: SESSION, since: NOW.toISOString(), ...REVEAL }, // prettier-ignore
+      bracket: null,
+      leaderboard: null,
+      progress: null,
+      finalists: null,
+      changes_at: null,
+    },
+  } as ZoneFacts;
+  const claim = tourneyClaim(facts);
+  if (claim === null) throw new Error("no claim");
+  return drawWidget("tournament", null, { qr: null, stale: false, empty: false, ...claim.content }, []); // prettier-ignore
+}
+const texts = (el: ParentNode, sel: string) => [...el.querySelectorAll(sel)].map((n) => n.textContent.trim()); // prettier-ignore
+
+describe("the reveal's frames in the player (#1090)", () => {
+  it("draws each frame of the run and shows the one the clock is in", () => {
+    const el = drawn(2);
+    const frames = [...el.querySelectorAll(".canccu-widget__tr-frame")];
+    expect(frames.map((f) => [...f.classList].find((c) => c.startsWith("canccu-widget__tr-frame--")))).toEqual([
+      "canccu-widget__tr-frame--winner",
+      "canccu-widget__tr-frame--places",
+      "canccu-widget__tr-frame--awards",
+      "canccu-widget__tr-frame--standings",
+    ]); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tr-winner .canccu-widget__tr-name")).toEqual(["Nova"]);
+    expect(texts(el, ".canccu-widget__tr-line")).toEqual(["then 2nd Pike · 3rd Kestrel · and 2 who took part"]); // prettier-ignore
+    // No cup line over the frames: each frame has its own kicker.
+    expect(el.querySelector(".canccu-widget__tourney-over")).toBeNull();
+    const on = () => texts(el, ".canccu-widget__tr-frame.canccu-is-on .canccu-widget__tr-kicker");
+    turnFrames(el, NOW.getTime() + 2000);
+    expect(on()).toEqual(["Demo Game Warm-up · result"]);
+    turnFrames(el, NOW.getTime() + 20_000);
+    expect(on()).toEqual(["Demo Game Warm-up · award"]);
+    // Past the run, the last frame holds until the zone is built again.
+    turnFrames(el, NOW.getTime() + 60_000);
+    expect(el.querySelector(".canccu-is-on .canccu-widget__tr-board-title")?.textContent).toBe("The cup"); // prettier-ignore
+  });
+
+  it("draws the award with its icon, and the standings with the move, the mark and the cut", () => {
+    const el = drawn(2);
+    expect(el.querySelector(".canccu-widget__tr-award-one--star .canccu-widget__tr-medallion--star")).not.toBeNull(); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tr-award-reason")).toEqual(["24 overtakes, the most"]);
+    const rows = [...el.querySelectorAll(".canccu-widget__tr-board .canccu-widget__tr-row")];
+    expect(rows[0]?.querySelector(".canccu-widget__move--up")?.textContent).toBe("1");
+    expect(rows[1]?.querySelector(".canccu-widget__tr-mark--star.canccu-widget__tr-mark--fresh")).not.toBeNull(); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tr-board .canccu-widget__tr-cut")).toEqual([
+      "The cut · top 2",
+    ]);
+    expect(rows[2]?.querySelector(".canccu-widget__tr-cut")).not.toBeNull();
+  });
+
+  it("after the run draws the recap with its clip and the standings as pages", () => {
+    const el = drawn(45);
+    expect(el.querySelector(".canccu-widget__tr-seq")).toBeNull();
+    expect([...el.querySelectorAll(".canccu-widget__tw-page")].map((p) => p.className)).toEqual([
+      "canccu-widget__tw-page canccu-widget__tw-page--recap",
+      "canccu-widget__tw-page canccu-widget__tw-page--standings",
+    ]);
+    expect(el.querySelector(".canccu-widget__tr-clip video")).not.toBeNull();
+    expect(texts(el, ".canccu-widget__tr-standings-cup")).toEqual(["Demo Game Cup"]);
+  });
+});

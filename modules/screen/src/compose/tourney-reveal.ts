@@ -102,8 +102,11 @@ function podium(fields: Data): Data | null {
 /** An award as the frames draw it: its name, icon, who, the points and the reason's one line. */
 function award(a: Data): Data {
   const points = num(a.points) ?? 0;
+  const name = str(a.award) ?? "";
   return {
     award: a.award,
+    // The name's size by its length, so a long custom name fits its column (r2-08a).
+    size: name.length <= 7 ? "big" : name.length <= 12 ? "mid" : "long",
     icon: str(a.icon) ?? "medal",
     name: a.name,
     initial: initial(a.name),

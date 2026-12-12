@@ -38,7 +38,7 @@ function reset(el: HTMLElement): void {
 export function countUps(root: ParentNode, still: boolean): void {
   for (const el of root.querySelectorAll<HTMLElement>(COUNT)) {
     if (el.dataset.canccuCounted !== undefined) continue;
-    const card = el.closest(".canccu-widget__tourney-deal");
+    const card = el.closest(".canccu-widget__tourney-deal, .canccu-widget__tr-frame");
     if (card !== null && !card.classList.contains("canccu-is-on")) continue;
     const text = el.textContent;
     el.dataset.canccuCounted = text;
@@ -58,10 +58,30 @@ export function countUps(root: ParentNode, still: boolean): void {
 }
 
 /**
+ * The reveal's run of full frames (#1090): the one whose times hold the clock is on, so every
+ * screen of a zone shows the same frame; before the first, the first, and after the last, the last
+ * (the zone is built again then, src/compose/tourney.ts).
+ */
+export function turnFrames(root: ParentNode, nowMs: number): void {
+  for (const seq of root.querySelectorAll<HTMLElement>(".canccu-widget__tr-seq")) {
+    const frames = [...seq.children] as HTMLElement[];
+    const time = (frame: HTMLElement, c: string) => Date.parse(frame.querySelector(`time.canccu-widget__tr-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
+    let on = frames.findIndex((fr) => time(fr, "from") <= nowMs && nowMs < time(fr, "until"));
+    if (on < 0) on = nowMs < time(frames[0] ?? seq, "from") ? 0 : frames.length - 1;
+    frames.forEach((fr, i) => {
+      const was = fr.classList.contains("canccu-is-on");
+      fr.classList.toggle("canccu-is-on", i === on);
+      // A frame counts its numbers up as it comes on.
+      if (!was && i === on) for (const n of fr.querySelectorAll<HTMLElement>(COUNT)) reset(n);
+    });
+  }
+}
+
+/**
  * The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, the evening's
  * footage (q7), next up.
  */
-const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000 }; // prettier-ignore
+const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000, recap: 20_000, standings: 15_000, "standings-wide": 20_000 }; // prettier-ignore
 /** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
 export const FRAME_MS = 10_000;
 const PAGE = "canccu-widget__tw-page--";

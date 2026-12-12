@@ -14,9 +14,7 @@
     .canccu-widget__trend--up,
     .canccu-widget__trend--down,
     .canccu-widget__move--up,
-    .canccu-widget__move--down,
-    .canccu-widget__tourney-move--up strong,
-    .canccu-widget__tourney-move--down strong
+    .canccu-widget__move--down
   ) {
     filter: drop-shadow(0 0 0.12em currentColor);
     white-space: nowrap;
@@ -35,9 +33,7 @@
     .canccu-widget__trend--up,
     .canccu-widget__trend--down,
     .canccu-widget__move--up,
-    .canccu-widget__move--down,
-    .canccu-widget__tourney-move--up strong,
-    .canccu-widget__tourney-move--down strong
+    .canccu-widget__move--down
   )::before {
     content: "";
     display: inline-block;
@@ -50,11 +46,7 @@
       center / 100% 100% no-repeat;
   }
 
-  :is(
-    .canccu-widget__trend--down,
-    .canccu-widget__move--down,
-    .canccu-widget__tourney-move--down strong
-  )::before {
+  :is(.canccu-widget__trend--down, .canccu-widget__move--down)::before {
     transform: rotate(180deg);
   }
 

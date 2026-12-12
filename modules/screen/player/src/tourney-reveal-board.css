@@ -1,0 +1,386 @@
+/*
+ * The reveal's standings (#1090; r3-08s4 full bleed, r3-09b and 09c in the zone) and the recap
+ * (09a). A row: place, the move as the trend marker (trend.css; nothing for no change), the face,
+ * the name with its award marks (this session's glow), the points gained, the points. The cut is
+ * a dashed gold line before the first one out. Two columns up to 16, three at the floor up to 40,
+ * without faces. The unit, colours and icons are set in tourney-reveal.css.
+ */
+@layer canccu-base {
+  .canccu-widget__tr-board,
+  .canccu-widget__tr-standings {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.9 * var(--canccu-u));
+  }
+  .canccu-widget__tr-board-head,
+  .canccu-widget__tr-standings-head {
+    display: flex;
+    align-items: baseline;
+    gap: calc(2.8 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__tr-standings-head {
+    align-items: center;
+  }
+  .canccu-widget .canccu-widget__tr-board-title {
+    flex: none;
+    font-family: var(--canccu-font-display, inherit);
+    font-size: calc(7 * var(--canccu-u));
+  }
+  .canccu-widget .canccu-widget__tr-board-sub {
+    min-width: 0;
+    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--tr-pink);
+  }
+  .canccu-widget .canccu-widget__tr-standings-cup {
+    flex: none;
+    font-family: var(--canccu-font-display, inherit);
+    font-size: calc(5.2 * var(--canccu-u));
+  }
+  .canccu-widget .canccu-widget__tr-standings-final {
+    margin-inline-start: auto;
+    min-width: 0;
+    font-size: max(var(--tr-min), calc(3.3 * var(--canccu-u)));
+    color: var(--tr-muted);
+  }
+
+  .canccu-widget__tr-cols {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: calc(3.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.9 * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .canccu-widget__tr-row {
+    --tr-row: calc(6.9 * var(--canccu-u));
+    --tr-fs: calc(3.7 * var(--canccu-u));
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: calc(1.3 * var(--canccu-u));
+    height: var(--tr-row);
+    flex: none;
+    padding: 0 calc(1.7 * var(--canccu-u));
+    border-radius: calc(1.3 * var(--canccu-u));
+    border: 2px solid color-mix(in srgb, var(--tr-violet) 30%, transparent);
+    background: rgb(18 7 36 / 72%);
+    font-size: max(var(--tr-min), var(--tr-fs));
+    font-weight: 700;
+  }
+  .canccu-widget__tr-row--lit {
+    border-color: var(--canccu-color-primary);
+    background: color-mix(in srgb, var(--canccu-color-primary) 22%, rgb(18 7 36 / 72%));
+    box-shadow: 0 0 calc(2.4 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-color-primary) 50%, transparent);
+  }
+  /* The cut: room above the first one out for the dashed line and its label. */
+  .canccu-widget__tr-row:has(> .canccu-widget__tr-cut) {
+    margin-top: calc(4.4 * var(--canccu-u));
+  }
+  .canccu-widget .canccu-widget__tr-cut {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 0.9 * var(--canccu-u));
+    display: flex;
+    align-items: center;
+    gap: calc(1.1 * var(--canccu-u));
+    font-size: max(var(--tr-min), calc(2.6 * var(--canccu-u)));
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--tr-gold);
+    line-height: 1;
+  }
+  .canccu-widget__tr-cut::before {
+    content: "";
+    flex: 1;
+    border-top: calc(0.37 * var(--canccu-u)) dashed var(--tr-gold);
+  }
+  .canccu-widget__tr-rank {
+    flex: none;
+    width: 1.6em;
+    text-align: right;
+    font-family: var(--canccu-font-display, inherit);
+    font-variant-numeric: tabular-nums;
+    color: var(--tr-muted);
+  }
+  .canccu-widget__tr-row--in .canccu-widget__tr-rank {
+    color: var(--tr-gold);
+  }
+  .canccu-widget__tr-move-col {
+    flex: none;
+    width: 1.9em;
+    font-size: 0.85em;
+  }
+  .canccu-widget__tr-move-col .canccu-widget__move--up {
+    color: var(--canccu-color-status-ok, #4cf2a7);
+  }
+  .canccu-widget__tr-move-col .canccu-widget__move--down {
+    color: var(--canccu-color-status-down, #ff5c7a);
+  }
+  .canccu-widget__tr-row > .canccu-widget__tr-face {
+    font-size: 0.85em;
+  }
+  .canccu-widget__tr-row-name {
+    flex: 0 1 auto;
+  }
+  .canccu-widget__tr-marks {
+    flex: 1 0 auto;
+    display: flex;
+    gap: calc(0.6 * var(--canccu-u));
+  }
+  .canccu-widget__tr-mark {
+    box-sizing: border-box;
+    width: 1.1em;
+    height: 1.1em;
+    padding: 0.14em;
+    border-radius: 50%;
+    background: rgb(251 239 255 / 6%);
+  }
+  .canccu-widget__tr-mark--fresh {
+    background: color-mix(in srgb, var(--tr-c) 20%, transparent);
+    border: 2px solid var(--tr-c);
+    box-shadow: 0 0 calc(1.5 * var(--canccu-u)) var(--tr-c);
+  }
+  .canccu-widget__tr-gain {
+    flex: none;
+    min-width: 2em;
+    text-align: right;
+    font-size: 0.9em;
+    color: var(--tr-cyan);
+  }
+  .canccu-widget__tr-row-points {
+    flex: none;
+    min-width: 1.8em;
+    text-align: right;
+    font-family: var(--canccu-font-display, inherit);
+    font-variant-numeric: tabular-nums;
+  }
+  /* In the zone (r3-09b): taller rows, the top places tinted gold instead of boxed. */
+  .canccu-widget__tr-standings .canccu-widget__tr-row {
+    --tr-row: calc(7 * var(--canccu-u));
+    --tr-fs: calc(4.1 * var(--canccu-u));
+    border-color: transparent;
+    background: rgb(251 239 255 / 4%);
+    box-shadow: none;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-row--in {
+    background: color-mix(in srgb, var(--tr-gold) 13%, transparent);
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-gain {
+    display: none;
+  }
+  /* Three columns at the floor (09c): one screen for 40, no faces. */
+  .canccu-widget__tr-cols--three .canccu-widget__tr-col {
+    gap: calc(0.3 * var(--canccu-u));
+  }
+  .canccu-widget__tr-cols--three .canccu-widget__tr-row {
+    --tr-row: calc(4.26 * var(--canccu-u));
+    --tr-fs: calc(3.06 * var(--canccu-u));
+    padding: 0 calc(1 * var(--canccu-u));
+    gap: calc(0.9 * var(--canccu-u));
+  }
+  .canccu-widget__tr-cols--three .canccu-widget__tr-face,
+  .canccu-widget__tr-cols--three .canccu-widget__tr-gain {
+    display: none;
+  }
+  .canccu-widget__tr-cols--three .canccu-widget__tr-row:has(> .canccu-widget__tr-cut) {
+    margin-top: calc(3.3 * var(--canccu-u));
+  }
+  .canccu-widget .canccu-widget__tr-more,
+  .canccu-widget .canccu-widget__tr-legend {
+    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+    color: var(--tr-muted);
+  }
+  .canccu-widget__tr-legend {
+    display: flex;
+    gap: calc(2.2 * var(--canccu-u));
+    white-space: nowrap;
+  }
+  .canccu-widget__tr-legend:empty {
+    display: none;
+  }
+  .canccu-widget .canccu-widget__tr-callout {
+    align-self: center;
+    max-width: 100%;
+    padding: calc(0.7 * var(--canccu-u)) calc(3.7 * var(--canccu-u));
+    border-radius: 999px;
+    border: 2px solid color-mix(in srgb, var(--tr-gold) 60%, transparent);
+    background: rgb(18 7 36 / 85%);
+    font-size: max(var(--tr-min), calc(3.7 * var(--canccu-u)));
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  .canccu-widget__tr-callout-award + .canccu-widget__tr-callout-award::before {
+    content: " · ";
+  }
+
+  /* 09a: the recap in the zone. The podium and who took part, the awards, best stat and clip. */
+  .canccu-widget__tr-recap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: calc(3.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .canccu-widget__tr-recap-head {
+    display: flex;
+    align-items: center;
+    gap: calc(2 * var(--canccu-u));
+  }
+  .canccu-widget__tourney--reveal .canccu-widget__tw-chip {
+    background: var(--tr-gold);
+  }
+  .canccu-widget .canccu-widget__tr-recap-over {
+    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--tr-pink);
+  }
+  .canccu-widget .canccu-widget__tr-recap-heading {
+    font-family: var(--canccu-font-display, inherit);
+    font-size: calc(7.4 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step {
+    width: calc(23 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step > .canccu-widget__tr-face {
+    font-size: calc(7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step--first > .canccu-widget__tr-face {
+    font-size: calc(9.6 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step-name {
+    font-size: calc(4.1 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step-points {
+    font-size: max(var(--tr-min), calc(3.5 * var(--canccu-u)));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-block {
+    width: calc(20 * var(--canccu-u));
+    height: calc(6 * var(--canccu-u));
+    font-size: calc(3.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step--first .canccu-widget__tr-block {
+    height: calc(10 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step--third .canccu-widget__tr-block {
+    height: calc(3.5 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap-side {
+    flex: none;
+    width: calc(66.7 * var(--canccu-u));
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap-award,
+  .canccu-widget__tr-recap-stat {
+    display: flex;
+    align-items: center;
+    gap: calc(1.9 * var(--canccu-u));
+    padding: calc(1.5 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    border-radius: calc(1.5 * var(--canccu-u));
+    border: 2px solid color-mix(in srgb, var(--tr-c, var(--tr-cyan)) 60%, transparent);
+    background: rgb(18 7 36 / 75%);
+    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+  }
+  .canccu-widget__tr-recap-award > .canccu-widget__tr-icon {
+    font-size: calc(6 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap-award-text,
+  .canccu-widget__tr-recap-stat > div {
+    min-width: 0;
+  }
+  .canccu-widget .canccu-widget__tr-recap-award-label,
+  .canccu-widget .canccu-widget__tr-stat-label {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tr-c, var(--tr-cyan));
+    white-space: nowrap;
+  }
+  .canccu-widget .canccu-widget__tr-recap-award-who,
+  .canccu-widget .canccu-widget__tr-stat-name {
+    font-size: calc(4.4 * var(--canccu-u));
+    font-weight: 700;
+  }
+  .canccu-widget .canccu-widget__tr-recap-award-reason {
+    color: var(--tr-muted);
+    white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  .canccu-widget .canccu-widget__tr-stat-value {
+    flex: none;
+    font-family: var(--canccu-font-display, inherit);
+    font-size: calc(5.9 * var(--canccu-u));
+    color: var(--tr-cyan);
+  }
+  .canccu-widget__tr-clip {
+    position: relative;
+    flex: 1;
+    min-height: calc(12 * var(--canccu-u));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border-radius: calc(1.5 * var(--canccu-u));
+    border: 2px solid color-mix(in srgb, var(--tr-pink) 60%, transparent);
+    overflow: hidden;
+  }
+  .canccu-widget__tr-clip > .canccu-widget__footage {
+    position: absolute;
+    inset: 0;
+  }
+  .canccu-widget__tr-clip .canccu-widget__footage-media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .canccu-widget .canccu-widget__tr-clip > .canccu-widget__tourney-footage-by {
+    position: relative;
+    padding: calc(0.9 * var(--canccu-u)) calc(1.9 * var(--canccu-u));
+    background: linear-gradient(180deg, transparent, rgb(18 7 36 / 92%) 40%);
+    font-size: max(var(--tr-min), calc(2.8 * var(--canccu-u)));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tr-pink);
+  }
+
+  /* Rows slide in from the old order (a fade and a lift; the move marker pops). */
+  @keyframes canccu-tr-row {
+    from {
+      opacity: 0;
+      transform: translateY(40%);
+    }
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-row--lit {
+    animation: canccu-tr-row 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
+  }
+}
