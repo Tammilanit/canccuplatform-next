@@ -1,13 +1,22 @@
+# SPDX-License-Identifier: 0BSD
 name: Review gate
 
-# Machine gate for the independent review (AGENTS.md, A package run, step 8).
-# Passes only when the newest "Review verdict: <pass|changes|manual — reason> <head sha>"
-# comment by the reviewer identity (repo variable REVIEWER_LOGIN) says `pass` for the PR's
-# current head. Comments by anyone else are ignored; with the variable unset the gate fails.
+# Machine gate for the independent review that canccu-dispatcher runs on every PR. Shipped by
+# canccu-dispatcher as a template (templates/repo/.github/); its contract and setup:
+# canccu-dispatcher's templates/README.md.
+# Passes only when the newest "Review verdict: <pass|changes> <head sha>" comment by the
+# reviewer identity (repo variable REVIEWER_LOGIN) says `pass` for the PR's current head, or for
+# a head that only clean merges of the base branch have been added to since.
+# Comments by anyone else are ignored; with the variable unset the gate fails.
+# Neither this file nor the script is the PR's copy, so a PR cannot rewrite what judges it:
+# pull_request_target takes the workflow from the default branch, and the script comes from the
+# base branch. That event is trusted with the base repo's context, so no step may check out or run
+# anything of the PR's; its commits are only fetched, as git objects.
+# A public repo needs an Actions event policy that allows pull_request_target for this file.
 # No secrets, no LLM: the GITHUB_TOKEN only reads, except `actions: write` in the rerun job,
-# and comment text is matched with jq, never executed. See docs/ci.md, review-gate.
+# and comment text is matched with jq, never executed.
 on:
-  pull_request:
+  pull_request_target:
     # edited: a base-branch change keeps the head SHA, so the gate re-checks it.
     types: [opened, synchronize, reopened, ready_for_review, edited]
   issue_comment:
@@ -27,40 +36,65 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    concurrency:
-      group: review-gate-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
+    # No concurrency group: it cancels a run in progress (with cancel-in-progress false, still a
+    # pending one), and a body edit or a rerun then leaves `cancelled` as the newest result of an
+    # armed head. The job only reads, so runs of one head may overlap.
     steps:
       - name: Merge queue entry
         if: github.event_name == 'merge_group'
         run: echo "::notice title=review-gate::Merge queue entry; the PR passed review-gate before it was queued."
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request_target'
         with:
-          sparse-checkout: .github/scripts
+          # the full history and files: the gate re-does the merges of the base branch since the
+          # verdict, and a sparse checkout would leave out the file contents they need
+          fetch-depth: 0
           persist-credentials: false
-      - name: Self-test the gate
-        if: github.event_name == 'pull_request'
+      - name: Take the gate script from the base branch
+        if: github.event_name == 'pull_request_target'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          .github/scripts/review-gate --self-test
-          .github/scripts/review-gate-rerun --self-test
+          # outside the checkout, under its own name: the self-test calls itself as review-gate.
+          # No fallback to the PR's copy when the base has none.
+          mkdir -p "$RUNNER_TEMP/gate"
+          if ! git show "$BASE_SHA:.github/scripts/review-gate" > "$RUNNER_TEMP/gate/review-gate"; then
+            echo "::error title=review-gate::the base has no gate script; merge or retarget onto a base that has it"
+            exit 1
+          fi
+          chmod +x "$RUNNER_TEMP/gate/review-gate"
+      - name: Fetch the PR's commits
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # objects only, for the carry-over check. The token is handed to this one fetch: a
+          # private repo needs it, and the checkout keeps none.
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+            fetch --no-tags --no-recurse-submodules origin "refs/pull/$PR/head"
+      - name: Self-test the gate
+        if: github.event_name == 'pull_request_target'
+        run: |
+          "$RUNNER_TEMP/gate/review-gate" --self-test
       - name: Check the newest review verdict
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request_target'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           RUN_HEAD: ${{ github.event.pull_request.head.sha }}
           REVIEWER_LOGIN: ${{ vars.REVIEWER_LOGIN }}
+          GATE_BASE: refs/remotes/origin/${{ github.event.pull_request.base.ref }}
         run: |
           gh api --paginate "repos/$REPO/issues/$PR/comments" | jq -s 'add // []' > "$RUNNER_TEMP/comments.json"
           gh api --paginate "repos/$REPO/issues/$PR/timeline" | jq -s 'add // []' > "$RUNNER_TEMP/timeline.json"
           head=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
-          .github/scripts/review-gate "$RUNNER_TEMP/comments.json" "$head" "$RUN_HEAD" "$RUNNER_TEMP/timeline.json"
+          "$RUNNER_TEMP/gate/review-gate" "$RUNNER_TEMP/comments.json" "$head" "$RUN_HEAD" "$RUNNER_TEMP/timeline.json"
 
   # A comment event runs on the default branch, so its own check would not land on the PR.
-  # Instead, re-run every review-gate run of the PR's head, one at a time, which then read the
-  # comments again (.github/scripts/review-gate-rerun says why every run and why one at a time).
+  # Instead, re-run the review-gate runs of the PR's head, which then read the comments again.
   # Fires on a reviewer comment that has (or, when edited, had) a verdict, and on any edit of
   # a reviewer comment (an edited reviewer comment fails the gate). Any other comment only
   # starts a skipped run.
@@ -73,23 +107,62 @@ jobs:
        contains(github.event.changes.body.from || '', 'Review verdict:') ||
        github.event.action == 'edited')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       actions: write
-      contents: read
       pull-requests: read
     concurrency:
       group: review-gate-rerun-${{ github.event.issue.number }}
       cancel-in-progress: false
     steps:
-      # A comment event checks out the default branch, never the PR's copy of the script.
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github/scripts
-          persist-credentials: false
-      - name: Re-run every review-gate run of the PR head
+      - name: Re-run review-gate on the PR head
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
-        run: .github/scripts/review-gate-rerun "$REPO" "$PR"
+        run: |
+          read -r head href hrepo < <(gh api "repos/$REPO/pulls/$PR" \
+            --jq '"\(.head.sha) \(.head.ref) \(.head.repo.full_name // "-")"')
+          # Every run of this PR's head, oldest first: a push and a body edit each start one, and
+          # each leaves its own review-gate check. Re-running only one leaves the other red, and
+          # the PR never merges. Only this PR's runs: same head SHA, branch and repo, and this PR
+          # number when GitHub lists one (it lists none for fork PRs).
+          runs() {
+            gh api "repos/$REPO/actions/workflows/review-gate.yml/runs?event=pull_request_target&head_sha=$head&per_page=50" |
+              jq -r --argjson pr "$PR" --arg ref "$href" --arg hrepo "$hrepo" '
+                [ .workflow_runs[]
+                  | select(.head_branch == $ref and .head_repository.full_name == $hrepo)
+                  | select((.pull_requests | length) == 0 or any(.pull_requests[]; .number == $pr)) ]
+                | sort_by(.id) | .[] | "\(.id) \(.status)"'
+          }
+          # a run still going may have read the comments before this verdict: wait for it
+          busy() { grep -qvE ' (completed|action_required|waiting)$' <<<"$1"; }
+          for _ in $(seq 1 30); do
+            list=$(runs)
+            busy "$list" || break
+            sleep 15
+          done
+          if [ -z "$list" ]; then
+            echo "::notice title=review-gate::No review-gate run for ${head:0:7} yet; it reads the verdict when it runs."
+            exit 0
+          fi
+          if busy "$list"; then
+            echo "::error title=review-gate::a review-gate run for ${head:0:7} did not finish in time; re-run them by hand."
+            exit 1
+          fi
+          rc=0
+          while read -r id status; do
+            if [ "$status" != completed ]; then
+              echo "::notice title=review-gate::Run $id for ${head:0:7} waits for a maintainer's approval; it reads the verdict when it runs."
+              continue
+            fi
+            gh run rerun "$id" -R "$REPO" || { rc=1; continue; }
+            echo "Re-ran review-gate run $id for ${head:0:7}."
+            # one at a time, so that the newest run also finishes last
+            sleep 5
+            for _ in $(seq 1 40); do
+              [ "$(gh api "repos/$REPO/actions/runs/$id" --jq .status)" = completed ] && break
+              sleep 10
+            done
+          done <<<"$list"
+          exit "$rc"

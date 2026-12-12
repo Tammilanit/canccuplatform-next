@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# review-gate: pass only on a fresh independent-review verdict (see docs/ci.md, review-gate).
+# SPDX-License-Identifier: 0BSD
+# review-gate: pass only on a fresh independent-review verdict. Shipped by canccu-dispatcher as a
+# template (templates/repo/.github/scripts/review-gate); its contract: canccu-dispatcher's
+# templates/README.md.
 # Usage: review-gate COMMENTS_JSON CURRENT_HEAD [RUN_HEAD [TIMELINE_JSON]]
 #        review-gate --self-test
 # COMMENTS_JSON is the PR's issue comments as one JSON array (GitHub REST shape);
@@ -8,23 +11,47 @@
 # variable REVIEWER_LOGIN), count; everyone else's are ignored. Unset: the gate fails.
 # The newest reviewer comment that contains "Review verdict:" anywhere, or that was edited,
 # decides. The gate passes only when that comment was never edited, its last line
-# fully matches VERDICT_RE, the verdict is `pass`, its SHA equals CURRENT_HEAD (and
-# RUN_HEAD, the head this run was started for, when given), and the base branch has not
+# fully matches VERDICT_RE, the verdict is `pass`, its SHA equals CURRENT_HEAD (or CURRENT_HEAD
+# adds to it only clean merges of the base branch, see merges_of_base), CURRENT_HEAD equals
+# RUN_HEAD, the head this run was started for, when given, and the base branch has not
 # changed since the verdict was posted.
+# The carry-over over merges reads git in the current directory, which needs the full history,
+# and $GATE_BASE, the base branch's ref there. Unset: no verdict carries over.
 # Comment text is only matched with jq; it is never executed.
 # Exit: 0 pass, 1 fail, 2 wrong usage or unreadable input.
 set -uo pipefail
 
-VERDICT_RE='^Review verdict: (pass|changes|manual — .+) ([0-9a-f]{40})$'
+# the verdicts canccu-dispatcher's reviewer writes; any other word is unparseable, so it fails
+VERDICT_RE='^Review verdict: (pass|changes) ([0-9a-f]{40})$'
 
 fail() { echo "::error title=review-gate::$1"; summary "**review-gate failed:** $1"; exit 1; }
 summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$1" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+
+# merges_of_base PASSED HEAD: from HEAD along first parents, every commit down to PASSED is a
+# two-parent merge whose second parent is on the base branch and whose tree is git's own merge of
+# the two, so it holds nothing written by hand. The same test as canccu-dispatcher's
+# main_merge_only, with a longer walk: the verdict stays on PASSED however often the base moves.
+# Any git error is false.
+merges_of_base() {
+  local passed=$1 c=$2 i p1 p2 more tree
+  [ -n "${GATE_BASE:-}" ] || return 1
+  for ((i = 0; i < 50; i++)); do
+    read -r _ p1 p2 more <<<"$(git rev-list --parents -n 1 "$c" 2>/dev/null)"
+    [ -n "$p2" ] && [ -z "$more" ] || return 1
+    git merge-base --is-ancestor "$p2" "$GATE_BASE" 2>/dev/null || return 1
+    tree=$(git merge-tree --write-tree "$p1" "$p2" 2>/dev/null) && [ -n "$tree" ] || return 1
+    [ "${tree%%$'\n'*}" = "$(git rev-parse "$c^{tree}" 2>/dev/null)" ] || return 1
+    c=$p1
+    [ "$c" = "$passed" ] && return 0
+  done
+  return 1
+}
 
 if [ "${1:-}" = "--self-test" ]; then
   self=$(cd "$(dirname "$0")" && pwd)/review-gate
   t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
   A=$(printf 'a%.0s' {1..40}); B=$(printf 'b%.0s' {1..40})
-  D1=2026-01-01T00:00:00Z D2=2026-01-02T00:00:00Z D3=2026-01-03T00:00:00Z
+  D1=2030-01-01T00:00:00Z D2=2030-01-02T00:00:00Z D3=2030-01-03T00:00:00Z
   c() { # login, created_at, body[, updated_at] (author_association is MEMBER for everyone on purpose)
     jq -n --arg u "$1" --arg t "$2" --arg b "$3" --arg up "${4:-$2}" \
       '{author_association:"MEMBER", created_at:$t, updated_at:$up, user:{login:$u}, body:$b}'
@@ -54,10 +81,10 @@ if [ "${1:-}" = "--self-test" ]; then
   expect "pass on old head fails" 1 "$B" "" "$(c $R $D1 "Review verdict: pass $A")"
   expect "run head differs fails" 1 "$A" "$B" "$(c $R $D1 "Review verdict: pass $A")"
   expect "changes fails" 1 "$A" "" "$(c $R $D1 "Review verdict: changes $A")"
-  expect "manual fails" 1 "$A" "" "$(c $R $D1 "Review verdict: manual — touches setup/ $A")"
+  expect "manual is no verdict: fails" 1 "$A" "" "$(c $R $D1 "Review verdict: manual — touches setup/ $A")"
   expect "newest decides (changes after pass)" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: changes $A")"
   expect "newest decides (pass after changes)" 0 "$A" "" "$(c $R $D2 "Review verdict: pass $A")" "$(c $R $D1 "Review verdict: changes $A")"
-  expect "manual after pass counts as newest" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: manual — touches .github/ $A")"
+  expect "manual after pass is newest and fails" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: manual — touches .github/ $A")"
   expect "other author ignored, even a member" 1 "$A" "" "$(c some-maintainer $D1 "Review verdict: pass $A")"
   expect "outside author cannot block" 0 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c outsider $D2 "Review verdict: changes $A")"
   expect "reviewer login matches case-insensitively" 0 "$A" "" "$(c Review-Bot $D1 "Review verdict: pass $A")"
@@ -65,7 +92,7 @@ if [ "${1:-}" = "--self-test" ]; then
   expect --env REVIEWER_LOGIN= "unset REVIEWER_LOGIN fails" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")"
   # Malformed verdict lines: the newest "Review verdict:" line decides, so they fail rather than fall back.
   expect "malformed newer verdict beats older pass" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: changes — fake tests $A")"
-  expect "ascii hyphen in manual is malformed" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: manual - touches .github/ $A")"
+  expect "verdict with a reason is malformed" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A")" "$(c $R $D2 "Review verdict: pass — looks fine $A")"
   expect "short sha fails" 1 "$A" "" "$(c $R $D1 "Review verdict: pass ${A:0:7}")"
   expect "unknown verdict fails" 1 "$A" "" "$(c $R $D1 "Review verdict: lgtm $A")"
   expect "verdict not on last line fails" 1 "$A" "" "$(c $R $D1 "Review verdict: pass $A"$'\nthanks')"
@@ -86,7 +113,7 @@ if [ "${1:-}" = "--self-test" ]; then
   expect --timeline "[{\"event\":\"automatic_base_change_succeeded\",\"created_at\":\"$D3\"}]" "automatic retarget after verdict fails" 1 "$A" "$A" "$(c $R $D2 "Review verdict: pass $A")"
   expect --timeline "[{\"event\":\"base_ref_changed\"}]" "base change without time fails" 1 "$A" "$A" "$(c $R $D2 "Review verdict: pass $A")"
   expect --timeline "[{\"event\":\"commented\",\"created_at\":\"$D3\"}]" "other timeline events ignored" 0 "$A" "$A" "$(c $R $D2 "Review verdict: pass $A")"
-  expect "shell text is not run" 1 "$A" "" "$(c $R $D1 "Review verdict: manual — \$(touch $t/pwned) $A")"
+  expect "shell text is not run" 1 "$A" "" "$(c $R $D1 "Review verdict: changes \$(touch $t/pwned) $A")"
   if [ -e "$t/pwned" ]; then echo "FAIL comment text was executed"; fail=1; fi
   echo 'not json' > "$t/bad.json"
   REVIEWER_LOGIN=$R "$self" "$t/bad.json" "$A" >/dev/null 2>&1; rc=$?
@@ -96,6 +123,42 @@ if [ "${1:-}" = "--self-test" ]; then
   if [ "$rc" = 2 ]; then echo "ok   unreadable timeline exit 2"; else echo "FAIL unreadable timeline (exit $rc)"; fail=1; fi
   "$self" >/dev/null 2>&1; rc=$?
   if [ "$rc" = 2 ]; then echo "ok   missing arguments exit 2"; else echo "FAIL missing arguments (exit $rc)"; fail=1; fi
+  # A verdict carries over clean merges of the base branch, and over nothing else.
+  g() { git -C "$t/repo" -c user.name=octo -c user.email=octo@example.com -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+  rev() { git -C "$t/repo" rev-parse "$1"; }
+  git init -q "$t/repo"; g checkout -b main
+  printf 'a1\na2\na3\n' > "$t/repo/a"; echo m1 > "$t/repo/m"; g add .; g commit -m root
+  g checkout -b pr; printf 'a1\na2-pr\na3\n' > "$t/repo/a"; g commit -am "the PR"; P=$(rev HEAD)
+  g checkout main; echo m2 >> "$t/repo/m"; g commit -am M1
+  g checkout pr; g merge --no-edit main; M1=$(rev HEAD)
+  g checkout main; echo m3 >> "$t/repo/m"; g commit -am M2
+  g checkout pr; g merge --no-edit main; M2=$(rev HEAD)
+  echo own >> "$t/repo/a"; g commit -am own; OWN=$(rev HEAD)
+  g checkout -b edited-merge "$P"; g merge --no-commit main; echo extra >> "$t/repo/a"; g commit -am "merge plus"; MX=$(rev HEAD)
+  g checkout -b side main~2; echo s > "$t/repo/s"; g add s; g commit -m side
+  g checkout -b other "$P"; g merge --no-edit side; MO=$(rev HEAD)
+  g checkout main; printf 'a1\na2-main\na3\n' > "$t/repo/a"; g commit -am M3
+  g update-ref refs/remotes/origin/main main
+  g checkout -b resolved "$P"; g merge main; printf 'a1\na2-both\na3\n' > "$t/repo/a"; g commit -am resolved; RC=$(rev HEAD)
+  cd "$t/repo" || exit 1
+  base=(--env GATE_BASE=refs/remotes/origin/main)
+  ok=$(c $R $D2 "Review verdict: pass $P")
+  expect "${base[@]}" "pass carries over a clean merge of main" 0 "$M1" "$M1" "$ok"
+  expect "${base[@]}" "pass carries over two clean merges of main" 0 "$M2" "$M2" "$ok"
+  expect "${base[@]}" "own commit after the merges fails" 1 "$OWN" "$OWN" "$ok"
+  expect "${base[@]}" "merge with one more edit fails" 1 "$MX" "$MX" "$ok"
+  expect "${base[@]}" "merge of a branch that is not the base fails" 1 "$MO" "$MO" "$ok"
+  expect "${base[@]}" "merge with a resolved conflict fails" 1 "$RC" "$RC" "$ok"
+  expect "${base[@]}" "changes does not carry over" 1 "$M1" "$M1" "$(c $R $D2 "Review verdict: changes $P")"
+  expect "${base[@]}" "edited pass does not carry over" 1 "$M1" "$M1" "$(c $R $D1 "Review verdict: pass $P" $D2)"
+  expect "${base[@]}" "unparseable newer verdict does not carry over" 1 "$M1" "$M1" "$ok" "$(c $R $D3 "Review verdict: lgtm $P")"
+  expect "${base[@]}" "pass for an unknown commit fails" 1 "$M1" "$M1" "$(c $R $D2 "Review verdict: pass $A")"
+  expect "${base[@]}" --timeline "[{\"event\":\"base_ref_changed\",\"created_at\":\"$D3\"}]" "base changed after a carried verdict fails" 1 "$M1" "$M1" "$ok"
+  expect "no base ref: nothing carries over" 1 "$M1" "$M1" "$ok"
+  printf '%s\n' "$ok" | jq -s . > "$t/c.json"
+  out=$(REVIEWER_LOGIN=$R GITHUB_STEP_SUMMARY='' GATE_BASE=refs/remotes/origin/main "$self" "$t/c.json" "$M1" 2>&1)
+  if grep -qF "verdict for ${P:0:7} carries over ${M1:0:7}: merges of main only" <<<"$out"; then
+    echo "ok   the carry-over is logged"; else echo "FAIL the carry-over is not logged"; fail=1; fi
   exit "$fail"
 fi
 
@@ -111,7 +174,7 @@ done
 
 reviewer=${REVIEWER_LOGIN:-}
 if [ -z "$reviewer" ]; then
-  fail "the repository variable REVIEWER_LOGIN is not set, so no verdict can be trusted. A maintainer sets it to the reviewer account's login (Settings → Secrets and variables → Actions → Variables); see docs/ci.md, review-gate."
+  fail "the repository variable REVIEWER_LOGIN is not set, so no verdict can be trusted. A maintainer sets it to the reviewer account's login (Settings → Secrets and variables → Actions → Variables); see canccu-dispatcher's templates/README.md."
 fi
 
 if [ -n "$runhead" ] && [ "$runhead" != "$head" ]; then
@@ -130,7 +193,7 @@ if ! newest=$(jq -c --arg who "$reviewer" '
 fi
 
 if [ "$newest" = "null" ] || [ -z "$newest" ]; then
-  fail "no 'Review verdict: <pass|changes|manual — reason> <head sha>' comment from the reviewer identity ($reviewer) yet."
+  fail "no 'Review verdict: <pass|changes> <head sha>' comment from the reviewer identity ($reviewer) yet."
 fi
 
 if [ "$(jq -r .edited <<<"$newest")" = true ]; then
@@ -139,12 +202,16 @@ fi
 
 line=$(jq -r .line <<<"$newest"); who=$(jq -r .user <<<"$newest"); at=$(jq -r .created_at <<<"$newest")
 if ! jq -n -e --arg l "$line" --arg re "$VERDICT_RE" '$l | test($re)' >/dev/null; then
-  fail "the newest verdict line (by $who) is unparseable; it must be 'Review verdict: <pass|changes|manual — reason> <40-character head sha>'. Ask for a new review."
+  fail "the newest verdict line (by $who) is unparseable; it must be 'Review verdict: <pass|changes> <40-character head sha>'. Ask for a new review."
 fi
 sha=${line##* }
 verdict=${line#Review verdict: }; verdict=${verdict% *}
 
-if [ "$sha" != "$head" ]; then
+carried=""
+if [ "$sha" != "$head" ] && [ "$verdict" = pass ] && merges_of_base "$sha" "$head"; then
+  carried="verdict for ${sha:0:7} carries over ${head:0:7}: merges of main only"
+fi
+if [ "$sha" != "$head" ] && [ -z "$carried" ]; then
   fail "the newest verdict ($verdict, by $who) is for ${sha:0:7}, but the PR head is ${head:0:7}; a push voids a review, so ask for a new one."
 fi
 if [ "$verdict" != "pass" ]; then
@@ -162,5 +229,6 @@ if [ -n "$timeline" ]; then
   fi
 fi
 
-echo "review-gate passed: 'pass' on ${head:0:7} by $who."
-summary "**review-gate passed:** \`pass\` on \`${head:0:7}\` by $who."
+[ -z "$carried" ] || echo "$carried"
+echo "review-gate passed: 'pass' on ${sha:0:7} by $who."
+summary "**review-gate passed:** \`pass\` on \`${sha:0:7}\` by $who.${carried:+ $carried.}"
