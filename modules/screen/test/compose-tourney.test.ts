@@ -239,7 +239,7 @@ describe("the tournament's hero claim", () => {
     const scoring = feed({ kind: "scoring", match: { label: "M1" }, matches: [], footage: shot });
     const content = tourneyClaim(facts(scoring))?.content as Record<string, any>;
     expect(content.footage).toEqual({ kind: "clip", url: shot.url, muted: false, volume: 0.3 });
-    expect(content.scoring.footage).toEqual({ by: "From Nova, with Kestrel and Juno" });
+    expect(content.scoring.footage).toEqual({ by: "Clip sent by Nova, with Kestrel and Juno" });
     const elsewhere = feed({ kind: "scoring", matches: [], footage: { ...shot, url: "https://files.example/x.mp4" } }); // prettier-ignore
     const none = tourneyClaim(facts(elsewhere))?.content as Record<string, any>;
     expect(none.footage).toBeNull();

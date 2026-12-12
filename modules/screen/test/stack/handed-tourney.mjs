@@ -208,7 +208,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined) {
   const kind = phase ?? (footage ? "scoring" : KINDS.find((k) => view === viewOf(k)));
   const change = (s) => {
     const [hype, session, scored] = phases()[kind];
-    const own = edit(footage ? { ...scored, footage: { by: "From Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
+    const own = edit(footage ? { ...scored, footage: { by: "Photo sent by Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;

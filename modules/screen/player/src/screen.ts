@@ -38,7 +38,7 @@ import { applySmoothness, fadeMs } from "./smoothness.js";
 import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
-import { countUps, dealFinalists } from "./tourney-motion.js";
+import { countUps, dealFinalists, turnPages } from "./tourney-motion.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -235,6 +235,7 @@ export class Screen {
     }
     fillCountdowns(this.root, now);
     dealFinalists(this.root, now);
+    turnPages(this.root, now);
     countUps(this.root, motion === "none");
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);

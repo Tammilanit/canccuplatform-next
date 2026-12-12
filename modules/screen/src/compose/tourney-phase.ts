@@ -161,7 +161,8 @@ function footageOf(v: unknown): { media: Data; by: string } | null {
   const volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;
   return {
     media: { kind: f.kind, url: f.url, muted: f.muted !== false || volume === 0, volume },
-    by: `From ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
+    // The footage card's credit (r2-07): what it is and who sent it.
+    by: `${f.kind === "clip" ? "Clip" : "Photo"} sent by ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
   };
 }
 

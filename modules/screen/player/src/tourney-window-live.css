@@ -1,0 +1,275 @@
+/*
+ * The tournament's window (#1089), third part: the live cycle — its pages and footer, now playing,
+ * the race with the trend marker on the bar's tip — and the narrow box (the Pulse hero).
+ * The unit and colours are set in tourney-window.css.
+ */
+@layer canccu-base {
+  /* The live cycle (06a–d): one page at a time, its footer with the hold's bar and the dots. */
+  .canccu-widget__tw-cycle {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+  }
+  .canccu-widget__tw-page {
+    grid-area: 1 / 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(2 * var(--canccu-u));
+  }
+  .canccu-widget__tw-cycle > .canccu-widget__tw-page:not(.canccu-is-on):not(:only-child) {
+    visibility: hidden;
+  }
+  .canccu-widget__tw-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: calc(2 * var(--canccu-u));
+  }
+  .canccu-widget__tw-progress {
+    flex: 1;
+    height: calc(0.5 * var(--canccu-u));
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, var(--canccu-tw-pink), var(--canccu-tw-cyan)) left /
+        calc(var(--canccu-tw-progress, 0) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+    transition: background-size 1s linear;
+  }
+  .canccu-widget__tw-dots {
+    display: flex;
+    gap: calc(1 * var(--canccu-u));
+  }
+  .canccu-widget__tw-dot {
+    width: calc(1.3 * var(--canccu-u));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canccu-color-text) 30%, transparent);
+  }
+  .canccu-widget__tw-dot--on {
+    background: var(--canccu-tw-pink);
+  }
+
+  /* Now playing (06a): the heat's time top right, the players' cards, what is at stake. */
+  .canccu-widget__tw-heat {
+    position: absolute;
+    top: calc(3.4 * var(--canccu-u));
+    right: calc(5 * var(--canccu-u));
+    text-align: right;
+  }
+  .canccu-widget__tw-heat-label {
+    font-size: calc(2.9 * var(--canccu-u));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--canccu-tw-muted);
+  }
+  .canccu-widget__tw-elapsed {
+    font-family: var(--canccu-font-display);
+    font-size: calc(7.4 * var(--canccu-u));
+    line-height: 1;
+    color: var(--canccu-tw-cyan);
+    font-variant-numeric: tabular-nums;
+  }
+  .canccu-widget__tw-players {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    /* canccu-grid: fixed screen — the heat's players, four a row */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: calc(1.8 * var(--canccu-u));
+  }
+  .canccu-widget__tw-players > li {
+    display: grid;
+    /* canccu-grid: fixed screen — avatar beside the nick and standing */
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: calc(1.6 * var(--canccu-u));
+    padding: calc(2 * var(--canccu-u));
+    border: calc(0.2 * var(--canccu-u)) solid
+      color-mix(in srgb, var(--canccu-tw-pink) 40%, transparent);
+    border-radius: calc(1.4 * var(--canccu-u));
+    background: rgb(10 6 24 / 70%);
+  }
+  .canccu-widget__tw-players .canccu-widget__tw-avatar {
+    grid-row: span 2;
+    width: calc(8.4 * var(--canccu-u));
+    font-size: calc(4.4 * var(--canccu-u));
+  }
+  .canccu-widget__tw-players .canccu-widget__tw-standing {
+    border: none;
+    padding: 0;
+    font-size: calc(3.1 * var(--canccu-u));
+    font-weight: 400;
+  }
+  .canccu-widget__tw-stake {
+    font-size: calc(3.6 * var(--canccu-u));
+    font-weight: 700;
+  }
+  .canccu-widget__tw-stake strong {
+    color: var(--canccu-tw-gold);
+  }
+
+  /* The race and the standings (r4-06c): bars to the leader's points, the move on the bar's tip. */
+  .canccu-widget__tw-race {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.8 * var(--canccu-u));
+  }
+  .canccu-widget__tw-race > li {
+    display: grid;
+    /* canccu-grid: fixed screen — rank, avatar, the bar's lane, points */
+    grid-template-columns: calc(4 * var(--canccu-u)) auto minmax(0, 1fr) calc(7 * var(--canccu-u));
+    align-items: center;
+    gap: calc(1.4 * var(--canccu-u));
+    font-size: calc(3.4 * var(--canccu-u));
+  }
+  .canccu-widget__tw-race .canccu-widget__tw-avatar {
+    width: calc(4.6 * var(--canccu-u));
+    font-size: calc(2.4 * var(--canccu-u));
+  }
+  .canccu-widget__tw-rank,
+  .canccu-widget__tw-points {
+    font-family: var(--canccu-font-display);
+    text-align: right;
+  }
+  .canccu-widget__tw-race-row--in .canccu-widget__tw-rank {
+    color: var(--canccu-tw-gold);
+  }
+  .canccu-widget__tw-lane {
+    display: flex;
+    align-items: center;
+    gap: calc(1.2 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__tw-bar {
+    flex: none;
+    min-width: 0;
+    max-width: 86%;
+    padding: calc(0.4 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+    border-radius: calc(0.8 * var(--canccu-u));
+    background: linear-gradient(90deg, var(--canccu-tw-violet), #5b4bd6);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .canccu-widget__tw-race-row--in .canccu-widget__tw-bar {
+    background: linear-gradient(90deg, var(--canccu-tw-gold), #f29a5c);
+    color: #1a0b24;
+  }
+  /* 5 % steps of the leader's points (compose's `bar`, 1–20): 86 % of the lane at most. */
+  .canccu-widget__tw-bar--20 {
+    width: 86%;
+  }
+  .canccu-widget__tw-bar--19 {
+    width: 81.7%;
+  }
+  .canccu-widget__tw-bar--18 {
+    width: 77.4%;
+  }
+  .canccu-widget__tw-bar--17 {
+    width: 73.1%;
+  }
+  .canccu-widget__tw-bar--16 {
+    width: 68.8%;
+  }
+  .canccu-widget__tw-bar--15 {
+    width: 64.5%;
+  }
+  .canccu-widget__tw-bar--14 {
+    width: 60.2%;
+  }
+  .canccu-widget__tw-bar--13 {
+    width: 55.9%;
+  }
+  .canccu-widget__tw-bar--12 {
+    width: 51.6%;
+  }
+  .canccu-widget__tw-bar--11 {
+    width: 47.3%;
+  }
+  .canccu-widget__tw-bar--10 {
+    width: 43%;
+  }
+  .canccu-widget__tw-bar--9 {
+    width: 38.7%;
+  }
+  .canccu-widget__tw-bar--8 {
+    width: 34.4%;
+  }
+  .canccu-widget__tw-bar--7 {
+    width: 30.1%;
+  }
+  .canccu-widget__tw-bar--6 {
+    width: 25.8%;
+  }
+  .canccu-widget__tw-bar--5 {
+    width: 21.5%;
+  }
+  .canccu-widget__tw-bar--4 {
+    width: 17.2%;
+  }
+  .canccu-widget__tw-bar--3 {
+    width: 12.9%;
+  }
+  .canccu-widget__tw-bar--2 {
+    width: 8.6%;
+  }
+  .canccu-widget__tw-bar--1 {
+    width: 4.3%;
+  }
+  .canccu-widget__tw-trend {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.4 * var(--canccu-u));
+    font-weight: 700;
+    color: var(--canccu-tw-green);
+  }
+  .canccu-widget__tw-trend:has(.canccu-widget__tw-trend-mark--down) {
+    color: var(--canccu-tw-red);
+  }
+  /* The trend marker (r3-trend-marker): a triangle drawn as a shape, sized from the text. */
+  .canccu-widget__tw-trend-mark {
+    width: 0.8em;
+    height: 0.7em;
+    background: currentcolor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 0 0.2em currentcolor);
+  }
+  .canccu-widget__tw-trend-mark--down {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .canccu-widget__tw-cut {
+    display: flex;
+    align-items: center;
+    gap: calc(1.4 * var(--canccu-u));
+    font-size: calc(2.9 * var(--canccu-u));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--canccu-tw-gold);
+  }
+  .canccu-widget__tw-cut::before {
+    content: "";
+    flex: 1;
+    border-top: calc(0.25 * var(--canccu-u)) dashed var(--canccu-tw-gold);
+  }
+
+  /* A narrow box (the Pulse hero): the cards go two a row. */
+  @container (aspect-ratio < 1.75) {
+    .canccu-widget__tw-teams,
+    .canccu-widget__tw-players {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .canccu-widget__tw-voice--out,
+    .canccu-widget__tw-voice--in {
+      animation: none;
+    }
+  }
+}

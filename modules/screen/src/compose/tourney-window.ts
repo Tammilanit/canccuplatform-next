@@ -222,6 +222,9 @@ function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
     breaking: null,
     cycle: kinds.map((kind, i) => ({
       kind,
+      // Every page names all four, null but its own: a missing name would be looked up in the
+      // live section around it (tree.ts) and draw another page's part here.
+      ...Object.fromEntries(CYCLE.map((k) => [k, null])),
       [kind]: pages[kind],
       footer: `${String(i + 1)} / ${String(kinds.length)} · ${NAMES[kind]}`,
       dots: kinds.map((_, j) => ({ state: j === i ? "on" : "off" })),
