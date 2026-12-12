@@ -95,4 +95,45 @@ describe.skipIf(browser === undefined)("the Dashboard's countdowns", { timeout: 
       expect(await outOf(HIGHLIGHT, "rail", role)).toEqual([]);
     }
   });
+
+  // The review of #1088: the card of the rail's Next is the day's first row once the hero counts
+  // down to the next item, and past midnight it carries the weekday. The card's grid had no `day`
+  // area, so the weekday drew in a column of its own past the card's title.
+  it("draws the weekday inside the card above its time when the card is past midnight", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const state = structuredClone(STATE);
+    const hero = state.regions.find((r) => r.id === "hero");
+    const rail = state.regions.find((r) => r.id === "rail");
+    const agenda = rail?.widgets.at(0)?.view;
+    const countdown = hero?.widgets.at(NEXT);
+    if (!hero || !rail || !agenda || !countdown) throw new Error("the fixture has no hero or rail");
+    hero.widgets = [countdown];
+    hero.order = [0];
+    const items = (agenda.items as Record<string, unknown>[]).filter((i) => i.state !== "now");
+    const later = (agenda.later as Record<string, unknown>[]).map((r, i) => ({
+      ...r,
+      starts_at: `2026-12-02T2${String(2 + i)}:30:00Z`, // 00:30 and 01:30 on Thursday in Helsinki
+    }));
+    const hours = { items: [], empty: false, page: "Hours", pages: [{ state: "off" }, { state: "on" }] }; // prettier-ignore
+    rail.widgets = [{ ...rail.widgets[0], view: { ...agenda, items, later, heading: "Run of show", page: "Next", pages: [{ state: "on" }, { state: "off" }], hours } }]; // prettier-ignore
+    const now = Date.parse(state.time);
+    const page = await screenPage(browser, code, [1920, 1080], now, await FONTS);
+    await draw(page, state);
+    await tick(page, ((22_000 - (now % 22_000)) % 22_000) + 500); // the Next page (run-of-show.ts)
+    const got = await page.$eval(".canccu-region--rail", (region) => {
+      const day = region.querySelector<HTMLElement>(".canccu-widget__day");
+      const card = day?.parentElement;
+      const starts = card?.querySelector(":scope > .canccu-widget__starts");
+      if (!day || !card || !starts) return null;
+      const [d, c, s] = [day, card, starts].map((el) => el.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect]; // prettier-ignore
+      return {
+        text: day.textContent,
+        first: card === card.parentElement?.firstElementChild,
+        inside: d.left >= c.left - 1 && d.right <= c.right + 1 && d.top >= c.top - 1,
+        above: d.bottom <= s.top + 1,
+      };
+    });
+    await page.close();
+    expect(got).toEqual({ text: "Thursday", first: true, inside: true, above: true });
+  });
 });

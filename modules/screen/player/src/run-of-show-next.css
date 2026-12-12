@@ -151,6 +151,15 @@
       white-space: normal;
       font-weight: 700;
     }
+
+    /* A card past midnight keeps its weekday above its time: without a day area the weekday drew
+       in a column of its own past the title (hero-rail.ts makes the day's first row the card). */
+    :is(
+      .canccu-widget__row:first-child:not(.canccu-widget__row--now),
+      .canccu-widget__row--now + .canccu-widget__row
+    ):has(> .canccu-widget__day) {
+      grid-template-areas: "day day day" "starts in delay" "name name name";
+    }
   }
 
   /* The type scale: the card's time at the title step and every other text of a line at meta
