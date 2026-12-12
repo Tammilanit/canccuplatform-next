@@ -9,7 +9,7 @@ const MIN = 60_000;
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
 /** A time of day in the event's zone, as compose writes it (the screen's clock is in it). */
 let zone = "UTC";
-const hhmm = (iso) =>
+export const hhmm = (iso) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)); // prettier-ignore
 /** The event's time zone for the times written next (withTourney sets it from the zone's state). */
 export const inZone = (tz) => {
@@ -73,7 +73,7 @@ const PAGES = [
   ["next", "Next up"],
 ];
 /** A cycle holding the one page `kind`, its footer and dots as in the cycle of five. */
-function page(kind, data) {
+export function page(kind, data) {
   const i = PAGES.findIndex(([k]) => k === kind);
   return {
     breaking: null,
