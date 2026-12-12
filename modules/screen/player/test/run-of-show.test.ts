@@ -169,6 +169,15 @@ describe("the run of show across midnight", () => {
     expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "Sunday", null]);
   });
 
+  // The review of #1088: the day started from today's date, so a card already past midnight left
+  // its own day's rows under it headed as if the day began after the card.
+  it("starts the day from the card's date, not today's", () => {
+    const card = row("Night owls' quiz", "2026-03-15T00:10:00Z");
+    const view = nextOnly(rail(10), { ...NEXT, items: [card], later: later.slice(1) }, LAYOUT, now, "UTC"); // prettier-ignore
+    const day = view.day as { day_heading?: string }[];
+    expect(day.map((r) => r.day_heading ?? null)).toEqual([null, null]);
+  });
+
   it("reads the day in the zone's time zone", () => {
     const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "Pacific/Auckland");
     // 22:38 UTC is already the 15th in Auckland, and so is every item until its own midnight.

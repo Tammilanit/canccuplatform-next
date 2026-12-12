@@ -54,11 +54,21 @@ export function nextOnly(
   // that come after it, which the view already carries.
   if (roomy(r, layout))
     return Array.isArray(view.later)
-      ? { ...view, day: dayHeadings(view.later as Row[], nowMs, timeZone) }
+      ? { ...view, day: dayHeadings(view.later as Row[], cardMs(view, nowMs), timeZone) }
       : view;
   const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
   const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
   return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };
+}
+
+/**
+ * When the row drawn above the day starts, the next item's card (the last of `items`), else now:
+ * a card already past midnight starts its day, which a heading under it would name again.
+ */
+function cardMs(view: Record<string, unknown>, nowMs: number): number {
+  const items = Array.isArray(view.items) ? (view.items as Row[]) : [];
+  const starts = items.map((r) => (typeof r.starts_at === "string" ? Date.parse(r.starts_at) : NaN)); // prettier-ignore
+  return starts.filter((ms) => !Number.isNaN(ms)).at(-1) ?? nowMs;
 }
 
 /** The calendar day of `ms` in the zone, and its weekday's name. */
@@ -74,11 +84,12 @@ function dayOf(ms: number, timeZone?: string): { date: string; name: string } {
 }
 
 /**
- * The rows with the first of each new day carrying its weekday (`day_heading`), as frames r2-10c
- * and 01c head the items past midnight with "SATURDAY": the times alone ran on with no day.
+ * The rows with the first of each day after `fromMs`'s carrying its weekday (`day_heading`), as
+ * frames r2-10c and 01c head the items past midnight with "SATURDAY": the times alone ran on
+ * with no day.
  */
-export function dayHeadings(rows: readonly Row[], nowMs: number, timeZone?: string): Row[] {
-  let day = dayOf(nowMs, timeZone).date;
+export function dayHeadings(rows: readonly Row[], fromMs: number, timeZone?: string): Row[] {
+  let day = dayOf(fromMs, timeZone).date;
   return rows.map((row) => {
     const at = typeof row.starts_at === "string" ? Date.parse(row.starts_at) : NaN;
     if (Number.isNaN(at)) return row;
