@@ -11,10 +11,9 @@
   }
 
   /*
-   * "Playing now" lists five games before any folds (#977): rows-fit.ts first draws the rows
-   * close (`data-rows-tight`: a quarter of the gap, lines at 1.05), then scales the list's unit a
-   * step down at a time, never its type under the readable floor (2.5 % of the screen's short
-   * side, test/stack/readability.mjs). The unit is taken at the box, so the list's own scaled
+   * "Playing now" lists five games before any folds (#977): rows-fit.ts draws the rows close
+   * (`data-rows-tight`: a quarter of the gap, lines at 1.05), then folds; it never shrinks the
+   * banners' type (#1088, frame r2-10b). The unit is taken at the box, so the list's own scaled
    * unit never refers to itself.
    */
   .canccu-widget:is(

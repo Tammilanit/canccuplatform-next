@@ -57,6 +57,7 @@ import "./header-chips.css";
 import "./run-of-show.css";
 import "./run-of-show-next.css";
 import "./games-banner.css";
+import "./games-folded.css";
 import "./polish.css";
 import { audioSettled, unlockOnGesture } from "./audio.js";
 import { BundleUpdate } from "./bundle-update.js";

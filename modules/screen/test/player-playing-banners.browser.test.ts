@@ -15,9 +15,10 @@ const browser = await start();
 afterAll(stop);
 
 interface Drawn {
-  rows: { name: string; height: number; players: number; cut: boolean }[];
+  rows: { name: string; height: number; players: number; cut: boolean; size: number }[];
   hidden: number[];
-  more: { name: string; meta: string } | null;
+  hiddenNames: string[];
+  more: { name: string; meta: string; folded: string } | null;
   over: boolean;
 }
 
@@ -40,13 +41,16 @@ const drawn = (box: Box, games: number): Promise<Drawn> =>
             height: r.getBoundingClientRect().height,
             players: count(r),
             cut: name !== null && name.scrollWidth > name.clientWidth + 1,
+            size: name === null ? 0 : parseFloat(getComputedStyle(name).fontSize),
           };
         }),
         hidden: games.filter((r) => r.getClientRects().length === 0).map(count),
+        hiddenNames: games.filter((r) => r.getClientRects().length === 0).map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""), // prettier-ignore
         more: visible
           ? {
               name: more.querySelector(".canccu-widget__name")?.textContent ?? "",
               meta: more.querySelector(".canccu-widget__meta")?.textContent ?? "",
+              folded: more.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? "", // prettier-ignore
             }
           : null,
         over: el.scrollHeight > el.clientHeight + 1,
@@ -76,6 +80,19 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
       expect(d.more?.meta).toBe(`${String(players)} playing`);
     }
   }); // prettier-ignore
+
+  // The lead's plan-vs-build check (frame r2-10b): eight games drew all five banners' names and
+  // counts small; the frame keeps them at five games' size and names the folded games.
+  it("8 games in the Pulse hero fold before they shrink, and the folded line names them", async () => {
+    const five = await drawn("Pulse hero", 5);
+    const eight = await drawn("Pulse hero", 8);
+    expect(eight.rows.map((r) => r.size)).toEqual(five.rows.map((r) => r.size));
+    expect(eight.more?.name).toBe(`+${String(eight.hidden.length)} more games`);
+    // As many whole names as the line holds, the rest in "…".
+    const whole = eight.hiddenNames.map((_, i) => eight.hiddenNames.slice(0, i + 1).join(", "));
+    const lines = whole.map((w, i) => (i < whole.length - 1 ? `${w} …` : w));
+    expect(lines).toContain(eight.more?.folded);
+  });
 
   // The server lists twelve games and counts the rest in `others` (contracts/screen.md): the
   // folded row's "+N more games" counts the games it never listed too (the review of #1091).

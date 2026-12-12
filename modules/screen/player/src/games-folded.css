@@ -1,0 +1,46 @@
+/*
+ * Playing now's folded games' line and its banners drawn closer (#1088, frame r2-10b; beside
+ * games-banner.css): five banners at full size, then one line, "+3 more games · Demo Chess, Demo
+ * Puzzle … · 3 playing". rows-fit.ts folds the games and names as many as the line holds whole.
+ */
+@layer canccu-base {
+  .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--now_playing {
+    /* The folded games' line in one line under the banners (frame r2-10b): "+3 more games" in
+       the accent, then the folded games' names and who plays them, quieter. */
+    .canccu-widget__row--others {
+      display: flex;
+      align-items: baseline;
+      gap: calc(0.8 * var(--canccu-u));
+      padding-block: calc(0.4 * var(--canccu-u));
+      padding-inline: calc(0.4 * var(--canccu-u));
+      white-space: nowrap;
+
+      > .canccu-widget__name {
+        flex: none;
+        color: var(--canccu-color-accent);
+      }
+
+      > :is(.canccu-widget__folded, .canccu-widget__meta) {
+        color: var(--canccu-color-text-muted);
+        font-weight: 400;
+      }
+
+      /* The names the line holds whole (rows-fit.ts measures it), so it never cuts one. */
+      > .canccu-widget__folded {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      > :is(.canccu-widget__folded, .canccu-widget__meta)::before {
+        content: "· ";
+      }
+    }
+
+    /* Five banners and the folded line drawn closer (rows-fit.ts, frame r2-10b): the banners'
+       own padding, never their type. */
+    &[data-rows-tight] .canccu-widget__row:not(.canccu-widget__row--others) {
+      padding-block: calc(0.3 * var(--canccu-u));
+    }
+  }
+}

@@ -257,14 +257,6 @@
 
     /* Playing now's banners keep their own steps: games-banner.css, under this selector. */
 
-    /* Playing now's five rows, too many for the box at the row step even drawn closer
-       (rows-fit.ts): a step smaller, at meta, before any of the five folds (#977). */
-    &[data-rows-small]
-      .canccu-widget__row
-      > :is(.canccu-widget__name, .canccu-widget__meta, .canccu-widget__rank) {
-      font-size: var(--canccu-type-meta) !important;
-    }
-
     /* A list of one or two rows (rows-grow.ts; a fitted list grown, fit-engine.ts): its rows at the title step, a lone row's count
        at the number step (plan D4). */
     &[data-rows-grown]

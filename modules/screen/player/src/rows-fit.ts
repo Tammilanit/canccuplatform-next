@@ -15,6 +15,7 @@ const ROW = "canccu-widget__row";
 const OTHERS = "canccu-widget__row--others";
 const OFF = "canccu-widget__row--off";
 const MORE = "canccu-widget__row--more";
+const FOLDED = "canccu-widget__folded";
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
 /** The rows' unit, scaled down step by step until those games fit (games.css). */
@@ -115,13 +116,31 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
   return row;
 }
 
-/** "+N more games · M playing" on Playing now's folded row (#1088), else as the server sent it. */
-function moreGames(others: HTMLElement, games: number): void {
+/**
+ * "+N more games · Demo Chess, Demo Puzzle … · M playing" on Playing now's folded row (#1088,
+ * frame r2-10b), else as the server sent it: the folded games named, as many as the line holds
+ * whole, the rest in "…" (the games the server never listed have no name to give).
+ */
+function moreGames(others: HTMLElement, games: number, names: string[]): void {
   const name = others.querySelector(".canccu-widget__name");
   if (name !== null) name.textContent = `+${String(games)} more games`;
-  const meta = others.querySelector(".canccu-widget__meta")?.firstChild;
-  if (meta && !(meta.textContent ?? "").endsWith(" playing"))
-    meta.textContent = `${meta.textContent ?? ""} playing`;
+  const meta = others.querySelector(".canccu-widget__meta");
+  const count = meta?.firstChild;
+  if (count && !(count.textContent ?? "").endsWith(" playing"))
+    count.textContent = `${count.textContent ?? ""} playing`;
+  let folded = others.querySelector<HTMLElement>(`:scope > .${FOLDED}`);
+  if (folded === null) {
+    folded = others.ownerDocument.createElement("span");
+    folded.className = FOLDED;
+    if (meta) meta.before(folded);
+    else others.append(folded);
+  }
+  folded.hidden = false;
+  for (let shown = names.length; shown > 0; shown -= 1) {
+    folded.textContent = names.slice(0, shown).join(", ") + (shown < names.length ? " …" : "");
+    if (folded.scrollWidth <= folded.clientWidth + 1) return;
+  }
+  folded.hidden = true;
 }
 
 export function fitGameRows(root: ParentNode): void {
@@ -139,6 +158,7 @@ export function fitGameRows(root: ParentNode): void {
     // A new size: back to the list as sent, then fold again.
     for (const row of list.querySelectorAll(`.${OFF}`)) row.classList.remove(OFF);
     list.querySelector<HTMLElement>(`.${OTHERS}[data-added]`)?.remove();
+    list.querySelector(`.${FOLDED}`)?.remove();
     const sent = list.querySelector(`.${OTHERS}`);
     const own = box.dataset.others ?? String(countOf(sent));
     box.dataset.others = own;
@@ -152,6 +172,7 @@ export function fitGameRows(root: ParentNode): void {
     const rows = [...list.querySelectorAll<HTMLElement>(`.${ROW}:not(.${OTHERS})`)];
     let folded = 0;
     let games = 0;
+    const names: string[] = [];
     const unlisted = parseFloat(sent?.querySelector(".canccu-widget__unlisted")?.textContent ?? "") || 0; // prettier-ignore
     let others: HTMLElement | null = null;
     const over = () => overflows(box);
@@ -161,36 +182,26 @@ export function fitGameRows(root: ParentNode): void {
         row.classList.add(OFF);
         folded += countOf(row);
         games += 1;
+        names.unshift(row.querySelector(".canccu-widget__name")?.textContent.trim() ?? "");
         others ??= othersRow(box, list);
         const text = others.querySelector(".canccu-widget__meta")?.firstChild;
         if (text) text.textContent = shown(parseFloat(own) + folded);
         // Playing now's last row says what it holds (#1088, frame r2-10b): "+3 more games",
-        // the games the server sent in its own row among them.
-        if (playing) moreGames(others, games + unlisted);
+        // the games the server sent in its own row among them, and the folded games' names.
+        if (playing) moreGames(others, games + unlisted, names.filter(Boolean));
       }
     };
     // Grown for a size before (rows-grow.ts): at this size it is the fit's scale again.
     delete box.dataset.rowsGrown;
     delete box.dataset.rowsTight;
-    delete box.dataset.rowsSmall;
-    // "Playing now": the rows at the row step as many as fit, at least five; then the five drawn
-    // closer, then a step smaller (the type scale's meta, #1030), as a box of three games told
-    // too little.
+    // "Playing now": five banners before any folds, drawn closer if they must; past that the
+    // banners fold, never shrink (#1088, frame r2-10b: five at full size and "+3 more games").
     if (playing) {
       fold(Math.min(MIN_PLAYING, rows.length));
       if (over()) box.dataset.rowsTight = "";
-      if (over()) box.dataset.rowsSmall = "";
     }
     // One row always stays: a list of one game says more than "Other games" alone.
     fold(1);
-    // Banners that fold under five anyway take the frames' sizes back and fold the rest (#1088,
-    // frame r2-10c: two banners and "+6 more games" in a Dashboard box): drawn smaller, they kept
-    // no more of the list and only lost the banner's look.
-    if (playing && rows.length < MIN_PLAYING && box.dataset.rowsSmall !== undefined) {
-      delete box.dataset.rowsTight;
-      delete box.dataset.rowsSmall;
-      fold(1);
-    }
     box.dataset.rowsFit = key;
     if (over()) box.dataset.rowsOver = key;
     else delete box.dataset.rowsOver;
