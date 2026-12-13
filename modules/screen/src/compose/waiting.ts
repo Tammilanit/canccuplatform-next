@@ -47,16 +47,18 @@ export function isUpright(layout: Layout): boolean {
 
 const rowsMatch = (a: Area, b: Area): boolean => a.row === b.row && a.rows === b.rows;
 
-interface Run {
+export interface Run {
   layer: number;
   area: Area;
+  /** The first id of its regions: a name for the run that neither order nor mirror changes. */
+  id: string;
 }
 
 /**
  * Groups of waiting regions of one layer over the same rows that touch side by side: each whole
  * chain, built left to right, so neither the regions' order nor a mirror changes them (#1154).
  */
-function runs(waiting: readonly LayoutRegion[]): Run[] {
+export function runs(waiting: readonly LayoutRegion[]): Run[] {
   const sorted = [...waiting].sort(
     (a, b) =>
       a.area.column - b.area.column || a.area.row - b.area.row || (a.layer ?? 0) - (b.layer ?? 0),
@@ -70,8 +72,11 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
         rowsMatch(o.area, r.area) &&
         o.area.column + o.area.columns === r.area.column,
     );
-    if (run === undefined) out.push({ layer, area: { ...r.area } });
-    else run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+    if (run === undefined) out.push({ layer, area: { ...r.area }, id: r.id });
+    else {
+      run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+      if (r.id < run.id) run.id = r.id;
+    }
   }
   return out;
 }
@@ -159,7 +164,7 @@ function stacks(left: readonly Run[]): Part[] {
         columnsMatch(o.area, r.area) &&
         o.area.row + o.area.rows === r.area.row,
     );
-    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area }, parts: [r] });
+    if (run === undefined) out.push({ ...r, area: { ...r.area }, parts: [r] });
     else {
       run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
       run.parts.push(r);
@@ -170,9 +175,11 @@ function stacks(left: readonly Run[]): Part[] {
 
 type Part = Run & { parts: Run[] };
 
-const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
+/** The legal takers' sides (#416, #984, #1088): along the run's whole side, above or below… */
+export const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
   columnsMatch(a, run) && (a.row + a.rows === run.row || a.row === run.row + run.rows);
-const touchesBeside = (a: Area, run: Area): boolean =>
+/** …or on its left or right. */
+export const touchesBeside = (a: Area, run: Area): boolean =>
   rowsMatch(a, run) &&
   (a.column + a.columns === run.column || a.column === run.column + run.columns);
 const cells = (a: Area): number => a.columns * a.rows;
