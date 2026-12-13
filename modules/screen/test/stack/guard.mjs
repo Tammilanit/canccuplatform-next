@@ -19,6 +19,7 @@ import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
 import { PVB_DRAWN, PVB_HANDS } from "./pvb-shots.mjs";
+import { chipsDrawn } from "./redesign-shots.mjs";
 
 const LANDSCAPE = [
   [1920, 1080],
@@ -69,7 +70,8 @@ const live = (s) => {
  * content in the portrait layout.
  */
 const DASHBOARD = [
-  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], POOL_DRAWN[view]]),
+  // The header's chips: in a theme whose chip may not fit, its none counts as drawn (#1161).
+  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], view === "dashboard-header-chips" ? chipsDrawn : POOL_DRAWN[view]]), // prettier-ignore
   ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
   ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
   ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
@@ -91,6 +93,10 @@ const PORTRAIT_VIEWS = [
 const PULSE_VIEWS = [["pulse-chart-hero", GRAPH_HANDS["pulse-chart-hero"], GRAPH_DRAWN["pulse-chart-hero"]]]; // prettier-ignore
 
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
+/** A view's `drawn`: a selector, or one per theme. */
+const drawnIn = (drawn, theme) => (typeof drawn === "function" ? drawn(theme) : drawn);
+/** What the guard waits for before it checks the Dashboard's `view` in `theme`. */
+export const guardDrawn = (view, theme) => drawnIn(DASHBOARD.find(([v]) => v === view)?.[2], theme);
 /**
  * The fit sweep (fit-sweep.mjs, #1088), the group `fit` on a shard of its own (with the guard's
  * checks in one shard it ran past the shard's 25 minutes): the default theme takes every view of
@@ -185,7 +191,7 @@ export async function guardRun({
                 (async () => {
                   await page.goto(at("/screen/"));
                   await layout(page, size);
-                  await still(page, drawn);
+                  await still(page, drawnIn(drawn, theme));
                 })(),
                 unhanded,
               ]);
