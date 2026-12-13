@@ -224,9 +224,14 @@ export async function matchAwards(c: SqlClient, matchId: string) {
     [matchId],
   );
   const p = (rows[0] as { published: Published } | undefined)?.published;
-  if (p === undefined) return [];
-  return p.awards.flatMap((a) => {
-    const person = p.rows.find((r) => r.key === a.key)?.person;
-    return person == null ? [] : [{ person, name: a.name, points: a.points }];
-  });
+  return p === undefined ? [] : sheetAwards(p);
 }
+
+/** A published sheet's awards with their people; one given to a left-out row counts nowhere (entriesOf). */
+export const sheetAwards = (p: Published) =>
+  p.awards.flatMap((a) => {
+    const row = p.rows.find((r) => r.key === a.key);
+    return row?.person == null || row.status === "skip"
+      ? []
+      : [{ person: row.person, name: a.name, points: a.points }];
+  });

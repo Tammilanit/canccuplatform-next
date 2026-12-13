@@ -1,7 +1,7 @@
 // A row left out (skip) earns nothing at settlement, as the scoring preview shows it (#1143): only
 // a person's played rows count, so one played on another bracket sheet keeps that sheet's points.
 import { describe, expect, test } from "vitest";
-import { entriesOf } from "../src/settle.js";
+import { entriesOf, sheetAwards } from "../src/settle.js";
 
 const ann = { user_id: "u_ann", discord_user_id: null, name: "Ann" };
 const bob = { user_id: "u_bob", discord_user_id: null, name: "Bob" };
@@ -56,5 +56,20 @@ describe("entriesOf and left-out rows", () => {
     const skipped = { ...(sheet(row("e:e2", "skip", {})) as object), awards: [mvp] } as never;
     const entries = entriesOf(run, [skipped, sheet(row("e:e2", "played", {}))], true);
     expect(entries.find((e) => e.person.name === "Bob")?.awards).toEqual([]);
+  });
+});
+
+describe("sheetAwards (a bracket match's reveal) and left-out rows", () => {
+  test("an award given to a left-out row is not revealed, as settlement does not count it", () => {
+    const mvp = { key: "e:e2", award_id: null, name: "MVP", points: 3 };
+    const best = { key: "e:e1", award_id: null, name: "Best", points: 2 };
+    const p = {
+      ...(sheet(
+        { ...row("e:e1", "played", {}), person: ann },
+        { ...row("e:e2", "skip", {}), person: bob },
+      ) as object),
+      awards: [mvp, best],
+    } as never;
+    expect(sheetAwards(p)).toEqual([{ person: ann, name: "Best", points: 2 }]);
   });
 });
