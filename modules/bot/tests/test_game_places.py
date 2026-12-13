@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from conftest import Env
+from valkey.exceptions import ConnectionError as ValkeyDown
+from valkey.exceptions import TimeoutError as ValkeyTimeout
 from test_stats import HOUR, played
 from test_stats_window import internal, settings
 
@@ -61,3 +64,40 @@ async def test_a_game_new_to_the_list_has_no_last_place(env: Env) -> None:
     expected = [("Game A", 1), ("Game B", 2), ("Game C", 3), ("Game D", None)]
     assert await read(env) == expected
     assert await read(env) == expected
+
+
+OUTAGES = [ValkeyDown("valkey is down"), ValkeyTimeout("valkey timed out")]
+
+
+@pytest.mark.parametrize("error", OUTAGES)
+async def test_a_valkey_outage_on_the_read_holds_every_game_in_its_place(
+    env: Env, caplog: pytest.LogCaptureFixture, error: Exception
+) -> None:
+    # Top games answers from Postgres when the kept places cannot be read (#1140): every game
+    # holds its own place, not the place kept before the outage.
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+
+    async def broken(*_: object) -> None:
+        raise error
+
+    env.keys.hash_read = broken  # type: ignore[assignment]
+    caplog.clear()
+    assert await read(env) == [("Game C", 1), ("Game A", 2), ("Game B", 3)]
+    assert caplog.text.count("last places of ev-a") == 1
+
+
+@pytest.mark.parametrize("error", OUTAGES)
+async def test_a_valkey_outage_on_the_write_still_answers_the_places_read(
+    env: Env, error: Exception
+) -> None:
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+
+    async def broken(*_: object) -> None:
+        raise error
+
+    env.keys.hash_write = broken  # type: ignore[assignment]
+    assert await read(env) == [("Game C", 3), ("Game A", 1), ("Game B", 2)]
