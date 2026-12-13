@@ -113,8 +113,9 @@ describe.skipIf(!DATABASE_URL)("a change whose art moved after its read", () => 
     let reads = 0;
     db.tenant = (async (fn: never) => {
       reads += 1;
-      // B's first transaction is its read of the session; the second is its write.
-      if (reads === 2) {
+      // B's first transaction looks up a stored answer for its key (#1189), the second reads the
+      // session and the third is its write.
+      if (reads === 3) {
         db.tenant = tenant;
         a = await w.call("lead", "PATCH", path, { game: { ...QUAKE, art: STEAM } });
       }

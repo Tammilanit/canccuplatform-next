@@ -22,7 +22,7 @@ import type { Db } from "./db.js";
 import type { DevReader } from "./dev-reader.js";
 import type { Codec } from "./footage-codec.js";
 import type { FetchLink } from "./footage-links.js";
-import { keyOf, once } from "./idempotency.js";
+import { keyOf, once, stored } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
 import type { Games } from "./games.js";
 import type { MatchesClient } from "./matches-client.js";
@@ -193,9 +193,28 @@ export async function idempotent(
   const key = keyOf(request.headers["idempotency-key"]);
   const answer = await deps.db.tenant((c) => once(c, caller, key, deps.now(), () => fn(c)));
   await deps.outbox.flush();
-  if (answer.status === 204) return reply.status(204).send();
-  return reply.status(answer.status).send(answer.body);
+  return send(reply, answer);
 }
+
+/**
+ * Sends the stored answer of a finished write with this request's key; false when there is none.
+ * A write that reads ahead of `idempotent` asks this first: what it reads (the session, the
+ * catalogue, art links) may be what the first request changed, so a retry must not read it again.
+ */
+export async function replayed(
+  deps: AppDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  caller: string,
+): Promise<boolean> {
+  const key = keyOf(request.headers["idempotency-key"]);
+  const answer = await deps.db.tenant((c) => stored(c, caller, key));
+  if (answer !== null) send(reply, answer);
+  return answer !== null;
+}
+
+const send = (reply: FastifyReply, answer: Answer): FastifyReply =>
+  answer.status === 204 ? reply.status(204).send() : reply.status(answer.status).send(answer.body);
 
 /**
  * The key a write sends on to matches for one of its calls: the same request sends the same key,
