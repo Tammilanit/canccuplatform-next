@@ -7,6 +7,6 @@
 - **Text on art keeps 3:1 in every theme** (#1088): text over an image, generated art or a gradient keeps at least 3:1 contrast in light and dark themes alike; a change to such text shows a light-theme shot or test.
 - **A screen view change keeps its plan-vs-build shot** (#1088): a PR that changes a view with a `pvb-*` shot keeps that shot taking the same view and data as its frame (Synthwave); a new frame-driven view adds one.
 - **Timed items are a day schedule** (amendment 4): items with a time are a schedule like the run of show (rows in time order, day headings past midnight), never a card grid.
-- **Only "Don't show my name" hides a name** (#880): it hides the name in named lists; nobody is ever left out of a count.
+- **Names are public** (0034): never ask to hide, shorten or leave out a nick for privacy; nobody is left out of a count. A module that stores personal data serves export and delete (contracts/README.md).
 - **The hub works the same on PC and phone** (amendment 5, #707): a hub change is checked at a phone width and a desktop width; alerts are app push or browser notification.
 - **Property tests use the code's own predicates** (#1175): a property or coverage test imports the code's own predicates (what counts as a line, a run of show, a drawn type); a local copy of one is a finding.

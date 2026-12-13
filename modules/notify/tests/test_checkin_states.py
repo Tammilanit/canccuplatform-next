@@ -142,7 +142,7 @@ async def test_the_privacy_page(env: Env) -> None:
 
 async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     """#893 item 4: the Discord part, each sentence as contracts/bot.md (Counts), tenants.md
-    (name_hidden) and notify.md (Discord DMs) have it."""
+    (Privacy and retention), 0034 (names are public) and notify.md (Discord DMs) have it."""
     async with env.client() as c:
         text = _text(await c.get("/privacy"))
     part = text.split("<h2>From Discord</h2>", 1)[1]
@@ -150,9 +150,9 @@ async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     assert "who is online, who is in a voice room and what is being played" in part
     assert "without names" in part and "Everyone is counted" in part
     assert "kept 48 hours" in part and "until the event is deleted" in part
-    # Named lists: the choice, where it is, and that it leaves the counts alone.
-    assert "“Don't show my name”" in part and "this page" in part
-    assert "You are still counted" in part
+    # Names (#1133, 0034): public as on the event's Discord, and no option offers to hide one.
+    assert "<b>Names.</b>" in part and "public" in part
+    assert "show my name" not in text.lower() and "named lists" not in part.lower()
     # Messages: the hub's channel choice, by Discord id.
     assert "“Discord message”" in part and "your Discord id" in part
     # Photos (#912): the one read of a message, and only the picture.

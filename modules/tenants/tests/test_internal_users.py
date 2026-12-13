@@ -17,12 +17,13 @@ async def test_a_module_reads_the_users_discord_id_and_privacy_flags(env: Env) -
     async with env.module("bot") as c:
         r = await c.get(f"/internal/tenants/users/{ORG}")
     assert r.status_code == 200
-    # Nobody can set the flags before #150, so they are the contract's defaults.
+    # Nobody can set the flags before #150, so they are the contract's defaults; names are
+    # public (0034), so no flag hides one.
     assert r.json() == {
         "id": ORG,
         "name": "Organiser",
         "discord_user_id": "100000000000000001",
-        "privacy": {"name_hidden": False, "memories_opt_in": False},
+        "privacy": {"memories_opt_in": False},
     }
 
 
