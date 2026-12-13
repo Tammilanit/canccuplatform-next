@@ -21,17 +21,6 @@ const ENTRIES = [
     issue: "the PR's Follow-up",
     why: "the hero the Match called bar shortens holds a two-line name and an hours-long count only to its edge",
   },
-  {
-    // Quarantined (AGENTS.md, Run and test): it failed once at random and passed on the rerun.
-    themes: ["arcade"],
-    check: "cut",
-    box: /^right_now$/,
-    view: /^fit-preset-board-90-nick$/,
-    size: [[2560, 1440]],
-    strict: false,
-    issue: "#1188",
-    why: "the 90-row board with the 32-character nick sometimes measures two cut names at 2560 × 1440",
-  },
 ]; // prettier-ignore
 
 /** One entry per theme, so a full run names each theme that no longer needs its entry. */
