@@ -17,6 +17,7 @@ import {
   idFor,
   idempotent,
   keyFor,
+  replayed,
   tenantOf,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -103,6 +104,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post("/api/tournament/sessions", async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
+    if (await replayed(deps, request, reply, `user:${session.userId}`)) return reply;
     const actor = actorOf(session);
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
@@ -144,6 +146,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.patch<P>("/api/tournament/sessions/:session", async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
+    if (await replayed(deps, request, reply, `user:${session.userId}`)) return reply;
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
     // The game the change sends and its art are read before the write, from the session as it

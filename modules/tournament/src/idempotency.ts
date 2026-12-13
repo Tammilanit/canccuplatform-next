@@ -3,6 +3,8 @@
  * request answered and does nothing again, so a double tap or a retry never takes a step twice.
  * The key's row is written in the write's own transaction: a second request with the key waits on
  * the first and then reads its answer, and a write that failed (rolled back) leaves no key behind.
+ * A write that reads ahead of its transaction (game art, #1145) first asks `stored` for a finished
+ * answer: the read-ahead depends on state the first request may have changed (#1189).
  */
 import type { SqlClient } from "@canccu/kit";
 import { invalid } from "./errors.js";
@@ -24,6 +26,16 @@ export function keyOf(header: unknown): string {
   return header;
 }
 
+/** The finished answer stored for (caller, key), or null; never writes the key. */
+export async function stored(c: SqlClient, caller: string, key: string): Promise<Answer | null> {
+  const { rows } = await c.query(
+    `SELECT status, body FROM tournament_idempotency WHERE caller = $1 AND key = $2`,
+    [caller, key],
+  );
+  const row = rows[0] as { status: number | null; body: unknown } | undefined;
+  return row?.status == null ? null : { status: row.status, body: row.body };
+}
+
 export async function once(
   c: SqlClient,
   caller: string,
@@ -37,12 +49,8 @@ export async function once(
     [caller, key, now],
   );
   if (rows.length === 0) {
-    const stored = await c.query(
-      `SELECT status, body FROM tournament_idempotency WHERE caller = $1 AND key = $2`,
-      [caller, key],
-    );
-    const row = stored.rows[0] as { status: number | null; body: unknown } | undefined;
-    if (row?.status != null) return { status: row.status, body: row.body };
+    const done = await stored(c, caller, key);
+    if (done !== null) return done;
   }
   const answer = await run();
   await c.query(

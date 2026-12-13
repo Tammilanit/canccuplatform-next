@@ -7,6 +7,7 @@
 import { screenFieldsIn } from "./screen-window.js";
 import type { FastifyInstance } from "fastify";
 import { MissingRight, isTenantId, withTenant } from "@canccu/kit";
+import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
 import {
   SETTINGS,
@@ -16,6 +17,7 @@ import {
   idempotent,
   idFor,
   keyFor,
+  replayed,
   tenantOf,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -27,10 +29,18 @@ import { body, int, str } from "./validate.js";
 
 const MAX_SHIFT_SECONDS = 400 * 24 * 3600;
 
+/** A clone only fills an event with no tournament yet. */
+async function notEmpty(c: SqlClient): Promise<void> {
+  const { rows } = await c.query(`SELECT 1 FROM tournament_tournaments LIMIT 1`, []);
+  if (rows.length > 0)
+    throw conflict("tournament_not_empty", "This event has a tournament already.");
+}
+
 export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post("/api/tournament/clone", async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
+    if (await replayed(deps, request, reply, `user:${session.userId}`)) return reply;
     const b = body(request);
     const source = str(b, "source_tenant_id", { max: 64 }) as string;
     const shift = int(b, "shift_seconds", -MAX_SHIFT_SECONDS, MAX_SHIFT_SECONDS) * 1000;
@@ -40,6 +50,9 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
     const series = await deps.series(request.headers.host ?? "", request.headers.cookie ?? "");
     if (!series.some((e) => e.id === source && e.caller_is_admin))
       throw new MissingRight("the source must be an event of this series that you run");
+    // Checked before the source's links are read, one by one at up to 5 s each, and again in the
+    // write, where it holds.
+    await deps.db.tenant(notEmpty);
     const from = await withTenant(source, () =>
       deps.db.tenant(async (c) => {
         const t = await c.query(
@@ -69,9 +82,7 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
       deps,
       (files) =>
         idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-          const { rows } = await c.query(`SELECT 1 FROM tournament_tournaments LIMIT 1`, []);
-          if (rows.length > 0)
-            throw conflict("tournament_not_empty", "This event has a tournament already.");
+          await notEmpty(c);
           const ids = new Map<string, string>();
           for (const t of from.tournaments) {
             const id = idFor(request, "tn", `tournament-${t.id}`);
