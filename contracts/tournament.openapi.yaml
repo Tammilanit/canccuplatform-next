@@ -742,6 +742,9 @@ components:
           type: string
         points:
           type: integer
+        reason:
+          type: string
+          description: The crew's one line for the award, `""` without one (#1090).
       required:
       - id
       - name

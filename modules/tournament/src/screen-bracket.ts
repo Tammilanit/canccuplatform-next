@@ -1,0 +1,91 @@
+/**
+ * Where a bracket match sits and where its sides go, in the hall's words (#1090; s1-redesign 08t1:
+ * "Upper round 1 · Match 1", "→ upper semi-final", "Team Charlie drops to the lower bracket"). The
+ * core names a double elimination's rounds only "Round <n>", mixing both brackets in one round, so
+ * each match's bracket is worked out from the run's frozen format: a match fed by entrants or by
+ * upper winners is upper, one fed by a loser of the upper or by lower winners is lower, and the
+ * one that joins both (and its second final) is the final. Pure, from the loaded run.
+ */
+import type { RunView } from "./types.js";
+
+type Side = "upper" | "lower" | "final" | "single";
+interface Sel {
+  from?: unknown;
+  round?: unknown;
+  group?: unknown;
+}
+interface Spot {
+  round: number;
+  group: number;
+  side: Side;
+  feeds: Sel[];
+}
+
+const key = (round: unknown, group: unknown) =>
+  `${String(round)}:${String(typeof group === "number" ? group : 0)}`;
+
+/** Every group of the format with its bracket; null when the run has no format. */
+function spotsOf(run: RunView): Map<string, Spot> | null {
+  const rounds = run.format?.rounds;
+  if (!Array.isArray(rounds)) return null;
+  const double = rounds.some((r) => (r.groups ?? []).some((g) => (g as Sel[]).some((s) => s.from === "losers"))); // prettier-ignore
+  const spots = new Map<string, Spot>();
+  rounds.forEach((r, i) =>
+    (r.groups ?? []).forEach((g, group) => {
+      const feeds = Array.isArray(g) ? (g as Sel[]) : [];
+      const from = feeds.map((s) => (s.from === "winner" || s.from === "losers" ? spots.get(key(s.round, s.group))?.side : "upper")); // prettier-ignore
+      const side: Side = !double
+        ? "single"
+        : from.includes("final")
+          ? "final"
+          : feeds.some((s) => s.from === "losers") || from.every((x) => x === "lower")
+            ? "lower"
+            : from.includes("lower")
+              ? "final"
+              : "upper";
+      spots.set(key(i + 1, group), { round: i + 1, group, side, feeds });
+    }),
+  );
+  return spots;
+}
+
+/** A round's name: the last of its bracket a final, the one before a semi-final (not below). */
+function roundName(spots: Map<string, Spot>, spot: Spot): string {
+  const all = [...spots.values()];
+  if (spot.side === "final") return all.find((s) => s.side === "final") === spot ? "Grand final" : "Second final"; // prettier-ignore
+  const rounds = [...new Set(all.filter((s) => s.side === spot.side).map((s) => s.round))];
+  const n = rounds.indexOf(spot.round) + 1;
+  const [prefix, cap] = spot.side === "single" ? ["", "R"] : [`${spot.side} `, `${spot.side[0]?.toUpperCase() ?? ""}${spot.side.slice(1)} r`]; // prettier-ignore
+  const words =
+    n === rounds.length ? `${prefix}final` : n === rounds.length - 1 && spot.side !== "lower" ? `${prefix}semi-final` : null; // prettier-ignore
+  if (words === null) return `${cap}ound ${String(n)}`;
+  return `${words[0]?.toUpperCase() ?? ""}${words.slice(1)}`;
+}
+
+/** Where the side that takes `from` of this match goes: the match that selects it. */
+const next = (spots: Map<string, Spot>, spot: Spot, from: "winner" | "losers") =>
+  [...spots.values()].find((s) => s.feeds.some((f) => f.from === from && key(f.round, f.group) === key(spot.round, spot.group))); // prettier-ignore
+
+/**
+ * The match's round and number for the hall, where its winner plays next and where its loser
+ * drops ("the lower bracket", only out of a double elimination's upper bracket); null for a
+ * match the run's format does not know.
+ */
+export function bracketSpot(run: RunView | null, matchId: unknown) {
+  const m = run?.matches.find((x) => x.id === matchId);
+  const spots = run == null ? null : spotsOf(run);
+  if (m === undefined || spots === null) return null;
+  const group = typeof m.group === "number" ? m.group : (run?.rounds.find((r) => r.number === m.round)?.match_ids.indexOf(m.id) ?? 0); // prettier-ignore
+  const spot = spots.get(key(m.round, group));
+  if (spot === undefined) return null;
+  const mates = [...spots.values()].filter((s) => s.round === spot.round && s.side === spot.side);
+  const won = next(spots, spot, "winner");
+  const lost = next(spots, spot, "losers");
+  const to = won === undefined ? null : roundName(spots, won);
+  return {
+    round_name: roundName(spots, spot),
+    match_name: mates.length > 1 ? `Match ${String(mates.indexOf(spot) + 1)}` : null,
+    advances_to: to === null ? null : won?.side === "final" || to === "Final" ? "the final" : to === "Semi-final" ? "the semi-final" : to.toLowerCase(), // prettier-ignore
+    drops_to: spot.side === "upper" && lost?.side === "lower" ? "the lower bracket" : null,
+  };
+}

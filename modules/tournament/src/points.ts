@@ -48,6 +48,9 @@ export function resultsOf(rows: PointsRow[]) {
   }
   return [...sides.values()].map((group) => {
     const first = group[0] as PointsRow;
+    // A correction and a session settled before #1090 store awards without a reason; the
+    // contract promises one, "" without a crew line.
+    const awards = (r: PointsRow) => r.awards.map((a) => ({ ...a, reason: a.reason ?? "" }));
     const people: Person[] = group.map((r) => ({
       user_id: r.user_id,
       discord_user_id: r.discord_user_id,
@@ -61,12 +64,12 @@ export function resultsOf(rows: PointsRow[]) {
       people,
       points: group.length === 1 ? first.points : first.points_placing,
       points_placing: first.points_placing,
-      awards: group.flatMap((r) => r.awards),
+      awards: group.flatMap(awards),
       no_show: first.no_show,
       players: group.map((r, i) => ({
         person: people[i] as Person,
         points: r.points,
-        awards: r.awards,
+        awards: awards(r),
         game_stats: r.game_stats,
         sources: r.sources,
       })),

@@ -150,6 +150,8 @@ export interface RunSide {
 export interface RunMatch {
   id: string;
   round: number;
+  /** The match's group in its round of the run's format (contracts/matches.md). */
+  group?: number;
   label: string;
   state: "waiting" | "playing" | "scoring" | "scored";
   sides: RunSide[];

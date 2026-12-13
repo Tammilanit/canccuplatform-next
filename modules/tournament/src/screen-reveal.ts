@@ -7,6 +7,7 @@
  */
 import type { SqlClient } from "@canccu/kit";
 import { fileUrl } from "./footage.js";
+import { bracketSpot } from "./screen-bracket.js";
 import { advancesTo, awardStat, revealScore, roundsOf } from "./screen-extras.js";
 import type { StandingRow } from "./points.js";
 import { standingsOf } from "./points.js";
@@ -190,9 +191,14 @@ export async function revealContent(
   const finished = l.s.status === "finished";
   // A bracket match's sides get their cup points at the bracket's end (settle.ts): none yet.
   const early = isBracket(l.s) && !finished && r.match_id != null;
+  // The frames' context (08t1, r2-08a): the match's round and number, where its sides go.
+  const spot = isBracket(l.s) ? bracketSpot(run, r.match_id) : null;
   return {
     match_id: r.match_id ?? null,
-    advances_to: advancesTo(run, r.match_id),
+    advances_to: spot === null ? advancesTo(run, r.match_id) : spot.advances_to,
+    round_name: spot?.round_name ?? null,
+    match_name: spot?.match_name ?? null,
+    drops_to: spot?.drops_to ?? null,
     score: revealScore(run, r.match_id),
     // No standings, no standings frame: the frame before it is not held full bleed in its place.
     sequence: sequenceOf(l).filter((f) => f.frame !== "standings" || after.length > 0),
