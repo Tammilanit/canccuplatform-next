@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { LayoutRegion } from "../src/compose/layouts.js";
 import { foldedLine, handedOver } from "../src/compose/waiting.js";
 import { areas, at, box, build, overlapping } from "./waiting-kit.js";
+import { mirrored } from "./waiting-props-kit.js";
 
 describe("the hand-over by runs", () => {
   it("gives a run to the box on its left, else on its right, else to the background", () => {
@@ -222,6 +223,43 @@ describe("the hand-over does not follow the regions' order", () => {
         "show-top": at(1, 1, 6, 9),
         "show-foot": at(1, 10, 6, 7),
       });
+    }
+  });
+});
+
+// #1166: the hand-over is one rule run until nothing changes, so a layout mirrored gives the
+// result mirrored, whichever box a fixed sequence of passes would have reached first.
+describe("the hand-over mirrors with the layout", () => {
+  const grid = { columns: 12, rows: 16 };
+  const show = (r: { id: string }) => r.id === "show";
+  const flip = (regions: readonly LayoutRegion[], axis: "rows" | "columns") =>
+    regions.map((r) => ({ ...r, area: mirrored(r.area, grid, axis) }));
+  const flipped = (want: Record<string, ReturnType<typeof at>>, axis: "rows" | "columns") =>
+    Object.fromEntries(Object.entries(want).map(([id, a]) => [id, mirrored(a, grid, axis)]));
+
+  it.each([
+    {
+      name: "a box grown down by a run takes the run beside it (stacked)",
+      regions: [box("t", at(1, 1, 6, 4)), box("s", at(1, 5, 6, 2)), box("r", at(7, 1, 6, 6)), box("u", at(1, 7, 12, 10))], // prettier-ignore
+      waiting: ["s", "r"],
+      stacked: true,
+      want: { t: at(1, 1, 12, 6), u: at(1, 7, 12, 10) },
+    },
+    {
+      name: "the run of show takes both runs over it before a box beside the far one",
+      regions: [box("w1", at(1, 1, 6, 2)), box("w2", at(1, 3, 6, 2)), box("show", at(1, 5, 6, 12)), box("x", at(7, 1, 6, 2))], // prettier-ignore
+      waiting: ["w1", "w2"],
+      stacked: false,
+      want: { show: at(1, 1, 6, 16), x: at(7, 1, 6, 2) },
+    },
+  ])("$name, and mirrored each way", ({ regions, waiting, stacked, want }) => {
+    const hand = (rs: readonly LayoutRegion[]) =>
+      Object.fromEntries(
+        handedOver(rs, new Set(waiting), stacked, show).map((r) => [r.id, r.area]),
+      );
+    expect(hand(regions)).toEqual(want);
+    for (const axis of ["rows", "columns"] as const) {
+      expect(hand(flip(regions, axis)), axis).toEqual(flipped(want, axis));
     }
   });
 });

@@ -94,3 +94,13 @@ export const covers = (outer: Area, inner: Area): boolean =>
   outer.row <= inner.row &&
   outer.column + outer.columns >= inner.column + inner.columns &&
   outer.row + outer.rows >= inner.row + inner.rows;
+
+/** `a` mirrored in `grid` top to bottom (`rows`) or left to right (`columns`). */
+export const mirrored = (
+  a: Area,
+  grid: { columns: number; rows: number },
+  axis: "rows" | "columns",
+): Area =>
+  axis === "rows"
+    ? { ...a, row: grid.rows - a.row - a.rows + 2 }
+    : { ...a, column: grid.columns - a.column - a.columns + 2 };
