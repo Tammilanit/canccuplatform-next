@@ -128,14 +128,24 @@ export const STAGE_FADE_MS = 3000;
 
 export const nameOf = (theme, view, [w, h]) => `theming-${theme}-screen-${view}-${w}x${h}`;
 
+const QHD = [2560, 1440];
 /**
- * The tournament's lobby and live bracket at 2K in Synthwave, where the PO saw the phase run past
- * the header's and the ticker's side gutter (#1069): taken with that theme, or whenever a run names
- * them (a change to what they draw), though 2K is not one of a run's sizes.
+ * The header at 2560 × 1440 in every theme (#1102, #1107), each on its layout (the third item;
+ * screens.mjs, layoutShot): without a chip above a chart as the Pulse hero's turn, and with two
+ * chips due in the Dashboard's (pvb-shots.mjs, HEADER_HANDS). Synthwave keeps the lead's
+ * plan-vs-build header at 2K too.
  */
-// The PO's Synthwave at 2560 × 1440 (#1102, #1107): a chart as the Pulse hero's turn above its
-// foot, under the header without a chip, and the Dashboard's header with one.
-export const WIDE_VIEWS = { synthwave: [["tourney-lobby", [2560, 1440]], ["tourney-live", [2560, 1440]], ["pulse-chart-hero", [2560, 1440]], ["pvb-header-chips", [2560, 1440]]] }; // prettier-ignore
+const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboard", QHD, "dashboard"]]; // prettier-ignore
+/**
+ * The views at 2K: the header's (HEADER_WIDE), and the tournament's lobby and live bracket in
+ * Synthwave, where the PO saw the phase run past the header's and the ticker's side gutter (#1069).
+ * Taken with their theme, or whenever a run names them (a change to what they draw), though 2K is
+ * not one of a run's sizes.
+ */
+export const WIDE_VIEWS = {
+  ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"]], // prettier-ignore
+};
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
     views.map(([view, size]) => nameOf(theme, view, size)),

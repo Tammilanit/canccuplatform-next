@@ -237,6 +237,8 @@ test("--changed picks the screen shots a changed file is named for, and says wha
     // The tournament's window in the Dashboard's hero (#1089, handed-tourney-hero.mjs).
     ...["called", "last-call", "live", "lobby", "scoring", "teams"].map((k) => `dashboard-tourney-hero-${k}`),
     "dashboard-waiting",
+    // The header with chips due at 2K in every theme (#1107, WIDE_VIEWS).
+    "header-chips-dashboard",
   ]);
   assert.deepEqual(views(run(["modules/screen/test/stack/living.mjs"])), [
     "living-day", "living-food", "living-hype", "living-rotation", "living-slideshow", "living-stepdown",

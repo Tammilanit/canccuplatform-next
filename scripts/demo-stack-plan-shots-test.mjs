@@ -163,6 +163,15 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.equal(pvb(pr("modules/screen/player/src/widget.ts")).length, PVB_VIEWS.length);
     assert.deepEqual(pvb(pr("modules/screen/player/src/claims.css")), []);
   });
+  // The header with and without a chip at 2560 × 1440 in every theme (#1107, WIDE_VIEWS): a PR
+  // that changes either view takes them all, beside its 1920 shots.
+  check("a change to the header's views takes them at 2560 × 1440 in every theme", () => {
+    const themes = ["terminal", "level-up", "esports", "arcade", "synthwave", "cozy-lan", "daylight", "default"]; // prettier-ignore
+    const wide = (out, view) => listed(out).filter((n) => n.endsWith(`-screen-${view}-2560x1440`)).sort(); // prettier-ignore
+    const every = (view) => themes.map((t) => `theming-${t}-screen-${view}-2560x1440`).sort();
+    assert.deepEqual(wide(pr("modules/screen/player/src/header-chips.ts"), "header-chips-dashboard"), every("header-chips-dashboard")); // prettier-ignore
+    assert.deepEqual(wide(pr("modules/screen/player/src/hero.css"), "pulse-chart-hero"), every("pulse-chart-hero")); // prettier-ignore
+  });
   check("portrait and 4K never run on a PR or the merge queue", () => {
     for (const event of ["pull_request", "merge_group"]) {
       const out = plan({ event, paths: ["packages/ui/ui.css"] });
