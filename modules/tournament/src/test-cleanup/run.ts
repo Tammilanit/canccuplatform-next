@@ -44,8 +44,10 @@ export type CleanupDeps = Pick<
  * (#1163): moments' tick, every second, fires the Test Cup's item story again while its copy of
  * the run of show still holds the item, which goes only when agenda's removal (agenda is cleaned
  * after moments) reaches it. So each round waits, cleans again every module that still holds
- * something and asks them all again. A row the delete's filters miss is still there after the
- * last round, so the residue still catches it.
+ * something and asks them all again; a round that finds nothing is trusted only after one more
+ * round, a tick later, only looks and still finds nothing, as the removal may reach moments just
+ * after its residue said clean. A row the delete's filters miss is still there after the last
+ * round, so the residue still catches it.
  */
 export const SETTLE_ROUNDS = 5;
 export const SETTLE_MS = 1000;
@@ -176,20 +178,24 @@ export async function cleanTestRun(
   };
   scope = await cleanModules(deps, tenant, scope, CLEANUP_ORDER, report);
   report.removed.tournament = { ...own, ...(await deleteRunRows(deps, scope)) };
-  if ((report.removed.moments?.leaderboard_source ?? 0) > 0) {
-    const sent = await restoreLeaderboard(deps);
-    if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
-  }
   const ownLeft = await ownResidue(deps, scope);
   if (Object.keys(ownLeft).length > 0) report.left.tournament = ownLeft;
   await moduleResidue(deps, tenant, scope, report);
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let looked = false;
   for (let round = 0; round < SETTLE_ROUNDS; round++) {
     const again = CLEANUP_ORDER.filter((m) => m in report.left && !(m in report.failed));
-    if (again.length === 0) break;
+    if (again.length === 0 && looked) break;
     await sleep(SETTLE_MS);
     scope = await cleanModules(deps, tenant, scope, again, report);
     await moduleResidue(deps, tenant, scope, report);
+    looked = again.length === 0;
+  }
+  // After the rounds: a later round's moments cleanup may be the one that drops the Test Cup's
+  // late standings.
+  if ((report.removed.moments?.leaderboard_source ?? 0) > 0) {
+    const sent = await restoreLeaderboard(deps);
+    if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
   }
   report.clean = Object.keys(report.left).length === 0 && Object.keys(report.failed).length === 0;
   await deps.db.tenant((c) =>

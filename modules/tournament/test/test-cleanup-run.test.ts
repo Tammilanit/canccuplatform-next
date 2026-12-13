@@ -22,9 +22,12 @@ let w: World;
 let calls: string[];
 let left: Record<string, Record<string, number>>;
 let failing: string | null;
-let boardRemoved: boolean;
+/** Which of moments' cleanups count the Test Cup's leaderboard: none, every one, or from the second. */
+let board: "never" | "every" | "later";
 /** A module whose rows come back once after its first cleanup, as moments' tick makes them (#1163). */
 let comesBack: string | null;
+/** A module whose rows come back only after its residue said nothing was left once. */
+let comesLate: string | null;
 let slept: number[];
 
 function fake(module: string): ModuleCleaner {
@@ -33,15 +36,18 @@ function fake(module: string): ModuleCleaner {
       calls.push(`${module}.cleanup`);
       if (failing === module) return Promise.reject(new Error("cleanup_failed: down"));
       if (module === "screen") calls.push(`screen saw ${scope.override_ids.join(",")}`);
+      const nth = calls.filter((c) => c === `${module}.cleanup`).length;
+      const dropsBoard = module === "moments" && (board === "every" || (board === "later" && nth > 1)); // prettier-ignore
       return Promise.resolve({
-        removed: { rows: 1, ...(module === "moments" && boardRemoved ? { leaderboard_source: 1 } : {}) }, // prettier-ignore
+        removed: { rows: 1, ...(dropsBoard ? { leaderboard_source: 1 } : {}) },
         ...(module === "moments" ? { override_ids: ["mo_ov1"] } : {}),
       });
     },
     residue: () => {
       calls.push(`${module}.residue`);
       const cleaned = calls.filter((c) => c === `${module}.cleanup`).length;
-      if (comesBack === module && cleaned < 2)
+      const asked = calls.filter((c) => c === `${module}.residue`).length;
+      if (cleaned < 2 && (comesBack === module || (comesLate === module && asked === 2)))
         return Promise.resolve({ left: { moments_story_runs: 1, moments_history: 1 } });
       return Promise.resolve({ left: left[module] ?? {} });
     },
@@ -77,8 +83,9 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     calls = [];
     left = {};
     failing = null;
-    boardRemoved = false;
+    board = "never";
     comesBack = null;
+    comesLate = null;
     slept = [];
   });
 
@@ -88,7 +95,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     await clean();
     expect(w.typed("tournament.leaderboard.changed")).toHaveLength(before);
     // The rerun, from the ledger, finds the leaderboard moments dropped.
-    boardRemoved = true;
+    board = "every";
     const report = await clean();
     expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
     const sent = w.typed("tournament.leaderboard.changed").slice(before);
@@ -158,7 +165,34 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(formatReport(report)).toBe("clean");
     expect(calls.filter((c) => c === "moments.cleanup")).toHaveLength(2);
     expect(report.removed.moments).toMatchObject({ rows: 2 });
-    expect(slept).toEqual([SETTLE_MS]);
+    // One round cleans again, the next only looks that nothing came back.
+    expect(slept).toEqual([SETTLE_MS, SETTLE_MS]);
+    expect((await ledger())[0]?.finished_at).not.toBeNull();
+  });
+
+  // The Test Cup's late standings reach moments after its first cleanup: the later round drops
+  // them, and the demo cup's still go out again (#1084).
+  test("a leaderboard a later round drops still sends the default cup's again", async () => {
+    const before = w.typed("tournament.leaderboard.changed").length;
+    comesBack = "moments";
+    board = "later";
+    const report = await clean();
+    expect(report.clean).toBe(true);
+    expect(report.removed.moments).toMatchObject({ leaderboard_source: 1 });
+    expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
+    const sent = w.typed("tournament.leaderboard.changed").slice(before);
+    expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
+  });
+
+  // Agenda's removal may reach moments only after moments' residue said nothing was left: the
+  // tick fires the item's story again then. A clean round is only trusted after a second look.
+  test("rows that come back after a clean residue are cleaned before the run is called clean", async () => {
+    comesLate = "moments";
+    const report = await clean();
+    expect(report.clean).toBe(true);
+    expect(calls.filter((c) => c === "moments.cleanup")).toHaveLength(2);
+    expect(calls.filter((c) => c === "moments.residue")).toHaveLength(4);
+    expect(slept).toEqual([SETTLE_MS, SETTLE_MS, SETTLE_MS]);
     expect((await ledger())[0]?.finished_at).not.toBeNull();
   });
 
