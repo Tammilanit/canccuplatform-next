@@ -121,6 +121,24 @@ describe("the hand-over by runs", () => {
     });
   });
 
+  it("offers a box grown in the stacked pass the runs it now matches beside it (#1159)", () => {
+    const regions = [
+      box("t", at(1, 1, 6, 4)),
+      box("s", at(1, 5, 6, 2)),
+      box("r", at(7, 1, 6, 6)),
+      box("u", at(1, 7, 12, 10)),
+    ];
+    // t took s below it, so it spans r's rows: r goes to it, not to a blank band.
+    for (const order of [regions, [...regions].reverse()]) {
+      const out = handedOver(order, new Set(["s", "r"]), true);
+      expect(overlapping(out)).toEqual([]);
+      expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+        t: at(1, 1, 12, 6),
+        u: at(1, 7, 12, 10),
+      });
+    }
+  });
+
   it("returns the regions as they are when nothing waits", () => {
     const regions = [box("a", at(1, 1, 12, 12))];
     expect(handedOver(regions, new Set())).toBe(regions);

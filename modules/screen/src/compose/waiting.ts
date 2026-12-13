@@ -147,9 +147,12 @@ function fold(
   return true;
 }
 
-/** Runs over exactly the same columns that touch one above the other, joined (#984). */
-function stacks(left: readonly Run[]): Run[] {
-  const out: Run[] = [];
+/**
+ * Runs over exactly the same columns that touch one above the other, joined (#984), each with the
+ * runs it joins, so a joined run handed takes its parts out of those left.
+ */
+function stacks(left: readonly Run[]): (Run & { parts: Run[] })[] {
+  const out: (Run & { parts: Run[] })[] = [];
   for (const r of [...left].sort((a, b) => a.area.row - b.area.row)) {
     const run = out.find(
       (o) =>
@@ -157,8 +160,11 @@ function stacks(left: readonly Run[]): Run[] {
         columnsMatch(o.area, r.area) &&
         o.area.row + o.area.rows === r.area.row,
     );
-    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area } });
-    else run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
+    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area }, parts: [r] });
+    else {
+      run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
+      run.parts.push(r);
+    }
   }
   return out;
 }
@@ -212,26 +218,37 @@ export function handedOver(
     grown.set(taker, { ...area, column: start, columns: end - start });
     return true;
   };
-  // A box grown by one run may meet another it did not before: the run of show made as wide as
-  // the run above it, or as tall as a run that waited beyond the one it took. The runs left are
-  // tried again until none is handed, so no blank band stays beside a box that can take it (#1159).
-  let left = runs(regions.filter((r) => waitingIds.has(r.id)));
-  for (let handed = true; handed;) {
-    const before = left.length;
-    left = left.filter((run) => !handTo(run));
-    handed = left.length < before;
-  }
-  for (const { layer, area: run } of stacked ? stacks(left) : []) {
+  /** Hands a joined `run` to the box over its columns above it, else below: false if none. */
+  const handUpright = ({ layer, area: run }: Run): boolean => {
     const sameColumns = (r: LayoutRegion): boolean =>
       (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
     const taker =
       drawn.find((r) => sameColumns(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
       drawn.find((r) => sameColumns(r) && areaOf(r).row === run.row + run.rows);
-    if (taker === undefined) continue;
+    if (taker === undefined) return false;
     const area = areaOf(taker);
     const top = Math.min(area.row, run.row);
     const foot = Math.max(area.row + area.rows, run.row + run.rows);
     grown.set(taker, { ...area, row: top, rows: foot - top });
+    return true;
+  };
+  // A box grown by one run may meet another it did not before: the run of show made as wide as
+  // the run above it, as tall as a run that waited beyond the one it took, or a box grown down in
+  // the stacked pass now over a run's rows beside it. The runs left are tried again, beside first,
+  // the stacked pass only once none is handed beside, until none is handed (#1159).
+  let left = runs(regions.filter((r) => waitingIds.has(r.id)));
+  for (let handed = true; handed;) {
+    const before = left.length;
+    left = left.filter((run) => !handTo(run));
+    if (stacked && left.length === before) {
+      const taken = new Set(
+        stacks(left)
+          .filter(handUpright)
+          .flatMap((s) => s.parts),
+      );
+      left = left.filter((run) => !taken.has(run));
+    }
+    handed = left.length < before;
   }
   return drawn.map((r) => {
     const area = grown.get(r);
