@@ -26,3 +26,39 @@ newvapidkey() {
   for ((i = 0; i < 64; i += 2)); do esc+="\\x${hex:i:2}"; done
   printf '%b' "$esc" | base64 | tr '+/' '-_' | tr -d '=\n'
 }
+
+# Notify does not start without these (modules/notify/README.md, Environment), and without the
+# bot-admin key no command in Discord acts for anyone (contracts/admin.md). Without the service key
+# the modules trust each other on compose's public placeholder (#1062). Only an empty or missing
+# value is filled, never a set one: a new secrets key loses the stored secrets, a new VAPID key
+# every phone's push subscription, and a new service key needs every module restarted at once.
+newsecretskey() { local k; k=$(openssl rand -base64 32) || return 1; echo "1:$k"; }
+newbotadminkey() { openssl rand -hex 32; }
+newservicekey() { openssl rand -hex 32; }
+
+# fillsecrets FILE: fill the empty or missing secrets in FILE and list their names in $filled
+# (with --dry-run only that). Uses the caller's $dry, step and die.
+fillsecrets() {
+  local s
+  filled=()
+  for s in CANCCU_SECRETS_KEY:newsecretskey CANCCU_NOTIFY_VAPID_PRIVATE_KEY:newvapidkey \
+    CANCCU_BOT_ADMIN_KEY:newbotadminkey CANCCU_SERVICE_KEY:newservicekey; do fillsecret "$1" "${s%%:*}" "${s#*:}"; done
+}
+# shellcheck disable=SC2154  # $dry is the caller's
+fillsecret() {  # <file> <name> <generator>
+  local v own
+  [ -e "$1" ] && grep -qE "^$2=.+" "$1" && return 0
+  step "generate $2 in $1"
+  filled+=("$2")
+  [ "$dry" = 1 ] && return 0
+  v=$($3 2>/dev/null) || v=""
+  [ -n "$v" ] || die "cannot generate $2 (is openssl installed?)"
+  # sed -i writes a new file, which would be root's when deploy runs; the user who runs compose
+  # must still read it
+  own=$(stat -c %u:%g "$1" 2>/dev/null)
+  if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$v#" "$1"; else printf '%s=%s\n' "$2" "$v" >> "$1"; fi \
+    || die "cannot update $1"
+  chmod 600 "$1" || die "cannot chmod $1"
+  if [ -n "$own" ]; then chown "$own" "$1" || die "cannot chown $1"; fi
+  if [ -n "${SUDO_USER:-}" ]; then chown "$SUDO_USER" "$1" || die "cannot chown $1"; fi
+}

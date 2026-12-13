@@ -5,6 +5,8 @@
 # Usage: deploy [--dry-run]
 # Exit 0 = deployed, nothing new, waiting for images, or not in dev mode; 1 = the deploy failed and
 # was rolled back, or holds one that did; 2 = something is missing, unreachable or refused.
+# It fills the secrets deploy/.env lacks, as setup/install does, and recreates every service at
+# once after a new CANCCU_SERVICE_KEY (issue #1146).
 # Every run writes its result to status.json in the state directory and in the stack's
 # deploy-status volume, where the hello module reads it for its health (issue #197).
 # deploy/.env (CANCCU_ENV_FILE replaces it): CANCCU_VERSION; CANCCU_DEV_HOSTNAMES (the demo event's
@@ -23,6 +25,7 @@ for a in "$@"; do case "$a" in
 fail_msg=
 die() { fail_msg=$*; echo "error: $*" >&2; exit 2; }
 say() { echo "deploy: $*"; }
+step() { if [ "$dry" = 1 ]; then echo "would $*"; else say "$*"; fi; }
 json() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; printf '"%s"' "$s"; }
 
 tools() {
@@ -31,20 +34,22 @@ tools() {
   command -v git >/dev/null || die "git not found"
   command -v curl >/dev/null || die "curl not found"
 }
+env_file=${CANCCU_ENV_FILE:-deploy/.env}
 if [ "$dry" = 1 ]; then
   tools
-  for s in "stop unless CANCCU_VERSION in deploy/.env is dev" "check the checkout is clean and on main" \
+  echo "would stop unless CANCCU_VERSION in $env_file is dev"
+  fillsecrets "$env_file"
+  for s in "check the checkout is clean and on main" \
     "git fetch origin main" "docker pull <module>:dev for every module with a Dockerfile" \
     "wait until every image was built from origin/main (org.opencontainers.image.revision)" \
     "setup/firewall check" "git merge --ff-only origin/main and tag the images as canccuplatform-<module>:latest" \
-    "docker compose -f deploy/compose.yml up -d --wait --no-build, then check health through Caddy" \
+    "docker compose -f deploy/compose.yml up -d --wait --no-build (with --force-recreate once after a new CANCCU_SERVICE_KEY), then check health through Caddy" \
     "on failure: go back to the previous commit and images and open an issue" \
     "when healthy: give the demo event the CANCCU_DEV_HOSTNAMES and load the demo profile (once per commit and names)" \
     "write the result to status.json (state directory and the deploy-status volume)"; do echo "would $s"; done
   exit 0
 fi
 
-env_file=${CANCCU_ENV_FILE:-deploy/.env}
 version=$(envval "$env_file" CANCCU_VERSION); version=${version:-dev}
 state=${CANCCU_DEPLOY_STATE:-${STATE_DIRECTORY:-/var/lib/canccu-deploy}}
 # The compose project is named canccuplatform (deploy/compose.yml), so its deploy-status volume is this.
@@ -101,6 +106,14 @@ trap 'record $?' EXIT
 trap 'exit 143' TERM; trap 'exit 130' INT; trap 'exit 129' HUP
 tools
 
+# Written here, the file would be root's and hold nothing but the secrets: setup/install writes it.
+[ -e "$env_file" ] || die "no $env_file: run setup/install first (setup/README.md)"
+fillsecrets "$env_file"
+# A module on the old service key is refused by the others, so every service is recreated at once.
+# The mark outlives a run that stops before it switches (waiting for images, a failed pull).
+recreate=$state/recreate
+if [[ " ${filled[*]} " == *" CANCCU_SERVICE_KEY "* ]]; then : > "$recreate" || die "cannot write $recreate"; fi
+
 # git runs as the owner of the checkout, so root never writes into a user's checkout.
 owner=$(stat -c %U .) || die "cannot read the owner of $PWD"
 g() { if [ "$owner" = "$(id -un)" ]; then git "$@"; else runuser -u "$owner" -- git "$@"; fi; }
@@ -144,7 +157,10 @@ pending=$state/pending
 # deploy/Caddyfile through a bind mount, which compose up does not reload, so it is recreated when
 # the Caddyfile differs between the two commits.
 switch() {
-  docker compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans || { say "the stack did not become healthy"; return 1; }
+  local force=()
+  [ -e "$recreate" ] && force=(--force-recreate)
+  docker compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans "${force[@]}" || { say "the stack did not become healthy"; return 1; }
+  rm -f "$recreate"
   # Recreate caddy before any health check whenever the Caddyfile it runs is not the checkout's:
   # the two commits differ in it, or an earlier change never reached it.
   if [ "$caddy" = 1 ] || ! docker compose -f deploy/compose.yml exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then
@@ -329,7 +345,7 @@ fi
 changed=0
 [ "$current" = "$target" ] || changed=1
 for m in "${modules[@]}"; do [ "${new[$m]}" = "${old[$m]}" ] || changed=1; done
-[ "$changed" = 1 ] || { say "up to date at ${target:0:7}"; dev_seed; exit 0; }
+[ "$changed" = 1 ] || [ -e "$recreate" ] || { say "up to date at ${target:0:7}"; dev_seed; exit 0; }
 
 key="$target"; for m in "${modules[@]}"; do key+=" $m=${new[$m]}"; done
 if [ -f "$state/failed" ] && [ "$(cat "$state/failed")" = "$key" ]; then

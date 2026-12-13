@@ -342,8 +342,8 @@ logged "the stack is recreated on a later run when the run that filled the key s
 : > "$st/log"; dep "the run after that" 0
 notlogged "the stack is recreated once only" "compose .* up "
 
-fresh; touch "$st/bad_sha256:newhello"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a failed deploy that filled the service key" 1
-if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates the stack on the new key too"; else bad "the rollback recreates the stack on the new key too" "$(cat "$st/log")"; fi
+fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
+if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
 
 fresh; denv=$(envfile 'CANCCU_VERSION=v0.1.0\n'); cp "$denv" "$st/env.before"; dep "deploy outside dev mode, without secrets" 0
 if cmp -s "$denv" "$st/env.before"; then pass "deploy fills no secret outside dev mode"; else bad "deploy fills no secret outside dev mode" "$(cat "$denv")"; fi
