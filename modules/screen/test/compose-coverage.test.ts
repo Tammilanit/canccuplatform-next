@@ -5,16 +5,15 @@
  * sources are read only for a zone that draws them, README, Composed state) leaves every other
  * zone's version and rebuild time as they were (#1122's rule).
  */
+import { readFileSync } from "node:fs";
 import { withTenant } from "@canccu/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyFoodEvent } from "../src/compose/food.js";
 import { checkinsMoved, keepPresence } from "../src/compose/stats.js";
 import { keepVoice, playingMoved } from "../src/compose/bot-live.js";
-import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
-import { POOL_TYPES } from "../src/compose/pool.js";
+import { SHOW_TYPES } from "../src/compose/show.js";
 import type { ZoneComposed } from "../src/compose/state.js";
 import { windowChangeAt } from "../src/compose/timeline.js";
-import { WIDGETS } from "../src/studio/region-views.js";
 import { ADMIN, CTX, HOST, MIN, NOW, iso, presence, setUp, tick, world } from "./coverage-world.js";
 import type { World } from "./coverage-world.js";
 import { DATABASE_URL, TENANTS, call, harness, pairDevice, png, upload } from "./helpers.js";
@@ -22,8 +21,8 @@ import type { Harness } from "./helpers.js";
 
 /**
  * Each box type and the inputs it reads. A type with none draws only what the zone sets (`qr`'s
- * props) or has no source on main yet (`hot_game`, Moments' claim). Every type a zone can draw
- * must be listed: one added later fails the first test until it is.
+ * props) or has no source on main yet (`hot_game`, Moments' claim). Every type compose draws
+ * must be listed (DRAWN): one added later fails the first test until it is.
  */
 const TYPES: Record<string, readonly string[]> = {
   // The header's chips list the pizza orders too (#1088).
@@ -71,6 +70,33 @@ interface Input {
 }
 
 const TOURNEY_PARTS = ["leaderboard", "bracket", "progress", "finalists", "spotlights", "stat_highlights", "rivalry", "climber", "recap", "best_moments"] as const; // prettier-ignore
+
+/**
+ * The types compose draws: the cases of its view switch (widgets.ts, `fields`) and of the
+ * tournament's (tourney.ts), and the evening's stories (show.ts), read from compose itself
+ * (#1159): a type added there and nowhere else, Studio's lists included, has no entry until given one.
+ */
+const DRAWN = [
+  ...["widgets.ts", "tourney.ts"].flatMap((file) =>
+    [
+      ...readFileSync(new URL(`../src/compose/${file}`, import.meta.url), "utf8").matchAll(
+        /^\s*case "([a-z_]+)":/gm,
+      ),
+    ].map((m) => m[1] as string),
+  ),
+  ...SHOW_TYPES,
+];
+
+describe("the box types compose draws", () => {
+  it("are all read from its view switch, and each has an entry", () => {
+    // The switch moving or changing shape must fail here, not leave the list short.
+    expect(DRAWN).toEqual(expect.arrayContaining(["clock", "embed", "bracket", "rivalry"]));
+    expect(
+      DRAWN.filter((t) => !(t in TYPES)),
+      "box types with no entry",
+    ).toEqual([]);
+  });
+});
 
 describe.skipIf(!DATABASE_URL)("a zone's version follows every input its boxes read", () => {
   let h: Harness;
@@ -179,17 +205,7 @@ describe.skipIf(!DATABASE_URL)("a zone's version follows every input its boxes r
     "the line's hour moves": { scope: "own", at: (now) => windowChangeAt(now, "UTC"), apply: () => undefined }, // prettier-ignore
   };
 
-  it("lists every box type a zone can draw, and an input for every name it gives", () => {
-    const drawable = new Set<string>([
-      ...WIDGETS,
-      ...POOL_TYPES,
-      ...BUILT_IN_LAYOUTS.flatMap((l) => l.regions.flatMap((r) => r.widgets.map((e) => e.widget))),
-      "embed",
-    ]);
-    expect(
-      [...drawable].filter((t) => !(t in TYPES)),
-      "box types with no entry",
-    ).toEqual([]);
+  it("defines an input for every name a box type gives, and none no type reads", () => {
     const named = new Set(Object.values(TYPES).flat());
     expect(
       [...named].filter((n) => !(n in INPUTS)),

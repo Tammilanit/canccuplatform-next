@@ -169,14 +169,27 @@ describe("the hand-over does not follow the regions' order", () => {
   const both = <T>(regions: T[]): [T[], T[]] => [regions, [...regions].reverse()];
 
   it("takes runs that start in one column top first, whichever box comes first", () => {
-    // The lower run makes the run of show as wide as the upper one, which it then takes as its column.
+    // The lower run makes the run of show as wide as the upper one, which it then takes as its
+    // column: the runs are tried again after each growth (#1159).
     for (const regions of both([
       box("w1", at(1, 1, 8, 5)),
       box("w2", at(1, 6, 4, 5)),
       box("show", at(5, 6, 4, 5)),
     ])) {
       const out = handedOver(regions, new Set(["w1", "w2"]), false, show);
-      expect(out.map((r) => r.area)).toEqual([at(1, 6, 8, 5)]);
+      expect(out.map((r) => r.area)).toEqual([at(1, 1, 8, 10)]);
+    }
+  });
+
+  it("takes every waiting run stacked on it, above or below, not only the nearest (#1159)", () => {
+    for (const [regions, want] of [
+      [[box("w1", at(1, 1, 6, 2)), box("w2", at(1, 3, 6, 2)), box("show", at(1, 5, 6, 12))], at(1, 1, 6, 16)], // prettier-ignore
+      [[box("show", at(1, 1, 6, 12)), box("w1", at(1, 13, 6, 2)), box("w2", at(1, 15, 6, 2))], at(1, 1, 6, 16)], // prettier-ignore
+    ] as const) {
+      for (const order of both([...regions])) {
+        const out = handedOver(order, new Set(["w1", "w2"]), false, show);
+        expect(out.map((r) => r.area)).toEqual([want]);
+      }
     }
   });
 
@@ -212,6 +225,12 @@ describe("the coming hours fold by place, not by the regions' order (#1154)", ()
     const regions = [show("show", at(1, 1, 6, 8)), line("l1", at(1, 9, 6, 1)), line("l2", at(1, 10, 6, 6))]; // prettier-ignore
     expect(fold(regions)).toEqual({ show: at(1, 1, 6, 15) });
     expect(fold([...regions].reverse())).toEqual({ show: at(1, 1, 6, 15) });
+  });
+
+  it("folds two lines stacked over the run of show, not only the nearest (#1159)", () => {
+    const regions = [line("l1", at(1, 1, 6, 1)), line("l2", at(1, 2, 6, 1)), show("show", at(1, 3, 6, 14))]; // prettier-ignore
+    expect(fold(regions)).toEqual({ show: at(1, 1, 6, 16) });
+    expect(fold([...regions].reverse())).toEqual({ show: at(1, 1, 6, 16) });
   });
 
   it("folds a line between two runs of show into the one above it", () => {
