@@ -213,6 +213,24 @@ function values(r: RunRow): unknown[] {
   ];
 }
 
+/**
+ * The event's stories against the dev-only test-run cleanup (#1168): the tick reads the run of
+ * show first and fires from it later, so a cleanup that committed in between left a run fired from
+ * an item it had just dropped. Ticks share the lock (containers still tick side by side); the
+ * cleanup holds it alone, waiting for the ticks in flight, and a tick that finds it held leaves
+ * the stories for the next second.
+ */
+const STORIES_LOCK = `hashtext('moments.stories:' || current_setting('canccu.tenant'))`;
+
+export async function shareStories(c: SqlClient): Promise<boolean> {
+  const { rows } = await c.query(`SELECT pg_try_advisory_xact_lock_shared(${STORIES_LOCK}) AS ok`);
+  return (rows[0] as { ok: boolean }).ok;
+}
+
+export async function holdStories(c: SqlClient): Promise<void> {
+  await c.query(`SELECT pg_advisory_xact_lock(${STORIES_LOCK})`);
+}
+
 /** Live runs, oldest first, locked: two containers' ticks never run one twice. */
 export async function liveRuns(
   c: SqlClient,

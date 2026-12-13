@@ -18,7 +18,7 @@ import { claimKey } from "./cues/counters.js";
 import type { AppDeps } from "./http.js";
 import { lockMoment } from "./store.js";
 import { endRun } from "./story/runner.js";
-import { ensureStories, liveRuns } from "./story/store.js";
+import { ensureStories, holdStories, liveRuns } from "./story/store.js";
 import type { Story } from "./story/model.js";
 
 export interface Scope {
@@ -69,6 +69,29 @@ const BOARD = `kind = 'leaderboard' AND (data->>'tournament_id' = $1
 const named = (s: Scope) =>
   like([s.tournament_id, ...s.session_ids, ...s.match_ids, ...s.agenda_item_ids, ...s.sim_user_ids]); // prettier-ignore
 
+/**
+ * The run's items leave moments' copy of the agenda now (#1168): agenda drops them only after
+ * this, and its `agenda.item.removed` comes back through the stream later still, so meanwhile the
+ * tick fired an item's story again, its first run deleted here. Answers how many went.
+ */
+async function dropItems(c: SqlClient, s: Scope): Promise<number> {
+  const { rows } = await c.query(
+    `SELECT data->'items' AS items FROM moments_sources WHERE kind = 'agenda' AND ref = '' FOR UPDATE`,
+  );
+  const items = (rows[0] as { items?: unknown } | undefined)?.items;
+  if (!Array.isArray(items)) return 0;
+  const kept = items.filter(
+    (i: { id?: unknown } | null) => !s.agenda_item_ids.includes(String(i?.id)),
+  );
+  if (kept.length < items.length)
+    await c.query(
+      `UPDATE moments_sources SET data = jsonb_set(data, '{items}', $1::jsonb)
+       WHERE kind = 'agenda' AND ref = ''`,
+      [JSON.stringify(kept)],
+    );
+  return items.length - kept.length;
+}
+
 async function ids(c: SqlClient, sql: string, args: unknown[]): Promise<string[]> {
   return ((await c.query(sql, args)).rows as { id: string }[]).map((r) => r.id);
 }
@@ -114,6 +137,8 @@ export async function cleanMoments(
   s: Scope,
   now: Date,
 ): Promise<{ removed: Record<string, number>; override_ids: string[] }> {
+  await holdStories(c);
+  const items = await dropItems(c, s);
   const doc = await ensureStories(c);
   const ctx = { c, engine: deps.engine, now, settings: doc.settings, event: doc.event };
   for (const run of await liveRuns(c, RUNS, runArgs(s), true)) {
@@ -134,6 +159,7 @@ export async function cleanMoments(
     [moments],
   );
   const removed = await rows(c, s, runs, moments, "DELETE");
+  if (items > 0) removed.agenda_items = items;
   const claims = await deps.cues.deps.counters.forget(s.event_ids.map(claimKey));
   if (claims > 0) removed.claim_keys = claims;
   return { removed, override_ids: overrides };
