@@ -8,10 +8,10 @@ from datetime import timedelta
 
 import pytest
 from conftest import Env
-from valkey.exceptions import ConnectionError as ValkeyDown
-from valkey.exceptions import TimeoutError as ValkeyTimeout
 from test_stats import HOUR, played
 from test_stats_window import internal, settings
+from valkey.exceptions import ConnectionError as ValkeyDown
+from valkey.exceptions import TimeoutError as ValkeyTimeout
 
 
 def ranks(body: dict[str, object]) -> list[tuple[str, int | None]]:
