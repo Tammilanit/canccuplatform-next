@@ -2,14 +2,17 @@
 // copy of the agenda until agenda's `agenda.item.removed` comes back through the stream, so a
 // tick after the cleanup fired the item's story again (`fireOnce` no longer saw the deleted run)
 // and the residue found the new run and its history. The cleanup drops the run's items from the
-// copy, and a tick in flight never fires from a copy read before the cleanup.
+// copy, and a tick in flight never fires from a copy read before the cleanup. Domain events and
+// crew takes wait out the cleanup, and start nothing afterwards for a source it removed.
 import { ServiceIdentity } from "@canccu/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { handleTenantEvent } from "../src/consumer.js";
 import { agendaItems } from "../src/scene-store.js";
 import { tickTenant } from "../src/tick.js";
 import { holdStories } from "../src/story/store.js";
 import { type AppWorld, SERVICE_KEY, appWorld } from "./app.js";
+import { event } from "./fixtures.js";
 import { DATABASE_URL, T0, freshDatabase } from "./helpers.js";
 import { ITEM, TABLES, kit, story } from "./story-kit.js";
 
@@ -50,6 +53,23 @@ const SOON = story({
 const at5 = new Date(T0.getTime() + 5 * 60_000).toISOString();
 const TEST_ITEM = { ...ITEM, id: "ai_test", title: "Test Cup xyz", starts_at: at5 };
 const DEMO_ITEM = { ...ITEM, id: "it_demo", starts_at: at5 };
+// A domain trigger on the Test Cup's session, and one fired by hand.
+const OPENED = story({
+  key: "opened",
+  triggers: [{ kind: "domain", type: "tournament.registration.opened", final_only: false }],
+});
+const TAKE = story({ key: "take" });
+const opened = (id: string) =>
+  event("tournament.registration.opened", {
+    session: { id, name: "Heat", game: { id: "g_1", name: "Demo Game" } },
+  });
+const deliver = (id: string) =>
+  w.tx("demo", () =>
+    handleTenantEvent(
+      { db: w.db, engine: w.engine, flush: () => w.outbox.flush(), now: () => w.now },
+      opened(id),
+    ),
+  );
 
 const sources = async () =>
   (await pool.query(`SELECT source FROM moments_story_runs ORDER BY source`)).rows.map(
@@ -91,7 +111,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     await pool.query(`TRUNCATE ${TABLES}, moments_rule_retries`);
     w = await appWorld(pool, { devTools: true });
     const k = kit(w);
-    await k.setup([SOON]);
+    await k.setup([SOON, OPENED, TAKE]);
     await k.agenda([TEST_ITEM, DEMO_ITEM]);
   });
 
@@ -136,5 +156,41 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     await kit(w).run(2, 3);
     expect(await sources()).toEqual(["item:it_demo"]);
     expect((await dev("residue")).body.left).toEqual({});
+  });
+
+  test("a domain event while the cleanup holds the stories waits for it", async () => {
+    const held = heldTx((c) => holdStories(c));
+    await held.ready;
+    const handled = deliver("ts_other");
+    expect(await pending(handled)).toBe(true);
+    held.release();
+    await held.done;
+    await handled;
+    expect(await sources()).toEqual(["session:ts_other"]);
+  });
+
+  test("a crew take while the cleanup holds the stories waits for it", async () => {
+    const held = heldTx((c) => holdStories(c));
+    await held.ready;
+    const taken = w.call("crew", "POST", "/api/moments/storyboards/take/take", {});
+    expect(await pending(taken)).toBe(true);
+    held.release();
+    await held.done;
+    expect((await taken).statusCode).toBe(201);
+  });
+
+  test("a domain event of the run's session after the cleanup starts no run of it", async () => {
+    // It waited out the cleanup, or reached moments after it: either way its run would outlive
+    // the delete.
+    expect((await dev("cleanup")).status).toBe(200);
+    await deliver("ts_test");
+    await deliver("ts_other");
+    expect(await sources()).toEqual(["session:ts_other"]);
+    const left = (await dev("residue")).body.left as Record<string, number>;
+    expect([left.moments_story_runs, left.moments_history, left.moments_story_marks]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });

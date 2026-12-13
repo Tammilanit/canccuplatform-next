@@ -18,7 +18,7 @@ import { claimKey } from "./cues/counters.js";
 import type { AppDeps } from "./http.js";
 import { lockMoment } from "./store.js";
 import { endRun } from "./story/runner.js";
-import { ensureStories, holdStories, liveRuns } from "./story/store.js";
+import { ensureStories, holdStories, liveRuns, markCleaned } from "./story/store.js";
 import type { Story } from "./story/model.js";
 
 export interface Scope {
@@ -159,6 +159,7 @@ export async function cleanMoments(
     [moments],
   );
   const removed = await rows(c, s, runs, moments, "DELETE");
+  await markCleaned(c, runArgs(s)[0], s.session_ids);
   if (items > 0) removed.agenda_items = items;
   const claims = await deps.cues.deps.counters.forget(s.event_ids.map(claimKey));
   if (claims > 0) removed.claim_keys = claims;

@@ -216,9 +216,10 @@ function values(r: RunRow): unknown[] {
 /**
  * The event's stories against the dev-only test-run cleanup (#1168): the tick reads the run of
  * show first and fires from it later, so a cleanup that committed in between left a run fired from
- * an item it had just dropped. Ticks share the lock (containers still tick side by side); the
- * cleanup holds it alone, waiting for the ticks in flight, and a tick that finds it held leaves
- * the stories for the next second.
+ * an item it had just dropped. Ticks, domain events and takes share the lock (containers still
+ * work side by side); the cleanup holds it alone, waiting for the ones in flight. A tick that finds
+ * it held leaves the stories for the next second; an event or a take, which comes only once,
+ * waits, and then starts nothing for a source the cleanup removed (`cleanedSource`).
  */
 const STORIES_LOCK = `hashtext('moments.stories:' || current_setting('canccu.tenant'))`;
 
@@ -227,8 +228,32 @@ export async function shareStories(c: SqlClient): Promise<boolean> {
   return (rows[0] as { ok: boolean }).ok;
 }
 
+/** First in its transaction: a row lock taken before it would deadlock with the cleanup's. */
+export async function waitStories(c: SqlClient): Promise<void> {
+  await c.query(`SELECT pg_advisory_xact_lock_shared(${STORIES_LOCK})`);
+}
+
 export async function holdStories(c: SqlClient): Promise<void> {
   await c.query(`SELECT pg_advisory_xact_lock(${STORIES_LOCK})`);
+}
+
+/**
+ * The last cleanup's sources (`session:`, `match:`, `item:` ids, and its sessions' `round:` ids):
+ * an event that waited it out, or reached moments after it, must not start their stories again.
+ * Its key names no id, so neither the next cleanup's delete nor the residue counts it.
+ */
+const CLEANED = "dev:cleaned";
+
+export async function markCleaned(c: SqlClient, sources: string[], sessions: string[]) {
+  await writeMark(c, CLEANED, { sources, sessions });
+}
+
+export async function cleanedSource(c: SqlClient, source: string): Promise<boolean> {
+  const m = await readMark<{ sources: string[]; sessions: string[] }>(c, CLEANED);
+  return (
+    m !== null &&
+    (m.sources.includes(source) || m.sessions.some((id) => source.startsWith(`round:${id}:`)))
+  );
 }
 
 /** Live runs, oldest first, locked: two containers' ticks never run one twice. */
