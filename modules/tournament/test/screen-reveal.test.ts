@@ -14,7 +14,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
-import { revealSequence } from "../src/screen-reveal.js";
+import { bestStat, revealSequence } from "../src/screen-reveal.js";
 import type { RunView } from "../src/types.js";
 
 let pool: pg.Pool;
@@ -83,6 +83,19 @@ describe("the reveal's run of frames (#1090, q3 B)", () => {
       { frame: "awards", seconds: 6 },
     ]);
     expect(revealSequence("short", 0)).toEqual([{ frame: "winner", seconds: 12 }]);
+  });
+});
+
+describe("the recap's best stat (#1090)", () => {
+  const side = (...players: [string, Record<string, number>][]) => ({
+    players: players.map(([name, game_stats]) => ({ person: { name }, game_stats })),
+  });
+
+  test("kills before score, and a tie on kills shows none rather than the top score", () => {
+    expect(bestStat([side(["Nova", { kills: 24, score: 10 }], ["Pike", { kills: 9, score: 30 }])])).toEqual({ label: "Most kills", name: "Nova", value: 24 }); // prettier-ignore
+    expect(bestStat([side(["Nova", { kills: 9, score: 10 }], ["Pike", { kills: 9, score: 30 }])])).toBeNull(); // prettier-ignore
+    // Without kills at all, the top score is the stat.
+    expect(bestStat([side(["Nova", { score: 10 }], ["Pike", { score: 30 }])])).toEqual({ label: "Top score", name: "Pike", value: 30 }); // prettier-ignore
   });
 });
 
@@ -165,6 +178,18 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect(p.standings.tie).toBe("ahead on wins");
   });
 
+  test("a reveal with no standings plays no standings frame", async () => {
+    const s = await createSession(w, { label: "One" });
+    await signUp(w, s.id, ...players(4));
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    // A cup with nobody on its standings (its points taken away): nothing for the frame to draw.
+    await pool.query(`DELETE FROM tournament_points WHERE session_id = $1`, [s.id]);
+    const p = await phase();
+    expect(p).toMatchObject({ kind: "reveal", standings: null });
+    expect((p.sequence as { frame: string }[]).map((f) => f.frame)).toEqual(["winner", "places"]);
+  });
+
   test("an early bracket round's reveal holds its winner and awards, then the bracket is back", async () => {
     const s = await createSession(w, {
       mode: "team_best_of_n",
@@ -179,6 +204,8 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     await w.matches.score(s.run_id, run.matches[0]?.id ?? "");
     const p = await phase();
     expect(p).toMatchObject({ kind: "reveal", sequence: revealSequence("short", 0), recap: null });
+    // The cup points come at the bracket's end: a match's reveal says none, not "+0 cup points".
+    expect((p.results as Record<string, unknown>[]).map((r) => r.points)).toEqual([null, null]);
     w.now = new Date(w.now.getTime() + 13_000);
     expect((await phase()).kind).toBe("live");
   });

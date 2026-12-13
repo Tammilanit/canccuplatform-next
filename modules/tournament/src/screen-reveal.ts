@@ -142,8 +142,11 @@ async function standingsView(
   };
 }
 
-/** The session's best stat by the score screens' read, kills before score; none on a tie. */
-function bestStat(results: unknown): Data | null {
+/**
+ * The session's best stat by the score screens' read, kills before score; none on a tie. A tie on
+ * kills shows none: the top score is the stat only where no one has kills.
+ */
+export function bestStat(results: unknown): Data | null {
   for (const [stat, label] of [
     ["kills", "Most kills"],
     ["score", "Top score"],
@@ -154,10 +157,10 @@ function bestStat(results: unknown): Data | null {
         return typeof v === "number" ? [{ name: str((p.person as Data | null)?.name) ?? "", value: v }] : []; // prettier-ignore
       }),
     );
+    if (all.length === 0) continue;
     const top = Math.max(...all.map((x) => x.value));
     const best = all.filter((x) => x.value === top);
-    if (best.length === 1 && best[0] !== undefined)
-      return { label, name: best[0].name, value: top };
+    return best.length === 1 && best[0] !== undefined ? { label, name: best[0].name, value: top } : null; // prettier-ignore
   }
   return null;
 }
@@ -185,17 +188,20 @@ export async function revealContent(
   const r = reveal(l);
   const run = l.s.run;
   const finished = l.s.status === "finished";
+  // A bracket match's sides get their cup points at the bracket's end (settle.ts): none yet.
+  const early = isBracket(l.s) && !finished && r.match_id != null;
   return {
     match_id: r.match_id ?? null,
     advances_to: advancesTo(run, r.match_id),
     score: revealScore(run, r.match_id),
-    sequence: sequenceOf(l),
+    // No standings, no standings frame: the frame before it is not held full bleed in its place.
+    sequence: sequenceOf(l).filter((f) => f.frame !== "standings" || after.length > 0),
     results: list(r.results)
       .filter((x) => typeof x.rank === "number")
       .sort((a, b) => (a.rank as number) - (b.rank as number))
       .map((x) => {
         const people = list(x.people);
-        return { rank: x.rank, name: x.name, points: x.points, points_placing: typeof x.points_placing === "number" ? x.points_placing : null, members: people.length > 1 ? people.map((p) => ({ name: p.name })) : [] }; // prettier-ignore
+        return { rank: x.rank, name: x.name, points: early ? null : x.points, points_placing: typeof x.points_placing === "number" ? x.points_placing : null, members: people.length > 1 ? people.map((p) => ({ name: p.name })) : [] }; // prettier-ignore
       }),
     awards: list(r.awards).map((a) => ({
       name: (a.person as { name?: string } | undefined)?.name ?? "",
