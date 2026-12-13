@@ -225,6 +225,15 @@ function linesEndInAShow(
 }
 
 describe("the coming hours fold into the run of show on zones tiled at random", () => {
+  it("counts a box of no widgets as no line, as compose does (#1175)", () => {
+    const grid = { columns: 12, rows: 12 };
+    const show = { id: "show", area: { column: 1, row: 1, columns: 12, rows: 6 }, widgets: [{ widget: "agenda_now" }] }; // prettier-ignore
+    const empty = { id: "empty", area: { column: 1, row: 7, columns: 12, rows: 6 }, widgets: [] };
+    const folded = foldedLine([show, empty], (r) => r.widgets, grid);
+    expect(folded).toHaveLength(2);
+    linesEndInAShow(folded, grid, "an empty box under a run of show");
+  });
+
   it("does not depend on the regions' order, folds over no other box, and leaves no line out", () => {
     const rnd = random(1088);
     for (let i = 0; i < 10_000; i++) {
