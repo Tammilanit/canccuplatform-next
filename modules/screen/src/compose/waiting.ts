@@ -5,6 +5,7 @@
  * Its cells go to the hero when it can fill them (build.ts), else by runs to a box beside, above
  * or below it (handedOver), so the result depends on neither the regions' order nor a mirror.
  */
+import { joined, mostCells } from "./hand-over-search.js";
 import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 
 /** The types whose source is the bot's presence data: the ones a box may wait for. */
@@ -47,16 +48,18 @@ export function isUpright(layout: Layout): boolean {
 
 const rowsMatch = (a: Area, b: Area): boolean => a.row === b.row && a.rows === b.rows;
 
-interface Run {
+export interface Run {
   layer: number;
   area: Area;
+  /** The first id of its regions: a name for the run that neither order nor mirror changes. */
+  id: string;
 }
 
 /**
  * Groups of waiting regions of one layer over the same rows that touch side by side: each whole
  * chain, built left to right, so neither the regions' order nor a mirror changes them (#1154).
  */
-function runs(waiting: readonly LayoutRegion[]): Run[] {
+export function runs(waiting: readonly LayoutRegion[]): Run[] {
   const sorted = [...waiting].sort(
     (a, b) =>
       a.area.column - b.area.column || a.area.row - b.area.row || (a.layer ?? 0) - (b.layer ?? 0),
@@ -70,8 +73,11 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
         rowsMatch(o.area, r.area) &&
         o.area.column + o.area.columns === r.area.column,
     );
-    if (run === undefined) out.push({ layer, area: { ...r.area } });
-    else run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+    if (run === undefined) out.push({ layer, area: { ...r.area }, id: r.id });
+    else {
+      run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+      if (r.id < run.id) run.id = r.id;
+    }
   }
   return out;
 }
@@ -159,7 +165,7 @@ function stacks(left: readonly Run[]): Part[] {
         columnsMatch(o.area, r.area) &&
         o.area.row + o.area.rows === r.area.row,
     );
-    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area }, parts: [r] });
+    if (run === undefined) out.push({ ...r, area: { ...r.area }, parts: [r] });
     else {
       run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
       run.parts.push(r);
@@ -170,9 +176,11 @@ function stacks(left: readonly Run[]): Part[] {
 
 type Part = Run & { parts: Run[] };
 
-const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
+/** The legal takers' sides (#416, #984, #1088): along the run's whole side, above or below… */
+export const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
   columnsMatch(a, run) && (a.row + a.rows === run.row || a.row === run.row + run.rows);
-const touchesBeside = (a: Area, run: Area): boolean =>
+/** …or on its left or right. */
+export const touchesBeside = (a: Area, run: Area): boolean =>
   rowsMatch(a, run) &&
   (a.column + a.columns === run.column || a.column === run.column + run.columns);
 const cells = (a: Area): number => a.columns * a.rows;
@@ -184,21 +192,19 @@ interface Kind {
 }
 
 /**
- * The drawn regions with the waiting ones' cells handed over, by one rule run until nothing
- * changes (#1166). Each step offers every run left, at once and on the areas as grown so far, to
- * the drawn regions of its layer that touch it along a whole side, by kind in this order:
- * 1. a list that takes its column (#1088, frame 01c: the run of show) over exactly its columns,
- *    above or below it;
- * 2. a region over exactly its rows, on its left or right (#416);
- * 3. only when no run has either, on a `stacked` layout (a portrait one, whose boxes span its
- *    width, so few runs have a box beside them), the runs joined with those above and below
- *    them, to a region over exactly their columns, above or below (#984): a blank band across
- *    the screen, or a logo box under the hero, is what the background would show there.
- * Of two takers of a run's kind, the bigger takes it, then the first by id. A region picked by
- * runs beside it and above or below it grows one way: the biggest run's, the other waits. The
- * steps go on until none is handed, since a region grown by one run may meet another (#1159).
- * So neither the regions' order nor a mirror of the layout decides, and a taker matching the
- * run's whole side never grows over another box (#1121).
+ * The drawn regions with the waiting ones' cells handed over so that the fewest cells stay blank
+ * (#1177). A run goes to a drawn region of its layer that touches it along a whole side, matched
+ * on its area as grown so far (#1121), so a region grown by one run may meet another (#1159):
+ * - a list that takes its column (#1088, frame 01c: the run of show), above or below it;
+ * - a region on its left or right (#416);
+ * - on a `stacked` layout (a portrait one, whose boxes span its width, so few runs have a box
+ *   beside them), any region above or below it (#984): a blank band across the screen, or a
+ *   logo box under the hero, is what the background would show there.
+ * Of every way to hand the runs so, the one that draws the most cells wins (hand-over-search.ts).
+ * The rules' own choice (byTheRules) stands when it draws as many, or past the search's limit;
+ * of other equal ones, the first by the kinds' order above (the stacked kind last), the bigger
+ * run, the bigger taker, then by id. So neither the regions' order nor a mirror of the layout
+ * decides, and a taker matching the run's whole side never grows over another box.
  */
 export function handedOver(
   regions: readonly LayoutRegion[],
@@ -208,6 +214,57 @@ export function handedOver(
 ): readonly LayoutRegion[] {
   if (waitingIds.size === 0) return regions;
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
+  const left = runs(regions.filter((r) => waitingIds.has(r.id)));
+  const rules = byTheRules(drawn, left, stacked, wantsColumn);
+  const takers = [...drawn].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const named = [...left].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const rank = (r: LayoutRegion, a: Area, run: Run): number => {
+    if ((r.layer ?? 0) !== run.layer) return -1;
+    if (touchesAboveOrBelow(a, run.area)) return wantsColumn(r) ? 0 : stacked ? 2 : -1;
+    return touchesBeside(a, run.area) ? 1 : -1;
+  };
+  const best = mostCells(
+    takers.map((r) => r.area),
+    named.map((run) => run.area),
+    (areas, open) =>
+      open.flatMap((run) =>
+        takers.flatMap((r, taker) => {
+          const k = rank(r, areas[taker] as Area, named[run] as Run);
+          return k < 0 ? [] : [{ taker, run, rank: k }];
+        }),
+      ),
+  );
+  const handed = [...rules].reduce((sum, [r, a]) => sum + cells(a) - cells(r.area), 0);
+  const grown = new Map(rules);
+  if (best !== undefined && best.cells > handed) {
+    grown.clear();
+    best.by.forEach((taker, run) => {
+      const r = takers[taker];
+      if (r !== undefined) grown.set(r, joined(grown.get(r) ?? r.area, (named[run] as Run).area));
+    });
+  }
+  return drawn.map((r) => {
+    const area = grown.get(r);
+    return area === undefined ? r : { ...r, area };
+  });
+}
+
+/**
+ * The hand-over by the rules alone, one rule run until nothing changes (#1166), which wins a tie
+ * of cells. Each step offers every run left, at once and on the areas as grown so far, to the
+ * drawn regions of its layer that touch it along a whole side, by kind in this order: the run of
+ * show over its columns; a region over its rows, beside it; only when no run has either, on a
+ * stacked layout, the runs joined with those above and below them, to a region over exactly
+ * their columns (#984). Of two takers of a run's kind, the bigger takes it, then the first by id.
+ * A region picked by runs beside it and above or below it grows one way: the biggest run's, the
+ * other waits. The steps go on until none is handed.
+ */
+function byTheRules(
+  drawn: readonly LayoutRegion[],
+  runsLeft: readonly Run[],
+  stacked: boolean,
+  wantsColumn: (r: LayoutRegion) => boolean,
+): Map<LayoutRegion, Area> {
   const grown = new Map<LayoutRegion, Area>();
   const areaOf = (r: LayoutRegion): Area => grown.get(r) ?? r.area;
   const column: Kind = { vertical: true, takes: (a, r, run) => wantsColumn(r) && touchesAboveOrBelow(a, run) }; // prettier-ignore
@@ -223,7 +280,7 @@ export function handedOver(
     }
     return [];
   };
-  let left = runs(regions.filter((r) => waitingIds.has(r.id)));
+  let left = runsLeft;
   for (;;) {
     let step = left.flatMap((run) => offer({ ...run, parts: [run] }, [column, beside]));
     if (step.length === 0 && stacked) step = stacks(left).flatMap((s) => offer(s, [upright]));
@@ -235,19 +292,9 @@ export function handedOver(
       if (!way.has(h.taker)) way.set(h.taker, h.vertical);
     }
     const kept = step.filter((h) => way.get(h.taker) === h.vertical);
-    for (const { taker, part } of kept) {
-      const [a, b] = [areaOf(taker), part.area];
-      const col = Math.min(a.column, b.column);
-      const row = Math.min(a.row, b.row);
-      const columns = Math.max(a.column + a.columns, b.column + b.columns) - col;
-      const rows = Math.max(a.row + a.rows, b.row + b.rows) - row;
-      grown.set(taker, { column: col, row, columns, rows });
-    }
+    for (const { taker, part } of kept) grown.set(taker, joined(areaOf(taker), part.area));
     const taken = new Set(kept.flatMap((h) => h.part.parts));
     left = left.filter((run) => !taken.has(run));
   }
-  return drawn.map((r) => {
-    const area = grown.get(r);
-    return area === undefined ? r : { ...r, area };
-  });
+  return grown;
 }

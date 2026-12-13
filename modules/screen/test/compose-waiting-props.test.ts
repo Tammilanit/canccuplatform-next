@@ -12,8 +12,11 @@ import {
   foldedLine,
   handedOver,
   isUpright,
+  runs,
   showsRunOfShow,
   takesColumn,
+  touchesAboveOrBelow,
+  touchesBeside,
 } from "../src/compose/waiting.js";
 import { facts, overlapping } from "./waiting-kit.js";
 import {
@@ -116,6 +119,66 @@ function nothingLeftBlank(c: Case, out: readonly LayoutRegion[], text: string): 
   }
 }
 
+const cellsOf = (regions: readonly { area: Area }[]): number =>
+  regions.reduce((sum, r) => sum + r.area.columns * r.area.rows, 0);
+
+/**
+ * The most cells the runs can hand over (#1177), by trying every order of every legal hand-over:
+ * a run to a drawn box of its layer, matched on its area as grown so far, beside it over its
+ * rows, or above or below over its columns when that box takes its column or the layout is
+ * stacked. Compose's own rules say what is legal; its search is not used.
+ */
+function mostCells(c: Case): number {
+  const layout = { grid: c.grid } as Layout;
+  const drawn = c.regions.filter((r) => !c.waiting.has(r.id));
+  const left = runs(c.regions.filter((r) => c.waiting.has(r.id)));
+  const seen = new Map<string, number>();
+  const most = (areas: readonly Area[], taken: readonly boolean[]): number => {
+    const key = JSON.stringify([areas, taken]);
+    const known = seen.get(key);
+    if (known !== undefined) return known;
+    let best = 0;
+    left.forEach((run, i) => {
+      if (taken[i] === true) return;
+      drawn.forEach((r, j) => {
+        const a = areas[j] as Area;
+        const vertical = c.stacked || (c.runOfShow && takesColumn(r, r.widgets, layout));
+        const legal =
+          (r.layer ?? 0) === run.layer &&
+          (touchesBeside(a, run.area) || (vertical && touchesAboveOrBelow(a, run.area)));
+        if (!legal) return;
+        const column = Math.min(a.column, run.area.column);
+        const row = Math.min(a.row, run.area.row);
+        const grown = {
+          column,
+          row,
+          columns: Math.max(a.column + a.columns, run.area.column + run.area.columns) - column,
+          rows: Math.max(a.row + a.rows, run.area.row + run.area.rows) - row,
+        };
+        const then = most(
+          areas.map((x, k) => (k === j ? grown : x)),
+          taken.map((x, k) => x || k === i),
+        );
+        best = Math.max(best, run.area.columns * run.area.rows + then);
+      });
+    });
+    seen.set(key, best);
+    return best;
+  };
+  return most(
+    drawn.map((r) => r.area),
+    left.map(() => false),
+  );
+}
+
+/** The fewest cells blank (#1177): the drawn boxes cover as many cells as the oracle finds. */
+function fewestBlank(c: Case, out: readonly LayoutRegion[], text: string): void {
+  const drawn = c.regions.filter((r) => !c.waiting.has(r.id));
+  expect(cellsOf(out), `cells are left blank that another hand-over draws; ${text}`).toBe(
+    cellsOf(drawn) + mostCells(c),
+  );
+}
+
 /** Mirrors (#1166): the layout mirrored top to bottom or left to right gives the result mirrored. */
 function mirrors(c: Case, out: readonly LayoutRegion[], text: string): void {
   for (const axis of ["rows", "columns"] as const) {
@@ -128,7 +191,10 @@ function mirrors(c: Case, out: readonly LayoutRegion[], text: string): void {
   }
 }
 
-/** The four rules (#1153), nothing left blank and mirrors (#1166): checked on one case, the failing one named. */
+/**
+ * The four rules (#1153), nothing left blank and mirrors (#1166), the fewest cells blank (#1177):
+ * checked on one case, the failing one named.
+ */
 function check(name: string, c: Case, order: () => readonly LayoutRegion[]): void {
   const text = caseText(name, c);
   expect(overlapping(c.regions), `the case itself overlaps; ${text}`).toEqual([]);
@@ -150,6 +216,7 @@ function check(name: string, c: Case, order: () => readonly LayoutRegion[]): voi
   if (c.waiting.size === 0)
     expect(out, `nothing waits, yet a box grew; ${text}`).toEqual(c.regions);
   nothingLeftBlank(c, out, text);
+  fewestBlank(c, out, text);
   mirrors(c, out, text);
 }
 
