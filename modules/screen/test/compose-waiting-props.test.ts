@@ -1,0 +1,198 @@
+// The waiting boxes' rules on every layout (#1154), not only the cases of the last bug (#1002,
+// #1091, #1139): over the built-ins, landscape and portrait, every set of boxes waiting, with
+// and without the run of show and a showcase, and over zones tiled at random. Seeded: a failure
+// names its case, and the seed runs it again.
+import { describe, expect, it } from "vitest";
+import { buildRegions } from "../src/compose/build.js";
+import type { BuildInput } from "../src/compose/build.js";
+import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
+import type { Area, Layout, LayoutRegion } from "../src/compose/layouts.js";
+import { traded } from "../src/compose/showcase.js";
+import { foldedLine, handedOver, isUpright, takesColumn } from "../src/compose/waiting.js";
+import { facts, overlapping } from "./waiting-kit.js";
+import { covers, pick, random, shuffle, subset, subsets, tiling } from "./waiting-props-kit.js";
+
+interface Case {
+  regions: readonly LayoutRegion[];
+  waiting: ReadonlySet<string>;
+  stacked: boolean;
+  /** The run of show takes its column (takesColumn) when on. */
+  runOfShow: boolean;
+  grid: Layout["grid"];
+}
+
+const caseText = (name: string, c: Case): string =>
+  `${name}: ${JSON.stringify({
+    waiting: [...c.waiting],
+    stacked: c.stacked,
+    runOfShow: c.runOfShow,
+    regions: c.regions.map((r) => ({
+      id: r.id,
+      area: r.area,
+      layer: r.layer ?? 0,
+      widgets: r.widgets.map((w) => w.widget),
+    })),
+  })}`;
+
+const areaMap = (regions: readonly { id: string; area: Area }[]): Record<string, Area> =>
+  Object.fromEntries(regions.map((r) => [r.id, r.area]));
+
+const handOver = (c: Case, regions = c.regions): readonly LayoutRegion[] => {
+  const layout = { grid: c.grid } as Layout;
+  return handedOver(regions, c.waiting, c.stacked, (r) =>
+    c.runOfShow ? takesColumn(r, r.widgets, layout) : false,
+  );
+};
+
+/** The four rules (#1153): checked on one case, the failing one named in full. */
+function check(name: string, c: Case, order: () => readonly LayoutRegion[]): void {
+  const text = caseText(name, c);
+  expect(overlapping(c.regions), `the case itself overlaps; ${text}`).toEqual([]);
+  const out = handOver(c);
+  expect(overlapping(out), `a grown box overlaps another; ${text}`).toEqual([]);
+  const before = areaMap(c.regions);
+  for (const r of out) {
+    const own = before[r.id] as Area;
+    expect(covers(r.area, own), `${r.id} no longer covers its own area; ${text}`).toBe(true);
+  }
+  expect(
+    out.map((r) => r.id),
+    `the drawn boxes are not those left; ${text}`,
+  ).toEqual(c.regions.filter((r) => !c.waiting.has(r.id)).map((r) => r.id));
+  const shuffled = order();
+  expect(areaMap(handOver(c, shuffled)), `the regions' order changes the result; ${text}`).toEqual(
+    areaMap(out),
+  );
+  if (c.waiting.size === 0)
+    expect(out, `nothing waits, yet a box grew; ${text}`).toEqual(c.regions);
+}
+
+describe("the hand-over's rules on every built-in layout", () => {
+  it("holds for every set of waiting boxes, every hero trade, the run of show on and off", () => {
+    const rnd = random(1154);
+    let cases = 0;
+    for (const layout of BUILT_IN_LAYOUTS) {
+      const ids = layout.regions.map((r) => r.id);
+      for (const heroRegion of [null, ...ids]) {
+        const regions = traded(layout.regions, {}, heroRegion);
+        for (const waiting of subsets(ids)) {
+          for (const runOfShow of [false, true]) {
+            const c = {
+              regions,
+              waiting: new Set(waiting),
+              stacked: isUpright(layout),
+              runOfShow,
+              grid: layout.grid,
+            };
+            check(`${layout.id}, hero in ${String(heroRegion)}`, c, () => shuffle(rnd, regions));
+            cases++;
+          }
+        }
+      }
+    }
+    expect(cases).toBeGreaterThan(1000);
+  });
+});
+
+describe("the hand-over's rules on zones tiled at random", () => {
+  // The zone's own box sizes may tile a grid any way (#405): the rules hold on all of them.
+  it.each([1, 2, 3, 4])("holds for 6,000 tilings, seed %i", (seed) => {
+    const rnd = random(seed);
+    for (let i = 0; i < 6000; i++) {
+      const grid = pick(rnd, [
+        { columns: 12, rows: 12 },
+        { columns: 6, rows: 16 },
+        { columns: 4, rows: 4 },
+      ]);
+      const regions = tiling(rnd, grid);
+      const c = {
+        regions,
+        waiting: new Set(subset(rnd, regions).map((r) => r.id)),
+        stacked: rnd() < 0.5,
+        runOfShow: rnd() < 0.5,
+        grid,
+      };
+      check(`seed ${String(seed)}, case ${String(i)}`, c, () => shuffle(rnd, regions));
+    }
+  });
+});
+
+describe("the coming hours fold into the run of show on zones tiled at random", () => {
+  it("does not depend on the regions' order, and folds over no other box", () => {
+    const rnd = random(1088);
+    for (let i = 0; i < 10_000; i++) {
+      const grid = pick(rnd, [
+        { columns: 12, rows: 12 },
+        { columns: 6, rows: 16 },
+      ]);
+      const regions = tiling(rnd, grid);
+      const text = `case ${String(i)}: ${JSON.stringify(regions)}`;
+      const folded = foldedLine(regions, (r) => r.widgets, grid);
+      expect(overlapping(folded), `a fold overlaps a box; ${text}`).toEqual([]);
+      const again = foldedLine(shuffle(rnd, regions), (r) => r.widgets, grid);
+      expect(areaMap(again), `the regions' order changes the fold; ${text}`).toEqual(
+        areaMap(folded),
+      );
+    }
+  });
+});
+
+describe("the composed boxes' rules on every built-in layout", () => {
+  const STATS = [{ widget: "stats" }];
+  const CLOCK = [{ widget: "clock" }];
+  const SHOW = [{ widget: "agenda_now" }];
+
+  /** The zone: the boxes in `waiting` show only empty statistics, the others something else. */
+  function input(
+    layout: Layout,
+    waiting: readonly string[],
+    runOfShow: boolean,
+    heroRegion: string | null,
+    portrait: boolean,
+    showcase?: "keep",
+  ): BuildInput {
+    const regions = Object.fromEntries(
+      layout.regions.map((r) => {
+        const show = runOfShow && r.widgets.some((w) => w.widget === "agenda_now");
+        return [r.id, { widgets: waiting.includes(r.id) ? STATS : show ? SHOW : CLOCK }];
+      }),
+    );
+    return {
+      zone: { key: "main", layoutId: layout.id, regions, header: "shared", heroRegion },
+      windowLayoutId: null,
+      themeLayouts: [],
+      portrait,
+      facts,
+      ...(showcase === undefined ? {} : { showcase }),
+    };
+  }
+
+  it("never overlaps, keeps each box over its own area, and grows nothing with none waiting", () => {
+    const rnd = random(4511);
+    for (const layout of BUILT_IN_LAYOUTS) {
+      const ids = layout.regions.map((r) => r.id);
+      for (let i = 0; i < 300; i++) {
+        const waiting = i === 0 ? [] : subset(rnd, ids);
+        const heroRegion = rnd() < 0.5 ? null : pick(rnd, ids);
+        const runOfShow = rnd() < 0.5;
+        const showcase = rnd() < 0.5 ? "keep" : undefined;
+        const portrait = rnd() < 0.5;
+        const given = input(layout, waiting, runOfShow, heroRegion, portrait, showcase);
+        const text = `${layout.id}: ${JSON.stringify({ waiting, heroRegion, runOfShow, showcase, portrait })}`; // prettier-ignore
+        const out = buildRegions(given).regions.filter((r) => !r.id.startsWith("_"));
+        expect(overlapping(out), `boxes overlap; ${text}`).toEqual([]);
+        const own = areaMap(traded(layout.regions, given.zone.regions, heroRegion));
+        const hero = out.find((r) => r.role === "hero");
+        // The hero fills first (contracts/screen.md): grown as for a showcase, the boxes it keeps
+        // stack beside it by the growth's rule, so only the hero then keeps its own area.
+        const filled = hero !== undefined && !covers(own[hero.id] as Area, hero.area);
+        for (const r of filled ? [hero] : out) {
+          expect(covers(r.area, own[r.id] as Area), `${r.id} left its own area; ${text}`).toBe(
+            true,
+          );
+        }
+        if (waiting.length === 0) expect(areaMap(out), `a box grew; ${text}`).toEqual(own);
+      }
+    }
+  });
+});
