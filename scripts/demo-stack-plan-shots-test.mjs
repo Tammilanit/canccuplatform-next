@@ -165,10 +165,13 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   });
   // The header with and without a chip at 2560 × 1440 in every theme (#1107, WIDE_VIEWS): a PR
   // that changes either view takes them all, beside its 1920 shots.
-  check("a change to the header's views takes them at 2560 × 1440 in every theme", () => {
+  check("a change to the header's views takes them at 2560 × 1440 in every theme, and 1920 too", () => {
     const themes = ["terminal", "level-up", "esports", "arcade", "synthwave", "cozy-lan", "daylight", "default"]; // prettier-ignore
     const wide = (out, view) => listed(out).filter((n) => n.endsWith(`-screen-${view}-2560x1440`)).sort(); // prettier-ignore
     const every = (view) => themes.map((t) => `theming-${t}-screen-${view}-2560x1440`).sort();
+    // The header with chips due is one of every theme's views at 1920 × 1080 too.
+    const nightly = shots("demo-screenshots.mjs", "--groups", "screens");
+    for (const t of themes) assert.ok(nightly.includes(`theming-${t}-screen-header-chips-dashboard-1920x1080.png`), t); // prettier-ignore
     assert.deepEqual(wide(pr("modules/screen/player/src/header-chips.ts"), "header-chips-dashboard"), every("header-chips-dashboard")); // prettier-ignore
     assert.deepEqual(wide(pr("modules/screen/player/src/hero.css"), "pulse-chart-hero"), every("pulse-chart-hero")); // prettier-ignore
   });

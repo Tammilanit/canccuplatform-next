@@ -96,6 +96,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
 export const themedLayoutViews = (theme) => [
   ["dashboard-showcase", "dashboard"],
   ["dashboard-chat", "dashboard"],
+  // The header with chips due (#1107; pvb-shots.mjs, HEADER_HANDS), at 2K too (WIDE_VIEWS).
+  ["header-chips-dashboard", "dashboard"],
   // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
   ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
   // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead
