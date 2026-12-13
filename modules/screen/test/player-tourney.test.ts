@@ -258,25 +258,6 @@ describe("the tournament's phases on the whole stage", () => {
     expect(plain.querySelector(".canccu-widget__tw-footage")).toBeNull();
   });
 
-  it("reveals the winner in gold with the score, the MVP with a star and stat, and the moves", () => {
-    const el = drawn({
-      kind: "reveal",
-      hype: "after",
-      results: [{ rank: 1, name: "Team Alpha" }],
-      score: { winner: 13, other: 9 },
-      advances_to: "the final",
-      awards: [{ name: "Nova", award: "MVP", points: 1, stat: "24 kills" }],
-      moves: [{ name: "Nova", before: 3, after: 1, move: "up" }],
-    });
-    expect(texts(el, ".canccu-widget__tourney-winner")).toEqual(["Team Alpha wins"]);
-    expect(texts(el, ".canccu-widget__tourney-lead")).toEqual(["13 to 9 · into the final"]);
-    expect(texts(el, ".canccu-widget__tourney-mvp-name")).toEqual(["Nova★ +1"]);
-    expect(texts(el, ".canccu-widget__tourney-mvp-stat")).toEqual(["24 kills"]);
-    expect(texts(el, ".canccu-widget__tourney-move--up")).toEqual(["Nova 3rd → 1st2"]);
-    expect(el.querySelectorAll(".canccu-widget__tourney-moves")).toHaveLength(1);
-    expect(el.querySelector(".canccu-widget__tourney-confetti")).not.toBeNull();
-  });
-
   it("races to the final: avatars, bars, the cut's label on the first row out, who needs what", () => {
     const rows = [
       { rank: 1, name: "Player Five", points: 14, in_final: true },

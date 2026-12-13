@@ -16,6 +16,7 @@ import { textOf } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { WINDOW } from "./tourney-window.js";
+import { bleedUntil } from "./tourney-reveal.js";
 
 type Data = Record<string, unknown>;
 
@@ -91,6 +92,14 @@ function hotUntil(facts: ZoneFacts): number | null {
   return HOT.has(kind) && Number.isFinite(end) && facts.now.getTime() < end ? end : null;
 }
 
+/** The reveal's full-bleed run, while it plays (#1090, decision q2 A): its end, else null. */
+function bleedEnd(facts: ZoneFacts): number | null {
+  const phase = facts.tourney?.phase;
+  if (phase?.kind !== "reveal") return null;
+  const end = bleedUntil(phase, phase.since);
+  return end !== null && facts.now.getTime() < end ? end : null;
+}
+
 /**
  * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
  * the whole screen anyway) or a food update.
@@ -113,10 +122,12 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   if (phase.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
-  // Only last call to scoring: the race and the phases after scoring keep the rotation's rank.
-  const window = WINDOW.has(phase.kind);
+  // Last call to the reveal's recap (#1090): the race and the final's phases keep the rotation's rank.
+  const window = WINDOW.has(phase.kind) || phase.kind === "reveal";
+  // The reveal's run is full bleed: over the header and the ticker, an announcement waiting.
+  const bleed = bleedEnd(facts) !== null;
   const hot = window && hotUntil(facts) !== null;
-  const beside = window && !hot && others.some(besideStory);
+  const beside = window && !hot && !bleed && others.some(besideStory);
   return {
     // A claim id (contracts/screen.md, The tournament's hero), no Valkey key.
     id: ["tournament", id, phase.kind].join(":"),
@@ -128,16 +139,16 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     // The session's start: the same for every build of the phase, so placement never flaps.
     starts_at: typeof session.starts_at === "string" ? session.starts_at : facts.now.toISOString(),
     ends_at: null,
-    regions: hot ? ["full"] : beside ? ["hero", "rail"] : ["full", "hero", "rail"],
+    regions: hot || bleed ? ["full"] : beside ? ["hero", "rail"] : ["full", "hero", "rail"],
     expires_at: null,
     sound: null,
     steps: null,
     on_end: "resume",
     effect: null,
     hero_min_share: null,
-    keep_ticker: true,
-    keep_header: true,
-    main_hero: window && !hot,
+    keep_ticker: !bleed,
+    keep_header: !bleed,
+    main_hero: window && !hot && !bleed,
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
@@ -194,6 +205,7 @@ export function tourneyChangeAt(facts: ZoneFacts): number | null {
   const at = facts.tourney?.changes_at;
   const ms = typeof at === "string" ? Date.parse(at) : NaN;
   // The hottest phase's first minute ends: the story makes room beside it then.
-  const times = [ms, hotUntil(facts) ?? NaN].filter(Number.isFinite);
+  // The hottest phase's first minute ends, or the reveal's full-bleed run: the zone is built again.
+  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN].filter(Number.isFinite);
   return times.length === 0 ? null : Math.min(...times);
 }

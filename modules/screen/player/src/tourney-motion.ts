@@ -38,7 +38,7 @@ function reset(el: HTMLElement): void {
 export function countUps(root: ParentNode, still: boolean): void {
   for (const el of root.querySelectorAll<HTMLElement>(COUNT)) {
     if (el.dataset.canccuCounted !== undefined) continue;
-    const card = el.closest(".canccu-widget__tourney-deal");
+    const card = el.closest(".canccu-widget__tourney-deal, .canccu-widget__tr-frame");
     if (card !== null && !card.classList.contains("canccu-is-on")) continue;
     const text = el.textContent;
     el.dataset.canccuCounted = text;
@@ -58,10 +58,80 @@ export function countUps(root: ParentNode, still: boolean): void {
 }
 
 /**
+ * The reveal's run of full frames (#1090): the one whose times hold the clock is on, so every
+ * screen of a zone shows the same frame; before the first, the first, and after the last, the last
+ * (the zone is built again then, src/compose/tourney.ts).
+ */
+export function turnFrames(root: ParentNode, nowMs: number): void {
+  for (const seq of root.querySelectorAll<HTMLElement>(".canccu-widget__tr-seq")) {
+    const frames = [...seq.children] as HTMLElement[];
+    const time = (frame: HTMLElement, c: string) => Date.parse(frame.querySelector(`time.canccu-widget__tr-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
+    let on = frames.findIndex((fr) => time(fr, "from") <= nowMs && nowMs < time(fr, "until"));
+    if (on < 0) on = nowMs < time(frames[0] ?? seq, "from") ? 0 : frames.length - 1;
+    frames.forEach((fr, i) => {
+      const was = fr.classList.contains("canccu-is-on");
+      fr.classList.toggle("canccu-is-on", i === on);
+      // Its rows measure their slide again the next time it comes on (slideRows).
+      if (i !== on) delete fr.dataset.canccuSlid;
+      // A frame counts its numbers up as it comes on.
+      if (!was && i === on) for (const n of fr.querySelectorAll<HTMLElement>(COUNT)) reset(n);
+    });
+  }
+}
+
+const ROW = "canccu-widget__tr-row";
+const FROM = `${ROW}--from-`;
+
+/** Where an element sits in the layout, transforms aside: a row mid-slide measures at rest. */
+function restAt(el: HTMLElement): { x: number; y: number } {
+  let [x, y, at]: [number, number, Element | null] = [0, 0, el];
+  for (; at instanceof HTMLElement; at = at.offsetParent) [x, y] = [x + at.offsetLeft, y + at.offsetTop]; // prettier-ignore
+  return { x, y };
+}
+
+/**
+ * The standings frame's rows slide from the old order to the new (#1090, r3-08s4: "rows sliding
+ * from the old order to the new"): each moved row is given, in the frame's own units, how far its
+ * row in the old order (`tr-row--from-3`, compose) lies from its own, and the look slides it from
+ * there to rest (tourney-reveal-board.css, none at the `none` motion level). Measured once per
+ * frame on, after the fits; the rows may sit in two or three columns, so a move can cross them.
+ */
+export function slideRows(root: ParentNode, again = true): void {
+  const frames = root.querySelectorAll<HTMLElement>(".canccu-widget__tr-frame.canccu-is-on:not([data-canccu-slid])"); // prettier-ignore
+  let later = false;
+  for (const frame of frames) {
+    const rows = [...frame.querySelectorAll<HTMLElement>(`.${ROW}`)];
+    // Not laid out yet (a screen's first draw is measured before its root is on the page).
+    if (!frame.isConnected || rows.every((r) => r.offsetWidth === 0)) {
+      later = rows.length > 0;
+      continue;
+    }
+    frame.dataset.canccuSlid = "";
+    const at = rows.map(restAt);
+    const last = rows.at(-1);
+    const below = Math.max(...at.map((p) => p.y)) + (last?.offsetHeight ?? 0);
+    rows.forEach((row, i) => {
+      const from = [...row.classList].find((c) => c.startsWith(FROM))?.slice(FROM.length);
+      if (from === undefined) return;
+      const here = at[i] ?? { x: 0, y: 0 };
+      const there = from === "below" ? { x: here.x, y: below } : at[Number(from)];
+      if (there === undefined) return;
+      row.style.setProperty("--canccu-tr-dx", `${String(there.x - here.x)}px`);
+      row.style.setProperty("--canccu-tr-dy", `${String(there.y - here.y)}px`);
+    });
+  }
+  // Once more on the next frame, before it paints: the slide waits 700 ms, so it starts right.
+  if (later && again)
+    requestAnimationFrame(() => {
+      slideRows(root, false);
+    });
+}
+
+/**
  * The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, the evening's
  * footage (q7), next up.
  */
-const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000 }; // prettier-ignore
+const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000, recap: 20_000, standings: 15_000, "standings-wide": 20_000 }; // prettier-ignore
 /** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
 export const FRAME_MS = 10_000;
 const PAGE = "canccu-widget__tw-page--";
@@ -80,7 +150,8 @@ function shows(page: HTMLElement | undefined, turn: number, hold: number, round:
 /**
  * One page of each live cycle is on: the one the server's clock plays now, so every screen of a
  * zone agrees, with the share of its hold gone for its footer's bar. The called matches' frames
- * take turns the same way.
+ * take turns the same way. A cycle after a `time.tw-cycle-from` turns from that time (the reveal's
+ * pages from its run's end), else from the clock's zero.
  */
 export function turnPages(root: ParentNode, nowMs: number): void {
   for (const cycle of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-cycle")) {
@@ -90,7 +161,10 @@ export function turnPages(root: ParentNode, nowMs: number): void {
       return HOLDS[kind] ?? FRAME_MS;
     });
     const total = holds.reduce((a, b) => a + b, 0);
-    const at = total === 0 ? 0 : nowMs % total;
+    const mark = cycle.previousElementSibling;
+    const from = mark?.matches("time.canccu-widget__tw-cycle-from") ? Date.parse(mark.getAttribute("datetime") ?? "") : NaN; // prettier-ignore
+    const clock = nowMs - (Number.isFinite(from) ? from : 0);
+    const at = total === 0 ? 0 : ((clock % total) + total) % total;
     const starts = holds.map((_, i) => holds.slice(0, i).reduce((a, b) => a + b, 0));
     // The footage's turn stays in the cycle while footage rotates (compose, tourney-phase.ts), so
     // the round's length never changes with the slot. A turn with no item of its own goes to the

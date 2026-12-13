@@ -17,10 +17,16 @@ export interface PointsTable {
   no_show: number;
 }
 
+/** The screens' fixed icon set for awards (#1090, r2-08a): the medal is the default. */
+export const AWARD_ICONS = ["star", "crosshair", "bolt", "medal"] as const;
+export type AwardIcon = (typeof AWARD_ICONS)[number];
+
 export interface AwardType {
   id: string;
   name: string;
   points: number;
+  /** Additive (#1090): kept without one before it, read as the medal. */
+  icon?: AwardIcon;
 }
 
 export interface TournamentSettings {
@@ -144,6 +150,8 @@ export interface RunSide {
 export interface RunMatch {
   id: string;
   round: number;
+  /** The match's group in its round of the run's format (contracts/matches.md). */
+  group?: number;
   label: string;
   state: "waiting" | "playing" | "scoring" | "scored";
   sides: RunSide[];
@@ -201,8 +209,8 @@ export interface RunView {
   rooms: { room_key: string; channel_id: string; name: string }[];
   requests: RunRequest[];
   placements: RunPlacement[] | null;
-  /** The core's built format, frozen at Lock: its rounds and each round's groups (matches). */
-  format?: { rounds: { groups?: unknown[] | null }[] } | null;
+  /** The core's built format, frozen at Lock: its id, its rounds and each round's groups (matches). */
+  format?: { id?: string; rounds: { groups?: unknown[] | null }[] } | null;
   delay_minutes: number;
   revision: number;
 }

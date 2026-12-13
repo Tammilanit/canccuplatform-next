@@ -4,7 +4,15 @@
  */
 import { invalid } from "./errors.js";
 import { DEFAULT_SETTINGS } from "./store.js";
-import type { AwardType, Mode, PointsTable, RunSettings, TournamentSettings } from "./types.js";
+import { AWARD_ICONS } from "./types.js";
+import type {
+  AwardIcon,
+  AwardType,
+  Mode,
+  PointsTable,
+  RunSettings,
+  TournamentSettings,
+} from "./types.js";
 import { bool, int, oneOf } from "./validate.js";
 import type { Body } from "./validate.js";
 
@@ -47,7 +55,10 @@ function awardsOf(v: unknown, base: AwardType[]): AwardType[] {
       throw invalid(`settings.award_types[${i}].id`, "lowercase letters, digits and _");
     if (typeof name !== "string" || name.trim() === "" || name.length > 60)
       throw invalid(`settings.award_types[${i}].name`, "1 to 60 characters");
-    return { id, name: name.trim(), points: int(a, "points", 0, 100, 0) };
+    const icon = a.icon ?? "medal";
+    if (!AWARD_ICONS.includes(icon as AwardIcon))
+      throw invalid(`settings.award_types[${i}].icon`, `one of ${AWARD_ICONS.join(", ")}`);
+    return { id, name: name.trim(), points: int(a, "points", 0, 100, 0), icon: icon as AwardIcon };
   });
 }
 

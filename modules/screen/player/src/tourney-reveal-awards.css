@@ -1,0 +1,252 @@
+/*
+ * The reveal's awards (#1090; r2-08a, r2-08b) and the reveal's motion (08-reveal-overview: dim and
+ * slam, confetti, count-ups, rings, rows sliding, cards dealt 1.5 s apart). The unit, colours and
+ * icons are set in tourney-reveal.css. At the `none` motion level nothing moves: the frames are
+ * still (reduced motion keeps them still too, as motion.css gates every level).
+ */
+@layer canccu-base {
+  /* r2-08a: one award big. The player's face with the icon's medallion on it, rings around, in
+     the left half; the kicker and the words in the right half, a little above the middle. */
+  .canccu-widget__tr-awards:has(> .canccu-widget__tr-award-one) {
+    display: grid;
+    /* canccu-grid: fixed screen — the face in the left half, its words in the right */
+    grid-template: auto 1fr / 51% minmax(0, 1fr);
+    column-gap: calc(4 * var(--canccu-u));
+  }
+  .canccu-widget__tr-awards > .canccu-widget__tr-award-one {
+    display: contents;
+  }
+  .canccu-widget__tr-awards:has(> .canccu-widget__tr-award-one) > .canccu-widget__tr-kicker {
+    grid-area: 1 / 2;
+    margin-top: calc(8.5 * var(--canccu-u));
+  }
+  .canccu-widget__tr-award-one .canccu-widget__tr-medal {
+    grid-area: 1 / 1 / 3 / 2;
+    place-self: center;
+  }
+  /* The name's size also by the column's width, so the longest of its size word fits whole. */
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-text {
+    grid-area: 2 / 2;
+    align-self: start;
+    container-type: inline-size;
+  }
+  .canccu-widget__tr-medal {
+    position: relative;
+    flex: none;
+  }
+  /* The outer rings: a thin one and a dashed one, fading out (r2-08a). */
+  .canccu-widget__tr-medal::after {
+    content: "";
+    position: absolute;
+    inset: calc(-13 * var(--canccu-u));
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--tr-c) 35%, transparent);
+    outline: 1px dashed color-mix(in srgb, var(--tr-c) 30%, transparent);
+    outline-offset: calc(7.5 * var(--canccu-u));
+    pointer-events: none;
+  }
+  .canccu-widget__tr-medal::before {
+    content: "";
+    position: absolute;
+    inset: calc(-6 * var(--canccu-u));
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--tr-c) 45%, transparent);
+    box-shadow: 0 0 0 calc(5.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 8%, transparent);
+  }
+  .canccu-widget__tr-big-face {
+    font-size: calc(27.5 * var(--canccu-u));
+    border-color: var(--tr-c);
+    border-width: calc(0.5 * var(--canccu-u));
+    box-shadow: 0 0 calc(8.3 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 55%, transparent);
+  }
+  .canccu-widget__tr-medal > .canccu-widget__tr-medallion {
+    position: absolute;
+    right: calc(-1 * var(--canccu-u));
+    bottom: calc(-1 * var(--canccu-u));
+    width: calc(15.7 * var(--canccu-u));
+    height: calc(15.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-award-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .canccu-widget .canccu-widget__tr-award-name {
+    max-width: 100%;
+    font-family: var(--canccu-font-display, inherit);
+    text-transform: uppercase;
+    color: var(--tr-c);
+    text-shadow: 0 0 calc(5.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 60%, transparent);
+    line-height: 1.05;
+  }
+  /* A long custom name shrinks by its length (compose's size word, r2-08a), never cut. */
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-name--big {
+    font-size: min(calc(18.5 * var(--canccu-u)), 21cqi);
+  }
+  /* The frame's air between the lines (r2-08a). */
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-text > * + * {
+    margin-top: calc(1.4 * var(--canccu-u));
+  }
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-name--mid {
+    font-size: min(calc(11 * var(--canccu-u)), 12.5cqi);
+  }
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-name--long {
+    font-size: calc(7.4 * var(--canccu-u));
+  }
+  .canccu-widget .canccu-widget__tr-award-who {
+    display: flex;
+    align-items: center;
+    gap: calc(1.9 * var(--canccu-u));
+    min-width: 0;
+    font-size: calc(12.3 * var(--canccu-u));
+    font-family: var(--canccu-font-display, inherit);
+  }
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-who > .canccu-widget__tr-face {
+    display: none;
+  }
+  .canccu-widget .canccu-widget__tr-award-points {
+    font-size: calc(9.6 * var(--canccu-u));
+    font-weight: 700;
+    color: var(--tr-green);
+    text-shadow: 0 0 calc(2.8 * var(--canccu-u))
+      color-mix(in srgb, var(--tr-green) 60%, transparent);
+  }
+  .canccu-widget .canccu-widget__tr-award-reason {
+    font-size: max(var(--tr-min), calc(4.9 * var(--canccu-u)));
+    white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+
+  /* r2-08b: two or three cards side by side, each in its award's colour. */
+  .canccu-widget .canccu-widget__tr-cards {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: calc(6.5 * var(--canccu-u));
+    margin: calc(1 * var(--canccu-u)) calc(3 * var(--canccu-u)) 0;
+    padding: 0;
+    list-style: none;
+  }
+  .canccu-widget__tr-card {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1.5 * var(--canccu-u));
+    padding: calc(2.6 * var(--canccu-u)) calc(3.7 * var(--canccu-u));
+    border-radius: calc(2.6 * var(--canccu-u));
+    border: calc(0.28 * var(--canccu-u)) solid var(--tr-c);
+    background: rgb(18 7 36 / 70%);
+    box-shadow: 0 0 calc(4.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 40%, transparent);
+    text-align: center;
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-name--big {
+    font-size: calc(8.9 * var(--canccu-u));
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-name--mid {
+    font-size: calc(6.5 * var(--canccu-u));
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-name--long {
+    font-size: calc(4.6 * var(--canccu-u));
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-who {
+    max-width: 100%;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: calc(6.7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-who > .canccu-widget__tr-face {
+    font-size: calc(6.3 * var(--canccu-u));
+    border-color: var(--tr-c);
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-points {
+    font-size: calc(7 * var(--canccu-u));
+  }
+  .canccu-widget__tr-card .canccu-widget__tr-award-reason {
+    max-width: 100%;
+    font-size: max(var(--tr-min), calc(3.7 * var(--canccu-u)));
+    color: var(--tr-muted);
+  }
+
+  /* The motion: the frame comes in; its winner slams; the podium rises; the cards deal. */
+  @keyframes canccu-tr-slam {
+    0% {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(0.96);
+    }
+    80% {
+      transform: translateX(-0.6%) scale(1);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes canccu-tr-rise {
+    from {
+      transform: translateY(40%);
+      opacity: 0;
+    }
+  }
+  @keyframes canccu-tr-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes canccu-tr-dim {
+    from {
+      filter: brightness(0.3);
+    }
+  }
+  @keyframes canccu-tr-ripple {
+    from {
+      transform: scale(0.8);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-widget__tr-frame.canccu-is-on {
+    animation: canccu-tr-fade 400ms ease-out both;
+  }
+  .canccu-layout:not([data-motion="none"])
+    .canccu-is-on
+    :is(.canccu-widget__tr-slam, .canccu-widget__tr-winner .canccu-widget__tr-name) {
+    animation:
+      canccu-tr-dim 600ms ease-out both,
+      canccu-tr-slam 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-step {
+    animation: canccu-tr-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* The podium rises 3rd, 2nd, then 1st. */
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-step--third {
+    animation-delay: 0ms;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-step--second {
+    animation-delay: 500ms;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-step--first {
+    animation-delay: 1000ms;
+  }
+  /* The cards are dealt 1.5 s apart (r2-08b). */
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-card {
+    animation: canccu-tr-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-card:nth-child(2) {
+    animation-delay: 1500ms;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-card:nth-child(3) {
+    animation-delay: 3000ms;
+  }
+  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-medal::before {
+    animation: canccu-tr-ripple 1800ms ease-out infinite;
+  }
+}

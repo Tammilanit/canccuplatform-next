@@ -9,6 +9,7 @@ import type { Loaded } from "./store.js";
 import type { RunMatch } from "./types.js";
 import { isBracket } from "./views.js";
 import { roundOver } from "./screen-extras.js";
+import { sequenceMs } from "./screen-reveal.js";
 
 export type Kind =
   | "champion"
@@ -91,7 +92,8 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   if (run?.state === "locked") {
     // A bracket match's reveal shows between its rounds, over the bracket.
     const revealed = ms((s.reveal as { at?: string } | null)?.at);
-    if (isBracket(s) && now - revealed < REVEAL_HOLD_MS) return { kind: "reveal", l };
+    // Only for its run of frames (#1090, q3 B): then the bracket is back.
+    if (isBracket(s) && now - revealed < sequenceMs(l)) return { kind: "reveal", l };
     const scoring = run.matches.find((m) => m.state === "scoring");
     // A bracket's round shows as scoring once none of its matches is still played (the plan's
     // "Match over"); until then the bracket stays live.
@@ -137,10 +139,12 @@ export function pick(candidates: Candidate[]): Candidate | null {
  */
 export function changesAt(sessions: Loaded[], now: number): number | null {
   const times: number[] = [];
-  for (const { s } of sessions) {
+  for (const l of sessions) {
+    const s = l.s;
     const revealed = ms((s.reveal as { at?: string } | null)?.at);
     if (Number.isFinite(revealed))
       times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
+    if (Number.isFinite(revealed) && isBracket(s)) times.push(revealed + sequenceMs(l));
     const start = ms(s.starts_at);
     times.push(
       start - FINALISTS_AHEAD_MS,

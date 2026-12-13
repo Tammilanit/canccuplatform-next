@@ -1,0 +1,341 @@
+/**
+ * The reveal as the redesigned full frames draw it (#1090; ~/handover s1-redesign, FINAL.md: 08s1,
+ * 08s2, r2-08a/b, r3-08s4, 08t1, 08t3, 09a, r3-09b, 09c). From the phase's start its `sequence`
+ * plays full bleed over the header and the ticker (decision q2 A), each frame with its own times
+ * so every screen of a zone shows the same one (tourney-motion.ts); after it the zone gets the
+ * header and the ticker back, and the recap and the cup's standings take turns in it. A template
+ * cannot compare, count or format, so every word, column and mark comes ready here.
+ */
+import type { ZoneFacts } from "./widgets.js";
+import { place, whenText } from "./tourney-window.js";
+
+type Data = Record<string, unknown>;
+const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+const initial = (name: unknown) =>
+  Array.from(typeof name === "string" ? name.trim() : "")[0]?.toUpperCase() ?? "?";
+const plus = (n: number, one: string, many: string) => `+${String(n)} ${n === 1 ? one : many}`;
+
+const FRAMES = new Set(["winner", "places", "awards", "standings"]);
+/** Cards an awards frame holds side by side (r2-08b); more spill into a second frame. */
+const CARDS = 3;
+/** The standings on one screen (09c): three columns at the floor; past it, "+N more". */
+const ONE_SCREEN = 40;
+/** Two columns at a comfortable size up to this many (r3-09b); three at the floor past it. */
+const TWO_COLUMNS = 16;
+/** Up to this many moved rows each say where they were (08t3); more are told by the arrows. */
+const TOLD = 2;
+
+/** The run of full frames from the reveal's start, as the read gives it; [] without one. */
+export function sequenceOf(fields: Data): { frame: string; seconds: number }[] {
+  return list(fields.sequence).flatMap(
+    (f) =>
+    typeof f.frame === "string" && FRAMES.has(f.frame) && typeof f.seconds === "number" && f.seconds > 0 ? [{ frame: f.frame, seconds: f.seconds }] : [], // prettier-ignore
+  );
+}
+
+/** When the full-bleed run ends, or null when the reveal has none (or no start to count from). */
+export function bleedUntil(fields: Data, since: unknown): number | null {
+  const start = typeof since === "string" ? Date.parse(since) : NaN;
+  const seconds = sequenceOf(fields).reduce((a, f) => a + f.seconds, 0);
+  return Number.isFinite(start) && seconds > 0 ? start + seconds * 1000 : null;
+}
+
+/** "Demo Game Warm-up · result": the kicker over a frame. */
+const kicker = (session: Data, ...what: (string | null)[]) =>
+  [str(session.name) ?? "", ...what].filter((w) => w !== null).join(" · ");
+
+const lineOf = (lead: string | null, strong: string, to: string | null, tail: string | null) =>
+  strong === "" && to === null && tail === null ? null : { lead, strong, to, tail };
+
+/** 08s1 and 08t1: the winner slams in; a team with its players and the score, a player alone. */
+function winner(fields: Data, session: Data): Data | null {
+  const results = list(fields.results);
+  const top = results[0];
+  if (top === undefined) return null;
+  const members = list(top.members);
+  const others = results.slice(1);
+  const score = (fields.score ?? null) as Data | null;
+  const where = str(fields.advances_to);
+  const drops = str(fields.drops_to);
+  const team = members.length > 0 || (num(session.team_size) ?? 1) > 1;
+  const named = others.slice(0, 2).map((r) => `${place(num(r.rank) ?? 0)} ${String(r.name)}`);
+  const rest = others.length - named.length;
+  return {
+    // A bracket's match by its round and number (08t1), else the session's result (08s1).
+    kicker: str(fields.match_name) ?? str(fields.round_name) ? kicker(session, str(fields.round_name), str(fields.match_name)) : kicker(session, "result"), // prettier-ignore
+    name: top.name,
+    initial: initial(top.name),
+    team: team ? true : null,
+    solo: team ? null : true,
+    place_text: place(1),
+    points_text: num(top.points) === null || team ? null : plus(num(top.points) ?? 0, "cup point", "cup points"), // prettier-ignore
+    members: members.map((m) => ({ name: m.name, initial: initial(m.name) })),
+    others: list(others[0]?.members).map((m) => ({ initial: initial(m.name) })),
+    score: score === null ? null : { winner: score.winner, other: score.other },
+    // In parts the look colours: "Nova · Juno" "→ upper semi-final" "· Team Charlie drops to
+    // the lower bracket" (08t1), or "then" "2nd Pike · 3rd Kestrel" "· and 5 who took part" (08s1).
+    line: team
+      ? lineOf(null, members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`, drops === null || others[0] === undefined ? null : `· ${String(others[0].name)} drops to ${drops}`) // prettier-ignore
+      : named.length === 0 ? null : lineOf("then", named.join(" · "), null, rest > 0 ? `· and ${String(rest)} who took part` : null), // prettier-ignore
+  };
+}
+
+/** 08s2 and 09a: the podium 2-1-3 with points, then who took part. */
+function podium(fields: Data): Data | null {
+  const results = list(fields.results);
+  const top = [results[1], results[0], results[2]].flatMap(
+    (r, i) =>
+    r === undefined ? [] : [{ name: r.name, initial: initial(r.name), step: ["second", "first", "third"][i], place_text: place(num(r.rank) ?? 0), points_text: plus(num(r.points) ?? 0, "pt", "pts") }], // prettier-ignore
+  );
+  if (top.length === 0) return null;
+  const rest = results.slice(3);
+  // A solo result's `points` holds its awards too: only the placing points are the same for all.
+  const placed = new Set(rest.map((r) => num(r.points_placing)));
+  const each = placed.size === 1 ? ([...placed][0] ?? null) : null;
+  const shown = rest.slice(0, 5);
+  return {
+    steps: top,
+    took_part:
+      rest.length === 0
+        ? null
+        : {
+            label: each === null ? "Took part" : `Took part, +${String(each)} each`,
+            people: shown.map((r) => ({ name: r.name, initial: initial(r.name) })),
+            names: shown.map((r) => String(r.name)).join(", "),
+            more:
+              rest.length > shown.length ? `+ ${String(rest.length - shown.length)} more` : null,
+          },
+  };
+}
+
+/** An award as the frames draw it: its name, icon, who, the points and the reason's one line. */
+function award(a: Data): Data {
+  const points = num(a.points) ?? 0;
+  const name = str(a.award) ?? "";
+  return {
+    award: a.award,
+    // The name's size by its length, so a long custom name fits its column (r2-08a).
+    size: name.length <= 7 ? "big" : name.length <= 12 ? "mid" : "long",
+    icon: str(a.icon) ?? "medal",
+    name: a.name,
+    initial: initial(a.name),
+    points_text: plus(points, "point", "points"),
+    reason: str(a.reason) ?? str(a.stat),
+  };
+}
+
+/** The awards: one big (r2-08a), or up to three cards a frame (r2-08b). */
+function awardFrames(fields: Data, session: Data): Data[] {
+  const all = list(fields.awards).map(award);
+  const match = str(fields.match_name) ?? str(fields.round_name);
+  if (all.length === 1) return [{ kicker: kicker(session, match, "award"), one: all[0], cards: null }]; // prettier-ignore
+  const frames: Data[] = [];
+  for (let i = 0; i < all.length; i += CARDS)
+    frames.push({
+      kicker: kicker(session, match, "the awards"),
+      one: null,
+      cards: all.slice(i, i + CARDS),
+    });
+  return frames;
+}
+
+/**
+ * A standings row: the shown place, the move as a marker ("–" for none, nothing when the place
+ * before is not known), this session's points and the marks; "was 5th" when `told`. `from` is its
+ * row in the old order (`from-3`, `from-below` past the shown rows), for the standings frame's
+ * slide from the old order to the new (tourney-motion.ts); `stay` when it keeps its row.
+ */
+function boardRow(r: Data, i: number, size: number, told: boolean, from: string): Data {
+  const [rank, before] = [num(r.rank) ?? i + 1, num(r.before)];
+  const by = before === null ? 0 : before - rank;
+  const gained = num(r.gained) ?? 0;
+  const marks = list(r.awards).map((a) => ({ icon: str(a.icon) ?? "medal", name: a.name, fresh: a.fresh === true ? "fresh" : "old" })); // prettier-ignore
+  return {
+    rank,
+    before,
+    name: r.name,
+    initial: initial(r.name),
+    points: num(r.points) ?? 0,
+    zone: i < size ? "in" : "out",
+    // The line before the first one out (r3-08s4): its own row, drawn by the look.
+    cut: i === size && size > 0 ? true : null,
+    move: before === null ? null : by === 0 ? { dir: "flat", by: "–" } : { dir: by > 0 ? "up" : "down", by: Math.abs(by) }, // prettier-ignore
+    was_text: told && before !== null && by !== 0 ? `was ${place(before)}` : null,
+    gained_text: gained > 0 ? `+${String(gained)}` : null,
+    marks,
+    // Lit: what this session changed for them (r3-08s4: moved, or a new award).
+    lit: by !== 0 || marks.some((m) => m.fresh === "fresh") ? "lit" : "plain",
+    from,
+  };
+}
+
+/**
+ * Each row's row in the old order: the rows with a place before, by that place (equal places in
+ * the new order), so shared places ("9, 9") and newcomers (no place before) leave no gap.
+ */
+function oldRows(all: Data[], shown: number): string[] {
+  const old = all.flatMap((r, i) => { const b = num(r.before); return b === null ? [] : [{ b, i }]; }).sort((x, y) => x.b - y.b || x.i - y.i); // prettier-ignore
+  const at = new Map(old.map((o, slot) => [o.i, slot]));
+  return all.map((_, i) => {
+    const slot = at.get(i);
+    return slot === undefined || slot === i ? "stay" : slot >= shown ? "from-below" : `from-${String(slot)}`; // prettier-ignore
+  });
+}
+
+/** The standings in columns on one screen: two up to 16, three at the floor up to 40, then "+N more". */
+export function boardView(standings: Data | null, facts: ZoneFacts): Data | null {
+  if (standings === null) return null;
+  const size = num(standings.final_size) ?? 0;
+  const all = list(standings.rows);
+  if (all.length === 0) return null;
+  const over = all.length > ONE_SCREEN;
+  // A change of one or two rows (a team match's award, 08t3) is told in full: "was 5th".
+  const moved = all.filter((r, i) => num(r.before) !== null && num(r.before) !== (num(r.rank) ?? i + 1)).length; // prettier-ignore
+  const told = moved > 0 && moved <= TOLD;
+  const shown = over ? ONE_SCREEN - 1 : all.length;
+  const from = oldRows(all, shown);
+  const rows = all.slice(0, shown).map((r, i) => boardRow(r, i, size, told, from[i] ?? "stay")); // prettier-ignore
+  const cols = all.length > TWO_COLUMNS ? 3 : 2;
+  const per = Math.ceil(rows.length / cols);
+  const columns = Array.from({ length: cols }, (_, c) => ({ rows: rows.slice(c * per, (c + 1) * per) })).filter((c) => c.rows.length > 0); // prettier-ignore
+  const more = all.length - rows.length + (num(standings.more) ?? 0);
+  const final = str(standings.final_at);
+  // By name, not icon: every award kept without an icon (and every crew's own) is a medal.
+  const legend = new Map<string, Data>();
+  for (const r of rows) for (const m of list(r.marks)) legend.set(String(m.name), { icon: m.icon, name: m.name }); // prettier-ignore
+  return {
+    density: cols === 3 ? "three" : "two",
+    columns,
+    more_text: more > 0 ? `+${String(more)} more` : null,
+    final_text: size > 0 ? `top ${String(size)} play the final${final === null ? "" : ` ${whenText(final, facts)}`}` : null, // prettier-ignore
+    legend: [...legend.values()],
+    tie: str(standings.tie),
+    size,
+  };
+}
+
+/** The pill under the reveal's standings: a tie at the cut, else the new awards, else the moves. */
+function callout(fields: Data, board: Data): Data | null {
+  const rows = list(board.columns).flatMap((c) => list(c.rows));
+  const size = num(board.size) ?? 0;
+  const [inside, out] = [rows[size - 1], rows[size]];
+  const tie = str(board.tie);
+  const moves = movesAcross(rows, size);
+  if (tie !== null && inside !== undefined && out !== undefined) {
+    // 08t3: "Juno climbs into the top 4 · level with Pike on 12, ahead on wins".
+    // The one out of the tie is named in it: its drop below the cut is not said twice.
+    const lead = moves.filter((m) => !m.startsWith(`${String(out.name)} `));
+    const level = `level with ${String(out.name)} on ${String(inside.points)}, ${tie}`;
+    const named = lead.some((m) => m.startsWith(`${String(inside.name)} `));
+    return { lead: lead.length === 0 ? null : lead.join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore
+  }
+  const given = list(fields.awards);
+  if (given.length > 0)
+    return { lead: null, text: null, awards: given.map((a) => ({ icon: str(a.icon) ?? "medal", text: `${String(a.name)}, ${String(a.award)}` })) }; // prettier-ignore
+  return moves.length === 0 ? null : { lead: null, text: moves.join(" · "), awards: null };
+}
+
+/** The moves across the cut, at most three: the leader's, who came in, the first who fell out. */
+function movesAcross(rows: Data[], size: number): string[] {
+  const up = (r: Data) => (r.move as Data | null)?.dir === "up";
+  // Only a move across the cut is news: from out (or new) to in, or from in to out.
+  const wasIn = (r: Data) => { const b = num(r.before); return b !== null && b <= size; }; // prettier-ignore
+  // No row with a place before (a cup's first session, or a read that gives no moves): a null
+  // `before` then means "not known", not "new", so nobody climbs in.
+  const known = rows.some((r) => num(r.before) !== null);
+  return [
+    rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
+    ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
+    ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
+  ]
+    .filter((p): p is string => p !== null)
+    .slice(0, 3);
+}
+
+/**
+ * The standings frame's head: after the match or the session, then a match's one award ("after
+ * match 1 · Juno's MVP point", 08t3), else when the final is (r3-08s4).
+ */
+function subOf(fields: Data, session: Data, board: Data): string {
+  const match = str(fields.match_name) ?? str(fields.round_name);
+  const given = list(fields.awards);
+  const one = match !== null && given.length === 1 ? given[0] : undefined;
+  const after = `after ${match?.toLowerCase() ?? str(session.name) ?? "the session"}`;
+  const tail = one !== undefined ? `${String(one.name)}'s ${String(one.award)} ${num(one.points) === 1 ? "point" : "points"}` : str(board.final_text); // prettier-ignore
+  return tail === null ? after : `${after} · ${tail}`;
+}
+
+/** One frame of the run: its times, and only its own kind's section (the others null, not missing). */
+const frameOf = (kind: string, from: number, until: number, own: Data | null): Data => ({
+  from: new Date(from).toISOString(),
+  until: new Date(until).toISOString(),
+  kind,
+  winner: null,
+  places: null,
+  awards: null,
+  standings: null,
+  [kind]: own,
+});
+
+/** The recap (09a): the session's podium, who took part, its awards, its best stat and clip. */
+function recapView(fields: Data, session: Data): Data | null {
+  const recap = (fields.recap ?? null) as Data | null;
+  const top = podium(fields);
+  if (recap === null || top === null) return null;
+  const stat = (recap.stat ?? null) as Data | null;
+  const clip = (recap.clip ?? null) as Data | null;
+  const cup = str((session.tournament as Data | undefined)?.name);
+  const [n, of] = [num(session.number), num(session.of)];
+  return {
+    over_text: [cup, n !== null && of !== null ? `session ${String(n)} of ${String(of)}` : null].filter(Boolean).join(" · "), // prettier-ignore
+    heading: str(session.name) ?? "",
+    ...top,
+    awards: list(fields.awards).slice(0, 2).map(award),
+    stat: stat === null ? null : { label: stat.label, name: stat.name, value: stat.value },
+    clip:
+      clip === null
+        ? null
+        : { by: `Best clip · muted · sent by ${str(clip.name) ?? "someone taking part"}` },
+  };
+}
+
+/**
+ * The reveal's own section: the full-bleed run while it plays, else the recap and the standings
+ * taking turns in the zone (`pages`, the live cycle's turn, tourney-motion.ts).
+ */
+export function revealOwn(fields: Data, session: Data, since: unknown, facts: ZoneFacts): Data {
+  const end = bleedUntil(fields, since);
+  const board = boardView((fields.standings ?? null) as Data | null, facts);
+  if (end !== null && facts.now.getTime() < end) {
+    let at = Date.parse(String(since));
+    const frames: Data[] = [];
+    for (const f of sequenceOf(fields)) {
+      const ms = f.seconds * 1000;
+      const parts: (Data | null)[] =
+        f.frame === "winner"
+          ? [winner(fields, session)]
+          : f.frame === "places"
+            ? [podium(fields)]
+            : f.frame === "awards"
+              ? awardFrames(fields, session)
+              : [board === null ? null : { ...board, title: "The cup", sub: subOf(fields, session, board), callout: callout(fields, board) }]; // prettier-ignore
+      const shown = parts.filter((p): p is Data => p !== null);
+      shown.forEach((p, i) => frames.push(frameOf(f.frame, at + (ms * i) / shown.length, at + (ms * (i + 1)) / shown.length, p))); // prettier-ignore
+      at += ms;
+    }
+    return { bleed: true, frames, pages: null, cycle_from: null };
+  }
+  const recap = recapView(fields, session);
+  const cup = str((session.tournament as Data | undefined)?.name) ?? "The cup";
+  const pages = (
+    [
+      recap === null ? null : { kind: "recap", recap, board: null },
+      board === null ? null : { kind: board.density === "three" ? "standings-wide" : "standings", recap: null, board: { ...board, cup } }, // prettier-ignore
+    ] as (Data | null)[]
+  ).filter((p): p is Data => p !== null);
+  // The pages turn from the run's end, so the first after it is the recap from its start.
+  const from = end === null ? null : new Date(end).toISOString();
+  return { bleed: null, frames: null, pages: pages.length === 0 ? null : pages, cycle_from: from };
+}

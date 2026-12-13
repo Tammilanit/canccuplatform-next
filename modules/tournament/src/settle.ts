@@ -21,7 +21,7 @@ interface Entry {
   team_id: string | null;
   side_name: string;
   no_show: boolean;
-  awards: { id: string; name: string; points: number }[];
+  awards: { id: string; name: string; points: number; reason?: string }[];
   game_stats: Record<string, number>;
   sources: SheetRow["sources"] | null;
 }
@@ -41,7 +41,8 @@ const awardsFor = (awards: AwardGiven[], key: string) =>
   awards
     .filter((a) => a.key === key)
     // The crew's own award or extra points (D28) has no award type: its id is `extra`.
-    .map((a) => ({ id: a.award_id ?? "extra", name: a.name, points: a.points }));
+    // The reason is the screens' one line under the award (#1090, r2-08a).
+    .map((a) => ({ id: a.award_id ?? "extra", name: a.name, points: a.points, reason: a.reason }));
 
 /** The stats of every match the person played, added up (a bracket has several). */
 function addStats(into: Record<string, number>, more: Record<string, number>) {
@@ -164,8 +165,9 @@ export async function settleSession(w: Work, run: RunView) {
 /** Every award of these results, each with its person: the reveal's second beat. */
 export const awardsOf = (results: ReturnType<typeof resultsOf>) =>
   results.flatMap((r) =>
-    r.players.flatMap((p) =>
-      p.awards.map((a) => ({ person: p.person, name: a.name, points: a.points })),
+    r.players.flatMap(
+      (p) =>
+      p.awards.map((a) => ({ person: p.person, id: a.id, name: a.name, points: a.points, reason: a.reason })), // prettier-ignore
     ),
   );
 
@@ -194,7 +196,7 @@ export async function reveal(
   w: Work,
   matchId: string | null,
   results: unknown[],
-  awards: { person: Person; name: string; points: number }[],
+  awards: { person: Person; id?: string; name: string; points: number; reason?: string }[],
   moves: Awaited<ReturnType<typeof movesOf>>,
 ): Promise<void> {
   const { rows } = await w.c.query(
@@ -233,5 +235,5 @@ export const sheetAwards = (p: Published) =>
     const row = p.rows.find((r) => r.key === a.key);
     return row?.person == null || row.status === "skip"
       ? []
-      : [{ person: row.person, name: a.name, points: a.points }];
+      : [{ person: row.person, id: a.award_id ?? "extra", name: a.name, points: a.points, reason: a.reason }]; // prettier-ignore
   });

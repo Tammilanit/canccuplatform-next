@@ -66,7 +66,7 @@ export function drawWidget(
   const footage = type === "tournament" ? drawFootage(view, media) : null;
   // The scoring frame's card or the live cycle's page holds it (#1089, r2-07, q7); elsewhere it
   // fills the phase behind.
-  const card = el.querySelector(".canccu-widget__tw-footage, .canccu-widget__tw-shot");
+  const card = el.querySelector(".canccu-widget__tw-footage, .canccu-widget__tw-shot, .canccu-widget__tr-clip"); // prettier-ignore
   if (footage !== null && card !== null) card.prepend(footage);
   else if (footage !== null) {
     el.prepend(footage);

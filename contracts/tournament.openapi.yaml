@@ -358,6 +358,11 @@ components:
                 type: string
               points:
                 type: integer
+              icon:
+                type: string
+                enum: [star, crosshair, bolt, medal]
+                default: medal
+                description: Additive (#1090). The award's icon on the hall screens; a type kept without one reads as the medal.
             required:
             - id
             - name
@@ -737,6 +742,9 @@ components:
           type: string
         points:
           type: integer
+        reason:
+          type: string
+          description: The crew's one line for the award, `""` without one (#1090).
       required:
       - id
       - name

@@ -1,118 +1,14 @@
 /*
- * The tournament's loud moments (#948; sheet 24 and plan-screen-phases, 5): the reveal, the race to
- * the final and the finalist intro on the whole stage (tourney-finale.css has the champion and
- * the motion; tourney-motion.ts deals the cards and counts the numbers up). Units and layer as
- * tourney.css.
+ * The tournament's loud moments (#948; sheet 24 and plan-screen-phases, 5): the race to the final
+ * and the finalist intro on the whole stage (tourney-finale.css has the champion and the motion;
+ * tourney-motion.ts deals the cards and counts the numbers up; the reveal's full frames are
+ * tourney-reveal*.css, #1090). Units and layer as tourney.css.
  */
 @layer canccu-base {
   /* The phase's own content sits above the confetti and the champion's gold. */
   .canccu-widget__tourney > :not(.canccu-widget__tourney-confetti) {
     position: relative;
     z-index: 1;
-  }
-
-  /* The reveal (plan-screen-phases, 5): centred, the winner in gold. */
-  .canccu-widget__tourney--reveal .canccu-widget__tourney-body {
-    align-items: center;
-    text-align: center;
-  }
-
-  .canccu-widget__tourney-winner {
-    font-family: var(--canccu-font-display);
-    font-size: calc(12 * var(--canccu-u));
-    font-weight: 800;
-    line-height: 1;
-    color: var(--canccu-tourney-gold);
-    text-shadow: 0 0 calc(4 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-tourney-gold) 45%, transparent);
-  }
-
-  .canccu-widget__tourney--reveal .canccu-widget__tourney-lead {
-    font-size: calc(5.9 * var(--canccu-u));
-    color: var(--canccu-color-text);
-  }
-
-  .canccu-widget__tourney-mvp,
-  .canccu-widget__tourney-moves {
-    width: min(100%, calc(130 * var(--canccu-u)));
-    box-sizing: border-box;
-    padding: calc(1.8 * var(--canccu-u)) calc(3.4 * var(--canccu-u));
-    border-radius: calc(2 * var(--canccu-u));
-    text-align: left;
-    background: color-mix(in srgb, var(--canccu-color-background) 78%, transparent);
-  }
-
-  .canccu-widget__tourney-mvp {
-    display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the MVP beside its stat */
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    column-gap: calc(3 * var(--canccu-u));
-    border: calc(0.4 * var(--canccu-u)) solid var(--canccu-tourney-gold);
-  }
-
-  .canccu-widget__tourney-mvp-label {
-    grid-column: 1 / -1;
-    font-size: calc(4.4 * var(--canccu-u));
-    font-weight: 800;
-    color: var(--canccu-tourney-gold);
-  }
-
-  .canccu-widget__tourney-mvp-name {
-    font-size: calc(7.4 * var(--canccu-u));
-    font-weight: 800;
-    line-height: 1.1;
-  }
-
-  .canccu-widget__tourney-star {
-    display: inline-block;
-    margin-left: calc(1.6 * var(--canccu-u));
-    color: var(--canccu-tourney-gold);
-  }
-
-  .canccu-widget__tourney-mvp-stat {
-    font-size: calc(5.9 * var(--canccu-u));
-    font-weight: 600;
-  }
-
-  .canccu-widget__tourney-moves {
-    display: flex;
-    flex-direction: column;
-    gap: calc(0.6 * var(--canccu-u));
-    border: calc(0.3 * var(--canccu-u)) solid var(--canccu-color-border);
-  }
-
-  /* The moves side by side, so the card stays one row high (the plan's one line). */
-  .canccu-widget__tourney-moves ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 calc(6 * var(--canccu-u));
-  }
-
-  .canccu-widget__tourney-moves .canccu-widget__tourney-panel-title {
-    font-size: calc(4.4 * var(--canccu-u));
-    color: var(--canccu-color-text);
-  }
-
-  .canccu-widget__tourney-move {
-    flex: 1 1 calc(45 * var(--canccu-u));
-    display: flex;
-    align-items: baseline;
-    gap: calc(2 * var(--canccu-u));
-    font-size: calc(5.2 * var(--canccu-u));
-    font-weight: 700;
-  }
-
-  .canccu-widget__tourney-move strong {
-    font-size: calc(5.9 * var(--canccu-u));
-    font-weight: 800;
-  }
-
-  .canccu-widget__tourney-move--up strong {
-    color: var(--canccu-color-status-ok);
-  }
-  .canccu-widget__tourney-move--down strong {
-    color: var(--canccu-color-status-down);
   }
 
   /* The race to the final (sheet 24, 3): bars with avatars, the cut line, who needs what. */

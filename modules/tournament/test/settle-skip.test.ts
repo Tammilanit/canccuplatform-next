@@ -70,6 +70,6 @@ describe("sheetAwards (a bracket match's reveal) and left-out rows", () => {
       ) as object),
       awards: [mvp, best],
     } as never;
-    expect(sheetAwards(p)).toEqual([{ person: ann, name: "Best", points: 2 }]);
+    expect(sheetAwards(p)).toEqual([{ person: ann, id: "extra", name: "Best", points: 2 }]);
   });
 });

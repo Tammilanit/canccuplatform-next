@@ -5,6 +5,7 @@
 // game's art. The claim's content is written out, as the stack runs no TypeScript but types-only
 // files; test/compose-tourney.test.ts and test/player-tourney.test.ts hold the same shapes.
 import { keyArt } from "./handed.mjs";
+import { WINNER_TEAM, bleedOwn } from "./reveal-fixtures.mjs";
 import { inZone, LIVE_PAGES, windowHead, windowHeadWhen, windowOwn } from "./handed-tourney-window.mjs"; // prettier-ignore
 
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
@@ -71,16 +72,8 @@ function phases() {
     called: ["live", SESSION, {}],
     live: ["live", SESSION, { mode: "bracket", bracket: true, round: 2, rounds: 3, steps: [{ state: "done" }, { state: "now" }, { state: "next" }], done_text: "2 of 5 matches done", columns: COLUMNS, final: { best_of: 3, at: inMs(70 * MIN), at_text: "21:10", teams: [] }, voice: null }], // prettier-ignore
     scoring: ["live", SESSION, { matches: [{ text: "Team Alpha vs Team Delta", state: "scoring" }, { text: "Team Bravo vs Team Charlie", state: "scoring" }], board: { rows: STANDINGS } }], // prettier-ignore
-    reveal: ["after", SESSION, {
-      winner: { rank: 1, name: "Team Alpha", points: 3 },
-      line: "13 to 9 · into the final",
-      mvp: { name: "Nova", award: "MVP", points: 1, stat: "24 kills" },
-      moved: true,
-      moves: [
-        { name: "Nova", before_text: "3rd", after_text: "1st", delta: 2, move: "up" },
-        { name: "Kestrel", before_text: "1st", after_text: "2nd", delta: 1, move: "down" },
-      ],
-    }], // prettier-ignore
+    // The reveal's run (#1090): the team match's winner frame, as reveal-fixtures.mjs writes it.
+    reveal: ["after", SESSION, bleedOwn("winner", WINNER_TEAM)],
     race: ["building", FINAL, { final_size: 4, cut_label: "The cut · top 4", callout: "Player Nine needs 1 point to take 4th", rows: [
       race(1, "Player Five", 14, "in", 20),
       race(2, "Demo Player", 12, "in", 17),
@@ -156,7 +149,7 @@ async function footageLoaded(page) {
  * plan-vs-build, #1098). Run once the phase has come in.
  */
 export const TOURNEY_CHECKS = {
-  // Wrapped: the runner hands a check the theme too (screens.mjs), never the stage's scope.
+  // Wrapped: the runner hands a check the theme second (screens.mjs), which noCutText would take for its scope.
   ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
   ...Object.fromEntries(
     [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
@@ -171,13 +164,41 @@ export const TOURNEY_CHECKS = {
 
 /** The framed cards a phase draws: a team's, a called match's. */
 const FRAMED = ".canccu-widget__tw-team, .canccu-widget__tw-match";
-/** A nick: one line, its "…" on purpose. */
-const NICK = "canccu-widget__tw-nick";
+/** A nick: one line, its "…" on purpose; the reveal's names are nicks too (#1090). */
+export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `canccu-widget__${c}`); // prettier-ignore
+const NICKS = ["canccu-widget__tw-nick", ...REVEAL_NICKS];
+
+/**
+ * The stage's own motion over (#1090): a frame's slam, a podium's rise or a card dealt 1.5 s after
+ * the last moves its box, and a box mid-move overflows the stage it fits at rest. An endless one
+ * (a medal's ripple) and a hold's long own motion (3 s or more) are part of the frame, as
+ * `drawnWhole` (dashboard.mjs) says. A background's transition moves no box: the live cycle's
+ * progress bar eases its fill every second (tourney-window-live.css), so it is never still.
+ */
+export async function stageStill(page, scope = ".canccu-region--_full") {
+  await page.waitForFunction(
+    (scope) => {
+      const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
+      return (stage?.getAnimations({ subtree: true }) ?? []).every((a) => {
+        const t = a.effect?.getTiming();
+        return (
+          a.playState !== "running" ||
+          String(a.transitionProperty).startsWith("background") ||
+          t?.iterations === Infinity ||
+          !(Number(t?.duration) < 3000)
+        );
+      });
+    },
+    scope,
+    { timeout: 10_000 },
+  );
+}
 
 export async function noCutText(page, scope = ".canccu-region--_full") {
+  await stageStill(page, scope);
   const cut = await page.$$eval(
     `${scope} .canccu-widget__tourney *`,
-    (els, [scope, FRAMED, NICK]) => {
+    (els, [scope, FRAMED, NICKS]) => {
       const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
       const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
@@ -194,7 +215,7 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
           // A card's line past the card's foot is drawn over the next card or the legend.
           const card = el.closest(FRAMED);
           const bottom = el.getBoundingClientRect().bottom;
-          const nick = el.classList.contains(NICK);
+          const nick = NICKS.some((c) => el.classList.contains(c));
           return (
             (!nick && (s.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 1)) ||
             bottom > foot + 1 ||
@@ -204,7 +225,7 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
         .map((el) => `${el.className}: ${el.textContent.trim()}`)
         .concat(tall);
     },
-    [scope, FRAMED, NICK],
+    [scope, FRAMED, NICKS],
   );
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }
@@ -230,6 +251,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
   const paged = LIVE_PAGES[view];
   const kind = phase ?? (footage ? "scoring" : paged ? "live" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
   const window = WINDOW_KINDS.includes(kind);
+  const bleed = kind === "reveal";
   const change = (s) => {
     inZone(s.tenant?.time_zone);
     const [hype, session, scored] = phases()[kind];
@@ -269,15 +291,16 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       starts_at: session.starts_at,
       ends_at: null,
       expires_at: null,
-      keep_ticker: true,
-      keep_header: true,
+      // The reveal's run is full bleed: neither kept, the whole screen (src/compose/tourney.ts).
+      keep_ticker: !bleed,
+      keep_header: !bleed,
     };
     // Between the header and the ticker, as compose keeps both (src/compose/zone-claims.ts).
     const top = Math.max(...s.regions.filter((r) => r.role === "header").map((r) => r.area.row + r.area.rows)); // prettier-ignore
     const foot = Math.min(...s.regions.filter((r) => r.role === "ticker").map((r) => r.area.row));
     const regions =
       role === "full"
-        ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, area: { ...r.area, row: top, rows: foot - top } } : r)) // prettier-ignore
+        ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, ...(bleed ? {} : { area: { ...r.area, row: top, rows: foot - top } }) } : r)) // prettier-ignore
         : heroHeld(s.regions, claim);
     return { ...s, regions };
   };

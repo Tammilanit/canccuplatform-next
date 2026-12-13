@@ -120,6 +120,23 @@ describe.skipIf(!DATABASE_URL)("corrections after publishing", () => {
     expect(results.find((x) => x.name === "Player 3")).toMatchObject({ points: 0, no_show: true });
   });
 
+  test("a corrected award carries an empty reason on the Result and its player", async () => {
+    const s = await finished();
+    await fix(s.id, {
+      reason: "MVP given late",
+      players: [{ user_id: "u_p2", awards: [{ name: "MVP", points: 2 }] }],
+    });
+    const results = json(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`)).results as {
+      name: string;
+      awards: unknown[];
+      players: { awards: unknown[] }[];
+    }[];
+    const p2 = results.find((x) => x.name === "Player 2");
+    const mvp = { id: "extra", name: "MVP", points: 2, reason: "" };
+    expect(p2?.awards).toEqual([mvp]);
+    expect(p2?.players[0]?.awards).toEqual([mvp]);
+  });
+
   test("a team's place or no-show is the whole team's; a player listed twice is refused", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2, best_of: 1 });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");

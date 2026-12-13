@@ -26,17 +26,8 @@ import { isBracket, sessionName, sessionView } from "./views.js";
 import { alreadyIn, liveExtras, phaseSince, playerOf, raceRows } from "./screen-window.js";
 import { sessionExtras, sessionOrder } from "./screen-window.js";
 import type { Missing } from "./where-to-go.js";
-import {
-  advancesTo,
-  awardStat,
-  finalOf,
-  podiumOf,
-  revealScore,
-  roundAt,
-  roundsOf,
-  scoreOf,
-  scoringMatches,
-} from "./screen-extras.js";
+import { finalOf, podiumOf, roundAt, roundsOf, scoreOf, scoringMatches } from "./screen-extras.js";
+import { revealContent } from "./screen-reveal.js";
 
 const DAY = 24 * 3_600_000;
 const named = (names: string[]) => names.map((name) => ({ name }));
@@ -211,36 +202,8 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
         standings: season.standings.length === 0 ? null : raceRows(season),
       };
     case "reveal": {
-      const r = l.s.reveal ?? {};
-      const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
-      return {
-        match_id: r.match_id ?? null,
-        advances_to: advancesTo(run, r.match_id),
-        score: revealScore(run, r.match_id),
-        results: list(r.results)
-          .filter((x) => typeof x.rank === "number")
-          .sort((a, b) => (a.rank as number) - (b.rank as number))
-          .map((x) => ({ rank: x.rank, name: x.name, points: x.points })),
-        awards: list(r.awards).map((a) => ({
-          name: (a.person as { name?: string } | undefined)?.name ?? "",
-          award: a.name,
-          points: a.points,
-          stat: awardStat(r.results, a.person),
-        })),
-        moves: list(r.moves).map((m) => {
-          const before = m.before as number | null;
-          const after = m.after as number;
-          const move =
-            before === null ? "new" : after < before ? "up" : after > before ? "down" : "flat";
-          return {
-            name: (m.person as { name?: string } | undefined)?.name ?? "",
-            before,
-            after,
-            points: m.points,
-            move,
-          };
-        }),
-      };
+      const final = around.final?.s.tournament_id === l.s.tournament_id ? around.final.s : null;
+      return revealContent(c, l, season.standings, final === null ? null : new Date(final.starts_at).toISOString()); // prettier-ignore
     }
     case "race":
       return raceRows(season);

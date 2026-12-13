@@ -51,4 +51,10 @@ describe("entriesOf", () => {
     expect(entries[0]?.awards).toHaveLength(1);
     expect(entries[0]?.game_stats).toEqual({ kills: 7 });
   });
+
+  test("an award keeps its type and its reason for the screens (#1090)", () => {
+    const clutch = { key: "p:u_w", award_id: "clutch", name: "Clutch", points: 2, reason: "won the last round 1 against 2" }; // prettier-ignore
+    const entries = entriesOf({ placements: [], teams: [] } as never, [sheet({}, [clutch])], true);
+    expect(entries[0]?.awards).toEqual([{ id: "clutch", name: "Clutch", points: 2, reason: "won the last round 1 against 2" }]); // prettier-ignore
+  });
 });

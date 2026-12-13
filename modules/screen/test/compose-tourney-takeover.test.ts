@@ -135,8 +135,10 @@ describe("the tournament's window owns the hero (#1089)", () => {
     expect(tourneyClaim(facts(feed("race", null)))?.rank).toBe(50);
   });
 
-  it("keeps the rotation's rank after scoring: the reveal, finalists and champion are no window", () => {
-    for (const kind of ["reveal", "finalists", "champion"]) {
+  it("keeps the rotation's rank after the reveal: the finalists and the champion are no window", () => {
+    // The reveal's recap ends the window (#1090): it outranks Moments as the phases before it.
+    expect(tourneyClaim(facts(feed("reveal", 20)), [info()])?.rank).toBe(85);
+    for (const kind of ["finalists", "champion"]) {
       const claim = tourneyClaim(facts(feed(kind, 20)), [info()]);
       expect(claim?.rank).toBe(50);
       expect(claim?.regions).toEqual(["full", "hero", "rail"]);
