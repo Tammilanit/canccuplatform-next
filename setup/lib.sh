@@ -57,7 +57,10 @@ fillsecret() {  # <file> <name> <generator>
   # must still read it. Only root may give a file away: a plain user's new file is their own
   # already, and chown to a group they are not in (user:root) would fail.
   own=$(stat -c %u:%g "$1" 2>/dev/null)
-  if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$v#" "$1"; else printf '%s=%s\n' "$2" "$v" >> "$1"; fi \
+  # Some editors save the last line without a newline: the appended key would join it and corrupt
+  # that variable (CANCCU_VERSION=dev would turn auto-deploy off for good).
+  if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$v#" "$1"
+  else { [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || echo >> "$1"; } && printf '%s=%s\n' "$2" "$v" >> "$1"; fi \
     || die "cannot update $1"
   chmod 600 "$1" || die "cannot chmod $1"
   if [ -n "$own" ] && [ "$(id -u)" = 0 ]; then chown "$own" "$1" || die "cannot chown $1"; fi
