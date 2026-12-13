@@ -3,7 +3,7 @@
 // copied once, re-encoded, and served from the platform host; it goes with the session.
 import type pg from "pg";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -26,6 +26,18 @@ const patch = (id: string, body: Record<string, unknown>) =>
 const artOf = (s: object) => (s as { game: { art_url: string | null } }).game.art_url;
 /** The art as a guest's browser (and the screen, through the edge) reads it. */
 const guestRead = (url: string) => w.call(null, "GET", url);
+/**
+ * The quota once the replaced copy's bytes are given back. The reply goes out when the write
+ * commits, and the copy is removed and its bytes released only after that (withArtFiles runs
+ * past idempotent's send), so the count settles a moment after the reply (#1125).
+ */
+const reservedSettlesAt = (bytes: number) =>
+  vi.waitFor(
+    () => {
+      expect(w.reserved).toBe(bytes);
+    },
+    { timeout: 5000 },
+  );
 
 describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () => {
   beforeAll(async () => {
@@ -83,7 +95,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     expect((await guestRead(old)).statusCode).toBe(404);
     const fresh = await guestRead(now);
     expect(fresh.statusCode).toBe(200);
-    expect(w.reserved).toBe(fresh.rawPayload.length);
+    await reservedSettlesAt(fresh.rawPayload.length);
   });
 
   test("a catalogue game drops the copy: its art is the catalogue's", async () => {
@@ -91,7 +103,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     const r = await patch(s.id, { game: { id: "g_arena" } });
     expect(artOf(sessionOf(r))).toBeNull();
     expect((await guestRead(artOf(s) as string)).statusCode).toBe(404);
-    expect(w.reserved).toBe(0);
+    await reservedSettlesAt(0);
   });
 
   test("removing the session removes its copy", async () => {
@@ -99,7 +111,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     const r = await w.call("lead", "DELETE", `/api/tournament/sessions/${s.id}`);
     expect(r.statusCode).toBe(204);
     expect((await guestRead(artOf(s) as string)).statusCode).toBe(404);
-    expect(w.reserved).toBe(0);
+    await reservedSettlesAt(0);
   });
 
   test("two sessions of one game each keep their own copy", async () => {
