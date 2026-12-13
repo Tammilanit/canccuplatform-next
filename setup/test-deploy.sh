@@ -350,3 +350,17 @@ if cmp -s "$denv" "$st/env.before"; then pass "deploy fills no secret outside de
 fresh; denv=$st/missing.env; dep "deploy without an env file" 2
 has "deploy says the env file is missing" "no $st/missing.env"
 if [ ! -e "$denv" ]; then pass "deploy writes no env file of its own"; else bad "deploy writes no env file of its own" "$(cat "$denv")"; fi
+exits "deploy --dry-run without an env file stops as the run would" 2 env STUB="$st" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" setup/deploy --dry-run
+has "deploy --dry-run says it would stop on the missing env file" "would stop: no $st/missing.env"
+hasnt "deploy --dry-run without an env file claims no secret it would fill" "would generate"
+
+# A plain user cannot make a file of group root, so a stat stub says the env file is one: a plain-user
+# install must not try to give the rewritten file back to root's group (only root may chown).
+sstub=$scratch/sstub; mkdir -p "$sstub"
+# shellcheck disable=SC2016  # $1, $2 and $@ belong to the stub script
+printf '#!/bin/sh\nif [ "$1 $2" = "-c %%u:%%g" ]; then echo "$(id -u):0"; else exec %s "$@"; fi\n' "$(command -v stat)" > "$sstub/stat"
+chmod +x "$sstub/stat"
+ifresh 'CANCCU_VERSION=dev\nCANCCU_SERVICE_KEY=\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done
+exits "a plain-user install on a user:root env file with an empty secret" 0 env STUB="$ist" PATH="$sstub:$istubs/bin:$PATH" CANCCU_ENV_FILE="$ienv" setup/install
+hasnt "a plain-user install never tries to chown the env file" "cannot chown"
+if grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a plain-user install fills the empty secret"; else bad "a plain-user install fills the empty secret" "$(cat "$ienv")"; fi
