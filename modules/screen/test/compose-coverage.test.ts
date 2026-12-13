@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { withTenant } from "@canccu/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyFoodEvent } from "../src/compose/food.js";
+import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
+import { POOL_TYPES } from "../src/compose/pool.js";
 import { checkinsMoved, keepPresence } from "../src/compose/stats.js";
 import { keepVoice, playingMoved } from "../src/compose/bot-live.js";
 import { SHOW_TYPES } from "../src/compose/show.js";
@@ -74,23 +76,31 @@ const TOURNEY_PARTS = ["leaderboard", "bracket", "progress", "finalists", "spotl
 /**
  * The types compose draws: the cases of its view switch (widgets.ts, `fields`) and of the
  * tournament's (tourney.ts), and the evening's stories (show.ts), read from compose itself
- * (#1159): a type added there and nowhere else, Studio's lists included, has no entry until given one.
+ * (#1159): a type added there and nowhere else, Studio's lists included, has no entry until given
+ * one. The pool's types and the built-ins' widgets join them (#1166): a type with no view case,
+ * `hot_game` (a Moments claim), is still drawn and so still needs its entry.
  */
 const DRAWN = [
-  ...["widgets.ts", "tourney.ts"].flatMap((file) =>
-    [
-      ...readFileSync(new URL(`../src/compose/${file}`, import.meta.url), "utf8").matchAll(
-        /^\s*case "([a-z_]+)":/gm,
-      ),
-    ].map((m) => m[1] as string),
-  ),
-  ...SHOW_TYPES,
+  ...new Set([
+    ...["widgets.ts", "tourney.ts"].flatMap((file) =>
+      [
+        ...readFileSync(new URL(`../src/compose/${file}`, import.meta.url), "utf8").matchAll(
+          /^\s*case "([a-z_]+)":/gm,
+        ),
+      ].map((m) => m[1] as string),
+    ),
+    ...SHOW_TYPES,
+    ...POOL_TYPES,
+    ...BUILT_IN_LAYOUTS.flatMap((l) => l.regions.flatMap((r) => r.widgets.map((w) => w.widget))),
+  ]),
 ];
 
 describe("the box types compose draws", () => {
   it("are all read from its view switch, and each has an entry", () => {
     // The switch moving or changing shape must fail here, not leave the list short.
-    expect(DRAWN).toEqual(expect.arrayContaining(["clock", "embed", "bracket", "rivalry"]));
+    expect(DRAWN).toEqual(
+      expect.arrayContaining(["clock", "embed", "bracket", "rivalry", "hot_game"]),
+    );
     expect(
       DRAWN.filter((t) => !(t in TYPES)),
       "box types with no entry",

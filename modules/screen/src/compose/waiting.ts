@@ -2,8 +2,8 @@
  * Boxes waiting for their source (contracts/screen.md, Box sizes and hidden boxes): a box of
  * statistics only, all of them empty, with the default idle, leaves the composed state, so a
  * Dashboard waiting for the bot's data (#389) does not repeat the header's logo in four boxes.
- * Its cells go to the hero when it can fill them (build.ts), else to the box beside it, by runs,
- * so the result never depends on the regions' order.
+ * Its cells go to the hero when it can fill them (build.ts), else by runs to a box beside, above
+ * or below it (handedOver), so the result depends on neither the regions' order nor a mirror.
  */
 import type { Area, Layout, LayoutRegion, WidgetEntry } from "./layouts.js";
 
@@ -53,9 +53,8 @@ interface Run {
 }
 
 /**
- * Groups of waiting regions of one layer over the same rows that touch side by side, left to
- * right, then top to bottom: the hand-over takes them in this order and finds neighbours on the
- * areas grown so far, so a tie left to the regions' order changed the result (#1154).
+ * Groups of waiting regions of one layer over the same rows that touch side by side: each whole
+ * chain, built left to right, so neither the regions' order nor a mirror changes them (#1154).
  */
 function runs(waiting: readonly LayoutRegion[]): Run[] {
   const sorted = [...waiting].sort(
@@ -151,8 +150,8 @@ function fold(
  * Runs over exactly the same columns that touch one above the other, joined (#984), each with the
  * runs it joins, so a joined run handed takes its parts out of those left.
  */
-function stacks(left: readonly Run[]): (Run & { parts: Run[] })[] {
-  const out: (Run & { parts: Run[] })[] = [];
+function stacks(left: readonly Run[]): Part[] {
+  const out: Part[] = [];
   for (const r of [...left].sort((a, b) => a.area.row - b.area.row)) {
     const run = out.find(
       (o) =>
@@ -169,16 +168,37 @@ function stacks(left: readonly Run[]): (Run & { parts: Run[] })[] {
   return out;
 }
 
+type Part = Run & { parts: Run[] };
+
+const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
+  columnsMatch(a, run) && (a.row + a.rows === run.row || a.row === run.row + run.rows);
+const touchesBeside = (a: Area, run: Area): boolean =>
+  rowsMatch(a, run) &&
+  (a.column + a.columns === run.column || a.column === run.column + run.columns);
+const cells = (a: Area): number => a.columns * a.rows;
+
+interface Kind {
+  /** The taker grows up or down into the run, not sideways. */
+  vertical: boolean;
+  takes: (taker: Area, r: LayoutRegion, run: Area) => boolean;
+}
+
 /**
- * The drawn regions with the waiting ones' cells handed over: each run to the drawn region of its
- * layer over exactly its rows that touches it on the left, else on the right, else to nobody (the
- * background). On a `stacked` layout (a portrait one, whose boxes span its width, so no run has a
- * box beside it), the runs left so far join with those above and below them, and each goes to the
- * drawn region over exactly its columns that touches it above, else below (#984): a blank band
- * across the screen, or a logo box under the hero, is what the background would show there.
- * Neighbours are found on the areas as grown so far: a region given two runs (one on each side)
- * takes both, one that grew over other rows or columns takes no run that would carry it over
- * another box (#1121), and a run that met no taker is offered again once another has grown (#1159).
+ * The drawn regions with the waiting ones' cells handed over, by one rule run until nothing
+ * changes (#1166). Each step offers every run left, at once and on the areas as grown so far, to
+ * the drawn regions of its layer that touch it along a whole side, by kind in this order:
+ * 1. a list that takes its column (#1088, frame 01c: the run of show) over exactly its columns,
+ *    above or below it;
+ * 2. a region over exactly its rows, on its left or right (#416);
+ * 3. only when no run has either, on a `stacked` layout (a portrait one, whose boxes span its
+ *    width, so few runs have a box beside them), the runs joined with those above and below
+ *    them, to a region over exactly their columns, above or below (#984): a blank band across
+ *    the screen, or a logo box under the hero, is what the background would show there.
+ * Of two takers of a run's kind, the bigger takes it, then the first by id. A region picked by
+ * runs beside it and above or below it grows one way: the biggest run's, the other waits. The
+ * steps go on until none is handed, since a region grown by one run may meet another (#1159).
+ * So neither the regions' order nor a mirror of the layout decides, and a taker matching the
+ * run's whole side never grows over another box (#1121).
  */
 export function handedOver(
   regions: readonly LayoutRegion[],
@@ -190,65 +210,41 @@ export function handedOver(
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
   const grown = new Map<LayoutRegion, Area>();
   const areaOf = (r: LayoutRegion): Area => grown.get(r) ?? r.area;
-  /** Hands `run` to the run of show over its columns, else the box beside it: false if none. */
-  const handTo = ({ layer, area: run }: Run): boolean => {
-    // A list that takes its column (#1088, frame 01c: the run of show) goes first, the one above
-    // before the one below, as in the stacked pass: by place, never by the regions' order.
-    const inColumn = (r: LayoutRegion): boolean =>
-      wantsColumn(r) && (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
-    const column =
-      drawn.find((r) => inColumn(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
-      drawn.find((r) => inColumn(r) && areaOf(r).row === run.row + run.rows);
-    if (column !== undefined) {
-      const area = areaOf(column);
-      const top = Math.min(area.row, run.row);
-      const foot = Math.max(area.row + area.rows, run.row + run.rows);
-      grown.set(column, { ...area, row: top, rows: foot - top });
-      return true;
+  const column: Kind = { vertical: true, takes: (a, r, run) => wantsColumn(r) && touchesAboveOrBelow(a, run) }; // prettier-ignore
+  const beside: Kind = { vertical: false, takes: (a, _, run) => touchesBeside(a, run) };
+  const upright: Kind = { vertical: true, takes: (a, _, run) => touchesAboveOrBelow(a, run) };
+  /** The part with its taker of the first of `kinds` that has one, if any. */
+  const offer = (part: Part, kinds: readonly Kind[]) => {
+    for (const kind of kinds) {
+      const [taker] = drawn
+        .filter((r) => (r.layer ?? 0) === part.layer && kind.takes(areaOf(r), r, part.area))
+        .sort((a, b) => cells(areaOf(b)) - cells(areaOf(a)) || (a.id < b.id ? -1 : 1));
+      if (taker !== undefined) return [{ taker, part, vertical: kind.vertical }];
     }
-    const sameRows = (r: LayoutRegion): boolean =>
-      (r.layer ?? 0) === layer && rowsMatch(areaOf(r), run);
-    const taker =
-      drawn.find((r) => sameRows(r) && areaOf(r).column + areaOf(r).columns === run.column) ??
-      drawn.find((r) => sameRows(r) && areaOf(r).column === run.column + run.columns);
-    if (taker === undefined) return false;
-    const area = areaOf(taker);
-    const start = Math.min(area.column, run.column);
-    const end = Math.max(area.column + area.columns, run.column + run.columns);
-    grown.set(taker, { ...area, column: start, columns: end - start });
-    return true;
+    return [];
   };
-  /** Hands a joined `run` to the box over its columns above it, else below: false if none. */
-  const handUpright = ({ layer, area: run }: Run): boolean => {
-    const sameColumns = (r: LayoutRegion): boolean =>
-      (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
-    const taker =
-      drawn.find((r) => sameColumns(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
-      drawn.find((r) => sameColumns(r) && areaOf(r).row === run.row + run.rows);
-    if (taker === undefined) return false;
-    const area = areaOf(taker);
-    const top = Math.min(area.row, run.row);
-    const foot = Math.max(area.row + area.rows, run.row + run.rows);
-    grown.set(taker, { ...area, row: top, rows: foot - top });
-    return true;
-  };
-  // A box grown by one run may meet another it did not before: the run of show made as wide as
-  // the run above it, as tall as a run that waited beyond the one it took, or a box grown down in
-  // the stacked pass now over a run's rows beside it. The runs left are tried again, beside first,
-  // the stacked pass only once none is handed beside, until none is handed (#1159).
   let left = runs(regions.filter((r) => waitingIds.has(r.id)));
-  for (let handed = true; handed;) {
-    const before = left.length;
-    left = left.filter((run) => !handTo(run));
-    if (stacked && left.length === before) {
-      const taken = new Set(
-        stacks(left)
-          .filter(handUpright)
-          .flatMap((s) => s.parts),
-      );
-      left = left.filter((run) => !taken.has(run));
+  for (;;) {
+    let step = left.flatMap((run) => offer({ ...run, parts: [run] }, [column, beside]));
+    if (step.length === 0 && stacked) step = stacks(left).flatMap((s) => offer(s, [upright]));
+    if (step.length === 0) break;
+    // The biggest run a region was offered sets the way it grows; on a tie, up or down first.
+    const way = new Map<LayoutRegion, boolean>();
+    const order = (h: (typeof step)[number]) => cells(h.part.area) * 2 + Number(h.vertical);
+    for (const h of [...step].sort((a, b) => order(b) - order(a))) {
+      if (!way.has(h.taker)) way.set(h.taker, h.vertical);
     }
-    handed = left.length < before;
+    const kept = step.filter((h) => way.get(h.taker) === h.vertical);
+    for (const { taker, part } of kept) {
+      const [a, b] = [areaOf(taker), part.area];
+      const col = Math.min(a.column, b.column);
+      const row = Math.min(a.row, b.row);
+      const columns = Math.max(a.column + a.columns, b.column + b.columns) - col;
+      const rows = Math.max(a.row + a.rows, b.row + b.rows) - row;
+      grown.set(taker, { column: col, row, columns, rows });
+    }
+    const taken = new Set(kept.flatMap((h) => h.part.parts));
+    left = left.filter((run) => !taken.has(run));
   }
   return drawn.map((r) => {
     const area = grown.get(r);
