@@ -129,19 +129,19 @@ export interface NewSession {
   screen: ScreenFields;
 }
 
-export async function readNewSession(
-  deps: AppDeps,
-  host: string,
+/** The session `b` adds, with its game resolved before the write (its art is read before it too). */
+export function readNewSession(
+  game: GameOut,
   b: Body,
   tournamentId: string,
   id: string,
-): Promise<NewSession> {
+): NewSession {
   const isFinal = b.is_final === true;
   const { mode, settings } = runSettings(b, isFinal);
   return {
     id,
     tournament_id: tournamentId,
-    game: await resolveGame(deps, host, gameOf(b)),
+    game,
     label: labelOf(b, ""),
     places: placesOf(b, null),
     times: timesOf(b),
@@ -230,12 +230,30 @@ export const lockedNow = (s: SessionRow): boolean =>
   s.status === "cancelled" ||
   (s.run !== null && s.run.state !== "setup");
 
+/**
+ * The game a change of `s` sends, resolved before the write (its art is read before it too);
+ * null when the change sends no game.
+ */
+export async function changedGame(
+  deps: AppDeps,
+  host: string,
+  b: Body,
+  s: SessionRow,
+): Promise<GameOut | null> {
+  if (b.game === undefined) return null;
+  return resolveGame(deps, host, gameOf(b), {
+    id: s.game_id,
+    name: s.game_name,
+    art_url: s.game_art_url,
+  });
+}
+
 /** The lead's change: times, place, preset and instructions any time; game, mode and settings until Lock. */
 export async function changeSession(
   deps: AppDeps,
   w: Work,
   tenant: string,
-  host: string,
+  sent: GameOut | null,
   b: Body,
   runKey: string,
   files: ArtFiles,
@@ -254,14 +272,7 @@ export async function changeSession(
   const next = runSettings(b, s.is_final, { mode: s.mode, settings: s.settings });
   if (next.mode !== s.mode) changed.add("mode");
   if (!sameSettings(next.settings, s.settings)) changed.add("settings");
-  const game: GameOut =
-    b.game === undefined
-      ? { id: s.game_id, name: s.game_name, art_url: s.game_art_url }
-      : await resolveGame(deps, host, gameOf(b), {
-          id: s.game_id,
-          name: s.game_name,
-          art_url: s.game_art_url,
-        });
+  const game: GameOut = sent ?? { id: s.game_id, name: s.game_name, art_url: s.game_art_url };
   // The same link pasted again is no change: the stored art_url is our copy of it (as keepArt sees).
   const sameArt =
     game.art_url === s.game_art_url || (!!s.game_art_file && game.art_url === s.game_art_source);

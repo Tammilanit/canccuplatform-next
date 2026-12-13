@@ -19,12 +19,13 @@ import { join } from "node:path";
 import type { SqlClient } from "@canccu/kit";
 import { parse } from "yaml";
 import { ArtFiles } from "./game-art.js";
+import { resolveGame } from "./games.js";
 import type { Games } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { RUN } from "./derive.js";
 import { cancelRun } from "./knobs.js";
 import { leaderboardChanged } from "./points.js";
-import { insertSession, lockedNow, readNewSession } from "./sessions.js";
+import { gameOf, insertSession, lockedNow, readNewSession } from "./sessions.js";
 import { DEFAULT_SETTINGS, SCHEDULE, newId, onSession, remember } from "./store.js";
 import type { Actor, SessionRow } from "./types.js";
 
@@ -168,14 +169,13 @@ async function addSessions(
   };
   for (const s of sessions) {
     const { game, day, at, ...rest } = s;
-    const n = await readNewSession(
-      { ...deps, games: offline } as AppDeps,
-      "",
-      {
-        ...rest,
-        game: { id: null, name: game },
-        starts_at: atLocal(today, day, at, zone).toISOString(),
-      },
+    const n = readNewSession(
+      await resolveGame(
+        { ...deps, games: offline } as AppDeps,
+        "",
+        gameOf({ game: { id: null, name: game } }),
+      ),
+      { ...rest, starts_at: atLocal(today, day, at, zone).toISOString() },
       tournament,
       newId("ts"),
     );

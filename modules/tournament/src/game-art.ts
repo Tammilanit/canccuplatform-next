@@ -6,7 +6,8 @@
  * `<tenant>/tournament/art/` (moved to the event's own bucket like the photos, #949) and served at
  * `/api/tournament/art/<file>`. A copy belongs to one session: it goes when the session goes or
  * its art changes. A link that cannot be copied stays the session's art as a link, as before the
- * copy, and the next save of the session tries again.
+ * copy, and the next save of the session tries again. A link is read before the write's
+ * transaction (`readArts`, #1145): a slow one never holds the session rows or the quota's lock.
  */
 import { isIP } from "node:net";
 import type { FastifyInstance } from "fastify";
@@ -26,7 +27,7 @@ const ART_EDGE = 1280;
 const MAX_ART_BYTES = 8 * 1024 * 1024;
 const MAX_ART_PIXELS = 40_000_000;
 const ART_FORMATS = new Set(["jpeg", "png", "webp"]);
-/** The whole read, redirects included: the copy runs inside the session's save. */
+/** The whole read, redirects included: the session's save waits for it. */
 const READ_DEADLINE_MS = 5000;
 const MAX_REDIRECTS = 3;
 const FILE = /^ga_[0-9a-f-]{36}\.webp$/;
@@ -153,6 +154,9 @@ export class ArtFiles {
   readonly made: Copy[] = [];
   readonly replaced: Copy[] = [];
 
+  /** The pictures read before the write (`readArts`): a link not among them is not copied. */
+  constructor(readonly images: ReadonlyMap<string, Buffer | null> = new Map()) {}
+
   /** The session's copy goes once the write commits (the session is removed or its art changes). */
   drop(art: StoredArt): void {
     if (art.file !== null) this.replaced.push({ file: art.file, bytes: art.bytes });
@@ -170,8 +174,9 @@ async function removeAll(deps: AppDeps, copies: Copy[]): Promise<void> {
 export async function withArtFiles<T>(
   deps: AppDeps,
   write: (files: ArtFiles) => Promise<T>,
+  images?: ReadonlyMap<string, Buffer | null>,
 ): Promise<T> {
-  const files = new ArtFiles();
+  const files = new ArtFiles(images);
   let out: T;
   try {
     out = await write(files);
@@ -185,15 +190,39 @@ export async function withArtFiles<T>(
 
 const isLink = (url: string | null): url is string => url?.startsWith("https://") === true;
 
-/** A copy of `link` on the event's files; null when it cannot be read, is no picture or passes the quota. */
+/** Whether `url` is the art kept `before`: its URL, or the link its copy came from. */
+const sameArt = (url: string | null, before: StoredArt) =>
+  url === before.url || (before.file !== null && url === before.source);
+
+/** Whether keeping `url` over `before` makes a copy: a new link, or one whose copy failed before. */
+const needsCopy = (url: string | null, before: StoredArt): url is string =>
+  isLink(url) && !(sameArt(url, before) && before.file !== null);
+
+/**
+ * The pictures of the links these saves will copy, read and cleaned before the write's
+ * transaction; null for a link that cannot be read or is no picture. Each link is read once.
+ */
+export async function readArts(
+  deps: AppDeps,
+  saves: { url: string | null; before: StoredArt }[],
+): Promise<Map<string, Buffer | null>> {
+  const out = new Map<string, Buffer | null>();
+  for (const { url, before } of saves) {
+    if (!needsCopy(url, before) || out.has(url)) continue;
+    const read = await deps.games.fetchArt(url);
+    out.set(url, read === null ? null : await cleanArt(read));
+  }
+  return out;
+}
+
+/** A copy of `link` on the event's files; null when it was not read, is no picture or passes the quota. */
 async function copyOf(
   deps: AppDeps,
   c: SqlClient,
   files: ArtFiles,
   link: string,
 ): Promise<StoredArt | null> {
-  const read = await deps.games.fetchArt(link);
-  const image = read === null ? null : await cleanArt(read);
+  const image = files.images.get(link) ?? null;
   if (image === null) return null;
   await holdCount(c, deps.storage);
   try {
@@ -217,7 +246,8 @@ async function copyOf(
 
 /**
  * The art the session keeps for `url` (the art its game resolved to), given what it kept before.
- * The same art keeps its copy; a link is copied; the copy it replaces goes once the write commits.
+ * The same art keeps its copy; a link is copied from its picture read before the write
+ * (`readArts`); the copy it replaces goes once the write commits.
  */
 export async function keepArt(
   deps: AppDeps,
@@ -226,10 +256,10 @@ export async function keepArt(
   url: string | null,
   before: StoredArt,
 ): Promise<StoredArt> {
-  const same = url === before.url || (before.file !== null && url === before.source);
-  if (same && (before.file !== null || !isLink(url))) return before;
+  const same = sameArt(url, before);
+  if (same && !needsCopy(url, before)) return before;
   if (!same) files.drop(before);
-  if (!isLink(url)) return { ...NO_ART, url };
+  if (!needsCopy(url, before)) return { ...NO_ART, url };
   return (await copyOf(deps, c, files, url)) ?? { ...NO_ART, url, source: url };
 }
 
