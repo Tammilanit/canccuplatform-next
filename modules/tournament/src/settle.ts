@@ -61,14 +61,20 @@ export function entriesOf(run: RunView, sheets: Published[], bracket: boolean): 
   for (const p of ordered) {
     for (const [i, person] of p.people.entries()) {
       const key = `e:${p.entrant_ids[i] ?? ""}`;
-      const rows = sheets.flatMap((s) => s.rows.filter((r) => r.key === key));
+      const all = sheets.flatMap((s) => s.rows.filter((r) => r.key === key));
+      // A row left out (skip) counts for nothing, as in the preview (draftPoints); a person
+      // left out of every sheet gets no points row at all.
+      const rows = all.filter((r) => r.status !== "skip");
+      if (all.length > 0 && rows.length === 0) continue;
       const e: Entry = {
         person,
         place: tapped === null ? p.place : tapped.order.indexOf(p.side_id) + 1 || null,
         team_id: p.team_id,
         side_name: sideName(p),
         no_show: rows.length > 0 && rows.every((r) => r.status === "no_show"),
-        awards: sheets.flatMap((s) => awardsFor(s.awards, key)),
+        awards: sheets
+          .filter((s) => !s.rows.some((r) => r.key === key && r.status === "skip"))
+          .flatMap((s) => awardsFor(s.awards, key)),
         game_stats: {},
         sources: rows.at(-1)?.sources ?? null,
       };
