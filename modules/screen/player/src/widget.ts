@@ -291,34 +291,46 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
       continue;
     }
     if (el.textContent !== "" && el.dataset.canccuCountdown === undefined) continue;
-    el.dataset.canccuCountdown = "";
+    el.dataset.canccuCountdown ??= "";
     // The heat's time counts up from its start (#1089, 06a), minutes and seconds in its first hour.
     if (el.classList.contains("canccu-widget__tw-elapsed")) {
-      el.textContent = elapsedText(nowMs - target);
+      setText(el, elapsedText(nowMs - target));
       continue;
     }
     const left = target - nowMs;
     // The hero's chip (#779): when an earlier item starts, in words, so the card keeps one clock.
     // Once it has started the chip goes, also offline, rather than say "in 1 min" until a new state.
     if (el.classList.contains("canccu-widget__chip-time")) {
-      const chip = el.closest<HTMLElement>(".canccu-widget__chip");
-      if (chip !== null) chip.hidden = left <= 0;
-      el.textContent = left <= 0 ? "" : chipText(left);
+      setHidden(el.closest<HTMLElement>(".canccu-widget__chip"), left <= 0);
+      setText(el, left <= 0 ? "" : chipText(left));
       continue;
     }
     // The run of show's next item says how long until it starts, in words, and stays silent once
     // it has (the server's next push moves on to the following item).
     if (el.classList.contains("canccu-widget__in")) {
-      el.textContent = left <= 0 ? "" : `in ${chipText(left)}`;
+      setText(el, left <= 0 ? "" : `in ${chipText(left)}`);
       continue;
     }
     // The window's "Starts 23:00 · in 04:47" keeps its time and drops the countdown once it passes.
-    const counting = el.closest<HTMLElement>(".canccu-widget__tw-in");
-    if (counting !== null) counting.hidden = left <= 0;
+    setHidden(el.closest<HTMLElement>(".canccu-widget__tw-in"), left <= 0);
     // A story's step counts its last hour as minutes and seconds, at hero size (sheet 08, 7).
-    el.textContent =
+    setText(
+      el,
       left <= 3_600_000 && el.closest(".canccu-is-claim") !== null
         ? countdownText(left).slice(3)
-        : countdownText(left);
+        : countdownText(left),
+    );
   }
+}
+
+/**
+ * The tick runs every second, and a write of what is already there is still a mutation, which may
+ * lay the box out again (#1187): "in 8 h 43 min" changes once a minute.
+ */
+function setText(el: HTMLElement, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function setHidden(el: HTMLElement | null, hidden: boolean): void {
+  if (el !== null && el.hidden !== hidden) el.hidden = hidden;
 }
