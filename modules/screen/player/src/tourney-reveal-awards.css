@@ -9,6 +9,7 @@
      the left half; the kicker and the words in the right half, a little above the middle. */
   .canccu-widget__tr-awards:has(> .canccu-widget__tr-award-one) {
     display: grid;
+    /* canccu-grid: fixed screen — the face in the left half, its words in the right */
     grid-template: auto 1fr / 51% minmax(0, 1fr);
     column-gap: calc(4 * var(--canccu-u));
   }

@@ -191,27 +191,87 @@
     font-variant-numeric: tabular-nums;
   }
   /* In the zone (r3-09b, 09c): the rows share the box's height down to the legend at its foot
-     (the box-fill rule of #1088), the text sized by its row; the top places tinted gold instead
-     of boxed, the trend beside the points. */
+     (the box-fill rule of #1088); the top places tinted gold instead of boxed, the trend beside
+     the points. Every column's text takes one size (r3-09b: "Player Five" as big as "Player
+     Nine"), from a row of a column without the cut: the column's height (all columns are as tall)
+     over the first column's rows, the longest; a row of the cut's column is a little lower and
+     still holds it. --tr-k is the text's share of that row: the frames draw 40 nearly row-high. */
+  .canccu-widget__tr-standings .canccu-widget__tr-col {
+    --tr-gap: calc(0.9 * var(--canccu-u));
+    gap: var(--tr-gap);
+    container-type: size;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols {
+    --tr-n: 1;
+    --tr-k: 0.6;
+  }
+  /* The first column's rows, counted (two columns hold up to 8 each, three up to 14). */
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(2)) {
+    --tr-n: 2;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(3)) {
+    --tr-n: 3;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(4)) {
+    --tr-n: 4;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(5)) {
+    --tr-n: 5;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(6)) {
+    --tr-n: 6;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(7)) {
+    --tr-n: 7;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(8)) {
+    --tr-n: 8;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(9)) {
+    --tr-n: 9;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(10)) {
+    --tr-n: 10;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(11)) {
+    --tr-n: 11;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(12)) {
+    --tr-n: 12;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(13)) {
+    --tr-n: 13;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(14)) {
+    --tr-n: 14;
+  }
   .canccu-widget__tr-standings .canccu-widget__tr-row {
     --tr-row: auto;
+    /* Resolved in the row's children, where the nearest size container is the column. */
+    --tr-h: min(
+      calc(11 * var(--canccu-u)),
+      (100cqh - (var(--tr-n) - 1) * var(--tr-gap)) / var(--tr-n)
+    );
     flex: 1 1 0;
     min-height: 0;
     max-height: calc(11 * var(--canccu-u));
-    container-type: size;
     border-color: transparent;
     background: rgb(251 239 255 / 4%);
     box-shadow: none;
+    line-height: 1.1;
   }
   .canccu-widget__tr-standings .canccu-widget__tr-row > :not(.canccu-widget__tr-cut) {
-    font-size: max(var(--tr-min), min(calc(6 * var(--canccu-u)), 60cqh));
+    font-size: max(var(--tr-min), min(calc(6 * var(--canccu-u)), var(--tr-k) * var(--tr-h)));
   }
   .canccu-widget__tr-standings .canccu-widget__tr-row > .canccu-widget__tr-face {
-    font-size: max(var(--tr-min), min(calc(5.1 * var(--canccu-u)), 51cqh));
+    font-size: max(
+      var(--tr-min),
+      min(calc(5.1 * var(--canccu-u)), 0.85 * var(--tr-k) * var(--tr-h))
+    );
   }
   .canccu-widget__tr-standings .canccu-widget__tr-move-col {
     order: 1;
-    font-size: max(var(--tr-min), min(calc(5 * var(--canccu-u)), 50cqh));
+    font-size: max(var(--tr-min), min(calc(5 * var(--canccu-u)), 0.83 * var(--tr-k) * var(--tr-h)));
   }
   .canccu-widget__tr-standings .canccu-widget__tr-row-points {
     order: 2;
@@ -235,8 +295,11 @@
     padding: 0 calc(1 * var(--canccu-u));
     gap: calc(0.9 * var(--canccu-u));
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols--three .canccu-widget__tr-row {
-    --tr-row: auto;
+  .canccu-widget__tr-standings .canccu-widget__tr-cols--three {
+    --tr-k: 0.82;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols--three .canccu-widget__tr-col {
+    --tr-gap: calc(0.3 * var(--canccu-u));
   }
   .canccu-widget__tr-cols--three .canccu-widget__tr-face,
   .canccu-widget__tr-cols--three .canccu-widget__tr-gain {
