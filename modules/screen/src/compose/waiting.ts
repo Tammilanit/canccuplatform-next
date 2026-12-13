@@ -144,8 +144,9 @@ function stacks(left: readonly Run[]): Run[] {
  * box beside it), the runs left so far join with those above and below them, and each goes to the
  * drawn region over exactly its columns that touches it above, else below (#984): a blank band
  * across the screen, or a logo box under the hero, is what the background would show there.
- * Neighbours are found on the areas as they come in, so a region given two runs (one on each
- * side) takes both.
+ * Neighbours are found on the areas as grown so far: a region given two runs (one on each side)
+ * takes both, and one that grew over other rows or columns takes no run that would carry it over
+ * another box (#1121).
  */
 export function handedOver(
   regions: readonly LayoutRegion[],
@@ -156,6 +157,7 @@ export function handedOver(
   if (waitingIds.size === 0) return regions;
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
   const grown = new Map<LayoutRegion, Area>();
+  const areaOf = (r: LayoutRegion): Area => grown.get(r) ?? r.area;
   const left: Run[] = [];
   for (const { layer, area: run } of runs(regions.filter((r) => waitingIds.has(r.id)))) {
     // A list that takes its column (#1088, frame 01c: the run of show) goes first, above or below.
@@ -163,38 +165,38 @@ export function handedOver(
       (r) =>
         wantsColumn(r) &&
         (r.layer ?? 0) === layer &&
-        columnsMatch(r.area, run) &&
-        touches(r.area, run),
+        columnsMatch(areaOf(r), run) &&
+        touches(areaOf(r), run),
     );
     if (column !== undefined) {
-      const area = grown.get(column) ?? column.area;
+      const area = areaOf(column);
       const top = Math.min(area.row, run.row);
       const foot = Math.max(area.row + area.rows, run.row + run.rows);
       grown.set(column, { ...area, row: top, rows: foot - top });
       continue;
     }
     const sameRows = (r: LayoutRegion): boolean =>
-      (r.layer ?? 0) === layer && rowsMatch(r.area, run);
+      (r.layer ?? 0) === layer && rowsMatch(areaOf(r), run);
     const taker =
-      drawn.find((r) => sameRows(r) && r.area.column + r.area.columns === run.column) ??
-      drawn.find((r) => sameRows(r) && r.area.column === run.column + run.columns);
+      drawn.find((r) => sameRows(r) && areaOf(r).column + areaOf(r).columns === run.column) ??
+      drawn.find((r) => sameRows(r) && areaOf(r).column === run.column + run.columns);
     if (taker === undefined) {
       left.push({ layer, area: run });
       continue;
     }
-    const area = grown.get(taker) ?? taker.area;
+    const area = areaOf(taker);
     const start = Math.min(area.column, run.column);
     const end = Math.max(area.column + area.columns, run.column + run.columns);
     grown.set(taker, { ...area, column: start, columns: end - start });
   }
   for (const { layer, area: run } of stacked ? stacks(left) : []) {
     const sameColumns = (r: LayoutRegion): boolean =>
-      (r.layer ?? 0) === layer && columnsMatch(r.area, run);
+      (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
     const taker =
-      drawn.find((r) => sameColumns(r) && r.area.row + r.area.rows === run.row) ??
-      drawn.find((r) => sameColumns(r) && r.area.row === run.row + run.rows);
+      drawn.find((r) => sameColumns(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
+      drawn.find((r) => sameColumns(r) && areaOf(r).row === run.row + run.rows);
     if (taker === undefined) continue;
-    const area = grown.get(taker) ?? taker.area;
+    const area = areaOf(taker);
     const top = Math.min(area.row, run.row);
     const foot = Math.max(area.row + area.rows, run.row + run.rows);
     grown.set(taker, { ...area, row: top, rows: foot - top });

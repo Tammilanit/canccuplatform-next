@@ -43,21 +43,49 @@ const above =
     });
   };
 
+/**
+ * A three-high stack over the Dashboard box's columns (#1121; Pulse portrait's hero, rail and
+ * Right now): a box above showing `top`, the list's box between, and an empty box below.
+ */
+const stack =
+  (top: "nothing" | "countdown") =>
+  (s: State): void => {
+    above(top)(s);
+    const list = s.regions.find((r) => r.id === "right_now");
+    const online = s.regions.find((r) => r.id === "online");
+    if (list === undefined || online === undefined) throw new Error("no stack");
+    online.area = { column: 5, row: 2, columns: 4, rows: 3 };
+    list.area = { column: 5, row: 5, columns: 4, rows: 4 };
+    s.regions.push({
+      ...structuredClone(online),
+      id: "lower",
+      area: { column: 5, row: 9, columns: 4, rows: 3 },
+      widgets: [],
+      order: [],
+    });
+  };
+
 interface Placed {
   area: string;
   stage: string | null;
   /** The box above drawn, not hidden under the merged box. */
   aboveShown: boolean;
+  /** The box below (`stack`'s), likewise. */
+  belowShown: boolean;
 }
 
 const placed = (page: Page): Promise<Placed> =>
   page.evaluate(() => {
     const own = document.querySelector<HTMLElement>(".canccu-region--right_now");
-    const partner = document.querySelector<HTMLElement>(".canccu-region--online");
+    const shown = (id: string) => {
+      const partner = document.querySelector<HTMLElement>(`.canccu-region--${id}`);
+      return partner !== null && getComputedStyle(partner).visibility !== "hidden";
+    };
     return {
       area: own?.style.getPropertyValue("grid-area") ?? "",
       stage: own?.querySelector<HTMLElement>("[data-fit-stage]")?.dataset.fitStage ?? null,
-      aboveShown: partner !== null && getComputedStyle(partner).visibility !== "hidden",
+      aboveShown: shown("online"),
+      belowShown: shown("lower"),
     };
   });
 
@@ -78,6 +106,24 @@ describe.skipIf(browser === undefined)("the column merge", { timeout: 120_000 },
   it("never takes a box with something to show", async () => {
     const m = await inBox("Dashboard box", { entry: board(24) }, placed, "", above("countdown"));
     expect(m).toMatchObject({ area: HALF, aboveShown: true });
+  });
+
+  it("in a three-high stack, merges with the empty box below when the one above is full", async () => {
+    const m = await inBox("Dashboard box", { entry: board(24) }, placed, "", stack("countdown"));
+    expect(m).toMatchObject({
+      area: "5 / 5 / span 7 / span 4",
+      aboveShown: true,
+      belowShown: false,
+    });
+  });
+
+  it("in a three-high stack, still takes the empty box above first", async () => {
+    const m = await inBox("Dashboard box", { entry: board(24) }, placed, "", stack("nothing"));
+    expect(m).toMatchObject({
+      area: "2 / 5 / span 7 / span 4",
+      aboveShown: false,
+      belowShown: true,
+    });
   });
 
   it("gives the cells back when the list fits its own box again", async () => {
