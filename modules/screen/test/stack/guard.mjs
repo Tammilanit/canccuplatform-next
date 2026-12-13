@@ -91,6 +91,8 @@ const PORTRAIT_VIEWS = [
 const PULSE_VIEWS = [["pulse-chart-hero", GRAPH_HANDS["pulse-chart-hero"], GRAPH_DRAWN["pulse-chart-hero"]]]; // prettier-ignore
 
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
+/** What the guard waits for before it checks the Dashboard's `view` in `theme`. */
+export const guardDrawn = (view, theme) => DASHBOARD.find(([v]) => v === view)?.[2];
 /**
  * The fit sweep (fit-sweep.mjs, #1088), the group `fit` on a shard of its own (with the guard's
  * checks in one shard it ran past the shard's 25 minutes): the default theme takes every view of

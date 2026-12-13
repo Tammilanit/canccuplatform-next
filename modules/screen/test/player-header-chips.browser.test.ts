@@ -17,6 +17,7 @@ import {
   tick,
 } from "./player-browser.js";
 import type { Bundle } from "./player-browser.js";
+import { guardDrawn } from "./stack/guard.mjs";
 
 type Json = Record<string, unknown>;
 interface State {
@@ -46,6 +47,22 @@ const FONTS = Promise.all([
     faces.join("") +
     ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
 );
+
+/** Daylight's faces as theming serves its pair (events/demo/themes/daylight: space-inter). */
+async function daylightCss(): Promise<string> {
+  const face = async (file: string, family: string, weight: number) => {
+    const bytes = await readFile(
+      new URL(`../../theming/fonts/space-inter/${file}`, import.meta.url),
+    );
+    return `@font-face{font-family:"${family}";font-weight:${String(weight)};src:url(data:font/woff2;base64,${bytes.toString("base64")})}`;
+  };
+  const faces = await Promise.all([
+    face("space-grotesk-700.woff2", "t-heading", 700),
+    face("inter-400.woff2", "t-body", 400),
+    face("inter-700.woff2", "t-body", 700),
+  ]);
+  return `${faces.join("")}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading"}`;
+}
 
 const browser: Browser | undefined = await launch();
 const code: Bundle | undefined = browser === undefined ? undefined : await bundle();
@@ -243,5 +260,35 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     } finally {
       await page.close();
     }
+  });
+
+  // The layout guard waits for its chips view drawn (test/stack/guard.mjs, #1161). In Daylight's
+  // faces the Dashboard's half header has no room for a chip beside the date and time at either
+  // size, so once the faces are in it shows none; a wait for a chip passed only when it caught
+  // the chip drawn in the fallback face before the theme's arrived, and timed out otherwise.
+  it("meets the layout guard's wait in Daylight, where the half header shows none", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const two = [chip("Pizza order 2", "closes 08:52"), chip("Quiet hours", "from 09:05", null)];
+    const state = structuredClone(DASHBOARD);
+    for (const r of state.regions)
+      for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips: two };
+    const wait = guardDrawn("dashboard-header-chips", "daylight");
+    for (const size of [
+      [1920, 1080],
+      [2560, 1440],
+    ] as [number, number][]) {
+      const page = await screenPage(browser, code, size, Date.parse(state.time), await daylightCss()); // prettier-ignore
+      try {
+        await draw(page, state);
+        await tick(page, 1000);
+        expect(await page.locator(wait).first().isVisible(), String(size[0])).toBe(true);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
+  it("holds the layout guard to a chip where the half header has room for one", () => {
+    expect(guardDrawn("dashboard-header-chips", "default")).not.toContain("data-chips-none");
   });
 });
