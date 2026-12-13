@@ -51,8 +51,14 @@ export function cloneRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (!series.some((e) => e.id === source && e.caller_is_admin))
       throw new MissingRight("the source must be an event of this series that you run");
     // Checked before the source's links are read, one by one at up to 5 s each, and again in the
-    // write, where it holds.
-    await deps.db.tenant(notEmpty);
+    // write, where it holds. The tournaments it sees may be this key's own first request, committed
+    // since the lookup above together with its stored answer: that answer goes first.
+    try {
+      await deps.db.tenant(notEmpty);
+    } catch (e) {
+      if (await replayed(deps, request, reply, `user:${session.userId}`)) return reply;
+      throw e;
+    }
     const from = await withTenant(source, () =>
       deps.db.tenant(async (c) => {
         const t = await c.query(

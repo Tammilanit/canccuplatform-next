@@ -213,6 +213,8 @@ export interface World {
   now: Date;
   /** The series of the event cloned into: source event id → whether the caller is its admin. */
   series: Record<string, boolean>;
+  /** Run inside the series lookup, before it answers: a test's way into the clone's race window. */
+  inSeries: (() => Promise<void>) | null;
   /** Bytes reserved on the event's quota so far. */
   reserved: number;
   reader: FakeReader;
@@ -249,6 +251,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     now: T0,
     reserved: 0,
     series: {},
+    inSeries: null,
     artAsked: [],
     artRead: [],
     artBytes: await artImage(460, 215),
@@ -284,16 +287,16 @@ export async function world(pool: pg.Pool): Promise<World> {
     members: (_tenant, userId) => Promise.resolve(userId !== "u_stranger"),
     filesDir,
     files,
-    series: (_host, cookie) =>
-      Promise.resolve(
-        cookie.includes("canccu_session=lead")
-          ? Object.entries(w.series).map(([id, admin]) => ({
-              id,
-              name: `Event ${id}`,
-              caller_is_admin: admin,
-            }))
-          : [],
-      ),
+    series: async (_host, cookie) => {
+      await w.inSeries?.();
+      return cookie.includes("canccu_session=lead")
+        ? Object.entries(w.series).map(([id, admin]) => ({
+            id,
+            name: `Event ${id}`,
+            caller_is_admin: admin,
+          }))
+        : [];
+    },
     storage: {
       module: "tournament",
       reserve: (bytes) => {
@@ -348,7 +351,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
   } satisfies Omit<
     World,
-    "now" | "reserved" | "series" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+    "now" | "reserved" | "series" | "inSeries" | "artAsked" | "artRead" | "artBytes" | "catalogue"
   >);
 }
 

@@ -103,6 +103,21 @@ describe.skipIf(!DATABASE_URL)("a retried write answers its stored reply first",
     expect(w.artRead).toEqual([]);
   });
 
+  test("a clone retried while the first one commits answers the first one's 201", async () => {
+    await createSession(w, { game: { ...QUAKE, art: STEAM }, label: "B" });
+    w.series = { demo: true };
+    let first: Awaited<ReturnType<typeof clone>> | undefined;
+    // The retry found no stored answer; the first request commits before its own empty check.
+    w.inSeries = async () => {
+      w.inSeries = null;
+      first = await clone(RETRY);
+    };
+    const again = await clone(RETRY);
+    expect(first?.statusCode).toBe(201);
+    expect(again.statusCode).toBe(201);
+    expect(json(again)).toEqual(json(first as NonNullable<typeof first>));
+  });
+
   test("a clone into an event with a tournament answers 409 before reading any link", async () => {
     await createSession(w, { game: { ...QUAKE, art: STEAM }, label: "B" });
     await w.call(
