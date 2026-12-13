@@ -6,6 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import {
   CLEANUP_ORDER,
   Refused,
+  SETTLE_MS,
+  SETTLE_ROUNDS,
   type CleanupDeps,
   type ModuleCleaner,
   cleanTestRun,
@@ -19,10 +21,14 @@ let pool: pg.Pool;
 let w: World;
 let calls: string[];
 let left: Record<string, Record<string, number>>;
-/** What a module makes of the run after its cleanup answered, seen by the first residue only. */
-let straggling: Map<string, Record<string, number>>;
 let failing: string | null;
-let boardRemoved: boolean;
+/** Which of moments' cleanups count the Test Cup's leaderboard: none, every one, or from the second. */
+let board: "never" | "every" | "later";
+/** A module whose rows come back once after its first cleanup, as moments' tick makes them (#1163). */
+let comesBack: string | null;
+/** A module whose rows come back only after its residue said nothing was left once. */
+let comesLate: string | null;
+let slept: number[];
 
 function fake(module: string): ModuleCleaner {
   return {
@@ -30,16 +36,20 @@ function fake(module: string): ModuleCleaner {
       calls.push(`${module}.cleanup`);
       if (failing === module) return Promise.reject(new Error("cleanup_failed: down"));
       if (module === "screen") calls.push(`screen saw ${scope.override_ids.join(",")}`);
+      const nth = calls.filter((c) => c === `${module}.cleanup`).length;
+      const dropsBoard = module === "moments" && (board === "every" || (board === "later" && nth > 1)); // prettier-ignore
       return Promise.resolve({
-        removed: { rows: 1, ...(module === "moments" && boardRemoved ? { leaderboard_source: 1 } : {}) }, // prettier-ignore
+        removed: { rows: 1, ...(dropsBoard ? { leaderboard_source: 1 } : {}) },
         ...(module === "moments" ? { override_ids: ["mo_ov1"] } : {}),
       });
     },
     residue: () => {
       calls.push(`${module}.residue`);
-      const late = straggling.get(module);
-      straggling.delete(module);
-      return Promise.resolve({ left: late ?? left[module] ?? {} });
+      const cleaned = calls.filter((c) => c === `${module}.cleanup`).length;
+      const asked = calls.filter((c) => c === `${module}.residue`).length;
+      if (cleaned < 2 && (comesBack === module || (comesLate === module && asked === 2)))
+        return Promise.resolve({ left: { moments_story_runs: 1, moments_history: 1 } });
+      return Promise.resolve({ left: left[module] ?? {} });
     },
   };
 }
@@ -48,7 +58,10 @@ const deps = (): CleanupDeps => ({
   ...w.deps,
   streams: w.store,
   modules: Object.fromEntries(CLEANUP_ORDER.map((m) => [m, fake(m)])),
-  settleMs: 0,
+  sleep: (ms) => {
+    slept.push(ms);
+    return Promise.resolve();
+  },
 });
 const clean = (id = TEST_CUP) => withTenant("demo", () => cleanTestRun(deps(), "demo", id));
 const ledger = async () =>
@@ -69,9 +82,11 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     await seedTestCup(w);
     calls = [];
     left = {};
-    straggling = new Map();
     failing = null;
-    boardRemoved = false;
+    board = "never";
+    comesBack = null;
+    comesLate = null;
+    slept = [];
   });
 
   // #1084: the Test Cup's standings were on the screens; the demo cup's come back.
@@ -80,7 +95,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     await clean();
     expect(w.typed("tournament.leaderboard.changed")).toHaveLength(before);
     // The rerun, from the ledger, finds the leaderboard moments dropped.
-    boardRemoved = true;
+    board = "every";
     const report = await clean();
     expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
     const sent = w.typed("tournament.leaderboard.changed").slice(before);
@@ -129,35 +144,56 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect((await ledger())[0]?.scope.session_ids).toHaveLength(5);
   });
 
-  test("what a module still holds is listed, and the run stays unfinished", async () => {
+  test("what a module still holds after every round is listed, and the run stays unfinished", async () => {
     left = { notify: { notify_notifications: 2 } };
     const report = await clean();
     expect(report.clean).toBe(false);
     expect(formatReport(report)).toBe("notify.notify_notifications: 2");
     expect((await ledger())[0]?.finished_at).toBeNull();
+    expect(calls.filter((c) => c === "notify.cleanup")).toHaveLength(1 + SETTLE_ROUNDS);
+    // Only the module that held something is cleaned again.
+    expect(calls.filter((c) => c === "bot.cleanup")).toHaveLength(1);
+    expect(slept).toEqual(Array.from({ length: SETTLE_ROUNDS }, () => SETTLE_MS));
   });
 
-  // #1127: moments' tick fired an item story from its copy of the agenda after its cleanup answered.
-  test("what a module makes after its cleanup goes in another pass, and the run is clean", async () => {
-    straggling = new Map([["moments", { moments_story_runs: 1, moments_history: 2 }]]);
+  // #1163: moments' tick fired the Test Cup's item story again after moments' cleanup, while its
+  // copy of the run of show still held the item agenda drops after it. One cleanup says clean.
+  test("rows a module makes again after its cleanup go in a later round, and the run is clean", async () => {
+    comesBack = "moments";
     const report = await clean();
-    expect(calls.filter((c) => c.startsWith("moments."))).toEqual([
-      "moments.cleanup",
-      "moments.residue",
-      "moments.cleanup",
-      "moments.residue",
-    ]);
-    expect(calls.filter((c) => c === "notify.cleanup")).toHaveLength(1);
     expect(report.clean).toBe(true);
+    expect(formatReport(report)).toBe("clean");
+    expect(calls.filter((c) => c === "moments.cleanup")).toHaveLength(2);
     expect(report.removed.moments).toMatchObject({ rows: 2 });
+    // One round cleans again, the next only looks that nothing came back.
+    expect(slept).toEqual([SETTLE_MS, SETTLE_MS]);
     expect((await ledger())[0]?.finished_at).not.toBeNull();
   });
 
-  test("what a module still holds after every pass is listed", async () => {
-    left = { moments: { moments_story_runs: 1 } };
+  // The Test Cup's late standings reach moments after its first cleanup: the later round drops
+  // them, and the demo cup's still go out again (#1084).
+  test("a leaderboard a later round drops still sends the default cup's again", async () => {
+    const before = w.typed("tournament.leaderboard.changed").length;
+    comesBack = "moments";
+    board = "later";
     const report = await clean();
-    expect(calls.filter((c) => c === "moments.cleanup").length).toBeGreaterThan(1);
-    expect(formatReport(report)).toBe("moments.moments_story_runs: 1");
+    expect(report.clean).toBe(true);
+    expect(report.removed.moments).toMatchObject({ leaderboard_source: 1 });
+    expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
+    const sent = w.typed("tournament.leaderboard.changed").slice(before);
+    expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
+  });
+
+  // Agenda's removal may reach moments only after moments' residue said nothing was left: the
+  // tick fires the item's story again then. A clean round is only trusted after a second look.
+  test("rows that come back after a clean residue are cleaned before the run is called clean", async () => {
+    comesLate = "moments";
+    const report = await clean();
+    expect(report.clean).toBe(true);
+    expect(calls.filter((c) => c === "moments.cleanup")).toHaveLength(2);
+    expect(calls.filter((c) => c === "moments.residue")).toHaveLength(4);
+    expect(slept).toEqual([SETTLE_MS, SETTLE_MS, SETTLE_MS]);
+    expect((await ledger())[0]?.finished_at).not.toBeNull();
   });
 
   test("a second cleanup after a clean one is a no-op that says clean", async () => {
