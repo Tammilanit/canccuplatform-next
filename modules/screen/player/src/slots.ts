@@ -73,3 +73,23 @@ export function enterSlot(
     }
   });
 }
+
+/**
+ * New data for the widget shown now (screen.ts, a redraw in place, no fade): the slot takes the
+ * fresh widget's content and exactly its attributes, so it ends as a fresh draw would. The
+ * after-draw passes mark the box they fitted (a fit's key and page, the rows' fold and growth,
+ * the header's chips and centre line, the shape marks); a mark kept from the last data held the
+ * box in that data's fit (#1136). Copying the fresh widget's attributes drops every mark, also a
+ * new pass's, with no list to keep. Kept: a fade still under way (`canccu-slot--in`, `--hold`,
+ * `--show`, enterSlot), or it pops in. The screen's own marks (active, stale, the spotlight) and
+ * every pass are put back by the tick that follows each draw.
+ */
+export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
+  const fading = [...slot.classList].filter((c) => c.startsWith("canccu-slot--"));
+  slot.replaceChildren(...fresh.childNodes);
+  for (const name of slot.getAttributeNames())
+    if (!fresh.hasAttribute(name)) slot.removeAttribute(name);
+  for (const name of fresh.getAttributeNames())
+    slot.setAttribute(name, fresh.getAttribute(name) ?? "");
+  slot.classList.add("canccu-is-active", ...fading);
+}
