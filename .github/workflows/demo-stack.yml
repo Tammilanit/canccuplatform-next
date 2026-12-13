@@ -219,12 +219,16 @@ jobs:
             exit 1
           fi
           echo "::warning::no shard uploaded a screenshot; see the shards' own failures"
+      # A shard's artifacts are kept while a shard failed: "Re-run failed jobs" reruns only that
+      # shard and this job, which then needs the others' from the earlier attempt (#1156). The
+      # merge takes the newest artifact of each name across the run's attempts; the list above
+      # sees every attempt too.
       - if: steps.found.outputs.count != '0'
         uses: actions/upload-artifact/merge@v4
         with:
           name: demo-screenshots
           pattern: demo-screenshots-*
-          delete-merged: true
+          delete-merged: ${{ needs.shots.result == 'success' }}
           retention-days: 14
 
   # The job name is the required-check name for branch rules (#4). Do not rename it. always(): a
