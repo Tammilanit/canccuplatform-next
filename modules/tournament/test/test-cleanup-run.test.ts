@@ -20,7 +20,7 @@ let w: World;
 let calls: string[];
 let left: Record<string, Record<string, number>>;
 /** What a module makes of the run after its cleanup answered, seen by the first residue only. */
-let straggling: Record<string, Record<string, number>>;
+let straggling: Map<string, Record<string, number>>;
 let failing: string | null;
 let boardRemoved: boolean;
 
@@ -37,8 +37,8 @@ function fake(module: string): ModuleCleaner {
     },
     residue: () => {
       calls.push(`${module}.residue`);
-      const late = straggling[module];
-      delete straggling[module];
+      const late = straggling.get(module);
+      straggling.delete(module);
       return Promise.resolve({ left: late ?? left[module] ?? {} });
     },
   };
@@ -69,7 +69,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     await seedTestCup(w);
     calls = [];
     left = {};
-    straggling = {};
+    straggling = new Map();
     failing = null;
     boardRemoved = false;
   });
@@ -139,7 +139,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
 
   // #1127: moments' tick fired an item story from its copy of the agenda after its cleanup answered.
   test("what a module makes after its cleanup goes in another pass, and the run is clean", async () => {
-    straggling = { moments: { moments_story_runs: 1, moments_history: 2 } };
+    straggling = new Map([["moments", { moments_story_runs: 1, moments_history: 2 }]]);
     const report = await clean();
     expect(calls.filter((c) => c.startsWith("moments."))).toEqual([
       "moments.cleanup",
