@@ -14,6 +14,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
+import { build_format } from "@canccu/tourney-core";
 import { bestStat, revealSequence } from "../src/screen-reveal.js";
 import type { RunView } from "../src/types.js";
 
@@ -208,6 +209,27 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect((p.results as Record<string, unknown>[]).map((r) => r.points)).toEqual([null, null]);
     w.now = new Date(w.now.getTime() + 13_000);
     expect((await phase()).kind).toBe("live");
+  });
+
+  // The semi-finals play the whole run though a third-place match or a lower bracket follows them.
+  test.each([
+    ["single elimination with a third-place match", { kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: true }], // prettier-ignore
+    ["double elimination", { kind: "double_elimination", best_of: 1, final_best_of: 1, reset: false }], // prettier-ignore
+    ["double elimination with a second final", { kind: "double_elimination", best_of: 1, final_best_of: 1, reset: true }], // prettier-ignore
+  ] as const)("a semi-final of four in a %s plays the winner and awards run", async (_, params) => {
+    const s = await createSession(w, {
+      mode: "team_best_of_n",
+      team_size: 1,
+      template: params.kind,
+      label: "Cup",
+    });
+    await signUp(w, s.id, ...players(4));
+    const run = w.matches.runs.get(s.run_id) as RunView;
+    run.format = build_format(params, 4) as unknown as RunView["format"];
+    await w.matches.lock(s.run_id, true);
+    await w.matches.score(s.run_id, run.matches[0]?.id ?? "");
+    const p = await phase();
+    expect(p).toMatchObject({ kind: "reveal", sequence: [{ frame: "winner", seconds: 8 }] });
   });
 
   test("an award type takes an icon of the set, the medal by default", async () => {

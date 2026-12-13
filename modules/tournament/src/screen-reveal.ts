@@ -7,7 +7,7 @@
  */
 import type { SqlClient } from "@canccu/kit";
 import { fileUrl } from "./footage.js";
-import { bracketSpot } from "./screen-bracket.js";
+import { bracketLate, bracketSpot } from "./screen-bracket.js";
 import { advancesTo, awardStat, revealScore, roundsOf } from "./screen-extras.js";
 import type { StandingRow } from "./points.js";
 import { standingsOf } from "./points.js";
@@ -46,8 +46,9 @@ export function revealSequence(
 const reveal = (l: Loaded) => (l.s.reveal ?? {}) as Data;
 
 /**
- * Which run the session's latest reveal plays: a bracket's match before its semi-finals is short,
- * any other two sides a match, more sides a heat. A bracket match's reveal while the bracket runs
+ * Which run the session's latest reveal plays: a bracket's match before the semi-finals of its own
+ * bracket is short, any other two sides a match, more sides a heat. A run without a format (none
+ * built yet) counts its rounds back from the last. A bracket match's reveal while the bracket runs
  * has no standings frame: the standings move at the bracket's end (settle.ts).
  */
 export function sequenceOf(l: Loaded): { frame: Frame; seconds: number }[] {
@@ -56,7 +57,7 @@ export function sequenceOf(l: Loaded): { frame: Frame; seconds: number }[] {
   const run = l.s.run;
   const m = run?.matches.find((x) => x.id === r.match_id);
   if (isBracket(l.s) && run != null && m !== undefined && l.s.status !== "finished") {
-    const late = m.round >= roundsOf(run) - 1;
+    const late = bracketLate(run, m.id) ?? m.round >= roundsOf(run) - 1;
     return revealSequence(late ? "match" : "short", awards).filter((f) => f.frame !== "standings");
   }
   return revealSequence(list(r.results).length === 2 ? "match" : "heat", awards);
