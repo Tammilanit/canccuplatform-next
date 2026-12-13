@@ -177,6 +177,8 @@ export const REVEAL: TreeNode = sec(
   ),
   not(
     "bleed",
+    // When the pages' turns start (tourney-motion.ts): the run's end.
+    el("time", "tw-cycle-from", [], { datetime: [f("cycle_from")] }),
     el("div", "tw-cycle", [
       sec("pages", el("div", null, [sec("recap", RECAP), sec("board", STANDINGS)], cls("tw-page", "kind"))), // prettier-ignore
     ]),

@@ -86,7 +86,7 @@
   }
 
   /* r2-08b: two or three cards side by side, each in its award's colour. */
-  .canccu-widget__tr-cards {
+  .canccu-widget .canccu-widget__tr-cards {
     flex: 1;
     min-height: 0;
     display: flex;

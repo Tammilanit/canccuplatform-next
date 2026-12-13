@@ -264,7 +264,7 @@ export function revealOwn(fields: Data, session: Data, since: unknown, facts: Zo
       shown.forEach((p, i) => frames.push(frameOf(f.frame, at + (ms * i) / shown.length, at + (ms * (i + 1)) / shown.length, p))); // prettier-ignore
       at += ms;
     }
-    return { bleed: true, frames, pages: null };
+    return { bleed: true, frames, pages: null, cycle_from: null };
   }
   const recap = recapView(fields, session);
   const cup = str((session.tournament as Data | undefined)?.name) ?? "The cup";
@@ -274,5 +274,7 @@ export function revealOwn(fields: Data, session: Data, since: unknown, facts: Zo
       board === null ? null : { kind: board.density === "three" ? "standings-wide" : "standings", recap: null, board: { ...board, cup } }, // prettier-ignore
     ] as (Data | null)[]
   ).filter((p): p is Data => p !== null);
-  return { bleed: null, frames: null, pages: pages.length === 0 ? null : pages };
+  // The pages turn from the run's end, so the first after it is the recap from its start.
+  const from = end === null ? null : new Date(end).toISOString();
+  return { bleed: null, frames: null, pages: pages.length === 0 ? null : pages, cycle_from: from };
 }

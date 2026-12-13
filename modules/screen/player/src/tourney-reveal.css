@@ -30,6 +30,10 @@
     display: flex;
     flex-direction: column;
   }
+  /* Only a time for the pages' turns (tourney-motion.ts): never a flex item of the body. */
+  .canccu-widget__tw-cycle-from {
+    display: none;
+  }
 
   /* The icons as shapes: each mark takes its icon's colour and mask from its class's name. */
   .canccu-widget__tourney--reveal [class*="--star"] {

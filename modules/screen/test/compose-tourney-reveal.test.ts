@@ -203,9 +203,30 @@ describe("the reveal's full frames (#1090)", () => {
     });
   });
 
-  it("after its run the recap and the standings take turns in the zone", () => {
+  it("names no cup points under a solo bracket match's winner while the bracket runs", () => {
+    // As the tournament sends it: the match's sides get their cup points at the bracket's end.
+    const match: Data = {
+      match_id: "m_r1_1",
+      advances_to: "round 2",
+      score: { winner: 2, other: 1 },
+      sequence: [{ frame: "winner", seconds: 12 }],
+      results: [
+        { rank: 1, name: "Nova", points: null, points_placing: 0, members: [] },
+        { rank: 2, name: "Pike", points: null, points_placing: 0, members: [] },
+      ],
+      awards: [],
+      standings: null,
+      recap: null,
+    };
+    const frames = revealOwn(match, SESSION, since, facts(at(3))).frames as Data[];
+    expect(frames.map((f) => [f.kind, f.from, f.until])).toEqual([["winner", since, at(12).toISOString()]]); // prettier-ignore
+    expect(frames[0]?.winner).toMatchObject({ name: "Nova", solo: true, team: null, place_text: "1st", points_text: null }); // prettier-ignore
+  });
+
+  it("after its run the recap and the standings take turns in the zone, from the run's end", () => {
     const own = revealOwn(REVEAL, SESSION, since, facts(at(42)));
     expect(own.frames).toBeNull();
+    expect(own.cycle_from).toBe(at(41).toISOString());
     const pages = own.pages as Data[];
     expect(pages.map((p) => p.kind)).toEqual(["recap", "standings"]);
     expect(pages[0]?.recap).toMatchObject({

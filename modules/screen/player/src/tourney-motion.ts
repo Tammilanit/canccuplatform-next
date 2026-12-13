@@ -100,7 +100,8 @@ function shows(page: HTMLElement | undefined, turn: number, hold: number, round:
 /**
  * One page of each live cycle is on: the one the server's clock plays now, so every screen of a
  * zone agrees, with the share of its hold gone for its footer's bar. The called matches' frames
- * take turns the same way.
+ * take turns the same way. A cycle after a `time.tw-cycle-from` turns from that time (the reveal's
+ * pages from its run's end), else from the clock's zero.
  */
 export function turnPages(root: ParentNode, nowMs: number): void {
   for (const cycle of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-cycle")) {
@@ -110,7 +111,10 @@ export function turnPages(root: ParentNode, nowMs: number): void {
       return HOLDS[kind] ?? FRAME_MS;
     });
     const total = holds.reduce((a, b) => a + b, 0);
-    const at = total === 0 ? 0 : nowMs % total;
+    const mark = cycle.previousElementSibling;
+    const from = mark?.matches("time.canccu-widget__tw-cycle-from") ? Date.parse(mark.getAttribute("datetime") ?? "") : NaN; // prettier-ignore
+    const clock = nowMs - (Number.isFinite(from) ? from : 0);
+    const at = total === 0 ? 0 : ((clock % total) + total) % total;
     const starts = holds.map((_, i) => holds.slice(0, i).reduce((a, b) => a + b, 0));
     // The footage's turn stays in the cycle while footage rotates (compose, tourney-phase.ts), so
     // the round's length never changes with the slot. A turn with no item of its own goes to the

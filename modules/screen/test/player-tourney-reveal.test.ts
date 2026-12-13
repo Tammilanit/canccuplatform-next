@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { drawWidget } from "../player/src/widget.js";
-import { turnFrames } from "../player/src/tourney-motion.js";
+import { turnFrames, turnPages } from "../player/src/tourney-motion.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 
@@ -117,5 +117,19 @@ describe("the reveal's frames in the player (#1090)", () => {
     ]);
     expect(el.querySelector(".canccu-widget__tr-clip video")).not.toBeNull();
     expect(texts(el, ".canccu-widget__tr-standings-cup")).toEqual(["Demo Game Cup"]);
+  });
+
+  it("turns the pages from the run's end: the recap first, from its start", () => {
+    const el = drawn(45);
+    const on = (s: number) => {
+      turnPages(el, NOW.getTime() + s * 1000);
+      const page = el.querySelector<HTMLElement>(".canccu-widget__tw-page.canccu-is-on");
+      return [[...(page?.classList ?? [])].find((c) => c.includes("--"))?.split("--")[1], Number(page?.style.getPropertyValue("--canccu-tw-progress"))]; // prettier-ignore
+    };
+    // The run is 41 s; the recap holds 20 s, the standings 15 s.
+    expect(on(41)).toEqual(["recap", 0]);
+    expect(on(51)).toEqual(["recap", 0.5]);
+    expect(on(61)).toEqual(["standings", 0]);
+    expect(on(76)).toEqual(["recap", 0]);
   });
 });
