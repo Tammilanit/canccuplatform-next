@@ -1,0 +1,63 @@
+"""The screens' top games say each game's move since its last place (#1108; contracts/bot.md,
+For the screens): `previous_rank` is the rank a game held before its place last changed, kept
+until it changes again, so Top games' arrows hold over a 96-hour window instead of an hour."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from conftest import Env
+from test_stats import HOUR, played
+from test_stats_window import internal, settings
+
+
+def ranks(body: dict[str, object]) -> list[tuple[str, int | None]]:
+    games = body["games"]
+    assert isinstance(games, list)
+    return [(g["name"], g["previous_rank"]) for g in games]
+
+
+async def read(env: Env) -> list[tuple[str, int | None]]:
+    r = await internal(env)
+    assert r.status_code == 200
+    return ranks(r.json())
+
+
+async def three(env: Env) -> None:
+    """A ahead of B ahead of C, in an hour of the window."""
+    settings(env, stats_window_hours=48, stats_since="2026-11-26T00:00:00Z")
+    at = HOUR - timedelta(hours=3)
+    await played(env, at, "Game A", "1", 300)
+    await played(env, at, "Game B", "2", 200)
+    await played(env, at, "Game C", "3", 100)
+
+
+async def test_the_first_read_holds_every_game_in_its_place(env: Env) -> None:
+    # Nothing to compare with yet: no game is new and none moved.
+    await three(env)
+    assert await read(env) == [("Game A", 1), ("Game B", 2), ("Game C", 3)]
+
+
+async def test_a_game_that_moved_keeps_its_last_place_until_it_moves_again(env: Env) -> None:
+    await three(env)
+    await read(env)
+    # C passes both: 3 → 1; A and B drop a place each.
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+    moved = [("Game C", 3), ("Game A", 1), ("Game B", 2)]
+    for _ in range(5):  # many list refreshes, no change of place
+        assert await read(env) == moved
+    # More hours that change no place keep the arrows.
+    await played(env, HOUR - timedelta(hours=1), "Game C", "3", 10)
+    assert await read(env) == moved
+    # A passes C: C's last place is now 1, A's is 2; B never moved since.
+    await played(env, HOUR - timedelta(hours=1), "Game A", "1", 400)
+    assert await read(env) == [("Game A", 2), ("Game C", 1), ("Game B", 2)]
+
+
+async def test_a_game_new_to_the_list_has_no_last_place(env: Env) -> None:
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game D", "4", 50)
+    expected = [("Game A", 1), ("Game B", 2), ("Game C", 3), ("Game D", None)]
+    assert await read(env) == expected
+    assert await read(env) == expected

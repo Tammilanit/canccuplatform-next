@@ -18,6 +18,9 @@
     --canccu-tw-gold: var(--canccu-tourney-gold, #f6c453);
     --canccu-tw-green: #86efac;
     --canccu-tw-red: #fecdd3;
+    /* Not in voice (#1109): a strong red, as the pale one read like the green ring from afar;
+       white on it passes 4.5:1. */
+    --canccu-tw-alarm: #d81b3a;
     --canccu-tw-violet: #8b7cf6;
     --canccu-tw-muted: color-mix(in srgb, var(--canccu-color-text) 82%, transparent);
     gap: calc(1.6 * var(--canccu-u));

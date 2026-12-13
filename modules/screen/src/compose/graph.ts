@@ -55,8 +55,9 @@ function tickHoursOf(unitsWide: number): number | undefined {
 
 /**
  * The scale and bars of `hours` in a box `unitsWide` units wide (compose/layouts.ts, unitsWide):
- * no scale over no hours, since no data is not zero, and the newest hour named when none of the
- * step falls among a few hours, or the box has room for no step, so a graph always says when it is.
+ * no scale over no hours, since no data is not zero, and the last full hour named when none of
+ * the step falls among a few hours, or the box has room for no step, so a graph always says when
+ * it is; the newest hour, now, is never named (#1102).
  * `days`: a graph longer than a day names the hours that start a day instead, by these labels (a
  * weekday), as many as have room (#987).
  */
@@ -70,12 +71,15 @@ export function graphOf(
   const top = scale[0] as number;
   const every = tickHoursOf(unitsWide);
   const label = (h: Hour, i: number) => (days === undefined ? h.time_text : days[i]);
+  // The newest hour is now, its bar still filling: an hour's label names it only once it is
+  // whole (#1102), so the axis ends on the last full hour of its step.
+  const now = days === undefined ? hours.length - 1 : -1;
   const named = hours.map((h, i) =>
     days === undefined
-      ? every !== undefined && Number.parseInt(h.time_text, 10) % every === 0
+      ? i !== now && every !== undefined && Number.parseInt(h.time_text, 10) % every === 0
       : days[i] !== undefined,
   );
-  if (!named.includes(true)) named[named.length - 1] = true;
+  if (!named.includes(true)) named[Math.max(0, now === -1 ? hours.length - 1 : now - 1)] = true;
   spaceByBar(named, (unitsWide - GRAPH_CHROME_UNITS) / hours.length);
   const points = hours.map((h, i) => ({
     time_text: h.time_text,

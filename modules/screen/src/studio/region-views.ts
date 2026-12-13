@@ -5,7 +5,7 @@
 import { attrs, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { boxProblem } from "../compose/boxes.js";
-import { CHIPS, DEFAULT_DWELL_S } from "../compose/build.js";
+import { CHIPS, DEFAULT_DWELL_S, NOT_HERO } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
 import type { Area, Layout } from "../compose/layouts.js";
 import { boxPart } from "./layout-views.js";
@@ -236,7 +236,7 @@ export function regionPart(
         `${f}-add`,
         "add",
         "",
-        WIDGETS.map((w) => [w, nameOf(t, "widget", w)]),
+        WIDGETS.filter((w) => !hero || !NOT_HERO.has(w)).map((w) => [w, nameOf(t, "widget", w)]),
         t("zone.add_widget"),
       )}<button
         class="canccu-button canccu-button--secondary canccu-button--sm"

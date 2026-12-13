@@ -83,10 +83,19 @@ export const PVB_HANDS = Object.fromEntries(Object.entries(PVB).map(([view, [, h
  */
 export const PVB_RAIL_HELD = [...CASCADE.map((n) => `pvb-r2-01-rules-b-fit-cascade-${String(n)}`), ...Object.keys(PVB_TOURNEY), ...Object.keys(PVB_REVEAL)]; // prettier-ignore
 
+/**
+ * The header with two chips due at 2K in every theme (screen-views.mjs, WIDE_VIEWS; #1107): the
+ * frame's Dashboard with two players a game, as Playing now's "+N" reads under 3:1 in Esports'
+ * and Arcade's accent, which is not the header's to show.
+ */
+export const HEADER_HANDS = {
+  "header-chips-dashboard": (s) => withChips(dashBoxes(s, dash(playing(2, [2, 2])), 2)),
+};
+
 const ROWS = ".canccu-widget--now_playing .canccu-widget__row";
 /** What each view draws before its shot. */
 export const PVB_DRAWN = {
-  ...Object.fromEntries(PVB_VIEWS.map(([view]) => [view, ROWS])),
+  ...Object.fromEntries([...PVB_VIEWS, ...Object.keys(HEADER_HANDS).map((v) => [v])].map(([view]) => [view, ROWS])), // prettier-ignore
   ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--lobby"])), // prettier-ignore
   ...PVB_TOURNEY_DRAWN,
   ...PVB_REVEAL_DRAWN,
@@ -125,6 +134,7 @@ export const PVB_CHECKS = {
   "pvb-r2-10c-dash-small-8-games": REDESIGN_CHECKS["dashboard-run-of-show-next"],
   "pvb-01c-dash-merge": REDESIGN_CHECKS["dashboard-run-of-show-next"],
   "pvb-header-chips": REDESIGN_CHECKS["dashboard-header-chips"],
+  "header-chips-dashboard": REDESIGN_CHECKS["dashboard-header-chips"],
   ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, cascadeFits])), // prettier-ignore
   ...PVB_TOURNEY_CHECKS,
   ...PVB_REVEAL_CHECKS,

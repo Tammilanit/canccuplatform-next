@@ -121,6 +121,7 @@ export interface RequestRow {
   state: "sent" | "answered";
   sent_at: Date;
   answered_at: Date | null;
+  answer: Record<string, unknown> | null;
 }
 
 export interface RoomRow {

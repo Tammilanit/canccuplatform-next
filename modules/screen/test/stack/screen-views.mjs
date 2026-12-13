@@ -96,6 +96,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
 export const themedLayoutViews = (theme) => [
   ["dashboard-showcase", "dashboard"],
   ["dashboard-chat", "dashboard"],
+  // The header with chips due (#1107; pvb-shots.mjs, HEADER_HANDS), at 2K too (WIDE_VIEWS).
+  ["header-chips-dashboard", "dashboard"],
   // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
   ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
   // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead
@@ -128,12 +130,24 @@ export const STAGE_FADE_MS = 3000;
 
 export const nameOf = (theme, view, [w, h]) => `theming-${theme}-screen-${view}-${w}x${h}`;
 
+const QHD = [2560, 1440];
 /**
- * The tournament's lobby and live bracket at 2K in Synthwave, where the PO saw the phase run past
- * the header's and the ticker's side gutter (#1069): taken with that theme, or whenever a run names
- * them (a change to what they draw), though 2K is not one of a run's sizes.
+ * The header at 2560 × 1440 in every theme (#1102, #1107), each on its layout (the third item;
+ * screens.mjs, layoutShot): without a chip above a chart as the Pulse hero's turn, and with two
+ * chips due in the Dashboard's (pvb-shots.mjs, HEADER_HANDS). Synthwave keeps the lead's
+ * plan-vs-build header at 2K too.
  */
-export const WIDE_VIEWS = { synthwave: [["tourney-lobby", [2560, 1440]], ["tourney-live", [2560, 1440]]] }; // prettier-ignore
+const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboard", QHD, "dashboard"]]; // prettier-ignore
+/**
+ * The views at 2K: the header's (HEADER_WIDE), and the tournament's lobby and live bracket in
+ * Synthwave, where the PO saw the phase run past the header's and the ticker's side gutter (#1069).
+ * Taken with their theme, or whenever a run names them (a change to what they draw), though 2K is
+ * not one of a run's sizes.
+ */
+export const WIDE_VIEWS = {
+  ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"]], // prettier-ignore
+};
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
     views.map(([view, size]) => nameOf(theme, view, size)),

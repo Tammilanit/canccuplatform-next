@@ -40,7 +40,7 @@ The tournament joins both to its `tournament_lead` and `tournament_crew` presets
 | `matches` | `Match`: `{id, round, group, label, state, sides, runner, steps, games, winner, scored_at}`; `state` is `waiting`, `playing`, `scoring` or `scored`; a side is `{side_id, team_id, name, entrant_ids}` (in solo play the side is the entrant); `games` are `{number, result}` with side ids from 1st place down, as sent |
 | `next_round_open` | Every match of the latest round is scored and the core has a next round |
 | `rooms` | `{room_key, channel_id, name}`: the voice rooms the bot made (`lobby`, `team:<team id>`) |
-| `requests` | `{id, kind, match_id, state, sent_at, answered_at}`: what the run asked of the bot, `sent` or `answered` |
+| `requests` | `{id, kind, match_id, state, sent_at, answered_at}`: what the run asked of the bot, `sent` or `answered`; additively, a `moves` request has `not_moved`: the people of its answer who were in voice but not moved (`bot.voice_members.moved`), each a Person with `team` (or `null`) and `room` (`{room_key, channel_id, name}` or `null`), empty until answered, so the desk shows whom to move by hand (#1118) |
 | `placements` | After Score ready: `{place, side_id, team_id, entrant_ids, people}`, `place` null for "took part" |
 | `delay_minutes`, `restarts`, `cancel_reason`, `revision` and the times | `revision` grows with every write: consumers apply a run's events by it (E12) |
 

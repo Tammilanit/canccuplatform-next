@@ -254,6 +254,16 @@ export function countdownText(ms: number): string {
   return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
 
+/**
+ * Time gone by, rounded down where a countdown rounds up, so a heat's clock is never a second ahead
+ * (#1092): minutes and seconds in its first hour, then hours too. The hour is decided on the
+ * rounded seconds, so 59:59.6 still reads "59:59" rather than "00:00".
+ */
+export function elapsedText(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return s < 3600 ? `${two(Math.floor(s / 60))}:${two(s % 60)}` : countdownText(s * 1000);
+}
+
 /** Time left in hours and whole minutes, rounded up: "4 h 54 min", "2 h", "45 min". */
 export function chipText(leftMs: number): string {
   const minutes = Math.max(1, Math.ceil(leftMs / 60_000));
@@ -284,8 +294,7 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
     el.dataset.canccuCountdown = "";
     // The heat's time counts up from its start (#1089, 06a), minutes and seconds in its first hour.
     if (el.classList.contains("canccu-widget__tw-elapsed")) {
-      const since = Math.max(0, nowMs - target);
-      el.textContent = since < 3_600_000 ? countdownText(since).slice(3) : countdownText(since);
+      el.textContent = elapsedText(nowMs - target);
       continue;
     }
     const left = target - nowMs;
