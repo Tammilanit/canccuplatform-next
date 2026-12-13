@@ -80,13 +80,19 @@ function measureOf(
     let found = seen.get(key);
     if (found === undefined) {
       setStep(box, step, lean);
+      // The widest row's: each row is a grid of its own, so a two-digit rank or a longer count
+      // narrows its name's cell, and a column planned on the first row cut names on later pages
+      // (#1188: "27" in Arcade's face is 60 px, "1" is 18).
       let lead = 0;
       if (sample !== undefined) {
-        const parts = [...sample.children].filter(
-          (c) => !c.classList.contains("canccu-widget__name"),
-        );
         const colGap = parseFloat(view.getComputedStyle(sample).columnGap) || 0;
-        lead = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width / k + colGap, 0);
+        for (const row of rows) {
+          const parts = [...row.children].filter(
+            (c) => !c.classList.contains("canccu-widget__name"),
+          );
+          const own = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width / k + colGap, 0); // prettier-ignore
+          lead = Math.max(lead, own);
+        }
       }
       // A row and the gap after it: lean rows are drawn closer (fit-cascade.css).
       const gap = parseFloat(view.getComputedStyle(list).rowGap) || 0;

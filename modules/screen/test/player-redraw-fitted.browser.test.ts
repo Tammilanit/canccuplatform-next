@@ -118,13 +118,16 @@ const countdown = (minutes: number): Json => {
 
 const NICKS = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "Talon", "Ember"];
 
-/** A leaderboard of `n` players, their points `bonus` up: new scores for the same players. */
+/**
+ * A leaderboard of `n` players, their points `bonus` up: new scores for the same players. Short
+ * names, so the cascade sets them in columns whole on every page, two-digit ranks too (#1188).
+ */
 const board = (n: number, bonus: number): Json =>
   entry("leaderboard", {
     title: "Cup standings",
     rows: Array.from({ length: n }, (_, i) => ({
       rank: String(i + 1),
-      name: `${NICKS[i % NICKS.length] ?? "Nova"}${String(i)}`,
+      name: `${(NICKS[i % NICKS.length] ?? "Nova").slice(0, 3)}${String(i)}`,
       points: String(100 - i + bonus),
     })),
   });
