@@ -1,7 +1,8 @@
 // The hand-over by runs (#416, #984) and the run of show's column (#1088): a waiting box's cells
 // go to the box beside it, above or below it, never over another box (#1121).
 import { describe, expect, it } from "vitest";
-import { handedOver } from "../src/compose/waiting.js";
+import type { LayoutRegion } from "../src/compose/layouts.js";
+import { foldedLine, handedOver } from "../src/compose/waiting.js";
 import { areas, at, box, build, overlapping } from "./waiting-kit.js";
 
 describe("the hand-over by runs", () => {
@@ -158,5 +159,65 @@ describe("the run of show takes its column", () => {
     const kept = { online: blank, top_games: blank, right_now: blank };
     const regions = build({ regions: { ...kept, voice: { widgets: [{ widget: "clock" }] } } });
     expect(areas(regions)).toMatchObject({ voice: at(9, 2, 4, 5) });
+  });
+});
+
+// Found by the property tests (#1154, compose-waiting-props.test.ts): the result followed the
+// order the regions came in.
+describe("the hand-over does not follow the regions' order", () => {
+  const show = (r: { id: string }) => r.id.startsWith("show");
+  const both = <T>(regions: T[]): [T[], T[]] => [regions, [...regions].reverse()];
+
+  it("takes runs that start in one column top first, whichever box comes first", () => {
+    // The lower run makes the run of show as wide as the upper one, which it then takes as its column.
+    for (const regions of both([
+      box("w1", at(1, 1, 8, 5)),
+      box("w2", at(1, 6, 4, 5)),
+      box("show", at(5, 6, 4, 5)),
+    ])) {
+      const out = handedOver(regions, new Set(["w1", "w2"]), false, show);
+      expect(out.map((r) => r.area)).toEqual([at(1, 6, 8, 5)]);
+    }
+  });
+
+  it("gives a run between two runs of show to the one above it", () => {
+    for (const regions of both([
+      box("show-top", at(1, 1, 6, 8)),
+      box("w1", at(1, 9, 6, 1)),
+      box("show-foot", at(1, 10, 6, 7)),
+    ])) {
+      const out = handedOver(regions, new Set(["w1"]), true, show);
+      expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+        "show-top": at(1, 1, 6, 9),
+        "show-foot": at(1, 10, 6, 7),
+      });
+    }
+  });
+});
+
+describe("the coming hours fold by place, not by the regions' order (#1154)", () => {
+  const line = (id: string, area: ReturnType<typeof at>) => ({
+    ...box(id, area),
+    widgets: [{ widget: "agenda_timeline" }],
+  });
+  const show = (id: string, area: ReturnType<typeof at>) => ({
+    ...box(id, area),
+    widgets: [{ widget: "agenda_now" }],
+  });
+  const grid = { columns: 6, rows: 16 };
+  const fold = (regions: LayoutRegion[]) =>
+    Object.fromEntries(foldedLine(regions, (r) => r.widgets, grid).map((r) => [r.id, r.area]));
+
+  it("folds two lines stacked under the run of show, top first", () => {
+    const regions = [show("show", at(1, 1, 6, 8)), line("l1", at(1, 9, 6, 1)), line("l2", at(1, 10, 6, 6))]; // prettier-ignore
+    expect(fold(regions)).toEqual({ show: at(1, 1, 6, 15) });
+    expect(fold([...regions].reverse())).toEqual({ show: at(1, 1, 6, 15) });
+  });
+
+  it("folds a line between two runs of show into the one above it", () => {
+    const regions = [show("top", at(1, 1, 6, 7)), line("l1", at(1, 8, 6, 1)), show("foot", at(1, 9, 6, 7))]; // prettier-ignore
+    const want = { top: at(1, 1, 6, 8), foot: at(1, 9, 6, 7) };
+    expect(fold(regions)).toEqual(want);
+    expect(fold([...regions].reverse())).toEqual(want);
   });
 });

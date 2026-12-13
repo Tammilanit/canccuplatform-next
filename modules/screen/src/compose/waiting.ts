@@ -52,9 +52,16 @@ interface Run {
   area: Area;
 }
 
-/** Groups of waiting regions of one layer over the same rows that touch side by side. */
+/**
+ * Groups of waiting regions of one layer over the same rows that touch side by side, left to
+ * right, then top to bottom: the hand-over takes them in this order and finds neighbours on the
+ * areas grown so far, so a tie left to the regions' order changed the result (#1154).
+ */
 function runs(waiting: readonly LayoutRegion[]): Run[] {
-  const sorted = [...waiting].sort((a, b) => a.area.column - b.area.column);
+  const sorted = [...waiting].sort(
+    (a, b) =>
+      a.area.column - b.area.column || a.area.row - b.area.row || (a.layer ?? 0) - (b.layer ?? 0),
+  );
   const out: Run[] = [];
   for (const r of sorted) {
     const layer = r.layer ?? 0;
@@ -72,8 +79,6 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
 
 const columnsMatch = (a: Area, b: Area): boolean =>
   a.column === b.column && a.columns === b.columns;
-/** One area right above or below the other. */
-const touches = (a: Area, b: Area): boolean => a.row + a.rows === b.row || b.row + b.rows === a.row;
 
 /** A box of the coming hours only, or the run of show (#1088): the pair one box draws. */
 const only = (ws: readonly WidgetEntry[], type: string) =>
@@ -101,17 +106,24 @@ export function foldedLine(
   grid: { columns: number; rows: number },
 ): LayoutRegion[] {
   const out = [...boxes];
-  for (const line of boxes.filter((r) => only(widgetsOf(r), "agenda_timeline"))) {
-    const at = out.findIndex(
-      (r) =>
-        showsRunOfShow(widgetsOf(r)) &&
-        // Folded into a box too small for its Hours page, the line would never be drawn.
-        r.area.columns * 3 >= grid.columns &&
-        r.area.rows * 3 >= grid.rows &&
-        (r.layer ?? 0) === (line.layer ?? 0) &&
-        columnsMatch(r.area, line.area) &&
-        touches(r.area, line.area),
-    );
+  // Top to bottom, into the run of show above before the one below: a run of show grown by one
+  // line meets the next, so the regions' order must not decide which comes first (#1154).
+  const lines = boxes
+    .filter((r) => only(widgetsOf(r), "agenda_timeline"))
+    .sort((a, b) => a.area.row - b.area.row || a.area.column - b.area.column);
+  for (const line of lines) {
+    const takes = (r: LayoutRegion): boolean =>
+      showsRunOfShow(widgetsOf(r)) &&
+      // Folded into a box too small for its Hours page, the line would never be drawn.
+      r.area.columns * 3 >= grid.columns &&
+      r.area.rows * 3 >= grid.rows &&
+      (r.layer ?? 0) === (line.layer ?? 0) &&
+      columnsMatch(r.area, line.area);
+    const above = out.findIndex((r) => takes(r) && r.area.row + r.area.rows === line.area.row);
+    const at =
+      above >= 0
+        ? above
+        : out.findIndex((r) => takes(r) && r.area.row === line.area.row + line.area.rows);
     const show = out[at];
     if (show === undefined) continue;
     const row = Math.min(show.area.row, line.area.row);
@@ -160,14 +172,13 @@ export function handedOver(
   const areaOf = (r: LayoutRegion): Area => grown.get(r) ?? r.area;
   const left: Run[] = [];
   for (const { layer, area: run } of runs(regions.filter((r) => waitingIds.has(r.id)))) {
-    // A list that takes its column (#1088, frame 01c: the run of show) goes first, above or below.
-    const column = drawn.find(
-      (r) =>
-        wantsColumn(r) &&
-        (r.layer ?? 0) === layer &&
-        columnsMatch(areaOf(r), run) &&
-        touches(areaOf(r), run),
-    );
+    // A list that takes its column (#1088, frame 01c: the run of show) goes first, the one above
+    // before the one below, as in the stacked pass: by place, never by the regions' order.
+    const inColumn = (r: LayoutRegion): boolean =>
+      wantsColumn(r) && (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
+    const column =
+      drawn.find((r) => inColumn(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
+      drawn.find((r) => inColumn(r) && areaOf(r).row === run.row + run.rows);
     if (column !== undefined) {
       const area = areaOf(column);
       const top = Math.min(area.row, run.row);
