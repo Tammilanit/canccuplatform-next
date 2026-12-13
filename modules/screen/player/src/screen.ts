@@ -34,7 +34,7 @@ import { placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
-import { enterSlot } from "./slots.js";
+import { enterSlot, refillSlot } from "./slots.js";
 import { applySmoothness, fadeMs } from "./smoothness.js";
 import { turnIndexOf, turnShown } from "./turns.js";
 import type { Choice } from "./turns.js";
@@ -332,24 +332,8 @@ export class Screen {
     drawn.shown = next;
     drawn.json = json;
     if (sameThing) {
-      // New data for what is already shown: redraw it in place, with no fade.
-      const fresh = this.widgetOf(next, templates, media);
-      drawn.slot?.replaceChildren(...fresh.childNodes);
-      // Keep a fade still under way (`canccu-slot--in`, waiting for its images, and its content's
-      // `--hold` and `--show`, slots.ts), or it pops in.
-      if (drawn.slot !== null) {
-        const fading = [...drawn.slot.classList].filter((c) => c.startsWith("canccu-slot--"));
-        drawn.slot.className = `${fresh.className} canccu-is-active`;
-        // The rows are new: the box's last fit (and its own "Other games" count) no longer holds.
-        delete drawn.slot.dataset.rowsFit;
-        delete drawn.slot.dataset.others;
-        // The fit's key and page, and the header chips' key, only count rows and chips: new text
-        // of the same count must be fitted and measured again.
-        delete drawn.slot.dataset.fitKey;
-        delete drawn.slot.dataset.fitPage;
-        delete drawn.slot.dataset.chipsKey;
-        drawn.slot.classList.add(...fading);
-      }
+      // New data for what is already shown: redraw it in place, with no fade, as a fresh draw.
+      if (drawn.slot !== null) refillSlot(drawn.slot, this.widgetOf(next, templates, media));
       return;
     }
     const before = drawn.slot === null ? undefined : prior;
