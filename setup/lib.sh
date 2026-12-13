@@ -54,11 +54,12 @@ fillsecret() {  # <file> <name> <generator>
   v=$($3 2>/dev/null) || v=""
   [ -n "$v" ] || die "cannot generate $2 (is openssl installed?)"
   # sed -i writes a new file, which would be root's when deploy runs; the user who runs compose
-  # must still read it
+  # must still read it. Only root may give a file away: a plain user's new file is their own
+  # already, and chown to a group they are not in (user:root) would fail.
   own=$(stat -c %u:%g "$1" 2>/dev/null)
   if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$v#" "$1"; else printf '%s=%s\n' "$2" "$v" >> "$1"; fi \
     || die "cannot update $1"
   chmod 600 "$1" || die "cannot chmod $1"
-  if [ -n "$own" ]; then chown "$own" "$1" || die "cannot chown $1"; fi
+  if [ -n "$own" ] && [ "$(id -u)" = 0 ]; then chown "$own" "$1" || die "cannot chown $1"; fi
   if [ -n "${SUDO_USER:-}" ]; then chown "$SUDO_USER" "$1" || die "cannot chown $1"; fi
 }

@@ -38,6 +38,8 @@ env_file=${CANCCU_ENV_FILE:-deploy/.env}
 if [ "$dry" = 1 ]; then
   tools
   echo "would stop unless CANCCU_VERSION in $env_file is dev"
+  # without the file the version is dev and the run stops on the file, so no secret would be filled
+  [ -e "$env_file" ] || { echo "would stop: no $env_file: run setup/install first (setup/README.md)"; exit 2; }
   fillsecrets "$env_file"
   for s in "check the checkout is clean and on main" \
     "git fetch origin main" "docker pull <module>:dev for every module with a Dockerfile" \
