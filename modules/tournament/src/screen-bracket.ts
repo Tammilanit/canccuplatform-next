@@ -113,11 +113,13 @@ export function bracketSpot(run: RunView | null, matchId: unknown) {
   const mates = [...spots.values()].filter((s) => s.round === spot.round && s.side === spot.side);
   const won = next(spots, spot, "winner");
   const lost = next(spots, spot, "losers");
-  const to = won === undefined ? null : roundName(spots, won);
+  // The grand final's winner goes nowhere unless the lower side won it, which the format alone
+  // cannot tell: its second final is not named as the winner's next match.
+  const to = won === undefined || spot.side === "final" ? null : roundName(spots, won);
   return {
     round_name: roundName(spots, spot),
     match_name: mates.length > 1 ? `Match ${String(mates.indexOf(spot) + 1)}` : null,
-    advances_to: to === null ? null : won?.side === "final" || to === "Final" ? "the final" : to === "Semi-final" ? "the semi-final" : to.toLowerCase(), // prettier-ignore
+    advances_to: to === null ? null : to === "Grand final" || to === "Final" ? "the final" : to === "Semi-final" ? "the semi-final" : to.toLowerCase(), // prettier-ignore
     drops_to: spot.side === "upper" && lost?.side === "lower" ? "the lower bracket" : null,
   };
 }

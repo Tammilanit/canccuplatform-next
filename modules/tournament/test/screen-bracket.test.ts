@@ -98,7 +98,11 @@ describe("a bracket match's place for the hall", () => {
   test("double elimination of 8 with a second final: the reset is the second final", () => {
     const run = runOf("double_elimination", 8, true);
     expect(bracketSpot(run, "m5-0")).toMatchObject({ round_name: "Lower final", advances_to: "the final" }); // prettier-ignore
-    expect(bracketSpot(run, "m6-0")).toMatchObject({ round_name: "Grand final" });
+    // The second final is played only when the lower side wins, so the grand final names no next match.
+    expect(bracketSpot(run, "m6-0")).toMatchObject({
+      round_name: "Grand final",
+      advances_to: null,
+    });
     expect(bracketSpot(run, "m7-0")).toEqual({
       round_name: "Second final",
       match_name: null,
