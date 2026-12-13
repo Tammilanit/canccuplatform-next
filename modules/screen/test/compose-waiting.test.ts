@@ -38,7 +38,7 @@ function build(zone: Partial<ZoneSetup> = {}, over: Partial<BuildInput> = {}): R
 }
 const areas = (regions: RegionView[]) => Object.fromEntries(regions.map((r) => [r.id, r.area]));
 /** Pairs of boxes on one layer that share a cell. */
-function overlapping(regions: readonly LayoutRegion[]): string[] {
+function overlapping(regions: readonly Pick<LayoutRegion, "id" | "area" | "layer">[]): string[] {
   const out: string[] = [];
   const apart = (a: Area, b: Area) =>
     a.column + a.columns <= b.column ||
