@@ -172,6 +172,16 @@ export interface RunPlacement {
   people: Person[];
 }
 
+export interface RunRequest {
+  id: string;
+  kind: string;
+  match_id: string | null;
+  state: string;
+  sent_at: string;
+  /** A `moves` request's people in voice whom the bot could not move. */
+  not_moved?: (Person & { team: string | null; room: { name: string | null } | null })[];
+}
+
 export interface RunView {
   id: string;
   owner: { module: string; id: string | null };
@@ -189,7 +199,7 @@ export interface RunView {
   matches: RunMatch[];
   next_round_open: boolean;
   rooms: { room_key: string; channel_id: string; name: string }[];
-  requests: { id: string; kind: string; match_id: string | null; state: string; sent_at: string }[];
+  requests: RunRequest[];
   placements: RunPlacement[] | null;
   /** The core's built format, frozen at Lock: its rounds and each round's groups (matches). */
   format?: { rounds: { groups?: unknown[] | null }[] } | null;

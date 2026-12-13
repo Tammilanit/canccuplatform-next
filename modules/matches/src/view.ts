@@ -1,7 +1,7 @@
 /** The Run shape of the API and of every `matches.*` event (contracts/matches.md, The Run). */
 import { group_winner, next } from "@canccu/tourney-core";
 import { coreGames } from "./store.js";
-import type { MatchRow, Run, StepRow } from "./types.js";
+import type { MatchRow, RequestRow, Run, StepRow } from "./types.js";
 
 const iso = (d: Date | null) => (d === null ? null : d.toISOString());
 
@@ -17,6 +17,33 @@ function stepView(s: StepRow, undoable: boolean) {
     taken_at: iso(s.taken_at),
     undoable,
   };
+}
+
+const text = (v: unknown) => (typeof v === "string" ? v : null);
+
+/**
+ * Who the bot found in voice but could not move (contracts/bot.md, Moves): the desk lists them so
+ * the crew moves them by hand. Only the Person, team and room of each entry reach the view.
+ */
+function notMoved(q: RequestRow) {
+  const given = q.answer?.not_moved;
+  return (Array.isArray(given) ? (given as Record<string, unknown>[]) : []).map((p) => {
+    const room = p.room as Record<string, unknown> | null | undefined;
+    return {
+      user_id: text(p.user_id),
+      discord_user_id: text(p.discord_user_id),
+      name: text(p.name) ?? "",
+      team: text(p.team),
+      room:
+        room === null || typeof room !== "object"
+          ? null
+          : {
+              room_key: text(room.room_key),
+              channel_id: text(room.channel_id),
+              name: text(room.name),
+            },
+    };
+  });
 }
 
 /** The run's latest done step, the only one undo takes back, while the run is not locked. */
@@ -102,6 +129,7 @@ export function runView(r: Run) {
       state: q.state,
       sent_at: iso(q.sent_at),
       answered_at: iso(q.answered_at),
+      ...(q.kind === "moves" ? { not_moved: notMoved(q) } : {}),
     })),
     placements: run.placements,
     cancel_reason: run.cancel_reason,
