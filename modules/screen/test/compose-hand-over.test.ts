@@ -111,14 +111,15 @@ describe("the hand-over by runs", () => {
       box("top", at(1, 1, 3, 4)),
       box("w1", at(4, 1, 3, 4)),
       box("w2", at(1, 5, 3, 4)),
-      box("b", at(4, 5, 3, 3)),
+      box("b", at(4, 5, 2, 3)),
     ];
-    // The top box took w1 on its right, so it no longer spans exactly w2's columns.
+    // The top box took w1 on its right, so it no longer spans exactly w2's columns. (With b over
+    // w1's columns, top took w2 and b took w1 instead: no cell left blank, #1177.)
     const out = handedOver(regions, new Set(["w1", "w2"]), true);
     expect(overlapping(out)).toEqual([]);
     expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
       top: at(1, 1, 6, 4),
-      b: at(4, 5, 3, 3),
+      b: at(4, 5, 2, 3),
     });
   });
 
@@ -172,6 +173,53 @@ describe("the hand-over by runs", () => {
   it("returns the regions as they are when nothing waits", () => {
     const regions = [box("a", at(1, 1, 12, 12))];
     expect(handedOver(regions, new Set())).toBe(regions);
+  });
+});
+
+// #1177: a greedy choice, run by run, left cells blank that another choice draws. The hand-over
+// is chosen over the whole layout: the most cells drawn, the rules' order only on a tie.
+describe("the hand-over leaves the fewest cells blank", () => {
+  const drawnCells = (out: readonly LayoutRegion[]) =>
+    out.reduce((sum, r) => sum + r.area.columns * r.area.rows, 0);
+
+  it("gives a run between two runs of show to the one that leaves no other run blank", () => {
+    // t taking v above it would grow over rows 3–12, and h beside it would find no taker.
+    const regions = [
+      box("u", at(1, 1, 4, 2)),
+      box("v", at(1, 3, 4, 3)),
+      box("x", at(5, 1, 8, 5)),
+      box("t", at(1, 6, 4, 7)),
+      box("h", at(5, 6, 1, 7)),
+      box("y", at(6, 6, 7, 3)),
+      box("z", at(6, 9, 7, 4)),
+    ];
+    const show = (r: { id: string }) => r.id === "u" || r.id === "t";
+    const out = handedOver(regions, new Set(["v", "h"]), false, show);
+    expect(drawnCells(out)).toBe(144);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toMatchObject({
+      u: at(1, 1, 4, 5),
+      t: at(1, 6, 5, 7),
+    });
+  });
+
+  it("stacked: gives a cell to the box that cannot take the band, not to the one that can", () => {
+    // b taking w1 beside it would span columns 2–6, no longer the band's: the band left blank.
+    const regions = [
+      box("a", at(1, 1, 1, 1)),
+      box("w1", at(2, 1, 1, 1)),
+      box("b", at(3, 1, 4, 1)),
+      box("l", at(1, 2, 2, 15)),
+      box("band", at(3, 2, 4, 9)),
+      box("c1", at(3, 11, 2, 6)),
+      box("c2", at(5, 11, 2, 6)),
+    ];
+    const out = handedOver(regions, new Set(["w1", "band"]), true);
+    expect(drawnCells(out)).toBe(96);
+    expect(overlapping(out)).toEqual([]);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toMatchObject({
+      a: at(1, 1, 2, 1),
+      b: at(3, 1, 4, 10),
+    });
   });
 });
 

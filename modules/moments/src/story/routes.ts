@@ -31,6 +31,7 @@ import { endRound } from "./round.js";
 import type { Ctx } from "./round.js";
 import { endRun, planEnd } from "./runner.js";
 import { ensureStories, lockRun, noteEvent, recentRuns, saveRun, writeStories } from "./store.js";
+import { waitStories } from "./store.js";
 import type { EventFacts, RunRow, StoryDoc, StorySettings } from "./store.js";
 import { FACTORS } from "./timing.js";
 import { takeStory } from "./triggers.js";
@@ -286,6 +287,8 @@ export function storyRoutes(app: FastifyInstance, deps: AppDeps): void {
       // `{event.name}` with nothing and, with no hostname, drew the QR step without its code.
       const facts = await eventFactsOf(deps, request);
       return crewAction(deps, request, reply, async (c, actor, now) => {
+        // Before the agenda read: a cleanup in flight drops the run's items from it (#1168).
+        await waitStories(c);
         const body = (request.body ?? {}) as Body;
         if (facts !== null) await noteEvent(c, facts);
         const doc = await ensureStories(c);
