@@ -77,6 +77,8 @@ printf '#!/bin/sh\necho "firewall $*" >> "$STUB/log"; exit "$(cat "$STUB/fw_rc")
 printf '#!/bin/sh\nif [ "$*" = "-u +%%FT%%H" ]; then cat "$STUB/hour"; else exec %s "$@"; fi\n' "$(command -v date)" > "$stubs/bin/date"
 chmod +x "$stubs/bin/"* "$stubs/firewall"
 old=1111111111111111111111111111111111111111; new=2222222222222222222222222222222222222222
+# the secrets an installed host has; without them deploy fills them (#1146)
+keys='CANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\nCANCCU_SERVICE_KEY=k\n'
 # fresh [ENV]: reset the stub state: the checkout is at $old, the registry has images built from $new
 fresh() {
   st=$(mktemp -d "$scratch/st.XXXXXX"); mkdir "$st/state" "$st/vol"
@@ -84,7 +86,7 @@ fresh() {
   echo 0 > "$st/up_rc"; echo 0 > "$st/fw_rc"; echo 2026-11-21T10 > "$st/hour"; : > "$st/log"
   for m in hello admin; do echo "sha256:old$m" > "$st/live_$m"; echo "sha256:new$m" > "$st/remote_$m"; done
   # shellcheck disable=SC2034  # read by logged and notlogged in setup/test.sh
-  stub=$st; denv=$(envfile "CANCCU_VERSION=dev\nCANCCU_DEPLOY_GITHUB_TOKEN=test-token\n${1:-}")
+  stub=$st; denv=$(envfile "CANCCU_VERSION=dev\nCANCCU_DEPLOY_GITHUB_TOKEN=test-token\n$keys${1:-}")
 }
 dep() { exits "$1" "$2" env STUB="$st" DOCKER_CONFIG="$st/dockercfg" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" CANCCU_DEPLOY_STATE="$st/state" CANCCU_DEPLOY_FIREWALL="$stubs/firewall" CANCCU_DEPLOY_WAIT=1 setup/deploy; }
 # status NAME ERE...: the status file in the state directory and the copy in the stack's volume
@@ -279,7 +281,7 @@ logged "deploy seeds the screens' photos, loop and ticker lines (#788)" 'exec -T
 notlogged "an up-to-date run seeds nothing again" "dev-hostnames|dev-seed"
 echo 2026-11-21T11 > "$st/hour"; dep "the next run, an hour later" 0
 logged "deploy seeds again each hour, so the run of show and the demo order stay current" "$seeds"
-denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_DEV_HOSTNAMES=devbox.lan\n'); dep "a run after the dev hostnames changed" 0
+denv=$(envfile "CANCCU_VERSION=dev\nCANCCU_DEV_HOSTNAMES=devbox.lan\n$keys"); dep "a run after the dev hostnames changed" 0
 logged "deploy seeds again when the dev hostnames change" "$names devbox.lan$"
 fresh; dep "deploy without dev hostnames" 0
 notlogged "deploy names no hostnames when none are set" "dev-hostnames"
@@ -292,3 +294,59 @@ fresh 'CANCCU_DEV_HOSTNAMES=devbox.lan\n'; touch "$st/bad_sha256:newhello"; dep 
 notlogged "a failed deploy seeds nothing" "dev-hostnames|dev-seed"
 fresh 'CANCCU_VERSION=v0.1.0\nCANCCU_DEV_HOSTNAMES=devbox.lan\n'; dep "deploy outside dev mode" 0
 notlogged "nothing is seeded outside dev mode" "dev-hostnames|dev-seed"
+
+# Secrets added to the stack after a host's install (#1146): deploy fills the empty or missing ones
+# as install does, never a set one, and recreates every service at once after a new service key.
+dry() { exits "$1" 0 env STUB="$st" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" setup/deploy --dry-run; }
+fresh; denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_SERVICE_KEY=\n'); cp "$denv" "$st/env.before"; chmod 644 "$denv"
+dry "deploy --dry-run on an env file without secrets"
+for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY CANCCU_SERVICE_KEY; do
+  has "deploy --dry-run names $n, which it would fill" "would generate $n in $denv"
+done
+if cmp -s "$denv" "$st/env.before"; then pass "deploy --dry-run changes nothing"; else bad "deploy --dry-run changes nothing" "$(cat "$denv")"; fi
+dep "deploy on an env file without secrets" 0
+if [ "$(grep -c '^CANCCU_SERVICE_KEY=' "$denv")" = 1 ] && grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
+then pass "deploy writes one 64-hex CANCCU_SERVICE_KEY"; else bad "deploy writes one 64-hex CANCCU_SERVICE_KEY" "$(cat "$denv")"; fi
+for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY; do
+  if [ "$(grep -cE "^$n=.+" "$denv")" = 1 ]; then pass "deploy fills a missing $n"; else bad "deploy fills a missing $n" "$(cat "$denv")"; fi
+done
+if [ "$(stat -c %a "$denv")" = 600 ]; then pass "deploy leaves the env file readable by its owner only"; else bad "deploy leaves the env file readable by its owner only" "$(stat -c %a "$denv")"; fi
+skey=$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")
+hasnt "deploy never prints a generated secret" "${skey:-no key}"
+logged "a new service key recreates the whole stack at once" "compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans --force-recreate$"
+: > "$st/log"; dep "deploy again after it filled the secrets" 0
+if [ "$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")" = "$skey" ]; then pass "a second deploy keeps the generated service key"
+else bad "a second deploy keeps the generated service key" "$(cat "$denv")"; fi
+has "the second deploy is up to date" "up to date"
+notlogged "the second deploy recreates nothing" "compose .* up "
+dry "deploy --dry-run on an env file with every secret"
+hasnt "deploy --dry-run fills no set secret" "would generate"
+
+fresh; denv=$(envfile "CANCCU_VERSION=dev\n${keys/CANCCU_SERVICE_KEY=k/CANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
+dep "deploy with a service key set by the operator" 0
+if cmp -s "$denv" "$st/env.before"
+then pass "deploy never replaces a set service key"; else bad "deploy never replaces a set service key" "$(cat "$denv")"; fi
+notlogged "a kept service key recreates nothing but caddy" "remove-orphans --force-recreate"
+
+fresh; echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"
+denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\n')
+dep "an up-to-date deploy that fills the service key" 0
+logged "a new service key recreates the stack even with nothing new to deploy" "remove-orphans --force-recreate$"
+has "that deploy is healthy" "health ok"
+
+fresh; echo 3333333333333333333333333333333333333333 > "$st/rev"; denv=$(envfile 'CANCCU_VERSION=dev\n')
+dep "deploy that fills the service key and then waits for images" 0
+notlogged "waiting for images starts nothing" "compose .* up "
+echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, once the images are there" 0
+logged "the stack is recreated on a later run when the run that filled the key stopped before it" "remove-orphans --force-recreate$"
+: > "$st/log"; dep "the run after that" 0
+notlogged "the stack is recreated once only" "compose .* up "
+
+fresh; touch "$st/bad_sha256:newhello"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a failed deploy that filled the service key" 1
+if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates the stack on the new key too"; else bad "the rollback recreates the stack on the new key too" "$(cat "$st/log")"; fi
+
+fresh; denv=$(envfile 'CANCCU_VERSION=v0.1.0\n'); cp "$denv" "$st/env.before"; dep "deploy outside dev mode, without secrets" 0
+if cmp -s "$denv" "$st/env.before"; then pass "deploy fills no secret outside dev mode"; else bad "deploy fills no secret outside dev mode" "$(cat "$denv")"; fi
+fresh; denv=$st/missing.env; dep "deploy without an env file" 2
+has "deploy says the env file is missing" "no $st/missing.env"
+if [ ! -e "$denv" ]; then pass "deploy writes no env file of its own"; else bad "deploy writes no env file of its own" "$(cat "$denv")"; fi
