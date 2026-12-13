@@ -273,7 +273,7 @@ describe("the tournament's hero claim", () => {
       score: { winner: 13, other: 9 },
       members: [{ initial: "N" }, { initial: "J" }],
       others: [{ initial: "K" }, { initial: "P" }],
-      line: "Nova · Juno → the final",
+      line: { lead: null, strong: "Nova · Juno", to: "→ the final", tail: null },
     });
   });
 

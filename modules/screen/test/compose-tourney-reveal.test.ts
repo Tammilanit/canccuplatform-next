@@ -103,7 +103,8 @@ describe("the reveal's full frames (#1090)", () => {
       name: "Nova",
       place_text: "1st",
       points_text: "+3 cup points",
-      line: "then 2nd Pike · 3rd Kestrel · and 5 who took part",
+      kicker: "Demo Game Warm-up · result",
+      line: { lead: "then", strong: "2nd Pike · 3rd Kestrel", to: null, tail: "· and 5 who took part" }, // prettier-ignore
     });
     expect(frames[1]?.places).toMatchObject({
       steps: [{ name: "Pike", step: "second" }, { name: "Nova", step: "first" }, { name: "Kestrel", step: "third" }], // prettier-ignore
@@ -151,14 +152,16 @@ describe("the reveal's full frames (#1090)", () => {
     expect(rows.map((r) => [r.rank, r.move, r.gained_text, r.lit, r.cut])).toEqual([
       [1, { dir: "up", by: 1 }, "+3", "lit", null],
       [2, { dir: "down", by: 1 }, null, "lit", null],
-      [3, null, "+1", "plain", null],
+      [3, { dir: "flat", by: "–" }, "+1", "plain", null],
       [4, { dir: "up", by: 1 }, "+3", "lit", null],
       [5, { dir: "down", by: 1 }, "+1", "lit", true],
-      [6, null, "+2", "lit", null],
+      [6, { dir: "flat", by: "–" }, "+2", "lit", null],
     ]);
+    // Many moves: the arrows tell them, no "was 5th" on each.
+    expect(rows.map((r) => r.was_text)).toEqual([null, null, null, null, null, null]);
     expect(rows[3]?.marks).toEqual([{ icon: "star", name: "MVP", fresh: "fresh" }]);
     expect(board).toMatchObject({ title: "The cup", sub: "after Demo Game Warm-up · top 4 play the final Sat 13:00", density: "two" }); // prettier-ignore
-    expect(board.callout).toEqual({ text: null, awards: [{ icon: "star", text: "Pike, MVP" }, { icon: "crosshair", text: "Player Six, Best play" }] }); // prettier-ignore
+    expect(board.callout).toEqual({ lead: null, text: null, awards: [{ icon: "star", text: "Pike, MVP" }, { icon: "crosshair", text: "Player Six, Best play" }] }); // prettier-ignore
   });
 
   it("names a tie at the cut in the callout", () => {
@@ -170,7 +173,34 @@ describe("the reveal's full frames (#1090)", () => {
       facts(at(30)),
     );
     const board = (own.frames as Data[]).find((f) => f.kind === "standings")?.standings as Data;
-    expect(board.callout).toEqual({ text: "Juno level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore
+    expect(board.callout).toEqual({ lead: "Nova takes the lead · Juno climbs into the top 4", text: "level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore // prettier-ignore
+  });
+
+  it("tells a team match's one change (08t3): was Nth, the award in the head, the climb and the tie", () => {
+    const still = (rank: number, name: string, points: number) => row(rank, name, points, rank);
+    const rows = [still(1, "Nova", 16), still(2, "Player Five", 14), still(3, "Kestrel", 13), row(4, "Juno", 12, 5, 1, [{ icon: "star", name: "MVP", fresh: true }]), row(5, "Pike", 12, 4), still(6, "Player Six", 9)]; // prettier-ignore
+    const match = { ...REVEAL, results: RESULTS.slice(0, 2), awards: [{ name: "Juno", award: "MVP", points: 1, icon: "star", reason: null, stat: null }], round_name: "Upper round 1", match_name: "Match 1", standings: { ...STANDINGS, tie: "ahead on wins", rows } }; // prettier-ignore
+    const own = revealOwn(match, { ...SESSION, name: "Demo Arena 2v2" }, since, facts(at(30)));
+    const board = (own.frames as Data[]).find((f) => f.kind === "standings")?.standings as Data;
+    const shown = (board.columns as Data[]).flatMap((c) => c.rows as Data[]);
+    expect(shown.map((r) => [r.name, r.was_text])).toEqual([["Nova", null], ["Player Five", null], ["Kestrel", null], ["Juno", "was 5th"], ["Pike", "was 4th"], ["Player Six", null]]); // prettier-ignore
+    expect(board.sub).toBe("after match 1 · Juno's MVP point");
+    expect(board.callout).toEqual({ lead: "Juno climbs into the top 4", text: "level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore
+  });
+
+  it("names a bracket match's round and number, where its winners go and where its losers drop", () => {
+    const teams = [
+      { rank: 1, name: "Team Alpha", points: null, points_placing: null, members: [{ name: "Nova" }, { name: "Juno" }] }, // prettier-ignore
+      { rank: 2, name: "Team Charlie", points: null, points_placing: null, members: [{ name: "Kestrel" }, { name: "Pike" }] }, // prettier-ignore
+    ];
+    const match = { ...REVEAL, results: teams, awards: AWARDS.slice(0, 1), score: { winner: 13, other: 9 }, advances_to: "upper semi-final", drops_to: "the lower bracket", round_name: "Upper round 1", match_name: "Match 1" }; // prettier-ignore
+    const own = revealOwn(match, { ...SESSION, name: "Demo Arena 2v2", team_size: 2 }, since, facts(at(3))); // prettier-ignore
+    const frames = own.frames as Data[];
+    expect(frames[0]?.winner).toMatchObject({
+      kicker: "Demo Arena 2v2 · Upper round 1 · Match 1",
+      line: { lead: null, strong: "Nova · Juno", to: "→ upper semi-final", tail: "· Team Charlie drops to the lower bracket" }, // prettier-ignore
+    });
+    expect(frames.find((f) => f.kind === "awards")?.awards).toMatchObject({ kicker: "Demo Arena 2v2 · Match 1 · award" }); // prettier-ignore
   });
 
   it("names in the callout only the moves that cross the cut", () => {
@@ -180,7 +210,7 @@ describe("the reveal's full frames (#1090)", () => {
     expect(callout(within)).toBeNull();
     // Juno 6th → 3rd and a newcomer at 4th cross in; Kestrel 3rd → 5th and Pike 4th → 6th cross out.
     const across = [row(1, "Nova", 16, 1), row(2, "Player Two", 14, 2), row(3, "Juno", 13, 6), row(4, "Newcomer", 12, null), row(5, "Kestrel", 11, 3), row(6, "Pike", 10, 4)]; // prettier-ignore
-    expect(callout(across)).toEqual({ text: "Juno climbs into the top 4 · Newcomer climbs into the top 4 · Kestrel drops below the cut", awards: null }); // prettier-ignore
+    expect(callout(across)).toEqual({ lead: null, text: "Juno climbs into the top 4 · Newcomer climbs into the top 4 · Kestrel drops below the cut", awards: null }); // prettier-ignore
     // A cup's first session (or a read with no moves): no row has a place before, so nobody climbs.
     const first = [row(1, "Nova", 16, null), row(2, "Player Two", 14, null), row(3, "Juno", 13, null), row(4, "Kestrel", 12, null), row(5, "Pike", 11, null)]; // prettier-ignore
     expect(callout(first)).toBeNull();

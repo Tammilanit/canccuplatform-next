@@ -106,6 +106,10 @@ describe("the reveal's frames in the player (#1090)", () => {
       "The cut · top 2",
     ]);
     expect(rows[2]?.querySelector(".canccu-widget__tr-cut")).not.toBeNull();
+    // No change is a "–" (08t3); only two rows moved, so each says where it was.
+    expect(rows[3]?.querySelector(".canccu-widget__move--flat")?.textContent).toBe("–");
+    expect(texts(el, ".canccu-widget__tr-board .canccu-widget__tr-was")).toEqual(["was 2nd", "was 1st", "", "", ""]); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tr-line-strong")?.textContent).toBe("2nd Pike · 3rd Kestrel"); // prettier-ignore
   });
 
   it("after the run draws the recap with its clip and the standings as pages", () => {

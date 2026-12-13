@@ -42,7 +42,16 @@ const WINNER: TreeNode = el("div", "tr-winner", [
       el("p", "tr-losers", [sec("others", face())]),
     ]),
   ),
-  sec("line", el("p", "tr-line", [f("line")])),
+  // "then" "2nd Pike · 3rd Kestrel" "· and 5 who took part", or the team's "→ where" and the drop.
+  sec(
+    "line",
+    el("p", "tr-line", [
+      sec("lead", el("span", "tr-line-lead", [f("lead"), t(" ")])),
+      el("strong", "tr-line-strong", [f("strong")]),
+      sec("to", el("span", "tr-line-to", [t(" "), f("to")])),
+      sec("tail", el("span", "tr-line-tail", [t(" "), f("tail")])),
+    ]),
+  ),
 ]);
 
 /** The podium 2-1-3 with the points (08s2, and the recap's 09a). */
@@ -103,6 +112,7 @@ const ROW: TreeNode = el(
     face(),
     el("span", "tr-row-name", [f("name")]),
     el("span", "tr-marks", [sec("marks", el("span", null, [], { ...cls("tr-mark", "icon", "fresh"), ...hidden }))]), // prettier-ignore
+    el("span", "tr-was", [f("was_text")]),
     el("span", "tr-gain", [f("gained_text")]),
     el("strong", "tr-row-points", [f("points")]),
   ],
@@ -118,6 +128,7 @@ const BOARD: TreeNode = el("div", "tr-board", [
   sec(
     "callout",
     el("p", "tr-callout", [
+      sec("lead", el("span", "tr-callout-lead", [f("lead"), t(" · ")])),
       sec("text", f("text")),
       not("text", t("New awards: ")),
       sec("awards", el("span", "tr-callout-award", [icon("tr-icon"), f("text")])),

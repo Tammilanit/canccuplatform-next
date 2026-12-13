@@ -24,6 +24,8 @@ const CARDS = 3;
 const ONE_SCREEN = 40;
 /** Two columns at a comfortable size up to this many (r3-09b); three at the floor past it. */
 const TWO_COLUMNS = 16;
+/** Up to this many moved rows each say where they were (08t3); more are told by the arrows. */
+const TOLD = 2;
 
 /** The run of full frames from the reveal's start, as the read gives it; [] without one. */
 export function sequenceOf(fields: Data): { frame: string; seconds: number }[] {
@@ -41,7 +43,11 @@ export function bleedUntil(fields: Data, since: unknown): number | null {
 }
 
 /** "Demo Game Warm-up · result": the kicker over a frame. */
-const kicker = (session: Data, what: string) => `${str(session.name) ?? ""} · ${what}`;
+const kicker = (session: Data, ...what: (string | null)[]) =>
+  [str(session.name) ?? "", ...what].filter((w) => w !== null).join(" · ");
+
+const lineOf = (lead: string | null, strong: string, to: string | null, tail: string | null) =>
+  strong === "" && to === null && tail === null ? null : { lead, strong, to, tail };
 
 /** 08s1 and 08t1: the winner slams in; a team with its players and the score, a player alone. */
 function winner(fields: Data, session: Data): Data | null {
@@ -52,11 +58,13 @@ function winner(fields: Data, session: Data): Data | null {
   const others = results.slice(1);
   const score = (fields.score ?? null) as Data | null;
   const where = str(fields.advances_to);
+  const drops = str(fields.drops_to);
   const team = members.length > 0 || (num(session.team_size) ?? 1) > 1;
   const named = others.slice(0, 2).map((r) => `${place(num(r.rank) ?? 0)} ${String(r.name)}`);
   const rest = others.length - named.length;
   return {
-    kicker: kicker(session, "result"),
+    // A bracket's match by its round and number (08t1), else the session's result (08s1).
+    kicker: str(fields.match_name) ?? str(fields.round_name) ? kicker(session, str(fields.round_name), str(fields.match_name)) : kicker(session, "result"), // prettier-ignore
     name: top.name,
     initial: initial(top.name),
     team: team ? true : null,
@@ -66,10 +74,11 @@ function winner(fields: Data, session: Data): Data | null {
     members: members.map((m) => ({ name: m.name, initial: initial(m.name) })),
     others: list(others[0]?.members).map((m) => ({ initial: initial(m.name) })),
     score: score === null ? null : { winner: score.winner, other: score.other },
-    // "Nova · Juno → the final", or "then 2nd Pike · 3rd Kestrel · and 5 who took part".
+    // In parts the look colours: "Nova · Juno" "→ upper semi-final" "· Team Charlie drops to
+    // the lower bracket" (08t1), or "then" "2nd Pike · 3rd Kestrel" "· and 5 who took part" (08s1).
     line: team
-      ? [members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`].filter(Boolean).join(" ") || null // prettier-ignore
-      : named.length === 0 ? null : `then ${named.join(" · ")}${rest > 0 ? ` · and ${String(rest)} who took part` : ""}`, // prettier-ignore
+      ? lineOf(null, members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`, drops === null || others[0] === undefined ? null : `· ${String(others[0].name)} drops to ${drops}`) // prettier-ignore
+      : named.length === 0 ? null : lineOf("then", named.join(" · "), null, rest > 0 ? `· and ${String(rest)} who took part` : null), // prettier-ignore
   };
 }
 
@@ -120,19 +129,23 @@ function award(a: Data): Data {
 /** The awards: one big (r2-08a), or up to three cards a frame (r2-08b). */
 function awardFrames(fields: Data, session: Data): Data[] {
   const all = list(fields.awards).map(award);
-  if (all.length === 1) return [{ kicker: kicker(session, "award"), one: all[0], cards: null }];
+  const match = str(fields.match_name) ?? str(fields.round_name);
+  if (all.length === 1) return [{ kicker: kicker(session, match, "award"), one: all[0], cards: null }]; // prettier-ignore
   const frames: Data[] = [];
   for (let i = 0; i < all.length; i += CARDS)
     frames.push({
-      kicker: kicker(session, "the awards"),
+      kicker: kicker(session, match, "the awards"),
       one: null,
       cards: all.slice(i, i + CARDS),
     });
   return frames;
 }
 
-/** A standings row: the shown place, the move as a marker, this session's points and the marks. */
-function boardRow(r: Data, i: number, size: number): Data {
+/**
+ * A standings row: the shown place, the move as a marker ("–" for none, nothing when the place
+ * before is not known), this session's points and the marks; "was 5th" when `told`.
+ */
+function boardRow(r: Data, i: number, size: number, told: boolean): Data {
   const [rank, before] = [num(r.rank) ?? i + 1, num(r.before)];
   const by = before === null ? 0 : before - rank;
   const gained = num(r.gained) ?? 0;
@@ -146,7 +159,8 @@ function boardRow(r: Data, i: number, size: number): Data {
     zone: i < size ? "in" : "out",
     // The line before the first one out (r3-08s4): its own row, drawn by the look.
     cut: i === size && size > 0 ? true : null,
-    move: by === 0 ? null : { dir: by > 0 ? "up" : "down", by: Math.abs(by) },
+    move: before === null ? null : by === 0 ? { dir: "flat", by: "–" } : { dir: by > 0 ? "up" : "down", by: Math.abs(by) }, // prettier-ignore
+    was_text: told && before !== null && by !== 0 ? `was ${place(before)}` : null,
     gained_text: gained > 0 ? `+${String(gained)}` : null,
     marks,
     // Lit: what this session changed for them (r3-08s4: moved, or a new award).
@@ -161,7 +175,10 @@ export function boardView(standings: Data | null, facts: ZoneFacts): Data | null
   const all = list(standings.rows);
   if (all.length === 0) return null;
   const over = all.length > ONE_SCREEN;
-  const rows = (over ? all.slice(0, ONE_SCREEN - 1) : all).map((r, i) => boardRow(r, i, size));
+  // A change of one or two rows (a team match's award, 08t3) is told in full: "was 5th".
+  const moved = all.filter((r, i) => num(r.before) !== null && num(r.before) !== (num(r.rank) ?? i + 1)).length; // prettier-ignore
+  const told = moved > 0 && moved <= TOLD;
+  const rows = (over ? all.slice(0, ONE_SCREEN - 1) : all).map((r, i) => boardRow(r, i, size, told)); // prettier-ignore
   const cols = all.length > TWO_COLUMNS ? 3 : 2;
   const per = Math.ceil(rows.length / cols);
   const columns = Array.from({ length: cols }, (_, c) => ({ rows: rows.slice(c * per, (c + 1) * per) })).filter((c) => c.rows.length > 0); // prettier-ignore
@@ -187,23 +204,47 @@ function callout(fields: Data, board: Data): Data | null {
   const size = num(board.size) ?? 0;
   const [inside, out] = [rows[size - 1], rows[size]];
   const tie = str(board.tie);
-  if (tie !== null && inside !== undefined && out !== undefined)
-    return { text: `${String(inside.name)} level with ${String(out.name)} on ${String(inside.points)}, ${tie}`, awards: null }; // prettier-ignore
+  const moves = movesAcross(rows, size);
+  if (tie !== null && inside !== undefined && out !== undefined) {
+    // 08t3: "Juno climbs into the top 4 · level with Pike on 12, ahead on wins".
+    // The one out of the tie is named in it: its drop below the cut is not said twice.
+    const lead = moves.filter((m) => !m.startsWith(`${String(out.name)} `));
+    const level = `level with ${String(out.name)} on ${String(inside.points)}, ${tie}`;
+    const named = lead.some((m) => m.startsWith(`${String(inside.name)} `));
+    return { lead: lead.length === 0 ? null : lead.join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore
+  }
   const given = list(fields.awards);
   if (given.length > 0)
-    return { text: null, awards: given.map((a) => ({ icon: str(a.icon) ?? "medal", text: `${String(a.name)}, ${String(a.award)}` })) }; // prettier-ignore
+    return { lead: null, text: null, awards: given.map((a) => ({ icon: str(a.icon) ?? "medal", text: `${String(a.name)}, ${String(a.award)}` })) }; // prettier-ignore
+  return moves.length === 0 ? null : { lead: null, text: moves.join(" · "), awards: null };
+}
+
+/** The moves across the cut, at most three: the leader's, who came in, the first who fell out. */
+function movesAcross(rows: Data[], size: number): string[] {
   const up = (r: Data) => (r.move as Data | null)?.dir === "up";
   // Only a move across the cut is news: from out (or new) to in, or from in to out.
   const wasIn = (r: Data) => { const b = num(r.before); return b !== null && b <= size; }; // prettier-ignore
   // No row with a place before (a cup's first session, or a read that gives no moves): a null
   // `before` then means "not known", not "new", so nobody climbs in.
   const known = rows.some((r) => num(r.before) !== null);
-  const parts = [
+  return [
     rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
     ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
     ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
-  ].filter((p): p is string => p !== null);
-  return parts.length === 0 ? null : { text: parts.slice(0, 3).join(" · "), awards: null };
+  ].filter((p): p is string => p !== null).slice(0, 3);
+}
+
+/**
+ * The standings frame's head: after the match or the session, then a match's one award ("after
+ * match 1 · Juno's MVP point", 08t3), else when the final is (r3-08s4).
+ */
+function subOf(fields: Data, session: Data, board: Data): string {
+  const match = str(fields.match_name) ?? str(fields.round_name);
+  const given = list(fields.awards);
+  const one = match !== null && given.length === 1 ? given[0] : undefined;
+  const after = `after ${match?.toLowerCase() ?? str(session.name) ?? "the session"}`;
+  const tail = one !== undefined ? `${String(one.name)}'s ${String(one.award)} ${num(one.points) === 1 ? "point" : "points"}` : str(board.final_text); // prettier-ignore
+  return tail === null ? after : `${after} · ${tail}`;
 }
 
 /** One frame of the run: its times, and only its own kind's section (the others null, not missing). */
@@ -259,7 +300,7 @@ export function revealOwn(fields: Data, session: Data, since: unknown, facts: Zo
             ? [podium(fields)]
             : f.frame === "awards"
               ? awardFrames(fields, session)
-              : [board === null ? null : { ...board, title: "The cup", sub: `after ${str(session.name) ?? "the session"}${board.final_text === null ? "" : ` · ${str(board.final_text) ?? ""}`}`, callout: callout(fields, board) }]; // prettier-ignore
+              : [board === null ? null : { ...board, title: "The cup", sub: subOf(fields, session, board), callout: callout(fields, board) }]; // prettier-ignore
       const shown = parts.filter((p): p is Data => p !== null);
       shown.forEach((p, i) => frames.push(frameOf(f.frame, at + (ms * i) / shown.length, at + (ms * (i + 1)) / shown.length, p))); // prettier-ignore
       at += ms;
