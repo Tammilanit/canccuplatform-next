@@ -19,7 +19,7 @@ import {
   takesColumn,
   touchesAboveOrBelow,
   touchesBeside,
-  waitingRuns,
+  runs,
 } from "../src/compose/waiting.js";
 import { facts, overlapping } from "./waiting-kit.js";
 import {
@@ -75,7 +75,7 @@ function nothingLeftBlank(c: Case, out: readonly LayoutRegion[], text: string): 
     const r = own.get(id) as LayoutRegion;
     return c.runOfShow && takesColumn(r, r.widgets, c.grid);
   };
-  for (const run of waitingRuns(c.regions.filter((r) => c.waiting.has(r.id)))) {
+  for (const run of runs(c.regions.filter((r) => c.waiting.has(r.id)))) {
     const onLayer = out.filter((r) => (r.layer ?? 0) === run.layer);
     if (onLayer.some((r) => covers(r.area, run.area))) continue;
     const taker = onLayer.find(
@@ -100,7 +100,7 @@ const cellsOf = (regions: readonly { area: Area }[]): number =>
  */
 function mostCells(c: Case): number {
   const drawn = c.regions.filter((r) => !c.waiting.has(r.id));
-  const left = waitingRuns(c.regions.filter((r) => c.waiting.has(r.id)));
+  const left = runs(c.regions.filter((r) => c.waiting.has(r.id)));
   const seen = new Map<string, number>();
   const most = (areas: readonly Area[], taken: readonly boolean[]): number => {
     const key = JSON.stringify([areas, taken]);

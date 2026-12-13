@@ -58,9 +58,8 @@ export interface Run {
 /**
  * Groups of waiting regions of one layer over the same rows that touch side by side: each whole
  * chain, built left to right, so neither the regions' order nor a mirror changes them (#1154).
- * Exported for the property tests, which judge by compose's own runs (#1175).
  */
-export function waitingRuns(waiting: readonly LayoutRegion[]): Run[] {
+export function runs(waiting: readonly LayoutRegion[]): Run[] {
   const sorted = [...waiting].sort(
     (a, b) =>
       a.area.column - b.area.column || a.area.row - b.area.row || (a.layer ?? 0) - (b.layer ?? 0),
@@ -221,7 +220,7 @@ export function handedOver(
 ): readonly LayoutRegion[] {
   if (waitingIds.size === 0) return regions;
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
-  const left = waitingRuns(regions.filter((r) => waitingIds.has(r.id)));
+  const left = runs(regions.filter((r) => waitingIds.has(r.id)));
   const rules = byTheRules(drawn, left, stacked, wantsColumn);
   const takers = [...drawn].sort((a, b) => (a.id < b.id ? -1 : 1));
   const named = [...left].sort((a, b) => (a.id < b.id ? -1 : 1));
