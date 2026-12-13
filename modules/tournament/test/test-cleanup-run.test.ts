@@ -6,6 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import {
   CLEANUP_ORDER,
   Refused,
+  SETTLE_MS,
+  SETTLE_ROUNDS,
   type CleanupDeps,
   type ModuleCleaner,
   cleanTestRun,
@@ -21,6 +23,9 @@ let calls: string[];
 let left: Record<string, Record<string, number>>;
 let failing: string | null;
 let boardRemoved: boolean;
+/** A module whose rows come back once after its first cleanup, as moments' tick makes them (#1163). */
+let comesBack: string | null;
+let slept: number[];
 
 function fake(module: string): ModuleCleaner {
   return {
@@ -35,6 +40,9 @@ function fake(module: string): ModuleCleaner {
     },
     residue: () => {
       calls.push(`${module}.residue`);
+      const cleaned = calls.filter((c) => c === `${module}.cleanup`).length;
+      if (comesBack === module && cleaned < 2)
+        return Promise.resolve({ left: { moments_story_runs: 1, moments_history: 1 } });
       return Promise.resolve({ left: left[module] ?? {} });
     },
   };
@@ -44,6 +52,10 @@ const deps = (): CleanupDeps => ({
   ...w.deps,
   streams: w.store,
   modules: Object.fromEntries(CLEANUP_ORDER.map((m) => [m, fake(m)])),
+  sleep: (ms) => {
+    slept.push(ms);
+    return Promise.resolve();
+  },
 });
 const clean = (id = TEST_CUP) => withTenant("demo", () => cleanTestRun(deps(), "demo", id));
 const ledger = async () =>
@@ -66,6 +78,8 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     left = {};
     failing = null;
     boardRemoved = false;
+    comesBack = null;
+    slept = [];
   });
 
   // #1084: the Test Cup's standings were on the screens; the demo cup's come back.
@@ -123,12 +137,29 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect((await ledger())[0]?.scope.session_ids).toHaveLength(5);
   });
 
-  test("what a module still holds is listed, and the run stays unfinished", async () => {
+  test("what a module still holds after every round is listed, and the run stays unfinished", async () => {
     left = { notify: { notify_notifications: 2 } };
     const report = await clean();
     expect(report.clean).toBe(false);
     expect(formatReport(report)).toBe("notify.notify_notifications: 2");
     expect((await ledger())[0]?.finished_at).toBeNull();
+    expect(calls.filter((c) => c === "notify.cleanup")).toHaveLength(1 + SETTLE_ROUNDS);
+    // Only the module that held something is cleaned again.
+    expect(calls.filter((c) => c === "bot.cleanup")).toHaveLength(1);
+    expect(slept).toEqual(Array.from({ length: SETTLE_ROUNDS }, () => SETTLE_MS));
+  });
+
+  // #1163: moments' tick fired the Test Cup's item story again after moments' cleanup, while its
+  // copy of the run of show still held the item agenda drops after it. One cleanup says clean.
+  test("rows a module makes again after its cleanup go in a later round, and the run is clean", async () => {
+    comesBack = "moments";
+    const report = await clean();
+    expect(report.clean).toBe(true);
+    expect(formatReport(report)).toBe("clean");
+    expect(calls.filter((c) => c === "moments.cleanup")).toHaveLength(2);
+    expect(report.removed.moments).toMatchObject({ rows: 2 });
+    expect(slept).toEqual([SETTLE_MS]);
+    expect((await ledger())[0]?.finished_at).not.toBeNull();
   });
 
   test("a second cleanup after a clean one is a no-op that says clean", async () => {
