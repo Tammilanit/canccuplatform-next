@@ -328,6 +328,12 @@ if cmp -s "$denv" "$st/env.before"
 then pass "deploy never replaces a set service key"; else bad "deploy never replaces a set service key" "$(cat "$denv")"; fi
 notlogged "a kept service key recreates nothing but caddy" "remove-orphans --force-recreate"
 
+# some editors save the last line without a newline; the appended key must not join it
+fresh; denv=$(envfile "${keys/CANCCU_SERVICE_KEY=k\\n/}CANCCU_VERSION=dev")
+dep "deploy on an env file whose last line has no final newline" 0
+if grep -qx 'CANCCU_VERSION=dev' "$denv" && grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
+then pass "deploy keeps the last line and writes the key on its own line"; else bad "deploy keeps the last line and writes the key on its own line" "$(cat "$denv")"; fi
+
 fresh; echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"
 denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\n')
 dep "an up-to-date deploy that fills the service key" 0
