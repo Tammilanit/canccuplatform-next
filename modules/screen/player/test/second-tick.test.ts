@@ -46,6 +46,18 @@ describe("secondTick", () => {
     },
   );
 
+  // #1122: a timer takes whole milliseconds, so a wait of 999.5 ms fired half a millisecond early.
+  it("runs once per second with a clock at x.5 ms", async () => {
+    vi.useFakeTimers({ now: T0 });
+    const clock = (): number => Date.now() + 0.5;
+    const seconds: number[] = [];
+    const stop = secondTick(clock, () => seconds.push(Math.floor(clock() / 1000)));
+    await vi.advanceTimersByTimeAsync(10_000);
+    stop();
+    expect(seconds).toHaveLength(10);
+    expect(steps(seconds)).toEqual(ones(9, 1));
+  });
+
   it("stops: no tick runs after it", async () => {
     vi.useFakeTimers({ now: T0 });
     const run = vi.fn();

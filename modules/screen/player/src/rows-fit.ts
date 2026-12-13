@@ -237,7 +237,10 @@ export function fitAgendaRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget--agenda_now")) {
     if (box.clientHeight === 0) continue;
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
-    if (box.dataset.rowsFit === key && !overflows(box)) continue;
+    // As fitGameRows: a fit that ended over the foot (one row in a box too small for it) is
+    // still this size's fit, not one a late font broke, so it is not done again on every tick.
+    const fitted = !overflows(box) || box.dataset.rowsOver === key;
+    if (box.dataset.rowsFit === key && fitted) continue;
     const list = box.querySelector<HTMLElement>(":scope > .canccu-widget__body");
     for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
@@ -267,5 +270,7 @@ export function fitAgendaRows(root: ParentNode): void {
       }
     }
     box.dataset.rowsFit = key;
+    if (overflows(box)) box.dataset.rowsOver = key;
+    else delete box.dataset.rowsOver;
   }
 }
