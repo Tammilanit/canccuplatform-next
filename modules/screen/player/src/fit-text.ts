@@ -12,7 +12,7 @@
  * its floor, with `data-canccu-down`; `--canccu-fit` scales only the sizes the scale does not set
  * (a sting's one word, a hero's countdown), where the scale has no steps to take.
  */
-import { measureEpoch, restyled } from "./fit.js";
+import { measureEpoch, restyled, scaleOf } from "./fit.js";
 
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 const FOOD = ".canccu-widget--food_status";
@@ -287,7 +287,8 @@ export function fitHeads(root: ParentNode): void {
   const over = (p: { title: HTMLElement }) => p.title.scrollWidth > p.title.clientWidth + 1;
   for (const { head, meta, title } of parts) {
     if (meta === undefined || !over({ title })) continue;
-    const width = meta.getBoundingClientRect().width;
+    // The drawn width over the box's scale: the px set here are layout px (fit.ts `scaleOf`).
+    const width = meta.getBoundingClientRect().width / scaleOf(head.parentElement ?? head);
     Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
     head.style.columnGap = "calc(1 * var(--canccu-u))";
   }

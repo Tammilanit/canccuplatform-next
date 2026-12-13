@@ -2,12 +2,12 @@
  * News for the pool (contracts/screen.md, The pool, News; #923 D10): a notable change marks
  * `news_at` once per event, a first sight is no news, and a mark stays news for 90 s.
  */
+import { platformKey } from "@canccu/kit";
 import { describe, expect, it } from "vitest";
 import type { Kv } from "../src/kv.js";
 import { markNews, milestoneOf, notableKey } from "../src/compose/news.js";
 
-function memoryKv(): Kv {
-  const m = new Map<string, string>();
+function memoryKv(m = new Map<string, string>()): Kv {
   return {
     get: (k: string) => Promise.resolve(m.get(k) ?? null),
     set: (k: string, v: string) => {
@@ -124,5 +124,44 @@ describe("news", () => {
     const live = stats(60);
     await markNews(kv, "t1", [live], at(20));
     expect(live.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+  });
+
+  // #1192: a bad value stopped every compose of the event until it expired, 6 h on.
+  describe.each([
+    ["not JSON", "not json"],
+    ["JSON null", "null"],
+    ["an array", "[1]"],
+  ])("with %s stored as the marks", (_, bad) => {
+    it("reads no marks, warns once, and the next write stores well-formed marks", async () => {
+      const store = new Map([[platformKey("screen", "news", "t1"), bad]]);
+      const kv = memoryKv(store);
+      const warned: object[] = [];
+      const log = { warn: (obj: object) => warned.push(obj) };
+      const first = zone(board([[1, "Team Aurora", 42]]));
+      await markNews(kv, "t1", [first], at(0), false, log);
+      expect(first.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+      await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(5), false, log);
+      expect(warned).toHaveLength(1);
+      await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(10), true, log);
+      const stored = JSON.parse(store.get(platformKey("screen", "news", "t1")) ?? "") as unknown;
+      expect(stored).toEqual({ leaderboard: { key: expect.any(String) as string, at: null } });
+      const moved = zone(board([[1, "Team Borealis", 44]]));
+      await markNews(kv, "t1", [moved], at(20), true, log);
+      expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(20).toISOString());
+    });
+  });
+
+  it("drops the entries that are not a mark and keeps the others", async () => {
+    const good = { key: JSON.stringify([[1, "Team Aurora", 42]]), at: null };
+    const store = new Map([
+      [platformKey("screen", "news", "t1"), JSON.stringify({ leaderboard: good, stats: 5, food_status: { key: 1, at: "x" } })], // prettier-ignore
+    ]);
+    const kv = memoryKv(store);
+    const moved = zone(board([[1, "Team Borealis", 44]]));
+    await markNews(kv, "t1", [moved, { regions: [{ widgets: [{ widget: "stats", view: { online: 120 } }] }] }], at(10)); // prettier-ignore
+    expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(10).toISOString());
+    const stored = JSON.parse(store.get(platformKey("screen", "news", "t1")) ?? "") as Record<string, unknown>; // prettier-ignore
+    expect(Object.keys(stored).sort()).toEqual(["leaderboard", "stats"]);
+    expect(stored.stats).toEqual({ key: "100", at: null });
   });
 });

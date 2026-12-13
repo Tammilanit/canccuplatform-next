@@ -11,7 +11,7 @@ import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
 import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
-import { measureEpoch } from "./fit.js";
+import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis } from "./graph-axis.js";
 import { fitBand } from "./overlay-room.js";
 import { contentEnd, fitAgendaRows, fitGameRows, overflows } from "./rows-fit.js";
@@ -32,11 +32,11 @@ function setStep(box: HTMLElement, step: number, lean: boolean): void {
   box.toggleAttribute("data-fit-lean", lean);
 }
 
-/** The text's own width, not its box's: a name in a grid cell is as wide as its cell. */
-function textWidth(el: Element): number {
+/** The text's own width, not its box's (a name in a grid cell is as wide as its cell), unscaled. */
+function textWidth(el: Element, scale: number): number {
   const range = el.ownerDocument.createRange();
   range.selectNodeContents(el);
-  return range.getBoundingClientRect().width;
+  return range.getBoundingClientRect().width / scale;
 }
 
 function measureOf(
@@ -50,6 +50,7 @@ function measureOf(
   box.dataset.fitStage = "measure";
   const meta = parseFloat(view.getComputedStyle(box).getPropertyValue("--canccu-type-meta"));
   const u = meta > 0 ? meta / 3.4 : 1;
+  const k = scaleOf(box);
   const top = list.getBoundingClientRect().top;
   const sample = rows[0];
   const name = (row: HTMLElement) => row.querySelector<HTMLElement>(".canccu-widget__name");
@@ -58,7 +59,7 @@ function measureOf(
   const ems = rows.map((row) => {
     const n = name(row);
     if (n === null) return 0;
-    return textWidth(n) / (parseFloat(view.getComputedStyle(n).fontSize) || 1);
+    return textWidth(n, k) / (parseFloat(view.getComputedStyle(n).fontSize) || 1);
   });
   const seen = new Map<string, { row: number; lead: number; more: number; gap: number }>();
   const at = (step: number, lean: boolean) => {
@@ -66,17 +67,23 @@ function measureOf(
     let found = seen.get(key);
     if (found === undefined) {
       setStep(box, step, lean);
+      // The widest row's: each row is a grid of its own, so a two-digit rank or a longer count
+      // narrows its name's cell, and a column planned on the first row cut names on later pages
+      // (#1188: "27" in Arcade's face is 60 px, "1" is 18).
       let lead = 0;
       if (sample !== undefined) {
-        const parts = [...sample.children].filter(
-          (c) => !c.classList.contains("canccu-widget__name"),
-        );
         const colGap = parseFloat(view.getComputedStyle(sample).columnGap) || 0;
-        lead = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width + colGap, 0);
+        for (const row of rows) {
+          const parts = [...row.children].filter(
+            (c) => !c.classList.contains("canccu-widget__name"),
+          );
+          const own = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width / k + colGap, 0); // prettier-ignore
+          lead = Math.max(lead, own);
+        }
       }
       // A row and the gap after it: lean rows are drawn closer (fit-cascade.css).
       const gap = parseFloat(view.getComputedStyle(list).rowGap) || 0;
-      const row = (sample?.getBoundingClientRect().height ?? 0) + gap;
+      const row = (sample?.getBoundingClientRect().height ?? 0) / k + gap;
       found = { row: Math.max(1, row), lead, more: Math.max(1, row), gap };
       seen.set(key, found);
     }
@@ -87,7 +94,7 @@ function measureOf(
   const floorGap = at(floor, true).gap;
   return {
     width: list.clientWidth,
-    height: Math.max(0, contentEnd(box) - top + floorGap),
+    height: Math.max(0, (contentEnd(box) - top) / k + floorGap),
     u,
     ems,
     gap: 2 * u,
@@ -101,7 +108,7 @@ function measureOf(
         !whole ||
         rows.every((row) => {
           const n = name(row);
-          return n === null || textWidth(n) <= n.clientWidth + 1;
+          return n === null || textWidth(n, k) <= n.clientWidth + 1;
         })
       );
     },
@@ -115,7 +122,7 @@ function measureOf(
         !overflows(box) &&
         rows.every((row) => {
           const n = name(row);
-          return n === null || textWidth(n) <= n.clientWidth + 1;
+          return n === null || textWidth(n, k) <= n.clientWidth + 1;
         });
       box.removeAttribute("data-fit-columns");
       box.style.removeProperty("--canccu-fit-cols");
@@ -179,8 +186,9 @@ function turn(box: HTMLElement, list: HTMLElement, now: number): void {
   box.dataset.fitPage = page;
   for (const row of list.querySelectorAll<HTMLElement>(`:scope > .${ROW}[data-fit-page]`))
     row.toggleAttribute(AWAY, row.dataset.fitPage !== page);
+  const k = scaleOf(box);
   for (const name of list.querySelectorAll<HTMLElement>(".canccu-widget__name"))
-    name.toggleAttribute("data-fit-clip", textWidth(name) > name.clientWidth + 1);
+    name.toggleAttribute("data-fit-clip", textWidth(name, k) > name.clientWidth + 1);
   renderDots(box, pages, Number(page));
 }
 

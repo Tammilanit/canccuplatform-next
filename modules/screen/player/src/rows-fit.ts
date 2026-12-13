@@ -8,7 +8,7 @@
  * (`agenda_now`), which the pool may give a box of any size (#923 D8), keeps its first rows the
  * same way and counts the rest in "+N more" (#1088).
  */
-import { measureEpoch } from "./fit.js";
+import { measureEpoch, scaleOf } from "./fit.js";
 
 const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const ROW = "canccu-widget__row";
@@ -38,19 +38,17 @@ export function readable(box: HTMLElement): boolean {
 }
 
 /**
- * Where the box's content must end: above its padding and a spacer at its foot (the Dashboard
- * hero's room for its turn marks, dashboard.css).
+ * Where the box's content must end, as drawn: above its padding and a spacer at its foot (the
+ * Dashboard hero's room for its turn marks, dashboard.css). Those are layout sizes, so they are
+ * scaled as the box is drawn (Arcade's entrance, fit.ts `scaleOf`) to compare with drawn rects.
  */
 export function contentEnd(box: HTMLElement): number {
   const style = getComputedStyle(box);
-  let end =
-    box.getBoundingClientRect().bottom -
-    parseFloat(style.borderBottomWidth) -
-    parseFloat(style.paddingBottom);
+  let foot = parseFloat(style.borderBottomWidth) + parseFloat(style.paddingBottom);
   const after = getComputedStyle(box, "::after");
   if (after.content !== "none" && after.position !== "absolute")
-    end -= parseFloat(after.height) || 0;
-  return end;
+    foot += parseFloat(after.height) || 0;
+  return box.getBoundingClientRect().bottom - foot * scaleOf(box);
 }
 
 /**
