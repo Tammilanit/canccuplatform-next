@@ -10,6 +10,7 @@
  * the guard's 2 px as laid out.
  */
 import { readFile } from "node:fs/promises";
+import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { screenStill } from "@canccu/ui/layout-guard.js";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
@@ -22,6 +23,7 @@ import {
   presetCss,
   screenPage,
   synthwaveCss,
+  tick,
 } from "./player-browser.js";
 
 type Json = Record<string, unknown>;
@@ -55,6 +57,16 @@ function headed(base: State, chip: boolean): State {
       if (w.widget === "clock") w.view = { ...w.view, chips: chip ? [CHIP] : [] };
     }
   return state;
+}
+
+/**
+ * One tick of the player's clock, as its timer runs each second (screen.ts, `start`), which the page
+ * here does not run. The first draw is fitted before the page holds it (`draw`), so a box whose fit
+ * after its entrance has not run yet keeps that detached fit until a tick (Cozy LAN at 2560, 2–3 px
+ * high in about one run in three); a live screen refits it within the second, as the guard sees it.
+ */
+async function settled(page: Page): Promise<void> {
+  await tick(page, 0);
 }
 
 /** Cozy LAN as the stack draws it: its colours, the Fredoka and Nunito pair, the name in Nunito. */
@@ -108,6 +120,7 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
         await draw(page, state);
         // Judged once the turn's entrance has ended, as the guard judges it (guard.mjs).
         await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 100 });
+        await settled(page);
         const shown = await page.$$eval(
           ".canccu-region--header-2 .canccu-widget__chip",
           (els) => els.filter((e) => e.getClientRects().length > 0).length,
@@ -143,6 +156,7 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
       try {
         await draw(page, state);
         await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 100 });
+        await settled(page);
         expect(await page.evaluate(check)).toEqual([]);
       } finally {
         await page.close();
