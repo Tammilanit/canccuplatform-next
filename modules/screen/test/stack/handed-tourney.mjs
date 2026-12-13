@@ -251,6 +251,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
   const paged = LIVE_PAGES[view];
   const kind = phase ?? (footage ? "scoring" : paged ? "live" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
   const window = WINDOW_KINDS.includes(kind);
+  const bleed = kind === "reveal";
   const change = (s) => {
     inZone(s.tenant?.time_zone);
     const [hype, session, scored] = phases()[kind];
@@ -290,15 +291,16 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       starts_at: session.starts_at,
       ends_at: null,
       expires_at: null,
-      keep_ticker: true,
-      keep_header: true,
+      // The reveal's run is full bleed: neither kept, the whole screen (src/compose/tourney.ts).
+      keep_ticker: !bleed,
+      keep_header: !bleed,
     };
     // Between the header and the ticker, as compose keeps both (src/compose/zone-claims.ts).
     const top = Math.max(...s.regions.filter((r) => r.role === "header").map((r) => r.area.row + r.area.rows)); // prettier-ignore
     const foot = Math.min(...s.regions.filter((r) => r.role === "ticker").map((r) => r.area.row));
     const regions =
       role === "full"
-        ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, area: { ...r.area, row: top, rows: foot - top } } : r)) // prettier-ignore
+        ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, ...(bleed ? {} : { area: { ...r.area, row: top, rows: foot - top } }) } : r)) // prettier-ignore
         : heroHeld(s.regions, claim);
     return { ...s, regions };
   };

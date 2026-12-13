@@ -231,7 +231,9 @@ function movesAcross(rows: Data[], size: number): string[] {
     rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
     ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
     ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
-  ].filter((p): p is string => p !== null).slice(0, 3);
+  ]
+    .filter((p): p is string => p !== null)
+    .slice(0, 3);
 }
 
 /**

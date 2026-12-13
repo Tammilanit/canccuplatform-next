@@ -22,14 +22,15 @@ const CLUTCH = award("Clutch", "bolt", "Juno", 2, "won the last round 1 against 
 export const WINNER_HEAT = {
   kicker: "Demo Game Warm-up · result", name: "Nova", initial: "N", team: null, solo: true,
   place_text: "1st", points_text: "+3 cup points", members: [], others: [], score: null,
-  line: "then 2nd Pike · 3rd Kestrel · and 5 who took part",
+  line: { lead: "then", strong: "2nd Pike · 3rd Kestrel", to: null, tail: "· and 5 who took part" },
 }; // prettier-ignore
 
-/** 08t1: Team Alpha beats Team Charlie 13 to 9 and goes on. */
+/** 08t1: Team Alpha beats Team Charlie 13 to 9 in the upper bracket's first round and goes on. */
 export const WINNER_TEAM = {
-  kicker: "Demo Arena 2v2 · result", name: "Team Alpha", initial: "T", team: true, solo: null,
+  kicker: "Demo Arena 2v2 · Upper round 1 · Match 1", name: "Team Alpha", initial: "T", team: true, solo: null,
   place_text: "1st", points_text: null, members: [{ name: "Nova", initial: "N" }, { name: "Juno", initial: "J" }],
-  others: [{ initial: "K" }, { initial: "P" }], score: { winner: 13, other: 9 }, line: "Nova · Juno → round 2",
+  others: [{ initial: "K" }, { initial: "P" }], score: { winner: 13, other: 9 },
+  line: { lead: null, strong: "Nova · Juno", to: "→ upper semi-final", tail: "· Team Charlie drops to the lower bracket" },
 }; // prettier-ignore
 
 /** 08s2 and 09a: the podium 2-1-3, then who took part. */
@@ -42,7 +43,7 @@ export const PODIUM = {
   took_part: { label: "Took part, +1 each", people: HEAT.slice(3).map((name) => ({ name, initial: initial(name) })), names: HEAT.slice(3).join(", "), more: null }, // prettier-ignore
 };
 
-export const AWARD_ONE = { kicker: "Demo Arena 2v2 · award", one: CLUTCH, cards: null };
+export const AWARD_ONE = { kicker: "Demo Arena 2v2 · Match 1 · award", one: CLUTCH, cards: null };
 export const AWARDS_TWO = {
   kicker: "Demo Game Warm-up · the awards",
   one: null,
@@ -71,10 +72,10 @@ const CUP_16 = [
   [16, "Player Sixteen", 0, 0, 0, []],
 ];
 
-function row([rank, name, points, by, gained, marks], i, cut = 4) {
+function row([rank, name, points, by, gained, marks, was = null], i, cut = 4) {
   return {
     rank, name, initial: initial(name), points, zone: i < cut ? "in" : "out", cut: i === cut ? true : null,
-    move: by === 0 ? null : { dir: by > 0 ? "up" : "down", by: Math.abs(by) },
+    move: by === 0 ? { dir: "flat", by: "–" } : { dir: by > 0 ? "up" : "down", by: Math.abs(by) }, was_text: was,
     gained_text: gained > 0 ? `+${gained}` : null, marks,
     lit: by !== 0 || marks.some((m) => m.fresh === "fresh") ? "lit" : "plain",
   }; // prettier-ignore
@@ -97,21 +98,28 @@ export const BOARD_HEAT = {
   ...board(CUP_16.map((r, i) => row(r, i))),
   title: "The cup",
   sub: "after Demo Game Warm-up · top 4 play the final Sat 13:00",
-  callout: { text: null, awards: [{ icon: "star", text: "Pike, MVP" }, { icon: "crosshair", text: "Player Six, Best play" }] }, // prettier-ignore
+  callout: { lead: null, text: null, awards: [{ icon: "star", text: "Pike, MVP" }, { icon: "crosshair", text: "Player Six, Best play" }] }, // prettier-ignore
 };
 
-/** 08t3: Juno's MVP point takes 4th, level with Pike on 12, ahead on wins: a tie at the cut. */
-const CUP_TIE = CUP_16.map((r) => [...r]);
-CUP_TIE[3] = [4, "Juno", 12, 1, 1, [STAR(true)]];
-CUP_TIE[4] = [5, "Pike", 12, -1, 0, [STAR(false)]];
+/**
+ * 08t3: after a team match only Juno's MVP point moved anyone: Juno takes 4th from Pike, level on
+ * 12 and ahead on wins, a tie at the cut; the two that swapped say where they were.
+ */
+const CUP_TIE = [
+  [1, "Nova", 16], [2, "Player Five", 14], [3, "Kestrel", 13], [4, "Juno", 12, 1, 1, [], "was 5th"],
+  [5, "Pike", 12, -1, 0, [], "was 4th"], [6, "Player Six", 9], [7, "Player Seven", 8], [8, "Player Eight", 6],
+  [9, "Player Nine", 4], [9, "Player Ten", 4], [11, "Player Eleven", 3], [11, LONG_NICK, 3],
+  [13, "Player Twelve", 2], [14, "Player Fifteen", 1], [14, "Player Fourteen", 1], [16, "Player Sixteen", 0],
+].map(([rank, name, points, by = 0, gained = 0, marks = [], was = null]) => [rank, name, points, by, gained, marks, was]); // prettier-ignore
 export const BOARD_TIE = {
   ...board(
     CUP_TIE.map((r, i) => row(r, i)),
     { tie: "ahead on wins" },
   ),
+  legend: [],
   title: "The cup",
-  sub: "after Demo Arena 2v2 · top 4 play the final Sat 13:00",
-  callout: { text: "Juno level with Pike on 12, ahead on wins", awards: null },
+  sub: "after match 1 · Juno's MVP point",
+  callout: { lead: "Juno climbs into the top 4", text: "level with Pike on 12, ahead on wins", awards: null }, // prettier-ignore
 };
 
 /** 09a: the recap. Its best clip is the stack's photo (a stack has no approved clip). */

@@ -20,6 +20,22 @@
     --tr-dark: color-mix(in srgb, var(--canccu-color-background) 78%, transparent);
     padding: calc(4.6 * var(--canccu-u)) calc(7.4 * var(--canccu-u));
   }
+  /* The run full bleed (decision q2 A): edge to edge over the header and the ticker, without the
+     box's border, ground, glow or inset in any theme (a theme's box rules are plain, so these
+     win); only the award cards keep a box. As the emergency's (claims.css). */
+  .canccu-region--_full > .canccu-widget--tournament:has(.canccu-widget__tr-seq) {
+    inset: calc(-1 * var(--canccu-screen-inset, 0px)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    clip-path: none !important;
+  }
+  .canccu-region--_full > .canccu-widget--tournament:has(.canccu-widget__tr-seq)::before,
+  .canccu-region--_full > .canccu-widget--tournament:has(.canccu-widget__tr-seq)::after {
+    display: none !important;
+  }
   /* The art full bleed under a scrim from a third to 60 % (r2-style.md, peak frames). */
   .canccu-widget--tournament:has(.canccu-widget__tr-seq) > .canccu-widget__art {
     --canccu-card-veil: 0.5;
@@ -154,15 +170,24 @@
   }
 
   /* 08s1: the winner's face big, "1st", the name biggest, the points; then who followed. */
+  /* The winner's frames sit further in than the box's padding (08s1, 08t1). */
+  .canccu-widget__tr-winner {
+    padding: calc(3.5 * var(--canccu-u)) 0 calc(5.6 * var(--canccu-u));
+  }
+  .canccu-widget__tr-winner:has(.canccu-widget__tr-slam) {
+    padding: calc(5 * var(--canccu-u)) calc(3.4 * var(--canccu-u)) calc(5.6 * var(--canccu-u));
+  }
+  /* One large group a little above the middle (08s1), the line along the foot. */
   .canccu-widget__tr-slam {
     flex: 1;
     min-height: 0;
     display: flex;
     align-items: center;
-    gap: calc(5.6 * var(--canccu-u));
+    gap: calc(4.6 * var(--canccu-u));
+    padding-bottom: calc(17 * var(--canccu-u));
   }
   .canccu-widget__tr-slam > .canccu-widget__tr-face {
-    font-size: calc(20.6 * var(--canccu-u));
+    font-size: calc(22.3 * var(--canccu-u));
     border-color: var(--tr-gold);
     box-shadow:
       0 0 0 calc(1.3 * var(--canccu-u)) color-mix(in srgb, var(--tr-gold) 25%, transparent),
@@ -174,49 +199,62 @@
   }
   .canccu-widget .canccu-widget__tr-place {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(12.6 * var(--canccu-u));
+    font-size: calc(15 * var(--canccu-u));
     line-height: 1.05;
     color: var(--tr-gold);
     text-shadow: 0 0 calc(4.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-gold) 70%, transparent);
   }
   .canccu-widget .canccu-widget__tr-name {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(19 * var(--canccu-u));
+    font-size: calc(23.5 * var(--canccu-u));
     line-height: 1.1;
     text-transform: uppercase;
     text-shadow: 0 0 calc(5.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-pink) 70%, transparent);
   }
   .canccu-widget .canccu-widget__tr-points {
-    font-size: calc(6.7 * var(--canccu-u));
+    font-size: calc(7.2 * var(--canccu-u));
     font-weight: 700;
     color: var(--tr-cyan);
   }
   /* The frame's foot: a line height that holds the face's glyphs, which would else overflow it. */
   .canccu-widget .canccu-widget__tr-line {
     font-size: max(var(--tr-min), calc(4.6 * var(--canccu-u)));
-    font-weight: 700;
     line-height: 1.3;
     padding-bottom: 0.2em;
   }
+  /* 08s1 and 08t1: the names bold, where they go in cyan, the rest quiet. */
+  .canccu-widget__tr-line-lead,
+  .canccu-widget__tr-line-tail {
+    color: var(--tr-muted);
+  }
+  .canccu-widget__tr-line-to {
+    font-weight: 700;
+    color: var(--tr-cyan);
+  }
 
-  /* 08t1: the team's name in gold, WINS, its players, the score counting up, the others dim. */
+  /* 08t1: the team's name in gold, WINS, its players, the score counting up, the others dim; the
+     group in the upper two thirds, the line along the foot. */
   .canccu-widget__tr-winner:has(.canccu-widget__tr-versus) {
     align-items: center;
-    justify-content: space-between;
     text-align: center;
   }
   .canccu-widget__tr-winner:has(.canccu-widget__tr-versus) .canccu-widget__tr-name {
     max-width: 100%;
-    font-size: calc(15.7 * var(--canccu-u));
+    margin-top: calc(1.3 * var(--canccu-u));
+    font-size: calc(17.4 * var(--canccu-u));
     color: var(--tr-gold);
     text-shadow: 0 0 calc(5.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-gold) 70%, transparent);
   }
+  .canccu-widget__tr-winner:has(.canccu-widget__tr-versus) > .canccu-widget__tr-line {
+    margin-top: auto;
+  }
   .canccu-widget .canccu-widget__tr-wins {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(8.9 * var(--canccu-u));
+    font-size: calc(9.7 * var(--canccu-u));
     text-transform: uppercase;
   }
   .canccu-widget__tr-versus {
+    margin-top: calc(3 * var(--canccu-u));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -226,19 +264,19 @@
   .canccu-widget__tr-losers {
     display: flex;
     gap: calc(2.8 * var(--canccu-u));
-    font-size: calc(10.6 * var(--canccu-u));
+    font-size: calc(11.8 * var(--canccu-u));
   }
   .canccu-widget__tr-faces > .canccu-widget__tr-face {
     border-color: var(--tr-gold);
     box-shadow: 0 0 calc(4.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-gold) 60%, transparent);
   }
   .canccu-widget__tr-losers {
-    font-size: calc(8.4 * var(--canccu-u));
+    font-size: calc(9.4 * var(--canccu-u));
     opacity: 0.75;
   }
   .canccu-widget .canccu-widget__tr-score {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(12.4 * var(--canccu-u));
+    font-size: calc(14 * var(--canccu-u));
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

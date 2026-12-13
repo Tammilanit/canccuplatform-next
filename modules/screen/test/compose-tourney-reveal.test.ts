@@ -173,7 +173,11 @@ describe("the reveal's full frames (#1090)", () => {
       facts(at(30)),
     );
     const board = (own.frames as Data[]).find((f) => f.kind === "standings")?.standings as Data;
-    expect(board.callout).toEqual({ lead: "Nova takes the lead · Juno climbs into the top 4", text: "level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore // prettier-ignore
+    expect(board.callout).toEqual({
+      lead: "Nova takes the lead · Juno climbs into the top 4",
+      text: "level with Pike on 12, ahead on wins",
+      awards: null,
+    }); // prettier-ignore // prettier-ignore
   });
 
   it("tells a team match's one change (08t3): was Nth, the award in the head, the climb and the tie", () => {

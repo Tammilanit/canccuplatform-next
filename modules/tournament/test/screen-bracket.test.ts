@@ -15,7 +15,11 @@ function runOf(kind: "double_elimination" | "single_elimination", n: number) {
     n,
   );
   const matches = format.rounds.flatMap((r, i) =>
-    (r.groups ?? []).map((_, g) => ({ id: `m${String(i + 1)}-${String(g)}`, round: i + 1, group: g })),
+    (r.groups ?? []).map((_, g) => ({
+      id: `m${String(i + 1)}-${String(g)}`,
+      round: i + 1,
+      group: g,
+    })),
   );
   return { format, matches: matches as unknown as RunMatch[] } as unknown as RunView;
 }

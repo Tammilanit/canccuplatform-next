@@ -5,28 +5,55 @@
  * still (reduced motion keeps them still too, as motion.css gates every level).
  */
 @layer canccu-base {
-  /* r2-08a: one award big. The player's face with the icon's medallion on it, rings around. */
-  .canccu-widget__tr-award-one {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    gap: calc(6.5 * var(--canccu-u));
+  /* r2-08a: one award big. The player's face with the icon's medallion on it, rings around, in
+     the left half; the kicker and the words in the right half, a little above the middle. */
+  .canccu-widget__tr-awards:has(> .canccu-widget__tr-award-one) {
+    display: grid;
+    grid-template: auto 1fr / 51% minmax(0, 1fr);
+    column-gap: calc(4 * var(--canccu-u));
+  }
+  .canccu-widget__tr-awards > .canccu-widget__tr-award-one {
+    display: contents;
+  }
+  .canccu-widget__tr-awards:has(> .canccu-widget__tr-award-one) > .canccu-widget__tr-kicker {
+    grid-area: 1 / 2;
+    margin-top: calc(8.5 * var(--canccu-u));
+  }
+  .canccu-widget__tr-award-one .canccu-widget__tr-medal {
+    grid-area: 1 / 1 / 3 / 2;
+    place-self: center;
+  }
+  /* The name's size also by the column's width, so the longest of its size word fits whole. */
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-text {
+    grid-area: 2 / 2;
+    align-self: start;
+    container-type: inline-size;
   }
   .canccu-widget__tr-medal {
     position: relative;
     flex: none;
   }
+  /* The outer rings: a thin one and a dashed one, fading out (r2-08a). */
+  .canccu-widget__tr-medal::after {
+    content: "";
+    position: absolute;
+    inset: calc(-13 * var(--canccu-u));
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--tr-c) 35%, transparent);
+    outline: 1px dashed color-mix(in srgb, var(--tr-c) 30%, transparent);
+    outline-offset: calc(7.5 * var(--canccu-u));
+    pointer-events: none;
+  }
   .canccu-widget__tr-medal::before {
     content: "";
     position: absolute;
-    inset: calc(-5.6 * var(--canccu-u));
+    inset: calc(-6 * var(--canccu-u));
     border-radius: 50%;
     border: 2px solid color-mix(in srgb, var(--tr-c) 45%, transparent);
     box-shadow: 0 0 0 calc(5.6 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 8%, transparent);
   }
   .canccu-widget__tr-big-face {
-    font-size: calc(25.4 * var(--canccu-u));
+    font-size: calc(27.5 * var(--canccu-u));
     border-color: var(--tr-c);
     border-width: calc(0.5 * var(--canccu-u));
     box-shadow: 0 0 calc(8.3 * var(--canccu-u)) color-mix(in srgb, var(--tr-c) 55%, transparent);
@@ -52,10 +79,14 @@
   }
   /* A long custom name shrinks by its length (compose's size word, r2-08a), never cut. */
   .canccu-widget__tr-award-one .canccu-widget__tr-award-name--big {
-    font-size: calc(17 * var(--canccu-u));
+    font-size: min(calc(18.5 * var(--canccu-u)), 21cqi);
+  }
+  /* The frame's air between the lines (r2-08a). */
+  .canccu-widget__tr-award-one .canccu-widget__tr-award-text > * + * {
+    margin-top: calc(1.4 * var(--canccu-u));
   }
   .canccu-widget__tr-award-one .canccu-widget__tr-award-name--mid {
-    font-size: calc(11 * var(--canccu-u));
+    font-size: min(calc(11 * var(--canccu-u)), 12.5cqi);
   }
   .canccu-widget__tr-award-one .canccu-widget__tr-award-name--long {
     font-size: calc(7.4 * var(--canccu-u));
@@ -65,21 +96,21 @@
     align-items: center;
     gap: calc(1.9 * var(--canccu-u));
     min-width: 0;
-    font-size: calc(11 * var(--canccu-u));
+    font-size: calc(12.3 * var(--canccu-u));
     font-family: var(--canccu-font-display, inherit);
   }
   .canccu-widget__tr-award-one .canccu-widget__tr-award-who > .canccu-widget__tr-face {
     display: none;
   }
   .canccu-widget .canccu-widget__tr-award-points {
-    font-size: calc(8.9 * var(--canccu-u));
+    font-size: calc(9.6 * var(--canccu-u));
     font-weight: 700;
     color: var(--tr-green);
     text-shadow: 0 0 calc(2.8 * var(--canccu-u))
       color-mix(in srgb, var(--tr-green) 60%, transparent);
   }
   .canccu-widget .canccu-widget__tr-award-reason {
-    font-size: max(var(--tr-min), calc(4.4 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(4.9 * var(--canccu-u)));
     white-space: nowrap;
     overflow: clip;
     text-overflow: ellipsis;

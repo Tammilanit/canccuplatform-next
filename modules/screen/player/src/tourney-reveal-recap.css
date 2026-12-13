@@ -34,42 +34,58 @@
   }
   .canccu-widget .canccu-widget__tr-recap-heading {
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(7.4 * var(--canccu-u));
+    font-size: calc(10 * var(--canccu-u));
   }
   /* The recap's column is narrower than the places frame: who took part wraps, never cut. */
   .canccu-widget .canccu-widget__tr-recap .canccu-widget__tr-took {
     white-space: normal;
   }
+  /* 09a: the podium fills the column under the heading, each place a face, its place in its
+     colour, the name and the points; no blocks, the winner standing higher. */
+  .canccu-widget__tr-recap .canccu-widget__tr-podium {
+    align-items: flex-end;
+    gap: calc(4 * var(--canccu-u));
+  }
   .canccu-widget__tr-recap .canccu-widget__tr-step {
-    width: calc(23 * var(--canccu-u));
+    width: calc(30 * var(--canccu-u));
+  }
+  .canccu-widget__tr-recap .canccu-widget__tr-step--first {
+    padding-bottom: calc(5 * var(--canccu-u));
   }
   .canccu-widget__tr-recap .canccu-widget__tr-step > .canccu-widget__tr-face {
-    font-size: calc(7 * var(--canccu-u));
+    font-size: calc(10.4 * var(--canccu-u));
   }
   .canccu-widget__tr-recap .canccu-widget__tr-step--first > .canccu-widget__tr-face {
-    font-size: calc(9.6 * var(--canccu-u));
+    font-size: calc(14 * var(--canccu-u));
   }
   .canccu-widget__tr-recap .canccu-widget__tr-step-name {
-    font-size: calc(4.1 * var(--canccu-u));
+    margin-top: 0;
+    font-size: calc(5.5 * var(--canccu-u));
   }
   .canccu-widget__tr-recap .canccu-widget__tr-step-points {
-    font-size: max(var(--tr-min), calc(3.5 * var(--canccu-u)));
+    order: 3;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: max(var(--tr-min), calc(5 * var(--canccu-u)));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-block {
-    width: calc(20 * var(--canccu-u));
-    height: calc(7.5 * var(--canccu-u));
-    padding-top: calc(0.8 * var(--canccu-u));
-    font-size: calc(3.7 * var(--canccu-u));
+  .canccu-widget .canccu-widget__tr-recap .canccu-widget__tr-block {
+    order: 1;
+    width: auto;
+    height: auto;
+    margin-top: calc(0.6 * var(--canccu-u));
+    padding: 0;
+    background: none;
+    mask-image: none;
+    font-size: calc(5 * var(--canccu-u));
+    line-height: 1.1;
+    color: var(--tr-step);
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step--first .canccu-widget__tr-block {
-    height: calc(11 * var(--canccu-u));
-  }
-  .canccu-widget__tr-recap .canccu-widget__tr-step--third .canccu-widget__tr-block {
-    height: calc(5.5 * var(--canccu-u));
+  .canccu-widget__tr-recap .canccu-widget__tr-step-name {
+    order: 2;
   }
   .canccu-widget__tr-recap-side {
     flex: none;
-    width: calc(66.7 * var(--canccu-u));
+    width: calc(83 * var(--canccu-u));
     min-height: 0;
     display: flex;
     flex-direction: column;

@@ -161,7 +161,7 @@ export const awardsOf = (results: ReturnType<typeof resultsOf>) =>
   results.flatMap((r) =>
     r.players.flatMap(
       (p) =>
-      p.awards.map((a) => ({ person: p.person, id: a.id, name: a.name, points: a.points, reason: a.reason ?? "" })), // prettier-ignore
+      p.awards.map((a) => ({ person: p.person, id: a.id, name: a.name, points: a.points, reason: a.reason })), // prettier-ignore
     ),
   );
 

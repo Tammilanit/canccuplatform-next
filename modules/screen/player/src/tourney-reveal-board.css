@@ -1,6 +1,6 @@
 /*
  * The reveal's standings (#1090; r3-08s4 full bleed, r3-09b and 09c in the zone; the recap is in
- * tourney-reveal-recap.css). A row: place, the move as the trend marker (trend.css; nothing for no change), the face,
+ * tourney-reveal-recap.css). A row: place, the move as the trend marker (trend.css; "–" for no change), the face,
  * the name with its award marks (this session's glow), the points gained, the points. The cut is
  * a dashed gold line before the first one out. Two columns up to 16, three at the floor up to 40,
  * without faces. The unit, colours and icons are set in tourney-reveal.css.
@@ -136,6 +136,22 @@
   .canccu-widget__tr-move-col .canccu-widget__move--down {
     color: var(--canccu-color-status-down, #ff5c7a);
   }
+  /* No change is a quiet "–" here (r3-08s4, 08t3, r3-09b), not hidden as elsewhere (games.css). */
+  .canccu-widget__tr-move-col .canccu-widget__move--flat {
+    display: inline;
+    font-size: 1em;
+    color: var(--tr-muted);
+  }
+  /* 08t3: where a row that swapped was, quiet beside its points. */
+  .canccu-widget__tr-was {
+    flex: none;
+    font-size: 0.8em;
+    font-weight: 400;
+    color: var(--tr-muted);
+  }
+  .canccu-widget__tr-was:empty {
+    display: none;
+  }
   .canccu-widget__tr-row > .canccu-widget__tr-face {
     font-size: 0.85em;
   }
@@ -174,13 +190,34 @@
     font-family: var(--canccu-font-display, inherit);
     font-variant-numeric: tabular-nums;
   }
-  /* In the zone (r3-09b): taller rows, the top places tinted gold instead of boxed. */
+  /* In the zone (r3-09b, 09c): the rows share the box's height down to the legend at its foot
+     (the box-fill rule of #1088), the text sized by its row; the top places tinted gold instead
+     of boxed, the trend beside the points. */
   .canccu-widget__tr-standings .canccu-widget__tr-row {
-    --tr-row: calc(7 * var(--canccu-u));
-    --tr-fs: calc(4.1 * var(--canccu-u));
+    --tr-row: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: calc(11 * var(--canccu-u));
+    container-type: size;
     border-color: transparent;
     background: rgb(251 239 255 / 4%);
     box-shadow: none;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-row > :not(.canccu-widget__tr-cut) {
+    font-size: max(var(--tr-min), min(calc(6 * var(--canccu-u)), 60cqh));
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-row > .canccu-widget__tr-face {
+    font-size: max(var(--tr-min), min(calc(5.1 * var(--canccu-u)), 51cqh));
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-move-col {
+    order: 1;
+    font-size: max(var(--tr-min), min(calc(5 * var(--canccu-u)), 50cqh));
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-row-points {
+    order: 2;
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-was {
+    display: none;
   }
   .canccu-widget__tr-standings .canccu-widget__tr-row--in {
     background: color-mix(in srgb, var(--tr-gold) 13%, transparent);
@@ -197,6 +234,9 @@
     --tr-fs: calc(3.06 * var(--canccu-u));
     padding: 0 calc(1 * var(--canccu-u));
     gap: calc(0.9 * var(--canccu-u));
+  }
+  .canccu-widget__tr-standings .canccu-widget__tr-cols--three .canccu-widget__tr-row {
+    --tr-row: auto;
   }
   .canccu-widget__tr-cols--three .canccu-widget__tr-face,
   .canccu-widget__tr-cols--three .canccu-widget__tr-gain {

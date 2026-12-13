@@ -30,8 +30,8 @@ function spotsOf(run: RunView): Map<string, Spot> | null {
   if (!Array.isArray(rounds)) return null;
   const double = rounds.some((r) => (r.groups ?? []).some((g) => (g as Sel[]).some((s) => s.from === "losers"))); // prettier-ignore
   const spots = new Map<string, Spot>();
-  rounds.forEach((r, i) =>
-    (r.groups ?? []).forEach((g, group) => {
+  for (const [i, r] of rounds.entries())
+    for (const [group, g] of (r.groups ?? []).entries()) {
       const feeds = Array.isArray(g) ? (g as Sel[]) : [];
       const from = feeds.map((s) => (s.from === "winner" || s.from === "losers" ? spots.get(key(s.round, s.group))?.side : "upper")); // prettier-ignore
       const side: Side = !double
@@ -44,8 +44,7 @@ function spotsOf(run: RunView): Map<string, Spot> | null {
               ? "final"
               : "upper";
       spots.set(key(i + 1, group), { round: i + 1, group, side, feeds });
-    }),
-  );
+    }
   return spots;
 }
 
