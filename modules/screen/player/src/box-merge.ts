@@ -47,17 +47,30 @@ const showsNothing = (el: HTMLElement): boolean =>
   el.hidden !== false ||
   el.querySelector(":scope > .canccu-widget:not(.canccu-is-empty, .canccu-slot--out)") === null;
 
-/** The box right above or below `a`'s over exactly its columns, on its layer. */
-function partnerOf(d: MergeDrawn, drawn: readonly MergeDrawn[]): MergeDrawn | undefined {
+/**
+ * The box right above, else right below `a`'s over exactly its columns, on its layer, that shows
+ * nothing and is in no merge: in a three-high stack (Portrait's hero, rail and Right now) a full
+ * box on one side leaves the empty one on the other (#1121).
+ */
+function partnerOf(
+  d: MergeDrawn,
+  drawn: readonly MergeDrawn[],
+  busy: ReadonlySet<string>,
+): MergeDrawn | undefined {
   const a = d.state.area;
-  return drawn.find(
-    ({ state: o }) =>
+  const free = drawn.filter(
+    ({ el, state: o }) =>
       o.id !== d.state.id &&
       !FIXED.has(o.role ?? "") &&
       o.layer === d.state.layer &&
       o.area.column === a.column &&
       o.area.columns === a.columns &&
-      (o.area.row + o.area.rows === a.row || a.row + a.rows === o.area.row),
+      !busy.has(o.id) &&
+      showsNothing(el),
+  );
+  return (
+    free.find(({ state: o }) => o.area.row + o.area.rows === a.row) ??
+    free.find(({ state: o }) => a.row + a.rows === o.area.row)
   );
 }
 
@@ -107,9 +120,8 @@ export class ColumnMerge {
       if (busy.has(d.state.id) || FIXED.has(d.state.role ?? "")) continue;
       const box = fittedOf(d.el);
       if (box === null || !LONG.has(box.dataset.fitStage ?? "")) continue;
-      const partner = partnerOf(d, drawn);
-      if (partner === undefined || busy.has(partner.state.id) || !showsNothing(partner.el))
-        continue;
+      const partner = partnerOf(d, drawn, busy);
+      if (partner === undefined) continue;
       const a = d.state.area;
       const b = partner.state.area;
       const row = Math.min(a.row, b.row);
