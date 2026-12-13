@@ -10,6 +10,7 @@ import { deflateSync, crc32 } from "node:zlib";
 import { request } from "node:http";
 import { DEMO_HOST, SCREEN, SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
+import { sendAsBot } from "./demo-screenshots-bus.mjs";
 
 const PLAYERS = ["canccu_session=demo-player-1", "canccu_session=demo-player-2", "canccu_session=demo-player-3"];
 const GUEST = null;
@@ -255,6 +256,20 @@ async function addCrew(id, people) {
 const runOf = async (runId) => expect(await api("GET", `/api/matches/runs/${runId}`), 200, "the run").body.run;
 const sessionStep = async (runId, step) => expect(await api("POST", `/api/matches/runs/${runId}/steps/${step}`, {}), 200, step);
 
+/** The bot's answer to the lobby move, two people in voice it could not move: the desk lists them (#1118). */
+async function notMoved(s) {
+  const run = await runOf(s.run_id);
+  const move = run.requests.find((q) => q.kind === "moves");
+  const room = { room_key: "lobby", channel_id: null, name: "Demo Arena lobby" };
+  const people = run.entrants.map(({ user_id, discord_user_id, name }) => ({ user_id, discord_user_id, name, team: null, room }));
+  await sendAsBot("bot.voice_members.moved", { ref: { module: "matches", id: move.id }, moved: people.slice(2), not_in_voice: [], not_moved: people.slice(0, 2) });
+  for (let i = 0; i < 240; i++) {
+    if ((await page(`/tournament/crew/sessions/${s.id}`, SESSION)).includes("In voice but not moved")) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("the desk never listed who the bot could not move");
+}
+
 /** Two people of the run, by name, as a keep-apart pair. */
 async function keepApart(runId, a, b) {
   const { entrants } = await runOf(runId);
@@ -319,6 +334,7 @@ async function seed() {
   expect(await api("POST", `/api/matches/runs/${teams.run_id}/teams/build`, { how: "balanced" }), 200, "the teams");
   await sessionStep(teams.run_id, "move_to_lobby");
   await sessionStep(teams.run_id, "take_roster");
+  await notMoved(teams);
   const live = await session({ game: { id: null, name: "Demo Racer" }, label: "Heat", starts_at: minutes(40), registration_closes_at: minutes(30) });
   await signUp(live.id, PLAYERS);
   await sessionStep(live.run_id, "lock_and_start");

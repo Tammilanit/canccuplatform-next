@@ -69,7 +69,7 @@ export async function loadRun(c: SqlClient, id: string, lock = false): Promise<R
      FROM matches_steps WHERE run_id = $1 ORDER BY scope, position`,
   );
   const requests = await q<RequestRow>(
-    `SELECT id, kind, match_id, payload, state, sent_at, answered_at FROM matches_requests
+    `SELECT id, kind, match_id, payload, state, sent_at, answered_at, answer FROM matches_requests
      WHERE run_id = $1 ORDER BY seq`,
   );
   const rooms = await q<RoomRow>(
