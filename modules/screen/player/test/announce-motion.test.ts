@@ -144,29 +144,56 @@ describe("a full-screen claim, drawn by the screen", () => {
     expect(screen.root.dataset.breakin).toBeUndefined();
   });
 
-  it("restarts nothing on a redraw in place: the phase stays, the entrance does not come back", () => {
+  /** Every class list `box` had while `run` ran, the last one too: a class dropped for a moment shows. */
+  const classesThrough = (box: HTMLElement, run: () => void): string[] => {
+    const seen = new MutationObserver(() => undefined);
+    seen.observe(box, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+    run();
+    const lists = seen.takeRecords().map((r) => r.oldValue ?? "");
+    seen.disconnect();
+    return [...lists, box.className];
+  };
+  const box = (screen: Screen) =>
+    screen.root.querySelector<HTMLElement>(".canccu-widget--announcement.canccu-is-claim");
+  // The server gives the card its start in its content too (contracts/screen.md).
+  const claim = { ...full, content: { ...full.content, starts_at: full.starts_at } };
+  /** An edit: new words for the same claim, the same start (screen.ts, redraw in place). */
+  const edited = (body: string) =>
+    state({ ...claim, content: { ...claim.content, body } }, "lively");
+
+  it("restarts nothing on a redraw in place: the phase, the breath and the ground run on", () => {
     const screen = new Screen(host);
-    const box = () =>
-      screen.root.querySelector<HTMLElement>(".canccu-widget--announcement.canccu-is-claim");
     shift = at(0.5) - at(30);
-    // The server gives the card its start in its content too (contracts/screen.md).
-    const claim = { ...full, content: { ...full.content, starts_at: full.starts_at } };
     screen.draw(state(claim, "lively"));
-    const first = box();
-    const phase = first?.style.getPropertyValue("--canccu-ann-since");
+    const first = box(screen) as HTMLElement;
+    const phase = first.style.getPropertyValue("--canccu-ann-since");
     expect(phase).toBe("0.5s");
-    // An edit: new texts for the same claim, the same start (screen.ts, redraw in place).
+    const ground = first.querySelector(".canccu-widget__ambient");
+    expect(ground).not.toBeNull();
     shift = at(40) - at(30);
-    screen.draw(
-      state({ ...claim, content: { ...claim.content, body: "Tickets at the bar" } }, "lively"),
-    );
-    expect(box()).toBe(first);
-    expect(box()?.textContent).toContain("Tickets at the bar");
-    expect(has(first as HTMLElement, "entering")).toBe(false);
-    expect(first?.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
-    expect(particles(first as HTMLElement)).toBe(14 + 12);
-    // The particles drawn again carry the phase they have now, not the start's.
-    const dot = first?.querySelector<HTMLElement>(".canccu-widget__ambient > i");
-    expect(dot?.style.animationDelay).toBe("-40s");
+    const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
+    expect(box(screen)).toBe(first);
+    expect(first.textContent).toContain("Tickets at the bar");
+    // The frame breathes on: its class is never gone, so its animation never starts over.
+    for (const list of lists) expect(list).toContain("canccu-ann--alive");
+    expect(has(first, "entering")).toBe(false);
+    expect(first.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
+    // The drifting ground and its particles are the ones drawn first, at the phase they were given.
+    expect(first.querySelector(".canccu-widget__ambient")).toBe(ground);
+    expect(particles(first)).toBe(14 + 12);
+    const dot = first.querySelector<HTMLElement>(".canccu-widget__ambient > i");
+    expect(dot?.style.animationDelay).toBe("-0.5s");
+  });
+
+  it("lets an entrance edited in its first 2 s run on, neither again nor cut short", () => {
+    const screen = new Screen(host);
+    shift = at(0.5) - at(30);
+    screen.draw(state(claim, "lively"));
+    const first = box(screen) as HTMLElement;
+    expect(has(first, "entering")).toBe(true);
+    shift = at(0.8) - at(30);
+    const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
+    expect(box(screen)).toBe(first);
+    for (const list of lists) expect(list).toContain("canccu-ann--entering");
   });
 });

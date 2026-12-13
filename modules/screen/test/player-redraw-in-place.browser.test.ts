@@ -182,3 +182,86 @@ describe.skipIf(browser === undefined)("a redraw in place", { timeout: 60_000 },
     }
   });
 });
+
+/** The Pulse under a full-screen Info that stays alive, started 0.5 s before the state's time. */
+function announced(body: string): State {
+  const state = structuredClone(PULSE);
+  state.display = { ...(state.display as Json), motion: "lively", motion_level: "lively" };
+  const startsAt = new Date(Date.parse(PULSE.time) - 500).toISOString();
+  const region = state.regions.find((r) => r.id === "_full") as Json | undefined;
+  if (region === undefined) throw new Error("the fixture has no _full");
+  region.claim = {
+    override_id: "ov_full", hidden: false, role: "full", rank: 100, template: "announcement",
+    content: { title: "The raffle at 21", body, level: "info", starts_at: startsAt },
+    steps: null, sound: null, on_end: "resume", starts_at: startsAt, ends_at: null, expires_at: null,
+  }; // prettier-ignore
+  return state;
+}
+
+/**
+ * The card's own motion (announce-motion.css): its entrance, its frame's light and the drifting
+ * ground with its particles, not a passing glow on new words. `note` keeps them on `window`;
+ * `held` counts the noted ones that still run, `fresh` the ones started since (a restart is a new
+ * animation).
+ */
+function motionOf(
+  page: Page,
+  note: boolean,
+): Promise<{ held: number; fresh: number; names: string[] }> {
+  return page.evaluate((keep) => {
+    const w = window as unknown as { canccuNoted?: CSSAnimation[] };
+    const box = document.querySelector(".canccu-region--_full > .canccu-widget");
+    const own = document.getAnimations().filter((a): a is CSSAnimation => {
+      const target = (a.effect as KeyframeEffect | null)?.target ?? null;
+      if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("canccu-ann-")) return false;
+      return target !== null && box?.contains(target) === true;
+    });
+    if (keep) w.canccuNoted = own;
+    const noted = w.canccuNoted ?? [];
+    return {
+      held: noted.filter((a) => own.includes(a) && a.playState === "running").length,
+      fresh: own.filter((a) => !noted.includes(a)).length,
+      names: [...new Set(own.map((a) => a.animationName))].sort(),
+    };
+  }, note);
+}
+
+/** An edit `ms` on, as a live screen draws it: the same box takes the new words in place. */
+async function edit(page: Page, ms: number, body: string): Promise<void> {
+  await page.evaluate((step) => {
+    (window as unknown as { canccuNow: number }).canccuNow += step;
+  }, ms);
+  await draw(page, announced(body));
+  await page.waitForTimeout(100);
+  expect(await page.textContent(".canccu-region--_full > .canccu-widget")).toContain(body);
+}
+
+describe.skipIf(browser === undefined)(
+  "a live announcement redrawn in place",
+  { timeout: 60_000 },
+  () => {
+    // prettier-ignore
+    it("carries on its entrance, its frame's light and its drifting ground", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const page = await screenPage(browser, code, [1920, 1080], Date.parse(PULSE.time), await plainCss()); // prettier-ignore
+    try {
+      await draw(page, announced("Tickets at the info desk"));
+      await page.waitForTimeout(100);
+      const entering = await motionOf(page, true);
+      expect(entering.names).toEqual(["canccu-ann-drift", "canccu-ann-flash", "canccu-ann-rise", "canccu-ann-slide"]); // prettier-ignore
+      // 0.3 s in, inside the entrance's 2 s: it neither restarts nor ends.
+      await edit(page, 300, "Tickets at the bar");
+      expect(await motionOf(page, false)).toEqual({ ...entering, fresh: 0 });
+      // Past the entrance the frame breathes; an edit 40 s in keeps its breath and the drift.
+      await tick(page, 2000);
+      await page.waitForTimeout(100);
+      const alive = await motionOf(page, true);
+      expect(alive.names).toEqual(["canccu-ann-breathe", "canccu-ann-drift", "canccu-ann-rise"]);
+      await edit(page, 40_000, "Tickets at the door");
+      expect(await motionOf(page, false)).toEqual({ ...alive, fresh: 0 });
+    } finally {
+      await page.close();
+    }
+  });
+  },
+);
