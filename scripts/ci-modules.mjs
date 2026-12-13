@@ -36,13 +36,19 @@ const MAP = [
   [".github/*", "all"],
 ];
 
-// Modules whose tests read paths outside their own folder by walking the repo, not by name, so
-// the mention search cannot find them: admin's role test holds its role list to every right the
-// modules' and packages' src and the contracts name (modules/admin/tests/test_role_rights.py).
+// Modules whose tests read paths outside their own folder that the MAP line above misses: by
+// walking the repo, or by a path the mention search does not follow (a relative path, or a path
+// in a file under `docs/`, which MAP runs nothing for). Admin's role test holds its role list to
+// every right the modules' and packages' src and the contracts name
+// (modules/admin/tests/test_role_rights.py); screen's browser tests load theming's font files
+// to pin text widths (modules/screen/test/player-browser.ts); admin's help page serves the
+// event-bucket doc (modules/admin/src/canccu_admin/help_page.py).
 const READERS = [
   ["modules/*/src/*", "admin"],
   ["packages/*/src/*", "admin"],
   ["contracts/*", "admin"],
+  ["modules/theming/fonts/*", "screen"],
+  ["docs/operations/event-bucket.md", "admin"],
 ];
 
 const glob = (pattern) =>

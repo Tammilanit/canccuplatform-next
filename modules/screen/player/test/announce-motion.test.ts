@@ -108,28 +108,9 @@ describe("an announcement's motion on the screen", () => {
       expect(particles(box)).toBe(0);
     }
   }); // prettier-ignore
-
-  it("restarts nothing on a redraw in place: the phase stays, the entrance does not come back", () => {
-    const { root, box } = mount("important");
-    animateAnnouncements(root, at(0.5), "lively");
-    const phase = box.style.getPropertyValue("--canccu-ann-since");
-    // An edit: new texts in the same box, with the same start (screen.ts, redraw in place).
-    const fresh = drawWidget("announcement", null, {
-      title: "Pizza is here", body: "Order 8", level: "important", starts_at: iso(T0), qr: null,
-    }, null); // prettier-ignore
-    box.replaceChildren(...fresh.childNodes);
-    box.className = `${fresh.className} canccu-is-claim canccu-is-active`;
-    animateAnnouncements(root, at(40), "lively");
-    expect(has(box, "entering")).toBe(false);
-    expect(box.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
-    expect(particles(box)).toBe(14 + 12);
-    // The particles drawn again carry the phase they have now, not the start's.
-    const first = box.querySelector<HTMLElement>(".canccu-widget__ambient > i");
-    expect(first?.style.animationDelay).toBe("-40s");
-  });
 });
 
-describe("a withdrawn full screen", () => {
+describe("a full-screen claim, drawn by the screen", () => {
   let shift = 0;
   const host = { serverNow: () => at(30) + shift, reducedMotion: () => false };
   afterEach(() => {
@@ -161,5 +142,58 @@ describe("a withdrawn full screen", () => {
     screen.draw(state(null, "party"));
     expect(screen.root.dataset.takeover).toBeUndefined();
     expect(screen.root.dataset.breakin).toBeUndefined();
+  });
+
+  /** Every class list `box` had while `run` ran, the last one too: a class dropped for a moment shows. */
+  const classesThrough = (box: HTMLElement, run: () => void): string[] => {
+    const seen = new MutationObserver(() => undefined);
+    seen.observe(box, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+    run();
+    const lists = seen.takeRecords().map((r) => r.oldValue ?? "");
+    seen.disconnect();
+    return [...lists, box.className];
+  };
+  const box = (screen: Screen) =>
+    screen.root.querySelector<HTMLElement>(".canccu-widget--announcement.canccu-is-claim");
+  // The server gives the card its start in its content too (contracts/screen.md).
+  const claim = { ...full, content: { ...full.content, starts_at: full.starts_at } };
+  /** An edit: new words for the same claim, the same start (screen.ts, redraw in place). */
+  const edited = (body: string) =>
+    state({ ...claim, content: { ...claim.content, body } }, "lively");
+
+  it("restarts nothing on a redraw in place: the phase, the breath and the ground run on", () => {
+    const screen = new Screen(host);
+    shift = at(0.5) - at(30);
+    screen.draw(state(claim, "lively"));
+    const first = box(screen) as HTMLElement;
+    const phase = first.style.getPropertyValue("--canccu-ann-since");
+    expect(phase).toBe("0.5s");
+    const ground = first.querySelector(".canccu-widget__ambient");
+    expect(ground).not.toBeNull();
+    shift = at(40) - at(30);
+    const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
+    expect(box(screen)).toBe(first);
+    expect(first.textContent).toContain("Tickets at the bar");
+    // The frame breathes on: its class is never gone, so its animation never starts over.
+    for (const list of lists) expect(list).toContain("canccu-ann--alive");
+    expect(has(first, "entering")).toBe(false);
+    expect(first.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
+    // The drifting ground and its particles are the ones drawn first, at the phase they were given.
+    expect(first.querySelector(".canccu-widget__ambient")).toBe(ground);
+    expect(particles(first)).toBe(14 + 12);
+    const dot = first.querySelector<HTMLElement>(".canccu-widget__ambient > i");
+    expect(dot?.style.animationDelay).toBe("-0.5s");
+  });
+
+  it("lets an entrance edited in its first 2 s run on, neither again nor cut short", () => {
+    const screen = new Screen(host);
+    shift = at(0.5) - at(30);
+    screen.draw(state(claim, "lively"));
+    const first = box(screen) as HTMLElement;
+    expect(has(first, "entering")).toBe(true);
+    shift = at(0.8) - at(30);
+    const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
+    expect(box(screen)).toBe(first);
+    for (const list of lists) expect(list).toContain("canccu-ann--entering");
   });
 });

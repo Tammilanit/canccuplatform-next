@@ -3,41 +3,27 @@
  * matches, changed until Lock, removed before it starts; and the run's entrants kept in step with
  * the sign-ups.
  */
+import { gameAtWrite } from "./session-game.js";
+import type { SentGame } from "./session-game.js";
 import { saveScreenFields, screenFieldsIn, screenFieldsOf } from "./screen-window.js";
 import type { ScreenFields } from "./screen-window.js";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
 import { NO_ART, keepArt, storedArt } from "./game-art.js";
 import type { ArtFiles } from "./game-art.js";
-import { resolveGame } from "./games.js";
-import type { GameIn, GameOut } from "./games.js";
+import type { GameOut } from "./games.js";
 import type { AppDeps } from "./http.js";
 import { runBody, runSettings } from "./settings.js";
 import { DEFAULT_SETTINGS, newId, remember } from "./store.js";
 import type { Work } from "./store.js";
 import type { Mode, Person, RunSettings, RunView, SessionRow, Status } from "./types.js";
-import { httpsLink, nullableStr, str, time, int } from "./validate.js";
+import { httpsLink, nullableStr, time, int } from "./validate.js";
 import type { Body } from "./validate.js";
 import { isBracket, singleMatchId } from "./views.js";
 
 const MINUTE = 60_000;
 /** Sign-up closes this long before the start unless the lead says otherwise (O3). */
 export const CLOSE_BEFORE_MINUTES = 30;
-
-export function gameOf(b: Body): GameIn {
-  const g = b.game;
-  if (typeof g !== "object" || g === null || Array.isArray(g))
-    throw invalid("game", "must be {id, name}");
-  const game = g as Body;
-  const id = nullableStr(game, "id", 100) ?? null;
-  return {
-    id,
-    // A catalogue game's name is the catalogue's.
-    name: id !== null && game.name === undefined ? "" : (str(game, "name", { max: 100 }) as string),
-    art_url: null,
-    art_link: nullableStr(game, "art", 500) ?? null,
-  };
-}
 
 export interface Times {
   starts_at: Date;
@@ -129,19 +115,19 @@ export interface NewSession {
   screen: ScreenFields;
 }
 
-export async function readNewSession(
-  deps: AppDeps,
-  host: string,
+/** The session `b` adds, with its game resolved before the write (its art is read before it too). */
+export function readNewSession(
+  game: GameOut,
   b: Body,
   tournamentId: string,
   id: string,
-): Promise<NewSession> {
+): NewSession {
   const isFinal = b.is_final === true;
   const { mode, settings } = runSettings(b, isFinal);
   return {
     id,
     tournament_id: tournamentId,
-    game: await resolveGame(deps, host, gameOf(b)),
+    game,
     label: labelOf(b, ""),
     places: placesOf(b, null),
     times: timesOf(b),
@@ -235,7 +221,7 @@ export async function changeSession(
   deps: AppDeps,
   w: Work,
   tenant: string,
-  host: string,
+  sent: SentGame | null,
   b: Body,
   runKey: string,
   files: ArtFiles,
@@ -254,14 +240,7 @@ export async function changeSession(
   const next = runSettings(b, s.is_final, { mode: s.mode, settings: s.settings });
   if (next.mode !== s.mode) changed.add("mode");
   if (!sameSettings(next.settings, s.settings)) changed.add("settings");
-  const game: GameOut =
-    b.game === undefined
-      ? { id: s.game_id, name: s.game_name, art_url: s.game_art_url }
-      : await resolveGame(deps, host, gameOf(b), {
-          id: s.game_id,
-          name: s.game_name,
-          art_url: s.game_art_url,
-        });
+  const game = await gameAtWrite(deps, sent, b, s);
   // The same link pasted again is no change: the stored art_url is our copy of it (as keepArt sees).
   const sameArt =
     game.art_url === s.game_art_url || (!!s.game_art_file && game.art_url === s.game_art_source);

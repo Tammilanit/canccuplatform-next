@@ -14,7 +14,7 @@ const QR: TreeNode = sec(
 
 /**
  * A row's place on its list (contracts/screen.md, Moves on a list; #1030): "new", or ▲ and ▼ with
- * the places; a flat move draws nothing (games.css).
+ * the places; a flat move draws nothing, but Top games' "–" (games.css, #1108).
  */
 const MOVE: readonly TreeNode[] = [
   sec(
@@ -95,7 +95,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     QR,
   ],
   // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with
-  // its "new" or "rising" tag, the hours with the move against an hour ago, the leader's art at
+  // its "new" or "rising" tag, the hours with the move since its last place, the leader's art at
   // the box's right (frame r2-10c; games.css).
   top_games: [
     el("p", "title", [t("Top games")]),

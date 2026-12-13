@@ -86,13 +86,14 @@ const GROWN = at(5, 2, 8, 5);
 const BOXES = {
   "pulse-fill-countdown": { hero: put("countdown"), rail: put("hot_game") },
   "pulse-fill-hot-game": { hero: put("hot_game"), rail: put("food") },
-  "pulse-fill-food": { hero: put("food"), rail: put("stats") },
-  "pulse-fill-stats": { hero: put("stats"), rail: put("now_playing") },
+  "pulse-fill-food": { hero: put("food"), rail: put("now_playing") },
+  // Right now is a rail and Dashboard box, never a hero turn (#1105).
+  "pulse-fill-stats": { hero: put("now_playing"), rail: put("stats") },
   "pulse-fill-playing": { hero: put("now_playing"), rail: put("top_games") },
   // Eight games in the hero: five banners and "+3 more games" (#1088, frame r2-10b).
   "pulse-fill-playing-8": { hero: put("now_playing", 8), rail: put("top_games") },
   // The hero plays only its features (widgets.md, Hero features): the plain lists fill the rail.
-  "pulse-fill-top-games": { hero: put("stats"), rail: put("top_games", 5) },
+  "pulse-fill-top-games": { hero: put("food"), rail: put("top_games", 5) },
   "pulse-fill-voice": { hero: put("countdown"), rail: put("voice_rooms") },
   "pulse-sparse-playing": { hero: put("now_playing", 1), rail: put("top_games", 2) },
   "pulse-sparse-top-games": { hero: put("hot_game"), rail: put("top_games", 1) },
@@ -117,7 +118,7 @@ const BOXES = {
     right_now: put("voice_rooms", 2), rail: put("hot_game"),
   }, // prettier-ignore
   "dashboard-sparse-rooms": {
-    hero: put("stats"), online: put("voice_rooms", 1, GROWN), top_games: put("now_playing", 2),
+    hero: put("food"), online: put("voice_rooms", 1, GROWN), top_games: put("now_playing", 2),
     right_now: put("top_games", 1), rail: put("countdown"),
   }, // prettier-ignore
 };

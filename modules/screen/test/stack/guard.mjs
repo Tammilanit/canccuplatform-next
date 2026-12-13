@@ -4,6 +4,7 @@
 // the checks, so the run stays cheap. A failure names the theme, the size, the view and the
 // element.
 import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
+import { axisProblems, headerProblems } from "../../../../packages/ui/src/layout-guard-lines.ts";
 import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
 import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
@@ -18,6 +19,7 @@ import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
 import { PVB_DRAWN, PVB_HANDS } from "./pvb-shots.mjs";
+import { chipsDrawn } from "./redesign-shots.mjs";
 
 const LANDSCAPE = [
   [1920, 1080],
@@ -68,7 +70,8 @@ const live = (s) => {
  * content in the portrait layout.
  */
 const DASHBOARD = [
-  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], POOL_DRAWN[view]]),
+  // The header's chips: in a theme whose chip may not fit, its none counts as drawn (#1161).
+  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], view === "dashboard-header-chips" ? chipsDrawn : POOL_DRAWN[view]]), // prettier-ignore
   ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
   ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
   ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
@@ -86,7 +89,14 @@ const PORTRAIT_VIEWS = [
   ...["claim-rail", "claim-hero", "claim-overlay", "claim-takeover"].map((view) => [`portrait-${view}`, claimed(view), null]),
 ]; // prettier-ignore
 
+// The Pulse with a chart as the hero's turn (#1102): its foot under the hours, every theme.
+const PULSE_VIEWS = [["pulse-chart-hero", GRAPH_HANDS["pulse-chart-hero"], GRAPH_DRAWN["pulse-chart-hero"]]]; // prettier-ignore
+
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
+/** A view's `drawn`: a selector, or one per theme. */
+const drawnIn = (drawn, theme) => (typeof drawn === "function" ? drawn(theme) : drawn);
+/** What the guard waits for before it checks the Dashboard's `view` in `theme`. */
+export const guardDrawn = (view, theme) => drawnIn(DASHBOARD.find(([v]) => v === view)?.[2], theme);
 /**
  * The fit sweep (fit-sweep.mjs, #1088), the group `fit` on a shard of its own (with the guard's
  * checks in one shard it ran past the shard's 25 minutes): the default theme takes every view of
@@ -113,10 +123,13 @@ const passesOf = (theme, sweep) =>
         ...LANDSCAPE.map((size) => ({ size, layout: "dashboard", views: sweptIn(theme) })),
         ...(theme === PULSE_SWEEP.theme ? LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_SWEEP.views })) : []), // prettier-ignore
       ]
-    : GUARD_SIZES.map((size) => {
-        const portrait = size[1] > size[0];
-        return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
-      });
+    : [
+        ...GUARD_SIZES.map((size) => {
+          const portrait = size[1] > size[0];
+          return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
+        }),
+        ...LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_VIEWS })),
+      ];
 
 /** Every check of the run (`sweep`: the group `fit`'s), by name, for the dry run. */
 export const guardListed = (themes = THEMES, sweep = false) =>
@@ -178,11 +191,16 @@ export async function guardRun({
                 (async () => {
                   await page.goto(at("/screen/"));
                   await layout(page, size);
-                  await still(page, drawn);
+                  await still(page, drawnIn(drawn, theme));
                 })(),
                 unhanded,
               ]);
-              const problems = await page.evaluate(layoutProblems);
+              // The boxes' rules, then the feet, axes and header line (layout-guard-lines.ts).
+              const problems = [
+                ...(await page.evaluate(layoutProblems)),
+                ...(await page.evaluate(axisProblems)),
+                ...(await page.evaluate(headerProblems)),
+              ];
               const { open: left, hit } = expectedOf(theme, size, view, problems);
               for (const e of hit) seen.add(e);
               if (left.length === 0) ok(`guard ${name}`);

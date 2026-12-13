@@ -15,7 +15,7 @@ import { history, quietZones } from "./round.js";
 import type { Ctx } from "./round.js";
 import { compiledOf, endRun, stepRun } from "./runner.js";
 import { atLocal, localParts, roundAt } from "./schedule.js";
-import { insertRun, lockRun, readMark, runSince, writeMark } from "./store.js";
+import { cleanedSource, insertRun, lockRun, readMark, runSince, writeMark } from "./store.js";
 import type { RunRow } from "./store.js";
 import { runOfShow } from "../announce/store.js";
 import type { RunItem } from "../announce/store.js";
@@ -177,6 +177,8 @@ export async function fireStory(
   o: Occurrence,
   energyOf: (z: string) => Promise<string | null> = () => Promise.resolve(null),
 ): Promise<Fired> {
+  // No not-fired history either: its row and mark would name the run's ids, and count as residue.
+  if (await cleanedSource(ctx.c, o.source)) return { not: "its test run was cleaned up" };
   let zones: string[];
   if (o.test != null) zones = [o.test.zone];
   else {

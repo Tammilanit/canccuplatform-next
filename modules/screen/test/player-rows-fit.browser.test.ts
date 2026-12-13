@@ -50,13 +50,8 @@ const DASHBOARD_BOX = { column: 1, row: 7, columns: 4, rows: 5 };
 /** The Pulse hero's area in the fixture. */
 const PULSE_HERO = { column: 1, row: 2, columns: 8, rows: 10 };
 
-/** The box drawn in a region (a Dashboard-sized one unless said): its rows, shown or not. */
-async function rowsOf(
-  widget: string,
-  view: Record<string, unknown>,
-  later?: Record<string, unknown>,
-  area: Record<string, number> = DASHBOARD_BOX,
-) {
+/** A page with `widget` drawn in the fixture's hero, placed at `area`, and ticked once. */
+async function opened(widget: string, view: Record<string, unknown>, area: Record<string, number>) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES.landscape);
   const hero = state.regions.find((r) => r.id === "hero");
@@ -77,6 +72,17 @@ async function rowsOf(
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
+  return { page, state };
+}
+
+/** The box drawn in a region (a Dashboard-sized one unless said): its rows, shown or not. */
+async function rowsOf(
+  widget: string,
+  view: Record<string, unknown>,
+  later?: Record<string, unknown>,
+  area: Record<string, number> = DASHBOARD_BOX,
+) {
+  const { page, state } = await opened(widget, view, area);
   if (later !== undefined) {
     // New data for the same box: it is redrawn in place and must be folded again.
     const next = structuredClone(state);
@@ -201,6 +207,40 @@ describe.skipIf(browser === undefined)("a run of show in any box", { timeout: 60
       expect(drawn.more).toBe(`+${String(7 - shown.length)} more`);
     });
   }
+
+  // #1122: its fit ends over the box's foot; matched on its size alone it refitted on every tick.
+  it("leaves a box too small for its one row as fitted on the next ticks", async () => {
+    const { page } = await opened("agenda_now", agenda(7), {
+      column: 1,
+      row: 2,
+      columns: 3,
+      rows: 1,
+    });
+    try {
+      const before = await page.$eval(".canccu-widget--agenda_now", (box) => {
+        const seen = { changes: 0 };
+        new MutationObserver((records) => {
+          // A countdown rewrites its own text on every tick (widget.ts, fillCountdowns).
+          const own = (n: Node) =>
+            (n instanceof Element ? n : n.parentElement)?.closest("time[data-canccu-countdown]");
+          seen.changes += records.filter((r) => !own(r.target)).length;
+        }).observe(box, { subtree: true, childList: true, attributes: true, characterData: true });
+        (window as unknown as { canccuSeen: typeof seen }).canccuSeen = seen;
+        return { over: box.scrollHeight > box.clientHeight, html: box.innerHTML };
+      });
+      expect(before.over).toBe(true);
+      for (let i = 0; i < 3; i++) await tick(page, 1000);
+      const changes = await page.evaluate(
+        () => (window as unknown as { canccuSeen: { changes: number } }).canccuSeen.changes,
+      );
+      expect(changes).toBe(0);
+      expect(await page.$eval(".canccu-widget--agenda_now", (box) => box.innerHTML)).toBe(
+        before.html,
+      );
+    } finally {
+      await page.close();
+    }
+  });
 
   it("leaves a run of show that fits whole", async () => {
     const drawn = await rowsOf("agenda_now", agenda(1), undefined, PULSE_HERO);

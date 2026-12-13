@@ -52,9 +52,12 @@ async def test_a_deleted_event_leaves_no_row_route_or_secret(env: Env) -> None:
     )
     # How an earlier binding ended, which the Discord page shows, goes with the event too.
     await env.keys.put("bot:ended:ev-a", '{"reason": "bot_removed"}', 60_000)
+    # So do its top games' last places (#1108).
+    await env.keys.hash_write("bot:places:ev-a", {"*": "1", "900": "1:2"}, [], 60_000)
     await on_platform(env.deps, platform_event("tenants.tenant.deleted", tenant_id="ev-a"))
     await on_platform(env.deps, platform_event("tenants.tenant.deleted", tenant_id="ev-b"))
     assert await env.keys.get("bot:ended:ev-a") is None
+    assert await env.keys.hash_read("bot:places:ev-a") == {}
     for tenant in ("ev-a", "ev-b"):
         assert await env.fetch(tenant, "SELECT 1 FROM bot_bindings") == []
         assert await env.fetch(tenant, "SELECT 1 FROM bot_connections") == []

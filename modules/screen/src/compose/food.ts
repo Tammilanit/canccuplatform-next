@@ -132,6 +132,20 @@ export function shown(o: FoodOrder, nowMs: number): boolean {
 }
 
 /**
+ * The next instant the box changes by the clock alone (#1122): an order on the way runs late, or
+ * one leaves after its 3 h. Its fingerprint holds no time, so the zone is rebuilt then.
+ */
+export function foodChangeAt(orders: readonly FoodOrder[], nowMs: number): number | null {
+  const times = orders.flatMap((o) => {
+    if (o.state === "placed") return [at(o.estimate_at), at(o.placed_at) + PLACED_FOR_MS];
+    if (o.state === "arrived") return [at(o.arrived_at) + HERE_FOR_MS];
+    return [];
+  });
+  const due = times.filter((t) => Number.isFinite(t) && t > nowMs);
+  return due.length === 0 ? null : Math.min(...due);
+}
+
+/**
  * The first order's time to show large (the screen-energy rule, docs/design amendment 1; #771),
  * with what that time is, and the words of the hero's countdown to it (#982: every big time says
  * what it is); null when its state has no time to lead with.

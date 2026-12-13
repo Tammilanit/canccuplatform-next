@@ -42,6 +42,7 @@ import { dropOldKeys } from "./idempotency.js";
 import { httpGames } from "./games.js";
 import { httpMatches } from "./matches-client.js";
 import { everySessionIsMember, tenantsPeople, tenantsSeries } from "./people.js";
+import { eachTenant } from "./each-tenant.js";
 import { runSchedule } from "./schedule.js";
 import { tickTestRun } from "./test-run/driver.js";
 import { httpAdminDev } from "./test-run/people.js";
@@ -207,29 +208,29 @@ async function main(): Promise<void> {
   }, OUTBOX_RETRY_MS);
   const schedule = setInterval(() => {
     void (async () => {
-      for (const tenant of await served()) {
-        await runSchedule(deps, tenant).catch((err: unknown) => {
-          log.warn({ err, tenant }, "the tournament schedule failed");
-        });
-      }
+      await eachTenant(await served(), log, "the tournament schedule failed", (tenant) =>
+        runSchedule(deps, tenant),
+      );
     })().catch((err: unknown) => {
       log.warn({ err }, "the tournament schedule failed");
     });
   }, SCHEDULE_MS);
   const hourly = setInterval(() => {
     void (async () => {
-      for (const tenant of await served()) {
-        await withTenant(tenant, () =>
+      await eachTenant(await served(), log, "tournament upkeep failed", (tenant) =>
+        withTenant(tenant, () =>
           db.tenant(async (c) => {
             await dropOldKeys(c, now());
             await dropSeen(c, now());
           }),
-        );
-      }
+        ),
+      );
       // An offer lost while tenants was down leaves a picture on the platform: offer them all
       // again (the same file again changes nothing, contracts/tenants.md, Event storage).
-      for (const tenant of await tenantsWithFiles(FILES_DIR, "tournament"))
-        await withTenant(tenant, () => deps.files.reofferAll());
+      const withFiles = await tenantsWithFiles(FILES_DIR, "tournament");
+      await eachTenant(withFiles, log, "offering the tournament's files again failed", (tenant) =>
+        withTenant(tenant, () => deps.files.reofferAll()),
+      );
     })().catch((err: unknown) => {
       log.warn({ err }, "tournament upkeep failed");
     });
@@ -240,7 +241,9 @@ async function main(): Promise<void> {
     if (converting) return;
     converting = true;
     void (async () => {
-      for (const tenant of await served()) await processClips(deps, tenant);
+      await eachTenant(await served(), log, "the clips' codec step failed", (tenant) =>
+        processClips(deps, tenant),
+      );
     })()
       .catch((err: unknown) => {
         log.warn({ err }, "the clips' codec step failed");
@@ -256,7 +259,9 @@ async function main(): Promise<void> {
     driving = true;
     const d = { deps, admin: httpAdminDev(config.adminUrl, service), app };
     void (async () => {
-      for (const tenant of await served()) await tickTestRun(d, tenant);
+      await eachTenant(await served(), log, "the test run's driver failed", (tenant) =>
+        tickTestRun(d, tenant),
+      );
     })()
       .catch((err: unknown) => {
         log.warn({ err }, "the test run's driver failed");

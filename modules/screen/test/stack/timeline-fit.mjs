@@ -34,6 +34,27 @@ export async function timelineFits(page, form) {
     .catch(() => {
       throw new Error("the coming hours never showed: nothing was checked");
     });
+  // The axis is fitted to the face it is drawn in: a theme's face that arrives after the first fit
+  // (Synthwave's wide digits, at hours like "01:00") is refitted on the player's next pass
+  // (timeline-fit.ts, fit.ts). The check waits up to 5 s for that pass; times that still touch fail.
+  await page
+    .waitForFunction(
+      () => {
+        const ticks = [...document.querySelectorAll(".canccu-widget--agenda_timeline .canccu-widget__tick")]; // prettier-ignore
+        const gap = 0.3 * parseFloat(getComputedStyle(ticks[0] ?? document.body).fontSize);
+        const boxes = ticks
+          .filter((t) => getComputedStyle(t).visibility !== "hidden")
+          .map((t) => {
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            return range.getBoundingClientRect();
+          });
+        return boxes.every((b, i) => i === 0 || b.left >= boxes[i - 1].right + gap);
+      },
+      undefined,
+      { timeout: 5_000, polling: 250 },
+    )
+    .catch(() => {});
   const found = await page.evaluate(() => {
     const widget = document.querySelector(".canccu-widget--agenda_timeline");
     if (widget === null) return null;

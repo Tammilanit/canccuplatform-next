@@ -72,6 +72,23 @@ describe.skipIf(!DATABASE_URL)("the score-screen reader", () => {
     });
   });
 
+  test("an archived event's key cannot be revoked: 409 event_archived, the key stays", async () => {
+    // Its key was set while the event was live; an archived event takes no writes to set one now.
+    await pool.query(
+      `INSERT INTO tournament_reader (tenant_id, provider, sealed, last4) VALUES ('archived', 'fake', 'sealed', 'abcd')`,
+    );
+    const res = await w.call("admin", "DELETE", "/api/tournament/reader/key", undefined, {
+      host: "archived.test",
+    });
+    expect(res.statusCode).toBe(409);
+    expect(errorCode(res)).toBe("event_archived");
+    const stored = await pool.query<{ sealed: string | null }>(
+      `SELECT sealed FROM tournament_reader WHERE tenant_id = 'archived'`,
+    );
+    expect(stored.rows[0]?.sealed).toBe("sealed");
+    expect(w.audits).toEqual([]);
+  });
+
   test("a read drafts the screen with the event's own key; only the cleaned picture and the game's name leave", async () => {
     await readerOn(w);
     const { base } = await lockedHeat(w, ["p1", "p2", "p3"]);

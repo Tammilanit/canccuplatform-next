@@ -8,6 +8,7 @@
  * second, so no frame shows two widgets' text over each other (a countdown through the coming
  * hours on the Pulse rail), and the box keeps its ground meanwhile.
  */
+import { AMBIENT, ANN_SINCE } from "./announce-motion.js";
 import { whenReady } from "./media.js";
 
 /** How long a widget may wait for its images, video or page before it fades in anyway. */
@@ -72,4 +73,35 @@ export function enterSlot(
       }, fadeMs);
     }
   });
+}
+
+/**
+ * New data for the widget shown now (screen.ts, a redraw in place, no fade): the slot takes the
+ * fresh widget's content and exactly its attributes, so it ends as a fresh draw would. The
+ * after-draw passes mark the box they fitted (a fit's key and page, the rows' fold and growth,
+ * the header's chips and centre line, the shape marks); a mark kept from the last data held the
+ * box in that data's fit (#1136). Copying the fresh widget's attributes drops every mark, also a
+ * new pass's, with no list to keep. Kept, as they are the claim's time and not the data's fit: a
+ * fade still under way (`canccu-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; and an
+ * announcement's motion (announce-motion.ts): its phase (ANN_SINCE), its beat's classes and its
+ * ambient layer, left in the box. A class dropped for a moment, or the layer drawn again, starts
+ * its CSS animation over: the entrance plays again, the drift and the breath jump back. The tick
+ * that follows each draw puts back the screen's own marks (active, stale, the spotlight), sets the
+ * beat for the new words and runs every pass.
+ */
+export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
+  const kept = [...slot.classList].filter(
+    (c) => c.startsWith("canccu-slot--") || c.startsWith("canccu-ann--"),
+  );
+  const since = slot.style.getPropertyValue(ANN_SINCE);
+  const ambient = slot.querySelector(`:scope > .${AMBIENT}`);
+  // On the fresh widget first, so the slot's class and style are each set once, never without them.
+  fresh.classList.add("canccu-is-active", ...kept);
+  if (since !== "") fresh.style.setProperty(ANN_SINCE, since);
+  for (const child of [...slot.childNodes]) if (child !== ambient) child.remove();
+  slot.append(...fresh.childNodes);
+  for (const name of slot.getAttributeNames())
+    if (!fresh.hasAttribute(name)) slot.removeAttribute(name);
+  for (const name of fresh.getAttributeNames())
+    slot.setAttribute(name, fresh.getAttribute(name) ?? "");
 }

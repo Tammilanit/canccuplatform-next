@@ -186,7 +186,8 @@ describe("the builder", () => {
     // Every pool widget the hero fits takes part, empty or not (#923 D4), but the evening's
     // stories, which the hype curve keeps out of the hero while no session is near (#950).
     const show = new Set<string>(SHOW_TYPES);
-    const taking = hero?.widgets.flatMap((w, i) => (show.has(w.widget) ? [] : [i]));
+    // Right now is never a hero turn (#1105).
+    const taking = hero?.widgets.flatMap((w, i) => (show.has(w.widget) || w.widget === "stats" ? [] : [i])); // prettier-ignore
     expect(new Set(hero?.order)).toEqual(new Set(taking));
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });

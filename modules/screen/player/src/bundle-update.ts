@@ -5,11 +5,13 @@
  * screen and its preview frames are a person's browser, which reloads when that person says so.
  *
  * It waits for a quiet moment, so a reload never cuts a claim short: no claim on any region, and a
- * turn of the rotation just changed (or nothing rotates, or a claim just ended). After 10 minutes
- * without one it reloads anyway. It never reloads while the page is offline, nor before the new
- * bundle answers (the loader then names it too), and it tries a version once per page load; the
- * memory keeps that try across the reload, so a page that comes back on the old bundle (the
- * service worker's cached loader) leaves that version alone for 10 minutes instead of looping.
+ * turn of the rotation just changed (or nothing rotates, or a claim just ended), and still no claim
+ * once the new bundle has answered. After 10 minutes online without one it reloads anyway: time
+ * offline does not count, so a screen back online waits for a quiet moment too (#1119). It never
+ * reloads while the page is offline, nor before the new bundle answers (the loader then names it
+ * too), and it tries a version once per page load; the memory keeps that try across the reload, so
+ * a page that comes back on the old bundle (the service worker's cached loader) leaves that version
+ * alone for 10 minutes instead of looping.
  */
 import { call } from "./api.js";
 import type { Fetch } from "./api.js";
@@ -75,6 +77,8 @@ export class BundleUpdate {
   private since = 0;
   private probeAt = 0;
   private probing = false;
+  /** When the page was first seen offline, while it is; null online. */
+  private offlineSince: number | null = null;
   private turn: string | null = null;
   private wasClaimed = false;
 
@@ -115,13 +119,23 @@ export class BundleUpdate {
     const busy = claimed(state, server);
     const ended = this.wasClaimed && !busy;
     this.wasClaimed = busy;
-    if (now < this.since || now < this.probeAt || this.probing || this.host.offline()) return;
+    if (this.host.offline()) {
+      this.offlineSince ??= now;
+      return;
+    }
+    if (this.offlineSince !== null) {
+      // The 10 minutes go on from where they stopped, not from before the page went offline.
+      this.since += Math.max(0, now - Math.max(this.offlineSince, this.since));
+      this.offlineSince = null;
+    }
+    if (now < this.since || now < this.probeAt || this.probing) return;
     const quiet = !busy && (turn === "" || turned || ended);
-    if (quiet || now - this.since >= LATEST_MS) void this.probe(want, now);
+    const late = now - this.since >= LATEST_MS;
+    if (quiet || late) void this.probe(want, now, late);
   }
 
   /** The new bundle answers (the server is reachable and keeps it): only then reload. */
-  private async probe(want: string, now: number): Promise<void> {
+  private async probe(want: string, now: number, late: boolean): Promise<void> {
     this.probing = true;
     const path = `/screen/b/${encodeURIComponent(want)}/player.js`;
     const answer = await call(this.host.fetch, "HEAD", path);
@@ -131,7 +145,11 @@ export class BundleUpdate {
       return;
     }
     // The state may have moved on while the probe was out (a pin put back).
-    if (this.host.state()?.bundle.version !== want || this.host.offline()) return;
+    const state = this.host.state();
+    if (state?.bundle.version !== want || this.host.offline()) return;
+    // A claim that began while the probe was out is waited for: its end is the next quiet moment,
+    // which check() sees. Only the 10 minutes' ceiling reloads through a claim.
+    if (!late && claimed(state, this.host.serverNow())) return;
     this.tried.add(want);
     try {
       this.host.memory?.setItem(TRIED_KEY, JSON.stringify({ version: want, at: now }));

@@ -15,6 +15,7 @@ import { evaluateScenes, recordFact, storeAgenda } from "./scene-store.js";
 import type { AgendaReader } from "./scene-store.js";
 import { recordSource, refreshBound } from "./sources.js";
 import { addZone } from "./store.js";
+import { waitStories } from "./story/store.js";
 import { storyEvent } from "./story/triggers.js";
 import { archive, noteTenant, zoneRemoved } from "./tick.js";
 import type { SceneTicker } from "./tick.js";
@@ -76,6 +77,8 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
   // Food off: an order's events still end its moments, but start none, as the bot posts nothing.
   const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
   await deps.db.tenant(async (c) => {
+    // Any event may start a story: it waits out a test-run cleanup in flight (#1168).
+    await waitStories(c);
     let scenes = false;
     if (e.type === "screen.claims.changed") {
       const report = claimsReportOf(e.data);

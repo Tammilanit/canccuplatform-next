@@ -83,6 +83,13 @@ describe("an address inside a network", () => {
     expect(addressIn("100.64.0.0/10")).toBe("100.64.0.1");
     expect(addressIn("fd7a:115c:a1e0::/48")).toBe("fd7a:115c:a1e0::1");
   });
+
+  test("a network of one address (/32, /31, /128) is that address", () => {
+    expect(addressIn("192.168.1.10/32")).toBe("192.168.1.10");
+    expect(addressIn("192.168.1.10/31")).toBe("192.168.1.10");
+    expect(addressIn("fd00::5/128")).toBe("fd00::5");
+    expect(addressIn("fd00::/128")).toBe("fd00::");
+  });
 });
 
 let pool: pg.Pool;

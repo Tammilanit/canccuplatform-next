@@ -11,6 +11,8 @@ export const GRAPH_THEMES = ["default", "daylight", "synthwave", "terminal"];
 export const GRAPH_VIEWS = [
   ["dashboard-graphs", "dashboard"],
   ["pulse-graphs", "pulse"],
+  // A chart as the Pulse hero's turn, its foot under the hours (#1102); the guard's too.
+  ["pulse-chart-hero", "pulse"],
 ];
 
 const DAYS = ["Thu", "Fri", "Sat"];
@@ -130,6 +132,13 @@ const BOXES = {
     hero: () => widget(hourByDay()),
     rail: () => widget(area(EVENT, "online", "Online · whole event", 4)),
   },
+  // Two charts turning in the hero, so its foot (the bar and two dots) shows under the first.
+  "pulse-chart-hero": {
+    hero: () => [
+      widget(bars(LAST_DAY, "online", "Online · 24 h", 8)),
+      widget(bars(LAST_DAY, "messages", "Chat · 24 h", 8)),
+    ],
+  },
 };
 
 /** The server's state with the boxes of `view` each held on its one graph. */
@@ -140,10 +149,16 @@ function withGraphs(view) {
     const rail = s.regions.find((r) => r.id === "rail");
     if (rail === undefined || !Object.keys(boxes).every((id) => placed.has(id)))
       throw new Error(`the demo zone is not on ${view}'s layout`);
-    const drawn = Object.entries(boxes).map(([id, make]) => ({
-      ...rail, id, role: id === "hero" || id === "rail" ? id : null, area: placed.get(id).area,
-      rotation: "sequence", idle: "logo", idle_view: null, claim: null, widgets: [make()], order: [0],
-    })); // prettier-ignore
+    // A box handed a list turns through it from the state's time on, its first turn shown.
+    const drawn = Object.entries(boxes).map(([id, make]) => {
+      const made = make();
+      const widgets = Array.isArray(made) ? made : [made];
+      return {
+        ...rail, id, role: id === "hero" || id === "rail" ? id : null, area: placed.get(id).area,
+        rotation: "sequence", idle: "logo", idle_view: null, claim: null, widgets, order: widgets.map((_, i) => i),
+        ...(widgets.length > 1 ? { indicator: "line", cycle_started_at: s.time } : {}),
+      };
+    }); // prettier-ignore
     const rest = s.regions.filter((r) => !(r.id in boxes));
     return { ...s, regions: [...rest, ...drawn] };
   };
@@ -153,6 +168,9 @@ export const GRAPH_HANDS = Object.fromEntries(
   GRAPH_VIEWS.map(([view]) => [view, withGraphs(view)]),
 );
 /** What each view draws before its shot: the hour by day, the last form to fill its box. */
-export const GRAPH_DRAWN = Object.fromEntries(
-  GRAPH_VIEWS.map(([view]) => [view, ".canccu-widget__heat .canccu-widget__cell--peak"]),
-);
+export const GRAPH_DRAWN = {
+  ...Object.fromEntries(
+    GRAPH_VIEWS.map(([view]) => [view, ".canccu-widget__heat .canccu-widget__cell--peak"]),
+  ),
+  "pulse-chart-hero": ".canccu-region--hero > .canccu-rotation .canccu-rotation__bar",
+};

@@ -16,6 +16,10 @@
       "types": "./dist/layout-guard.d.ts",
       "default": "./dist/layout-guard.js"
     },
+    "./layout-guard-lines.js": {
+      "types": "./dist/layout-guard-lines.d.ts",
+      "default": "./dist/layout-guard-lines.js"
+    },
     "./ui.css": "./ui.css"
   },
   "files": [

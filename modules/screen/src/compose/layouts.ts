@@ -71,7 +71,8 @@ const VENUE_RAIL: WidgetEntry[] = [
 // The idle rotation (#787 D1): the PO's items in the PO's order. One whose source has nothing is
 // skipped (`skip_empty`), so a screen plays only what the event has. Tonight's highlight, the
 // surge, the bracket and "Today in numbers" stay for the zones that list them. The coming hours
-// are the run of show's Hours page (#1088), so the hero no longer shows them a second time.
+// are the run of show's Hours page (#1088), so the hero no longer shows them a second time; Right
+// now (`stats`) is never a hero turn (region.ts, NOT_HERO, #1105).
 const HERO: WidgetEntry[] = w(
   "countdown",
   "food_status",
@@ -79,7 +80,6 @@ const HERO: WidgetEntry[] = w(
   "now_playing",
   "photo",
   "playlist",
-  "stats",
 );
 /**
  * 30–60 s a turn (#787 D4): long enough to read a hero item across the hall. The venue rail turns

@@ -604,7 +604,7 @@ paths:
         A signed-in member of the event, or right `bot.presence.read`. The guild members' "playing" activities,
         grouped by the event's games (matched as in contracts/games.md). Activities of a hidden game are left out
         entirely; unmatched activities form one entry with `game_id: null` and `name: null`. Only platform users
-        are named; other guild members are only counted. Users with `name_hidden` are counted but never named. `available: false` with empty lists when no guild is bound,
+        are named; other guild members are only counted. `available: false` with empty lists when no guild is bound,
         the client is not ready or the feed's feature flag is off.
       parameters:
         - name: game_id
@@ -634,7 +634,7 @@ paths:
       description: |
         A signed-in member of the event, or right `bot.presence.read`. The voice channels with people in them,
         only those every member of the guild can see. Only platform users are named; other guild members are
-        only counted. Users with `name_hidden` are counted but never named.
+        only counted.
         `available: false` with empty lists as for `getPlaying`.
       responses:
         "200":
@@ -1073,7 +1073,7 @@ components:
               player_count:
                 type: integer
                 minimum: 0
-                description: Everyone playing it but bots, also users with `name_hidden` and guild members who are not listed.
+                description: Everyone playing it but bots, also guild members who are not listed.
               players:
                 type: array
                 items:
@@ -1104,7 +1104,7 @@ components:
               member_count:
                 type: integer
                 minimum: 0
-                description: Everyone in the channel but bots, also users with `name_hidden` and guild members who are not listed.
+                description: Everyone in the channel but bots, also guild members who are not listed.
               members:
                 type: array
                 items:

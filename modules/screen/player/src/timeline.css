@@ -280,6 +280,12 @@
     }
   }
 
+  /* Lanes too short for each item's range (timeline-fit.ts): the names stay, their times on the
+     axis under them, as in the small box above. */
+  .canccu-widget--agenda_timeline[data-form="names"] .canccu-widget__range {
+    display: none;
+  }
+
   /*
    * The day schedule (amendment 4): the same items, time · name · place, a row each, for a box
    * whose line would cut a name or leave an item out (timeline-fit.ts sets `data-form`). Names wrap

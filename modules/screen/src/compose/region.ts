@@ -51,6 +51,11 @@ export interface RegionView {
 export const DEFAULT_DWELL_S = 15;
 /** The types drawn inside a box over its turns rather than taking one (#919, widgets.md). */
 export const CHIPS: ReadonlySet<string> = new Set(["next_chip"]);
+/**
+ * Never a turn of the hero (#1105, the PO): Right now's few numbers are too sparse at hero size, so
+ * a zone or layout that lists it there goes on to its next item. It stays a rail and Dashboard box.
+ */
+export const NOT_HERO: ReadonlySet<string> = new Set(["stats"]);
 const IDLES: readonly Idle[] = ["logo", "blank", "collapse", "next"];
 const ROTATIONS: readonly Rotation[] = ["sequence", "shuffle", "director"];
 const INDICATORS: readonly Indicator[] = ["line", "ring", "off"];
@@ -101,7 +106,7 @@ export function region(
     };
   });
   const skipEmpty = setting.skip_empty !== false;
-  const off = new Set(role === "hero" ? (input.heroOff ?? []) : []);
+  const off = new Set(role === "hero" ? [...NOT_HERO, ...(input.heroOff ?? [])] : []);
   // A chip is drawn inside the box over its turns (#919), never a turn of its own.
   const sequence = widgets.flatMap((w, i) =>
     (skipEmpty && w.view.empty) ||

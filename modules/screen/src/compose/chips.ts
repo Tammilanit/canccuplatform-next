@@ -101,8 +101,9 @@ export function headerChips(i: Input): Chip[] {
 }
 
 /**
- * The next instant a chip appears, changes its words or leaves by the clock alone, so the zone is
- * rebuilt then (state.ts, `changes`): its fingerprint holds no time, and nothing else moves.
+ * The next instant a chip appears, changes its words or leaves by the clock alone, so a zone with
+ * a clock to draw it is rebuilt then (state.ts, `changes`; #1122): its fingerprint holds no time,
+ * and nothing else moves.
  */
 export function chipsChangeAt(
   orders: readonly FoodOrder[],

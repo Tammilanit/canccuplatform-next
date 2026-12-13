@@ -72,16 +72,8 @@ const hero = (regions: Record<string, Record<string, unknown>> = {}): RegionView
 };
 
 describe("the idle rotation's items (D1, D4)", () => {
-  // The coming hours left the hero for the run of show's Hours page (#1088).
-  const PO_ITEMS = [
-    "countdown",
-    "food_status",
-    "leaderboard",
-    "now_playing",
-    "photo",
-    "playlist",
-    "stats",
-  ];
+  // The coming hours left the hero for the run of show's Hours page (#1088), Right now too (#1105).
+  const PO_ITEMS = ["countdown", "food_status", "leaderboard", "now_playing", "photo", "playlist"];
 
   it("gives every built-in hero the PO's items in the PO's order", () => {
     for (const id of ["pulse", "dashboard", "hero", "split", "pulse_portrait"]) {
@@ -147,11 +139,8 @@ describe("the organiser's order and switches (D3)", () => {
       (r) => r.id === "hero",
     );
     expect(region?.rotation).toBe("director");
-    expect(region?.order.map((i) => region.widgets[i]?.widget)).toEqual([
-      "stats",
-      "countdown",
-      "clock",
-    ]);
+    // Its `stats` is never a hero turn (#1105): the next item plays.
+    expect(region?.order.map((i) => region.widgets[i]?.widget)).toEqual(["countdown", "clock"]);
   });
 
   it("keeps a switched-off item in its place, skipped as an empty one is", () => {
@@ -254,10 +243,10 @@ describe("one place for the rotation's items (D7, addition of 2026-11-26)", () =
     expect(played(counted, { layoutId: "dashboard" })).toContain("countdown");
   });
 
-  it("keeps the hero's numbers on the Pulse", () => {
-    expect(played(counted, { layoutId: "pulse" })).toEqual(
-      expect.arrayContaining(["countdown", "stats"]),
-    );
+  it("keeps Right now's numbers on the Pulse, in the rail, never the hero (#1105)", () => {
+    expect(played(counted, { layoutId: "pulse" })).toContain("countdown");
+    expect(played(counted, { layoutId: "pulse" })).not.toContain("stats");
+    expect(played(counted, { layoutId: "pulse" }, "rail")).toContain("stats");
   });
 
   it("keeps the hero's food item when a box shows only food: the food box steps aside", () => {

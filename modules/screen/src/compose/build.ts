@@ -19,10 +19,10 @@ import { foldedLine, handedOver, isUpright, isWaiting, takesColumn } from "./wai
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 
-import { idleOf, region } from "./region.js";
+import { NOT_HERO, idleOf, region } from "./region.js";
 import type { RegionView, WidgetView } from "./region.js";
 
-export { CHIPS, DEFAULT_DWELL_S } from "./region.js";
+export { CHIPS, DEFAULT_DWELL_S, NOT_HERO } from "./region.js";
 export type { Idle, Indicator, RegionView, Rotation, WidgetView } from "./region.js";
 
 export interface ZoneSetup {
@@ -154,7 +154,9 @@ function sharesOf(boxes: readonly LayoutRegion[], layout: Layout, input: BuildIn
         plan.kinds[i] === "jump" ||
         plan.weights[i] === 0 ||
         empty(e) ||
-        (role !== "hero" && elsewhere.has(e.widget))
+        (role !== "hero" && elsewhere.has(e.widget)) ||
+        // What is never a hero turn is another box's to play (the Pulse rail's Right now, #1105).
+        (role === "hero" && NOT_HERO.has(e.widget))
           ? []
           : [{ type: e.widget, kind: plan.kinds[i] ?? "" }],
       );
@@ -219,7 +221,7 @@ function settled(
       input,
     ) ??
     handedOver(swapped, waiting, stacked, (r) =>
-      takesColumn(r, boxWidgets(r, input.zone.regions), layout),
+      takesColumn(r, boxWidgets(r, input.zone.regions), layout.grid),
     );
   let waiting = new Set<string>();
   for (;;) {

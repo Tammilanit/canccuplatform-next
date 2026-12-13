@@ -42,11 +42,29 @@ export async function held(page, selector) {
 }
 
 /**
+ * Themes whose chip may be too wide for the Dashboard's half header beside the date and time, even
+ * lean (Daylight at 1920 × 1080 and 2560 × 1440, Cozy LAN at 2560 but not 1920, at every minute of
+ * the day, #1161), where the header then shows none (header-chips.ts, short of room) and says so.
+ */
+const NARROW_CHIP_ROOM = ["daylight", "cozy-lan"];
+
+/**
+ * What the chips view has drawn in `theme`: a chip, or where one may not fit, the header's none.
+ * Not a chip alone there: the chip shows in the fallback face until the theme's arrives and the
+ * header is fitted again, so a wait for it passed only when it caught that second (#1161).
+ */
+export const chipsDrawn = (theme) => {
+  const drawn = REDESIGN_DRAWN["dashboard-header-chips"];
+  const none = ".canccu-widget--clock[data-chips-none]";
+  return NARROW_CHIP_ROOM.includes(theme) ? `${drawn}, ${none}` : drawn;
+};
+
+/**
  * A chip beside the date and time, none over the clock (contracts/screen.md, `clock`): the
  * Dashboard's clock box, half the header, holds one at a time, turning (header-chips.ts).
  */
-async function chipsBeside(page) {
-  await page.waitForSelector(REDESIGN_DRAWN["dashboard-header-chips"], { timeout: 30_000 });
+async function chipsBeside(page, theme) {
+  await page.waitForSelector(chipsDrawn(theme), { timeout: 30_000 });
   const over = await page.$eval(".canccu-widget--clock", (clock) => {
     const time = clock.querySelector(":scope > .canccu-widget__big")?.getBoundingClientRect();
     if (time === undefined) return "no time drawn";
