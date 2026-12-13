@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { driftAt, FADE_MS } from "../src/display.js";
 import { legacyMotion } from "@canccu/ui";
 import { levelOf } from "../src/motion.js";
-import { countdownText, drawWidget, fillCountdowns, liveView } from "../src/widget.js";
+import { countdownText, drawWidget, elapsedText, fillCountdowns, liveView } from "../src/widget.js";
 
 const view = (over: Record<string, unknown>) => ({ qr: null, stale: false, empty: false, ...over });
 
@@ -52,6 +52,34 @@ describe("what ticks on the device", () => {
     expect(countdownText(Date.parse("2026-03-14T19:30:00Z") - at)).toBe("00:47:30");
     expect(countdownText(26 * 3600_000 + 1)).toBe("26:00:01");
     expect(countdownText(-5000)).toBe("00:00:00");
+  });
+
+  // #1120: time gone by rounds down, so a heat's clock is never a second ahead or "00:00" at the hour.
+  it("counts time gone by in whole seconds, minutes and seconds in its first hour", () => {
+    expect(elapsedText(200)).toBe("00:00");
+    expect(elapsedText(59_400)).toBe("00:59");
+    expect(elapsedText(3_599_400)).toBe("59:59");
+    expect(elapsedText(3_600_000)).toBe("01:00:00");
+    expect(elapsedText(26 * 3600_000 + 1999)).toBe("26:00:01");
+    expect(elapsedText(-5000)).toBe("00:00");
+  });
+
+  it("counts a heat up from its start and a countdown down, each rounded its own way", () => {
+    const start = Date.parse("2026-03-14T18:00:00Z");
+    const box = document.createElement("div");
+    box.innerHTML =
+      '<time class="canccu-widget__tw-elapsed" datetime="2026-03-14T18:00:00Z"></time><time datetime="2026-03-14T19:00:00Z"></time>';
+    const [elapsed, left] = [...box.querySelectorAll("time")];
+    fillCountdowns(box, start + 200);
+    expect(elapsed?.textContent).toBe("00:00");
+    expect(left?.textContent).toBe("01:00:00");
+    fillCountdowns(box, start + 500);
+    expect(left?.textContent).toBe("01:00:00");
+    fillCountdowns(box, start + 3_599_400);
+    expect(elapsed?.textContent).toBe("59:59");
+    expect(left?.textContent).toBe("00:00:01");
+    fillCountdowns(box, start + 3_600_000);
+    expect(elapsed?.textContent).toBe("01:00:00");
   });
 
   it("fills every empty <time datetime> with the time left, and keeps it counting", () => {

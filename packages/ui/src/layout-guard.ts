@@ -9,7 +9,7 @@
 
 /** Which rule a problem breaks. */
 // prettier-ignore
-export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale" | "clipped";
+export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" | "scale" | "clipped" | "axis" | "centre";
 
 /**
  * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of these

@@ -161,8 +161,11 @@ describe("which boxes take the pool", () => {
     expect(played(rail)).toContain("agenda_now");
     // One widget in one box only (#977): the rail's run of show is not the hero's too.
     const hero = played(regionOf(regions, "hero"));
-    expect(hero).toEqual(expect.arrayContaining(["countdown", "stats"]));
+    expect(hero).toContain("countdown");
     expect(hero).not.toContain("agenda_now");
+    // Right now is never a hero turn (#1105): the rail plays it.
+    expect(hero).not.toContain("stats");
+    expect(played(rail)).toContain("stats");
   });
 
   it("skips Right now while all its counts are 0, so the Pulse rail plays another widget", () => {

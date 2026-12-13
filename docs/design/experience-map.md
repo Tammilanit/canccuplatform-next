@@ -26,6 +26,7 @@ Issue numbers are the ones named in the round 6 brief. "Additive" means a contra
 |---|---|---|
 | Scenes (the autopilot) | Triggers, actions, hold and blend times, presets, the priority list, the timeline preview data. Quiet hours as a scene | New `moments.md` section; emits scene changes that Screen, Notify and theming follow. `agenda.md` item kinds as a trigger input |
 | Crew spotlight | A ranked override with live-updating content, a duration and zones | `events.md` Screen overrides (`moments.override.*`, kind `block`); `screen.md` claims |
+| Crew remote (phone) | The spotlight's four steps, on the organiser shell's Screens tab (#112, [mockup 04](../briefs/step-4-moments/04-crew-remote.svg)); the App track's hub only links to it | Moments API; it creates the override above |
 | Cues (picture and sound) | Which cue plays for which event; effect pools; the random pick; cooldowns and the flood guard | `events.md` Screen overrides (additive: a cue on an override or on its own); the legacy sound engine's categories |
 | Sound | Categories (bell, fanfare, alert, pizza, photo, ambient), cooldowns, per-zone sound screen, mute rules | #113; `screen.md` heartbeat field `claims_sounded` |
 | Storyboards | Multi-step sequences in a claimed region (sting, then card) | #114; `screen.md` claim `steps` |
@@ -66,7 +67,6 @@ Issue numbers are the ones named in the round 6 brief. "Additive" means a contra
 | Concept | Owner | Contract touch points |
 |---|---|---|
 | Sending a reaction from the hub | App | Calls Moments' reactions API |
-| The crew spotlight flow on the phone | App draws the four steps; Moments creates the override | Moments API |
 
 ## Event profile (tenants, admin; existing)
 

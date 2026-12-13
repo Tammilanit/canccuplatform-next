@@ -47,8 +47,9 @@ export function fitTimelineAxis(root: ParentNode): void {
  * The coming hours never show a cut name (#981): the line's labels wrap inside their room, but
  * how much room a name needs depends on the theme's font and the box, which only the browser
  * knows. So once the line is laid out, a label that a clamp or an ellipsis cuts, one a small box
- * leaves out (its third lane), or a line that runs past the box turns the widget into its day
- * schedule (timeline.css, `data-form="list"`); its rows the box has no room for fold from the last.
+ * leaves out (its third lane), or one that runs past its lanes first drops the items' ranges
+ * (`data-form="names"`), then turns the widget into its day schedule (timeline.css,
+ * `data-form="list"`); its rows the box has no room for fold from the last.
  */
 const WIDGET = ".canccu-widget--agenda_timeline";
 const SLOT_OFF = "canccu-widget__slot--off";
@@ -68,9 +69,13 @@ const roomy = (label: Element): boolean =>
 
 function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
-  const bottom = widget.getBoundingClientRect().bottom;
   // A stair's rows stand in for the lanes, which are not drawn then (timeline-stair.css).
   const stair = widget.querySelector(".canccu-widget__stair > li") !== null;
+  // The lanes' own row is the bound, not the box's: under it are the marks and the hours, which a
+  // label that runs past it would cover (the guard's axis check, #1109). foldStair keeps a stair's.
+  const bottom = (
+    (stair ? null : widget.querySelector(".canccu-widget__lanes")) ?? widget
+  ).getBoundingClientRect().bottom;
   const labels = stair ? ".canccu-widget__stair-label" : ".canccu-widget__span";
   return [...widget.querySelectorAll(labels)].every(
     (span) =>
@@ -160,6 +165,9 @@ export function fitTimelineForm(root: ParentNode): void {
     for (const row of widget.querySelectorAll(`.${STAIR_OFF}`)) row.classList.remove(STAIR_OFF);
     placeStair(widget);
     foldStair(widget);
+    // The ranges go first: each item's times stand on the axis under it, as a small box draws
+    // the line (timeline.css), so the portrait hero keeps its line where its lanes are short.
+    if (slots.length > 0 && !lineFits(widget)) widget.dataset.form = "names";
     if (slots.length > 0 && !lineFits(widget)) {
       widget.dataset.form = "list";
       // One row always stays: the first item says the most.

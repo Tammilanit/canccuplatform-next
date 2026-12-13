@@ -351,7 +351,9 @@ try {
     }
   }
   if (want("screen-studio")) {
-    // The Screen studio, on the fixture and theme the screens left.
+    // The Screen studio, on the screens' fixture and the theme last published above: THEMES'
+    // last after the screens, the themes loop or the fit sweep, but after the guard alone with
+    // `--part` its share's last, a middle theme for 1/2, so the studio's look follows the cut.
     try {
       await studioShots({
         browser,

@@ -156,11 +156,24 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   // of the views its files affect, as it takes WIDE_VIEWS, so the lead sees them on the PR.
   check("a change to a plan-vs-build view takes its pvb shot in Synthwave", () => {
     const pvb = (out) => listed(out).filter((n) => /^theming-synthwave-screen-pvb-/.test(n));
-    assert.deepEqual(pvb(pr("modules/screen/player/src/header-chips.ts")), ["theming-synthwave-screen-pvb-header-chips-1920x1080"]); // prettier-ignore
+    // The header's chips are also one of WIDE_VIEWS at 2560 × 1440 (#1107).
+    assert.deepEqual(pvb(pr("modules/screen/player/src/header-chips.ts")), ["theming-synthwave-screen-pvb-header-chips-1920x1080", "theming-synthwave-screen-pvb-header-chips-2560x1440"]); // prettier-ignore
     assert.ok(pvb(pr("modules/screen/player/src/fit-cascade.ts")).includes("theming-synthwave-screen-pvb-r2-01-rules-b-fit-cascade-12-1920x1080")); // prettier-ignore
     // A file that names no view draws on every one, these too.
     assert.equal(pvb(pr("modules/screen/player/src/widget.ts")).length, PVB_VIEWS.length);
     assert.deepEqual(pvb(pr("modules/screen/player/src/claims.css")), []);
+  });
+  // The header with and without a chip at 2560 × 1440 in every theme (#1107, WIDE_VIEWS): a PR
+  // that changes either view takes them all, beside its 1920 shots.
+  check("a change to the header's views takes them at 2560 × 1440 in every theme, and 1920 too", () => {
+    const themes = ["terminal", "level-up", "esports", "arcade", "synthwave", "cozy-lan", "daylight", "default"]; // prettier-ignore
+    const wide = (out, view) => listed(out).filter((n) => n.endsWith(`-screen-${view}-2560x1440`)).sort(); // prettier-ignore
+    const every = (view) => themes.map((t) => `theming-${t}-screen-${view}-2560x1440`).sort();
+    // The header with chips due is one of every theme's views at 1920 × 1080 too.
+    const nightly = shots("demo-screenshots.mjs", "--groups", "screens");
+    for (const t of themes) assert.ok(nightly.includes(`theming-${t}-screen-header-chips-dashboard-1920x1080.png`), t); // prettier-ignore
+    assert.deepEqual(wide(pr("modules/screen/player/src/header-chips.ts"), "header-chips-dashboard"), every("header-chips-dashboard")); // prettier-ignore
+    assert.deepEqual(wide(pr("modules/screen/player/src/hero.css"), "pulse-chart-hero"), every("pulse-chart-hero")); // prettier-ignore
   });
   check("portrait and 4K never run on a PR or the merge queue", () => {
     for (const event of ["pull_request", "merge_group"]) {

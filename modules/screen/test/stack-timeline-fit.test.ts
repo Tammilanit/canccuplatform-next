@@ -36,16 +36,29 @@ describe("the coming hours' check on a page", () => {
     const page = {
       evaluate: vi.fn(() => Promise.resolve(null)),
       waitForSelector: vi.fn(() => Promise.resolve()),
+      waitForFunction: vi.fn(() => Promise.resolve()),
     };
     await expect(timelineFits(page)).rejects.toThrow("left the page");
     expect(page.waitForSelector).toHaveBeenCalledWith(expect.any(String), { state: "attached" });
   });
 
-  const drawn = (found: unknown) => ({
+  const drawn = (found: unknown, settles = true) => ({
     evaluate: vi.fn(() => Promise.resolve(found)),
     waitForSelector: vi.fn(() => Promise.resolve()),
+    waitForFunction: vi.fn(() => (settles ? Promise.resolve() : Promise.reject(new Error("timeout")))), // prettier-ignore
   });
   const zero = box(0, 0, 0, 0);
+
+  // A theme's face that arrives after the axis's first fit is refitted on the player's next pass:
+  // the check waits for the times to stand apart, and judges them whether or not they do.
+  it("waits for the axis's refit, and fails on times that still touch", async () => {
+    const touching = { form: "line", size: 28, times: [box(0, 50), box(40, 90)], pairs: [], cut: [] }; // prettier-ignore
+    const page = drawn(touching, false);
+    await expect(timelineFits(page)).rejects.toThrow("times on the axis run into each other");
+    expect(page.waitForFunction).toHaveBeenCalledWith(expect.any(Function), undefined, { timeout: 5_000, polling: 250 }); // prettier-ignore
+    const apart = drawn({ ...touching, times: [box(0, 50), box(80, 130)] });
+    await expect(timelineFits(apart)).resolves.toBeUndefined();
+  });
 
   // #981: no ellipsis and no clamp where the line is kept.
   it("fails when the line cuts a label", async () => {

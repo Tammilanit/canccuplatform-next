@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 /**
- * Top games' move against an hour ago (#985), in Chromium, where the look draws the marks: a game
- * that did not move shows nothing after its hours, as a flat trend draws no mark (contracts/
- * screen.md, Trend arrows), and a move up or down keeps its arrow.
+ * Top games' move since each game's last place (#985, #1108), in Chromium, where the look draws
+ * the marks: a game whose place never changed shows "–" after its hours (the PO, #1108), and a move
+ * up or down keeps its arrow.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -58,6 +58,7 @@ const movesOf = () =>
   drawn((page) => page.$$eval(".canccu-widget--top_games .canccu-widget__move", (marks) =>
     marks.map((m) => ({
       shown: getComputedStyle(m).display !== "none",
+      text: getComputedStyle(m, "::before").content,
       // The drawn trend marker (#1088): a masked shape, turned for a fall; never a glyph.
       shape: getComputedStyle(m, "::before").maskImage.includes("svg"),
       turned: getComputedStyle(m, "::before").transform !== "none",
@@ -65,11 +66,11 @@ const movesOf = () =>
   )); // prettier-ignore
 
 describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, () => {
-  it("draws no mark for a game that did not move, and the arrows for the others", async () => {
+  it("draws – for a game whose place never changed, and the arrows for the others", async () => {
     const [flat, up, down] = await movesOf();
-    expect(flat?.shown).toBe(false);
-    expect(up).toEqual({ shown: true, shape: true, turned: false });
-    expect(down).toEqual({ shown: true, shape: true, turned: true });
+    expect(flat).toEqual({ shown: true, text: '"–"', shape: false, turned: false });
+    expect(up).toEqual({ shown: true, text: '""', shape: true, turned: false });
+    expect(down).toEqual({ shown: true, text: '""', shape: true, turned: true });
   });
 
   // The lead's plan-vs-build check (frame r2-10c): the bars under the names read as links'

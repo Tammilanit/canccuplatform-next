@@ -26,6 +26,13 @@
     gap: calc(1.8 * var(--canccu-u));
   }
 
+  /* In the header the date, a chip and the time stand on one centre line, not on the time's
+     baseline (#1107): the date sat low beside the large time. header-line.ts centres each face
+     by its capitals. */
+  .canccu-region[data-role="header"] > .canccu-widget--clock {
+    align-items: center;
+  }
+
   .canccu-widget--clock .canccu-widget__big {
     font-family: var(--canccu-font-body);
     font-size: calc(5.5 * var(--canccu-u));
@@ -130,6 +137,25 @@
 
   .canccu-region:has(> .canccu-rotation) > .canccu-widget {
     padding-bottom: calc(7 * var(--canccu-u));
+  }
+
+  /*
+   * A time axis in a turning box (#1102): a chart's hours, the coming hours' ticks. The foot, its
+   * bar and dots 2.4u over the box's edge and 1.2u high, takes a row of its own under the axis, a
+   * spacer as the Dashboard hero's (dashboard.css), not padding: the type scale's 2u foot padding
+   * (type-scale.css) and a theme's own card padding (Terminal's, Level up's) replace the 7u above
+   * and put the hours under the bar. The spacer is the foot's whole height over the edge, so the
+   * card's padding, whatever the theme makes it, is the gap above the bar.
+   */
+  .canccu-layout:not(.canccu-layout--dashboard)
+    > .canccu-region:has(> .canccu-rotation:not(.canccu-rotation--ring))
+    > .canccu-widget:is(.canccu-widget--activity_graph, .canccu-widget--agenda_timeline):not(
+      .canccu-is-claim
+    )::after {
+    content: "";
+    flex: none;
+    order: 99;
+    height: calc(3.6 * var(--canccu-u));
   }
 
   /*

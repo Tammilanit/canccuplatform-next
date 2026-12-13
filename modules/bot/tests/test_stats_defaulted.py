@@ -79,6 +79,14 @@ DEFAULT_GAMES = [
     game("Mid Game", "800", 2.0, 2),
     game("Rocket Game", "900", 1.0, None),
 ]
+# The screens' read says each game's last place (#1108): on the first list seen, its own; on a
+# defaulted list, which no screen shows, its own too, and the kept places stay as they were.
+SCREEN_OWN_GAMES = [game("Rocket Game", "900", 1.0, 1)]
+SCREEN_DEFAULT_GAMES = [
+    game("Trial Game", "700", 10.0, 1),
+    game("Mid Game", "800", 2.0, 2),
+    game("Rocket Game", "900", 1.0, 3),
+]
 
 
 async def overview(env: Env) -> dict[str, Any]:
@@ -130,7 +138,7 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
             "since": "2026-11-27T05:00:00Z",
             "window_hours": 3,
             "window_defaulted": False,
-            "games": OWN_GAMES,
+            "games": SCREEN_OWN_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
             "hours": [
@@ -142,7 +150,7 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
         {
             "window_hours": 96,
             "window_defaulted": True,
-            "games": DEFAULT_GAMES,
+            "games": SCREEN_DEFAULT_GAMES,
             "others_hours": 0.0,
             "counts_from": "2026-11-27T02:00:00Z",
             "hours": [
@@ -199,8 +207,15 @@ async def test_no_answer_presents_the_default_window_as_the_events_own(
     read, own, defaulted = TABLE[answer]
     if case == "admin down first":
         kit.down = True
+        # Places a screen showed before, which a list it does not show must leave alone.
+        await env.keys.hash_write("bot:places:ev-a", {"*": "1", "app:900": "2:1"}, [], 60_000)
     elif case == "admin down after a read":
         await read(env)
         kit.down = True
     expected = defaulted if case == "admin down first" else own
+    kept = await env.keys.hash_read("bot:places:ev-a")
     assert await read(env) == expected
+    # A defaulted list is one no screen shows: it may not move the places the arrows count from
+    # (#1108).
+    if case == "admin down first":
+        assert await env.keys.hash_read("bot:places:ev-a") == kept

@@ -195,7 +195,8 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
                 "name": "Rocket Game",
                 "player_hours": 1.5,
                 "peak_players": 2,
-                "previous_rank": None,
+                # The first list seen: in its own place (#1108).
+                "previous_rank": 1,
             }
         ],
         "others_hours": 0.5,

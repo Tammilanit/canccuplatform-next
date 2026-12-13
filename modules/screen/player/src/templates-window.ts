@@ -92,12 +92,23 @@ const LOBBY: TreeNode = sec(
   ]),
 );
 
-/** A player's row on a team card: the voice disc, the nick, the cup standing. */
-const MEMBER: TreeNode = el("li", null, [
-  el("span", null, [], { ...cls("tw-voice", "voice"), ...hidden }),
-  el("span", "tw-nick", [f("name")]),
-  sec("standing", el("span", "tw-standing", [f("standing")])),
-]);
+/** A player's voice disc; the legend draws the same two looks. */
+const VOICE: TreeNode = el("span", null, [], { ...cls("tw-voice", "voice"), ...hidden });
+
+/**
+ * A player's row on a team card: the voice disc, the nick, the cup standing. The row carries the
+ * voice word too: not in voice tints the whole row red, which reads across the hall (#1109).
+ */
+const MEMBER: TreeNode = el(
+  "li",
+  null,
+  [
+    VOICE,
+    el("span", "tw-nick", [f("name")]),
+    sec("standing", el("span", "tw-standing", [f("standing")])),
+  ],
+  cls("tw-member", "voice"),
+);
 
 /** The teams (r2-04): a card each in its colour, a legend for the discs. */
 const TEAMS: TreeNode = sec(
@@ -128,7 +139,9 @@ const SIDE: TreeNode = el(
   null,
   [
     el("p", "tw-team-name", [f("name")]),
-    el("ul", "tw-people", [sec("members", el("li", null, [f("name")]))]),
+    el("ul", "tw-people", [
+      sec("members", el("li", null, [VOICE, f("name")], cls("tw-member", "voice"))),
+    ]),
     sec("room", el("p", "tw-side-room", [t("Voice: "), el("strong", null, [f("room")])])),
   ],
   cls("tw-side", "color"),

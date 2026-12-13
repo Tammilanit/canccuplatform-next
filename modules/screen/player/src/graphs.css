@@ -332,4 +332,10 @@
   .canccu-widget__legend-game--4 {
     --canccu-game: var(--canccu-game-4);
   }
+
+  /* An hour the player found touching its neighbour (graph-axis.ts). The foot's room under the
+     hours is widgets.css's. */
+  .canccu-widget__hour--off {
+    visibility: hidden;
+  }
 }
