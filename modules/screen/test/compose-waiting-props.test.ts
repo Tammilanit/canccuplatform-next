@@ -44,7 +44,55 @@ const handOver = (c: Case, regions = c.regions): readonly LayoutRegion[] => {
   );
 };
 
-/** The four rules (#1153): checked on one case, the failing one named in full. */
+/** Whether `a` and `b` touch one above the other over exactly the same columns. */
+const stackedOn = (a: Area, b: Area): boolean =>
+  a.column === b.column &&
+  a.columns === b.columns &&
+  (a.row + a.rows === b.row || b.row + b.rows === a.row);
+
+/** The waiting boxes joined side by side over the same rows and layer: the runs handed over. */
+function waitingRuns(c: Case): { layer: number; area: Area }[] {
+  const out: { layer: number; area: Area }[] = [];
+  const waiting = c.regions.filter((r) => c.waiting.has(r.id));
+  for (const r of [...waiting].sort((a, b) => a.area.column - b.area.column)) {
+    const layer = r.layer ?? 0;
+    const run = out.find(
+      (o) =>
+        o.layer === layer &&
+        o.area.row === r.area.row &&
+        o.area.rows === r.area.rows &&
+        o.area.column + o.area.columns === r.area.column,
+    );
+    if (run === undefined) out.push({ layer, area: { ...r.area } });
+    else run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+  }
+  return out;
+}
+
+/**
+ * No waiting run is left to the background while a run of show over its columns touches it, above
+ * or below, in any region order (#1159): the run of show takes it, though only one grown so (by
+ * another run) may meet it. A run handed to a box beside it instead is drawn: no blank band.
+ */
+function showsTakeTheirRuns(c: Case, out: readonly LayoutRegion[], text: string): void {
+  if (!c.runOfShow) return;
+  const layout = { grid: c.grid } as Layout;
+  const shows = new Set(
+    c.regions
+      .filter((r) => !c.waiting.has(r.id) && takesColumn(r, r.widgets, layout))
+      .map((r) => r.id),
+  );
+  for (const run of waitingRuns(c)) {
+    const onLayer = out.filter((r) => (r.layer ?? 0) === run.layer);
+    if (onLayer.some((r) => covers(r.area, run.area))) continue;
+    const show = onLayer.find((r) => shows.has(r.id) && stackedOn(r.area, run.area));
+    expect(show?.id, `the run at ${JSON.stringify(run.area)} is left blank; ${text}`).toBe(
+      undefined,
+    );
+  }
+}
+
+/** The four rules (#1153) and the run of show's (#1159): checked on one case, the failing one named. */
 function check(name: string, c: Case, order: () => readonly LayoutRegion[]): void {
   const text = caseText(name, c);
   expect(overlapping(c.regions), `the case itself overlaps; ${text}`).toEqual([]);
@@ -65,6 +113,7 @@ function check(name: string, c: Case, order: () => readonly LayoutRegion[]): voi
   );
   if (c.waiting.size === 0)
     expect(out, `nothing waits, yet a box grew; ${text}`).toEqual(c.regions);
+  showsTakeTheirRuns(c, out, text);
 }
 
 describe("the hand-over's rules on every built-in layout", () => {
@@ -117,8 +166,28 @@ describe("the hand-over's rules on zones tiled at random", () => {
   });
 });
 
+/**
+ * No line of the coming hours is left as its own box while a run of show big enough for its Hours
+ * page touches it over its columns (#1159): a run of show grown by one line takes the next too.
+ */
+function linesEndInAShow(
+  folded: readonly LayoutRegion[],
+  grid: Layout["grid"],
+  text: string,
+): void {
+  const has = (r: LayoutRegion, type: string) => r.widgets.every((w) => w.widget === type);
+  const shows = (r: LayoutRegion) =>
+    has(r, "agenda_now") && r.area.columns * 3 >= grid.columns && r.area.rows * 3 >= grid.rows;
+  for (const line of folded.filter((r) => has(r, "agenda_timeline"))) {
+    const show = folded.find(
+      (r) => shows(r) && (r.layer ?? 0) === (line.layer ?? 0) && stackedOn(r.area, line.area),
+    );
+    expect(show?.id, `${line.id} is not folded into the run of show; ${text}`).toBe(undefined);
+  }
+}
+
 describe("the coming hours fold into the run of show on zones tiled at random", () => {
-  it("does not depend on the regions' order, and folds over no other box", () => {
+  it("does not depend on the regions' order, folds over no other box, and leaves no line out", () => {
     const rnd = random(1088);
     for (let i = 0; i < 10_000; i++) {
       const grid = pick(rnd, [
@@ -133,6 +202,7 @@ describe("the coming hours fold into the run of show on zones tiled at random", 
       expect(areaMap(again), `the regions' order changes the fold; ${text}`).toEqual(
         areaMap(folded),
       );
+      linesEndInAShow(folded, grid, text);
     }
   });
 });

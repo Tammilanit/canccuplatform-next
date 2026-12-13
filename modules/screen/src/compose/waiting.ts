@@ -107,35 +107,52 @@ export function foldedLine(
 ): LayoutRegion[] {
   const out = [...boxes];
   // Top to bottom, into the run of show above before the one below: a run of show grown by one
-  // line meets the next, so the regions' order must not decide which comes first (#1154).
-  const lines = boxes
+  // line meets the next, so the regions' order must not decide which comes first (#1154). A line
+  // above the one folded meets it only then: the lines are tried again until none folds (#1159).
+  let lines = boxes
     .filter((r) => only(widgetsOf(r), "agenda_timeline"))
     .sort((a, b) => a.area.row - b.area.row || a.area.column - b.area.column);
-  for (const line of lines) {
-    const takes = (r: LayoutRegion): boolean =>
-      showsRunOfShow(widgetsOf(r)) &&
-      // Folded into a box too small for its Hours page, the line would never be drawn.
-      r.area.columns * 3 >= grid.columns &&
-      r.area.rows * 3 >= grid.rows &&
-      (r.layer ?? 0) === (line.layer ?? 0) &&
-      columnsMatch(r.area, line.area);
-    const above = out.findIndex((r) => takes(r) && r.area.row + r.area.rows === line.area.row);
-    const at =
-      above >= 0
-        ? above
-        : out.findIndex((r) => takes(r) && r.area.row === line.area.row + line.area.rows);
-    const show = out[at];
-    if (show === undefined) continue;
-    const row = Math.min(show.area.row, line.area.row);
-    out[at] = { ...show, area: { ...show.area, row, rows: show.area.rows + line.area.rows } };
-    out.splice(out.indexOf(line), 1);
+  for (let folded = true; folded;) {
+    const before = lines.length;
+    lines = lines.filter((line) => !fold(out, line, widgetsOf, grid));
+    folded = lines.length < before;
   }
   return out;
 }
 
-/** Runs over exactly the same columns that touch one above the other, joined (#984). */
-function stacks(left: readonly Run[]): Run[] {
-  const out: Run[] = [];
+/** Folds `line` into the run of show above or below it in `out`, if one takes it. */
+function fold(
+  out: LayoutRegion[],
+  line: LayoutRegion,
+  widgetsOf: (r: LayoutRegion) => readonly WidgetEntry[],
+  grid: { columns: number; rows: number },
+): boolean {
+  const takes = (r: LayoutRegion): boolean =>
+    showsRunOfShow(widgetsOf(r)) &&
+    // Folded into a box too small for its Hours page, the line would never be drawn.
+    r.area.columns * 3 >= grid.columns &&
+    r.area.rows * 3 >= grid.rows &&
+    (r.layer ?? 0) === (line.layer ?? 0) &&
+    columnsMatch(r.area, line.area);
+  const above = out.findIndex((r) => takes(r) && r.area.row + r.area.rows === line.area.row);
+  const at =
+    above >= 0
+      ? above
+      : out.findIndex((r) => takes(r) && r.area.row === line.area.row + line.area.rows);
+  const show = out[at];
+  if (show === undefined) return false;
+  const row = Math.min(show.area.row, line.area.row);
+  out[at] = { ...show, area: { ...show.area, row, rows: show.area.rows + line.area.rows } };
+  out.splice(out.indexOf(line), 1);
+  return true;
+}
+
+/**
+ * Runs over exactly the same columns that touch one above the other, joined (#984), each with the
+ * runs it joins, so a joined run handed takes its parts out of those left.
+ */
+function stacks(left: readonly Run[]): (Run & { parts: Run[] })[] {
+  const out: (Run & { parts: Run[] })[] = [];
   for (const r of [...left].sort((a, b) => a.area.row - b.area.row)) {
     const run = out.find(
       (o) =>
@@ -143,8 +160,11 @@ function stacks(left: readonly Run[]): Run[] {
         columnsMatch(o.area, r.area) &&
         o.area.row + o.area.rows === r.area.row,
     );
-    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area } });
-    else run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
+    if (run === undefined) out.push({ layer: r.layer, area: { ...r.area }, parts: [r] });
+    else {
+      run.area = { ...run.area, rows: r.area.row + r.area.rows - run.area.row };
+      run.parts.push(r);
+    }
   }
   return out;
 }
@@ -157,8 +177,8 @@ function stacks(left: readonly Run[]): Run[] {
  * drawn region over exactly its columns that touches it above, else below (#984): a blank band
  * across the screen, or a logo box under the hero, is what the background would show there.
  * Neighbours are found on the areas as grown so far: a region given two runs (one on each side)
- * takes both, and one that grew over other rows or columns takes no run that would carry it over
- * another box (#1121).
+ * takes both, one that grew over other rows or columns takes no run that would carry it over
+ * another box (#1121), and a run that met no taker is offered again once another has grown (#1159).
  */
 export function handedOver(
   regions: readonly LayoutRegion[],
@@ -170,8 +190,8 @@ export function handedOver(
   const drawn = regions.filter((r) => !waitingIds.has(r.id));
   const grown = new Map<LayoutRegion, Area>();
   const areaOf = (r: LayoutRegion): Area => grown.get(r) ?? r.area;
-  const left: Run[] = [];
-  for (const { layer, area: run } of runs(regions.filter((r) => waitingIds.has(r.id)))) {
+  /** Hands `run` to the run of show over its columns, else the box beside it: false if none. */
+  const handTo = ({ layer, area: run }: Run): boolean => {
     // A list that takes its column (#1088, frame 01c: the run of show) goes first, the one above
     // before the one below, as in the stacked pass: by place, never by the regions' order.
     const inColumn = (r: LayoutRegion): boolean =>
@@ -184,33 +204,51 @@ export function handedOver(
       const top = Math.min(area.row, run.row);
       const foot = Math.max(area.row + area.rows, run.row + run.rows);
       grown.set(column, { ...area, row: top, rows: foot - top });
-      continue;
+      return true;
     }
     const sameRows = (r: LayoutRegion): boolean =>
       (r.layer ?? 0) === layer && rowsMatch(areaOf(r), run);
     const taker =
       drawn.find((r) => sameRows(r) && areaOf(r).column + areaOf(r).columns === run.column) ??
       drawn.find((r) => sameRows(r) && areaOf(r).column === run.column + run.columns);
-    if (taker === undefined) {
-      left.push({ layer, area: run });
-      continue;
-    }
+    if (taker === undefined) return false;
     const area = areaOf(taker);
     const start = Math.min(area.column, run.column);
     const end = Math.max(area.column + area.columns, run.column + run.columns);
     grown.set(taker, { ...area, column: start, columns: end - start });
-  }
-  for (const { layer, area: run } of stacked ? stacks(left) : []) {
+    return true;
+  };
+  /** Hands a joined `run` to the box over its columns above it, else below: false if none. */
+  const handUpright = ({ layer, area: run }: Run): boolean => {
     const sameColumns = (r: LayoutRegion): boolean =>
       (r.layer ?? 0) === layer && columnsMatch(areaOf(r), run);
     const taker =
       drawn.find((r) => sameColumns(r) && areaOf(r).row + areaOf(r).rows === run.row) ??
       drawn.find((r) => sameColumns(r) && areaOf(r).row === run.row + run.rows);
-    if (taker === undefined) continue;
+    if (taker === undefined) return false;
     const area = areaOf(taker);
     const top = Math.min(area.row, run.row);
     const foot = Math.max(area.row + area.rows, run.row + run.rows);
     grown.set(taker, { ...area, row: top, rows: foot - top });
+    return true;
+  };
+  // A box grown by one run may meet another it did not before: the run of show made as wide as
+  // the run above it, as tall as a run that waited beyond the one it took, or a box grown down in
+  // the stacked pass now over a run's rows beside it. The runs left are tried again, beside first,
+  // the stacked pass only once none is handed beside, until none is handed (#1159).
+  let left = runs(regions.filter((r) => waitingIds.has(r.id)));
+  for (let handed = true; handed;) {
+    const before = left.length;
+    left = left.filter((run) => !handTo(run));
+    if (stacked && left.length === before) {
+      const taken = new Set(
+        stacks(left)
+          .filter(handUpright)
+          .flatMap((s) => s.parts),
+      );
+      left = left.filter((run) => !taken.has(run));
+    }
+    handed = left.length < before;
   }
   return drawn.map((r) => {
     const area = grown.get(r);
