@@ -107,6 +107,40 @@ describe("a bracket match's place for the hall", () => {
     });
   });
 
+  // Byes: a match of round 1 or 2 can feed the final, so the stage is the match's winner steps to
+  // its bracket's last match, not its round's index.
+  test("single elimination of 5 and 9: the bye-fed semi-final is the semi-final", () => {
+    const five = runOf("single_elimination", 5);
+    expect(bracketSpot(five, "m1-0")).toMatchObject({ round_name: "Round 1", match_name: "Match 1", advances_to: "the semi-final" }); // prettier-ignore
+    expect(bracketSpot(five, "m1-1")).toMatchObject({ round_name: "Semi-final", match_name: "Match 2", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(five, "m2-0")).toMatchObject({ round_name: "Semi-final", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(five, "m3-0")).toMatchObject({ round_name: "Final", advances_to: null });
+    const nine = runOf("single_elimination", 9);
+    expect(bracketSpot(nine, "m1-1")).toMatchObject({ round_name: "Round 1", advances_to: "the semi-final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m2-0")).toMatchObject({ round_name: "Round 2", advances_to: "the semi-final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m2-1")).toMatchObject({ round_name: "Semi-final", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m3-0")).toMatchObject({ round_name: "Semi-final", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m4-0")).toMatchObject({ round_name: "Final" });
+  });
+
+  test("double elimination of 5 and 9: the bye-fed upper semi-final, the lower rounds unchanged", () => {
+    const five = runOf("double_elimination", 5);
+    expect(bracketSpot(five, "m1-0")).toMatchObject({ round_name: "Upper round 1", advances_to: "upper semi-final" }); // prettier-ignore
+    expect(bracketSpot(five, "m1-1")).toMatchObject({ round_name: "Upper semi-final", advances_to: "upper final", drops_to: "the lower bracket" }); // prettier-ignore
+    expect(bracketSpot(five, "m2-0")).toMatchObject({ round_name: "Upper semi-final", advances_to: "upper final" }); // prettier-ignore
+    expect(bracketSpot(five, "m2-1")).toMatchObject({ round_name: "Lower round 1", advances_to: "lower round 2" }); // prettier-ignore
+    expect(bracketSpot(five, "m3-1")).toMatchObject({ round_name: "Lower round 2", advances_to: "lower final" }); // prettier-ignore
+    expect(bracketSpot(five, "m4-0")).toMatchObject({ round_name: "Lower final", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(five, "m5-0")).toMatchObject({ round_name: "Grand final" });
+    const nine = runOf("double_elimination", 9);
+    expect(bracketSpot(nine, "m2-0")).toMatchObject({ round_name: "Upper round 2", advances_to: "upper semi-final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m2-1")).toMatchObject({ round_name: "Upper semi-final", advances_to: "upper final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m3-0")).toMatchObject({ round_name: "Upper semi-final", advances_to: "upper final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m4-0")).toMatchObject({ round_name: "Upper final", advances_to: "the final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m5-0")).toMatchObject({ round_name: "Lower round 4", advances_to: "lower final" }); // prettier-ignore
+    expect(bracketSpot(nine, "m6-0")).toMatchObject({ round_name: "Lower final", advances_to: "the final" }); // prettier-ignore
+  });
+
   test("no format, or a match it does not know: nothing named", () => {
     const run = runOf("double_elimination", 4);
     expect(bracketSpot(run, "nope")).toBeNull();
@@ -135,6 +169,15 @@ describe("a bracket match before or from its semi-finals", () => {
     const run = runOf("double_elimination", 8, true);
     expect(late(run, ["m1-0", "m2-0", "m2-3", "m4-0", "m5-0", "m6-0", "m7-0"])).toEqual([false, true, false, false, true, true, true]); // prettier-ignore
   });
+
+  test.each([
+    ["single elimination of 5", "single_elimination", 5, ["m1-0", "m1-1", "m2-0", "m3-0"], [false, true, true, true]],
+    ["single elimination of 9", "single_elimination", 9, ["m1-1", "m2-0", "m2-1", "m3-0", "m4-0"], [false, false, true, true, true]],
+    ["double elimination of 5", "double_elimination", 5, ["m1-0", "m1-1", "m2-0", "m2-1", "m3-1", "m4-0"], [false, true, true, false, false, true]],
+    ["double elimination of 9", "double_elimination", 9, ["m2-0", "m2-1", "m3-0", "m4-0", "m5-0", "m6-0"], [false, true, true, true, false, true]],
+  ] as const)("%s: a bye-fed semi-final plays the whole run", (_, kind, n, ids, want) => {
+    expect(late(runOf(kind, n), [...ids])).toEqual(want);
+  }); // prettier-ignore
 
   test("a match the format does not know: not decided here", () => {
     expect(bracketLate(runOf("single_elimination", 8), "nope")).toBeNull();

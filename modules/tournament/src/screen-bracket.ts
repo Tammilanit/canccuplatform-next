@@ -52,15 +52,23 @@ function spotsOf(run: RunView): Map<string, Spot> | null {
   return spots;
 }
 
+/** Where the side that takes `from` of this match goes: the match that selects it. */
+const next = (spots: Map<string, Spot>, spot: Spot, from: "winner" | "losers") =>
+  [...spots.values()].find((s) => s.feeds.some((f) => f.from === from && key(f.round, f.group) === key(spot.round, spot.group))); // prettier-ignore
+
 /**
- * Where a round stands in its own bracket: its last round the final, the one before the semi-final
- * (a lower bracket's has none: its rounds pair winners with the upper's losers), else round n.
+ * Where a match stands in its own bracket, by its winner's steps to the bracket's last match, not
+ * by its round: with byes a round-1 match can feed the final. No step is the final, one the
+ * semi-final (a lower bracket has none: its rounds pair winners with the upper's losers), more
+ * round n, its round's place among the bracket's rounds.
  */
 function placeOf(spots: Map<string, Spot>, spot: Spot): "final" | "semi-final" | number {
+  let steps = 0;
+  for (let at = next(spots, spot, "winner"); at?.side === spot.side && steps < spots.size; at = next(spots, at, "winner")) steps += 1; // prettier-ignore
+  if (steps === 0) return "final";
+  if (steps === 1 && spot.side !== "lower") return "semi-final";
   const rounds = [...new Set([...spots.values()].filter((s) => s.side === spot.side).map((s) => s.round))]; // prettier-ignore
-  const n = rounds.indexOf(spot.round) + 1;
-  if (n === rounds.length) return "final";
-  return n === rounds.length - 1 && spot.side !== "lower" ? "semi-final" : n;
+  return rounds.indexOf(spot.round) + 1;
 }
 
 /** A round's name for the hall: "Upper semi-final", "Lower round 2", "Third place", "Grand final". */
@@ -92,10 +100,6 @@ export function bracketLate(run: RunView | null, matchId: unknown): boolean | nu
   if (at === null) return null;
   return at.spot.side === "final" || at.spot.side === "third" || typeof placeOf(at.spots, at.spot) === "string"; // prettier-ignore
 }
-
-/** Where the side that takes `from` of this match goes: the match that selects it. */
-const next = (spots: Map<string, Spot>, spot: Spot, from: "winner" | "losers") =>
-  [...spots.values()].find((s) => s.feeds.some((f) => f.from === from && key(f.round, f.group) === key(spot.round, spot.group))); // prettier-ignore
 
 /**
  * The match's round and number for the hall, where its winner plays next and where its loser

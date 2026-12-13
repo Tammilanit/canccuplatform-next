@@ -232,6 +232,25 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect(p).toMatchObject({ kind: "reveal", sequence: [{ frame: "winner", seconds: 8 }] });
   });
 
+  // Byes: a match of an earlier round feeds the final, and it is a semi-final all the same.
+  test.each([
+    ["single elimination of 5", "single_elimination", 5, 1],
+    ["single elimination of 9", "single_elimination", 9, 2],
+    ["double elimination of 5", "double_elimination", 5, 1],
+    ["double elimination of 9", "double_elimination", 9, 2],
+  ] as const)("the bye-fed semi-final in a %s plays the winner and awards run", async (_, kind, n, round) => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, template: kind, label: "Cup" }); // prettier-ignore
+    await signUp(w, s.id, ...players(n));
+    const run = w.matches.runs.get(s.run_id) as RunView;
+    run.format = build_format({ kind, best_of: 1, final_best_of: 1 }, n) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
+    await w.matches.lock(s.run_id, true);
+    const semi = run.matches[1] as RunView["matches"][number];
+    Object.assign(semi, { round, group: 1 });
+    await w.matches.score(s.run_id, semi.id);
+    const p = await phase();
+    expect(p).toMatchObject({ kind: "reveal", sequence: [{ frame: "winner", seconds: 8 }] });
+  }); // prettier-ignore
+
   test("an award type takes an icon of the set, the medal by default", async () => {
     const s = await createSession(w, { label: "One" });
     const bad = await w.call("lead", "PATCH", `/api/tournament/tournaments/${s.tournament_id}`, {
