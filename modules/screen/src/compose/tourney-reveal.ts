@@ -143,9 +143,11 @@ function awardFrames(fields: Data, session: Data): Data[] {
 
 /**
  * A standings row: the shown place, the move as a marker ("–" for none, nothing when the place
- * before is not known), this session's points and the marks; "was 5th" when `told`.
+ * before is not known), this session's points and the marks; "was 5th" when `told`. `from` is its
+ * row in the old order (`from-3`, `from-below` past the shown rows), for the standings frame's
+ * slide from the old order to the new (tourney-motion.ts); `stay` when it keeps its row.
  */
-function boardRow(r: Data, i: number, size: number, told: boolean): Data {
+function boardRow(r: Data, i: number, size: number, told: boolean, from: string): Data {
   const [rank, before] = [num(r.rank) ?? i + 1, num(r.before)];
   const by = before === null ? 0 : before - rank;
   const gained = num(r.gained) ?? 0;
@@ -165,7 +167,21 @@ function boardRow(r: Data, i: number, size: number, told: boolean): Data {
     marks,
     // Lit: what this session changed for them (r3-08s4: moved, or a new award).
     lit: by !== 0 || marks.some((m) => m.fresh === "fresh") ? "lit" : "plain",
+    from,
   };
+}
+
+/**
+ * Each row's row in the old order: the rows with a place before, by that place (equal places in
+ * the new order), so shared places ("9, 9") and newcomers (no place before) leave no gap.
+ */
+function oldRows(all: Data[], shown: number): string[] {
+  const old = all.flatMap((r, i) => { const b = num(r.before); return b === null ? [] : [{ b, i }]; }).sort((x, y) => x.b - y.b || x.i - y.i); // prettier-ignore
+  const at = new Map(old.map((o, slot) => [o.i, slot]));
+  return all.map((_, i) => {
+    const slot = at.get(i);
+    return slot === undefined || slot === i ? "stay" : slot >= shown ? "from-below" : `from-${String(slot)}`; // prettier-ignore
+  });
 }
 
 /** The standings in columns on one screen: two up to 16, three at the floor up to 40, then "+N more". */
@@ -178,7 +194,9 @@ export function boardView(standings: Data | null, facts: ZoneFacts): Data | null
   // A change of one or two rows (a team match's award, 08t3) is told in full: "was 5th".
   const moved = all.filter((r, i) => num(r.before) !== null && num(r.before) !== (num(r.rank) ?? i + 1)).length; // prettier-ignore
   const told = moved > 0 && moved <= TOLD;
-  const rows = (over ? all.slice(0, ONE_SCREEN - 1) : all).map((r, i) => boardRow(r, i, size, told)); // prettier-ignore
+  const shown = over ? ONE_SCREEN - 1 : all.length;
+  const from = oldRows(all, shown);
+  const rows = all.slice(0, shown).map((r, i) => boardRow(r, i, size, told, from[i] ?? "stay")); // prettier-ignore
   const cols = all.length > TWO_COLUMNS ? 3 : 2;
   const per = Math.ceil(rows.length / cols);
   const columns = Array.from({ length: cols }, (_, c) => ({ rows: rows.slice(c * per, (c + 1) * per) })).filter((c) => c.rows.length > 0); // prettier-ignore

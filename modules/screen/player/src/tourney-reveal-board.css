@@ -345,7 +345,7 @@
     content: " · ";
   }
 
-  /* Rows slide in from the old order (a fade and a lift; the move marker pops). */
+  /* A lit row that keeps its row (a new award, a newcomer) fades in with a lift. */
   @keyframes canccu-tr-row {
     from {
       opacity: 0;
@@ -354,5 +354,21 @@
   }
   .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-row--lit {
     animation: canccu-tr-row 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
+  }
+  /*
+   * The standings frame's moved rows slide from their row in the old order to the new (r3-08s4),
+   * over the rows they pass; tourney-motion.ts measures how far, across the columns too. At the
+   * `none` level they sit in the new order.
+   */
+  @keyframes canccu-tr-slide {
+    from {
+      transform: translate(var(--canccu-tr-dx, 0), var(--canccu-tr-dy, 0));
+    }
+  }
+  .canccu-layout:not([data-motion="none"])
+    .canccu-widget__tr-frame.canccu-is-on
+    .canccu-widget__tr-row[class*="canccu-widget__tr-row--from-"] {
+    z-index: 1;
+    animation: canccu-tr-slide 1400ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both;
   }
 }

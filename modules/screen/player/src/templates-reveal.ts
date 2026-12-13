@@ -116,7 +116,8 @@ const ROW: TreeNode = el(
     el("span", "tr-gain", [f("gained_text")]),
     el("strong", "tr-row-points", [f("points")]),
   ],
-  cls("tr-row", "lit", "zone"),
+  // Its row in the old order (`from-3`): a template holds no data- attribute (tourney-motion.ts).
+  cls("tr-row", "lit", "zone", "from"),
 );
 const COLUMNS: TreeNode = el("div", null, [sec("columns", el("ol", "tr-col", [sec("rows", ROW)]))], cls("tr-cols", "density")); // prettier-ignore
 const MORE: TreeNode = sec("more_text", el("p", "tr-more", [f("more_text")]));

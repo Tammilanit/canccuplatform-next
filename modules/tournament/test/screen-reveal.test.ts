@@ -225,7 +225,7 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     });
     await signUp(w, s.id, ...players(4));
     const run = w.matches.runs.get(s.run_id) as RunView;
-    run.format = build_format(params, 4) as unknown as RunView["format"];
+    run.format = build_format(params, 4) as unknown as NonNullable<RunView["format"]>;
     await w.matches.lock(s.run_id, true);
     await w.matches.score(s.run_id, run.matches[0]?.id ?? "");
     const p = await phase();

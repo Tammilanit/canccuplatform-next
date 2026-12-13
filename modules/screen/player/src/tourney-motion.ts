@@ -71,10 +71,60 @@ export function turnFrames(root: ParentNode, nowMs: number): void {
     frames.forEach((fr, i) => {
       const was = fr.classList.contains("canccu-is-on");
       fr.classList.toggle("canccu-is-on", i === on);
+      // Its rows measure their slide again the next time it comes on (slideRows).
+      if (i !== on) delete fr.dataset.canccuSlid;
       // A frame counts its numbers up as it comes on.
       if (!was && i === on) for (const n of fr.querySelectorAll<HTMLElement>(COUNT)) reset(n);
     });
   }
+}
+
+const ROW = "canccu-widget__tr-row";
+const FROM = `${ROW}--from-`;
+
+/** Where an element sits in the layout, transforms aside: a row mid-slide measures at rest. */
+function restAt(el: HTMLElement): { x: number; y: number } {
+  let [x, y, at]: [number, number, Element | null] = [0, 0, el];
+  for (; at instanceof HTMLElement; at = at.offsetParent) [x, y] = [x + at.offsetLeft, y + at.offsetTop]; // prettier-ignore
+  return { x, y };
+}
+
+/**
+ * The standings frame's rows slide from the old order to the new (#1090, r3-08s4: "rows sliding
+ * from the old order to the new"): each moved row is given, in the frame's own units, how far its
+ * row in the old order (`tr-row--from-3`, compose) lies from its own, and the look slides it from
+ * there to rest (tourney-reveal-board.css, none at the `none` motion level). Measured once per
+ * frame on, after the fits; the rows may sit in two or three columns, so a move can cross them.
+ */
+export function slideRows(root: ParentNode, again = true): void {
+  const frames = root.querySelectorAll<HTMLElement>(".canccu-widget__tr-frame.canccu-is-on:not([data-canccu-slid])"); // prettier-ignore
+  let later = false;
+  for (const frame of frames) {
+    const rows = [...frame.querySelectorAll<HTMLElement>(`.${ROW}`)];
+    // Not laid out yet (a screen's first draw is measured before its root is on the page).
+    if (!frame.isConnected || rows.every((r) => r.offsetWidth === 0)) {
+      later = rows.length > 0;
+      continue;
+    }
+    frame.dataset.canccuSlid = "";
+    const at = rows.map(restAt);
+    const last = rows.at(-1);
+    const below = Math.max(...at.map((p) => p.y)) + (last?.offsetHeight ?? 0);
+    rows.forEach((row, i) => {
+      const from = [...row.classList].find((c) => c.startsWith(FROM))?.slice(FROM.length);
+      if (from === undefined) return;
+      const here = at[i] ?? { x: 0, y: 0 };
+      const there = from === "below" ? { x: here.x, y: below } : at[Number(from)];
+      if (there === undefined) return;
+      row.style.setProperty("--canccu-tr-dx", `${String(there.x - here.x)}px`);
+      row.style.setProperty("--canccu-tr-dy", `${String(there.y - here.y)}px`);
+    });
+  }
+  // Once more on the next frame, before it paints: the slide waits 700 ms, so it starts right.
+  if (later && again)
+    requestAnimationFrame(() => {
+      slideRows(root, false);
+    });
 }
 
 /**

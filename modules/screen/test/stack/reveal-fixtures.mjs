@@ -78,6 +78,8 @@ function row([rank, name, points, by, gained, marks, was = null], i, cut = 4) {
     move: by === 0 ? { dir: "flat", by: "–" } : { dir: by > 0 ? "up" : "down", by: Math.abs(by) }, was_text: was,
     gained_text: gained > 0 ? `+${gained}` : null, marks,
     lit: by !== 0 || marks.some((m) => m.fresh === "fresh") ? "lit" : "plain",
+    // Its row in the old order, for the standings frame's slide (compose's boardView).
+    from: by === 0 ? "stay" : `from-${i + by}`,
   }; // prettier-ignore
 }
 

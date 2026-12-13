@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { drawWidget } from "../player/src/widget.js";
-import { turnFrames, turnPages } from "../player/src/tourney-motion.js";
+import { slideRows, turnFrames, turnPages } from "../player/src/tourney-motion.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 
@@ -46,7 +46,7 @@ const REVEAL = {
   },
 };
 
-function drawn(seconds: number): HTMLElement {
+function drawn(seconds: number, reveal: Record<string, unknown> = REVEAL): HTMLElement {
   const facts = {
     now: new Date(NOW.getTime() + seconds * 1000),
     timeZone: "UTC",
@@ -57,7 +57,7 @@ function drawn(seconds: number): HTMLElement {
     venue: null,
     ticker: { text: null, until: null, source: null },
     tourney: {
-      phase: { kind: "reveal", hype: "after", purpose: "tournament_session", session: SESSION, since: NOW.toISOString(), ...REVEAL }, // prettier-ignore
+      phase: { kind: "reveal", hype: "after", purpose: "tournament_session", session: SESSION, since: NOW.toISOString(), ...reveal }, // prettier-ignore
       bracket: null,
       leaderboard: null,
       progress: null,
@@ -110,6 +110,37 @@ describe("the reveal's frames in the player (#1090)", () => {
     expect(rows[3]?.querySelector(".canccu-widget__move--flat")?.textContent).toBe("–");
     expect(texts(el, ".canccu-widget__tr-board .canccu-widget__tr-was")).toEqual(["was 2nd", "was 1st", "", "", ""]); // prettier-ignore
     expect(el.querySelector(".canccu-widget__tr-line-strong")?.textContent).toBe("2nd Pike · 3rd Kestrel"); // prettier-ignore
+  });
+
+  it("slides each moved standings row from its row in the old order, across the columns too", () => {
+    // Player Six drops from 1st to 5th, and the rest each climb one.
+    const before = [2, 3, 4, 5, 1];
+    const rows = REVEAL.standings.rows.map((r, i) => ({ ...r, before: before[i] }));
+    const el = drawn(30, { ...REVEAL, standings: { ...REVEAL.standings, rows } });
+    const board = [...el.querySelectorAll<HTMLElement>(".canccu-widget__tr-board .canccu-widget__tr-row")]; // prettier-ignore
+    // Two columns of three and two: each row's place at rest in the frame's units.
+    board.forEach((row, i) => {
+      const place = { offsetLeft: i < 3 ? 0 : 600, offsetTop: (i % 3) * 100, offsetWidth: 500, offsetHeight: 80, offsetParent: null }; // prettier-ignore
+      for (const [k, v] of Object.entries(place)) Object.defineProperty(row, k, { value: v });
+    });
+    const slid = () => board.map((r) => [r.style.getPropertyValue("--canccu-tr-dx"), r.style.getPropertyValue("--canccu-tr-dy")]); // prettier-ignore
+    // Not on yet, or on but not on the page yet: nothing measured.
+    const none = () => slid().flat().every((v) => v === ""); // prettier-ignore
+    turnFrames(el, NOW.getTime() + 2000);
+    slideRows(el);
+    expect(none()).toBe(true);
+    turnFrames(el, NOW.getTime() + 30_000);
+    slideRows(el, false);
+    expect(none()).toBe(true);
+    document.body.append(el);
+    slideRows(el);
+    expect(slid()).toEqual([
+      ["0px", "100px"], // Nova, now 1st, was 2nd: one row down
+      ["0px", "100px"],
+      ["600px", "-200px"], // Kestrel, now 3rd, was 4th: the other column's first row
+      ["0px", "100px"],
+      ["-600px", "-100px"], // Player Six, now 5th, was 1st
+    ]);
   });
 
   it("after the run draws the recap with its clip and the standings as pages", () => {

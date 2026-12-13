@@ -226,6 +226,20 @@ describe("the reveal's full frames (#1090)", () => {
     expect(board?.legend).toEqual([{ icon: "medal", name: "MVP" }, { icon: "medal", name: "Clutch" }, { icon: "medal", name: "Iron wall" }]); // prettier-ignore
   });
 
+  it("gives each row its row in the old order, for the slide from the old order to the new", () => {
+    const from = (rows: Data[], all = rows.length) => ((boardView({ ...STANDINGS, rows }, facts(NOW)) as Data).columns as Data[]).flatMap((c) => (c.rows as Data[]).map((r) => r.from)).slice(0, all); // prettier-ignore
+    // STANDINGS: Nova 2nd → 1st, Player Five 1st → 2nd, Kestrel stays, Pike 5th → 4th, Juno 4th → 5th.
+    expect(from(STANDINGS.rows)).toEqual(["from-1", "from-0", "stay", "from-4", "from-3", "stay"]);
+    // Shared places keep the new order among them; a newcomer leaves no gap in the old order.
+    const shared = [row(1, "Juno", 9, 3), row(2, "Nova", 8, 1), row(3, "Newcomer", 7, null), row(4, "Pike", 6, 1)]; // prettier-ignore
+    expect(from(shared)).toEqual(["from-2", "from-0", "stay", "from-1"]);
+    // A cup's first session: nobody had a place, nobody slides.
+    expect(from([row(1, "Nova", 3, null), row(2, "Juno", 2, null)])).toEqual(["stay", "stay"]);
+    // Past one screen: a row that was below the shown rows comes up from below.
+    const many = Array.from({ length: 45 }, (_, i) => row(i + 1, `Player ${String(i + 1)}`, 60 - i, i === 0 ? 45 : i)); // prettier-ignore
+    expect(from(many, 3)).toEqual(["from-below", "from-0", "from-1"]);
+  });
+
   it("lays 16 in two columns, 40 in three, and more as +N more", () => {
     const many = (n: number) => ({ ...STANDINGS, rows: Array.from({ length: n }, (_, i) => row(i + 1, `Player ${String(i + 1)}`, 60 - i, i + 1)) }); // prettier-ignore
     const cols = (n: number) => ((boardView(many(n), facts(NOW)) as Data).columns as Data[]).map((c) => (c.rows as Data[]).length); // prettier-ignore
