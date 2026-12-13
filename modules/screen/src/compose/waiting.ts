@@ -85,9 +85,12 @@ export function runs(waiting: readonly LayoutRegion[]): Run[] {
 const columnsMatch = (a: Area, b: Area): boolean =>
   a.column === b.column && a.columns === b.columns;
 
-/** A box of the coming hours only, or the run of show (#1088): the pair one box draws. */
-const only = (ws: readonly WidgetEntry[], type: string) =>
-  ws.length > 0 && ws.every((w) => w.widget === type);
+/**
+ * A box of the coming hours only (a line), or the run of show (#1088): the pair one box draws. A
+ * box of no widgets is no line.
+ */
+export const isLine = (ws: readonly WidgetEntry[]): boolean =>
+  ws.length > 0 && ws.every((w) => w.widget === "agenda_timeline");
 export const showsRunOfShow = (ws: readonly WidgetEntry[]): boolean =>
   ws.some((w) => w.widget === "agenda_now");
 
@@ -96,10 +99,12 @@ export const showsRunOfShow = (ws: readonly WidgetEntry[]): boolean =>
  * of the screen each way, the player's floor for its Hours page (player/src/run-of-show.ts). A
  * strip (Hero's, Ambient's) keeps its one page and its size.
  */
-export const takesColumn = (r: LayoutRegion, ws: readonly WidgetEntry[], layout: Layout): boolean =>
-  showsRunOfShow(ws) &&
-  r.area.columns * 3 >= layout.grid.columns &&
-  r.area.rows * 3 >= layout.grid.rows;
+export const takesColumn = (
+  r: LayoutRegion,
+  ws: readonly WidgetEntry[],
+  grid: Layout["grid"],
+): boolean =>
+  showsRunOfShow(ws) && r.area.columns * 3 >= grid.columns && r.area.rows * 3 >= grid.rows;
 
 /**
  * The coming hours stacked on the run of show fold into it (#1088, frame 01c): the run of show
@@ -115,7 +120,7 @@ export function foldedLine(
   // line meets the next, so the regions' order must not decide which comes first (#1154). A line
   // above the one folded meets it only then: the lines are tried again until none folds (#1159).
   let lines = boxes
-    .filter((r) => only(widgetsOf(r), "agenda_timeline"))
+    .filter((r) => isLine(widgetsOf(r)))
     .sort((a, b) => a.area.row - b.area.row || a.area.column - b.area.column);
   for (let folded = true; folded;) {
     const before = lines.length;
@@ -133,10 +138,8 @@ function fold(
   grid: { columns: number; rows: number },
 ): boolean {
   const takes = (r: LayoutRegion): boolean =>
-    showsRunOfShow(widgetsOf(r)) &&
     // Folded into a box too small for its Hours page, the line would never be drawn.
-    r.area.columns * 3 >= grid.columns &&
-    r.area.rows * 3 >= grid.rows &&
+    takesColumn(r, widgetsOf(r), grid) &&
     (r.layer ?? 0) === (line.layer ?? 0) &&
     columnsMatch(r.area, line.area);
   const above = out.findIndex((r) => takes(r) && r.area.row + r.area.rows === line.area.row);
@@ -176,7 +179,10 @@ function stacks(left: readonly Run[]): Part[] {
 
 type Part = Run & { parts: Run[] };
 
-/** The legal takers' sides (#416, #984, #1088): along the run's whole side, above or below… */
+/**
+ * The legal takers' sides (#416, #984, #1088): along the run's whole side, above or below…
+ * Exported so the property tests judge by these, not a copy (#1175).
+ */
 export const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
   columnsMatch(a, run) && (a.row + a.rows === run.row || a.row === run.row + run.rows);
 /** …or on its left or right. */
