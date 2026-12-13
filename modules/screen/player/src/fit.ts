@@ -19,6 +19,20 @@ export function measureEpoch(): string {
 export function restyled(): void {
   styles += 1;
 }
+/**
+ * The box's own scale: Arcade's entrance draws a new box at `scale(0.94)` (screen.css), in the
+ * tick that fits it. Rects are drawn sizes, while a fit's room, padding and the widths it sets are
+ * layout sizes, so a fitter divides rects by it (or scales its px by it); a fit measured
+ * mid-entrance would keep its narrower result once the box is whole (#1188: two names cut in "…"),
+ * as its key holds no scale.
+ */
+export function scaleOf(box: Element): number {
+  const transform = getComputedStyle(box).transform;
+  if (transform === "" || transform === "none" || typeof DOMMatrixReadOnly !== "function") return 1;
+  const m = new DOMMatrixReadOnly(transform);
+  return Math.hypot(m.a, m.b) || 1;
+}
+
 const watched = new WeakSet<object>();
 
 function watchFonts(): void {

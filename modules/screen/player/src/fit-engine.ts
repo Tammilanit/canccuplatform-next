@@ -11,7 +11,7 @@ import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
 import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
-import { measureEpoch } from "./fit.js";
+import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis } from "./graph-axis.js";
 import { fitBand } from "./overlay-room.js";
 import { contentEnd, fitAgendaRows, fitGameRows, overflows } from "./rows-fit.js";
@@ -30,19 +30,6 @@ const AWAY = "data-fit-away";
 function setStep(box: HTMLElement, step: number, lean: boolean): void {
   box.style.setProperty("--canccu-fit-step", String(step));
   box.toggleAttribute("data-fit-lean", lean);
-}
-
-/**
- * The box's own scale: Arcade's entrance draws a new box at `scale(0.94)` (screen.css), in the
- * tick that fits it. Rects are drawn sizes and the plan's room is a layout size, so each rect is
- * divided by it; a plan measured mid-entrance would keep its narrower names once the box is whole
- * (#1188: two names cut in "…"), as its key holds no scale.
- */
-function scaleOf(box: HTMLElement): number {
-  const transform = getComputedStyle(box).transform;
-  if (transform === "" || transform === "none" || typeof DOMMatrixReadOnly !== "function") return 1;
-  const m = new DOMMatrixReadOnly(transform);
-  return Math.hypot(m.a, m.b) || 1;
 }
 
 /** The text's own width, not its box's (a name in a grid cell is as wide as its cell), unscaled. */
