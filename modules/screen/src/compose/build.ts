@@ -221,7 +221,7 @@ function settled(
       input,
     ) ??
     handedOver(swapped, waiting, stacked, (r) =>
-      takesColumn(r, boxWidgets(r, input.zone.regions), layout),
+      takesColumn(r, boxWidgets(r, input.zone.regions), layout.grid),
     );
   let waiting = new Set<string>();
   for (;;) {

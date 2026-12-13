@@ -8,12 +8,18 @@ import type { BuildInput } from "../src/compose/build.js";
 import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
 import type { Area, Layout, LayoutRegion } from "../src/compose/layouts.js";
 import { traded } from "../src/compose/showcase.js";
+// Every rule the properties name (a line, a run of show, a run, touching) is compose's own
+// export, never a copy here that drifts from it (#1175, REVIEW.md).
 import {
   foldedLine,
   handedOver,
+  isLine,
   isUpright,
   showsRunOfShow,
   takesColumn,
+  touchesAboveOrBelow,
+  touchesBeside,
+  waitingRuns,
 } from "../src/compose/waiting.js";
 import { facts, overlapping } from "./waiting-kit.js";
 import {
@@ -52,43 +58,10 @@ const caseText = (name: string, c: Case): string =>
 const areaMap = (regions: readonly { id: string; area: Area }[]): Record<string, Area> =>
   Object.fromEntries(regions.map((r) => [r.id, r.area]));
 
-const handOver = (c: Case, regions = c.regions): readonly LayoutRegion[] => {
-  const layout = { grid: c.grid } as Layout;
-  return handedOver(regions, c.waiting, c.stacked, (r) =>
-    c.runOfShow ? takesColumn(r, r.widgets, layout) : false,
+const handOver = (c: Case, regions = c.regions): readonly LayoutRegion[] =>
+  handedOver(regions, c.waiting, c.stacked, (r) =>
+    c.runOfShow ? takesColumn(r, r.widgets, c.grid) : false,
   );
-};
-
-/** Whether `a` and `b` touch one above the other over exactly the same columns. */
-const stackedOn = (a: Area, b: Area): boolean =>
-  a.column === b.column &&
-  a.columns === b.columns &&
-  (a.row + a.rows === b.row || b.row + b.rows === a.row);
-
-/** The waiting boxes joined side by side over the same rows and layer: the runs handed over. */
-function waitingRuns(c: Case): { layer: number; area: Area }[] {
-  const out: { layer: number; area: Area }[] = [];
-  const waiting = c.regions.filter((r) => c.waiting.has(r.id));
-  for (const r of [...waiting].sort((a, b) => a.area.column - b.area.column)) {
-    const layer = r.layer ?? 0;
-    const run = out.find(
-      (o) =>
-        o.layer === layer &&
-        o.area.row === r.area.row &&
-        o.area.rows === r.area.rows &&
-        o.area.column + o.area.columns === r.area.column,
-    );
-    if (run === undefined) out.push({ layer, area: { ...r.area } });
-    else run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
-  }
-  return out;
-}
-
-/** Whether `a` and `b` touch side by side over exactly the same rows. */
-const besideOf = (a: Area, b: Area): boolean =>
-  a.row === b.row &&
-  a.rows === b.rows &&
-  (a.column + a.columns === b.column || b.column + b.columns === a.column);
 
 /**
  * Nothing left blank (#1166): no waiting run is left to the background while a drawn box touching
@@ -97,18 +70,18 @@ const besideOf = (a: Area, b: Area): boolean =>
  * boxes are taken as grown, so one grown by another run must take the runs it then meets.
  */
 function nothingLeftBlank(c: Case, out: readonly LayoutRegion[], text: string): void {
-  const layout = { grid: c.grid } as Layout;
   const own = new Map(c.regions.map((r) => [r.id, r]));
   const show = (id: string): boolean => {
     const r = own.get(id) as LayoutRegion;
-    return c.runOfShow && takesColumn(r, r.widgets, layout);
+    return c.runOfShow && takesColumn(r, r.widgets, c.grid);
   };
-  for (const run of waitingRuns(c)) {
+  for (const run of waitingRuns(c.regions.filter((r) => c.waiting.has(r.id)))) {
     const onLayer = out.filter((r) => (r.layer ?? 0) === run.layer);
     if (onLayer.some((r) => covers(r.area, run.area))) continue;
     const taker = onLayer.find(
       (r) =>
-        besideOf(r.area, run.area) || ((c.stacked || show(r.id)) && stackedOn(r.area, run.area)),
+        touchesBeside(r.area, run.area) ||
+        ((c.stacked || show(r.id)) && touchesAboveOrBelow(r.area, run.area)),
     );
     expect(taker?.id, `the run at ${JSON.stringify(run.area)} is left blank; ${text}`).toBe(
       undefined,
@@ -212,13 +185,12 @@ function linesEndInAShow(
   grid: Layout["grid"],
   text: string,
 ): void {
-  // The run of show by compose's own rule (showsRunOfShow), so a box it counts is counted here.
-  const shows = (r: LayoutRegion) =>
-    showsRunOfShow(r.widgets) && r.area.columns * 3 >= grid.columns && r.area.rows * 3 >= grid.rows;
-  const isLine = (r: LayoutRegion) => r.widgets.every((w) => w.widget === "agenda_timeline");
-  for (const line of folded.filter(isLine)) {
+  for (const line of folded.filter((r) => isLine(r.widgets))) {
     const show = folded.find(
-      (r) => shows(r) && (r.layer ?? 0) === (line.layer ?? 0) && stackedOn(r.area, line.area),
+      (r) =>
+        takesColumn(r, r.widgets, grid) &&
+        (r.layer ?? 0) === (line.layer ?? 0) &&
+        touchesAboveOrBelow(r.area, line.area),
     );
     expect(show?.id, `${line.id} is not folded into the run of show; ${text}`).toBe(undefined);
   }
@@ -270,7 +242,7 @@ describe("the composed boxes' rules on every built-in layout", () => {
   ): BuildInput {
     const regions = Object.fromEntries(
       layout.regions.map((r) => {
-        const show = runOfShow && r.widgets.some((w) => w.widget === "agenda_now");
+        const show = runOfShow && showsRunOfShow(r.widgets);
         return [r.id, { widgets: waiting.includes(r.id) ? STATS : show ? SHOW : CLOCK }];
       }),
     );

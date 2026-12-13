@@ -55,8 +55,9 @@ interface Run {
 /**
  * Groups of waiting regions of one layer over the same rows that touch side by side: each whole
  * chain, built left to right, so neither the regions' order nor a mirror changes them (#1154).
+ * Exported for the property tests, which judge by compose's own runs (#1175).
  */
-function runs(waiting: readonly LayoutRegion[]): Run[] {
+export function waitingRuns(waiting: readonly LayoutRegion[]): Run[] {
   const sorted = [...waiting].sort(
     (a, b) =>
       a.area.column - b.area.column || a.area.row - b.area.row || (a.layer ?? 0) - (b.layer ?? 0),
@@ -79,9 +80,12 @@ function runs(waiting: readonly LayoutRegion[]): Run[] {
 const columnsMatch = (a: Area, b: Area): boolean =>
   a.column === b.column && a.columns === b.columns;
 
-/** A box of the coming hours only, or the run of show (#1088): the pair one box draws. */
-const only = (ws: readonly WidgetEntry[], type: string) =>
-  ws.length > 0 && ws.every((w) => w.widget === type);
+/**
+ * A box of the coming hours only (a line), or the run of show (#1088): the pair one box draws. A
+ * box of no widgets is no line.
+ */
+export const isLine = (ws: readonly WidgetEntry[]): boolean =>
+  ws.length > 0 && ws.every((w) => w.widget === "agenda_timeline");
 export const showsRunOfShow = (ws: readonly WidgetEntry[]): boolean =>
   ws.some((w) => w.widget === "agenda_now");
 
@@ -90,10 +94,12 @@ export const showsRunOfShow = (ws: readonly WidgetEntry[]): boolean =>
  * of the screen each way, the player's floor for its Hours page (player/src/run-of-show.ts). A
  * strip (Hero's, Ambient's) keeps its one page and its size.
  */
-export const takesColumn = (r: LayoutRegion, ws: readonly WidgetEntry[], layout: Layout): boolean =>
-  showsRunOfShow(ws) &&
-  r.area.columns * 3 >= layout.grid.columns &&
-  r.area.rows * 3 >= layout.grid.rows;
+export const takesColumn = (
+  r: LayoutRegion,
+  ws: readonly WidgetEntry[],
+  grid: Layout["grid"],
+): boolean =>
+  showsRunOfShow(ws) && r.area.columns * 3 >= grid.columns && r.area.rows * 3 >= grid.rows;
 
 /**
  * The coming hours stacked on the run of show fold into it (#1088, frame 01c): the run of show
@@ -109,7 +115,7 @@ export function foldedLine(
   // line meets the next, so the regions' order must not decide which comes first (#1154). A line
   // above the one folded meets it only then: the lines are tried again until none folds (#1159).
   let lines = boxes
-    .filter((r) => only(widgetsOf(r), "agenda_timeline"))
+    .filter((r) => isLine(widgetsOf(r)))
     .sort((a, b) => a.area.row - b.area.row || a.area.column - b.area.column);
   for (let folded = true; folded;) {
     const before = lines.length;
@@ -127,10 +133,8 @@ function fold(
   grid: { columns: number; rows: number },
 ): boolean {
   const takes = (r: LayoutRegion): boolean =>
-    showsRunOfShow(widgetsOf(r)) &&
     // Folded into a box too small for its Hours page, the line would never be drawn.
-    r.area.columns * 3 >= grid.columns &&
-    r.area.rows * 3 >= grid.rows &&
+    takesColumn(r, widgetsOf(r), grid) &&
     (r.layer ?? 0) === (line.layer ?? 0) &&
     columnsMatch(r.area, line.area);
   const above = out.findIndex((r) => takes(r) && r.area.row + r.area.rows === line.area.row);
@@ -170,9 +174,10 @@ function stacks(left: readonly Run[]): Part[] {
 
 type Part = Run & { parts: Run[] };
 
-const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
+// Touching along a whole side: exported so the property tests judge by these, not a copy (#1175).
+export const touchesAboveOrBelow = (a: Area, run: Area): boolean =>
   columnsMatch(a, run) && (a.row + a.rows === run.row || a.row === run.row + run.rows);
-const touchesBeside = (a: Area, run: Area): boolean =>
+export const touchesBeside = (a: Area, run: Area): boolean =>
   rowsMatch(a, run) &&
   (a.column + a.columns === run.column || a.column === run.column + run.columns);
 const cells = (a: Area): number => a.columns * a.rows;
@@ -223,7 +228,7 @@ export function handedOver(
     }
     return [];
   };
-  let left = runs(regions.filter((r) => waitingIds.has(r.id)));
+  let left = waitingRuns(regions.filter((r) => waitingIds.has(r.id)));
   for (;;) {
     let step = left.flatMap((run) => offer({ ...run, parts: [run] }, [column, beside]));
     if (step.length === 0 && stacked) step = stacks(left).flatMap((s) => offer(s, [upright]));
