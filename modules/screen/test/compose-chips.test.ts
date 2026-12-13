@@ -178,9 +178,7 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
     await h.close();
   });
 
-  it("is rebuilt when the chip falls due, and its version moves then", async () => {
-    h.clock.now = NOW;
-    const items = [quiet(45, 120)];
+  function refresher(items: AgendaItem[]) {
     const deps = {
       db: h.db,
       kv: h.kv,
@@ -190,12 +188,48 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
       zones: new MemoryZoneStore(new MemoryFanout()),
       now: () => h.clock.now,
     } as unknown as Parameters<typeof refreshZone>[0];
-    const refresh = () => withTenant("alpha", () => refreshZone(deps, context("alpha"), "alpha.test", "main")); // prettier-ignore
+    return () => withTenant("alpha", () => refreshZone(deps, context("alpha"), "alpha.test", "main")); // prettier-ignore
+  }
+
+  it("is rebuilt when the chip falls due, and its version moves then", async () => {
+    h.clock.now = NOW;
+    const refresh = refresher([quiet(45, 120)]);
     const before = await refresh();
     expect(before?.nextChangeAt).toBe(NOW + 15 * 60_000);
     h.clock.now = NOW + 15 * 60_000;
     const due = await refresh();
     expect(due?.version).toBe((before?.version ?? 0) + 1);
     expect(due?.nextChangeAt).toBe(NOW + 45 * 60_000);
+  });
+
+  // #1122: only the clock draws the chips, so a zone without one has nothing to rebuild for them.
+  it("keeps its version when no box draws a clock: a header of only the logo", async () => {
+    const logo = { widgets: [{ widget: "logo" }] };
+    const zone = (await call(h, "GET", "/api/screen/zones/main", { session: "admin" })).json<{
+      name: string;
+      layout_id: string | null;
+      regions: Record<string, unknown>;
+      revision: number;
+    }>();
+    const saved = await call(h, "PUT", "/api/screen/zones/main", {
+      session: "admin",
+      body: {
+        key: "main",
+        name: zone.name,
+        layout_id: zone.layout_id,
+        // Its own layout's header and the portrait one's (regions_by_layout, zone-layouts.test.ts).
+        regions: { ...zone.regions, header: logo },
+        regions_by_layout: { pulse_portrait: { header: logo } },
+        revision: zone.revision,
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+    h.clock.now = NOW;
+    const refresh = refresher([quiet(45, 120)]);
+    const before = await refresh();
+    expect(before?.nextChangeAt).not.toBe(NOW + 15 * 60_000);
+    h.clock.now = NOW + 15 * 60_000;
+    const due = await refresh();
+    expect(due?.version).toBe(before?.version);
   });
 });
