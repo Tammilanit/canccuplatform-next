@@ -77,4 +77,26 @@ describe.skipIf(!DATABASE_URL)("Score ready at the desk", () => {
     w.matches.down = false;
     expect(await published(base)).toBe(false);
   });
+
+  test("a row left out (skip) gets no points row: the published points are the preview's", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2", "p3"]);
+    lockRoster(w, s, ["p1", "p2", "p3"]);
+    const left = `e:${sideOf(w, s, "p3")}`;
+    const put = await w.call("mika", "PUT", `${base}/scoring`, {
+      placed: [sideOf(w, s, "p1")],
+      rows: { [left]: { status: "skip" } },
+    });
+    expect(put.statusCode).toBe(200);
+    const preview = (json(put).rows as { person: { name: string } | null; points: number | null }[])
+      .filter((r) => r.points !== null)
+      .map((r) => ({ name: r.person?.name, points: r.points }));
+    expect(preview.map((r) => r.name)).not.toContain("Player 3");
+    expect((await ready(base)).statusCode).toBe(200);
+    const { rows } = await pool.query(
+      `SELECT name, points FROM tournament_points WHERE session_id = $1 ORDER BY position`,
+      [s.id],
+    );
+    expect(rows).toEqual(expect.arrayContaining(preview));
+    expect(rows).toHaveLength(preview.length);
+  });
 });

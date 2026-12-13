@@ -239,6 +239,7 @@ export async function setKey(deps: AppDeps, request: FastifyRequest, apiKey: unk
 
 export async function revokeKey(deps: AppDeps, request: FastifyRequest) {
   const session = await integrations(deps, request);
+  checkWritable(request);
   const ctx = tenantOf(request);
   return deps.db.tenant(async (c) => {
     const had = await row(c);

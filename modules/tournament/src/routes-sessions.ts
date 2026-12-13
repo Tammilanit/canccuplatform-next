@@ -5,7 +5,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, invalid } from "./errors.js";
-import { storedArt, withArtFiles } from "./game-art.js";
+import { NO_ART, readArts, storedArt, withArtFiles } from "./game-art.js";
+import { resolveGame } from "./games.js";
 import { cancelRun } from "./knobs.js";
 import {
   CREW,
@@ -26,6 +27,7 @@ import {
   lockedNow,
   readNewSession,
 } from "./sessions.js";
+import { changedGame, gameOf } from "./session-game.js";
 import { seatFinalists } from "./routes-finals.js";
 import { mustSession, mustTournament, onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
@@ -57,7 +59,18 @@ export async function sessionWrite(
   status = 200,
 ): Promise<FastifyReply> {
   checkWritable(request);
-  const session = await crew(deps, request, rights);
+  return writeAs(deps, request, reply, await crew(deps, request, rights), fn, status);
+}
+
+/** sessionWrite for a person whose rights were checked already. */
+async function writeAs(
+  deps: AppDeps,
+  request: FastifyRequest<{ Params: { session: string } }>,
+  reply: FastifyReply,
+  session: Awaited<ReturnType<typeof crew>>,
+  fn: (w: Work, actor: Actor) => Promise<unknown>,
+  status = 200,
+): Promise<FastifyReply> {
   const actor = actorOf(session);
   return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
     const done = await onSession(deps, c, request.params.session, actor, (w) => fn(w, actor));
@@ -93,49 +106,59 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const actor = actorOf(session);
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
-    return withArtFiles(deps, (files) =>
-      idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-        const tournament =
-          typeof b.tournament_id === "string"
-            ? (await mustTournament(c, b.tournament_id)).id
-            : await defaultTournament(c, deps.now());
-        const n = await readNewSession(
-          deps,
-          request.headers.host ?? "",
-          b,
-          tournament,
-          idFor(request, "ts", "session"),
-        );
-        await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
-        await remember(c, {
-          tournament_id: tournament,
-          session_id: n.id,
-          action: "session.added",
-          actor,
-          at: deps.now(),
-        });
-        // A final made after the lead confirmed the finalists starts with them as its players.
-        if (n.is_final)
-          await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
-        const done = await onSession(deps, c, n.id, actor, (w) => {
-          w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
-          if (w.l.s.status === "registration_open")
-            w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
-          return Promise.resolve();
-        });
-        return { status: 201, body: sessionAnswer(done.after) };
-      }),
+    // The game and its art are read before the write: a slow link holds no lock (#1145).
+    const game = await resolveGame(deps, request.headers.host ?? "", gameOf(b));
+    const images = await readArts(deps, [{ url: game.art_url, before: NO_ART }]);
+    return withArtFiles(
+      deps,
+      (files) =>
+        idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+          const tournament =
+            typeof b.tournament_id === "string"
+              ? (await mustTournament(c, b.tournament_id)).id
+              : await defaultTournament(c, deps.now());
+          const n = readNewSession(game, b, tournament, idFor(request, "ts", "session"));
+          await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
+          await remember(c, {
+            tournament_id: tournament,
+            session_id: n.id,
+            action: "session.added",
+            actor,
+            at: deps.now(),
+          });
+          // A final made after the lead confirmed the finalists starts with them as its players.
+          if (n.is_final)
+            await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
+          const done = await onSession(deps, c, n.id, actor, (w) => {
+            w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
+            if (w.l.s.status === "registration_open")
+              w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
+            return Promise.resolve();
+          });
+          return { status: 201, body: sessionAnswer(done.after) };
+        }),
+      images,
     );
   });
 
   app.patch<P>("/api/tournament/sessions/:session", async (request, reply) => {
+    checkWritable(request);
+    const session = await crew(deps, request, [SETTINGS]);
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
-    return withArtFiles(deps, (files) =>
-      sessionWrite(deps, request, reply, [SETTINGS], async (w) => {
-        const host = request.headers.host ?? "";
-        await changeSession(deps, w, tenant, host, b, keyFor(request, "run"), files);
-      }),
+    // The game the change sends and its art are read before the write, from the session as it
+    // stands: the same link sent again reads nothing (#1145).
+    const { s } = await deps.db.tenant((c) => mustSession(c, request.params.session));
+    const game = await changedGame(deps, request.headers.host ?? "", b, s);
+    const url = game === null ? s.game_art_url : game.game.art_url;
+    const images = await readArts(deps, [{ url, before: storedArt(s) }]);
+    return withArtFiles(
+      deps,
+      (files) =>
+        writeAs(deps, request, reply, session, async (w) => {
+          await changeSession(deps, w, tenant, game, b, keyFor(request, "run"), files);
+        }),
+      images,
     );
   });
 

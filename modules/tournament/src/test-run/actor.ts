@@ -45,10 +45,16 @@ export function stageOf(ctx: TenantContext, app: Stage["app"], matches: Stage["m
   };
 }
 
-/** The first host address of a network: `10.0.0.0/24` → `10.0.0.1`, `fd00::/64` → `fd00::1`. */
+/**
+ * The first host address of a network: `10.0.0.0/24` → `10.0.0.1`, `fd00::/64` → `fd00::1`. A
+ * network of one or two addresses (a /32 or /31, an IPv6 /128), as a venue on a single address is
+ * kept, has no host part to add: its own address is the one.
+ */
 export function addressIn(cidr: string): string {
-  const net = cidr.split("/")[0] ?? "";
-  if (net.includes(":")) return net.endsWith("::") ? `${net}1` : net;
+  const [net = "", bits] = cidr.split("/");
+  const prefix = bits === undefined ? null : Number(bits);
+  if (net.includes(":")) return net.endsWith("::") && prefix !== 128 ? `${net}1` : net;
+  if (prefix !== null && prefix >= 31) return net;
   const parts = net.split(".").map(Number);
   if (parts.length !== 4) return net;
   parts[3] = Math.min(254, (parts[3] ?? 0) + 1);
