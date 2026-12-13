@@ -14,7 +14,7 @@ import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
-import { isFood, loadFood } from "./food.js";
+import { foodChangeAt, isFood, loadFood } from "./food.js";
 import { tickerNow } from "../ticker/store.js";
 import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
@@ -277,6 +277,10 @@ export async function composeZone(
   const entries = entriesOf(Object.values(views), read.zone);
   const used = typesOf(views);
   for (const e of entries) used.add(e.widget);
+  // Only a clock draws the header's chips (#1122): a zone without one is not rebuilt for them.
+  const drawsClock = used.has("clock");
+  // A Food box, or a pizza claim drawn as one, runs late and drops an old order by the clock too.
+  const drawsFood = used.has("food_status") || claims.some((o) => o.template === "pizza_placed");
   if (!withContent)
     for (const type of used) if (type !== "stats" && type !== "now_playing") used.delete(type);
   // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
@@ -326,7 +330,8 @@ export async function composeZone(
     soundEnds,
     tourneyChangeAt(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
-    chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey),
+    drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
+    drawsFood ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,
   ].filter((t) => t != null);
   return {
     fingerprint: zoneFingerprint({
@@ -345,7 +350,8 @@ export async function composeZone(
       scene: read.told.scene,
       prefetch: read.prefetch,
       // What the chips say moves with the clock, which the fingerprint leaves out.
-      chips: (viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? [],
+      chips: drawsClock ? ((viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? []) : [],
+      food: drawsFood ? viewOf("food_status", {}, facts) : null,
     }),
     zone: read.zone,
     showName: read.showName,

@@ -34,6 +34,8 @@ export interface FingerprintInput {
   prefetch?: readonly string[];
   /** The header's schedule chips (#1088): they appear and change their words by the clock alone. */
   chips?: readonly unknown[];
+  /** The Food box's view (#1122): an order runs late or leaves by the clock alone. */
+  food?: Record<string, unknown> | null;
 }
 
 /**
@@ -63,6 +65,7 @@ export function zoneFingerprint(input: FingerprintInput): string {
       : { prefetch: input.prefetch }),
     // Absent while none is due, as the preload, so a zone's version stays as it was before.
     ...(input.chips === undefined || input.chips.length === 0 ? {} : { chips: input.chips }),
+    ...(input.food == null ? {} : { food: input.food }),
   };
   return createHash("sha256").update(JSON.stringify(stable)).digest("base64url");
 }

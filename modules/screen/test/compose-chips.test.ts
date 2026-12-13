@@ -6,6 +6,7 @@
 import { withTenant } from "@canccu/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chipsChangeAt, headerChips } from "../src/compose/chips.js";
+import { applyFoodEvent } from "../src/compose/food.js";
 import type { FoodOrder } from "../src/compose/food.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
@@ -178,9 +179,7 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
     await h.close();
   });
 
-  it("is rebuilt when the chip falls due, and its version moves then", async () => {
-    h.clock.now = NOW;
-    const items = [quiet(45, 120)];
+  function refresher(items: AgendaItem[]) {
     const deps = {
       db: h.db,
       kv: h.kv,
@@ -190,12 +189,76 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
       zones: new MemoryZoneStore(new MemoryFanout()),
       now: () => h.clock.now,
     } as unknown as Parameters<typeof refreshZone>[0];
-    const refresh = () => withTenant("alpha", () => refreshZone(deps, context("alpha"), "alpha.test", "main")); // prettier-ignore
+    return () => withTenant("alpha", () => refreshZone(deps, context("alpha"), "alpha.test", "main")); // prettier-ignore
+  }
+
+  it("is rebuilt when the chip falls due, and its version moves then", async () => {
+    h.clock.now = NOW;
+    const refresh = refresher([quiet(45, 120)]);
     const before = await refresh();
     expect(before?.nextChangeAt).toBe(NOW + 15 * 60_000);
     h.clock.now = NOW + 15 * 60_000;
     const due = await refresh();
     expect(due?.version).toBe((before?.version ?? 0) + 1);
     expect(due?.nextChangeAt).toBe(NOW + 45 * 60_000);
+  });
+
+  /** The zone's header holds only the logo, in its own layout and the portrait one. */
+  async function logoOnly(): Promise<void> {
+    const logo = { widgets: [{ widget: "logo" }] };
+    const zone = (await call(h, "GET", "/api/screen/zones/main", { session: "admin" })).json<{
+      name: string;
+      layout_id: string | null;
+      regions: Record<string, unknown>;
+      revision: number;
+    }>();
+    const saved = await call(h, "PUT", "/api/screen/zones/main", {
+      session: "admin",
+      body: {
+        key: "main",
+        name: zone.name,
+        layout_id: zone.layout_id,
+        // Its own layout's header and the portrait one's (regions_by_layout, zone-layouts.test.ts).
+        regions: { ...zone.regions, header: logo },
+        regions_by_layout: { pulse_portrait: { header: logo } },
+        revision: zone.revision,
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+  }
+
+  // #1122: only the clock draws the chips, so a zone without one has nothing to rebuild for them.
+  it("keeps its version when no box draws a clock: a header of only the logo", async () => {
+    await logoOnly();
+    h.clock.now = NOW;
+    const refresh = refresher([quiet(45, 120)]);
+    const before = await refresh();
+    expect(before?.nextChangeAt).not.toBe(NOW + 15 * 60_000);
+    h.clock.now = NOW + 15 * 60_000;
+    const due = await refresh();
+    expect(due?.version).toBe(before?.version);
+  });
+
+  // The Food box runs late and lets an old order go by the clock too, with or without a clock.
+  it("is rebuilt when its Food box's order runs late, with no clock in the zone", async () => {
+    await logoOnly();
+    h.clock.now = NOW;
+    // Pizza's Order as its event carries it, placed 20 min ago and due in 40.
+    const placed = { id: "o7", seq: 7, state: "placed", pizzeria: { name: "Demo Pizzeria" }, placed_at: at(-20), estimate_at: at(40), revision: 1 }; // prettier-ignore
+    const event = { id: "e7", type: "pizza.order.placed", version: 1, time: at(-20), source: "pizza", tenant: "alpha", data: { order: placed } }; // prettier-ignore
+    await withTenant("alpha", () => applyFoodEvent(h.db, event));
+    const refresh = refresher([]);
+    const before = await refresh();
+    expect(before?.nextChangeAt).toBe(NOW + 40 * 60_000);
+    h.clock.now = NOW + 40 * 60_000;
+    const late = await refresh();
+    expect(late?.version).toBe((before?.version ?? 0) + 1);
+    // And again when it leaves, 3 h after it was placed: a minute before, nothing else is left.
+    h.clock.now = NOW + 159 * 60_000;
+    const still = await refresh();
+    expect(still?.nextChangeAt).toBe(NOW + 160 * 60_000);
+    h.clock.now = NOW + 160 * 60_000;
+    const gone = await refresh();
+    expect(gone?.version).toBe((still?.version ?? 0) + 1);
   });
 });
