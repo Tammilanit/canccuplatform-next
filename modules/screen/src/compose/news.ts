@@ -54,6 +54,44 @@ interface Mark {
   at: number | null;
 }
 
+/** What a bad read is logged on: the compose's logger (state.ts). */
+export interface NewsLog {
+  warn(obj: object, msg: string): void;
+}
+
+const isMark = (v: unknown): v is Mark =>
+  typeof v === "object" &&
+  v !== null &&
+  typeof (v as Mark).key === "string" &&
+  (typeof (v as Mark).at === "number" || (v as Mark).at === null);
+
+/** Each event's bad value last warned about: a preview never rewrites it, so it is read again. */
+const warned = new Map<string, string>();
+
+/**
+ * The stored marks, or none for a value that is not a JSON object (#1192): a bad value threw in
+ * every compose of the event until it expired, 6 h on, and its screens got no new state. Entries
+ * that are not a mark go; the next write stores what is left.
+ */
+function readMarks(store: string, raw: string | null, log?: NewsLog): Record<string, Mark> {
+  if (raw === null) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    if (warned.get(store) !== raw) {
+      warned.set(store, raw);
+      log?.warn({ key: store }, "news marks unreadable; read as none until the next write");
+    }
+    return {};
+  }
+  warned.delete(store);
+  return Object.fromEntries(Object.entries(parsed).filter(([, v]) => isMark(v)));
+}
+
 interface Composed {
   regions: { widgets: { widget: string; view: Record<string, unknown>; news_at?: string }[] }[];
 }
@@ -70,6 +108,7 @@ export async function markNews(
   now: Date,
   /** False for a preview (another time, a draft): it reads the marks, never moves them. */
   write = true,
+  log?: NewsLog,
 ): Promise<void> {
   const widgets = views.flatMap((v) => v.regions.flatMap((r) => r.widgets));
   const seen = new Map<string, string>();
@@ -79,8 +118,7 @@ export async function markNews(
   }
   if (seen.size === 0) return;
   const store = platformKey("screen", "news", tenantId);
-  const raw = await kv.get(store);
-  const marks = (raw === null ? {} : JSON.parse(raw)) as Record<string, Mark>;
+  const marks = readMarks(store, await kv.get(store), log);
   let changed = false;
   for (const [widget, key] of seen) {
     const prev = marks[widget];
