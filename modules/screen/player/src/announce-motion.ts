@@ -52,6 +52,13 @@ const levelIn = (box: HTMLElement): string =>
 const MOVING = ["canccu-ann--entering", "canccu-ann--reemphasis", "canccu-ann--second"];
 
 /**
+ * The seconds since `starts_at` when the box was first drawn: the endless motion's delay
+ * (announce-motion.css). Set once per box, so a redraw in place keeps it (slots.ts, refillSlot);
+ * set again, the running drift would jump ahead by the time the box was shown.
+ */
+export const ANN_SINCE = "--canccu-ann-since";
+
+/**
  * Brings every claimed announcement under `root` to `nowMs`. A redraw in place (an edit, or the
  * minute's new words) keeps the box and its `starts_at`, so nothing restarts: the entrance runs
  * only in its first two seconds, and the endless motion keeps the phase it was given.
@@ -70,8 +77,8 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
     const full = box.closest(".canccu-region--_full") !== null;
     const alive = full && (cardLevel === "info" || cardLevel === "important") && level !== "none";
     box.classList.toggle("canccu-ann--alive", alive);
-    if (box.style.getPropertyValue("--canccu-ann-since") === "")
-      box.style.setProperty("--canccu-ann-since", `${String((nowMs - startsAt) / 1000)}s`);
+    if (box.style.getPropertyValue(ANN_SINCE) === "")
+      box.style.setProperty(ANN_SINCE, `${String((nowMs - startsAt) / 1000)}s`);
     keepAmbient(box, alive, level === "calm" ? 0 : PARTICLES, (nowMs - startsAt) / 1000);
     // At `none` nothing moves: no class starts a picture, and the second line stays shown.
     const beat = level === "none" ? null : beatAt(startsAt, nowMs);

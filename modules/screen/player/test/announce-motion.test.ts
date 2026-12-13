@@ -108,28 +108,9 @@ describe("an announcement's motion on the screen", () => {
       expect(particles(box)).toBe(0);
     }
   }); // prettier-ignore
-
-  it("restarts nothing on a redraw in place: the phase stays, the entrance does not come back", () => {
-    const { root, box } = mount("important");
-    animateAnnouncements(root, at(0.5), "lively");
-    const phase = box.style.getPropertyValue("--canccu-ann-since");
-    // An edit: new texts in the same box, with the same start (screen.ts, redraw in place).
-    const fresh = drawWidget("announcement", null, {
-      title: "Pizza is here", body: "Order 8", level: "important", starts_at: iso(T0), qr: null,
-    }, null); // prettier-ignore
-    box.replaceChildren(...fresh.childNodes);
-    box.className = `${fresh.className} canccu-is-claim canccu-is-active`;
-    animateAnnouncements(root, at(40), "lively");
-    expect(has(box, "entering")).toBe(false);
-    expect(box.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
-    expect(particles(box)).toBe(14 + 12);
-    // The particles drawn again carry the phase they have now, not the start's.
-    const first = box.querySelector<HTMLElement>(".canccu-widget__ambient > i");
-    expect(first?.style.animationDelay).toBe("-40s");
-  });
 });
 
-describe("a withdrawn full screen", () => {
+describe("a full-screen claim, drawn by the screen", () => {
   let shift = 0;
   const host = { serverNow: () => at(30) + shift, reducedMotion: () => false };
   afterEach(() => {
@@ -161,5 +142,31 @@ describe("a withdrawn full screen", () => {
     screen.draw(state(null, "party"));
     expect(screen.root.dataset.takeover).toBeUndefined();
     expect(screen.root.dataset.breakin).toBeUndefined();
+  });
+
+  it("restarts nothing on a redraw in place: the phase stays, the entrance does not come back", () => {
+    const screen = new Screen(host);
+    const box = () =>
+      screen.root.querySelector<HTMLElement>(".canccu-widget--announcement.canccu-is-claim");
+    shift = at(0.5) - at(30);
+    // The server gives the card its start in its content too (contracts/screen.md).
+    const claim = { ...full, content: { ...full.content, starts_at: full.starts_at } };
+    screen.draw(state(claim, "lively"));
+    const first = box();
+    const phase = first?.style.getPropertyValue("--canccu-ann-since");
+    expect(phase).toBe("0.5s");
+    // An edit: new texts for the same claim, the same start (screen.ts, redraw in place).
+    shift = at(40) - at(30);
+    screen.draw(
+      state({ ...claim, content: { ...claim.content, body: "Tickets at the bar" } }, "lively"),
+    );
+    expect(box()).toBe(first);
+    expect(box()?.textContent).toContain("Tickets at the bar");
+    expect(has(first as HTMLElement, "entering")).toBe(false);
+    expect(first?.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
+    expect(particles(first as HTMLElement)).toBe(14 + 12);
+    // The particles drawn again carry the phase they have now, not the start's.
+    const dot = first?.querySelector<HTMLElement>(".canccu-widget__ambient > i");
+    expect(dot?.style.animationDelay).toBe("-40s");
   });
 });
