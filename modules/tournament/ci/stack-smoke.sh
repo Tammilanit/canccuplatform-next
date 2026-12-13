@@ -37,7 +37,12 @@ for _ in $(seq 1 36); do
   sleep 5
 done
 grep -q "^seen: .*last_call" "$t/status.txt" || { cat "$t/status.txt"; exit 1; }
-test_run cleanup | tee "$t/clean.txt"
-[ "$(tail -1 "$t/clean.txt")" = clean ]
-test_run cleanup --run "$run" | tee "$t/clean2.txt"
-[ "$(tail -1 "$t/clean2.txt")" = clean ]
+# The whole answer, its errors too, then the verdict: a cleanup that does not end with `clean`
+# names what is left above the failure (#1163).
+cleanup() {
+  test_run cleanup "$@" > "$t/clean.txt" 2>&1 || true
+  cat "$t/clean.txt"
+  [ "$(tail -1 "$t/clean.txt")" = clean ] || { echo "the cleanup did not end with clean: what it left is above"; exit 1; }
+}
+cleanup
+cleanup --run "$run"
