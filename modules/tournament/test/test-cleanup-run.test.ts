@@ -19,6 +19,8 @@ let pool: pg.Pool;
 let w: World;
 let calls: string[];
 let left: Record<string, Record<string, number>>;
+/** What a module makes of the run after its cleanup answered, seen by the first residue only. */
+let straggling: Record<string, Record<string, number>>;
 let failing: string | null;
 let boardRemoved: boolean;
 
@@ -35,7 +37,9 @@ function fake(module: string): ModuleCleaner {
     },
     residue: () => {
       calls.push(`${module}.residue`);
-      return Promise.resolve({ left: left[module] ?? {} });
+      const late = straggling[module];
+      delete straggling[module];
+      return Promise.resolve({ left: late ?? left[module] ?? {} });
     },
   };
 }
@@ -44,6 +48,7 @@ const deps = (): CleanupDeps => ({
   ...w.deps,
   streams: w.store,
   modules: Object.fromEntries(CLEANUP_ORDER.map((m) => [m, fake(m)])),
+  settleMs: 0,
 });
 const clean = (id = TEST_CUP) => withTenant("demo", () => cleanTestRun(deps(), "demo", id));
 const ledger = async () =>
@@ -64,6 +69,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     await seedTestCup(w);
     calls = [];
     left = {};
+    straggling = {};
     failing = null;
     boardRemoved = false;
   });
@@ -129,6 +135,29 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(report.clean).toBe(false);
     expect(formatReport(report)).toBe("notify.notify_notifications: 2");
     expect((await ledger())[0]?.finished_at).toBeNull();
+  });
+
+  // #1127: moments' tick fired an item story from its copy of the agenda after its cleanup answered.
+  test("what a module makes after its cleanup goes in another pass, and the run is clean", async () => {
+    straggling = { moments: { moments_story_runs: 1, moments_history: 2 } };
+    const report = await clean();
+    expect(calls.filter((c) => c.startsWith("moments."))).toEqual([
+      "moments.cleanup",
+      "moments.residue",
+      "moments.cleanup",
+      "moments.residue",
+    ]);
+    expect(calls.filter((c) => c === "notify.cleanup")).toHaveLength(1);
+    expect(report.clean).toBe(true);
+    expect(report.removed.moments).toMatchObject({ rows: 2 });
+    expect((await ledger())[0]?.finished_at).not.toBeNull();
+  });
+
+  test("what a module still holds after every pass is listed", async () => {
+    left = { moments: { moments_story_runs: 1 } };
+    const report = await clean();
+    expect(calls.filter((c) => c === "moments.cleanup").length).toBeGreaterThan(1);
+    expect(formatReport(report)).toBe("moments.moments_story_runs: 1");
   });
 
   test("a second cleanup after a clean one is a no-op that says clean", async () => {
