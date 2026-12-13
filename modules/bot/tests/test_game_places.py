@@ -4,6 +4,8 @@ until it changes again, so Top games' arrows hold over a 96-hour window instead 
 
 from __future__ import annotations
 
+import asyncio
+import time
 from datetime import timedelta
 
 import pytest
@@ -11,6 +13,7 @@ from conftest import Env
 from test_stats import HOUR, played
 from test_stats_window import internal, settings
 from valkey.exceptions import ConnectionError as ValkeyDown
+from valkey.exceptions import OutOfMemoryError, ReadOnlyError, ResponseError
 from valkey.exceptions import TimeoutError as ValkeyTimeout
 
 
@@ -101,3 +104,55 @@ async def test_a_valkey_outage_on_the_write_still_answers_the_places_read(
 
     env.keys.hash_write = broken  # type: ignore[assignment]
     assert await read(env) == [("Game C", 3), ("Game A", 1), ("Game B", 2)]
+
+
+# A store that is up but refuses writes: MISCONF after a failed save, OOM, a replica after failover.
+REFUSALS = [
+    ResponseError("MISCONF errors writing to disk"),
+    OutOfMemoryError("OOM command not allowed"),
+    ReadOnlyError("READONLY You can't write against a read only replica."),
+]
+
+
+@pytest.mark.parametrize("error", REFUSALS)
+async def test_a_store_that_refuses_writes_still_answers_the_places_read(
+    env: Env, error: Exception
+) -> None:
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+
+    async def refused(*_: object) -> None:
+        raise error
+
+    env.keys.hash_write = refused  # type: ignore[assignment]
+    assert await read(env) == [("Game C", 3), ("Game A", 1), ("Game B", 2)]
+
+
+# Screen gives up on the bot after 1.5 s (modules/screen/src/compose/sources.ts, READ_TIMEOUT_MS):
+# a hung store must cost the arrows well before then, not the list.
+SCREEN_GIVES_UP_S = 1.5
+
+
+async def hung(*_: object) -> None:
+    await asyncio.sleep(30)
+
+
+async def test_a_hung_store_on_the_read_answers_before_screen_gives_up(env: Env) -> None:
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+    env.keys.hash_read = hung  # type: ignore[assignment]
+    started = time.monotonic()
+    assert await read(env) == [("Game C", 1), ("Game A", 2), ("Game B", 3)]
+    assert time.monotonic() - started < SCREEN_GIVES_UP_S
+
+
+async def test_a_hung_store_on_the_write_answers_before_screen_gives_up(env: Env) -> None:
+    await three(env)
+    await read(env)
+    await played(env, HOUR - timedelta(hours=2), "Game C", "3", 500)
+    env.keys.hash_write = hung  # type: ignore[assignment]
+    started = time.monotonic()
+    assert await read(env) == [("Game C", 3), ("Game A", 1), ("Game B", 2)]
+    assert time.monotonic() - started < SCREEN_GIVES_UP_S
