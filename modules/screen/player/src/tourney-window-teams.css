@@ -140,51 +140,6 @@
     color: var(--canccu-tw-muted);
   }
 
-  /* The voice disc (r2 notes 2): a green headset in voice; a red one with a slow halo when not. */
-  .canccu-widget__tw-voice {
-    --canccu-tw-disc: var(--canccu-tw-green);
-    flex: none;
-    position: relative;
-    display: inline-block;
-    width: calc(3.8 * var(--canccu-u));
-    aspect-ratio: 1;
-    border-radius: 50%;
-    border: calc(0.25 * var(--canccu-u)) solid var(--canccu-tw-disc);
-    background: color-mix(in srgb, var(--canccu-tw-disc) 18%, transparent);
-    vertical-align: middle;
-  }
-  .canccu-widget__tw-voice::before {
-    content: "";
-    position: absolute;
-    inset: 18%;
-    background: var(--canccu-tw-disc);
-    /* A headset: the band and two cups. */
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z'/%3E%3C/svg%3E")
-      center / contain no-repeat;
-  }
-  .canccu-widget__tw-voice--out {
-    --canccu-tw-disc: var(--canccu-tw-red);
-    animation: canccu-tw-halo 1.8s ease-in-out infinite;
-  }
-  .canccu-widget__tw-voice--none {
-    visibility: hidden;
-  }
-  .canccu-widget__tw-voice--in {
-    animation: canccu-tw-pop 0.4s ease-out 1;
-  }
-  @keyframes canccu-tw-halo {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--canccu-tw-red) 40%, transparent);
-    }
-    100% {
-      box-shadow: 0 0 0 calc(1 * var(--canccu-u)) transparent;
-    }
-  }
-  @keyframes canccu-tw-pop {
-    50% {
-      transform: scale(1.2);
-    }
-  }
   .canccu-widget__tw-legend {
     display: flex;
     align-items: center;

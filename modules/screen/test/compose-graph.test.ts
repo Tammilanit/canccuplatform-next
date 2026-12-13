@@ -62,11 +62,12 @@ describe("a graph's bars and hours", () => {
       undefined,
       undefined,
     ]);
+    // The newest hour is now, its bar still filling: never named (#1102).
     expect(graphOf(hours, HERO_UNITS).points.map((p) => p.tick_text)).toEqual([
       undefined,
       "18:00",
       undefined,
-      "21:00",
+      undefined,
     ]);
     // An absent label, never an undefined one: the fingerprint and the player read the same JSON.
     expect("tick_text" in (graphOf(hours, BOX_UNITS).points[0] ?? {})).toBe(false);
@@ -82,19 +83,21 @@ describe("a graph's bars and hours", () => {
     ]);
   });
 
-  it("names the newest hour when none of its step falls among a few hours", () => {
+  it("names the last full hour, not now, when none of its step falls among a few hours (#1102)", () => {
     expect(graphOf(day(19, [5, 9, 7]), BOX_UNITS).points.map((p) => p.tick_text)).toEqual([
       undefined,
+      "20:00",
       undefined,
-      "21:00",
     ]);
     expect(graphOf(day(19, [5, 9, 7, 4, 2]), BOX_UNITS).points.map((p) => p.tick_text)).toEqual([
       undefined,
       undefined,
       undefined,
+      "22:00",
       undefined,
-      "23:00",
     ]);
+    // A single hour is all there is to name.
+    expect(graphOf(day(19, [5]), BOX_UNITS).points.map((p) => p.tick_text)).toEqual(["19:00"]);
   });
 
   it("names fewer hours the narrower its box, so the labels never meet", () => {
@@ -104,8 +107,9 @@ describe("a graph's bars and hours", () => {
     expect(named(BOX_UNITS)).toEqual(["00:00", "06:00", "12:00", "18:00"]);
     // The Portrait hero, a whole 9:16 screen wide, names every third hour as the Pulse hero does.
     expect(named(100)).toHaveLength(8);
-    // A box of 2 of 12 columns has no room for any step: only the newest hour is named (#548).
-    expect(named((2 / 12) * (1600 / 9))).toEqual(["23:00"]);
+    // A box of 2 of 12 columns has no room for any step: only the last full hour is named (#548,
+    // #1102).
+    expect(named((2 / 12) * (1600 / 9))).toEqual(["22:00"]);
   });
 
   it("spaces the labels by bar, so a gap of hours never brings two together (#548)", () => {
@@ -122,14 +126,12 @@ describe("a graph's bars and hours", () => {
     expect(points.flatMap((p) => p.tick_text ?? [])).toEqual(["06:00", "12:00", "18:00"]);
   });
 
-  it("leaves unnamed an hour the newest one's label, ending on the box's edge, would meet", () => {
+  it("never names the newest hour, now, though it falls on the step (#1102)", () => {
     const named = (units: number) =>
       graphOf(day(19, Array<number>(24).fill(10)), units).points.flatMap((p) => p.tick_text ?? []);
-    // The newest label, 18:00, moves left by about 3.3 units in a Dashboard box: 12:00 would meet it.
-    expect(named(BOX_UNITS)).toEqual(["00:00", "06:00", "18:00"]);
-    // Bars wide enough that the newest label hardly moves: every hour of the step stays.
-    expect(named(HERO_UNITS)).toEqual(["21:00", "00:00", "03:00", "06:00", "09:00", "12:00", "15:00", "18:00"]); // prettier-ignore
-    // The Portrait hero's bars are narrower: 15:00 would meet 18:00 there.
-    expect(named(100)).toEqual(["21:00", "00:00", "03:00", "06:00", "09:00", "12:00", "18:00"]);
+    // 18:00 is now: the last full hour of the step, 12:00 or 15:00, ends the axis.
+    expect(named(BOX_UNITS)).toEqual(["00:00", "06:00", "12:00"]);
+    expect(named(HERO_UNITS)).toEqual(["21:00", "00:00", "03:00", "06:00", "09:00", "12:00", "15:00"]); // prettier-ignore
+    expect(named(100)).toEqual(["21:00", "00:00", "03:00", "06:00", "09:00", "12:00", "15:00"]);
   });
 });

@@ -4,6 +4,7 @@
 // the checks, so the run stays cheap. A failure names the theme, the size, the view and the
 // element.
 import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
+import { axisProblems, headerProblems } from "../../../../packages/ui/src/layout-guard-lines.ts";
 import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
 import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
@@ -86,6 +87,9 @@ const PORTRAIT_VIEWS = [
   ...["claim-rail", "claim-hero", "claim-overlay", "claim-takeover"].map((view) => [`portrait-${view}`, claimed(view), null]),
 ]; // prettier-ignore
 
+// The Pulse with a chart as the hero's turn (#1102): its foot under the hours, every theme.
+const PULSE_VIEWS = [["pulse-chart-hero", GRAPH_HANDS["pulse-chart-hero"], GRAPH_DRAWN["pulse-chart-hero"]]]; // prettier-ignore
+
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
 /**
  * The fit sweep (fit-sweep.mjs, #1088), the group `fit` on a shard of its own (with the guard's
@@ -113,10 +117,13 @@ const passesOf = (theme, sweep) =>
         ...LANDSCAPE.map((size) => ({ size, layout: "dashboard", views: sweptIn(theme) })),
         ...(theme === PULSE_SWEEP.theme ? LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_SWEEP.views })) : []), // prettier-ignore
       ]
-    : GUARD_SIZES.map((size) => {
-        const portrait = size[1] > size[0];
-        return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
-      });
+    : [
+        ...GUARD_SIZES.map((size) => {
+          const portrait = size[1] > size[0];
+          return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
+        }),
+        ...LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_VIEWS })),
+      ];
 
 /** Every check of the run (`sweep`: the group `fit`'s), by name, for the dry run. */
 export const guardListed = (themes = THEMES, sweep = false) =>
@@ -182,7 +189,12 @@ export async function guardRun({
                 })(),
                 unhanded,
               ]);
-              const problems = await page.evaluate(layoutProblems);
+              // The boxes' rules, then the feet, axes and header line (layout-guard-lines.ts).
+              const problems = [
+                ...(await page.evaluate(layoutProblems)),
+                ...(await page.evaluate(axisProblems)),
+                ...(await page.evaluate(headerProblems)),
+              ];
               const { open: left, hit } = expectedOf(theme, size, view, problems);
               for (const e of hit) seen.add(e);
               if (left.length === 0) ok(`guard ${name}`);

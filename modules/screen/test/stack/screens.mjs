@@ -157,11 +157,18 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       } finally {
         await saveZone(demo, "main", { layout_id: null });
       }
-      // #787's strips and the tournament at 2K (screen-views.mjs), in this theme while published.
-      for (const [view, size] of themedViews(theme))
-        await attempt(nameOf(theme, view, size), () =>
-          handed(theme, view, size, (view.startsWith("living-") ? withLiving : withExtra)(view)),
-        );
+      // #787's strips and the 2K views (screen-views.mjs), in this theme while published; a view
+      // named with its layout is drawn on that layout, with its own hands.
+      for (const [view, size, id] of themedViews(theme))
+        await attempt(nameOf(theme, view, size), async () => {
+          if (id === undefined)
+            return handed(theme, view, size, (view.startsWith("living-") ? withLiving : withExtra)(view)); // prettier-ignore
+          try {
+            await layoutShot(theme, id, size, view);
+          } finally {
+            await saveZone(demo, "main", { layout_id: null });
+          }
+        });
     }
     for (const size of HD) {
       await attempt(nameOf("default", "photo", size), () =>
@@ -390,7 +397,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       } else if (![...RAIL_FREE, ...RAIL_HELD].includes(view)) settled = railSettled;
       await settled(page);
       if (showcase) await CLEAR_CHECKS[view]?.(page);
-      await EXTRA_CHECKS[view]?.(page);
+      await EXTRA_CHECKS[view]?.(page, theme);
       await playing(nameOf(theme, view, size), page);
       await close();
     }

@@ -16,6 +16,7 @@ named and counts in `others`."""
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -25,6 +26,7 @@ from canccu_kit import require_tenant
 from .catalogue import HIDDEN, place
 from .counts import HOUR
 from .deps import Deps
+from .game_places import last_places
 
 log = logging.getLogger(__name__)
 
@@ -190,16 +192,33 @@ def hours_of(minutes: int) -> float:
 
 
 async def top_games(
-    d: Deps, tenant: str, w: Window, end: datetime, hours: int | None = None
+    d: Deps,
+    tenant: str,
+    w: Window,
+    end: datetime,
+    hours: int | None = None,
+    *,
+    last_place: bool = False,
 ) -> tuple[list[dict[str, Any]], int]:
     """The top games of the window ending at `end`, each with its rank an hour earlier
     (`previous_rank`, None when it had no minutes then), and the player-minutes of every other
-    game, those past the top and those never named, which a screen shows as "Other games"."""
+    game, those past the top and those never named, which a screen shows as "Other games".
+    `last_place`: the screens' read, whose `previous_rank` is the rank before the game's last
+    change of place instead (game_places.py, #1108). A defaulted window's list is one no screen
+    shows (it drops the answer), so it holds every game in its place and leaves the kept places
+    alone: saving it would mark moves against places nobody saw."""
     now = await played(d, tenant, w.start(end, hours), end)
-    before = await played(d, tenant, w.start(end - HOUR, hours), end - HOUR)
-    ranks = {g["key"]: i for i, g in enumerate(before.games, start=1)}
+    listed = now.games[:TOP_GAMES]
+    ranks: Mapping[str, int | None]
+    if last_place and w.defaulted:
+        ranks = {g["key"]: i for i, g in enumerate(listed, start=1)}
+    elif last_place:
+        ranks = await last_places(d.keys, tenant, [g["key"] for g in listed])
+    else:
+        before = await played(d, tenant, w.start(end - HOUR, hours), end - HOUR)
+        ranks = {g["key"]: i for i, g in enumerate(before.games, start=1)}
     top = []
-    for g in now.games[:TOP_GAMES]:
+    for g in listed:
         entry: dict[str, Any] = {"game_id": g["game_id"], "name": g["name"]}
         if g["game_id"] is None:
             entry["application_id"] = g["application_id"]

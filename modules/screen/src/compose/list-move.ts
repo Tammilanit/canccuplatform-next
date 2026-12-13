@@ -1,7 +1,7 @@
 /**
  * A list's moves (contracts/screen.md, Trend arrows; #1030 D16–D20): a row's place now against
- * its place before. Top games measures before as an hour ago (the bot's ranks); Playing now and
- * Voice rooms as the 10 minutes before the last 10, the same windows as the count arrows, so a
+ * its place before. Top games measures before as its last place (the bot's ranks, #1108);
+ * Playing now and Voice rooms as the 10 minutes before the last 10, the same windows as the count arrows, so a
  * move holds at least 60 s and none shows under 20 minutes of counts.
  */
 import { TREND_HOLD_MS, TREND_WINDOW_MS } from "./stats.js";
