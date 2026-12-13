@@ -502,6 +502,28 @@ components:
               answered_at:
                 type: [string, "null"]
                 format: date-time
+              not_moved:
+                description: >-
+                  Only on a `moves` request, additive (#1118): the people of the bot's answer who were
+                  in voice but not moved, empty until it is answered.
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Person"
+                    - type: object
+                      required: [team, room]
+                      properties:
+                        team:
+                          type: [string, "null"]
+                        room:
+                          type: [object, "null"]
+                          properties:
+                            room_key:
+                              type: [string, "null"]
+                            channel_id:
+                              type: [string, "null"]
+                            name:
+                              type: [string, "null"]
         placements:
           type: [array, "null"]
           items:

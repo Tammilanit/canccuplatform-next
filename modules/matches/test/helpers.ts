@@ -264,7 +264,7 @@ export interface RunJson {
   runner: { user_id: string; name: string } | null;
   next_round_open: boolean;
   placements: { place: number | null; side_id: string; entrant_ids: string[] }[] | null;
-  requests: { id: string; kind: string; state: string }[];
+  requests: { id: string; kind: string; state: string; not_moved?: unknown[] }[];
   rooms: { room_key: string; channel_id: string }[];
 }
 

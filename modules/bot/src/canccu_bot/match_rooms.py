@@ -101,17 +101,13 @@ async def make(
             path = f"/guilds/{job.guild_id}/channels"
             created = await job.rest.request("POST", path, tenant=job.tenant, json=body)
             row = {"channel_id": str(created["id"]), "name": name, "team_id": team}
-            async with job.d.db.tenant(job.tenant) as conn:
-                await conn.execute(
-                    "INSERT INTO bot_match_rooms (run_id, room_key, channel_id, name, team_id,"
-                    " made_at) VALUES ($1, $2, $3, $4, $5, $6)",
-                    job.run_id,
-                    key,
-                    row["channel_id"],
-                    name,
-                    None if team is None else str(team),
-                    job.d.now(),
-                )
+            try:
+                await _store(job, key, row)
+            except Exception:
+                # Unstored, the room is invisible to the retry, the release and the backstop:
+                # the retry would make a second one and this one would stay in the guild.
+                await _unmake(job, row["channel_id"])
+                raise
             have[key] = row
             made.append(row["channel_id"])
             if on_made is not None:
@@ -120,6 +116,28 @@ async def make(
             {"channel_id": row["channel_id"], "name": row["name"], "team_id": row["team_id"]}
         )
     return channels, made
+
+
+async def _store(job: Job, key: str, row: dict[str, Any]) -> None:
+    team = row["team_id"]
+    async with job.d.db.tenant(job.tenant) as conn:
+        await conn.execute(
+            "INSERT INTO bot_match_rooms (run_id, room_key, channel_id, name, team_id,"
+            " made_at) VALUES ($1, $2, $3, $4, $5, $6)",
+            job.run_id,
+            key,
+            row["channel_id"],
+            row["name"],
+            None if team is None else str(team),
+            job.d.now(),
+        )
+
+
+async def _unmake(job: Job, channel: str) -> None:
+    try:
+        await job.rest.request("DELETE", f"/channels/{channel}", tenant=job.tenant)
+    except RestError:
+        log.warning("unstored room %s of %s not removed", channel, job.tenant, exc_info=True)
 
 
 async def ping_lobby(job: Job, channel_id: str, name: str) -> None:
