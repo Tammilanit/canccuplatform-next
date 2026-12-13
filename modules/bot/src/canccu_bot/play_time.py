@@ -204,11 +204,15 @@ async def top_games(
     (`previous_rank`, None when it had no minutes then), and the player-minutes of every other
     game, those past the top and those never named, which a screen shows as "Other games".
     `last_place`: the screens' read, whose `previous_rank` is the rank before the game's last
-    change of place instead (game_places.py, #1108)."""
+    change of place instead (game_places.py, #1108). A defaulted window's list is one no screen
+    shows (it drops the answer), so it holds every game in its place and leaves the kept places
+    alone: saving it would mark moves against places nobody saw."""
     now = await played(d, tenant, w.start(end, hours), end)
     listed = now.games[:TOP_GAMES]
     ranks: Mapping[str, int | None]
-    if last_place:
+    if last_place and w.defaulted:
+        ranks = {g["key"]: i for i, g in enumerate(listed, start=1)}
+    elif last_place:
         ranks = await last_places(d.keys, tenant, [g["key"] for g in listed])
     else:
         before = await played(d, tenant, w.start(end - HOUR, hours), end - HOUR)
