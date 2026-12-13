@@ -1,6 +1,7 @@
 // The test-run cleanup's derived rows (#1084): what a Test Cup makes in moments that carries no
 // session or match id. A Warm-up's agenda item starts a story, a reveal changes the standings,
-// and the residue finds by the text what the delete's own filters would miss.
+// and the residue finds by the text what the delete's own filters would miss; the tick makes the
+// item's story again until agenda's removal reaches moments (#1163).
 import { ServiceIdentity } from "@canccu/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -10,7 +11,7 @@ import { addZone } from "../src/store.js";
 import { type AppWorld, SERVICE_KEY, appWorld } from "./app.js";
 import { event } from "./fixtures.js";
 import { DATABASE_URL, T0, freshDatabase } from "./helpers.js";
-import { TABLES } from "./story-kit.js";
+import { ITEM, TABLES, kit, story } from "./story-kit.js";
 
 let pool: pg.Pool;
 let w: AppWorld;
@@ -101,6 +102,36 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup's derived rows", () => {
     expect(await q(`SELECT id FROM moments_story_runs`)).toEqual([{ id: "sr_demo" }]);
     expect(await q(`SELECT dedupe_key FROM moments`)).toEqual([{ dedupe_key: "story:sr_demo:0:0" }]); // prettier-ignore
     expect((await dev("residue")).body.left).toEqual({});
+  });
+
+  // #1163, the tournament smoke's `moments.moments_story_runs: 1`: the cleanup took the item's
+  // run, and the tick, finding the item still in moments' run of show and no run for it, fired
+  // the story again. The tournament cleans moments again once agenda's removal has reached it.
+  test("the tick does not fire the item's story again before agenda's removal comes back", async () => {
+    const k = kit(w);
+    const s = story({
+      key: "warm_up",
+      triggers: [{ kind: "item", kinds: [], item_id: "ai_test", anchor: "start" }],
+    });
+    await k.setup([s], {}, []);
+    await k.agenda([{ ...ITEM, id: "ai_test", starts_at: T0.toISOString() }]);
+    const runs = () => q(`SELECT source FROM moments_story_runs`);
+    await k.tick(w.at(1));
+    expect(await runs()).toEqual([{ source: "item:ai_test" }]);
+    expect((await dev("cleanup")).body.removed).toMatchObject({
+      moments_story_runs: 1,
+      agenda_items: 1,
+    });
+    expect(await runs()).toEqual([]);
+    // The cleanup dropped the item from moments' copy of the run of show (#1168).
+    await k.tick(w.at(2));
+    expect(await runs()).toEqual([]);
+    expect((await dev("residue")).body.left).toEqual({});
+    // Agenda's cleanup removed the item; moments read the agenda again on its event.
+    await k.agenda([], 2);
+    await k.tick(w.at(3));
+    expect(await runs()).toEqual([]);
+    expect((await dev("cleanup")).body.removed).toEqual({});
   });
 
   test("the Test Cup's leaderboard moment goes by its event; the demo cup's stays", async () => {

@@ -20,7 +20,7 @@ import type { Story, Trigger } from "./model.js";
 import type { Ctx } from "./round.js";
 import { compiledOf, endRun, planEnd, tickRuns } from "./runner.js";
 import { clockTimes, patienceMs, roundAt } from "./schedule.js";
-import { ensureStories, liveRuns, readMark, runSince, writeMark } from "./store.js";
+import { ensureStories, liveRuns, readMark, runSince, shareStories, writeMark } from "./store.js";
 
 type Item = RunItem & { ends_at?: string | null; zone?: string | null };
 
@@ -187,6 +187,7 @@ async function milestoneTriggers(
 
 /** The tick's turn: copy the presets on first use, fire what is due, then run the live runs. */
 export async function tickStories(ctx: Omit<Ctx, "settings" | "event">): Promise<void> {
+  if (!(await shareStories(ctx.c))) return;
   const doc = await ensureStories(ctx.c);
   const full: Ctx = { ...ctx, settings: doc.settings, event: doc.event };
   const on = doc.stories.filter((s) => s.enabled);

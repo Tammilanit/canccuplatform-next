@@ -52,6 +52,16 @@ const levelIn = (box: HTMLElement): string =>
 const MOVING = ["canccu-ann--entering", "canccu-ann--reemphasis", "canccu-ann--second"];
 
 /**
+ * The seconds since `starts_at` when the box was first drawn: the endless motion's delay
+ * (announce-motion.css). Set once per box, so a redraw in place keeps it (slots.ts, refillSlot);
+ * set again, the running drift would jump ahead by the time the box was shown.
+ */
+export const ANN_SINCE = "--canccu-ann-since";
+
+/** A living full screen's clipped layer (keepAmbient); a redraw in place leaves it running. */
+export const AMBIENT = "canccu-widget__ambient";
+
+/**
  * Brings every claimed announcement under `root` to `nowMs`. A redraw in place (an edit, or the
  * minute's new words) keeps the box and its `starts_at`, so nothing restarts: the entrance runs
  * only in its first two seconds, and the endless motion keeps the phase it was given.
@@ -70,8 +80,8 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
     const full = box.closest(".canccu-region--_full") !== null;
     const alive = full && (cardLevel === "info" || cardLevel === "important") && level !== "none";
     box.classList.toggle("canccu-ann--alive", alive);
-    if (box.style.getPropertyValue("--canccu-ann-since") === "")
-      box.style.setProperty("--canccu-ann-since", `${String((nowMs - startsAt) / 1000)}s`);
+    if (box.style.getPropertyValue(ANN_SINCE) === "")
+      box.style.setProperty(ANN_SINCE, `${String((nowMs - startsAt) / 1000)}s`);
     keepAmbient(box, alive, level === "calm" ? 0 : PARTICLES, (nowMs - startsAt) / 1000);
     // At `none` nothing moves: no class starts a picture, and the second line stays shown.
     const beat = level === "none" ? null : beatAt(startsAt, nowMs);
@@ -108,15 +118,15 @@ function tickDetails(box: HTMLElement, startsAt: number, nowMs: number): void {
 /**
  * The clipped layer of a living full screen: its drifting ground (announce-motion.css) and its
  * soft particles, CSS-drawn (no canvas). Each particle is given the phase it has at `sinceS`, so
- * ones drawn again after a redraw in place carry on where the others are.
+ * ones drawn again (at a new motion level) carry on where the others are.
  */
 function keepAmbient(box: HTMLElement, alive: boolean, particles: number, sinceS: number): void {
-  const held = box.querySelector(":scope > .canccu-widget__ambient");
+  const held = box.querySelector(`:scope > .${AMBIENT}`);
   if (held !== null && (!alive || held.childElementCount !== particles)) held.remove();
   else if (held !== null) return;
   if (!alive) return;
   const layer = document.createElement("div");
-  layer.className = "canccu-widget__ambient";
+  layer.className = AMBIENT;
   layer.setAttribute("aria-hidden", "true");
   for (let i = 0; i < particles; i += 1) {
     const p = document.createElement("i");

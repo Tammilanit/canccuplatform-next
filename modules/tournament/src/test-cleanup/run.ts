@@ -35,7 +35,22 @@ export type CleanupDeps = Pick<
 > & {
   streams: StreamStore;
   modules: Record<string, ModuleCleaner>;
+  /** The settling rounds' wait; tests pass one that does not wait. */
+  sleep?: (ms: number) => Promise<void>;
 };
+
+/**
+ * A module may make rows of the run again after its cleanup, from a source a later module removes
+ * (#1163): moments' tick, every second, fires the Test Cup's item story again while its copy of
+ * the run of show still holds the item, which goes only when agenda's removal (agenda is cleaned
+ * after moments) reaches it. So each round waits, cleans again every module that still holds
+ * something and asks them all again; a round that finds nothing is trusted only after one more
+ * round, a tick later, only looks and still finds nothing, as the removal may reach moments just
+ * after its residue said clean. A row the delete's filters miss is still there after the last
+ * round, so the residue still catches it.
+ */
+export const SETTLE_ROUNDS = 5;
+export const SETTLE_MS = 1000;
 
 export interface CleanupReport {
   removed: Record<string, Record<string, number>>;
@@ -99,6 +114,57 @@ async function startRun(deps: CleanupDeps, tenant: string, id: string): Promise<
   });
 }
 
+/** Sums one module's counts over the rounds. */
+function add(into: Record<string, number> | undefined, more: Record<string, number>) {
+  const out = { ...into };
+  for (const [name, n] of Object.entries(more)) out[name] = (out[name] ?? 0) + n;
+  return out;
+}
+
+/** Each module's cleanup, in `modules`' order; answers the scope with moments' overrides. */
+async function cleanModules(
+  deps: CleanupDeps,
+  tenant: string,
+  scope: TestScope,
+  modules: readonly string[],
+  report: CleanupReport,
+): Promise<TestScope> {
+  for (const module of modules) {
+    const cleaner = deps.modules[module];
+    if (cleaner === undefined) continue;
+    try {
+      const answer = await cleaner.cleanup(tenant, scope);
+      report.removed[module] = add(report.removed[module], answer.removed);
+      if (answer.override_ids !== undefined) {
+        scope = { ...scope, override_ids: [...new Set([...scope.override_ids, ...answer.override_ids])] }; // prettier-ignore
+      }
+    } catch (e) {
+      report.failed[module] = message(e);
+    }
+  }
+  return scope;
+}
+
+/** What every module that did not fail still holds, replacing what an earlier round saw. */
+async function moduleResidue(
+  deps: CleanupDeps,
+  tenant: string,
+  scope: TestScope,
+  report: CleanupReport,
+): Promise<void> {
+  for (const module of CLEANUP_ORDER) {
+    const cleaner = deps.modules[module];
+    if (cleaner === undefined || module in report.failed) continue;
+    try {
+      const { left } = await cleaner.residue(tenant, scope);
+      if (Object.keys(left).length > 0) report.left[module] = left;
+      else report.left = Object.fromEntries(Object.entries(report.left).filter(([m]) => m !== module)); // prettier-ignore
+    } catch (e) {
+      report.failed[module] = message(e);
+    }
+  }
+}
+
 export async function cleanTestRun(
   deps: CleanupDeps,
   tenant: string,
@@ -110,35 +176,26 @@ export async function cleanTestRun(
     files: await removeRunFiles(deps, scope),
     tournament_sessions: await removeRunSessions(deps, tenant, scope),
   };
-  for (const module of CLEANUP_ORDER) {
-    const cleaner = deps.modules[module];
-    if (cleaner === undefined) continue;
-    try {
-      const answer = await cleaner.cleanup(tenant, scope);
-      report.removed[module] = answer.removed;
-      if (answer.override_ids !== undefined) {
-        scope = { ...scope, override_ids: [...new Set([...scope.override_ids, ...answer.override_ids])] }; // prettier-ignore
-      }
-    } catch (e) {
-      report.failed[module] = message(e);
-    }
-  }
+  scope = await cleanModules(deps, tenant, scope, CLEANUP_ORDER, report);
   report.removed.tournament = { ...own, ...(await deleteRunRows(deps, scope)) };
+  const ownLeft = await ownResidue(deps, scope);
+  if (Object.keys(ownLeft).length > 0) report.left.tournament = ownLeft;
+  await moduleResidue(deps, tenant, scope, report);
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let looked = false;
+  for (let round = 0; round < SETTLE_ROUNDS; round++) {
+    const again = CLEANUP_ORDER.filter((m) => m in report.left && !(m in report.failed));
+    if (again.length === 0 && looked) break;
+    await sleep(SETTLE_MS);
+    scope = await cleanModules(deps, tenant, scope, again, report);
+    await moduleResidue(deps, tenant, scope, report);
+    looked = again.length === 0;
+  }
+  // After the rounds: a later round's moments cleanup may be the one that drops the Test Cup's
+  // late standings.
   if ((report.removed.moments?.leaderboard_source ?? 0) > 0) {
     const sent = await restoreLeaderboard(deps);
     if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
-  }
-  const ownLeft = await ownResidue(deps, scope);
-  if (Object.keys(ownLeft).length > 0) report.left.tournament = ownLeft;
-  for (const module of CLEANUP_ORDER) {
-    const cleaner = deps.modules[module];
-    if (cleaner === undefined || module in report.failed) continue;
-    try {
-      const { left } = await cleaner.residue(tenant, scope);
-      if (Object.keys(left).length > 0) report.left[module] = left;
-    } catch (e) {
-      report.failed[module] = message(e);
-    }
   }
   report.clean = Object.keys(report.left).length === 0 && Object.keys(report.failed).length === 0;
   await deps.db.tenant((c) =>

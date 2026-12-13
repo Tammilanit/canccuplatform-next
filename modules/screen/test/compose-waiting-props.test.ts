@@ -8,9 +8,27 @@ import type { BuildInput } from "../src/compose/build.js";
 import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
 import type { Area, Layout, LayoutRegion } from "../src/compose/layouts.js";
 import { traded } from "../src/compose/showcase.js";
-import { foldedLine, handedOver, isUpright, takesColumn } from "../src/compose/waiting.js";
+import {
+  foldedLine,
+  handedOver,
+  isUpright,
+  runs,
+  showsRunOfShow,
+  takesColumn,
+  touchesAboveOrBelow,
+  touchesBeside,
+} from "../src/compose/waiting.js";
 import { facts, overlapping } from "./waiting-kit.js";
-import { covers, pick, random, shuffle, subset, subsets, tiling } from "./waiting-props-kit.js";
+import {
+  covers,
+  mirrored,
+  pick,
+  random,
+  shuffle,
+  subset,
+  subsets,
+  tiling,
+} from "./waiting-props-kit.js";
 
 interface Case {
   regions: readonly LayoutRegion[];
@@ -44,7 +62,139 @@ const handOver = (c: Case, regions = c.regions): readonly LayoutRegion[] => {
   );
 };
 
-/** The four rules (#1153): checked on one case, the failing one named in full. */
+/** Whether `a` and `b` touch one above the other over exactly the same columns. */
+const stackedOn = (a: Area, b: Area): boolean =>
+  a.column === b.column &&
+  a.columns === b.columns &&
+  (a.row + a.rows === b.row || b.row + b.rows === a.row);
+
+/** The waiting boxes joined side by side over the same rows and layer: the runs handed over. */
+function waitingRuns(c: Case): { layer: number; area: Area }[] {
+  const out: { layer: number; area: Area }[] = [];
+  const waiting = c.regions.filter((r) => c.waiting.has(r.id));
+  for (const r of [...waiting].sort((a, b) => a.area.column - b.area.column)) {
+    const layer = r.layer ?? 0;
+    const run = out.find(
+      (o) =>
+        o.layer === layer &&
+        o.area.row === r.area.row &&
+        o.area.rows === r.area.rows &&
+        o.area.column + o.area.columns === r.area.column,
+    );
+    if (run === undefined) out.push({ layer, area: { ...r.area } });
+    else run.area = { ...run.area, columns: r.area.column + r.area.columns - run.area.column };
+  }
+  return out;
+}
+
+/** Whether `a` and `b` touch side by side over exactly the same rows. */
+const besideOf = (a: Area, b: Area): boolean =>
+  a.row === b.row &&
+  a.rows === b.rows &&
+  (a.column + a.columns === b.column || b.column + b.columns === a.column);
+
+/**
+ * Nothing left blank (#1166): no waiting run is left to the background while a drawn box touching
+ * it along a whole side could take it: a box beside it over exactly its rows, a run of show over
+ * exactly its columns above or below (#1159), or on a stacked layout any box so (#984). The
+ * boxes are taken as grown, so one grown by another run must take the runs it then meets.
+ */
+function nothingLeftBlank(c: Case, out: readonly LayoutRegion[], text: string): void {
+  const layout = { grid: c.grid } as Layout;
+  const own = new Map(c.regions.map((r) => [r.id, r]));
+  const show = (id: string): boolean => {
+    const r = own.get(id) as LayoutRegion;
+    return c.runOfShow && takesColumn(r, r.widgets, layout);
+  };
+  for (const run of waitingRuns(c)) {
+    const onLayer = out.filter((r) => (r.layer ?? 0) === run.layer);
+    if (onLayer.some((r) => covers(r.area, run.area))) continue;
+    const taker = onLayer.find(
+      (r) =>
+        besideOf(r.area, run.area) || ((c.stacked || show(r.id)) && stackedOn(r.area, run.area)),
+    );
+    expect(taker?.id, `the run at ${JSON.stringify(run.area)} is left blank; ${text}`).toBe(
+      undefined,
+    );
+  }
+}
+
+const cellsOf = (regions: readonly { area: Area }[]): number =>
+  regions.reduce((sum, r) => sum + r.area.columns * r.area.rows, 0);
+
+/**
+ * The most cells the runs can hand over (#1177), by trying every order of every legal hand-over:
+ * a run to a drawn box of its layer, matched on its area as grown so far, beside it over its
+ * rows, or above or below over its columns when that box takes its column or the layout is
+ * stacked. Compose's own rules say what is legal; its search is not used.
+ */
+function mostCells(c: Case): number {
+  const layout = { grid: c.grid } as Layout;
+  const drawn = c.regions.filter((r) => !c.waiting.has(r.id));
+  const left = runs(c.regions.filter((r) => c.waiting.has(r.id)));
+  const seen = new Map<string, number>();
+  const most = (areas: readonly Area[], taken: readonly boolean[]): number => {
+    const key = JSON.stringify([areas, taken]);
+    const known = seen.get(key);
+    if (known !== undefined) return known;
+    let best = 0;
+    left.forEach((run, i) => {
+      if (taken[i] === true) return;
+      drawn.forEach((r, j) => {
+        const a = areas[j] as Area;
+        const vertical = c.stacked || (c.runOfShow && takesColumn(r, r.widgets, layout));
+        const legal =
+          (r.layer ?? 0) === run.layer &&
+          (touchesBeside(a, run.area) || (vertical && touchesAboveOrBelow(a, run.area)));
+        if (!legal) return;
+        const column = Math.min(a.column, run.area.column);
+        const row = Math.min(a.row, run.area.row);
+        const grown = {
+          column,
+          row,
+          columns: Math.max(a.column + a.columns, run.area.column + run.area.columns) - column,
+          rows: Math.max(a.row + a.rows, run.area.row + run.area.rows) - row,
+        };
+        const then = most(
+          areas.map((x, k) => (k === j ? grown : x)),
+          taken.map((x, k) => x || k === i),
+        );
+        best = Math.max(best, run.area.columns * run.area.rows + then);
+      });
+    });
+    seen.set(key, best);
+    return best;
+  };
+  return most(
+    drawn.map((r) => r.area),
+    left.map(() => false),
+  );
+}
+
+/** The fewest cells blank (#1177): the drawn boxes cover as many cells as the oracle finds. */
+function fewestBlank(c: Case, out: readonly LayoutRegion[], text: string): void {
+  const drawn = c.regions.filter((r) => !c.waiting.has(r.id));
+  expect(cellsOf(out), `cells are left blank that another hand-over draws; ${text}`).toBe(
+    cellsOf(drawn) + mostCells(c),
+  );
+}
+
+/** Mirrors (#1166): the layout mirrored top to bottom or left to right gives the result mirrored. */
+function mirrors(c: Case, out: readonly LayoutRegion[], text: string): void {
+  for (const axis of ["rows", "columns"] as const) {
+    const flip = (rs: readonly LayoutRegion[]) =>
+      rs.map((r) => ({ ...r, area: mirrored(r.area, c.grid, axis) }));
+    expect(
+      areaMap(handOver(c, flip(c.regions))),
+      `mirrored by ${axis}, the result is not mirrored; ${text}`,
+    ).toEqual(areaMap(flip(out)));
+  }
+}
+
+/**
+ * The four rules (#1153), nothing left blank and mirrors (#1166), the fewest cells blank (#1177):
+ * checked on one case, the failing one named.
+ */
 function check(name: string, c: Case, order: () => readonly LayoutRegion[]): void {
   const text = caseText(name, c);
   expect(overlapping(c.regions), `the case itself overlaps; ${text}`).toEqual([]);
@@ -65,6 +215,9 @@ function check(name: string, c: Case, order: () => readonly LayoutRegion[]): voi
   );
   if (c.waiting.size === 0)
     expect(out, `nothing waits, yet a box grew; ${text}`).toEqual(c.regions);
+  nothingLeftBlank(c, out, text);
+  fewestBlank(c, out, text);
+  mirrors(c, out, text);
 }
 
 describe("the hand-over's rules on every built-in layout", () => {
@@ -117,8 +270,29 @@ describe("the hand-over's rules on zones tiled at random", () => {
   });
 });
 
+/**
+ * No line of the coming hours is left as its own box while a run of show big enough for its Hours
+ * page touches it over its columns (#1159): a run of show grown by one line takes the next too.
+ */
+function linesEndInAShow(
+  folded: readonly LayoutRegion[],
+  grid: Layout["grid"],
+  text: string,
+): void {
+  // The run of show by compose's own rule (showsRunOfShow), so a box it counts is counted here.
+  const shows = (r: LayoutRegion) =>
+    showsRunOfShow(r.widgets) && r.area.columns * 3 >= grid.columns && r.area.rows * 3 >= grid.rows;
+  const isLine = (r: LayoutRegion) => r.widgets.every((w) => w.widget === "agenda_timeline");
+  for (const line of folded.filter(isLine)) {
+    const show = folded.find(
+      (r) => shows(r) && (r.layer ?? 0) === (line.layer ?? 0) && stackedOn(r.area, line.area),
+    );
+    expect(show?.id, `${line.id} is not folded into the run of show; ${text}`).toBe(undefined);
+  }
+}
+
 describe("the coming hours fold into the run of show on zones tiled at random", () => {
-  it("does not depend on the regions' order, and folds over no other box", () => {
+  it("does not depend on the regions' order, folds over no other box, and leaves no line out", () => {
     const rnd = random(1088);
     for (let i = 0; i < 10_000; i++) {
       const grid = pick(rnd, [
@@ -133,6 +307,7 @@ describe("the coming hours fold into the run of show on zones tiled at random", 
       expect(areaMap(again), `the regions' order changes the fold; ${text}`).toEqual(
         areaMap(folded),
       );
+      linesEndInAShow(folded, grid, text);
     }
   });
 });

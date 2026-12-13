@@ -62,14 +62,20 @@ export function entriesOf(run: RunView, sheets: Published[], bracket: boolean): 
   for (const p of ordered) {
     for (const [i, person] of p.people.entries()) {
       const key = `e:${p.entrant_ids[i] ?? ""}`;
-      const rows = sheets.flatMap((s) => s.rows.filter((r) => r.key === key));
+      const all = sheets.flatMap((s) => s.rows.filter((r) => r.key === key));
+      // A row left out (skip) counts for nothing, as in the preview (draftPoints); a person
+      // left out of every sheet gets no points row at all.
+      const rows = all.filter((r) => r.status !== "skip");
+      if (all.length > 0 && rows.length === 0) continue;
       const e: Entry = {
         person,
         place: tapped === null ? p.place : tapped.order.indexOf(p.side_id) + 1 || null,
         team_id: p.team_id,
         side_name: sideName(p),
         no_show: rows.length > 0 && rows.every((r) => r.status === "no_show"),
-        awards: sheets.flatMap((s) => awardsFor(s.awards, key)),
+        awards: sheets
+          .filter((s) => !s.rows.some((r) => r.key === key && r.status === "skip"))
+          .flatMap((s) => awardsFor(s.awards, key)),
         game_stats: {},
         sources: rows.at(-1)?.sources ?? null,
       };
@@ -220,9 +226,14 @@ export async function matchAwards(c: SqlClient, matchId: string) {
     [matchId],
   );
   const p = (rows[0] as { published: Published } | undefined)?.published;
-  if (p === undefined) return [];
-  return p.awards.flatMap((a) => {
-    const person = p.rows.find((r) => r.key === a.key)?.person;
-    return person == null ? [] : [{ person, id: a.award_id ?? "extra", name: a.name, points: a.points, reason: a.reason }]; // prettier-ignore
-  });
+  return p === undefined ? [] : sheetAwards(p);
 }
+
+/** A published sheet's awards with their people; one given to a left-out row counts nowhere (entriesOf). */
+export const sheetAwards = (p: Published) =>
+  p.awards.flatMap((a) => {
+    const row = p.rows.find((r) => r.key === a.key);
+    return row?.person == null || row.status === "skip"
+      ? []
+      : [{ person: row.person, id: a.award_id ?? "extra", name: a.name, points: a.points, reason: a.reason }]; // prettier-ignore
+  });
