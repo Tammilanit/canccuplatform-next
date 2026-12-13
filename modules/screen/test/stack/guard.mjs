@@ -68,8 +68,15 @@ const live = (s) => {
  * coming hours, the graphs and the claims; in portrait, where the Dashboard is not drawn, the same
  * content in the portrait layout.
  */
+/**
+ * The header's chips drawn, or none where they have no room, as the screens' own check takes it
+ * (redesign-shots.mjs, NARROW_CHIP_ROOM): in Daylight at 2560 × 1440 the chip fitted on one run
+ * and not on its rerun, its text and the clock's being the time of day's (#1149's CI).
+ */
+const CHIPS_OR_NONE = `${POOL_DRAWN["dashboard-header-chips"]}, .canccu-widget--clock[data-chips-none]`;
+const poolDrawn = (view) => (view === "dashboard-header-chips" ? CHIPS_OR_NONE : POOL_DRAWN[view]);
 const DASHBOARD = [
-  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], POOL_DRAWN[view]]),
+  ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], poolDrawn(view)]),
   ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
   ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
   ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
