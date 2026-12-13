@@ -18,3 +18,5 @@ export function withTourney(
 export const LOBBY_NICKS: string[];
 export function lobbyMissing(n: number): (own: Own) => Own;
 export function noCutText(page: Page): Promise<void>;
+/** Each phase view's check, called as screens.mjs calls it: with the theme second. */
+export const TOURNEY_CHECKS: Record<string, (page: Page, theme?: string) => Promise<void>>;

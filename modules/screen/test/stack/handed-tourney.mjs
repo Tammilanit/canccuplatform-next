@@ -149,7 +149,8 @@ async function footageLoaded(page) {
  * plan-vs-build, #1098). Run once the phase has come in.
  */
 export const TOURNEY_CHECKS = {
-  ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, noCutText])),
+  // Wrapped: screens.mjs passes the theme second, which noCutText would take for its scope.
+  ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
   ...Object.fromEntries(
     [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
       v,
