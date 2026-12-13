@@ -37,6 +37,20 @@ function build(zone: Partial<ZoneSetup> = {}, over: Partial<BuildInput> = {}): R
   }).regions.filter((r) => !r.id.startsWith("_"));
 }
 const areas = (regions: RegionView[]) => Object.fromEntries(regions.map((r) => [r.id, r.area]));
+/** Pairs of boxes on one layer that share a cell. */
+function overlapping(regions: readonly LayoutRegion[]): string[] {
+  const out: string[] = [];
+  const apart = (a: Area, b: Area) =>
+    a.column + a.columns <= b.column ||
+    b.column + b.columns <= a.column ||
+    a.row + a.rows <= b.row ||
+    b.row + b.rows <= a.row;
+  regions.forEach((a, i) => {
+    for (const b of regions.slice(i + 1))
+      if ((a.layer ?? 0) === (b.layer ?? 0) && !apart(a.area, b.area)) out.push(`${a.id}/${b.id}`);
+  });
+  return out;
+}
 const box = (id: string, area: Area, layer?: number): LayoutRegion => ({
   id,
   area,
@@ -329,6 +343,37 @@ describe("the hand-over by runs", () => {
       top: at(1, 1, 6, 4),
       left: at(1, 5, 6, 4),
       foot: at(1, 13, 6, 4),
+    });
+  });
+
+  // #1121: matched on its first area, the rail took voice's column and the run on its left both,
+  // and grew to cols 1–12 × rows 2–11 over the hero and online. Matched on its area as grown,
+  // it takes the run on its left (the first run) and online takes voice: no cell left blank.
+  it("never grows a box over another: a taker is matched on its area as grown so far", () => {
+    const blank = { idle: "blank" };
+    const regions = build({ regions: { online: blank } }, { showcase: "keep" });
+    expect(regions.some((r) => ["voice", "top_games", "right_now"].includes(r.id))).toBe(false);
+    expect(overlapping(regions)).toEqual([]);
+    expect(areas(regions)).toMatchObject({
+      hero: at(1, 2, 4, 5),
+      online: at(5, 2, 8, 5),
+      rail: at(1, 7, 12, 5),
+    });
+  });
+
+  it("matches a taker on its grown area in the stacked pass too", () => {
+    const regions = [
+      box("top", at(1, 1, 3, 4)),
+      box("w1", at(4, 1, 3, 4)),
+      box("w2", at(1, 5, 3, 4)),
+      box("b", at(4, 5, 3, 3)),
+    ];
+    // The top box took w1 on its right, so it no longer spans exactly w2's columns.
+    const out = handedOver(regions, new Set(["w1", "w2"]), true);
+    expect(overlapping(out)).toEqual([]);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+      top: at(1, 1, 6, 4),
+      b: at(4, 5, 3, 3),
     });
   });
 
