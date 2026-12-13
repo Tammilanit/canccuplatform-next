@@ -89,3 +89,43 @@ describe.skipIf(!DATABASE_URL)("art read before the write's transaction", () => 
     expect(inTx).toEqual([false, false]);
   });
 });
+
+describe.skipIf(!DATABASE_URL)("a change whose art moved after its read", () => {
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+  });
+
+  // Lead B sends the same game with no art; before B's write opens, lead A's change of art commits.
+  // B's game was read from the session as it stood, so it must not put back A's deleted copy.
+  test("keeps the art another save stored since the change read the session", async () => {
+    const s = await createSession(w, { game: QUAKE });
+    const path = `/api/tournament/sessions/${s.id}`;
+    const db = w.deps.db;
+    const tenant = db.tenant.bind(db);
+    let a: Awaited<ReturnType<typeof w.call>> | undefined;
+    let reads = 0;
+    db.tenant = (async (fn: never) => {
+      reads += 1;
+      // B's first transaction is its read of the session; the second is its write.
+      if (reads === 2) {
+        db.tenant = tenant;
+        a = await w.call("lead", "PATCH", path, { game: { ...QUAKE, art: STEAM } });
+      }
+      return tenant(fn);
+    }) as never;
+    const b = await w.call("lead", "PATCH", path, { game: QUAKE, label: "B" });
+    expect(a?.statusCode).toBe(200);
+    expect(b.statusCode).toBe(200);
+    const fromA = artOf(sessionOf(a as never));
+    expect(fromA).not.toBe(artOf(s));
+    expect(artOf(sessionOf(b))).toBe(fromA);
+    expect((await w.call(null, "GET", fromA as string)).statusCode).toBe(200);
+  });
+});

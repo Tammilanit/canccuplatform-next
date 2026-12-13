@@ -25,7 +25,8 @@ import type { AppDeps } from "./http.js";
 import { RUN } from "./derive.js";
 import { cancelRun } from "./knobs.js";
 import { leaderboardChanged } from "./points.js";
-import { gameOf, insertSession, lockedNow, readNewSession } from "./sessions.js";
+import { gameOf } from "./session-game.js";
+import { insertSession, lockedNow, readNewSession } from "./sessions.js";
 import { DEFAULT_SETTINGS, SCHEDULE, newId, onSession, remember } from "./store.js";
 import type { Actor, SessionRow } from "./types.js";
 

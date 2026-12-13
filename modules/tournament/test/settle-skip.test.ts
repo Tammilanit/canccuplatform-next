@@ -65,8 +65,8 @@ describe("sheetAwards (a bracket match's reveal) and left-out rows", () => {
     const best = { key: "e:e1", award_id: null, name: "Best", points: 2 };
     const p = {
       ...(sheet(
-        { ...row("e:e1", "played", {}), person: ann },
-        { ...row("e:e2", "skip", {}), person: bob },
+        { ...row("e:e1", "played", {}), person: ann as never },
+        { ...row("e:e2", "skip", {}), person: bob as never },
       ) as object),
       awards: [mvp, best],
     } as never;
