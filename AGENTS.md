@@ -17,7 +17,7 @@ Monorepo for CanccuPlatform (working name; renamed `canccuplatform` at the switc
 - Names use the `canccu` prefix: `CANCCU_` env vars, `@canccu/` npm, `canccu_` / `canccu-` for Python, cookies, CSS and units ([ADR 0017](docs/decisions/0017-naming.md)); `scripts/check-naming` enforces it.
 - English throughout. Secrets never in the repo.
 - No editing on the VMs: code reaches them only through a merge to main and the deploy that follows.
-- When a change alters what CI runs or how a check behaves (`.github/`, `scripts/ci-*`), update `docs/ci.md` in the same PR. When it alters what the screen player draws, update `contracts/screen.md` in the same PR.
+- A change that alters a module's behaviour updates its `contracts/<module>.md` in the same PR (what the screen player draws is `contracts/screen.md`). A change to what CI runs or how a check behaves (`.github/`, `scripts/ci-*`) updates `docs/ci.md` in the same PR.
 
 ## Comment rule
 Comment the why (reasons, invariants, contracts, traps, links to decisions), never the what the code already shows. A comment that only restates the next line goes.
