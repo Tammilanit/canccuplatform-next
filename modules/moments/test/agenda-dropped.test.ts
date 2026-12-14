@@ -42,9 +42,12 @@ const DEMO_ITEM = { ...ITEM, id: "it_demo" };
 const OTHER_ITEM = { ...ITEM, id: "it_other" };
 
 const items = async () => (await w.tx("demo", (c) => agendaItems(c))).map((i) => i.id);
-const dropped = async () =>
-  (await pool.query(`SELECT data->'dropped' AS d FROM moments_sources WHERE kind = 'agenda'`))
-    .rows[0]?.d as string[] | null | undefined;
+const dropped = async () => {
+  const { rows } = await pool.query<{ d: string[] | null }>(
+    `SELECT data->'dropped' AS d FROM moments_sources WHERE kind = 'agenda'`,
+  );
+  return rows[0]?.d;
+};
 
 describe.skipIf(!DATABASE_URL)("the agenda copy's dropped items", () => {
   beforeAll(async () => {
