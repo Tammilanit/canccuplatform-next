@@ -200,7 +200,9 @@ export class MotionLayer {
       const inline = getComputedStyle(el).display === "inline";
       this.play(el, inline ? [kind, "inline"] : [kind], FX_MS[kind], style);
     }
-    if (quiet) return;
+    // A change the screen's clock makes is no news either: a full-screen announcement's "Posted 3
+    // min ago" turning with the minute swept and popped the whole card (#1183, the lead's clip 13).
+    if (quiet || !this.newState) return;
     if ((level === "lively" || level === "party") && this.allows("sweep")) this.pending = box;
   }
 

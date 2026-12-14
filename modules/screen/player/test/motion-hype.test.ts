@@ -136,6 +136,21 @@ describe("the effects the hype lets through", () => {
     // A server that sends no hype: the level alone decides, as before.
     expect(played(undefined)).toEqual(played("live"));
   });
+
+  // #1183, the lead's clip 13: the full-screen announcement's "Posted 3 min ago" turned with the
+  // minute, and a sweep crossed the card and the whole card popped.
+  it("plays no sweep, pop or tilt for a change the screen's clock makes, only for a new state", () => {
+    const layer = new MotionLayer(document.body);
+    const { root, box } = stage("<b>Doors open</b><time>Posted 2 min ago</time>", "announcement");
+    layer.apply(root, "party", STYLE, T0, "live", 7);
+    box.innerHTML = "<b>Doors open</b><time>Posted 3 min ago</time>";
+    layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, "live", 7);
+    expect(box.querySelector(".canccu-fx-layer")).toBeNull();
+    expect(box.classList.contains("canccu-fx--pop") || box.classList.contains("canccu-fx--tilt")).toBe(false); // prettier-ignore
+    box.innerHTML = "<b>Doors open now</b><time>Posted 3 min ago</time>";
+    layer.apply(root, "party", STYLE, T0 + 2 * SPOTLIGHT_GAP_MS, "live", 8);
+    expect(box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
+  });
 });
 
 describe("the level gate", () => {
