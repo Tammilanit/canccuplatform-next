@@ -220,7 +220,8 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     await w.call("lead", "PUT", `/api/tournament/tournaments/${final.tournament_id}/finalists`, {
       user_ids: ["u_p1", "u_p2"],
     });
-    w.now = at(6);
+    // Inside FINALISTS_AHEAD_MS (10 min) of the final at 45.
+    w.now = at(38);
     expect((await feed()).phase).toMatchObject({ kind: "finalists" });
     await pool.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [final.id, w.now]); // prettier-ignore
     expect((await feed()).phase).toMatchObject({ kind: "lobby" });
