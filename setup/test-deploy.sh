@@ -321,6 +321,7 @@ has "the second deploy is up to date" "up to date"
 notlogged "the second deploy recreates nothing" "compose .* up "
 dry "deploy --dry-run on an env file with every secret"
 hasnt "deploy --dry-run fills no set secret" "would generate"
+hasnt "deploy --dry-run brings nothing up for a fill when no secret is missing" "would bring the stack up after the fill"
 
 fresh; denv=$(envfile "CANCCU_VERSION=dev\n${keys/CANCCU_SERVICE_KEY=k/CANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
 dep "deploy with a service key set by the operator" 0
@@ -347,6 +348,27 @@ echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, once the images are t
 logged "the stack is recreated on a later run when the run that filled the key stopped before it" "remove-orphans --force-recreate$"
 : > "$st/log"; dep "the run after that" 0
 notlogged "the stack is recreated once only" "compose .* up "
+
+# Any other filled secret brings an up-to-date stack up too, so compose recreates the services whose
+# environment changed, but not every service (#1203).
+uptodate() { echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"; sed -i "/^$1=/d" "$denv"; }
+for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY; do
+  fresh; uptodate "$n"; dry "deploy --dry-run on an up-to-date host without $n"
+  has "deploy --dry-run says it would bring the stack up after filling $n" "would bring the stack up after the fill"
+  dep "an up-to-date deploy that fills $n" 0
+  logged "a filled $n brings the stack up" "compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans$"
+  notlogged "a filled $n does not recreate every service" "remove-orphans --force-recreate"
+  : > "$st/log"; dep "the run after filling $n" 0
+  has "the run after filling $n is up to date" "up to date"
+  notlogged "the run after filling $n starts nothing" "compose .* up "
+done
+fresh; uptodate CANCCU_BOT_ADMIN_KEY; echo 3333333333333333333333333333333333333333 > "$st/rev"
+dep "an up-to-date deploy that fills a secret and then waits for images" 0
+notlogged "waiting for images after a fill starts nothing" "compose .* up "
+echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, with nothing new to deploy" 0
+logged "the stack is brought up on a later run when the run that filled a secret stopped before it" "remove-orphans$"
+: > "$st/log"; dep "the run after that one" 0
+notlogged "the stack is brought up once only after a fill" "compose .* up "
 
 fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
 if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
