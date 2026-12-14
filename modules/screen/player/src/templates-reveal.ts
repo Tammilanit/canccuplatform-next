@@ -18,6 +18,9 @@ const face = (field = "initial") => el("span", "tr-face", [f(field)], hidden);
 /** An award's icon, drawn by the look from its name (star, crosshair, bolt, medal). */
 const icon = (base: string) => el("span", null, [], { ...cls(base, "icon"), ...hidden });
 
+/** A two-sided match's score, the winner's count first: a team's (08t1) or a solo winner's. */
+const SCORE = el("p", "tr-score", [el("strong", "tourney-count", [f("winner")]), el("span", "tr-dash", [t(" – ")]), f("other")]); // prettier-ignore
+
 /** 08s1 and 08t1: the winner slams in. */
 const WINNER: TreeNode = el("div", "tr-winner", [
   el("p", "tr-kicker", [f("kicker")]),
@@ -29,6 +32,7 @@ const WINNER: TreeNode = el("div", "tr-winner", [
         el("p", "tr-place", [f("place_text")]),
         el("h1", "tr-name", [f("name")]),
         sec("points_text", el("p", "tr-points", [f("points_text")])),
+        sec("score", SCORE),
       ]),
     ]),
   ),
@@ -38,7 +42,7 @@ const WINNER: TreeNode = el("div", "tr-winner", [
     el("p", "tr-wins", [t("wins")]),
     el("div", "tr-versus", [
       el("p", "tr-faces", [sec("members", face())]),
-      sec("score", el("p", "tr-score", [el("strong", "tourney-count", [f("winner")]), el("span", "tr-dash", [t(" – ")]), f("other")])), // prettier-ignore
+      sec("score", SCORE),
       el("p", "tr-losers", [sec("others", face())]),
     ]),
   ),

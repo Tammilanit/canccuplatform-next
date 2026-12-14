@@ -216,6 +216,11 @@
     font-weight: 700;
     color: var(--tr-cyan);
   }
+  /* A solo match's score under the name, at the points' place (a bracket match has none). */
+  .canccu-widget .canccu-widget__tr-slam-words > .canccu-widget__tr-score {
+    font-size: calc(9.7 * var(--canccu-u));
+    line-height: 1.1;
+  }
   /* The frame's foot: a line height that holds the face's glyphs, which would else overflow it. */
   .canccu-widget .canccu-widget__tr-line {
     font-size: max(var(--tr-min), calc(4.6 * var(--canccu-u)));
