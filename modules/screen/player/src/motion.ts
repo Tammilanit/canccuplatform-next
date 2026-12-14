@@ -199,6 +199,7 @@ export class MotionLayer {
     }
     if (held !== null && held.box !== box) {
       held.box.classList.remove("canccu-spotlight", ...SPOTLIGHT_PARTS.map(part));
+      traceOn(held.box, false);
       this.countdown = null;
     }
     if (box === null || start === null) return;
@@ -206,7 +207,8 @@ export class MotionLayer {
       if (now - this.lastSpotlight < SPOTLIGHT_GAP_MS) return;
       this.lastSpotlight = now;
     } else if (this.countdown.level === level && box.classList.contains("canccu-spotlight")) {
-      // An in-place redraw (screen.ts) resets the box's classes: then the parts go on again.
+      // An in-place redraw (screen.ts) takes the box's layers: the trace's goes on again.
+      traceOn(box, box.classList.contains(part("trace")));
       return;
     }
     const parts = spotlightParts(level, style).filter(
@@ -214,10 +216,13 @@ export class MotionLayer {
     );
     box.classList.remove(...SPOTLIGHT_PARTS.map(part));
     box.classList.add("canccu-spotlight", ...parts.map(part));
-    // The ring burst at the 5-minute mark is a layer of its own, gone once played.
+    traceOn(box, parts.includes("trace"));
+    // The ring burst at the 5-minute mark is a layer of its own, gone once played: beside the
+    // box in its region, as the box clips what it holds and the ring spreads out from its edge.
     if (parts.includes("burst") && !this.burst.has(start)) {
       this.burst.add(start);
-      this.layer(box, "burst", FX_MS.burst, style);
+      const ring = this.layer(box.parentElement ?? box, "burst", FX_MS.burst, style);
+      spread(ring, box);
     }
     this.countdown = { box, level };
   }
@@ -231,7 +236,7 @@ export class MotionLayer {
     }, ms * SPEED[style.speed]);
   }
 
-  private layer(box: Element, kind: string, ms: number, style: MotionStyle): void {
+  private layer(box: Element, kind: string, ms: number, style: MotionStyle): HTMLElement {
     const span = box.ownerDocument.createElement("span");
     span.className = `canccu-fx-layer canccu-fx-layer--${kind}`;
     span.setAttribute("aria-hidden", "true");
@@ -239,10 +244,40 @@ export class MotionLayer {
     setTimeout(() => {
       span.remove();
     }, ms * SPEED[style.speed]);
+    return span;
   }
 }
 
 const part = (p: string): string => `canccu-spotlight--${p}`;
+const TRACE = "canccu-fx-layer--trace";
+
+/** The tracing border's layer in the box, on or off: a ring along its edge, its light turning. */
+function traceOn(box: Element, on: boolean): void {
+  const layer = box.querySelector(`:scope > .${TRACE}`);
+  if (!on) {
+    layer?.remove();
+    return;
+  }
+  if (layer !== null) return;
+  const span = box.ownerDocument.createElement("span");
+  span.className = `canccu-fx-layer ${TRACE}`;
+  span.setAttribute("aria-hidden", "true");
+  span.append(box.ownerDocument.createElement("i"));
+  box.append(span);
+}
+
+/**
+ * How far the ring burst scales, so each side of the box's ring moves out by the same distance:
+ * nine tenths of the gap between the boxes, never over a neighbour.
+ */
+function spread(ring: HTMLElement, box: Element): void {
+  const b = box.getBoundingClientRect();
+  const grid = box.parentElement?.parentElement;
+  const gap = grid == null ? 0 : parseFloat(getComputedStyle(grid).columnGap) || 0;
+  if (b.width <= 0 || b.height <= 0 || gap <= 0) return;
+  ring.style.setProperty("--canccu-burst-x", String(1 + (1.8 * gap) / b.width));
+  ring.style.setProperty("--canccu-burst-y", String(1 + (1.8 * gap) / b.height));
+}
 
 /** What the countdown's spotlight draws at a level: a steady outline at none and calm. */
 export function spotlightParts(level: Level, style: MotionStyle): string[] {
