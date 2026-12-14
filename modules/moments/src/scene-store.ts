@@ -104,16 +104,29 @@ export async function recordFact(c: SqlClient, e: Event): Promise<boolean> {
   return false;
 }
 
-/** Keeps the agenda read for `agenda_version`, unless a newer one is kept already. */
+/**
+ * Keeps the agenda read for `agenda_version`, unless a newer one is kept already, without the
+ * items the test-run cleanup dropped (`dropItems`, #1191): a read may still list them until
+ * agenda's removal is stored, so an id leaves `dropped` with the first agenda that does not.
+ */
 export async function storeAgenda(
   c: SqlClient,
   agenda: { agenda_version: number; items: AgendaItem[] },
 ): Promise<void> {
+  // The same lock as the cleanup's, so neither writes over the other's `dropped`.
+  const { rows } = await c.query(
+    `SELECT data->'dropped' AS dropped FROM moments_sources
+     WHERE kind = 'agenda' AND ref = '' FOR UPDATE`,
+  );
+  const was = (rows[0] as { dropped?: unknown } | undefined)?.dropped;
+  const listed = new Set(agenda.items.map((i) => i.id));
+  const dropped = Array.isArray(was) ? was.map(String).filter((id) => listed.has(id)) : [];
+  const items = agenda.items.filter((i) => !dropped.includes(i.id));
   await c.query(
     `INSERT INTO moments_sources (kind, ref, data, revision) VALUES ('agenda', '', $1, $2)
      ON CONFLICT (tenant_id, kind, ref) DO UPDATE SET data = EXCLUDED.data, revision = EXCLUDED.revision
      WHERE moments_sources.revision <= EXCLUDED.revision`,
-    [JSON.stringify({ items: agenda.items }), agenda.agenda_version],
+    [JSON.stringify(dropped.length > 0 ? { items, dropped } : { items }), agenda.agenda_version],
   );
 }
 

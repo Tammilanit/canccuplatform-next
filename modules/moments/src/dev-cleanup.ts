@@ -72,24 +72,31 @@ const named = (s: Scope) =>
 /**
  * The run's items leave moments' copy of the agenda now (#1168): agenda drops them only after
  * this, and its `agenda.item.removed` comes back through the stream later still, so meanwhile the
- * tick fired an item's story again, its first run deleted here. Answers how many went.
+ * tick fired an item's story again, its first run deleted here. Their ids stay in `dropped` until
+ * an agenda without them is stored, since a read of the same agenda version may come first
+ * (#1191); `revision` stays, or agenda's real next version would be refused. Answers how many went.
  */
 async function dropItems(c: SqlClient, s: Scope): Promise<number> {
   const { rows } = await c.query(
-    `SELECT data->'items' AS items FROM moments_sources WHERE kind = 'agenda' AND ref = '' FOR UPDATE`,
+    `SELECT data->'items' AS items, data->'dropped' AS dropped FROM moments_sources
+     WHERE kind = 'agenda' AND ref = '' FOR UPDATE`,
   );
-  const items = (rows[0] as { items?: unknown } | undefined)?.items;
+  const row = rows[0] as { items?: unknown; dropped?: unknown } | undefined;
+  const items = row?.items;
   if (!Array.isArray(items)) return 0;
-  const kept = items.filter(
-    (i: { id?: unknown } | null) => !s.agenda_item_ids.includes(String(i?.id)),
-  );
-  if (kept.length < items.length)
+  const gone = items
+    .map((i: { id?: unknown } | null) => String(i?.id))
+    .filter((id) => s.agenda_item_ids.includes(id));
+  if (gone.length > 0) {
+    const was = Array.isArray(row?.dropped) ? (row.dropped as string[]) : [];
+    const kept = items.filter((i: { id?: unknown } | null) => !gone.includes(String(i?.id)));
     await c.query(
-      `UPDATE moments_sources SET data = jsonb_set(data, '{items}', $1::jsonb)
+      `UPDATE moments_sources SET data = data || jsonb_build_object('items', $1::jsonb, 'dropped', $2::jsonb)
        WHERE kind = 'agenda' AND ref = ''`,
-      [JSON.stringify(kept)],
+      [JSON.stringify(kept), JSON.stringify([...new Set([...was, ...gone])])],
     );
-  return items.length - kept.length;
+  }
+  return gone.length;
 }
 
 async function ids(c: SqlClient, sql: string, args: unknown[]): Promise<string[]> {
@@ -111,7 +118,7 @@ async function rows(
     ["moment_slots", "moment_slots", "moment_id = ANY($1)", [moments]],
     ["moments", "moments", "id = ANY($1)", [moments], "(source::text || content::text || coalesce(dedupe_key, '')) LIKE ANY($2)"], // prettier-ignore
     ["moments_story_runs", "moments_story_runs", "id = ANY($1)", [runs], "(source || facts::text) LIKE ANY($2)"], // prettier-ignore
-    ["moments_sources", "moments_sources", "kind IN ('session', 'match') AND ref = ANY($1)", [refs], "kind <> 'leaderboard' AND data::text LIKE ANY($2)"], // prettier-ignore
+    ["moments_sources", "moments_sources", "kind IN ('session', 'match') AND ref = ANY($1)", [refs], "kind <> 'leaderboard' AND (data - 'dropped')::text LIKE ANY($2)"], // prettier-ignore
     ["leaderboard_source", "moments_sources", BOARD, [s.tournament_id, like(s.sim_user_ids)], "kind = 'leaderboard' AND data::text LIKE ANY($3)"], // prettier-ignore
     ["moments_story_marks", "moments_story_marks", "key LIKE ANY($1)", [like(refs)]],
     ["moments_rule_retries", "moments_rule_retries", "dedupe_key LIKE ANY($1)", [like(refs)]],
