@@ -92,7 +92,7 @@ const running = (page: Page) =>
       .map((a) => {
         const t = a.effect as KeyframeEffect;
         const el = t.target as Element;
-        const name = (a as CSSAnimation).animationName ?? "script";
+        const name = a instanceof CSSAnimation ? a.animationName : "script";
         return { name, target: `${el.className}${t.pseudoElement ?? ""}`, delay: Number(t.getTiming().delay) }; // prettier-ignore
       });
   }, STAGE);
