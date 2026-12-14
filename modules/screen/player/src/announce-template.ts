@@ -75,16 +75,13 @@ const LABEL: TreeNode = el(
 );
 
 /**
- * The living details (D7): "Posted …" and the time left start as words the device then keeps
- * current (announce-motion.ts), so `fillCountdowns` leaves them alone; the countdown's empty
- * `<time>` is the one it counts.
+ * The living details (D7): "Posted …" starts as words the device then keeps current
+ * (announce-motion.ts), so `fillCountdowns` leaves them alone; the countdown's empty `<time>` is
+ * the one it counts. No time left: the card's own time on screen read as the news's (#1183, the
+ * product owner on "3 min left" under "Pizza is here").
  */
 const DETAILS: TreeNode = el("p", "details", [
   el("time", "posted", [t("Posted just now")], { datetime: [f("starts_at")] }),
-  sec(
-    "expires_at",
-    el("span", "timebar", [el("time", "left", [t("Ending")], { datetime: [f("expires_at")] })]),
-  ),
   sec(
     "countdown_at",
     el("span", "countdown", [

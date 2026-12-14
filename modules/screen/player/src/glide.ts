@@ -1,6 +1,6 @@
 /**
  * Smooth progress bars (#922): every bar on the screen (the hero's rotation line and ring, the
- * countdowns' and codes' bars, the run of show's now line, an announcement's time left) is a
+ * countdowns' and codes' bars, the run of show's now line) is a
  * share of a span whose start and end are known. The whole-second tick sets each bar and records
  * its span here; each animation frame then moves it on the screen's own clock, so it glides
  * instead of stepping once a second. Within one span a bar never steps back (a clock corrected

@@ -162,26 +162,6 @@
     display: none;
   }
 
-  .canccu-widget__timebar {
-    display: inline-flex;
-    flex-direction: column;
-    gap: calc(0.6 * var(--canccu-ann-u));
-  }
-
-  /* The bar of its time left, emptying towards `expires_at` (announce-motion.ts). */
-  .canccu-widget__timebar::after {
-    content: "";
-    width: calc(24 * var(--canccu-ann-u));
-    height: calc(0.7 * var(--canccu-ann-u));
-    border-radius: 999px;
-    background: linear-gradient(
-        90deg,
-        var(--canccu-ann-ink) calc(var(--canccu-left, 1) * 100%),
-        transparent 0
-      )
-      var(--canccu-color-border);
-  }
-
   .canccu-widget__countdown {
     color: var(--canccu-color-text);
     font-weight: 700;
@@ -261,13 +241,15 @@
     border-inline-start: calc(0.3 * var(--canccu-u)) solid var(--canccu-color-border);
   }
 
+  /* Its boxes are drawn as the screen's: the theme's inner padding and corner radius (#1183). */
   .canccu-widget__aside > .canccu-widget {
     display: flex;
     flex-direction: column;
     gap: calc(0.8 * var(--canccu-ann-u));
     border: 0;
+    border-radius: var(--canccu-card-radius);
     background: none;
-    padding: 0;
+    padding: calc(2.4 * var(--canccu-u)) calc(2.8 * var(--canccu-u));
     font-size: calc(3 * var(--canccu-ann-u));
   }
 
