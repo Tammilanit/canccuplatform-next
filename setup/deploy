@@ -35,6 +35,8 @@ tools() {
   command -v curl >/dev/null || die "curl not found"
 }
 env_file=${CANCCU_ENV_FILE:-deploy/.env}
+# Compose reads deploy/.env on its own; another env file holds the secrets this run fills.
+dc() { docker compose --env-file "$env_file" -f deploy/compose.yml "$@"; }
 if [ "$dry" = 1 ]; then
   tools
   echo "would stop unless CANCCU_VERSION in $env_file is dev"
@@ -46,7 +48,7 @@ if [ "$dry" = 1 ]; then
     "git fetch origin main" "docker pull <module>:dev for every module with a Dockerfile" \
     "wait until every image was built from origin/main (org.opencontainers.image.revision)" \
     "setup/firewall check" "git merge --ff-only origin/main and tag the images as canccuplatform-<module>:latest" \
-    "docker compose -f deploy/compose.yml up -d --wait --no-build (with --force-recreate once after a new CANCCU_SERVICE_KEY), then check health through Caddy" \
+    "docker compose --env-file $env_file -f deploy/compose.yml up -d --wait --no-build (with --force-recreate once after a new CANCCU_SERVICE_KEY), then check health through Caddy" \
     "on failure: go back to the previous commit and images and open an issue" \
     "when healthy: give the demo event the CANCCU_DEV_HOSTNAMES and load the demo profile (once per commit and names)" \
     "write the result to status.json (state directory and the deploy-status volume)"; do echo "would $s"; done
@@ -165,19 +167,19 @@ pending=$state/pending
 switch() {
   local force=()
   [ -e "$recreate" ] && force=(--force-recreate)
-  docker compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans "${force[@]}" || { say "the stack did not become healthy"; return 1; }
+  dc up -d --wait --no-build --remove-orphans "${force[@]}" || { say "the stack did not become healthy"; return 1; }
   rm -f "$recreate" "$bringup"
   # Recreate caddy before any health check whenever the Caddyfile it runs is not the checkout's:
   # the two commits differ in it, or an earlier change never reached it.
-  if [ "$caddy" = 1 ] || ! docker compose -f deploy/compose.yml exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then
-    docker compose -f deploy/compose.yml up -d --wait --no-build --force-recreate caddy || { say "caddy did not restart"; return 1; }
+  if [ "$caddy" = 1 ] || ! dc exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then
+    dc up -d --wait --no-build --force-recreate caddy || { say "caddy did not restart"; return 1; }
   fi
   # Check only the modules the checkout has now and that run: after a rollback, a module only the
   # failed commit added has no Dockerfile, no container and no route any more.
   local m cid ids checked=() routeless=()
   for m in "${modules[@]}"; do
     g cat-file -e "HEAD:modules/$m/Dockerfile" 2>/dev/null || continue
-    cid=$(docker compose -f deploy/compose.yml ps -q "$m" 2>/dev/null)
+    cid=$(dc ps -q "$m" 2>/dev/null)
     [ -z "$cid" ] && continue
     ids=$(docker inspect -f '{{.Image}}' "$cid") || return 1
     [ "$ids" = "$(docker image inspect -f '{{.Id}}' "canccuplatform-$m:latest")" ] || { say "$m does not run the image it should"; return 1; }
@@ -215,14 +217,14 @@ dev_seed() {
   read -ra names <<<"$(envval "$env_file" CANCCU_DEV_HOSTNAMES | tr ',' ' ')"
   key="$target ${names[*]} $(date -u +%FT%H)"
   [ "$(cat "$state/dev-seed" 2>/dev/null)" = "$key" ] && return 0
-  if [ "${#names[@]}" -gt 0 ] && ! docker compose -f deploy/compose.yml exec -T tenants python -m canccu_tenants dev-hostnames "${names[@]}"; then
+  if [ "${#names[@]}" -gt 0 ] && ! dc exec -T tenants python -m canccu_tenants dev-hostnames "${names[@]}"; then
     echo "warning: the dev seed could not give the demo event its hostnames; trying again on the next run" >&2; return 0
   fi
   for part in "admin python -m canccu_admin dev-seed" "agenda python -m canccu_agenda dev-seed" \
     "pizza node dist/dev-seed-cli.js" "moments node dist/dev-seed-cli.js" \
     "screen node dist/dev-seed-cli.js" "tournament node dist/dev-seed-cli.js"; do
     read -ra cmd <<<"$part"
-    if ! docker compose -f deploy/compose.yml exec -T "${cmd[@]}"; then
+    if ! dc exec -T "${cmd[@]}"; then
       echo "warning: the dev seed could not seed ${cmd[0]}'s demo content; trying again on the next run" >&2; return 0
     fi
   done
@@ -247,7 +249,7 @@ deployed() {
 db_refused() {
   local m out=()
   for m in "${modules[@]}"; do
-    docker compose -f deploy/compose.yml logs --no-color --tail 200 "$m" 2>/dev/null | grep -qE \
+    dc logs --no-color --tail 200 "$m" 2>/dev/null | grep -qE \
       'password authentication failed|role "[^"]+" does not exist|permission denied for (table|schema|relation|sequence|database)|(relation|column) "[^"]+" does not exist|InvalidPasswordError|InsufficientPrivilegeError|Undefined(Table|Column)Error' \
       && out+=("$m")
   done
@@ -277,7 +279,7 @@ Find out why the dev host could not deploy main at $target ($1), fix it on main,
 Result of the automatic rollback: $rolled.
 
 ## Acceptance criteria
-- [ ] The cause is found (on the host: journalctl -u canccu-deploy and docker compose -f deploy/compose.yml logs)
+- [ ] The cause is found (on the host: journalctl -u canccu-deploy and dc logs)
 - [ ] A fix is merged to main and the next auto-deploy logs \"health ok\"
 
 ## Files likely involved

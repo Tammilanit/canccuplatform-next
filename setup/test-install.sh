@@ -122,6 +122,13 @@ else bad "install never replaces a set service key" "$(grep -E '^CANCCU_SERVICE_
 ifresh; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; inst "re-run of install on a host from before the service key" 0
 if grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a re-run adds the service key to an existing deploy/.env"
 else bad "a re-run adds the service key to an existing deploy/.env" "$(cat "$ienv")"; fi
+ifresh 'CANCCU_VERSION=dev\nCANCCU_SECRETS_KEYS_RETIRED=3:old\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; inst "install without a secrets key, beside a retired one" 0
+if grep -qE '^CANCCU_SECRETS_KEY=4:' "$ienv" && grep -qx 'CANCCU_SECRETS_KEYS_RETIRED=3:old,1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=' "$ienv"
+then pass "a filled secrets key takes the next free version and keeps the retired keys"; else bad "a filled secrets key takes the next free version and keeps the retired keys" "$(grep SECRETS "$ienv")"; fi
+# A release refuses compose's placeholder secrets key even as a retired one, and nothing was sealed with it there.
+ifresh 'CANCCU_VERSION=v0.1.0\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done; inst "install of a release without a secrets key" 0
+if grep -qE '^CANCCU_SECRETS_KEY=2:' "$ienv" && ! grep -q 'CANCCU_SECRETS_KEYS_RETIRED=.' "$ienv"
+then pass "a release install retires no placeholder secrets key"; else bad "a release install retires no placeholder secrets key" "$(grep SECRETS "$ienv")"; fi
 
 ifresh; echo "$ihead" > "$ist/remote_rev"; rm "$ist/local_admin"; inst "install with stale or missing images, registry at HEAD" 0
 logged "install pulls the dev image from the repo's registry" "docker pull -q ghcr.io/example-org/example-repo/hello:dev"

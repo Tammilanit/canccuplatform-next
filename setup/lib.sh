@@ -32,10 +32,31 @@ newvapidkey() {
 # the modules trust each other on compose's public placeholder (#1062). Only an empty or missing
 # value is filled, never a set one: a new secrets key loses the stored secrets, a new VAPID key
 # every phone's push subscription, and a new service key needs every module restarted at once.
-newsecretskey() { local k; k=$(openssl rand -base64 32) || return 1; echo "1:$k"; }
 newbotadminkey() { openssl rand -hex 32; }
 newservicekey() { openssl rand -hex 32; }
 
+# A stack without CANCCU_SECRETS_KEY seals with compose's public placeholder key (deploy/compose.yml),
+# so a filled key must not reuse a version that key or a retired one holds: the stored secrets would
+# no longer open. In dev the placeholder is then retired; a release refuses it even as a retired key,
+# and cannot have sealed anything with it either.
+placeholderkey() { sed -n '/CANCCU_SECRETS_KEY:-/{s/.*CANCCU_SECRETS_KEY:-\([^}]*\)}.*/\1/p;q}' deploy/compose.yml; }
+newsecretskey() {  # <file>
+  local k v e top=0
+  for e in "$(placeholderkey)" $(envval "$1" CANCCU_SECRETS_KEYS_RETIRED | tr ',' ' '); do
+    v=${e%%:*}; [[ $v =~ ^[0-9]+$ ]] && [ "$v" -gt "$top" ] && top=$v
+  done
+  k=$(openssl rand -base64 32) || return 1; echo "$((top + 1)):$k"
+}
+# retireplaceholder FILE: list compose's placeholder key in CANCCU_SECRETS_KEYS_RETIRED, in dev only
+# shellcheck disable=SC2154  # $dry is the caller's
+retireplaceholder() {
+  local ph old v
+  ph=$(placeholderkey); old=$(envval "$1" CANCCU_SECRETS_KEYS_RETIRED); v=$(envval "$1" CANCCU_VERSION)
+  [ -n "$ph" ] && [ "${v:-dev}" = dev ] || return 0
+  [[ ,${old// /}, == *",$ph,"* ]] && return 0
+  step "retire compose's placeholder secrets key in CANCCU_SECRETS_KEYS_RETIRED in $1"
+  [ "$dry" = 1 ] || setenvval "$1" CANCCU_SECRETS_KEYS_RETIRED "${old:+$old,}$ph"
+}
 # fillsecrets FILE: fill the empty or missing secrets in FILE and list their names in $filled
 # (with --dry-run only that). Uses the caller's $dry, step and die.
 fillsecrets() {
@@ -43,24 +64,30 @@ fillsecrets() {
   filled=()
   for s in CANCCU_SECRETS_KEY:newsecretskey CANCCU_NOTIFY_VAPID_PRIVATE_KEY:newvapidkey \
     CANCCU_BOT_ADMIN_KEY:newbotadminkey CANCCU_SERVICE_KEY:newservicekey; do fillsecret "$1" "${s%%:*}" "${s#*:}"; done
+  if [[ " ${filled[*]} " == *" CANCCU_SECRETS_KEY "* ]]; then retireplaceholder "$1"; fi
 }
 # shellcheck disable=SC2154  # $dry is the caller's
 fillsecret() {  # <file> <name> <generator>
-  local v own
+  local v
   [ -e "$1" ] && grep -qE "^$2=.+" "$1" && return 0
   step "generate $2 in $1"
   filled+=("$2")
   [ "$dry" = 1 ] && return 0
-  v=$($3 2>/dev/null) || v=""
+  v=$($3 "$1" 2>/dev/null) || v=""
   [ -n "$v" ] || die "cannot generate $2 (is openssl installed?)"
+  setenvval "$1" "$2" "$v"
+}
+# setenvval FILE NAME VALUE: set NAME in FILE, mode 600, keeping its owner. Uses the caller's die.
+setenvval() {
+  local own
   # sed -i writes a new file, which would be root's when deploy runs; the user who runs compose
   # must still read it. Only root may give a file away: a plain user's new file is their own
   # already, and chown to a group they are not in (user:root) would fail.
   own=$(stat -c %u:%g "$1" 2>/dev/null)
   # Some editors save the last line without a newline: the appended key would join it and corrupt
   # that variable (CANCCU_VERSION=dev would turn auto-deploy off for good).
-  if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$v#" "$1"
-  else { [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || echo >> "$1"; } && printf '%s=%s\n' "$2" "$v" >> "$1"; fi \
+  if grep -qE "^$2=" "$1"; then sed -i "s#^$2=.*#$2=$3#" "$1"
+  else { [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || echo >> "$1"; } && printf '%s=%s\n' "$2" "$3" >> "$1"; fi \
     || die "cannot update $1"
   chmod 600 "$1" || die "cannot chmod $1"
   if [ -n "$own" ] && [ "$(id -u)" = 0 ]; then chown "$own" "$1" || die "cannot chown $1"; fi
