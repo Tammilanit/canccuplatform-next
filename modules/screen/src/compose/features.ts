@@ -89,7 +89,7 @@ export function todayFields(
     // Left out at 0, as the hero rail leaves out a delay of 0: a template's section shows for
     // any number, so 0 would read "0 photos shared".
     ...(photos === 0 ? {} : { photos }),
-    ...graphOf(facts.presence?.online ?? [], unitsWide),
+    ...graphOf(facts.presence?.online ?? [], unitsWide, undefined, timeTextOf(facts)),
   };
 }
 
@@ -121,7 +121,7 @@ function liveGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
     type: s.type,
     label: labelOf(s),
     ...(peak === undefined ? {} : { peak }),
-    ...graphOf(hours, unitsWide),
+    ...graphOf(hours, unitsWide, undefined, timeTextOf(facts)),
   };
 }
 
@@ -129,4 +129,10 @@ function botGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
   const a = facts.activity;
   if (a == null) return null;
   return botGraphFields(s, a.hours, a.window_hours, facts.timeZone, facts.now.getTime(), unitsWide);
+}
+
+/** The event's wall clock at the build, `HH:MM`, as the graphs' hours read (stats.ts, hourlyOf). */
+function timeTextOf(facts: FeatureFacts): string {
+  const time = { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone } as const; // prettier-ignore
+  return new Intl.DateTimeFormat("en-GB", time).format(facts.now);
 }

@@ -229,18 +229,23 @@ export function handedOver(
     if (touchesAboveOrBelow(a, run.area)) return wantsColumn(r) ? 0 : stacked ? 2 : -1;
     return touchesBeside(a, run.area) ? 1 : -1;
   };
-  const best = mostCells(
-    takers.map((r) => r.area),
-    named.map((run) => run.area),
-    (areas, open) =>
-      open.flatMap((run) =>
-        takers.flatMap((r, taker) => {
-          const k = rank(r, areas[taker] as Area, named[run] as Run);
-          return k < 0 ? [] : [{ taker, run, rank: k }];
-        }),
-      ),
-  );
   const handed = [...rules].reduce((sum, [r, a]) => sum + cells(a) - cells(r.area), 0);
+  // When the rules handed every run no hand-over draws more, so the search is not run (#1190).
+  const all = left.reduce((sum, run) => sum + cells(run.area), 0);
+  const best =
+    handed === all
+      ? undefined
+      : mostCells(
+          takers.map((r) => r.area),
+          named.map((run) => run.area),
+          (areas, open) =>
+            open.flatMap((run) =>
+              takers.flatMap((r, taker) => {
+                const k = rank(r, areas[taker] as Area, named[run] as Run);
+                return k < 0 ? [] : [{ taker, run, rank: k }];
+              }),
+            ),
+        );
   const grown = new Map(rules);
   if (best !== undefined && best.cells > handed) {
     grown.clear();

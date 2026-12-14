@@ -8,6 +8,7 @@ import {
   checkinsMoved,
   keepPresence,
   peakOf,
+  presenceChangesAt,
   presenceFacts,
   presenceOf,
   readStats,
@@ -204,6 +205,31 @@ describe("statsView", () => {
 
   it("leaves the counts out once the bot has gone quiet for three intervals", () => {
     expect(statsView([at(4, 200)], null, "UTC", T0)).toBeNull();
+  });
+});
+
+describe("presenceChangesAt", () => {
+  it("is the end of the newest hour while that hour is going on, by the event's hour (#1142)", () => {
+    // T0 is 22:00Z, 03:30 in Kolkata: a count at 21:50Z falls in its 03:00 hour, which ends at 22:30Z.
+    expect(presenceChangesAt([at(10, 5)], "UTC", T0)).toBe(T0 - 10 * MIN + 24 * 60 * MIN);
+    expect(presenceChangesAt([at(10, 5), at(0, 5)], "UTC", T0)).toBe(T0 + 60 * MIN);
+    expect(presenceChangesAt([at(10, 5)], "Asia/Kolkata", T0)).toBe(T0 + 30 * MIN);
+  });
+
+  it("is when the oldest kept count leaves the 24 hours once the newest hour has ended", () => {
+    const counts = [at(24 * 60 - 7, 3), at(90, 5), at(70, 5)];
+    expect(presenceChangesAt(counts, "UTC", T0)).toBe(T0 + 7 * MIN);
+  });
+
+  it("reads the hours of chat too: their end to the minute, and their leaving", () => {
+    const chat = [{ at: T0 - 20 * MIN + 15_000, messages: 40 }];
+    expect(presenceChangesAt([], "UTC", T0, chat)).toBe(T0 + 40 * MIN);
+    const old = [{ at: T0 - 24 * 60 * MIN + 5 * MIN, messages: 9 }, { at: T0 - 2 * 60 * MIN, messages: 40 }]; // prettier-ignore
+    expect(presenceChangesAt([], "UTC", T0, old)).toBe(T0 + 5 * MIN);
+  });
+
+  it("is null with nothing kept", () => {
+    expect(presenceChangesAt([], "UTC", T0)).toBeNull();
   });
 });
 

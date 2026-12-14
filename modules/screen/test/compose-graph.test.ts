@@ -126,6 +126,23 @@ describe("a graph's bars and hours", () => {
     expect(points.flatMap((p) => p.tick_text ?? [])).toEqual(["06:00", "12:00", "18:00"]);
   });
 
+  it("names the newest hour once it is over: the counts stopped hours ago (#1142)", () => {
+    const hours = day(10, [5, 9, 7, 4, 2, 6]);
+    const named = (nowText: string) =>
+      graphOf(hours, HERO_UNITS, undefined, nowText).points.flatMap((p) => p.tick_text ?? []);
+    // At 18:42 the newest hour, 15:00, is three hours old: a whole hour of the step.
+    expect(named("18:42")).toEqual(["12:00", "15:00"]);
+    // At 15:42 it is the hour going on, its bar still filling (#1102).
+    expect(named("15:42")).toEqual(["12:00"]);
+    // Past midnight, the hours of the evening before are old too.
+    expect(named("01:05")).toEqual(["12:00", "15:00"]);
+    // With none of the step among a few hours, the newest is the last full hour to name.
+    const few = (nowText: string) =>
+      graphOf(day(19, [5, 9, 7]), BOX_UNITS, undefined, nowText).points.map((p) => p.tick_text);
+    expect(few("23:10")).toEqual([undefined, undefined, "21:00"]);
+    expect(few("21:59")).toEqual([undefined, "20:00", undefined]);
+  });
+
   it("never names the newest hour, now, though it falls on the step (#1102)", () => {
     const named = (units: number) =>
       graphOf(day(19, Array<number>(24).fill(10)), units).points.flatMap((p) => p.tick_text ?? []);

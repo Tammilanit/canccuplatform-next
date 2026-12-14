@@ -237,7 +237,7 @@ export function botGraphFields(
   const series: Hour[] = points.map((p) => ({ time_text: c.time(p.at), value: p.value }));
   // Over more than a day, each first hour of a day is named by its weekday instead of its time.
   const days = span > 24 ? points.map((p, i) => (i > 0 && c.date(p.at) !== c.date((points[i - 1] as Point).at) ? c.weekday(p.at) : undefined)) : undefined; // prettier-ignore
-  const graph = graphOf(series, unitsWide, days);
+  const graph = graphOf(series, unitsWide, days, c.time(nowMs));
   const meta = peakText(peakOf(points), s, span > 24, c);
   if (s.type === "area") {
     // Each column of the area rises from the point before it to its own (director.css).

@@ -42,6 +42,7 @@ function facts(over: Partial<ZoneFacts> = {}): ZoneFacts {
 
 /** A Dashboard box, 4 of 12 columns of a 16:9 screen, in units of its short side. */
 const DASHBOARD_BOX_UNITS = (4 / 12) * (1600 / 9);
+const HERO_UNITS = (8 / 12) * (1600 / 9);
 
 const count = (hoursAgo: number, online: number, inVoice = 10): PresenceCount => ({
   at: NOW - hoursAgo * HOUR,
@@ -247,6 +248,12 @@ describe("the activity graph", () => {
       { time_text: "17:00", value: 200, level: 7, tick_text: "17:00" },
       { time_text: "18:00", value: 230, level: 8 },
     ]);
+    // Counts that stopped three hours ago: their newest hour, 15:00, is over, and named on the
+    // hero's step of three hours (#1142).
+    const stopped = [count(6, 100), count(5, 150), count(4, 200), count(3, 230)];
+    const old = { online: hourlyOf(stopped, (c) => c.online, "UTC", NOW), in_voice: [] };
+    const hero = viewOf("activity_graph", {}, facts({ presence: old }), null, HERO_UNITS);
+    expect((hero.points as { tick_text?: string }[]).map((p) => p.tick_text)).toEqual(["12:00", undefined, undefined, "15:00"]); // prettier-ignore
     const two = { online: presence.online.slice(2), in_voice: [] };
     expect(viewOf("activity_graph", {}, facts({ presence: two })).empty).toBe(true);
     expect(viewOf("activity_graph", {}, facts()).empty).toBe(true);

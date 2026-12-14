@@ -5,7 +5,7 @@ The research pack for the product owner's brainstorming session on the [Games tr
 **In this pack**
 - This file: the product owner's decisions, what to decide in the session, the goal, what was read, what is built, where each part lives, how others solve it, the legacy in one paragraph, three directions and the recommended one, the flows, every mockup, port / drop / invent, what the contracts need, proposed issues with the decision trace, exit criteria and roadmap notes.
 - [track-games/questions.md](track-games/questions.md): the question bank, 46 questions in six themes (U, L, D, E, O, P), each with options, a recommendation, a status (**Needs you** or **Recommended**) and its issue.
-- [track-games/](track-games/): 11 sheets, listed under [Every mockup](#every-mockup).
+- [track-games/](track-games/): 14 sheets, the pack's 11 listed under [Every mockup](#every-mockup) and the Plan's three under [Mockups](#mockups).
 
 > **Plan (2026-12-10):** the product owner's answers and changes are in [track-games/decisions.md](track-games/decisions.md); the [Plan](#plan) above the research adds three `plan-*` sheets and the final issue set.
 
@@ -55,7 +55,7 @@ Against the pack's recommendations, flows and sheets:
 Every other answer took the pack's recommendation as recorded in [the question bank](track-games/questions.md).
 
 ### Mockups
-Minimal, by the [mockup rules](README.md#outline-of-a-research-pack): three new sheets in [track-games/] (the second round extends them, no new sheet)(track-games/), demo content only (game and player names invented, art abstract), the organiser page in the shell's type scale (#1030). Each was rendered in headless Chromium at its drawn size and checked for text outside its box and overlapping text. The pack's sheets stay as drawn; where they differ (Featured with a cap of 12, New on the list, Show now, Hide and the word list on 05 and 10; hide on 06; typed names on 11), these sheets and this plan win.
+Minimal, by the [mockup rules](README.md#outline-of-a-research-pack): three new sheets in [track-games/](track-games/) (the second round extends them, no new sheet), demo content only (game and player names invented, art abstract), the organiser page in the shell's type scale (#1030). Each was rendered in headless Chromium at its drawn size and checked for text outside its box and overlapping text. The pack's sheets stay as drawn; where they differ (Featured with a cap of 12, New on the list, Show now, Hide and the word list on 05 and 10; hide on 06; typed names on 11), these sheets and this plan win.
 
 | File | What it shows | For whom |
 |---|---|---|
