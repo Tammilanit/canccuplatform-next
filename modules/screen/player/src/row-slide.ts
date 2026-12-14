@@ -10,6 +10,8 @@ import type { Level } from "./motion.js";
 /** The lists whose rows slide: a row and what names it (the list's key for a row). */
 const LISTS: [row: string, name: string][] = [
   [".canccu-widget__tw-race-row", ".canccu-widget__tw-bar-name"],
+  // Every list of named rows: Top games, Voice rooms, Playing now (clips 05 and 06).
+  [".canccu-widget__row", ".canccu-widget__name"],
 ];
 const ROWS = LISTS.map(([row]) => row).join(", ");
 const SLIDE_MS = 700;

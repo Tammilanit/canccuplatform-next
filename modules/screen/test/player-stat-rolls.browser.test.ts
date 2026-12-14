@@ -3,8 +3,7 @@
  * Rolls and slides on the stats boxes (#1183, clips 05 and 06; contracts/theming.md, Motion
  * vocabulary): Right now's online and in voice roll though each carries its trend marker; Top
  * games' hours roll; the rows of Top games and Voice rooms slide past each other on a re-order;
- * and Voice rooms keeps its type step after a change. The reel's hands, on the Pulse hero at
- * lively.
+ * and Voice rooms keeps its type step after a change. The reel's hands, on the Pulse at lively.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -31,13 +30,13 @@ afterAll(async () => {
 
 type View = Record<string, unknown>;
 
-/** `widget` in the Pulse hero drawing `first`, then one version on drawing `next`. */
-async function change(widget: string, first: View, next: View): Promise<Page> {
+/** `widget` in the Pulse's `at` box drawing `first`, then one version on drawing `next`. */
+async function change(widget: string, first: View, next: View, at = "hero"): Promise<Page> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = { ...structuredClone(PULSE), time: new Date().toISOString() };
   state.display = { ...state.display, motion_level: "lively" };
-  const hero = state.regions.find((r) => r.id === "hero");
-  if (hero === undefined) throw new Error("the fixture has no hero");
+  const hero = state.regions.find((r) => r.id === at);
+  if (hero === undefined) throw new Error(`the fixture has no ${at}`);
   const box = (view: View) => ({
     widget,
     template: null,
@@ -53,7 +52,7 @@ async function change(widget: string, first: View, next: View): Promise<Page> {
   await tick(page, 0);
   const later = structuredClone(state);
   later.state_version += 1;
-  const region = later.regions.find((r) => r.id === "hero");
+  const region = later.regions.find((r) => r.id === at);
   if (region !== undefined) region.widgets = [box(next)];
   await page.evaluate(() => {
     (window as unknown as { canccuSizes: string[] }).canccuSizes = [
@@ -90,7 +89,9 @@ const TOP_A = [
 const ROOMS = (counts: [string, number][]) => ({
   rooms: counts.map(([name, member_count]) => ({ name, member_count })),
 });
-const VOICE_A = ROOMS([["Lobby", 15], ["Lobby 2", 9], ["Match 3 · Team A", 5], ["Match 3 · Team B", 5]]); // prettier-ignore
+// Lobby 2 fills up past a match room, and the last room's count rolls at the box's foot, where a
+// fit measured mid-roll took the count for an overflow (the reel's clip 06).
+const VOICE_A = ROOMS([["Lobby", 15], ["Lobby 2", 9], ["Match 3 · Team A", 5], ["Match 3 · Team B", 4]]); // prettier-ignore
 const VOICE_B = ROOMS([["Lobby", 15], ["Match 3 · Team A", 10], ["Lobby 2", 9], ["Match 3 · Team B", 5]]); // prettier-ignore
 
 describe.skipIf(browser === undefined)("the stats boxes on a change", () => {
@@ -115,9 +116,15 @@ describe.skipIf(browser === undefined)("the stats boxes on a change", () => {
   });
 
   it("slide Voice rooms' rows and keep its type step", async () => {
-    const page = await change("voice_rooms", VOICE_A, VOICE_B);
+    // In the rail, a box as small as the Dashboard's, where the rows take a smaller step to fit.
+    const page = await change("voice_rooms", VOICE_A, VOICE_B, "rail");
     try {
       expect((await sliding(page, ".canccu-widget__row")).sort()).toEqual(["Lobby 2", "Match 3 · Team A"]); // prettier-ignore
+      // The rolls, the sweep and the slide played out, and the fits run again.
+      for (const step of [100, 1000, 1000]) {
+        await page.waitForTimeout(800);
+        await tick(page, step);
+      }
       const sizes = await page.$$eval(".canccu-widget--voice_rooms .canccu-widget__name", (ns) =>
         ns.map((n) => getComputedStyle(n).fontSize),
       );

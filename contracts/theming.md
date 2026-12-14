@@ -67,7 +67,7 @@ These are the contract every surface keeps and every theme may rely on (theming 
 | `canccu-is-active`, `canccu-is-empty`, `canccu-is-stale`, `canccu-is-offline` | — | State: the widget now shown in a rotation; a widget with nothing to show; data older than its widget allows; a screen without uplink |
 | `canccu-motion` | `--none`, `--calm`, `--lively`, `--party` | `<body>` of a screen: the energy level it draws now (Motion vocabulary) |
 | `canccu-motion-pack` | `--standard`, `--broadcast`, `--arcade` | `<body>` of a screen: the motion pack it draws now (Motion vocabulary) |
-| `canccu-fx` | `--roll`, `--flap`, `--sweep`, `--pop`, `--tilt` | An element while it plays that effect (Motion vocabulary) |
+| `canccu-fx` | `--roll`, `--flap`, `--sweep`, `--pop`, `--tilt`; additive (#1183) `--inline` | An element while it plays that effect (Motion vocabulary); `--inline` beside `--roll` or `--flap` on an inline value, drawn as an inline block so it can move |
 | `canccu-spotlight` | `--outline`, `--glow`, `--trace`, `--pop`, `--burst` | The box that holds the screen's spotlight, with the parts it draws at the level |
 | `canccu-stage` | `__look` (with `__gradient`, `__particles`, `__waves` in it), `__backdrop` (with `__video` in it), `__glow`, `__heat`, `__daylight`, `__game`, `__art`, `__kind`, `__phase`, `__tint`, `__scrim`; `--look-<look>`, `--daylight-<morning, day or late>`, `--hype-<quiet, building, live or after>`, `--game`, `--kind-<kind key>`, `--phase-<phase>`, `--tinted`, `--art`, `--backdrop`, `--video`; the custom property `--canccu-hype` (0 to 1) | The stage behind a screen's boxes, its layers, and what it shows now (The two backgrounds) |
 | `canccu-changed` | the custom property `--canccu-changed` (1 to 0) | A box whose content just changed, while its glow holds and fades (Motion vocabulary) |
@@ -79,7 +79,8 @@ How a screen moves is theme data: the theme picks the feel (`motion_style`), the
 
 | Effect | Kind | When | Levels | Lasts | The theme sets |
 |---|---|---|---|---|---|
-| Number roll (`canccu-fx--roll`) | Change | A number changes: counts, hours, places | calm, lively, party | 0.7 s | speed |
+| Number roll (`canccu-fx--roll`) | Change | A number changes: counts, hours, places, also beside its trend arrow or move (#1183); the fits measure the boxes before it starts | calm, lively, party | 0.7 s | speed |
+| Row slide (#1183) | Change | A list's named rows change places (Top games, Voice rooms, Playing now, the race to the final): each moved row slides from its old place to its new one | calm, lively, party | 0.7 s | — |
 | Split-flap (`canccu-fx--flap`) | Change | A time changes: a delay, a new start | calm, lively, party | 0.6 s | speed |
 | Sweep (`canccu-fx--sweep`) | Spotlight | A box's content changed: a light sweeps across it once; while the zone's hype is `building` or `live`, where a hype is known (#787 D13) | lively, party | 1.1 s | speed, intensity |
 | Pop, tilt (`canccu-fx--pop`, `--tilt`) | Spotlight | A box's content changed: a small move of the whole box, after the sweep; while the hype is `live`, where a hype is known | party | 0.45 s | speed, intensity |

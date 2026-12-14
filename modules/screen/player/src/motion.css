@@ -19,9 +19,9 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     --canccu-fx-intensity: var(--canccu-motion-intensity, 1);
   }
 
-  /* Number roll and split-flap: the changed value only. */
-  .canccu-fx--roll,
-  .canccu-fx--flap {
+  /* Number roll and split-flap: the changed value only; an inline one as an inline block, so it
+   * can move (motion.ts adds --inline). */
+  .canccu-fx--inline {
     display: inline-block;
   }
 

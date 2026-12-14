@@ -239,7 +239,8 @@ export class Screen {
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
     const hype = life.hype?.phase as string | undefined;
-    this.motion.apply(this.root, level, style, now, hype, state.state_version);
+    // The level and pack first: a pack's shapes may change a box's size, which the fits measure.
+    this.motion.mark(level, style);
     this.stage.apply(state.display?.stage, level, now, state.theme.backdrop as BackdropView, life);
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
@@ -249,6 +250,9 @@ export class Screen {
       placeRegions(this.root, drawns, rows, bar, this.merge.areas);
       fitAll(this.root, now);
     });
+    // The effects after the fits, which measure the boxes at rest: a count rolling in from below
+    // read as an overflow, and the list dropped a type step until its next change (#1183).
+    this.motion.apply(this.root, level, style, now, hype, state.state_version);
     // After the fits: the rows' places at rest are where they slide from and to.
     slideRows(this.root);
     slideMoved(this.root, level);
