@@ -103,12 +103,15 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   }
   if (done(l, "announce")) return { kind: "called", l };
   if (done(l, "make_teams")) return { kind: "teams", l };
+  // The final's lobby opens before the intro's window (lobby_minutes 15 by default), so the intro
+  // outranks it until the start; a lobby that is not open leaves the intro up after the start too.
+  const introTime = ms(s.starts_at) - now <= FINALISTS_AHEAD_MS;
+  if (s.is_final && finalistsReady && introTime && (now < ms(s.starts_at) || !lobbyOpen(l)))
+    return { kind: "finalists", l };
   // Past its limit, or with nobody signed up, an open lobby has no phase at all: the screen's own
   // rotation plays, not the finalists' or the last call's (#1068).
   if (lobbyOpen(l))
     return signedUp(l) && now < ms(s.starts_at) + LOBBY_HOLD_MS ? { kind: "lobby", l } : null;
-  if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
-    return { kind: "finalists", l };
   if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
   return null;
 }

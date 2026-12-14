@@ -87,4 +87,13 @@ describe("the final's phases (#1183)", () => {
     expect(sessionPhase(ahead, min(-11), true)).toBeNull();
     expect(sessionPhase(ahead, min(-10), true)?.kind).toBe("finalists");
   });
+
+  // With the default 15-minute lobby the final's lobby is already open when the intro's window
+  // starts: the intro still takes the hero until the start, then the lobby does.
+  test("the finalist intro plays over the final's open lobby until the start", () => {
+    const lobby = final({ status: "registration_closed", lobby_opened_at: new Date(min(-15)), rooms: { lobby: "room_1" } }); // prettier-ignore
+    expect(sessionPhase(lobby, min(-12), true)?.kind).toBe("lobby");
+    expect(sessionPhase(lobby, min(-7), true)?.kind).toBe("finalists");
+    expect(sessionPhase(lobby, min(1), true)?.kind).toBe("lobby");
+  });
 });
