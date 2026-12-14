@@ -43,7 +43,7 @@ const TIME = /^\d{1,2}:\d{2}$/;
 const LIVE = new Set(["clock", "ticker"]);
 /**
  * Widgets whose updates are quiet (#1183, the product owner on the tournament: "no update effect,
- * simply a subtle change"): their numbers roll, but no sweep, pop or tilt crosses the box.
+ * simply a subtle change"): their numbers roll, but no glow, sweep, pop or tilt crosses the box.
  */
 const QUIET = new Set(["tournament"]);
 
@@ -185,8 +185,10 @@ export class MotionLayer {
     if (before === undefined || LIVE.has(typeOf(box))) return;
     const flat = (m: Map<string, string>) => [...m.values()].join("\u0000");
     if (flat(before) === flat(texts)) return;
-    // The glow shows at none too, as a still outline (#787 D11); nothing else moves there.
-    if (this.newState) this.glow.mark(box, at);
+    const quiet = QUIET.has(typeOf(box));
+    // The glow shows at none too, as a still outline (#787 D11); nothing else moves there. A quiet
+    // box never glows, or the tournament stage would glow after every update (#1183).
+    if (this.newState && !quiet) this.glow.mark(box, at);
     if (level === "none") return;
     for (const [key, text] of texts) {
       const was = before.get(key);
@@ -198,7 +200,7 @@ export class MotionLayer {
       const inline = getComputedStyle(el).display === "inline";
       this.play(el, inline ? [kind, "inline"] : [kind], FX_MS[kind], style);
     }
-    if (QUIET.has(typeOf(box))) return;
+    if (quiet) return;
     if ((level === "lively" || level === "party") && this.allows("sweep")) this.pending = box;
   }
 

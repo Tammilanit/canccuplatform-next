@@ -87,6 +87,18 @@ describe("the change glow", () => {
     layer.apply(root, "lively", STYLE, T0 + 60_000);
     expect(box.classList.contains("canccu-changed")).toBe(false);
   });
+
+  // #1183: the tournament's updates are quiet, so its stage never glows after an update.
+  for (const level of ["none", "calm", "lively", "party"] as Level[]) {
+    it(`never glows on a changed tournament box, though its number still rolls, at ${level}`, () => {
+      const { root, box } = stage("<b>12</b>", "tournament");
+      layer.apply(root, level, STYLE, T0);
+      box.innerHTML = "<b>13</b>";
+      layer.apply(root, level, STYLE, T0 + 1000);
+      expect(box.classList.contains("canccu-changed")).toBe(false);
+      expect(box.querySelector("b")?.classList.contains("canccu-fx--roll")).toBe(level !== "none");
+    });
+  }
 });
 
 describe("the effects the hype lets through", () => {
