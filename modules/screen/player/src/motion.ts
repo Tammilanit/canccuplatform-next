@@ -40,6 +40,11 @@ const NUMBER = /^[+−-]?\d[\d\s.,]*%?$/;
 const TIME = /^\d{1,2}:\d{2}$/;
 /** Widgets whose values move by themselves every second or minute: no effect for those. */
 const LIVE = new Set(["clock", "ticker"]);
+/**
+ * Widgets whose updates are quiet (#1183, the product owner on the tournament: "no update effect,
+ * simply a subtle change"): their numbers roll, but no sweep, pop or tilt crosses the box.
+ */
+const QUIET = new Set(["tournament"]);
 
 const isCountdown = (el: Element): boolean =>
   el.matches("time[data-canccu-countdown], .canccu-widget__bar, .canccu-widget__bar *");
@@ -153,6 +158,7 @@ export class MotionLayer {
         if (kind !== null && el !== undefined) this.play(el, [kind], FX_MS[kind], style);
       }
     }
+    if (QUIET.has(typeOf(box))) return;
     if ((level === "lively" || level === "party") && this.allows("sweep")) this.pending = box;
   }
 

@@ -117,7 +117,10 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
         now.filter((a) => ENTRANCES.includes(a.name)),
         JSON.stringify(now),
       ).toEqual([]);
-      expect(await page.locator(`${STAGE} .canccu-fx-layer--burst`).count()).toBe(bursts);
+      // The spent burst of the entrance may go with the redraw; no new one plays.
+      expect(await page.locator(`${STAGE} .canccu-fx-layer--burst`).count()).toBeLessThanOrEqual(
+        bursts,
+      );
       // The tenth slot changes, and only it among the slots.
       const slots = now.filter((a) => a.target.includes("tw-slot"));
       expect(slots.length, JSON.stringify(now)).toBe(1);

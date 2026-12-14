@@ -41,6 +41,7 @@ import type { Choice } from "./turns.js";
 import { secondTick } from "./second-tick.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists, slideRows, turnFrames, turnPages } from "./tourney-motion.js";
+import { slideMoved } from "./row-slide.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -248,6 +249,7 @@ export class Screen {
     });
     // After the fits: the rows' places at rest are where they slide from and to.
     slideRows(this.root);
+    slideMoved(this.root, level);
     syncHeaderChips(this.root, now);
     fitHeaderLine(this.root);
     fitAboveMarks(this.root);

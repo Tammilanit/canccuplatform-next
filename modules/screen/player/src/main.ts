@@ -54,6 +54,7 @@ import "./tourney-reveal-awards.css";
 import "./tourney-reveal-board.css";
 import "./tourney-reveal-recap.css";
 import "./tourney-finale.css";
+import "./tourney-quiet.css";
 import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";
