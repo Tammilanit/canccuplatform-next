@@ -27,6 +27,8 @@ export interface FoodOrder {
   arrived_at: string | null;
 }
 
+const pizzas = (n: number) => (n === 1 ? "1 pizza" : `${String(n)} pizzas`);
+
 const OVER = new Set(["done", "cancelled"]);
 /** U11: a called-in order that never arrived leaves the box after this. */
 export const PLACED_FOR_MS = 3 * 3600_000;
@@ -186,7 +188,7 @@ export function foodFields(
     const place = x.pickup?.trim() ? `collect at ${x.pickup.trim()}` : null;
     const status =
       x.state === "open"
-        ? `Open · closes ${o.time(x.closes_at) ?? ""} · ${x.pizza_count} pizzas`
+        ? `Open · closes ${o.time(x.closes_at) ?? ""} · ${pizzas(x.pizza_count)}`
         : x.state === "closed"
           ? "Closed · being called"
           : x.state === "placed"
@@ -223,7 +225,7 @@ export function foodFields(
   const rows = list.map((x, i) => {
     const r = row(x);
     if (i > 0 || lead === null) return { ...r, detail_text: r.status_text };
-    return { ...r, detail_text: x.state === "open" ? `${x.pizza_count} pizzas` : null };
+    return { ...r, detail_text: x.state === "open" ? pizzas(x.pizza_count) : null };
   });
   const [first] = rows;
   return {

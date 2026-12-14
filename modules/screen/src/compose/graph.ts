@@ -57,23 +57,30 @@ function tickHoursOf(unitsWide: number): number | undefined {
  * The scale and bars of `hours` in a box `unitsWide` units wide (compose/layouts.ts, unitsWide):
  * no scale over no hours, since no data is not zero, and the last full hour named when none of
  * the step falls among a few hours, or the box has room for no step, so a graph always says when
- * it is; the newest hour, now, is never named (#1102).
+ * it is; the newest hour, while it is now, is never named (#1102).
  * `days`: a graph longer than a day names the hours that start a day instead, by these labels (a
  * weekday), as many as have room (#987).
+ * `nowText`: the event's wall clock `HH:MM` at the build. The newest hour is now only when it
+ * started less than an hour before it: points hold only hours with counts, so once the counts
+ * stop the newest is a whole past hour, named like any other (#1142). Without it, the newest is
+ * taken as now.
  */
 export function graphOf(
   hours: readonly Hour[],
   unitsWide: number,
   days?: readonly (string | undefined)[],
+  nowText?: string,
 ): { scale: { value: number }[]; points: Bar[] } {
   if (hours.length === 0) return { scale: [], points: [] };
   const scale = scaleOf(Math.max(0, ...hours.map((h) => h.value)));
   const top = scale[0] as number;
   const every = tickHoursOf(unitsWide);
   const label = (h: Hour, i: number) => (days === undefined ? h.time_text : days[i]);
-  // The newest hour is now, its bar still filling: an hour's label names it only once it is
-  // whole (#1102), so the axis ends on the last full hour of its step.
-  const now = days === undefined ? hours.length - 1 : -1;
+  // The hour going on, its bar still filling: an hour's label names it only once it is whole
+  // (#1102), so the axis ends on the last full hour of its step.
+  const newest = hours[hours.length - 1] as Hour;
+  const going = nowText === undefined || minutesSince(newest.time_text, nowText) < 60;
+  const now = days === undefined && going ? hours.length - 1 : -1;
   const named = hours.map((h, i) =>
     days === undefined
       ? i !== now && every !== undefined && Number.parseInt(h.time_text, 10) % every === 0
@@ -89,6 +96,15 @@ export function graphOf(
     ...(named[i] ? { tick_text: label(h, i) ?? h.time_text } : {}),
   }));
   return { scale: scale.map((value) => ({ value })), points };
+}
+
+/**
+ * The minutes from wall clock `from` to `to`, both `HH:MM`, within a day: the graph's hours are
+ * the last 24, so one "later" on the clock than now is from the day before.
+ */
+function minutesSince(from: string, to: string): number {
+  const minutes = (t: string) => Number.parseInt(t, 10) * 60 + Number.parseInt(t.slice(3), 10);
+  return (minutes(to) - minutes(from) + 1440) % 1440;
 }
 
 /**

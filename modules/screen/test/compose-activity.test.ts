@@ -73,6 +73,14 @@ describe("the activity graph over the bot's hours", () => {
     expect(g.points.at(-1)).toMatchObject({ time_text: "18:00", value: 50 });
   });
 
+  it("names its newest hour once the bot's hours stopped before now (#1142)", () => {
+    const upToNoon = eventHours().filter((h) => Date.parse(h.hour) <= NOW - 6 * HOUR - 42 * 60_000); // prettier-ignore
+    const g = graph({ metric: "games" }, { activity: { hours: upToNoon, window_hours: 96 } });
+    expect(g.points.at(-1)).toMatchObject({ time_text: "12:00" });
+    // 12:00 is over at 18:42: a whole hour of the step, no longer the bar still filling.
+    expect(g.points.flatMap((p) => p.tick_text ?? [])).toEqual(["00:00", "06:00", "12:00"]);
+  });
+
   it("draws the whole event as an area: each point rises from the one before, days named", () => {
     const g = graph({ metric: "in_voice", window: "event", type: "area" });
     expect(g).toMatchObject({ type: "area", shape: "area", label: "In voice · whole event" });
