@@ -45,6 +45,7 @@
   .canccu-widget__tw-teams > li:nth-child(n + 8) {
     --canccu-tw-deal: 1260ms;
   }
+  /* A card an update brought keeps `canccu-is-new` (patch-tree.ts): it fades in once, never deals. */
   .canccu-layout:not([data-motion="none"]) .canccu-widget__tw-teams > li:not(.canccu-is-new) {
     animation: canccu-tw-deal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--canccu-tw-deal) both;
   }

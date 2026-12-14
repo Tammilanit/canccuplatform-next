@@ -3,8 +3,9 @@
  * update effect, simply a subtle change"). The drawn tree takes the fresh one's nodes, attributes
  * and text, so it ends as a fresh draw would (refillSlot), but a node the update leaves stays the
  * same node: its CSS animations run on, so a phase's entrance never plays again. A node new to the
- * tree is marked `canccu-is-new` and one whose classes changed `canccu-is-changed`, for the look
- * to move only those (a name that fades in, a voice disc that pops).
+ * tree is marked `canccu-is-new`, and keeps the mark, and one whose classes changed
+ * `canccu-is-changed`, for the look to move only those (a name that fades in, a voice disc that
+ * pops).
  */
 
 export const NEW = "canccu-is-new";
@@ -15,19 +16,28 @@ export const CHANGED = "canccu-is-changed";
  * entrance over.
  */
 const CLOCK = ["canccu-is-on"];
-/** The marks this patch sets: they say what the last update did, not what the data is. */
+/** The marks this patch sets: they say what an update did, not what the data is. */
 const MARKS = [NEW, CHANGED];
 
-/** The classes the data gives a node, without the clock's and the patch's own. */
-const ownClasses = (el: Element): string =>
-  [...el.classList]
-    .filter((c) => !CLOCK.includes(c) && !MARKS.includes(c))
-    .sort()
-    .join(" ");
+/**
+ * The classes the data gives a node: without the clock's, the patch's marks and the motion
+ * layer's effects (`canccu-fx`, `canccu-fx--roll` on a number still rolling, motion.ts), so a
+ * second update inside a roll is no change of class, and never counts the number up from 0.
+ */
+const dataClasses = (el: Element): string[] =>
+  [...el.classList].filter(
+    (c) => !CLOCK.includes(c) && !MARKS.includes(c) && !c.startsWith("canccu-fx"),
+  );
 
-/** A child's kind: its tag and first class, so a row is never patched into a heading. */
+const ownClasses = (el: Element): string => dataClasses(el).sort().join(" ");
+
+/**
+ * A child's kind: its tag and first class, so a row is never patched into a heading. The class is
+ * the data's: a classless node an update brought, marked `canccu-is-new`, is the same kind as
+ * its fresh copy, so it is kept rather than faded in again at every later update.
+ */
 const kindOf = (n: ChildNode): string =>
-  n instanceof Element ? `${n.tagName} ${n.classList[0] ?? ""}` : `#${String(n.nodeType)}`;
+  n instanceof Element ? `${n.tagName} ${dataClasses(n)[0] ?? ""}` : `#${String(n.nodeType)}`;
 
 /**
  * Which drawn child each fresh child keeps: first the same kind with the same text (a name that
@@ -50,8 +60,8 @@ function match(drawn: ChildNode[], fresh: ChildNode[]): (ChildNode | null)[] {
 const COUNTED = "data-canccu-counted";
 
 /**
- * `drawn` takes `fresh`'s attributes, the clock's classes kept and the patch's marks set; whether
- * its own classes changed. A number the phase counted up (tourney-motion.ts, countUps) stays
+ * `drawn` takes `fresh`'s attributes, the clock's classes and `canccu-is-new` kept and
+ * `canccu-is-changed` set; whether its own classes changed. A number the phase counted up (tourney-motion.ts, countUps) stays
  * counted while no class above it changed: a new value is given at once and the motion layer rolls
  * it from the old (motion.ts), as Right now's numbers, never counting up from 0 again (#1183, the
  * lead's clips 18 and 19). Under a changed class (the tournament's root takes the phase's) it is
@@ -59,7 +69,9 @@ const COUNTED = "data-canccu-counted";
  */
 function patchAttributes(drawn: Element, fresh: Element, entered: boolean): boolean {
   const changed = ownClasses(drawn) !== ownClasses(fresh);
-  const clock = CLOCK.filter((c) => drawn.classList.contains(c));
+  // A node an update brought keeps its mark: without it the look's entrance for a first draw (the
+  // team cards' deal, tourney-quiet.css) would play on it at the next update.
+  const kept = [...CLOCK, NEW].filter((c) => drawn.classList.contains(c));
   const counted = drawn.hasAttribute(COUNTED) && !entered && !changed;
   for (const name of drawn.getAttributeNames())
     if (!fresh.hasAttribute(name) && !(counted && name === COUNTED)) drawn.removeAttribute(name);
@@ -69,7 +81,7 @@ function patchAttributes(drawn: Element, fresh: Element, entered: boolean): bool
   }
   // The number it is given: a count still running for the old one stops (countUps).
   if (counted) drawn.setAttribute(COUNTED, fresh.textContent);
-  const classes = [...fresh.classList, ...clock, ...(changed ? [CHANGED] : [])].join(" ");
+  const classes = [...fresh.classList, ...kept, ...(changed ? [CHANGED] : [])].join(" ");
   if (drawn.getAttribute("class") !== classes) {
     if (classes === "") drawn.removeAttribute("class");
     else drawn.setAttribute("class", classes);

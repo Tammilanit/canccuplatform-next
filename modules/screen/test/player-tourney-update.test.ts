@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { drawWidget } from "../player/src/widget.js";
 import { refillSlot } from "../player/src/slots.js";
+import { NEW, patchChildren } from "../player/src/patch-tree.js";
 import { DEAL_MS, countUps, dealFinalists } from "../player/src/tourney-motion.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
@@ -80,6 +81,21 @@ describe("a tournament update in place", () => {
     });
   }
 
+  it("never counts up from 0 again on a second update while the first one's number still rolls", () => {
+    const slot = drawn(signUp(9));
+    document.body.append(slot);
+    countUps(slot, true);
+    refillSlot(slot, drawn(signUp(10)));
+    countUps(slot, false);
+    // The motion layer's roll on the changed number (motion.ts, play) is the screen's, not data.
+    count(slot)?.classList.add("canccu-fx", "canccu-fx--roll", "canccu-fx--inline");
+    refillSlot(slot, drawn(signUp(11)));
+    countUps(slot, false);
+    expect(count(slot)?.textContent).toBe("11");
+    expect(count(slot)?.dataset.canccuCounted).toBe("11");
+    expect(count(slot)?.classList.contains("canccu-is-changed")).toBe(false);
+  });
+
   it("counts up again when the phase changes: its entrance", () => {
     const slot = drawn(signUp(9));
     document.body.append(slot);
@@ -103,6 +119,34 @@ describe("a tournament update in place", () => {
     expect(slot.querySelector(":scope > .canccu-fx-layer--trace")).toBe(trace);
     expect(trace.firstChild).toBe(ring);
     expect(slot.lastElementChild).toBe(trace);
+  });
+});
+
+describe("a part an update brought", () => {
+  const tree = (html: string) => {
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    return el;
+  };
+
+  it("stays the same node at the next update, even with no class of its own", () => {
+    const slot = tree("<p class=\"a\">A</p>");
+    patchChildren(slot, tree("<p class=\"a\">A</p><span>B</span>"));
+    const added = slot.querySelector("span");
+    expect(added?.classList.contains(NEW)).toBe(true);
+    patchChildren(slot, tree("<p class=\"a\">A</p><span>B</span>"));
+    expect(slot.querySelector("span")).toBe(added);
+  });
+
+  it("keeps its mark, so the look's entrance for the first draw (the team cards' deal) never plays on it", () => {
+    const slot = tree("<ul><li>Team 1</li></ul>");
+    patchChildren(slot, tree("<ul><li>Team 1</li><li>Team 2</li></ul>"));
+    const arrived = slot.querySelectorAll("li")[1];
+    patchChildren(slot, tree("<ul><li>Team 1</li><li>Team 2</li></ul>"));
+    const [first, second] = slot.querySelectorAll("li");
+    expect(second).toBe(arrived);
+    expect(first?.classList.contains(NEW)).toBe(false);
+    expect(second?.classList.contains(NEW)).toBe(true);
   });
 });
 
