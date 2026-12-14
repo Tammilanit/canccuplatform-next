@@ -134,6 +134,26 @@ function offsetAt(parts: Intl.DateTimeFormat, ms: number): number {
   return wall - (ms - (((ms % 1000) + 1000) % 1000));
 }
 
+/** The parts offsetAt reads of `timeZone`'s wall clock. */
+function wallParts(timeZone: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hourCycle: "h23",
+    timeZone,
+  });
+}
+
+/** The start of the event's wall-clock hour that holds `ms`. */
+function hourStartOf(parts: Intl.DateTimeFormat, ms: number): number {
+  const offset = offsetAt(parts, ms);
+  return Math.floor((ms + offset) / HOUR_MS) * HOUR_MS - offset;
+}
+
 /**
  * The last 24 hours by the event's hour, oldest first: each hour that holds counts, at its highest
  * (#918), so the day's peak is a bar's top and the scale always holds it, and the hour going on
@@ -149,21 +169,11 @@ export function hourlyOf<T extends Counted>(
   /** Each count is a whole hour already (chat): its bar is labelled by its own start, as its peak. */
   ownHours = false,
 ): Hour[] {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-    hourCycle: "h23",
-    timeZone,
-  });
+  const parts = wallParts(timeZone);
   const hours = new Map<number, number[]>();
   for (const c of counts) {
     if (c.at <= nowMs - DAY_MS || c.at > nowMs) continue;
-    const offset = offsetAt(parts, c.at);
-    const start = ownHours ? c.at : Math.floor((c.at + offset) / HOUR_MS) * HOUR_MS - offset;
+    const start = ownHours ? c.at : hourStartOf(parts, c.at);
     hours.set(start, [...(hours.get(start) ?? []), pick(c)]);
   }
   const text = new Intl.DateTimeFormat("en-GB", {
@@ -313,6 +323,30 @@ export function presenceFacts(
     // An absent field, never an undefined one: the fingerprint reads the same JSON.
     ...Object.fromEntries(Object.entries(peaks).filter(([, v]) => v !== undefined)),
   };
+}
+
+/**
+ * When the graphs' hours next change with no new count, so a zone whose counts stopped is built
+ * again then: the oldest kept count or hour of chat leaves the 24 hours (hourlyOf), or the newest
+ * hour ends and its label may name it (graph.ts, graphOf; #1142). An hour of chat ends to the
+ * minute, as graphOf compares `HH:MM`. Null when neither is ahead.
+ */
+export function presenceChangesAt(
+  counts: readonly PresenceCount[],
+  timeZone: string,
+  nowMs: number,
+  chat: readonly MessagesCount[] = [],
+): number | null {
+  const kept = (c: Counted) => c.at > nowMs - DAY_MS && c.at <= nowMs;
+  const ats = counts.filter(kept).map((c) => c.at);
+  const talk = chat.filter(kept).map((c) => c.at);
+  const all = [...ats, ...talk];
+  if (all.length === 0) return null;
+  const changes = [Math.min(...all) + DAY_MS];
+  if (ats.length > 0) changes.push(hourStartOf(wallParts(timeZone), Math.max(...ats)) + HOUR_MS);
+  if (talk.length > 0) changes.push(Math.floor(Math.max(...talk) / 60_000) * 60_000 + HOUR_MS);
+  const ahead = changes.filter((t) => t > nowMs);
+  return ahead.length === 0 ? null : Math.min(...ahead);
 }
 
 /** The `stats` view-model at `nowMs`, read in the event's tenant context. */

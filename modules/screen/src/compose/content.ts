@@ -23,9 +23,10 @@ import { photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
 import { milestoneView, recordMilestones } from "./milestones.js";
 import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
+import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
-import { presenceFacts, readCounts, readStats, statsView } from "./stats.js";
+import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
 import { countedSince, readGameHours, topGamesView } from "./top-games.js";
 import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -219,7 +220,15 @@ export async function contentFacts(
     const chat = used.has("activity_graph") ? await readMessages(deps.kv, nowMs) : [];
     if (graphs) {
       const [kept, talk] = [countedSince(counts, fromMs), countedSince(chat, fromMs)];
-      facts.presence = presenceFacts(kept, ctx.time_zone, nowMs, talk);
+      const presence = presenceFacts(kept, ctx.time_zone, nowMs, talk);
+      facts.presence = presence;
+      // A new count rebuilds the zone; once they stop, only the clock moves a drawn graph's bars
+      // and labels (#1142). An activity graph under three hours is not drawn, and the clock only
+      // takes hours away; "Today in numbers" is read only at wind-down (state.ts).
+      const { online, in_voice, messages = [] } = presence;
+      const drawn = used.has("today_numbers") || [online, in_voice, messages].some((h) => h.length >= GRAPH_MIN_HOURS); // prettier-ignore
+      const changesAt = drawn ? presenceChangesAt(kept, ctx.time_zone, nowMs, talk) : null;
+      if (changesAt !== null) changes.push(changesAt);
     }
     if (used.has("stats")) {
       const { kv, sources } = deps;
