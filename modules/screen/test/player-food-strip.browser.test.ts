@@ -49,12 +49,13 @@ afterAll(async () => {
 const HERO = '.canccu-region[data-role="hero"] > .canccu-widget.canccu-is-active';
 
 /** The strip drawn at `at` ms after its first step starts; the step's length. */
-async function open(at: number): Promise<{ page: Page; step: number }> {
+async function open(at: number, effect?: unknown): Promise<{ page: Page; step: number }> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = strip({ ...structuredClone(DASH), time: new Date().toISOString() });
   state.display = { ...state.display, motion_level: "lively", motion: "moderate" };
   const claim = state.regions.find((r) => r.role === "hero")?.claim;
   if (claim == null) throw new Error("no strip in the hero");
+  if (effect !== undefined) Object.assign(claim, { effect });
   const start = Date.parse(claim.starts_at);
   const page = await screenPage(browser, code, [1920, 1080], start + at, await synthwaveCss());
   await draw(page, state);
@@ -130,6 +131,31 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       // The flash's ground was the theme's primary under its gradient; the card's own is not.
       expect(ground.color).not.toBe("rgb(255, 79, 216)");
       expect(ground.layer).toBe("0");
+    } finally {
+      await page.close();
+    }
+  });
+
+  // The break-in's veil is a region's ::after, as a cue's frame and glow are (cues.css): a cued
+  // region keeps its frame, before the break-in and during it.
+  it("keeps a cued region's frame and glow, the break-in's veil never over it", async () => {
+    const { page, step } = await open(1000, { name: "pop", hold_seconds: 120, fade_seconds: 10 });
+    try {
+      const frame = () =>
+        page.$eval('.canccu-region[data-role="hero"]', (r) => {
+          const after = getComputedStyle(r, "::after");
+          return { cue: r.classList.contains("canccu-cue"), opacity: after.opacity, shadow: after.boxShadow }; // prettier-ignore
+        });
+      // Not settled: that would finish the frame's own fade, which waits out the cue's hold.
+      const before = await frame();
+      expect(before.cue).toBe(true);
+      expect(before.opacity).toBe("1");
+      expect(before.shadow).not.toBe("none");
+      await tick(page, 3 * step - 700);
+      const during = await frame();
+      expect(await page.$eval(".canccu-layout", (l) => l.hasAttribute("data-breakin"))).toBe(true);
+      expect(during.opacity).toBe("1");
+      expect(during.shadow).not.toBe("none");
     } finally {
       await page.close();
     }
