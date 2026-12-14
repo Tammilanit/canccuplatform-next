@@ -18,6 +18,14 @@ import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
+import {
+  laterPageProblems,
+  onPage,
+  pagedBoxes,
+  shiftPage,
+  shiftableClock,
+  unshift,
+} from "./guard-pages.mjs";
 import { PVB_DRAWN, PVB_HANDS } from "./pvb-shots.mjs";
 import { chipsDrawn } from "./redesign-shots.mjs";
 
@@ -149,6 +157,9 @@ async function still(page, drawn) {
   await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
 }
 
+/** A page just turned, drawn: nothing mid-turn. */
+const settled = (page) => page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 }); // prettier-ignore
+
 /**
  * The run: each theme published, then each size on one page of the main zone's screen, which is
  * handed each view in turn. `report(theme, size, view, problems)` gets every view's problems.
@@ -176,6 +187,7 @@ export async function guardRun({
         await saveZone(demo, "main", { layout_id: layoutId });
         await attempt(`guard ${theme} ${size.join("×")}`, async () => {
           const { page, close } = await open(size, device.cookie);
+          await page.addInitScript(shiftableClock);
           // The server picks the layout of the orientation the heartbeat reports: played first as
           // it is, then handed each view.
           await page.goto(at("/screen/"));
@@ -196,11 +208,17 @@ export async function guardRun({
                 unhanded,
               ]);
               // The boxes' rules, then the feet, axes and header line (layout-guard-lines.ts).
-              const problems = [
+              const checks = async () => [
                 ...(await page.evaluate(layoutProblems)),
                 ...(await page.evaluate(axisProblems)),
                 ...(await page.evaluate(headerProblems)),
               ];
+              const shown = await page.evaluate(pagedBoxes);
+              const first = (await checks()).map((p) => onPage(p, shown));
+              // Then each paged list's later pages (guard-pages.mjs, #1204), and the clock back.
+              const later = await laterPageProblems(page, first, { turn: shiftPage, settle: settled, check: checks }); // prettier-ignore
+              await unshift(page);
+              const problems = [...first, ...later];
               const { open: left, hit } = expectedOf(theme, size, view, problems);
               for (const e of hit) seen.add(e);
               if (left.length === 0) ok(`guard ${name}`);
