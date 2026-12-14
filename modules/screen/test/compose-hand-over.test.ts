@@ -113,14 +113,38 @@ describe("the hand-over by runs", () => {
       box("w2", at(1, 5, 3, 4)),
       box("b", at(4, 5, 2, 3)),
     ];
-    // The top box took w1 on its right, so it no longer spans exactly w2's columns. (With b over
-    // w1's columns, top took w2 and b took w1 instead: no cell left blank, #1177.)
+    // The top box took w1 on its right, so it no longer spans exactly w2's columns.
     const out = handedOver(regions, new Set(["w1", "w2"]), true);
     expect(overlapping(out)).toEqual([]);
     expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
       top: at(1, 1, 6, 4),
       b: at(4, 5, 2, 3),
     });
+  });
+
+  it("stacked, b over w1's columns (#1178): top takes w2 and b takes w1, nothing blank", () => {
+    const regions = [
+      box("top", at(1, 1, 3, 4)),
+      box("w1", at(4, 1, 3, 4)),
+      box("w2", at(1, 5, 3, 4)),
+      box("b", at(4, 5, 3, 3)),
+    ];
+    const out = handedOver(regions, new Set(["w1", "w2"]), true);
+    expect(Object.fromEntries(out.map((r) => [r.id, r.area]))).toEqual({
+      top: at(1, 1, 3, 8),
+      b: at(4, 1, 3, 7),
+    });
+  });
+
+  it("hands two waiting boxes the same whichever comes first in the regions (#1151)", () => {
+    const [x, s] = [box("X", at(1, 1, 4, 4)), box("S", at(5, 9, 4, 4))];
+    const [w1, w2] = [box("W1", at(5, 1, 4, 4)), box("W2", at(5, 5, 4, 4))];
+    const hand = (regions: LayoutRegion[]) =>
+      Object.fromEntries(
+        handedOver(regions, new Set(["W1", "W2"]), false, (r) => r.id === "S").map((r) => [r.id, r.area]), // prettier-ignore
+      );
+    expect(hand([x, w1, w2, s])).toEqual({ X: at(1, 1, 8, 4), S: at(5, 5, 4, 8) });
+    expect(hand([x, w2, w1, s])).toEqual(hand([x, w1, w2, s]));
   });
 
   it("offers a box grown in the stacked pass the runs it now matches beside it (#1159)", () => {

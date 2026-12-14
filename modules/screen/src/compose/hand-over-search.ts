@@ -45,6 +45,34 @@ export function joined(a: Area, b: Area): Area {
   };
 }
 
+/** Whether two areas share a stretch of side, or overlap. */
+function meets(a: Area, b: Area): boolean {
+  const across =
+    Math.min(a.column + a.columns, b.column + b.columns) - Math.max(a.column, b.column);
+  const down = Math.min(a.row + a.rows, b.row + b.rows) - Math.max(a.row, b.row);
+  return (across > 0 && down >= 0) || (down > 0 && across >= 0);
+}
+
+/**
+ * The runs of `left` a taker could still be handed: those that meet a taker's area, and those
+ * that meet such a run, and so on. A hand-over needs the run along a whole side of its taker
+ * (waiting.ts), so a taker grows by exactly the run's cells, and a run that meets neither a taker
+ * nor a run that may be handed never meets a grown taker. Layers are not asked: counting a run
+ * that cannot be handed only lets the search go on, never stops it short.
+ */
+function reachable(
+  areas: readonly Area[],
+  runs: readonly Area[],
+  left: readonly number[],
+): number[] {
+  const out = left.filter((i) => areas.some((a) => meets(a, runs[i] as Area)));
+  for (let k = 0; k < out.length; k++) {
+    const from = runs[out[k] as number] as Area;
+    for (const i of left) if (!out.includes(i) && meets(from, runs[i] as Area)) out.push(i);
+  }
+  return out;
+}
+
 /**
  * The hand-over that gives the runs' most cells to the takers, or undefined past SEARCH_LIMIT.
  * `offers` lists the legal hand-overs on the takers' areas as grown so far; the search tries them
@@ -66,8 +94,9 @@ export function mostCells(
     if (known !== undefined) return known;
     if (++states > SEARCH_LIMIT) return undefined;
     const left = runs.flatMap((_, i) => (by[i] === -1 ? [i] : []));
-    // No hand-over draws more than every run left: one that does ends the search here.
-    const most = left.reduce((sum, i) => sum + cells(runs[i] as Area), 0);
+    // No hand-over draws more than every run left a taker can still reach: one that does ends
+    // the search here. A run out of reach counted would keep it going over every state (#1190).
+    const most = reachable(areas, runs, left).reduce((sum, i) => sum + cells(runs[i] as Area), 0);
     let best: { cells: number; by: readonly number[] } = { cells: 0, by };
     const order = (o: Offer) =>
       [
