@@ -295,6 +295,19 @@ describe("the tournament's phases on the whole stage", () => {
     el.remove();
   });
 
+  it("shows each finalist card at least 10 s (#1183, the product owner)", () => {
+    expect(DEAL_MS).toBe(10_000);
+    const cards = ["Nova", "Kestrel"].map((name, i) => ({ name, initial: name[0], badges: [], points: 14 - i, best: null, photo_url: null })); // prettier-ignore
+    const el = drawn({ kind: "finalists", hype: "building", cards });
+    const on = () => texts(el, ".canccu-is-on .canccu-widget__tourney-deal-place");
+    dealFinalists(el, 0);
+    expect(on()).toEqual(["1 of 2"]);
+    dealFinalists(el, 9_999);
+    expect(on()).toEqual(["1 of 2"]);
+    dealFinalists(el, 10_000);
+    expect(on()).toEqual(["2 of 2"]);
+  });
+
   it("draws the champion in two columns: the 3:4 portrait, then the crowned title and the card", () => {
     const card = {
       name: "Nova",

@@ -4,8 +4,8 @@
  * deal follows the server's clock, so every screen of a zone shows the same finalist; the
  * count-up is each screen's own, a second long, and none at the `none` level.
  */
-/** Sheet 24, 5: "holds about 6 s per finalist". */
-export const DEAL_MS = 6000;
+/** Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s). */
+export const DEAL_MS = 10_000;
 const COUNT_MS = 1200;
 const COUNT = ".canccu-widget__tourney-count";
 

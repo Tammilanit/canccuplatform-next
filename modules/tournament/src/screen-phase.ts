@@ -53,10 +53,10 @@ export const HYPE: Record<Kind, "building" | "live" | "after"> = {
 const MINUTE = 60_000;
 /** The results, the awards and the standings' moves stay up this long after Score ready. */
 export const REVEAL_HOLD_MS = 5 * MINUTE;
-/** The champion's moment after the final's Score ready. */
-export const CHAMPION_HOLD_MS = 60 * MINUTE;
-/** The finalist intro takes the hero this long before the final starts. */
-export const FINALISTS_AHEAD_MS = 60 * MINUTE;
+/** The champion's moment after the final's Score ready (#1183, the product owner). */
+export const CHAMPION_HOLD_MS = 10 * MINUTE;
+/** The finalist intro takes the hero this long before the final starts (#1183). */
+export const FINALISTS_AHEAD_MS = 10 * MINUTE;
 /** The race to the final plays between sessions: this close to one's start or end. */
 export const RACE_WINDOW_MS = 90 * MINUTE;
 /**
