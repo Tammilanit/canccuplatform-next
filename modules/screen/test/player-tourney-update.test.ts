@@ -130,11 +130,11 @@ describe("a part an update brought", () => {
   };
 
   it("stays the same node at the next update, even with no class of its own", () => {
-    const slot = tree("<p class=\"a\">A</p>");
-    patchChildren(slot, tree("<p class=\"a\">A</p><span>B</span>"));
+    const slot = tree('<p class="a">A</p>');
+    patchChildren(slot, tree('<p class="a">A</p><span>B</span>'));
     const added = slot.querySelector("span");
     expect(added?.classList.contains(NEW)).toBe(true);
-    patchChildren(slot, tree("<p class=\"a\">A</p><span>B</span>"));
+    patchChildren(slot, tree('<p class="a">A</p><span>B</span>'));
     expect(slot.querySelector("span")).toBe(added);
   });
 
