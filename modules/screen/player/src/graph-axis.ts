@@ -9,7 +9,11 @@ import { measureEpoch } from "./fit.js";
 
 const HOURS = ".canccu-widget__hours";
 const OFF = "canccu-widget__hour--off";
-/** The least gap between two labels, in their height (the guard's own rule, layout-guard.ts). */
+/**
+ * The least gap between two labels, in their line box's height. The guard's axis rule asks a
+ * third (`axisProblems`, packages/ui/src/layout-guard-lines.ts); half is a margin over it, so
+ * rounding between this measure and the guard's never leaves a kept label the guard flags.
+ */
 const GAP = 0.5;
 
 function textBox(label: HTMLElement): DOMRect {
