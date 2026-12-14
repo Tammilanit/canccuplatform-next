@@ -96,7 +96,8 @@ export function placedOnce(
     }
     const pos = positionOf(r, at, now);
     const cycle = pos === -1 ? [...r.order] : [...r.order.slice(pos + 1), ...r.order.slice(0, pos)];
-    const before = r.order[(pos - 1 + r.order.length) % r.order.length];
+    // A turn outside the order has no turn before it; order[len - 2] would be an arbitrary one.
+    const before = pos === -1 ? undefined : r.order[(pos - 1 + r.order.length) % r.order.length];
     const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
     const free = cycle.filter((j) => {
       const w = r.widgets[j];

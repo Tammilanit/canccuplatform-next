@@ -72,6 +72,15 @@ describe("one widget once a screen", () => {
     expect(typeof out[2] === "object" && out[2]?.key.startsWith("idle:")).toBe(true);
   });
 
+  it("picks the first free turn of its order when its own turn is not in the order (#1193)", () => {
+    const big = region("online", null, [w("stats")], 8);
+    const small = { ...region("voice", null, [w("stats"), w("now_playing"), w("top_games"), w("photo")]), order: [1, 2, 3] }; // prettier-ignore
+    const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn, 0);
+    // No turn came before one outside the order: not order[len - 2] (top_games, games), so
+    // now_playing is not skipped for being of that kind.
+    expect(types(out)).toEqual(["stats", "now_playing"]);
+  });
+
   it("falls back to the box's idle choice when nothing is left, and leaves claims alone", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = region("voice", null, [w("stats")]);
