@@ -4,6 +4,7 @@
  * each other where a plain one's do not) and on the box, which only the browser knows. So when
  * two neighbours touch, every other hour's time is dropped (its tick stays), and then every third.
  */
+import { scaleOf } from "./fit.js";
 import { overflows } from "./rows-fit.js";
 
 const AXIS = ".canccu-widget--agenda_timeline .canccu-widget__axis";
@@ -19,8 +20,15 @@ function textBox(tick: HTMLElement): DOMRect {
   return range.getBoundingClientRect();
 }
 
+/**
+ * The scale the widget is drawn at (fit.ts `scaleOf`: Arcade's entrance): rects are drawn sizes,
+ * a font size, a gap and a label's scroll width are layout sizes.
+ */
+const scaleIn = (el: Element): number => scaleOf(el.closest(WIDGET) ?? el);
+
 function touching(ticks: readonly HTMLElement[]): boolean {
-  const gap = GAP_EM * parseFloat(getComputedStyle(ticks[0] as HTMLElement).fontSize);
+  const first = ticks[0] as HTMLElement;
+  const gap = GAP_EM * parseFloat(getComputedStyle(first).fontSize) * scaleIn(first);
   const boxes = ticks.filter((t) => !t.classList.contains(OFF)).map(textBox);
   return boxes.some((b, i) => i > 0 && b.left < (boxes[i - 1] as DOMRect).right + gap);
 }
@@ -31,7 +39,8 @@ export function fitTimelineAxis(root: ParentNode): void {
     // Not laid out yet: it waits for a tick on the page.
     if (ticks.length < 2 || axis.clientWidth === 0) continue;
     // The first time's width stands for the font: a web font that arrives late changes it.
-    const key = `${String(axis.clientWidth)}:${String(Math.round(textBox(ticks[0] as HTMLElement).width))}:${axis.textContent}`;
+    const width = textBox(ticks[0] as HTMLElement).width / scaleIn(axis);
+    const key = `${String(axis.clientWidth)}:${String(Math.round(width))}:${axis.textContent}`;
     if (axis.dataset.fit === key) continue;
     for (const stride of STRIDES) {
       // The last hour always stays: the line's end. Where it lands beside the one before it, the
@@ -77,10 +86,11 @@ function lineFits(widget: HTMLElement): boolean {
     (stair ? null : widget.querySelector(".canccu-widget__lanes")) ?? widget
   ).getBoundingClientRect().bottom;
   const labels = stair ? ".canccu-widget__stair-label" : ".canccu-widget__span";
+  const px = scaleOf(widget);
   return [...widget.querySelectorAll(labels)].every(
     (span) =>
       shown(span) &&
-      span.getBoundingClientRect().bottom <= bottom + 1 &&
+      span.getBoundingClientRect().bottom <= bottom + px &&
       // A stair's label is its own one line (placeStair): a name wider than its whole row ends in
       // "…" (the cascade's rule 7, #1088) while its room holds a word, so the Hours page stays a
       // timeline (frame 10b).
@@ -112,9 +122,10 @@ function foldStair(widget: HTMLElement): void {
   const rows = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")];
   const axis = widget.querySelector(".canccu-widget__axis");
   if (rows.length === 0 || axis === null) return;
+  const px = scaleOf(widget);
   const over = (): boolean => {
     const last = rows.filter((r) => !r.classList.contains(STAIR_OFF)).at(-1);
-    return last !== undefined && (last.getBoundingClientRect().bottom > axis.getBoundingClientRect().top + 1 || overflows(widget)); // prettier-ignore
+    return last !== undefined && (last.getBoundingClientRect().bottom > axis.getBoundingClientRect().top + px || overflows(widget)); // prettier-ignore
   };
   for (let n = rows.length - 1; n >= 2 && over(); n -= 1) rows[n]?.classList.add(STAIR_OFF);
 }
@@ -134,11 +145,12 @@ function placeStair(widget: HTMLElement): void {
     label.style.removeProperty("text-align");
     if (label.scrollWidth <= label.clientWidth + 1) continue;
     const n = getComputedStyle(row).gridTemplateColumns.split(" ").length;
-    const width = row.getBoundingClientRect().width / n;
-    const left = row.getBoundingClientRect().left;
+    // A column's width in layout px, as the name's scroll width is; the bar's columns are ratios.
+    const drawn = row.getBoundingClientRect();
+    const width = drawn.width / scaleOf(widget) / n;
     const b = bar.getBoundingClientRect();
-    const first = Math.round((b.left - left) / width) + 1;
-    const last = Math.round((b.right - left) / width);
+    const first = Math.round(((b.left - drawn.left) / drawn.width) * n) + 1;
+    const last = Math.round(((b.right - drawn.left) / drawn.width) * n);
     const need = label.scrollWidth;
     const rooms: [number, number, string][] = [
       [last + 1, n, "start"],
