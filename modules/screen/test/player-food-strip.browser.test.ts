@@ -31,8 +31,8 @@ const DASH = JSON.parse(
 const QR = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0z"/></svg>').toString("base64")}`; // prettier-ignore
 const TRANSITIONS = ["fade", "slide", "rise", "flash"];
 function strip(s: State): State {
-  const fake = { id: "__qr", role: null, order: [0], widgets: [{ widget: "qr", view: { image_url: QR } }] }; // prettier-ignore
-  const out = withMoments("living-food")({ ...s, regions: [...s.regions, fake] });
+  const fake = { id: "__qr", role: null, order: [0], widgets: [{ widget: "qr", view: { image_url: QR } }] } as Region; // prettier-ignore
+  const out = withMoments("living-food")<State>({ ...s, regions: [...s.regions, fake] });
   const regions = out.regions.filter((r) => r.id !== "__qr");
   return {
     ...out,
