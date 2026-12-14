@@ -230,7 +230,8 @@
     operationId: readScoreScreen
     summary: Read a score screen with the AI reader
     description: 'Right `tournament.crew.manage`. A draft of placements, names and per-player stats, kept on
-      the screen; nothing counts until Score ready. 409 `reader_off`, 429 `reader_limit`, 502
+      the screen; nothing counts until Score ready. 409 `reader_off`; 409 `match_scored` once the result
+      is published or the match is scored, before any read is taken; 429 `reader_limit`, 502
       `reader_key_rejected` or `reader_failed` with its `reason`, as pizza''s reader (contracts/pizza.md,
       The AI reader). Not idempotent by key: a retry reads again.'
     responses:
@@ -263,7 +264,8 @@
     - scoring
     operationId: decideScoreScreen
     summary: Add a player's screen to the merge, or dismiss it
-    description: Right `tournament.crew.manage`. Only a draft (409 `screen_decided`).
+    description: Right `tournament.crew.manage`. Only a draft (409 `screen_decided`), and only until the
+      result is published or the match is scored (409 `match_scored`, before matches is asked).
     requestBody:
       required: true
       content:

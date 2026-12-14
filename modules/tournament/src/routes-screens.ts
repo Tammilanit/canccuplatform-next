@@ -27,7 +27,7 @@ import { cleanPhoto, discardPhoto, readPhoto, writePhoto } from "./photos.js";
 import { ReaderFailed, ReaderKeyRejected } from "./reader.js";
 import { noteRead, takeReader } from "./reader-key.js";
 import { decisionsOf, matchCtx, screenView } from "./scoring.js";
-import type { ScreenRow } from "./scoring.js";
+import type { MatchCtx, ScreenRow } from "./scoring.js";
 import { newId } from "./store.js";
 import { oneOf, body } from "./validate.js";
 
@@ -41,6 +41,16 @@ async function screenOf(c: SqlClient, id: string): Promise<ScreenRow> {
   const s = rows[0] as unknown as ScreenRow | undefined;
   if (s === undefined) throw notFound("score screen");
   return s;
+}
+
+/**
+ * A scored match's screens change nothing: once the result is published or matches has the match
+ * scored, a screen is not sent, read (it would spend one of the day's paid reads, #1207) or decided.
+ */
+async function refuseScored(c: SqlClient, ctx: MatchCtx): Promise<void> {
+  const { published } = await decisionsOf(c, ctx);
+  if (published !== null || ctx.m.state === "scored")
+    throw conflict("match_scored", "The match is scored.");
 }
 
 /**
@@ -71,9 +81,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       const p = request.params;
       return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
         const ctx = await matchCtx(deps, c, tenant, p.session, p.match, true);
-        const { published } = await decisionsOf(c, ctx);
-        if (published !== null || ctx.m.state === "scored")
-          throw conflict("match_scored", "The match is scored.");
+        await refuseScored(c, ctx);
         const players = ctx.m.sides
           .flatMap((s) => s.entrant_ids)
           .map((e) => ctx.run.entrants.find((x) => x.id === e)?.user_id);
@@ -153,8 +161,12 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
     checkWritable(request);
     await crew(deps, request, [CREW]);
     const t = tenantOf(request);
-    const s = await deps.db.tenant((c) => screenOf(c, request.params.screen));
-    if (s.state === "discarded") throw conflict("screen_discarded", "This screen was dismissed.");
+    const s = await deps.db.tenant(async (c) => {
+      const s = await screenOf(c, request.params.screen);
+      if (s.state === "discarded") throw conflict("screen_discarded", "This screen was dismissed.");
+      await refuseScored(c, await matchCtx(deps, c, t.tenant_id, s.session_id, s.match_id));
+      return s;
+    });
     const game = await deps.db.tenant(async (c) => {
       const { rows } = await c.query(`SELECT game_name FROM tournament_sessions WHERE id = $1`, [
         s.session_id,
@@ -214,6 +226,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       const s = await screenOf(c, request.params.screen);
       if (s.state !== "draft") throw conflict("screen_decided", "This screen is already decided.");
       const ctx = await matchCtx(deps, c, tenant, s.session_id, s.match_id, true);
+      await refuseScored(c, ctx);
       crewOk(
         await deps.matches.asCrew(
           asPerson(request),
