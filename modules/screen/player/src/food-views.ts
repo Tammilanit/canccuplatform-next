@@ -19,8 +19,10 @@ export function turnFoodViews(root: ParentNode, nowMs: number): void {
     }
     const from = Number(box.dataset.canccuStepFrom);
     const until = Number(box.dataset.canccuStepUntil);
+    // Past its step's end (the last step, its claim outlasting it), the box turns as one that is
+    // no step, never left on the QR.
     const join =
-      Number.isFinite(from) && Number.isFinite(until) && until > from
+      Number.isFinite(from) && Number.isFinite(until) && until > from && nowMs < until
         ? nowMs >= from + (until - from) / 2
         : Math.floor(nowMs / VIEW_MS) % 2 === 1;
     box.classList.toggle(JOIN, join);
