@@ -46,6 +46,7 @@ export const PVB_REVEAL = {
   "pvb-tourney-r2-08b-awards-two": ["pulse", hand(F.HEAT_SESSION, F.bleedOwn("awards", F.AWARDS_TWO)), "tr-cards"], // prettier-ignore
   "pvb-tourney-r3-08s4-reveal-standings": ["pulse", hand(F.HEAT_SESSION, F.bleedOwn("standings", F.BOARD_HEAT)), "tr-board"], // prettier-ignore
   "pvb-tourney-08t1-reveal-team-winner": ["pulse", hand(F.TEAM_SESSION, F.bleedOwn("winner", F.WINNER_TEAM)), "tr-versus"], // prettier-ignore
+  "pvb-tourney-08t1-reveal-duel-winner": ["pulse", hand(F.DUEL_SESSION, F.bleedOwn("winner", F.WINNER_DUEL)), "tr-slam"], // prettier-ignore
   "pvb-tourney-08t3-reveal-team-standings": ["pulse", hand(F.TEAM_SESSION, F.bleedOwn("standings", F.BOARD_TIE)), "tr-board"], // prettier-ignore
   "pvb-tourney-09a-recap": ["dashboard", hand(F.HEAT_SESSION, F.pageOwn("recap", F.RECAP), { bleed: false, footage: true }), "tr-recap"], // prettier-ignore
   "pvb-tourney-r3-09b-standings-16": ["dashboard", hand(F.HEAT_SESSION, F.pageOwn("standings", F.STANDINGS_16), { bleed: false }), "tr-standings"], // prettier-ignore
