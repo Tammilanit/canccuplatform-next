@@ -95,5 +95,7 @@ describe("the final's phases (#1183)", () => {
     expect(sessionPhase(lobby, min(-12), true)?.kind).toBe("lobby");
     expect(sessionPhase(lobby, min(-7), true)?.kind).toBe("finalists");
     expect(sessionPhase(lobby, min(1), true)?.kind).toBe("lobby");
+    // The screens read again at the start, when the intro hands over to the lobby.
+    expect(changesAt([lobby], min(-7))).toBe(min(0));
   });
 });

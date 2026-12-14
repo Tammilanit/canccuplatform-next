@@ -137,8 +137,8 @@ export function pick(candidates: Candidate[]): Candidate | null {
 }
 
 /**
- * When the answer next changes by the clock alone (the holds, the lobby's limit, the finalists'
- * and the race's windows), so the screen reads again then; every other change comes with an event.
+ * When the answer next changes by the clock alone (the holds, the start, the lobby's limit, the
+ * finalists' and the race's windows), so the screen reads again then; every other change comes with an event.
  */
 export function changesAt(sessions: Loaded[], now: number): number | null {
   const times: number[] = [];
@@ -149,8 +149,10 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
       times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
     if (Number.isFinite(revealed) && isBracket(s)) times.push(revealed + sequenceMs(l));
     const start = ms(s.starts_at);
+    // The start: the finalist intro hands over to the final's open lobby then.
     times.push(
       start - FINALISTS_AHEAD_MS,
+      start,
       start - RACE_WINDOW_MS,
       start + LOBBY_HOLD_MS,
       start + RACE_WINDOW_MS,
