@@ -70,7 +70,7 @@ describe("the lobby phase (#1068)", () => {
 describe("the final's phases (#1183)", () => {
   const final = (over: Record<string, unknown>): Loaded => {
     const l = session();
-    return { ...l, s: { ...l.s, is_final: true, lobby_opened_at: null, rooms: {}, settings: { template: "ffa" }, ...over } } as Loaded; // prettier-ignore
+    return { ...l, s: { ...l.s, is_final: true, lobby_opened_at: null, rooms: {}, settings: { template: "ffa" }, ...over } } as unknown as Loaded; // prettier-ignore
   };
 
   test("the champion stays 10 minutes after the final's Score ready", () => {
