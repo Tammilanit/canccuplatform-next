@@ -68,6 +68,27 @@ describe.skipIf(!DATABASE_URL)("a score screen of a scored match", () => {
     expect(row.rows.map((x) => x.state)).toEqual(["draft"]);
   });
 
+  test("the scoring page offers Read and the decision until Score ready, then neither", async () => {
+    await readerOn(w);
+    const heat = await heatWithScreen("p1");
+    await upload(w, "mika", `${heat.base}/score-screens`, await png());
+    const scoringPage = async () =>
+      (
+        await w.app.inject({
+          method: "GET",
+          url: `/crew/sessions/${heat.s.id}/score/${heat.match}`,
+          headers: { host: "demo.test", cookie: "canccu_session=mika" },
+        })
+      ).body;
+    const before = await scoringPage();
+    expect(before).toContain('name="op" value="read"');
+    expect(before).toContain('name="op" value="decide"');
+    await scoreReady(heat);
+    const after = await scoringPage();
+    expect(after).not.toContain('name="op" value="read"');
+    expect(after).not.toContain('name="op" value="decide"');
+  });
+
   test("before Score ready a read and a decide work as before", async () => {
     await readerOn(w);
     const heat = await heatWithScreen("p1");
