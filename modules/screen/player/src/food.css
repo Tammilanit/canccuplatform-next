@@ -324,28 +324,49 @@
   }
 
   /*
-   * The QR to join, at the box's right in its middle, as large as the box allows; the group
-   * centres in the room left of it.
+   * The QR to join and the order's info are two views of the box (#1183): the info, then "Join the
+   * order" with its QR, large in the box's middle (food-views.ts turns them), so the QR never
+   * covers the info. The info keeps its place while hidden, so its fit holds across the turns.
    */
-  /* Over the Dashboard hero's own padding (dashboard.css), a claim's too (hero.css). */
-  .canccu-layout
-    .canccu-region[data-role="hero"]
-    > .canccu-widget.canccu-widget--food_status:has(> .canccu-widget__join) {
-    --canccu-food-qr: min(30 * var(--canccu-u), 44cqh, 26cqw);
-    padding-right: calc(var(--canccu-food-qr) + 6 * var(--canccu-u));
+  .canccu-region[data-role="hero"] > .canccu-widget--food_status {
+    --canccu-food-qr: min(34 * var(--canccu-u), 56cqh, 40cqw);
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join {
     position: absolute;
-    top: 50%;
-    right: calc(3 * var(--canccu-u));
-    transform: translateY(-50%);
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(0.8 * var(--canccu-u));
+    justify-content: center;
+    gap: calc(1.2 * var(--canccu-u));
     margin: 0;
-    font-size: max(2.8 * var(--canccu-u), min(3.4 * var(--canccu-u), 5cqh));
+    font-size: max(2.8 * var(--canccu-u), min(4.4 * var(--canccu-u), 7cqh));
+  }
+
+  .canccu-region[data-role="hero"]
+    > .canccu-widget--food_status:not(.canccu-food--join)
+    > .canccu-widget__join,
+  .canccu-region[data-role="hero"]
+    > .canccu-widget--food_status.canccu-food--join
+    > :is(
+      .canccu-widget__title,
+      .canccu-widget__lead,
+      .canccu-widget__clock,
+      .canccu-widget__row,
+      .canccu-widget__headline
+    ) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .canccu-layout:not([data-motion="none"])
+    .canccu-region[data-role="hero"]
+    > .canccu-widget--food_status
+    > * {
+    transition:
+      opacity 400ms ease,
+      visibility 0s;
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join img {

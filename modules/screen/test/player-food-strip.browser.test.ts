@@ -123,13 +123,13 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       const ground = await page.$eval(HERO, (box) => ({
         flash: box.classList.contains("canccu-step--flash"),
         color: getComputedStyle(box).backgroundColor,
-        image: getComputedStyle(box).backgroundImage,
-        primary: getComputedStyle(box).getPropertyValue("--canccu-color-primary").trim(),
+        // The flash's own layer, gone once it has played.
+        layer: getComputedStyle(box, "::before").opacity,
       }));
       expect(ground.flash).toBe(true);
       // The flash's ground was the theme's primary under its gradient; the card's own is not.
       expect(ground.color).not.toBe("rgb(255, 79, 216)");
-      expect(ground.image).not.toContain("linear-gradient(135deg");
+      expect(ground.layer).toBe("0");
     } finally {
       await page.close();
     }

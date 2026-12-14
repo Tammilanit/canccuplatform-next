@@ -48,6 +48,8 @@ export interface ClaimShown {
   transition?: string;
   /** The step's cue picture and its start, drawn as a claim's (cues.ts). */
   cue?: { starts_at: string; effect: unknown };
+  /** The step's start and end (ms), for a box that turns its views within it (food-views.ts). */
+  step?: { from: number; until: number };
 }
 
 const isClaim = (v: unknown): v is ClaimState => {
@@ -115,11 +117,13 @@ export function claimShown(c: ClaimState, nowMs: number): ClaimShown | null {
   if (index === steps.length - 1) from = at - (steps[index]?.duration_ms ?? 0);
   const step = steps[index] as (typeof steps)[number];
   const startsAt = new Date(Date.parse(c.starts_at) + from).toISOString();
+  const stepFrom = Date.parse(c.starts_at) + from;
   return {
     key: `${key}:${String(index)}`,
     type: typeOf(step.template),
     view: stepView(step.template, step.content),
     ...(typeof step.transition === "string" ? { transition: step.transition } : {}),
     ...(step.effect != null ? { cue: { starts_at: startsAt, effect: step.effect } } : {}),
+    step: { from: stepFrom, until: stepFrom + step.duration_ms },
   };
 }

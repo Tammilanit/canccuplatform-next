@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string) =>
   readFileSync(new URL(`../player/src/${file}`, import.meta.url), "utf8");
-const hero = read("hero.css");
+// hero-sting.css holds the loudest moments, split out of hero.css and loaded right after it.
+const hero = read("hero.css") + read("hero-sting.css");
 const rules = hero.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The body of the first rule whose selector list holds `selector` exactly. */
@@ -82,18 +83,42 @@ describe("hero.css, the hero rule", () => {
     );
   });
 
-  it("draws stings and a step that enters with a flash bright on the theme's gradient, in its dark ink", () => {
-    for (const selector of [
-      ".canccu-region > .canccu-widget--sting.canccu-is-claim",
-      ".canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash",
-    ]) {
-      const body = ruleOf(selector);
-      // Under a light sweep, the last background layer.
-      expect(body, selector).toMatch(
-        /background:[^;]*,\s*linear-gradient\(\s*\d+deg,\s*var\(--canccu-color-primary\),\s*var\(--canccu-color-accent\)\s*\);/,
-      );
-      expect(body, selector).toContain("color: var(--canccu-color-primary-text);");
-    }
+  it("draws stings bright on the theme's gradient, in its dark ink", () => {
+    const body = ruleOf(".canccu-region > .canccu-widget--sting.canccu-is-claim");
+    // Under a light sweep, the last background layer.
+    expect(body).toMatch(
+      /background:[^;]*,\s*linear-gradient\(\s*\d+deg,\s*var\(--canccu-color-primary\),\s*var\(--canccu-color-accent\)\s*\);/,
+    );
+    // Its ink, in any of its rules.
+    const all = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) =>
+        (m[1] ?? "")
+          .split(",")
+          .some(
+            (x) =>
+              x.replace(/\s+/g, " ").trim() ===
+              ".canccu-region > .canccu-widget--sting.canccu-is-claim",
+          ),
+      ) // prettier-ignore
+      .map((m) => m[2])
+      .join("");
+    expect(all).toContain("color: var(--canccu-color-primary-text);");
+  });
+
+  it("flashes a step's card on the theme's gradient as it enters, then settles to the card's look (#1183)", () => {
+    const FLASH = ".canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash";
+    // The gradient is a layer under the card's content, not the card's own ground or ink.
+    expect(ruleOf(`${FLASH}::before`)).toMatch(
+      /background:[^;]*,\s*linear-gradient\(\s*\d+deg,\s*var\(--canccu-color-primary\),\s*var\(--canccu-color-accent\)\s*\);/,
+    );
+    expect(() => ruleOf(FLASH)).not.toThrow();
+    expect(ruleOf(FLASH)).not.toContain("background");
+    expect(ruleOf(FLASH)).not.toContain("color:");
+    // It fades out once the step is in, and shows nothing at `none`.
+    const layer = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => (m[1] ?? "").includes(`${FLASH}::before`) && (m[2] ?? "").includes("opacity: 0"))?.[2]; // prettier-ignore
+    expect(layer).toBeDefined();
+    expect(rules).toMatch(/:not\(\[data-motion="none"\]\)[^{]*step--flash::before\s*\{\s*animation: canccu-step-flash-ground/); // prettier-ignore
+    expect(rules).toMatch(/@keyframes canccu-step-flash-ground\s*\{[^@]*to\s*\{\s*opacity: 0;/);
   });
 
   it("lets a crew photo fill the hero, cropped from the centre, with its words on a scrim at its foot", () => {

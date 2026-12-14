@@ -39,6 +39,7 @@ import "./box-fill.css";
 import "./sparse-lists.css";
 import "./box-wide.css";
 import "./hero.css";
+import "./hero-sting.css";
 // After hero.css: the tournament draws its claim its own way, not as the centred block.
 import "./tourney.css";
 import "./tourney-live.css";

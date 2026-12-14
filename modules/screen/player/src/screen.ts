@@ -42,6 +42,7 @@ import { secondTick } from "./second-tick.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists, slideRows, turnFrames, turnPages } from "./tourney-motion.js";
 import { slideMoved } from "./row-slide.js";
+import { turnFoodViews } from "./food-views.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -234,6 +235,7 @@ export class Screen {
     turnPages(this.root, now);
     turnFrames(this.root, now);
     countUps(this.root, motion === "none");
+    turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
     const hype = life.hype?.phase as string | undefined;
@@ -362,6 +364,10 @@ export class Screen {
     });
     if (shown.key.startsWith("claim:")) el.classList.add("canccu-is-claim");
     if (shown.transition !== undefined) el.classList.add(`canccu-step--${shown.transition}`);
+    if (shown.step !== undefined) {
+      el.dataset.canccuStepFrom = String(shown.step.from);
+      el.dataset.canccuStepUntil = String(shown.step.until);
+    }
     return el;
   }
 }
