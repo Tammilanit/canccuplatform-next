@@ -83,12 +83,17 @@ function awardsOf(v: unknown): AwardGiven[] {
     const id = a.award_id ?? null;
     if (id !== null && (typeof id !== "string" || id.length > 100))
       throw invalid(`awards[${String(i)}].award_id`, "must be an award type id or null");
+    // The reveal's awards frame draws the reason on one line; 80 is the scoring page's maxlength.
+    const reason =
+      a.reason === undefined || a.reason === null
+        ? ""
+        : text(a.reason, `awards[${String(i)}].reason`, 0, 80);
     return {
       key: a.key,
       award_id: id,
       name: text(a.name, `awards[${String(i)}].name`, 1, 40),
       points,
-      reason: a.reason === undefined || a.reason === null ? "" : text(a.reason, "reason", 0, 200),
+      reason,
     };
   });
 }
