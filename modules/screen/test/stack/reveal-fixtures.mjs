@@ -11,6 +11,7 @@ const size = (name) => (name.length <= 7 ? "big" : name.length <= 12 ? "mid" : "
 export const CUP = { id: "t_demo", name: "Demo Game Cup" };
 export const HEAT_SESSION = { id: "ts_reveal", name: "Demo Game Warm-up", game: { id: "g_1", name: "Demo Game" }, starts_at: new Date(Date.now() - 40 * 60_000).toISOString(), team_size: 1, template: "heat", is_final: false, tournament: CUP, number: 3, of: 6 }; // prettier-ignore
 export const TEAM_SESSION = { ...HEAT_SESSION, id: "ts_arena", name: "Demo Arena 2v2", game: { id: "g_2", name: "Demo Arena" }, team_size: 2, template: "double_elimination", number: 4 }; // prettier-ignore
+export const DUEL_SESSION = { ...HEAT_SESSION, id: "ts_duel", name: "Demo Duel 1v1", game: { id: "g_3", name: "Demo Duel" }, team_size: 1, template: "single_elimination", number: 5 }; // prettier-ignore
 
 const HEAT = ["Nova", "Pike", "Kestrel", "Juno", "Player Six", "Player Seven", LONG_NICK, "Player Nine"]; // prettier-ignore
 const award = (award, icon, name, points, reason) => ({ award, size: size(award), icon, name, initial: initial(name), points_text: `+${points} point${points === 1 ? "" : "s"}`, reason }); // prettier-ignore
@@ -31,6 +32,13 @@ export const WINNER_TEAM = {
   place_text: "1st", points_text: null, members: [{ name: "Nova", initial: "N" }, { name: "Juno", initial: "J" }],
   others: [{ initial: "K" }, { initial: "P" }], score: { winner: 13, other: 9 },
   line: { lead: null, strong: "Nova · Juno", to: "→ upper semi-final", tail: "· Team Charlie drops to the lower bracket" },
+}; // prettier-ignore
+
+/** 08t1 for one player a side (#1206): Nova beats Pike 2 to 1 in a semi-final and goes to the final. */
+export const WINNER_DUEL = {
+  kicker: "Demo Duel 1v1 · Semi-final · Match 2", name: "Nova", initial: "N", team: null, solo: true,
+  place_text: "1st", points_text: null, members: [], others: [], score: { winner: 2, other: 1 },
+  line: { lead: null, strong: "", to: "→ the final", tail: null },
 }; // prettier-ignore
 
 /** 08s2 and 09a: the podium 2-1-3, then who took part. */

@@ -95,6 +95,14 @@ describe("the reveal's frames in the player (#1090)", () => {
     expect(el.querySelector(".canccu-is-on .canccu-widget__tr-board-title")?.textContent).toBe("The cup"); // prettier-ignore
   });
 
+  it("draws a solo 1v1 match's score and where its winner goes", () => {
+    const match = { ...REVEAL, results: REVEAL.results.slice(0, 2).map((r) => ({ ...r, points: null })), score: { winner: 2, other: 1 }, advances_to: "the final" }; // prettier-ignore
+    const el = drawn(2, match);
+    const winner = el.querySelector(".canccu-widget__tr-frame--winner") as HTMLElement;
+    expect(texts(winner, ".canccu-widget__tr-slam .canccu-widget__tr-score")).toEqual(["2 – 1"]);
+    expect(texts(winner, ".canccu-widget__tr-line")).toEqual(["→ the final"]);
+  });
+
   it("draws the award with its icon, and the standings with the move, the mark and the cut", () => {
     const el = drawn(2);
     expect(el.querySelector(".canccu-widget__tr-award-one--star .canccu-widget__tr-medallion--star")).not.toBeNull(); // prettier-ignore

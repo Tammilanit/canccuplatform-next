@@ -49,7 +49,10 @@ const kicker = (session: Data, ...what: (string | null)[]) =>
 const lineOf = (lead: string | null, strong: string, to: string | null, tail: string | null) =>
   strong === "" && to === null && tail === null ? null : { lead, strong, to, tail };
 
-/** 08s1 and 08t1: the winner slams in; a team with its players and the score, a player alone. */
+/**
+ * 08s1 and 08t1: the winner slams in; a team with its players and the score, a player alone, with
+ * a match's score.
+ */
 function winner(fields: Data, session: Data): Data | null {
   const results = list(fields.results);
   const top = results[0];
@@ -60,6 +63,9 @@ function winner(fields: Data, session: Data): Data | null {
   const where = str(fields.advances_to);
   const drops = str(fields.drops_to);
   const team = members.length > 0 || (num(session.team_size) ?? 1) > 1;
+  // A solo two-sided match that sends its winner on (a 1v1 bracket's) reads like a team's: where
+  // it goes and who drops; its name is the slam's, so the line's bold part stays empty.
+  const onward = !team && results.length === 2 && (where !== null || drops !== null);
   const named = others.slice(0, 2).map((r) => `${place(num(r.rank) ?? 0)} ${String(r.name)}`);
   const rest = others.length - named.length;
   return {
@@ -76,7 +82,7 @@ function winner(fields: Data, session: Data): Data | null {
     score: score === null ? null : { winner: score.winner, other: score.other },
     // In parts the look colours: "Nova · Juno" "→ upper semi-final" "· Team Charlie drops to
     // the lower bracket" (08t1), or "then" "2nd Pike · 3rd Kestrel" "· and 5 who took part" (08s1).
-    line: team
+    line: team || onward
       ? lineOf(null, members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`, drops === null || others[0] === undefined ? null : `· ${String(others[0].name)} drops to ${drops}`) // prettier-ignore
       : named.length === 0 ? null : lineOf("then", named.join(" · "), null, rest > 0 ? `· and ${String(rest)} who took part` : null), // prettier-ignore
   };
@@ -225,33 +231,35 @@ function callout(fields: Data, board: Data): Data | null {
   const moves = movesAcross(rows, size);
   if (tie !== null && inside !== undefined && out !== undefined) {
     // 08t3: "Juno climbs into the top 4 · level with Pike on 12, ahead on wins".
-    // The one out of the tie is named in it: its drop below the cut is not said twice.
-    const lead = moves.filter((m) => !m.startsWith(`${String(out.name)} `));
-    const level = `level with ${String(out.name)} on ${String(inside.points)}, ${tie}`;
-    const named = lead.some((m) => m.startsWith(`${String(inside.name)} `));
-    return { lead: lead.length === 0 ? null : lead.join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore
+    // The one out of the tie is named in it: its drop below the cut is not said twice. Moves
+    // go by their row, not by name: "Jo Kim" climbing in is news while "Jo" drops out.
+    const lead = moves.filter((m) => m.row !== out);
+    // An unsettled tie comes as "level: the tie-break game decides": "level" is said once.
+    const why = tie.startsWith("level: ") ? `: ${tie.slice("level: ".length)}` : `, ${tie}`;
+    const level = `level with ${String(out.name)} on ${String(inside.points)}${why}`;
+    const named = lead.some((m) => m.row === inside);
+    return { lead: lead.length === 0 ? null : lead.map((m) => m.text).join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore
   }
   const given = list(fields.awards);
   if (given.length > 0)
     return { lead: null, text: null, awards: given.map((a) => ({ icon: str(a.icon) ?? "medal", text: `${String(a.name)}, ${String(a.award)}` })) }; // prettier-ignore
-  return moves.length === 0 ? null : { lead: null, text: moves.join(" · "), awards: null };
+  return moves.length === 0 ? null : { lead: null, text: moves.map((m) => m.text).join(" · "), awards: null }; // prettier-ignore
 }
 
 /** The moves across the cut, at most three: the leader's, who came in, the first who fell out. */
-function movesAcross(rows: Data[], size: number): string[] {
+function movesAcross(rows: Data[], size: number): { row: Data; text: string }[] {
   const up = (r: Data) => (r.move as Data | null)?.dir === "up";
   // Only a move across the cut is news: from out (or new) to in, or from in to out.
   const wasIn = (r: Data) => { const b = num(r.before); return b !== null && b <= size; }; // prettier-ignore
   // No row with a place before (a cup's first session, or a read that gives no moves): a null
   // `before` then means "not known", not "new", so nobody climbs in.
   const known = rows.some((r) => num(r.before) !== null);
+  const move = (row: Data, what: string) => ({ row, text: `${String(row.name)} ${what}` });
   return [
-    rows[0] !== undefined && up(rows[0]) ? `${String(rows[0].name)} takes the lead` : null,
-    ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => `${String(r.name)} climbs into the top ${String(size)}`), // prettier-ignore
-    ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => `${String(r.name)} drops below the cut`), // prettier-ignore
-  ]
-    .filter((p): p is string => p !== null)
-    .slice(0, 3);
+    ...rows.slice(0, 1).filter(up).map((r) => move(r, "takes the lead")), // prettier-ignore
+    ...rows.slice(1, size).filter((r) => known && !wasIn(r)).map((r) => move(r, `climbs into the top ${String(size)}`)), // prettier-ignore
+    ...rows.slice(size).filter(wasIn).slice(0, 1).map((r) => move(r, "drops below the cut")), // prettier-ignore
+  ].slice(0, 3);
 }
 
 /**

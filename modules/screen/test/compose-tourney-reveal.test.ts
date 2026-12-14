@@ -207,6 +207,39 @@ describe("the reveal's full frames (#1090)", () => {
     expect(frames.find((f) => f.kind === "awards")?.awards).toMatchObject({ kicker: "Demo Arena 2v2 · Match 1 · award" }); // prettier-ignore
   });
 
+  it("keeps a move whose name starts with the name of the one out of the tie", () => {
+    const callout = (rows: Data[], tie: string) => ((revealOwn({ ...REVEAL, awards: [], standings: { ...STANDINGS, tie, rows } }, SESSION, since, facts(at(30))).frames as Data[]).find((f) => f.kind === "standings")?.standings as Data).callout; // prettier-ignore
+    // "Jo" drops out of the top 4 and "Jo Kim" climbs in, level on 12.
+    const jo = [row(1, "Nova", 16, 1), row(2, "Player Two", 14, 2), row(3, "Kestrel", 13, 3), row(4, "Jo Kim", 12, 6), row(5, "Jo", 12, 4)]; // prettier-ignore
+    expect(callout(jo, "ahead on wins")).toEqual({ lead: "Jo Kim climbs into the top 4", text: "level with Jo on 12, ahead on wins", awards: null }); // prettier-ignore
+    // "Jo" stays 4th while "Jo Kim" climbs in: the tie still names Jo, who is not in the lead.
+    const stays = [row(1, "Nova", 16, 1), row(2, "Jo Kim", 14, 6), row(3, "Kestrel", 13, 2), row(4, "Jo", 12, 4), row(5, "Pike", 12, 3)]; // prettier-ignore
+    expect(callout(stays, "ahead on wins")).toEqual({ lead: "Jo Kim climbs into the top 4", text: "Jo level with Pike on 12, ahead on wins", awards: null }); // prettier-ignore
+  });
+
+  it("says level once for a tie at the cut the tie-break game still decides", () => {
+    const rows = [row(1, "Player One", 16, 1), row(2, "Player Two", 15, 2), row(3, "Player Three", 14, 3), row(4, "Nova", 13, 4), row(5, "Kestrel", 13, 5)]; // prettier-ignore
+    const own = revealOwn({ ...REVEAL, awards: [], standings: { ...STANDINGS, tie: "level: the tie-break game decides", rows } }, SESSION, since, facts(at(30))); // prettier-ignore
+    const board = (own.frames as Data[]).find((f) => f.kind === "standings")?.standings as Data;
+    const text = String((board.callout as Data).text);
+    expect(text).toBe("Nova level with Kestrel on 13: the tie-break game decides");
+    expect(text.match(/level/g)).toHaveLength(1);
+  });
+
+  it("gives a solo 1v1 match's winner the score, where it goes and the drop", () => {
+    const solo = [
+      { rank: 1, name: "Nova", points: null, points_placing: 0, members: [] },
+      { rank: 2, name: "Pike", points: null, points_placing: 0, members: [] },
+    ];
+    const winnerOf = (extra: Data) => ((revealOwn({ ...REVEAL, results: solo, awards: [], score: { winner: 2, other: 1 }, ...extra }, SESSION, since, facts(at(3))).frames as Data[])[0]?.winner as Data); // prettier-ignore
+    expect(winnerOf({ advances_to: "the final" })).toMatchObject({
+      solo: true,
+      score: { winner: 2, other: 1 },
+      line: { lead: null, strong: "", to: "→ the final", tail: null },
+    });
+    expect(winnerOf({ advances_to: "upper semi-final", drops_to: "the lower bracket" }).line).toEqual({ lead: null, strong: "", to: "→ upper semi-final", tail: "· Pike drops to the lower bracket" }); // prettier-ignore
+  });
+
   it("names in the callout only the moves that cross the cut", () => {
     const callout = (rows: Data[]) => ((revealOwn({ ...REVEAL, awards: [], standings: { ...STANDINGS, rows } }, SESSION, since, facts(at(30))).frames as Data[]).find((f) => f.kind === "standings")?.standings as Data).callout; // prettier-ignore
     // Juno 3rd → 2nd and Pike 6th → 7th stay on their side of the cut: nothing to say.
