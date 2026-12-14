@@ -6,6 +6,7 @@
  * step (#1030 D4, type-scale.css) while every row still fits and every name stays whole;
  * sparse-lists.css spreads the rows over the box's height and draws a lone row as a card.
  */
+import { scaleOf } from "./fit.js";
 import { overflows } from "./rows-fit.js";
 
 // Voice rooms fit by the cascade (fit-engine.ts, #1088).
@@ -18,13 +19,15 @@ const FEW = 2;
  * on one line, or on two for two top games or two voice rooms (sparse-lists.css).
  */
 function cut(box: HTMLElement, lines: number): boolean {
+  // One layout px as drawn: the rects below are drawn at the box's scale (fit.ts `scaleOf`).
+  const px = scaleOf(box);
   for (const name of box.querySelectorAll<HTMLElement>(".canccu-widget__name")) {
     if (name.getClientRects().length === 0) continue;
     if (name.scrollWidth > name.clientWidth + 1) return true;
     // A card's name (sparse-lists.css) is as wide as its text, so it runs past its row instead.
     const row = name.closest(".canccu-widget__row")?.getBoundingClientRect();
     const own = name.getBoundingClientRect();
-    if (row !== undefined && (own.left < row.left - 1 || own.right > row.right + 1)) return true;
+    if (row !== undefined && (own.left < row.left - px || own.right > row.right + px)) return true;
     const text = name.ownerDocument.createRange();
     text.selectNodeContents(name);
     const tops = new Set([...text.getClientRects()].map((r) => Math.round(r.top)));

@@ -92,12 +92,19 @@ const IN_BOX =
 function statsPastFoot(box: HTMLElement): boolean {
   const stats = box.querySelectorAll<HTMLElement>(".canccu-widget__stat");
   if (stats.length === 0) return false;
+  const { foot, px } = footOf(box);
+  return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + px);
+}
+
+/**
+ * Where the box's content must end, as drawn, and one layout px as drawn: its padding and border
+ * are layout sizes, scaled as the box is drawn to compare with drawn rects (fit.ts `scaleOf`).
+ */
+function footOf(box: HTMLElement): { foot: number; px: number } {
   const s = getComputedStyle(box);
-  const foot =
-    box.getBoundingClientRect().bottom -
-    parseFloat(s.borderBottomWidth) -
-    parseFloat(s.paddingBottom);
-  return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + 1);
+  const px = scaleOf(box);
+  const pad = parseFloat(s.borderBottomWidth) + parseFloat(s.paddingBottom);
+  return { foot: box.getBoundingClientRect().bottom - pad * px, px };
 }
 
 /** Overlap of two stats' text, as a share of the smaller height, that counts as crowded. */
@@ -144,16 +151,12 @@ function statsCrowded(box: HTMLElement): boolean {
  * not count its block-end padding, so a body over it showed through (#1023, the Info box).
  */
 function pastFoot(box: HTMLElement): boolean {
-  const s = getComputedStyle(box);
-  const foot =
-    box.getBoundingClientRect().bottom -
-    parseFloat(s.borderBottomWidth) -
-    parseFloat(s.paddingBottom);
+  const { foot, px } = footOf(box);
   return [...box.children].some(
     (c) =>
       c.getClientRects().length > 0 &&
       getComputedStyle(c).position !== "absolute" &&
-      c.getBoundingClientRect().bottom > foot + 1,
+      c.getBoundingClientRect().bottom > foot + px,
   );
 }
 
@@ -184,7 +187,9 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
     if (el === null || !over()) continue;
     const s = getComputedStyle(el);
     const line = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2;
-    let lines = Math.max(1, Math.round(el.getBoundingClientRect().height / line));
+    // The drawn height over the box's scale: the line height is a layout size.
+    const height = el.getBoundingClientRect().height / scaleOf(box);
+    let lines = Math.max(1, Math.round(height / line));
     el.dataset.clamp = "";
     el.style.setProperty("-webkit-line-clamp", String(lines));
     while (over() && lines > 1) {
