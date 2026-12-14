@@ -122,7 +122,7 @@ logged "deploy pulls only modules with a Dockerfile" "docker pull -q ghcr.io/exa
 notlogged "deploy skips modules without a Dockerfile" "nodocker:dev"
 logged "deploy checks the firewall first" "^firewall check"
 logged "deploy fast-forwards the checkout to main" "merge -q --ff-only $new"
-logged "deploy restarts the stack without building, removing services main dropped" "compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans"
+logged "deploy restarts the stack on its env file, without building, removing services main dropped" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans"
 notlogged "deploy leaves caddy alone when the Caddyfile did not change" "force-recreate"
 if [ "$(cat "$st/head")" = "$new" ] && [ "$(cat "$st/live_hello")" = sha256:newhello ]; then pass "deploy runs the new commit and images"; else bad "deploy runs the new commit and images" "$(cat "$st/log")"; fi
 has "deploy reports health ok" "health ok"
@@ -264,8 +264,8 @@ then pass "the stack mounts the volume deploy writes the status to into hello, r
 else bad "the stack mounts the volume deploy writes the status to into hello, read-only"; fi
 
 # The dev server's demo event (#709): its hostnames and the demo profile, after a healthy deploy.
-seeds='compose -f deploy/compose.yml exec -T admin python -m canccu_admin dev-seed$'
-names='compose -f deploy/compose.yml exec -T tenants python -m canccu_tenants dev-hostnames'
+seeds='compose --env-file [^ ]+ -f deploy/compose.yml exec -T admin python -m canccu_admin dev-seed$'
+names='compose --env-file [^ ]+ -f deploy/compose.yml exec -T tenants python -m canccu_tenants dev-hostnames'
 fresh 'CANCCU_DEV_HOSTNAMES="devbox.lan, devbox.tail0.example.test"\n'; dep "deploy with dev hostnames" 0
 logged "deploy gives the demo event the dev hostnames, in order" "$names devbox.lan devbox.tail0.example.test$"
 logged "deploy loads the demo profile into the demo event" "$seeds"
@@ -313,7 +313,7 @@ done
 if [ "$(stat -c %a "$denv")" = 600 ]; then pass "deploy leaves the env file readable by its owner only"; else bad "deploy leaves the env file readable by its owner only" "$(stat -c %a "$denv")"; fi
 skey=$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")
 hasnt "deploy never prints a generated secret" "${skey:-no key}"
-logged "a new service key recreates the whole stack at once" "compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans --force-recreate$"
+logged "a new service key recreates the whole stack at once" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans --force-recreate$"
 : > "$st/log"; dep "deploy again after it filled the secrets" 0
 if [ "$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")" = "$skey" ]; then pass "a second deploy keeps the generated service key"
 else bad "a second deploy keeps the generated service key" "$(cat "$denv")"; fi
@@ -321,6 +321,7 @@ has "the second deploy is up to date" "up to date"
 notlogged "the second deploy recreates nothing" "compose .* up "
 dry "deploy --dry-run on an env file with every secret"
 hasnt "deploy --dry-run fills no set secret" "would generate"
+hasnt "deploy --dry-run brings nothing up for a fill when no secret is missing" "would bring the stack up after the fill"
 
 fresh; denv=$(envfile "CANCCU_VERSION=dev\n${keys/CANCCU_SERVICE_KEY=k/CANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
 dep "deploy with a service key set by the operator" 0
@@ -347,6 +348,33 @@ echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, once the images are t
 logged "the stack is recreated on a later run when the run that filled the key stopped before it" "remove-orphans --force-recreate$"
 : > "$st/log"; dep "the run after that" 0
 notlogged "the stack is recreated once only" "compose .* up "
+
+# Any other filled secret brings an up-to-date stack up too, so compose recreates the services whose
+# environment changed, but not every service (#1203).
+uptodate() { echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"; sed -i "/^$1=/d" "$denv"; }
+for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY; do
+  fresh; uptodate "$n"; dry "deploy --dry-run on an up-to-date host without $n"
+  has "deploy --dry-run says it would bring the stack up after filling $n" "would bring the stack up after the fill"
+  dep "an up-to-date deploy that fills $n" 0
+  logged "a filled $n brings the stack up on the env file it was filled into" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans$"
+  notlogged "a filled $n does not recreate every service" "remove-orphans --force-recreate"
+  : > "$st/log"; dep "the run after filling $n" 0
+  has "the run after filling $n is up to date" "up to date"
+  notlogged "the run after filling $n starts nothing" "compose .* up "
+done
+# Without a secrets key the stack sealed with compose's placeholder (version 1): the filled key takes another and retires it.
+fresh; uptodate CANCCU_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=
+has "deploy --dry-run says it would retire compose's placeholder secrets key" "would retire compose's placeholder secrets key in CANCCU_SECRETS_KEYS_RETIRED"
+dep "a deploy that fills the secrets key" 0
+if grep -qE '^CANCCU_SECRETS_KEY=2:[A-Za-z0-9+/]{43}=$' "$denv" && grep -qx "CANCCU_SECRETS_KEYS_RETIRED=$ph" "$denv"
+then pass "a filled secrets key is version 2, with the placeholder retired"; else bad "a filled secrets key is version 2, with the placeholder retired" "$(grep SECRETS "$denv")"; fi
+fresh; uptodate CANCCU_BOT_ADMIN_KEY; echo 3333333333333333333333333333333333333333 > "$st/rev"
+dep "an up-to-date deploy that fills a secret and then waits for images" 0
+notlogged "waiting for images after a fill starts nothing" "compose .* up "
+echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, with nothing new to deploy" 0
+logged "the stack is brought up on a later run when the run that filled a secret stopped before it" "remove-orphans$"
+: > "$st/log"; dep "the run after that one" 0
+notlogged "the stack is brought up once only after a fill" "compose .* up "
 
 fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
 if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
