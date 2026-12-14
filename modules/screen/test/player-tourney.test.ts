@@ -272,26 +272,27 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".canccu-widget__tourney-callout")).toEqual(["Player Nine needs 2 points to take 1st"]); // prettier-ignore
   });
 
-  it("deals the finalists one card at a time, by the server's clock, and counts the points up", () => {
+  it("deals the finalists one card at a time, from when the deck shows, and counts the points up", () => {
     const cards = ["Nova", "Kestrel"].map((name, i) => ({ name, initial: name[0], badges: [], points: 14 - i, best: null, photo_url: null })); // prettier-ignore
     const el = drawn({ kind: "finalists", hype: "building", cards });
     document.body.append(el);
     dealFinalists(el, DEAL_MS * 7);
     const on = () => texts(el, ".canccu-is-on .canccu-widget__tourney-deal-place");
-    expect(on()).toEqual(["2 of 2"]);
-    dealFinalists(el, DEAL_MS * 8);
     expect(on()).toEqual(["1 of 2"]);
+    dealFinalists(el, DEAL_MS * 8);
+    expect(on()).toEqual(["2 of 2"]);
     countUps(el, true);
     // At the `none` level the number stands; a card waiting for its deal is not counted yet.
     const counts = [...el.querySelectorAll<HTMLElement>(".canccu-widget__tourney-count")];
     expect(counts.map((c) => [c.textContent, c.dataset.canccuCounted ?? null])).toEqual([
-      ["14", "14"],
-      ["14", "14"],
-      ["13", null],
-      ["13", null],
+      ["14", null],
+      ["14", null],
+      ["13", "13"],
+      ["13", "13"],
     ]);
     dealFinalists(el, DEAL_MS * 9);
-    expect(counts[0]?.dataset.canccuCounted).toBeUndefined();
+    expect(on()).toEqual(["1 of 2"]);
+    expect(counts[2]?.dataset.canccuCounted).toBeUndefined();
     el.remove();
   });
 

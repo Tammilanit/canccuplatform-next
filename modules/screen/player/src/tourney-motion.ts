@@ -1,8 +1,8 @@
 /**
  * The tournament's moments in motion (#948; sheet 24): the finalist intro deals one card at a
  * time, and the numbers a phase brings in (the season points, who is here) count up from 0. The
- * deal follows the server's clock, so every screen of a zone shows the same finalist; the
- * count-up is each screen's own, a second long, and none at the `none` level.
+ * deal starts with the deck, so every card holds its 10 s; the count-up is each screen's own, a
+ * second long, and none at the `none` level.
  */
 /** Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s). */
 export const DEAL_MS = 10_000;
@@ -10,14 +10,27 @@ const COUNT_MS = 1200;
 const COUNT = ".canccu-widget__tourney-count";
 
 /**
- * One card of each deck is on: the one the clock deals now, in the cards' order. The evening's
- * stories (#950, templates-show.ts) deal their spotlights, stats and moments the same way.
+ * When each finalist deck was first dealt on this screen. An update redraws the deck in place
+ * (slots.ts, refillSlot), so its start holds until the phase is drawn anew.
+ */
+const dealt = new WeakMap<Element, number>();
+
+/**
+ * One card of each deck is on, in the cards' order. The finalist intro deals from when its deck
+ * first showed, so the first card holds its whole 10 s too: counted from the clock's zero it got
+ * what was left of its slot, about 5 s in the lead's clip 25 (#1183). The read gives the intro no
+ * `phase.since` (contracts/tournament.md), and the zone's screens draw its first state alike, so
+ * they deal together. The evening's stories (#950, templates-show.ts), redrawn whole at each
+ * update, deal their spotlights, stats and moments by the clock.
  */
 export function dealFinalists(root: ParentNode, nowMs: number): void {
   const decks = ".canccu-widget__tourney-deck, .canccu-widget__show-deck";
   for (const deck of root.querySelectorAll<HTMLElement>(decks)) {
     const cards = [...deck.children] as HTMLElement[];
-    const on = Math.floor(nowMs / DEAL_MS) % Math.max(1, cards.length);
+    const finalists = deck.classList.contains("canccu-widget__tourney-deck");
+    if (finalists && !dealt.has(deck)) dealt.set(deck, nowMs);
+    const from = finalists ? (dealt.get(deck) ?? 0) : 0;
+    const on = Math.max(0, Math.floor((nowMs - from) / DEAL_MS)) % Math.max(1, cards.length);
     cards.forEach((card, i) => {
       const was = card.classList.contains("canccu-is-on");
       card.classList.toggle("canccu-is-on", i === on);

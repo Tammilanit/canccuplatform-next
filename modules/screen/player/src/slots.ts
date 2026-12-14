@@ -87,8 +87,8 @@ export function enterSlot(
  * new pass's, with no list to keep. Kept, as they are the claim's time and not the data's fit: a
  * fade still under way (`canccu-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; an
  * announcement's motion (announce-motion.ts): its phase (ANN_SINCE), its beat's classes and its
- * ambient layer, left in the box; the cue's picture (cues.ts) and the countdown's spotlight
- * (motion.ts). A class dropped for a moment, or the layer drawn again, starts its CSS animation
+ * ambient layer, left in the box; the cue's picture (cues.ts), and the countdown's spotlight and
+ * the motion's layers, its tracing border with them (motion.ts), left after the content. A class dropped for a moment, or the layer drawn again, starts its CSS animation
  * over: the entrance plays again, the drift and the breath jump back, the spotlight pops again.
  * The tournament's stage is patched rather than refilled (patch-tree.ts): its parts that stay
  * keep their motion, so an update moves only what changed (#1183). The rows' places are noted
@@ -101,6 +101,7 @@ export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
   const style = [ANN_SINCE, ...CUE_VARS].map((v) => [v, slot.style.getPropertyValue(v)] as const);
   const cue = slot.dataset.canccuCue;
   const ambient = slot.querySelector(`:scope > .${AMBIENT}`);
+  const layers = [...slot.querySelectorAll(":scope > .canccu-fx-layer")];
   noteRows(slot);
   // On the fresh widget first, so the slot's class and style are each set once, never without them.
   fresh.classList.add("canccu-is-active", ...kept);
@@ -113,8 +114,9 @@ export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
     // prettier-ignore
     patchChildren(slot, fresh);
   } else {
-    for (const child of [...slot.childNodes]) if (child !== ambient) child.remove();
-    slot.append(...fresh.childNodes);
+    for (const child of [...slot.childNodes])
+      if (child !== ambient && !layers.includes(child as Element)) child.remove();
+    for (const child of [...fresh.childNodes]) slot.insertBefore(child, layers[0] ?? null);
   }
   for (const name of slot.getAttributeNames())
     if (!fresh.hasAttribute(name)) slot.removeAttribute(name);
