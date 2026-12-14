@@ -75,7 +75,7 @@ These are the contract every surface keeps and every theme may rely on (theming 
 Templates and a theme's CSS may add classes of their own only with the prefix `t-` (`t-clock`), so no event class collides with a platform class now or later.
 
 ## Motion vocabulary
-How a screen moves is theme data: the theme picks the feel (`motion_style`), the event and the zone pick the energy level ([screen.md](screen.md#motion-and-burn-in-drift)), and the player draws the effects below with CSS animation (design guideline sheet 11 and amendment 1). The level changes how a screen moves, never what it says or its pace: rotations keep the zone's dwell at every level.
+How a screen moves is theme data: the theme picks the feel (`motion_style`), the event and the zone pick the energy level ([screen.md](screen.md#motion-and-burn-in-drift)), and the player draws the effects below with CSS animation (design guideline sheet 11 and amendment 1). The level changes how a screen moves, never what it says or its pace: rotations keep the zone's dwell at every level. Each level runs more than the one below it, not only faster (#1183): calm drifts, lively adds the stage's beat and the spotlight's pulse, party the sweep, pops and bursts.
 
 | Effect | Kind | When | Levels | Lasts | The theme sets |
 |---|---|---|---|---|---|
@@ -85,7 +85,9 @@ How a screen moves is theme data: the theme picks the feel (`motion_style`), the
 | Pop, tilt (`canccu-fx--pop`, `--tilt`) | Spotlight | A box's content changed: a small move of the whole box, after the sweep; while the hype is `live`, where a hype is known | party | 0.45 s | speed, intensity |
 | The change glow (`canccu-changed`, #787 D11) | Change | A box's content changed (a clock or ticker not counted): a soft glow on its frame | none: a still outline; calm: a still frame glow; lively and party: a wider glow | holds 90 s, then fades over 10 s; only the fade moves | intensity, colours |
 | The countdown's spotlight (`canccu-spotlight`) | Spotlight | A countdown is 5 minutes or less from its start, until the start | none and calm: a steady outline (`--outline`); lively: the theme's `spotlight` (`--glow`, a glow pulse, 1.6 s a turn, and/or `--trace`, a tracing border, 2.4 s a turn); party: the same, plus a pop and a ring burst at the 5-minute mark (`--pop`, `--burst`; while the hype is `live`, where a hype is known) | while it holds | spotlight, speed, intensity |
-| Background drift | Ambient | Always: the stage's look drifts (the glows and waves as one drift, the gradient turns at a quarter of their pace, the particles rise) | none: still; calm: 120 s a turn; lively: 45 s; party: 20 s | always | colours |
+| Background drift | Ambient | Always: the stage's look drifts (the glows and waves as one drift, the gradient turns at a quarter of their pace, the particles rise) | none: still; calm: 120 s a turn, the gradient still (#1183); lively: 45 s; party: 20 s | always | colours |
+| The stage's beat (#1183) | Ambient | Always: a soft glow behind the stage's layers swells and fades, at the zone's scene's `heartbeat_bpm` or once every 7.5 s without a scene | lively, party | always | colours |
+| The party sweep (#1183) | Ambient | Always: a band of the accent's light crosses the stage, once every 14 s | party | always | colours |
 | The look cycle (#787 D10) | Ambient | The stage changes its look (The two backgrounds) | every level: a 40 s opacity fade, the same at every level and hype | 40 s | colours |
 
 - **`speed`** scales each effect's duration by `--canccu-motion-speed`, never a rotation's dwell or the background drift. **`intensity`** scales its glow and scale by `--canccu-motion-intensity`. **`spotlight`** picks the lively and party spotlight: `glow_and_trace` both, `glow` or `trace` one; at none and calm the spotlight is always the steady outline.

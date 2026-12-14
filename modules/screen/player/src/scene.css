@@ -5,12 +5,13 @@
  */
 @layer canccu-base {
   /*
-   * A scene's heartbeat (L10): a slow pulse behind the layers at the rate Moments sets
-   * (--canccu-stage-beat, one beat), at lively and party only, as the tints. A scene's mood and
-   * palette blend over its blend time; the colours are registered below so they can.
+   * The stage's heartbeat (L10): a slow pulse behind the layers, at lively and party only, so
+   * the levels run apart (#1183; contracts/theming.md, Motion vocabulary): calm only drifts. A
+   * scene sets its rate (--canccu-stage-beat, one beat, from Moments). A scene's mood and palette
+   * blend over its blend time; the colours are registered below so they can.
    */
-  body.canccu-scene.canccu-motion--lively .canccu-stage::before,
-  body.canccu-scene.canccu-motion--party .canccu-stage::before {
+  body.canccu-motion--lively .canccu-stage::before,
+  body.canccu-motion--party .canccu-stage::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -20,6 +21,21 @@
       transparent
     );
     animation: canccu-beat var(--canccu-stage-beat, 7.5s) ease-in-out infinite;
+  }
+
+  /* Party's own: a band of light crosses the stage now and then, over the looks. */
+  body.canccu-motion--party .canccu-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0 -50%;
+    background-image: linear-gradient(
+      100deg,
+      transparent 38%,
+      color-mix(in srgb, var(--canccu-color-accent) 9%, transparent) 50%,
+      transparent 62%
+    );
+    opacity: 0;
+    animation: canccu-stage-sweep 14s ease-in-out infinite;
   }
 
   body.canccu-scene {
@@ -61,5 +77,22 @@
 
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes canccu-stage-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-35%);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateX(35%);
   }
 }
