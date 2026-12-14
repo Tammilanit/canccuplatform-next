@@ -5,8 +5,8 @@
 # Usage: deploy [--dry-run]
 # Exit 0 = deployed, nothing new, waiting for images, or not in dev mode; 1 = the deploy failed and
 # was rolled back, or holds one that did; 2 = something is missing, unreachable or refused.
-# It fills the secrets deploy/.env lacks, as setup/install does, and recreates every service at
-# once after a new CANCCU_SERVICE_KEY (issue #1146).
+# It fills the secrets deploy/.env lacks, as setup/install does, brings the stack up after any fill
+# (issue #1203) and recreates every service at once after a new CANCCU_SERVICE_KEY (issue #1146).
 # Every run writes its result to status.json in the state directory and in the stack's
 # deploy-status volume, where the hello module reads it for its health (issue #197).
 # deploy/.env (CANCCU_ENV_FILE replaces it): CANCCU_VERSION; CANCCU_DEV_HOSTNAMES (the demo event's
@@ -41,6 +41,7 @@ if [ "$dry" = 1 ]; then
   # without the file the version is dev and the run stops on the file, so no secret would be filled
   [ -e "$env_file" ] || { echo "would stop: no $env_file: run setup/install first (setup/README.md)"; exit 2; }
   fillsecrets "$env_file"
+  [ "${#filled[@]}" = 0 ] || echo "would bring the stack up after the fill, even with nothing new to deploy"
   for s in "check the checkout is clean and on main" \
     "git fetch origin main" "docker pull <module>:dev for every module with a Dockerfile" \
     "wait until every image was built from origin/main (org.opencontainers.image.revision)" \
@@ -111,9 +112,12 @@ tools
 # Written here, the file would be root's and hold nothing but the secrets: setup/install writes it.
 [ -e "$env_file" ] || die "no $env_file: run setup/install first (setup/README.md)"
 fillsecrets "$env_file"
-# A module on the old service key is refused by the others, so every service is recreated at once.
-# The mark outlives a run that stops before it switches (waiting for images, a failed pull).
-recreate=$state/recreate
+# The stack must run with a filled secret in this run, not after the next merge: compose recreates
+# the services whose environment changed. A module on the old service key is refused by the others,
+# so after a new one every service is recreated at once. The marks outlive a run that stops before
+# it switches (waiting for images, a failed pull).
+recreate=$state/recreate; bringup=$state/bringup
+if [ "${#filled[@]}" -gt 0 ]; then : > "$bringup" || die "cannot write $bringup"; fi
 if [[ " ${filled[*]} " == *" CANCCU_SERVICE_KEY "* ]]; then : > "$recreate" || die "cannot write $recreate"; fi
 
 # git runs as the owner of the checkout, so root never writes into a user's checkout.
@@ -162,7 +166,7 @@ switch() {
   local force=()
   [ -e "$recreate" ] && force=(--force-recreate)
   docker compose -f deploy/compose.yml up -d --wait --no-build --remove-orphans "${force[@]}" || { say "the stack did not become healthy"; return 1; }
-  rm -f "$recreate"
+  rm -f "$recreate" "$bringup"
   # Recreate caddy before any health check whenever the Caddyfile it runs is not the checkout's:
   # the two commits differ in it, or an earlier change never reached it.
   if [ "$caddy" = 1 ] || ! docker compose -f deploy/compose.yml exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then
@@ -347,7 +351,7 @@ fi
 changed=0
 [ "$current" = "$target" ] || changed=1
 for m in "${modules[@]}"; do [ "${new[$m]}" = "${old[$m]}" ] || changed=1; done
-[ "$changed" = 1 ] || [ -e "$recreate" ] || { say "up to date at ${target:0:7}"; dev_seed; exit 0; }
+[ "$changed" = 1 ] || [ -e "$recreate" ] || [ -e "$bringup" ] || { say "up to date at ${target:0:7}"; dev_seed; exit 0; }
 
 key="$target"; for m in "${modules[@]}"; do key+=" $m=${new[$m]}"; done
 if [ -f "$state/failed" ] && [ "$(cat "$state/failed")" = "$key" ]; then
