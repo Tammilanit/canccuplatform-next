@@ -6,6 +6,7 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -16,6 +17,7 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   valkeyCheck,
+  withTenant,
 } from "@canccu/kit";
 import { buildApp } from "./app.js";
 import { tenantsAudit } from "./audit.js";
@@ -114,7 +116,16 @@ async function main(): Promise<void> {
   // A read that fails counts Food on, its default (contracts/flags.yaml).
   const foodOn = async (tenant: string) =>
     (await tenants.byId(tenant).catch(() => null))?.flags["pizza.enabled"] !== false;
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn }; // prettier-ignore
+  // "Pizza is here"'s full screen is Screen's setting (#1184): read fresh at each arrival, a rare
+  // event, so no cache needs following; a failed read keeps the 5-minute default.
+  const screenSettings = new SettingsClient(new AdminClient(config.adminUrl), "screen", {
+    service,
+  });
+  const foodFullMinutes = async (tenant: string) => {
+    await screenSettings.load(tenant);
+    return withTenant(tenant, () => Number(screenSettings.get("food_full_minutes", 5)));
+  };
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes }; // prettier-ignore
   platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);

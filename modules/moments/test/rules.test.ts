@@ -142,7 +142,7 @@ run("the built-in rules", () => {
 
   // #777: Pizza is here is the rule's announcement on the hero, ending on the order's done.
   // #780: an Important, with the food art, the pickup place as its second beat and a QR to the order.
-  it("says Pizza is here as an Important on the hero, the full screen, the rail, the ticker, until done", async () => {
+  it("says Pizza is here as an Important on the full screen for 5 minutes, the ticker kept, until done (#1184)", async () => {
     await deliver(FIXTURES.placed());
     // Called in long before it arrives: on the way has left the hero for the food box by then.
     w.now = w.at(1200);
@@ -153,11 +153,11 @@ run("the built-in rules", () => {
     expect(here).toMatchObject({
       type: "moments.override.started",
       rank: 80,
-      regions: ["hero", "full", "rail", "ticker"],
-      hero_min_share: 0.35,
+      regions: ["full"],
+      hero_min_share: null,
       keep_ticker: true,
       source: { module: "pizza" },
-      expires_at: new Date(w.now.getTime() + 180_000).toISOString(),
+      expires_at: new Date(w.now.getTime() + 300_000).toISOString(),
       content: {
         title: "Pizza is here",
         level: "important",
@@ -168,7 +168,7 @@ run("the built-in rules", () => {
         second_line: "Collect at the pickup point",
         qr: { url: `/pizza/orders/${order.id}`, label: "Your order" },
         countdown_at: null,
-        expires_at: new Date(w.now.getTime() + 180_000).toISOString(),
+        expires_at: new Date(w.now.getTime() + 300_000).toISOString(),
       },
     });
     const content = here?.content as { body: string; ticker_line: string };

@@ -5,7 +5,6 @@
  * has one of them at a time: each new stage ends the one before.
  */
 import type { Event, SqlClient } from "@canccu/kit";
-import { chainOf } from "./announce/chain.js";
 import type { Engine } from "./engine.js";
 import type { RuleSettings } from "./rules.js";
 import { lockRunningByKey } from "./store.js";
@@ -14,8 +13,13 @@ type Data = Record<string, unknown>;
 const obj = (v: unknown): Data => (typeof v === "object" && v !== null ? (v as Data) : {});
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-/** Pizza is here's on-air time: #775's hold of the hero. */
-const PIZZA_HERE_TTL_SECONDS = 180;
+/**
+ * Pizza is here holds the full screen this long by default (#1184, decision 1: food concerns many
+ * people), unless Screen's `food_full_minutes` says otherwise (0: no full screen at all).
+ */
+const PIZZA_HERE_MINUTES = 5;
+/** The order's names as chips on the full screen (decision 8: names are public), then "+N more". */
+const NAMES_SHOWN = 12;
 /** How long on the way stays after its estimate, should the arrival come late. */
 const PAST_ESTIMATE_SECONDS = 15 * 60;
 const MAX_TTL_SECONDS = 7200;
@@ -68,6 +72,7 @@ export async function pizzaMoments(
   e: Event,
   now: Date,
   s: RuleSettings,
+  foodFullMinutes?: number,
 ): Promise<void> {
   const o = obj(e.data.order);
   const id = str(o.id) ?? "";
@@ -76,9 +81,9 @@ export async function pizzaMoments(
     const m = await lockRunningByKey(c, `${STAGES[stage].key}:${id}`);
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
   }
-  await pizzaIsHere(c, engine, e, now, s);
+  await pizzaIsHere(c, engine, e, now, s, foodFullMinutes);
   if (!s.enabled) return;
-  const show = (stage: Stage, ttl: number, cue: string | null) =>
+  const show = (stage: Stage, ttl: number, cue: string | null, regions = s.regions) =>
     engine.request(
       c,
       {
@@ -88,7 +93,7 @@ export async function pizzaMoments(
         origin: "rule",
         rule_id: "pizza",
         why: `rule: ${e.type}`,
-        regions: s.regions,
+        regions,
         ttl_seconds: ttl,
         zones: s.zones,
         source: { module: e.source, event_id: e.id, ref: id },
@@ -106,6 +111,9 @@ export async function pizzaMoments(
       "last_call",
       ttlUntil(e.data.closes_at ?? o.closes_at, now, 60),
       STAGES.last_call.cue,
+      // The food order's last call is a timed takeover (#1184, decision 2): its 5 minutes are no
+      // longer than the arc's opening and final stretch, so it stays full screen until the close.
+      ["full"],
     );
   else if (e.type === "pizza.order.placed")
     await show(
@@ -136,6 +144,7 @@ async function pizzaIsHere(
   e: Event,
   now: Date,
   s: RuleSettings,
+  fullMinutes = PIZZA_HERE_MINUTES,
 ): Promise<void> {
   const o = obj(e.data.order);
   const id = str(o.id) ?? "";
@@ -145,11 +154,15 @@ async function pizzaIsHere(
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
     return;
   }
-  if (e.type !== "pizza.order.arrived" || !s.enabled) return;
+  // 0 minutes: straight to the food box, which shows the arrival itself.
+  if (e.type !== "pizza.order.arrived" || !s.enabled || fullMinutes <= 0) return;
+  const hold = Math.round(fullMinutes * 60);
+  const people = Array.isArray(e.data.people) ? (e.data.people as unknown[]) : [];
+  const names = people.flatMap((p) => (str(obj(p).name) === null ? [] : [{ name: str(obj(p).name) }])); // prettier-ignore
   const seq = typeof o.seq === "number" ? String(o.seq) : "ready";
   const pickup = `Collect at ${str(o.pickup) ?? "the pickup point"}`;
   const body = `Order ${seq} · ${pickup}`;
-  const expires = new Date(now.getTime() + PIZZA_HERE_TTL_SECONDS * 1000);
+  const expires = new Date(now.getTime() + hold * 1000);
   await engine.request(
     c,
     {
@@ -171,12 +184,24 @@ async function pizzaIsHere(
         qr: { url: `/pizza/orders/${id}`, label: "Your order" },
         updated: false,
         ticker_line: `Pizza is here · ${body}`,
+        // The full screen's poster (r5-01): the counts, who ordered, where, and who it is for.
+        pizza_count: o.pizza_count ?? 0,
+        people_count: o.people_count ?? 0,
+        holder_name: str(obj(o.holder).name),
+        pickup: str(o.pickup),
+        names: names.slice(0, NAMES_SHOWN),
+        names_more:
+          names.length > NAMES_SHOWN ? `+${String(names.length - NAMES_SHOWN)} more` : null,
+        // Confetti and sparkles, fireworks joining at party (decision 6), and the bar of its hold.
+        fx: { kinds: "confetti-sparkles-party", from: now.toISOString() },
+        drain: { at: expires.toISOString(), end: new Date(expires.getTime() + hold * 1000).toISOString() }, // prettier-ignore
       },
       origin: "rule",
       rule_id: "pizza",
       why: `rule: ${e.type}`,
-      regions: chainOf("important", "hero").regions,
-      ttl_seconds: PIZZA_HERE_TTL_SECONDS,
+      // Full screen only, the ticker kept (chain.ts, overrideHints), for its whole hold.
+      regions: ["full"],
+      ttl_seconds: hold,
       zones: s.zones,
       source: { module: e.source, event_id: e.id, ref: id },
       dedupe_key: key,
