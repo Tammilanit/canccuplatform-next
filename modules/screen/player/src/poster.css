@@ -11,6 +11,7 @@
     position: relative;
     z-index: 1;
     display: grid;
+    /* canccu-grid: fixed screen — the poster's food art, middle panel and QR, as the frame sets them */
     grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto 1fr;
     column-gap: calc(3.6 * var(--canccu-u));
