@@ -31,7 +31,7 @@ function session(opts: { regs?: RegistrationRow[]; done?: string[] } = {}): Load
       reveal: null,
       run: { state: "open", steps, matches: [] },
     },
-    t: {},
+    t: { settings: {} },
     registrations: opts.regs ?? [signUp("u_p1"), signUp("u_p2")],
     matches: [],
   } as unknown as Loaded;

@@ -222,7 +222,12 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     // Inside FINALISTS_AHEAD_MS (10 min) of the final at 45.
     w.now = at(38);
-    expect((await feed()).phase).toMatchObject({ kind: "finalists" });
+    // The intro's bar drains to the final's start, its cards turn at the tournament's dwell (#1184).
+    expect((await feed()).phase).toMatchObject({ kind: "finalists", until: at(45).toISOString(), card_seconds: 10 }); // prettier-ignore
+    await w.call("lead", "PATCH", `/api/tournament/tournaments/${final.tournament_id}`, {
+      settings: { finalist_card_seconds: 15 },
+    });
+    expect((await feed()).phase).toMatchObject({ kind: "finalists", card_seconds: 15 });
     await pool.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [final.id, w.now]); // prettier-ignore
     expect((await feed()).phase).toMatchObject({ kind: "finalists" });
     w.now = at(46);
