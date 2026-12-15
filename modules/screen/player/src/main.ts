@@ -60,6 +60,7 @@ import "./tourney-arc.css";
 import "./drain.css";
 import "./fx.css";
 import "./celebrate.css";
+import "./poster.css";
 import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";

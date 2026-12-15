@@ -1,0 +1,148 @@
+/*
+ * "Pizza is here" on the full screen (#1184, frame r5-01; announce-poster.ts): the title across
+ * the top with its hold's bar (drain.css) under it, the food art at the left, the counts, the
+ * "Collect at" panel and the order's names as chips in the middle, the "Your order" QR at the
+ * right. The effects layer (fx.css) lies over it. Sizes are the frame's pixels over 10.8 at
+ * 1920 × 1080 (`--canccu-u` is 1 % of the region's short side). Nothing here moves: the motion is
+ * the effects canvas's, which motion `none` stills.
+ */
+@layer canccu-base {
+  .canccu-widget--announcement > .canccu-widget__poster {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: calc(3.6 * var(--canccu-u));
+    row-gap: calc(1.6 * var(--canccu-u));
+    width: 100%;
+    height: 100%;
+    padding: calc(4 * var(--canccu-u)) calc(10 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    box-sizing: border-box;
+  }
+  .canccu-widget__poster > .canccu-widget__poster-head,
+  .canccu-widget__poster > .canccu-widget__poster-title,
+  .canccu-widget__poster > .canccu-widget__drain {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .canccu-widget__poster-head {
+    display: flex;
+    align-items: center;
+    gap: calc(2 * var(--canccu-u));
+    font-size: calc(2.8 * var(--canccu-u));
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--canccu-color-accent);
+  }
+  .canccu-widget__poster-chip {
+    padding: calc(0.6 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+    border-radius: calc(3 * var(--canccu-u));
+    background: var(--canccu-color-primary);
+    color: var(--canccu-color-background);
+  }
+  .canccu-widget__poster-title {
+    font-family: var(--canccu-font-display);
+    font-size: calc(14 * var(--canccu-u));
+    font-weight: 800;
+    line-height: 1;
+    color: var(--canccu-color-primary);
+    text-shadow: 0 0 calc(2.4 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
+  }
+  .canccu-widget__poster > .canccu-widget__poster-art {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: center;
+    aspect-ratio: 1;
+    background: var(--canccu-color-primary);
+    mask: var(--canccu-ann-picture) center / contain no-repeat;
+  }
+  .canccu-widget__poster-main {
+    grid-column: 2;
+    grid-row: 4;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.8 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__poster-counts,
+  .canccu-widget__poster-in,
+  .canccu-widget__poster-more {
+    margin: 0;
+  }
+  .canccu-widget__poster-counts {
+    font-size: calc(4.4 * var(--canccu-u));
+    color: var(--canccu-color-text-muted, currentColor);
+  }
+  .canccu-widget__poster-counts > strong {
+    color: var(--canccu-color-text);
+  }
+  .canccu-widget__poster-pickup {
+    display: flex;
+    flex-direction: column;
+    padding: calc(1.6 * var(--canccu-u)) calc(3.6 * var(--canccu-u));
+    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-accent);
+    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
+    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+  }
+  .canccu-widget__poster-pickup-label {
+    font-size: calc(3.2 * var(--canccu-u));
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .canccu-widget__poster-pickup-place {
+    font-size: calc(7 * var(--canccu-u));
+    line-height: 1.1;
+    color: var(--canccu-color-accent);
+  }
+  .canccu-widget__poster-in {
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .canccu-widget__poster-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(1.2 * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .canccu-widget__poster-names > li {
+    padding: calc(0.5 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
+    border-radius: calc(3 * var(--canccu-u));
+    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+    font-size: calc(3.2 * var(--canccu-u));
+    font-weight: 700;
+  }
+  .canccu-widget__poster-more {
+    font-size: calc(3.2 * var(--canccu-u));
+    font-weight: 700;
+    color: var(--canccu-color-accent);
+  }
+  .canccu-widget__poster > .canccu-widget__poster-qr {
+    grid-column: 3;
+    grid-row: 4;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(0.8 * var(--canccu-u));
+    margin: 0;
+    padding: calc(1.6 * var(--canccu-u));
+    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
+    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
+    background: var(--canccu-color-background);
+  }
+  .canccu-widget__poster-qr > img {
+    width: calc(14 * var(--canccu-u));
+    height: calc(14 * var(--canccu-u));
+  }
+  .canccu-widget__poster-qr > .canccu-widget__caption {
+    font-size: calc(2.8 * var(--canccu-u));
+    font-weight: 700;
+  }
+}

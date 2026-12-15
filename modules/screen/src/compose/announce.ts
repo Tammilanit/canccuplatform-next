@@ -37,6 +37,8 @@ const DECORATED = new Set(["info", "important"]);
 export function asideOf(claim: Claim, o: Override, facts: ZoneFacts): Claim["aside"] | null {
   if (claim.role !== "full" || claim.template !== "announcement") return null;
   if (!DECORATED.has(claim.content.level as string)) return null;
+  // Pizza is here's poster draws its own QR and words (#1184, r5-01): nothing beside it.
+  if (Array.isArray(claim.content.names)) return null;
   if (o.source_module === "pizza") {
     const food = viewOf("food_status", {}, facts);
     if (!food.empty) return { widget: "food_status", view: food };

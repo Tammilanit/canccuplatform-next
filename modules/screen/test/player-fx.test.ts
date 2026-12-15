@@ -73,6 +73,13 @@ describe("the layer", () => {
     expect(effectsOf(el)).toEqual(["confetti", "sparkles"]);
   });
 
+  it("adds the fireworks of a `party` token only at motion party (food: decision 6)", () => {
+    const el = { className: "canccu-widget__fx canccu-widget__fx--confetti-sparkles-party" } as Element; // prettier-ignore
+    expect(effectsOf(el, "lively")).toEqual(["confetti", "sparkles"]);
+    expect(effectsOf(el, "none")).toEqual(["confetti", "sparkles"]);
+    expect(effectsOf(el, "party")).toEqual(["confetti", "fireworks", "sparkles"]);
+  });
+
   it("adds no CSS motion of its own", () => {
     const css = readFileSync(new URL("../player/src/fx.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""); // prettier-ignore
     expect(css).not.toMatch(/animation|transition|@keyframes/);

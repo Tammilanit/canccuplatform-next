@@ -16,10 +16,15 @@ const LEVELS: readonly Level[] = ["none", "calm", "lively", "party"];
 const DARK = ["#ff4fd8", "#22e4ff", "#ffd166", "#4cf2a7", "#fbefff", "#b08cff", "#ff9f5a"];
 const LIGHT = ["#0b63ce", "#b4235a", "#f2a900", "#1a7f4b", "#7c3aed", "#ef6c00", "#0ea5c6"];
 
-/** The effects a layer's class names, in the library's order. */
-export function effectsOf(el: Element): Effect[] {
+/**
+ * The effects a layer's class names, in the library's order. A `party` token adds the fireworks
+ * at motion party only: the food's confetti and sparkles at lively, fireworks joining at party
+ * (#1184, decision 6).
+ */
+export function effectsOf(el: Element, level: Level = "lively"): Effect[] {
   const names = (KINDS.exec(el.className)?.[1] ?? "").split("-");
-  return EFFECTS.filter((e) => names.includes(e));
+  const party = level === "party" && names.includes("party");
+  return EFFECTS.filter((e) => names.includes(e) || (party && e === "fireworks"));
 }
 
 /** Each tick: the zone's level on every layer, for the frame loop to read. */
@@ -65,7 +70,7 @@ export function fxFrame(root: ParentNode, nowMs: number): void {
     if (ctx === null) continue;
     const light = lightGround(el);
     const scene = { ctx, w, h, level, palette: paletteOf(el, light), light };
-    drawEffects(scene, effectsOf(el), (nowMs - from) / 1000);
+    drawEffects(scene, effectsOf(el, level), (nowMs - from) / 1000);
     if (level === "none") canvas.dataset.canccuStill = still;
     else delete canvas.dataset.canccuStill;
   }
