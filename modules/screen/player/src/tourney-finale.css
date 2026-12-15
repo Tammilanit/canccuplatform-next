@@ -43,11 +43,10 @@
   }
 
   /* The Winner photo is the frame's hero (#1184, decision 4; r5-06): a big landscape picture,
-     tilted a little like a print, beside the text column; the initial keeps the portrait. */
+     tilted a little like a print, beside the text column, as tall as the portrait it replaces (the
+     stage's height); the initial keeps the portrait. */
   .canccu-widget__tourney-portrait:has(> .canccu-widget__tourney-photo) {
-    width: calc(82 * var(--canccu-u));
     max-width: 48vw;
-    height: auto;
     aspect-ratio: 4 / 3;
     rotate: -1.5deg;
   }

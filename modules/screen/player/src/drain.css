@@ -11,6 +11,8 @@
     margin-block: calc(1.6 * var(--canccu-u));
   }
   .canccu-widget__drain > .canccu-widget__bar {
+    display: block;
+    width: 100%;
     height: calc(1.8 * var(--canccu-u));
     border-radius: calc(1.8 * var(--canccu-u));
     background:

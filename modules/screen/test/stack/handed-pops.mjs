@@ -23,8 +23,8 @@ export const POP_VIEWS = [
   "next-chip",
 ];
 
-/** The views whose rail a milestone holds: no run of show to wait for there. */
-export const RAIL_HELD = ["milestone-party", "milestone-calm"];
+/** The views whose rail a milestone holds, or covers full screen: no run of show to wait for. */
+export const RAIL_HELD = ["milestone-party", "milestone-calm", "milestone-full"];
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
 export const POP_DRAWN = {

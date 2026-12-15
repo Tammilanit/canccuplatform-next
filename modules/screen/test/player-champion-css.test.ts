@@ -21,8 +21,8 @@ describe("the champion's Winner photo", () => {
   it("takes a landscape hero picture when the crew took one", () => {
     const body = rule(PHOTO);
     expect(body).toMatch(/aspect-ratio:\s*4\s*\/\s*3/);
-    expect(body).toMatch(/width:\s*calc\(8\d(\.\d+)?\s*\*\s*var\(--canccu-u\)\)/);
-    expect(body).toMatch(/height:\s*auto/);
+    // As tall as the portrait (the stage's height), so the landscape is wider, never taller.
+    expect(body).not.toMatch(/height:/);
   });
 
   it("leaves the initial's portrait at 3:4", () => {
