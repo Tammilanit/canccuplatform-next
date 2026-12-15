@@ -340,7 +340,8 @@ function fields(
     case "photo_pop":
       return facts.photoPop ?? null;
     case "milestone":
-      return facts.milestone ?? null;
+      // "reached 23:07" under the card in its box (#1184, r5-04).
+      return facts.milestone == null ? null : { ...facts.milestone, reached_text: `reached ${textOf(String(facts.milestone.reached_at), facts) ?? ""}` }; // prettier-ignore
     case "next_chip":
       return nextChipFields(facts);
     case "food_status":

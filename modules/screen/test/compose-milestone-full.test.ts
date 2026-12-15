@@ -1,0 +1,69 @@
+/**
+ * A reached milestone opens full screen (#1184, decision 5; frames r5-03, r5-04): for the event's
+ * `milestone_full_seconds` (60 s by default) from when it was reached, then down to its card in its
+ * box for the rest of its 5 minutes. Under a higher full claim (a tournament's peak frame) it waits.
+ */
+import { describe, expect, it } from "vitest";
+import { DEFAULT_HOLDS } from "../src/compose/arc.js";
+import { milestoneClaim, milestoneTurn, withMilestone } from "../src/compose/milestone-full.js";
+import { milestoneView } from "../src/compose/milestones.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+
+const REACHED = Date.parse("2026-12-11T21:07:00Z");
+const at = (s: number) => new Date(REACHED + s * 1000);
+
+const facts = (s: number, over: Partial<ZoneFacts> = {}): ZoneFacts => ({
+  now: at(s),
+  timeZone: "Europe/Helsinki",
+  origin: "https://demo.example",
+  eventName: "Demo Event",
+  logoUrl: null,
+  agenda: { current: [], next: [] },
+  venue: null,
+  ticker: { text: null, until: null, source: null },
+  milestone: milestoneView([{ kind: "hours", value: 1000, reached_at: REACHED }], at(s).getTime()).view, // prettier-ignore
+  holds: DEFAULT_HOLDS,
+  ...over,
+});
+
+describe("the milestone's full screen", () => {
+  it("holds the full screen for 60 s from when it was reached, the ticker kept", () => {
+    const claim = milestoneClaim(facts(10));
+    expect(claim).toMatchObject({
+      id: "milestone:hours:1000",
+      template: "milestone",
+      regions: ["full"],
+      keep_ticker: true,
+      starts_at: at(0).toISOString(),
+      covers: ["milestone"],
+    });
+    expect(claim?.rank).toBeLessThan(70);
+    expect(claim?.content).toMatchObject({
+      value_text: "1,000",
+      full: { kicker: "New record", label: "hours played together", reached_text: "reached 23:07" },
+      drain: { at: at(60).toISOString(), end: at(120).toISOString(), stage: "hold" },
+      fx: { kinds: "fireworks-confetti-sparkles", from: at(0).toISOString() },
+    });
+    expect(claim?.content.full).toMatchObject({ tiles: [{ value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
+  });
+
+  it("then returns to its box: no claim, and the zone is built again at the turn", () => {
+    expect(milestoneTurn(facts(10))).toBe(at(60).getTime());
+    expect(milestoneClaim(facts(60))).toBeNull();
+    expect(milestoneTurn(facts(60))).toBeNull();
+    expect(withMilestone([], facts(60))).toEqual([]);
+    expect(withMilestone([], facts(59))).toHaveLength(1);
+  });
+
+  it("follows the setting; 0 goes straight to its box", () => {
+    const short = { ...DEFAULT_HOLDS, milestoneMs: 30_000 };
+    expect(milestoneClaim(facts(29, { holds: short }))).not.toBeNull();
+    expect(milestoneClaim(facts(30, { holds: short }))).toBeNull();
+    expect(milestoneClaim(facts(0, { holds: { ...DEFAULT_HOLDS, milestoneMs: 0 } }))).toBeNull();
+  });
+
+  it("names how many are online now when the zone counts them", () => {
+    const claim = milestoneClaim(facts(5, { stats: { online: 218 } }));
+    expect(claim?.content.full).toMatchObject({ tiles: [{ value: "218", label: "online now" }, { value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
+  });
+});

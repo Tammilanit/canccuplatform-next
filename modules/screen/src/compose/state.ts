@@ -4,6 +4,7 @@
  * is put together from the stored zone part in src/push/device-state.ts.
  */
 import { holdsOf } from "./arc.js";
+import { milestoneTurn, withMilestone } from "./milestone-full.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
@@ -269,7 +270,7 @@ export async function composeZone(
         portrait,
         facts,
       },
-      claims,
+      withMilestone(claims, facts),
       read.zone.grow_for_showcase,
     );
   let views = { landscape: build(false), portrait: build(true) };
@@ -338,6 +339,7 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
     drawsFood ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,

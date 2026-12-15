@@ -7,7 +7,7 @@
  */
 import type { TreeNode } from "./tree.js";
 import { el, f, img, not, sec, t } from "./tree-build.js";
-import { DRAIN, WINDOW_PHASES } from "./templates-window.js";
+import { DRAIN, FX, WINDOW_PHASES } from "./templates-window.js";
 import { REVEAL } from "./templates-reveal.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
@@ -120,6 +120,8 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       [
         // The reveal's and the champion's confetti, drawn by the look (tourney-moments.css).
         el("div", "tourney-confetti", [], { "aria-hidden": [t("true")] }),
+        // The effects library's layer (#1184): the champion's four, the reveal's winner's.
+        FX,
         // The window's head (#1089): the phase as a chip, the cup line, the name biggest.
         sec(
           "over_text",

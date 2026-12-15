@@ -136,8 +136,10 @@
     font-size: calc(3.6 * var(--canccu-u));
   }
 
-  /* Confetti at the reveal and the champion: two layers of pieces in the theme's colours. */
-  .canccu-widget__tourney-confetti {
+  /* Confetti at the reveal and the champion: two layers of pieces in the theme's colours; the
+     effects library's layer (fx.ts, #1184) replaces them where the phase has one. */
+  .canccu-widget__tourney-confetti,
+  .canccu-widget__tourney:has(> .canccu-widget__fx) > .canccu-widget__tourney-confetti {
     display: none;
   }
 

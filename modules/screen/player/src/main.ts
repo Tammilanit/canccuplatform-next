@@ -58,6 +58,8 @@ import "./tourney-finale.css";
 import "./tourney-quiet.css";
 import "./tourney-arc.css";
 import "./drain.css";
+import "./fx.css";
+import "./celebrate.css";
 import "./announce.css";
 import "./announce-icons.css";
 import "./announce-motion.css";

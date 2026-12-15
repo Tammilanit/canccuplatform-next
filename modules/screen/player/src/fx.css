@@ -1,0 +1,21 @@
+/*
+ * The celebration effects' layer (#1184; fx.ts): over the moment's view, under nothing it would
+ * hide from reading (pointer and layout untouched). The canvas does the moving; no CSS animation
+ * here, so the layer is as still as fx.ts draws it at `none` and with reduced motion.
+ */
+@layer canccu-base {
+  .canccu-widget__fx {
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .canccu-widget__fx > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}

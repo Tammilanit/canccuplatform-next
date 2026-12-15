@@ -35,6 +35,18 @@ export const DRAIN: TreeNode = sec(
     }),
   ]),
 );
+/**
+ * Where a moment's celebration effects play (#1184, r5-07): `fx.kinds` names them, hyphen-joined
+ * ("confetti-sparkles"), `fx.from` when the moment began; the player draws them (fx.ts).
+ */
+export const FX: TreeNode = sec(
+  "fx",
+  el("time", null, [], {
+    class: [t("canccu-widget__fx canccu-widget__fx--"), f("kinds")],
+    datetime: [f("from")],
+    "aria-hidden": [t("true")],
+  }),
+);
 const avatar = (field = "initial") => el("span", "tw-avatar", [f(field)], hidden);
 
 /** The last call (r2-02): the line, sign-up closing, the places, who is in, the QR on its card. */

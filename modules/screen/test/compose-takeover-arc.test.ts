@@ -114,9 +114,21 @@ describe("the tournament's timed takeovers", () => {
     expect(tourneyClaim(facts(intro, 400))?.regions).toEqual(["full"]);
   });
 
-  it("the champion's bar drains over its whole hold", () => {
+  it("the champion's bar drains over its whole hold, under all four effects", () => {
     const champ = feed("champion", { since: iso(0), until: iso(600), card: { name: "Nova", initial: "N" } }); // prettier-ignore
     const c = tourneyClaim(facts(champ, 100));
     expect(c?.content.drain).toEqual({ at: iso(600), end: iso(1200), stage: "hold" });
+    expect(c?.content.fx).toEqual({ kinds: "confetti-fireworks-streamers-sparkles", from: iso(0) });
+  });
+
+  it("the reveal's winner frame celebrates, then its effects stop (#1184)", () => {
+    const sequence = [
+      { frame: "winner", seconds: 8 },
+      { frame: "awards", seconds: 8 },
+    ];
+    const reveal = feed("reveal", { since: iso(0), until: iso(300), sequence, results: [] });
+    expect(tourneyClaim(facts(reveal, 3))?.content.fx).toEqual({ kinds: "confetti-sparkles", from: iso(0) }); // prettier-ignore
+    expect(tourneyChangeAt(facts(reveal, 3))).toBe(T0 + 8000);
+    expect(tourneyClaim(facts(reveal, 9))?.content.fx).toBeNull();
   });
 });

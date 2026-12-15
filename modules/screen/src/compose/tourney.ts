@@ -132,7 +132,28 @@ function drainOf(facts: ZoneFacts, arc: ArcStage | null): Record<string, string>
 /** The arc's stage and the view's bar; the last call's final stretch is its "Last chance" (r5-09c). */
 function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
   const last = arc?.stage === "final" && view.kind === "last_call" && arc.drain?.from !== timeOf(facts.tourney?.phase?.since); // prettier-ignore
-  return { ...view, ...(last ? { kicker: "Last chance" } : {}), stage: arc?.stage ?? null, drain: drainOf(facts, arc) }; // prettier-ignore
+  return { ...view, ...(last ? { kicker: "Last chance" } : {}), stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts) }; // prettier-ignore
+}
+
+/**
+ * The celebration effects (#1184, r5-06, r5-07): the champion's four for its whole hold, the
+ * reveal's confetti and sparkles over its winner's frame.
+ */
+function fxOf(facts: ZoneFacts): { kinds: string; from: string } | null {
+  const phase = facts.tourney?.phase;
+  const from = typeof phase?.since === "string" ? phase.since : null;
+  if (from === null) return null;
+  if (phase?.kind === "champion") return { kinds: "confetti-fireworks-streamers-sparkles", from };
+  return winnerEnd(facts) === null ? null : { kinds: "confetti-sparkles", from };
+}
+
+/** The reveal's winner frame's end while it plays (its effects stop then), else null. */
+function winnerEnd(facts: ZoneFacts): number | null {
+  const phase = facts.tourney?.phase;
+  const winner = list(phase?.sequence).at(0);
+  if (phase?.kind !== "reveal" || winner?.frame !== "winner") return null;
+  const until = timeOf(phase.since) + 1000 * Number(winner.seconds);
+  return Number.isFinite(until) && facts.now.getTime() < until ? until : null;
 }
 
 /**
@@ -246,6 +267,6 @@ export function tourneyChangeAt(facts: ZoneFacts): number | null {
   // The hottest phase's first minute ends, or the reveal's full-bleed run: the zone is built again.
   // The arc's stage turns (#1184): to the box, to the final stretch.
   const turn = arcOf(facts)?.next ?? NaN;
-  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn].filter(Number.isFinite);
+  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
   return times.length === 0 ? null : Math.min(...times);
 }
