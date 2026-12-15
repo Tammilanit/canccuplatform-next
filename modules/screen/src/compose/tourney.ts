@@ -17,6 +17,8 @@ import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
+import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
+import type { ArcStage } from "./arc.js";
 
 type Data = Record<string, unknown>;
 
@@ -24,7 +26,7 @@ type Data = Record<string, unknown>;
 export interface TourneyFeed {
   /** `since`: when the phase began (#1089), for the hottest phases' first minute on the zone. */
   phase:
-    | (Data & { kind: string; hype: string; purpose: string; session: Data; since?: string | null })
+    | (Data & { kind: string; hype: string; purpose: string; session: Data; since?: string | null; until?: string | null }) // prettier-ignore
     | null;
   bracket: Data | null;
   leaderboard: Data | null;
@@ -100,6 +102,39 @@ function bleedEnd(facts: ZoneFacts): number | null {
   return end !== null && facts.now.getTime() < end ? end : null;
 }
 
+/** The timed takeovers (#1184, decision 2): from the phase's start to its deadline. */
+const ARC = new Set(["last_call", "finalists"]);
+const timeOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
+
+/** The arc's stage of a timed takeover now, or null for any other phase. */
+function arcOf(facts: ZoneFacts): ArcStage | null {
+  const phase = facts.tourney?.phase;
+  if (phase == null || !ARC.has(phase.kind)) return null;
+  const since = timeOf(phase.since);
+  const until = timeOf(phase.until);
+  if (!Number.isFinite(since) || !Number.isFinite(until)) return null;
+  return arcStage(since, until, facts.now.getTime(), facts.holds ?? DEFAULT_HOLDS);
+}
+
+/**
+ * The bar inside a long full-screen view (#1184, decision 3): an arc's full stage over its own
+ * span, the champion over its whole hold; none in the box stage.
+ */
+function drainOf(facts: ZoneFacts, arc: ArcStage | null): Record<string, string> | null {
+  if (arc !== null) return arc.drain === null ? null : drainView(arc.drain, arc.stage);
+  const phase = facts.tourney?.phase;
+  if (phase?.kind !== "champion") return null;
+  const from = timeOf(phase.since);
+  const until = timeOf(phase.until);
+  return Number.isFinite(from) && until > from ? drainView({ from, until }, "hold") : null;
+}
+
+/** The arc's stage and the view's bar; the last call's final stretch is its "Last chance" (r5-09c). */
+function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
+  const last = arc?.stage === "final" && view.kind === "last_call" && arc.drain?.from !== timeOf(facts.tourney?.phase?.since); // prettier-ignore
+  return { ...view, ...(last ? { kicker: "Last chance" } : {}), stage: arc?.stage ?? null, drain: drainOf(facts, arc) }; // prettier-ignore
+}
+
 /**
  * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
  * the whole screen anyway) or a food update.
@@ -127,7 +162,10 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   // The reveal's run is full bleed: over the header and the ticker, an announcement waiting.
   const bleed = bleedEnd(facts) !== null;
   const hot = window && hotUntil(facts) !== null;
-  const beside = window && !hot && !bleed && others.some(besideStory);
+  const arc = arcOf(facts);
+  const full = hot || bleed || arc?.full === true;
+  const boxed = arc?.full === false;
+  const beside = window && !full && (boxed || others.some(besideStory));
   return {
     // A claim id (contracts/screen.md, The tournament's hero), no Valkey key.
     id: ["tournament", id, phase.kind].join(":"),
@@ -135,11 +173,11 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     zones: [],
     rank: window ? TOURNEY_WINDOW_RANK : TOURNEY_RANK,
     template: "tournament",
-    content: phaseView(phase, facts),
+    content: arcContent(phaseView(phase, facts), arc, facts),
     // The session's start: the same for every build of the phase, so placement never flaps.
     starts_at: typeof session.starts_at === "string" ? session.starts_at : facts.now.toISOString(),
     ends_at: null,
-    regions: hot || bleed ? ["full"] : beside ? ["hero", "rail"] : ["full", "hero", "rail"],
+    regions: full ? ["full"] : beside || boxed ? ["hero", "rail"] : ["full", "hero", "rail"],
     expires_at: null,
     sound: null,
     steps: null,
@@ -148,7 +186,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     hero_min_share: null,
     keep_ticker: !bleed,
     keep_header: !bleed,
-    main_hero: window && !hot && !bleed,
+    main_hero: (window || boxed) && !full,
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
@@ -206,6 +244,8 @@ export function tourneyChangeAt(facts: ZoneFacts): number | null {
   const ms = typeof at === "string" ? Date.parse(at) : NaN;
   // The hottest phase's first minute ends: the story makes room beside it then.
   // The hottest phase's first minute ends, or the reveal's full-bleed run: the zone is built again.
-  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN].filter(Number.isFinite);
+  // The arc's stage turns (#1184): to the box, to the final stretch.
+  const turn = arcOf(facts)?.next ?? NaN;
+  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn].filter(Number.isFinite);
   return times.length === 0 ? null : Math.min(...times);
 }

@@ -6,6 +6,7 @@
  * in at the last call; each player's cup standing and voice; the race's moves; what is next.
  * Pure, from the loaded sessions; screen-feed.ts puts them in place.
  */
+import { DEFAULT_TIMINGS } from "./store.js";
 import type { SqlClient } from "@canccu/kit";
 import type { StandingRow } from "./points.js";
 import type { Loaded } from "./store.js";
@@ -89,7 +90,13 @@ export function phaseSince(kind: string, l: Loaded, match?: RunMatch): string | 
       // A bracket scores a match; any other session scores the run (contracts/matches.md).
       return (match === undefined ? null : stepAt(match.steps, "start_scoring")) ?? stepAt(run?.steps ?? [], "start_scoring"); // prettier-ignore
     case "reveal":
+    case "champion":
       return iso((l.s.reveal as { at?: string } | null)?.at);
+    case "finalists": {
+      // The intro's window opens its tournament's minutes before the final (#1184, the arc's start).
+      const lead = l.t.settings.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes;
+      return new Date(new Date(l.s.starts_at).getTime() - lead * 60_000).toISOString();
+    }
     default:
       return null;
   }

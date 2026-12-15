@@ -217,6 +217,8 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
       of: cards.length,
       next: i + 1 < names.length ? names.slice(i + 1).join(", ") : null,
     }));
+    // Each card's dwell, the tournament's (#1184): the deck's class carries it to the player.
+    own.card_seconds = typeof fields.card_seconds === "number" ? fields.card_seconds : 10;
   }
   if (kind === "champion" && fields.card != null) {
     // The Winner photo the crew took wins over the card's own; the template reads the card's.

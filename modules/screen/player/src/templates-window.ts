@@ -22,6 +22,19 @@ const when = (label: string, text: string, target: string): TreeNode =>
     // Its own box, so the player hides " · in" once the time has passed (widget.ts).
     el("span", "tw-in", [t(" · in "), el("time", "tw-time", [], { datetime: [f(target)] })]),
   ]);
+/**
+ * The bar of how long this view still stays (#1184, decision 3): inside the view's content, apart
+ * from any countdown, full when the view opens and empty when it goes (`drain`, src/compose/arc.ts,
+ * read as any bar: widget.ts, fillCountdowns). Absent where the view holds no long full screen.
+ */
+export const DRAIN: TreeNode = sec(
+  "drain",
+  el("span", "drain", [
+    el("time", "bar", [el("time", "bar-end", [], { datetime: [f("end")] })], {
+      datetime: [f("at")],
+    }),
+  ]),
+);
 const avatar = (field = "initial") => el("span", "tw-avatar", [f(field)], hidden);
 
 /** The last call (r2-02): the line, sign-up closing, the places, who is in, the QR on its card. */
@@ -31,6 +44,7 @@ const LAST_CALL: TreeNode = sec(
     el("div", "tw-main", [
       el("p", "tw-line", [f("line")]),
       sec("closes_text", when("Sign-up closes", "closes_text", "closes_at")),
+      DRAIN,
       sec("points_text", el("p", "tw-note", [t("Everyone plays once · cup points: "), f("points_text")])), // prettier-ignore
       el("div", "tw-signed", [
         el("p", "tw-big-line", [el("strong", "tourney-count", [f("registered_count")]), t(" signed up")]), // prettier-ignore

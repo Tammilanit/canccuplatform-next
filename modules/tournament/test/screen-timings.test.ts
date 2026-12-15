@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { changesAt, phaseUntil, sessionPhase } from "../src/screen-phase.js";
 import { tournamentSettings } from "../src/settings.js";
+import { phaseSince } from "../src/screen-window.js";
 import { DEFAULT_SETTINGS } from "../src/store.js";
 import type { Loaded } from "../src/store.js";
 
@@ -81,6 +82,7 @@ describe("the screens follow them (#1184)", () => {
     expect(sessionPhase(done, min(3), true)?.kind).not.toBe("champion");
     expect(changesAt([done], min(1))).toBe(min(3));
     expect(phaseUntil({ kind: "champion", l: done })).toBe(min(3));
+    expect(phaseSince("champion", done)).toBe(new Date(min(0)).toISOString());
   });
 
   test("the finalist intro starts its tournament's minutes before the final", () => {
@@ -89,6 +91,8 @@ describe("the screens follow them (#1184)", () => {
     expect(sessionPhase(ahead, min(-4), true)?.kind).toBe("finalists");
     expect(changesAt([ahead], min(-30))).toBe(min(-4));
     expect(phaseUntil({ kind: "finalists", l: ahead })).toBe(min(0));
+    // The arc's start on the screens: the intro's window opens then.
+    expect(phaseSince("finalists", ahead)).toBe(new Date(min(-4)).toISOString());
   });
 
   test("0 minutes: no finalist intro", () => {

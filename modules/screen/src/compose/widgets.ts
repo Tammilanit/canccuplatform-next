@@ -13,6 +13,7 @@ import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
+import type { Holds } from "./arc.js";
 import type { TourneyFeed } from "./tourney.js";
 
 export type View = Record<string, unknown> & { qr: Qr | null; stale: boolean; empty: boolean };
@@ -66,6 +67,8 @@ export interface ZoneFacts extends FeatureFacts {
   zoneKey?: string;
   /** The tournament's screens' read (tourney.ts); null: off, or no answer. */
   tourney?: TourneyFeed | null;
+  /** The event's big moments' holds and the takeover arc (arc.ts); absent: the defaults. */
+  holds?: Holds;
 }
 
 /** Notify's rotating code (contracts/notify.md, Check-in by the rotating QR). */

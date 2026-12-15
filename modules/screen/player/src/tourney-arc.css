@@ -1,0 +1,25 @@
+/*
+ * The takeover arc's final stretch on the last call (#1184; frame r5-09c): the countdown to the
+ * close grows to the frame's hero, its bar under it, the names and the QR as in the opening. The
+ * opening is the last call's own frame with its bar (tourney-window.css); the box stage is the
+ * hero's (decision 2).
+ */
+@layer canccu-base {
+  .canccu-widget__tourney-stage--final.canccu-widget__tourney-body
+    .canccu-widget__tw-main
+    > .canccu-widget__tw-when {
+    margin-top: 0;
+    font-size: calc(5.4 * var(--canccu-u));
+  }
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-when .canccu-widget__tw-in > time {
+    display: block;
+    font-size: calc(27.8 * var(--canccu-u));
+    line-height: 1;
+    text-shadow: 0 0 calc(3 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-tw-gold) 55%, transparent);
+  }
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-note,
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-line {
+    display: none;
+  }
+}

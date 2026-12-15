@@ -7,7 +7,7 @@
  */
 import type { TreeNode } from "./tree.js";
 import { el, f, img, not, sec, t } from "./tree-build.js";
-import { WINDOW_PHASES } from "./templates-window.js";
+import { DRAIN, WINDOW_PHASES } from "./templates-window.js";
 import { REVEAL } from "./templates-reveal.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
@@ -59,21 +59,31 @@ const AFTER: TreeNode[] = [
   ),
   sec(
     "finalists",
-    el("ul", "tourney-deck", [
-      sec(
-        "cards",
-        el("li", "tourney-deal", [
-          el("div", "tourney-deal-lines", [
-            el("p", "tourney-deal-kicker", [t("Finalist")]),
-            el("p", "tourney-deal-place", [f("index"), t(" of "), f("of")]),
-            el("p", "tourney-deal-points", [t("Season points "), count("points")]),
-            sec("best", el("p", "tourney-line", [t("Best: "), f("place"), t(" · "), f("session")])),
-            sec("next", el("p", "tourney-deal-next", [t("Next: "), f("next")])),
+    // The deck's class carries each card's dwell, the tournament's (#1184, tourney-motion.ts).
+    el(
+      "ul",
+      null,
+      [
+        sec(
+          "cards",
+          el("li", "tourney-deal", [
+            el("div", "tourney-deal-lines", [
+              el("p", "tourney-deal-kicker", [t("Finalist")]),
+              el("p", "tourney-deal-place", [f("index"), t(" of "), f("of")]),
+              el("p", "tourney-deal-points", [t("Season points "), count("points")]),
+              sec(
+                "best",
+                el("p", "tourney-line", [t("Best: "), f("place"), t(" · "), f("session")]),
+              ),
+              sec("next", el("p", "tourney-deal-next", [t("Next: "), f("next")])),
+            ]),
+            el("div", "tourney-card", CARD),
           ]),
-          el("div", "tourney-card", CARD),
-        ]),
-      ),
-    ]),
+        ),
+      ],
+      cls("tourney-deck", "card_seconds"),
+    ),
+    DRAIN,
   ),
   sec(
     "champion",
@@ -92,6 +102,8 @@ const AFTER: TreeNode[] = [
         el("p", "tourney-champ-name", [f("name")]),
         // The card's badges, season points and best result.
         ...CARD.slice(2),
+        // At the foot of the text column: the champion's whole hold (r5-06).
+        DRAIN,
       ]),
     ),
     el("ul", "tourney-podium", [
@@ -121,7 +133,8 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
         ),
         // The reveal's frames carry their own kickers and heads (#1090).
         not("over_text", not("reveal", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")]))), // prettier-ignore
-        el("div", "tourney-body", [...WINDOW_PHASES, ...AFTER]),
+        // The takeover arc's stage (#1184): `opening`, `box` or `final`, for the look.
+        el("div", null, [...WINDOW_PHASES, ...AFTER], cls("tourney-stage", "stage", "canccu-widget__tourney-body ")), // prettier-ignore
       ],
       cls("tourney", "look"),
     ),

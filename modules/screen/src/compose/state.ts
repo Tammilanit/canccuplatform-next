@@ -3,6 +3,7 @@
  * (contracts/screen.md, Composed state). A device's own `ScreenState` (its `device` and `sound`)
  * is put together from the stored zone part in src/push/device-state.ts.
  */
+import { holdsOf } from "./arc.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
@@ -243,6 +244,7 @@ export async function composeZone(
       names: deps.settings.get("food_holder_names", true) !== false,
     },
     tourney,
+    holds: holdsOf((key, fallback) => deps.settings.get(key, fallback)),
   };
   const food = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
   const claims = withTourney(food, facts);

@@ -174,4 +174,14 @@ describe("the finalist deal", () => {
     dealFinalists(slot, t0 + 3 * DEAL_MS);
     expect(on(slot)).toEqual(["1 of 3"]);
   });
+
+  it("turns each card at the tournament's dwell (#1184)", () => {
+    const slot = drawn({ ...finalists, card_seconds: 15 });
+    document.body.append(slot);
+    dealFinalists(slot, 0);
+    dealFinalists(slot, 14_999);
+    expect(on(slot)).toEqual(["1 of 3"]);
+    dealFinalists(slot, 15_000);
+    expect(on(slot)).toEqual(["2 of 3"]);
+  });
 });
