@@ -5,22 +5,24 @@
  */
 import { button, field, html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
-import type { TournamentRow } from "../types.js";
+import type { TournamentRow, TournamentSettings } from "../types.js";
+import { DEFAULT_TIMINGS } from "../store.js";
 import { CLOSE_BEFORE_MINUTES } from "../sessions.js";
 import { form } from "./kit.js";
 
-const box = (name: string, label: string, value: number) =>
+const box = (name: string, label: string, value: number, min = 0, max = 1000, unit = "") =>
   html`<label class="trn-box"
     ><span>${label}</span
     ><input
       class="canccu-input"
       type="number"
-      min="0"
-      max="1000"
+      min="${String(min)}"
+      max="${String(max)}"
       name="${name}"
       value="${String(value)}"
       required
-  /></label>`;
+    />${unit === "" ? "" : html`<small class="trn-unit">${unit}</small>`}</label
+  >`;
 
 const NAMES = ["Winner", "Runner-up", "Third", "Fourth"];
 const row = (label: string, value: Html | string) =>
@@ -28,6 +30,21 @@ const row = (label: string, value: Html | string) =>
     <dt>${label}</dt>
     <dd>${value}</dd>
   </div>`;
+
+/** The final's timings on the hall screens (#1184, frame r5-08b), with the defaults' story. */
+function bigMoments(s: TournamentSettings): Html {
+  const champion = s.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes;
+  const intro = s.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes;
+  const card = s.finalist_card_seconds ?? DEFAULT_TIMINGS.finalist_card_seconds;
+  return html`<p class="trn-sub">Big moments on the screens</p>
+    <div class="trn-boxes">
+      ${box("champion_minutes", "Champion holds", champion, 1, 60, "min")}${box("finalist_intro_minutes", "Finalist intro starts", intro, 0, 60, "min before the final")}${box("finalist_card_seconds", "Each finalist's card", card, 5, 60, "s")}
+    </div>
+    <p class="trn-hint">
+      Champion 1 to 60 min · intro 0 to 60 min (0: no intro) · a card 5 to 60 s. Confetti and
+      fireworks run for the champion's whole hold.
+    </p>`;
+}
 
 export function settingsForm(t: TournamentRow): Html {
   const s = t.settings;
@@ -50,6 +67,7 @@ export function settingsForm(t: TournamentRow): Html {
         <div class="trn-boxes">
           ${box("lobby_minutes", "Lobby opens (min before)", s.lobby_minutes)}${box("last_call_minutes", "Last call (min before close)", s.last_call_minutes)}${box("final_size", "Finalists (top N)", s.final_size)}
         </div>
+        ${bigMoments(s)}
         <dl class="trn-facts">
           ${row("Registration closes", `${String(CLOSE_BEFORE_MINUTES)} min before the start, or as each session says`)}
           ${row("The final", `Top ${String(s.final_size)} of the standings, confirmed by the lead`)}

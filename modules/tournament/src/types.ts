@@ -35,6 +35,13 @@ export interface TournamentSettings {
   award_types: AwardType[];
   lobby_minutes: number;
   last_call_minutes: number;
+  /**
+   * The final's timings on the screens (#1184): the champion's hold, the intro's lead, a card's
+   * dwell. A tournament saved before them has none (store.ts, DEFAULT_TIMINGS stands in).
+   */
+  champion_minutes?: number;
+  finalist_intro_minutes?: number;
+  finalist_card_seconds?: number;
 }
 
 export interface TournamentRow {
