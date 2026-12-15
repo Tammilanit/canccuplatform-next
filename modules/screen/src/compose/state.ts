@@ -224,6 +224,7 @@ export async function composeZone(
     scene: read.told.scene,
     hype: read.told.hype,
   });
+  const holds = holdsOf((key, fallback) => deps.settings.get(key, fallback));
   const facts: ZoneFacts = {
     now: at,
     timeZone: ctx.time_zone,
@@ -245,7 +246,7 @@ export async function composeZone(
       names: deps.settings.get("food_holder_names", true) !== false,
     },
     tourney,
-    holds: holdsOf((key, fallback) => deps.settings.get(key, fallback)),
+    holds,
   };
   const food = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
   const claims = withTourney(food, facts);
@@ -293,7 +294,7 @@ export async function composeZone(
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
-  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook); // prettier-ignore
+  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
