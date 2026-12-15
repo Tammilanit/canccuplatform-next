@@ -66,7 +66,10 @@ export function arcStage(since: number, until: number, now: number, h: Holds): A
  * A bar's fields as the player's bars read them (templates.ts, `CODE_BAR`): `at` is when it has
  * run out and `end` one span later, so it is full at `from` and empty at `until`.
  */
-export function drainView(d: { from: number; until: number }, stage: string): Record<string, string> {
+export function drainView(
+  d: { from: number; until: number },
+  stage: string,
+): Record<string, string> {
   return {
     at: new Date(d.until).toISOString(),
     end: new Date(2 * d.until - d.from).toISOString(),

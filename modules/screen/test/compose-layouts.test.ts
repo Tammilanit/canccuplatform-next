@@ -325,7 +325,8 @@ describe("the showcase", () => {
   it("is a photo popping in the hero, so the Dashboard's pop takes two by two boxes (#1184, r5-05)", () => {
     const regions = build();
     const withView = (widget: string, view: Record<string, unknown>) =>
-      regions.map((r) =>
+      regions.map(
+        (r) =>
         r.role !== "hero"
           ? r
           : { ...r, widgets: [{ ...(r.widgets[0] as RegionView["widgets"][number]), widget, view: { qr: null, stale: false, empty: false, ...view } }] }, // prettier-ignore
