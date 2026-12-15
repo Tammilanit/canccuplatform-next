@@ -45,6 +45,22 @@ const PIZZA = {
   qr: QR,
 };
 
+// Moments' "Pizza is here" with the order's names (#1184, frame r5-01): drawn as the poster.
+const ARRIVED = {
+  title: "Pizza is here",
+  body: "Order 2 · Pizzeria Demo",
+  level: "info",
+  icon: "food",
+  art: { kind: "food", url: null },
+  pizza_count: 14,
+  people_count: 11,
+  holder_name: "Juno",
+  pickup: "the info desk",
+  names: ["Juno", "Nova", "Pike", "Kestrel", "Vega", "Orion", "Lyra", "Talon", "Ember", "Player Six"].map((name) => ({ name })), // prettier-ignore
+  names_more: "+1 more",
+  qr: QR,
+};
+
 /** The state with `put` in every region of `role`. */
 const placing = (role, put) => (s) => ({
   ...s,
@@ -82,6 +98,14 @@ const fullOver = (content, sinceMs) => (now) => (s) => {
           },
     ),
   };
+};
+
+/** The poster 20 s into its 5 min, with its own QR and nothing beside it (no aside). */
+const posterFor = (now) => (s) => {
+  const content = { ...ARRIVED, drain: { at: at(now, 280_000), end: at(now, 580_000) }, fx: { kinds: "confetti-sparkles-party", from: at(now, -20_000) } }; // prettier-ignore
+  const out = fullOver(content, 20_000)(now)(s);
+  const alone = ({ aside: _aside, ...put }) => put;
+  return { ...out, regions: out.regions.map((r) => (r.role === "full" ? { ...r, claim: alone(r.claim) } : r)) }; // prettier-ignore
 };
 
 /** Dashboard's hero grown to 2 × 2 boxes for an Important (the grow rule), as sheet 3 draws it. */
@@ -125,6 +149,8 @@ export const ANNOUNCE_VIEWS = [
   { view: "ann-important-dashboard", layout: "dashboard", sizes: [LANDSCAPE, UHD], make: grownFor },
   { view: "ann-full-enter", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 0), wait: ".canccu-ann--alive" },
   { view: "ann-full-beat", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 12_000), wait: ".canccu-ann--second" },
+  // No level block to measure: the poster's own parts wait for the names.
+  { view: "ann-food-poster", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: posterFor, wait: ".canccu-widget__poster-names li", measure: false },
   { view: "ann-full-minute", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 62_000), wait: ".canccu-ann--alive" },
   {
     view: "ann-urgent-full",
@@ -186,6 +212,7 @@ export async function annSettled(page, v) {
   if (v.wait !== undefined) await page.waitForSelector(v.wait, { timeout: 30_000 });
   // The entrance is the shot: the rest settle past it, the breathing glow included.
   if (v.view !== "ann-full-enter") await page.waitForTimeout(1500);
+  if (v.measure === false) return;
   const problems = await page.evaluate(measureCards);
   if (problems.length > 0) throw new Error(`${v.view}: ${problems.join("; ")}`);
 }

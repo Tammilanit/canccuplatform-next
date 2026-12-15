@@ -3,7 +3,7 @@
 // new photo popping over the hero, and the "starts in" chip inside the hero in its last minutes.
 // Their empty state is the frame without them: a box with nothing to cheer skips the card, and a
 // chip with nothing ahead is not drawn (test/player-pops.test.ts).
-import { TILES } from "./handed.mjs";
+import { TILES, claim } from "./handed.mjs";
 
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
 const entry = (widget, view) => ({
@@ -15,7 +15,13 @@ const entry = (widget, view) => ({
   view: { qr: null, stale: false, empty: false, ...view },
 });
 
-export const POP_VIEWS = ["milestone-party", "milestone-calm", "photo-pop-over-hero", "next-chip"];
+export const POP_VIEWS = [
+  "milestone-party",
+  "milestone-calm",
+  "milestone-full",
+  "photo-pop-over-hero",
+  "next-chip",
+];
 
 /** The views whose rail a milestone holds: no run of show to wait for there. */
 export const RAIL_HELD = ["milestone-party", "milestone-calm"];
@@ -24,6 +30,7 @@ export const RAIL_HELD = ["milestone-party", "milestone-calm"];
 export const POP_DRAWN = {
   "milestone-party": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
   "milestone-calm": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
+  "milestone-full": ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
   "photo-pop-over-hero": ".canccu-region--hero > .canccu-widget--photo_pop img",
   "next-chip":
     ".canccu-region--hero > .canccu-region__chip:not([hidden]) .canccu-widget__chip-time",
@@ -37,6 +44,24 @@ const MILESTONE = {
   label: "hours played",
   text: "1,000 hours played",
   reached_at: inMs(-2000),
+};
+
+// A newly reached mark's full screen first (#1184, frame r5-03), as milestone-full.ts builds it:
+// 20 s into its minute, at the lively level, the ticker kept.
+const MILESTONE_FULL = {
+  ...MILESTONE,
+  reached_at: inMs(-20_000),
+  full: {
+    kicker: "New record",
+    label: "hours played together",
+    reached_text: "reached 23:31",
+    tiles: [
+      { value: "212", label: "online now" },
+      { value: "2,500 h", label: "the next mark" },
+    ],
+  },
+  drain: { at: inMs(40_000), end: inMs(100_000) },
+  fx: { kinds: "fireworks-confetti-sparkles", from: inMs(-20_000) },
 };
 
 /** A region with `extra` added; `turn`: it takes part, so its queue jump holds the box. */
@@ -58,6 +83,10 @@ export function withPops(view) {
     const level =
       view === "milestone-calm" ? "calm" : view === "milestone-party" ? "party" : "lively";
     const regions = s.regions.map((r) => {
+      if (view === "milestone-full")
+        return r.role === "full"
+          ? { ...r, claim: { ...claim("full", "milestone", MILESTONE_FULL), keep_ticker: true } }
+          : r;
       if (view.startsWith("milestone") && r.role === "rail")
         return adding(r, entry("milestone", { ...MILESTONE, until: inMs(300_000) }), true);
       if (view === "photo-pop-over-hero" && r.role === "hero") {
