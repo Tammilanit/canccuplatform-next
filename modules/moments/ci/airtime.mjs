@@ -1,10 +1,11 @@
 // Airtime that is seen (#777) on the demo stack: a final's winner card holds the main zone's hero;
-// Pizza is here arrives and shows in the rail at once, takes the hero only after the card's floor
-// (set to 60 s, the range's least, to keep CI short) and the 10 s gap, and when the order is done
-// the card comes back with the on-air time it had left. The domain events go straight onto the
-// tournament's and pizza's streams in Valkey, as those modules send them (bus.mjs); the Champion
-// preset, which would show the final instead of the rule, is off meanwhile. scripts/demo-stack-test
-// runs it beside Screen's stack client in the screen container.
+// Pizza is here arrives and waits (full screen only since #1184, so no rail to wait in), takes the
+// full screen only after the card's floor (set to 60 s, the range's least, to keep CI short) and
+// the 10 s gap, and when the order is done the card comes back with the on-air time it had left.
+// The domain events go straight onto the tournament's and pizza's streams in Valkey, as those
+// modules send them (bus.mjs); the Champion preset, which would show the final instead of the
+// rule, is off meanwhile. scripts/demo-stack-test runs it beside Screen's stack client in the
+// screen container.
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
 import { xadd } from "./bus.mjs";
@@ -81,7 +82,8 @@ const regionsOf = (f) =>
   f.event === "state" ? (f.data.regions ?? []) : f.event === "region" ? [f.data.region] : [];
 const claimIn = (f, role) => regionsOf(f).find((r) => r?.role === role)?.claim ?? null;
 const heroIs = (template) => (f) => claimIn(f, "hero")?.template === template;
-const railSays = (text) => (f) => JSON.stringify(claimIn(f, "rail")?.content ?? {}).includes(text);
+const fullSays = (title) => (f) => claimIn(f, "full")?.content?.title === title;
+const anywhere = (title) => (f) => regionsOf(f).some((r) => r?.claim?.content?.title === title);
 
 const before = await moments("GET", "/api/moments/priorities");
 const stories = await moments("GET", "/api/moments/storyboards");
@@ -126,10 +128,13 @@ try {
     user_ids: [],
     people: [],
   });
-  await sse.next(railSays("Pizza is here"), 10_000);
-  const inRail = (Date.now() - t0) / 1000;
-  await sse.next(heroIs("announcement"), (FLOOR_S + GAP_S + 20) * 1000);
+  // The first frame that shows it anywhere must be its full screen, after the card's floor.
+  const first = await sse.next(anywhere("Pizza is here"), (FLOOR_S + GAP_S + 20) * 1000);
   const held = (Date.now() - t0) / 1000;
+  if (!fullSays("Pizza is here")(first))
+    throw new Error(
+      `Pizza is here showed outside the full screen: ${JSON.stringify(regionsOf(first))}`,
+    );
   if (held < FLOOR_S - 2) throw new Error(`the card held the hero only ${held} s`);
   await xadd(TENANT, "pizza", "pizza.order.done", {
     order: order("done"),
@@ -141,7 +146,7 @@ try {
   if (!(Math.abs(left - (CARD_TTL_S - FLOOR_S)) <= 8))
     throw new Error(`the card came back with ${left} s left`);
   console.log(
-    `airtime: card held ${held.toFixed(0)} s, pizza in rail after ${inRail.toFixed(0)} s, card back with ${left.toFixed(0)} s left`,
+    `airtime: card held ${held.toFixed(0)} s, then Pizza is here full screen, card back with ${left.toFixed(0)} s left`,
   );
 } finally {
   sse.close?.();
