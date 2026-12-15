@@ -165,7 +165,7 @@ export async function contentFacts(
       }
       const rows = wall && (used.has("photo") || counted || pops) ? await readPhotos(c) : [];
       if (pops) {
-        const pop = photoPop(rows, nowMs);
+        const pop = photoPop(rows, nowMs, facts.holds?.popMs);
         facts.photoPop = pop.view;
         if (pop.changesAt !== null) changes.push(pop.changesAt);
       }
@@ -176,7 +176,7 @@ export async function contentFacts(
           const settings = wallSettings(props);
           const key = wallKey(settings);
           if (key in walls) continue;
-          const now = photoWall(rows, settings, zoneKey, nowMs);
+          const now = photoWall(rows, settings, zoneKey, nowMs, facts.holds?.popMs);
           walls[key] = now?.view ?? null;
           if (typeof now?.changesAt === "number") changes.push(now.changesAt);
         }

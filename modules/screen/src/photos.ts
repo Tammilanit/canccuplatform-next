@@ -5,6 +5,7 @@
  * a bearer token, its own table instead of assets on a designated playlist). The `photo` widget
  * that shows them is the player's (#109).
  */
+import { holdsOf } from "./compose/arc.js";
 import { rm } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
 import { KitError, requireTenant } from "@canccu/kit";
@@ -133,12 +134,14 @@ export function photoRoutes(app: FastifyInstance, deps: AssetDeps & { bus: Bus }
 
   app.get("/api/screen/photos", read, async (request) => {
     featureOn(tenantOf(request));
+    await deps.settings.ensure();
     const { rows } = await deps.db.tenant((c) =>
       c.query(`${PHOTO_SELECT} ORDER BY created_at DESC, id DESC`),
     );
     // Featured until its pop slot ends, the slot every `pop_new` wall draws it in; no zone's.
     const until = popUntil(
       rows.map((r) => ({ id: r.id as string, created_at: (r.created_at as Date).getTime() })),
+      holdsOf((key, fallback) => deps.settings.get(key, fallback)).popMs,
     );
     const now = deps.now();
     return {

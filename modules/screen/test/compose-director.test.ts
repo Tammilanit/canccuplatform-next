@@ -6,7 +6,11 @@ import type { ZoneFacts } from "../src/compose/widgets.js";
 import { zoneInput } from "../src/zone-input.js";
 import { shownAt as playerShownAt } from "../player/src/rotation.js";
 import { jumpAt as playerJumpAt } from "../player/src/director.js";
-import { photoWall, WALL_DEFAULTS } from "../src/compose/photos.js";
+import { photoWall as wallAt, WALL_DEFAULTS } from "../src/compose/photos.js";
+import type { PhotoRow, WallSettings } from "../src/compose/photos.js";
+
+// 10-second pop slots, the arithmetic this file was written in (the event's is 45 s, #1184).
+const photoWall = (p: PhotoRow[], s: WallSettings, seed: string, now: number) => wallAt(p, s, seed, now, 10_000); // prettier-ignore
 
 // The Director (contracts/screen.md, The Director; design guideline sheet 13).
 const NOW = Date.parse("2026-01-01T12:00:07Z");

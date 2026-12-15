@@ -7,8 +7,11 @@
 import type { Props } from "./layouts.js";
 import { shuffled } from "./seeded.js";
 
-/** A new photo's pop slot, the same for the whole event. */
-export const POP_SECONDS = 10;
+/**
+ * A new photo's pop slot, the same for the whole event: its Screens setting `photo_pop_seconds`
+ * (#1184, decision 7: at least 30–60 s, 45 by default; it was 10 s), read in as `popMs`.
+ */
+export const POP_MS = 45_000;
 /** A photo is new, and pops, only this long after it arrived (sheet 13: "in the last 2 minutes"). */
 const NEW_MS = 120_000;
 const TILES = 5;
@@ -59,11 +62,11 @@ const byArrival = (a: Arrival, b: Arrival): number =>
  * chains on. The photo list's `featured`, every `pop_new` zone and the Director's queue jump (its
  * `featured_until`, on the server and the screen) read the same slots.
  */
-export function popUntil(photos: readonly Arrival[]): Map<string, number> {
+export function popUntil(photos: readonly Arrival[], popMs = POP_MS): Map<string, number> {
   const until = new Map<string, number>();
   let end = -Infinity;
   for (const p of [...photos].sort(byArrival)) {
-    const slotEnd = Math.max(p.created_at, end) + POP_SECONDS * 1000;
+    const slotEnd = Math.max(p.created_at, end) + popMs;
     if (slotEnd > p.created_at + NEW_MS) continue;
     end = slotEnd;
     until.set(p.id, end);
@@ -96,6 +99,7 @@ export function photoWall(
   s: WallSettings,
   seed: string,
   nowMs: number,
+  popMs = POP_MS,
 ): { view: Record<string, unknown>; changesAt: number | null } | null {
   if (photos.length === 0) return null;
   const slotMs = s.seconds * 1000;
@@ -105,8 +109,7 @@ export function photoWall(
   let lead = slot % order.length;
   let featured: number | null = null;
   if (s.popNew) {
-    const popMs = POP_SECONDS * 1000;
-    for (const [id, end] of popUntil(photos)) {
+    for (const [id, end] of popUntil(photos, popMs)) {
       if (nowMs >= end - popMs && nowMs < end) {
         lead = order.findIndex((p) => p.id === id);
         featured = end;
@@ -125,6 +128,8 @@ export function photoWall(
       featured: featured !== null,
       // The pop slot's end: the Director gives the photo the hero until then (director.ts).
       featured_until: featured === null ? null : new Date(featured).toISOString(),
+      // Its start, so the screen's turn indicator fills over the event's slot (director.ts).
+      featured_since: featured === null ? null : new Date(featured - popMs).toISOString(),
       tiles: tiles.map(tileOf),
     },
     changesAt: changes.length === 0 ? null : Math.min(...changes),
@@ -140,17 +145,17 @@ export function photoWall(
 export function photoPop(
   photos: readonly PhotoRow[],
   nowMs: number,
+  popMs = POP_MS,
 ): { view: Record<string, unknown> | null; changesAt: number | null } {
-  const popMs = POP_SECONDS * 1000;
   let view: Record<string, unknown> | null = null;
   const changes: number[] = [];
-  for (const [id, end] of popUntil(photos)) {
+  for (const [id, end] of popUntil(photos, popMs)) {
     if (end <= nowMs) continue;
     const start = end - popMs;
     changes.push(nowMs < start ? start : end);
     const shown = photos.find((p) => p.id === id);
     if (nowMs >= start && shown !== undefined)
-      view = { ...tileOf(shown), until: new Date(end).toISOString() };
+      view = { ...tileOf(shown), since: new Date(start).toISOString(), until: new Date(end).toISOString() }; // prettier-ignore
   }
   return { view, changesAt: changes.length === 0 ? null : Math.min(...changes) };
 }

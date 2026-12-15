@@ -172,7 +172,9 @@ describe.skipIf(!DATABASE_URL)("photos", () => {
     const newest = (await add(await png(5), { caption: "Newest" })).json<Photo>();
     const photos = await list();
     expect(photos).toHaveLength(3);
-    expect(photos[0]).toEqual(newest);
+    // The third of three that came together: its 45 s slot (#1184) would end past 2 minutes, so
+    // it joins the wall without popping.
+    expect(photos[0]).toEqual({ ...newest, featured: false });
     expect(photos.map((p) => p.caption)).toEqual(["Newest", null, "Finals crowd"]);
   });
 
@@ -181,8 +183,11 @@ describe.skipIf(!DATABASE_URL)("photos", () => {
     // Created by the database's clock: a moment later every photo is still new.
     h.clock.now = Date.now() + 1_000;
     expect((await list()).some((p) => p.featured)).toBe(true);
-    // Three photos, each featured for the default eight seconds, one after another.
+    // Three photos, each featured for the event's 45 s (#1184), one after another; the third's
+    // slot would end past 2 minutes, so it has none.
     h.clock.now = Date.now() + 60_000;
+    expect((await list()).map((p) => p.featured)).toEqual([false, true, false]);
+    h.clock.now = Date.now() + 95_000;
     expect((await list()).map((p) => p.featured)).toEqual([false, false, false]);
     h.clock.now = saved;
   });
