@@ -72,3 +72,35 @@
         $ref: "../screen.openapi.yaml#/components/responses/Unauthorized"
       "404":
         $ref: "../screen.openapi.yaml#/components/responses/NotFound"
+/internal/screen/food-hold:
+  get:
+    tags: [internal]
+    operationId: foodHoldInternal
+    summary: How long Pizza is here holds the full screen, for Moments
+    description: The kit's service identity; the event in `tenant_id` (contracts/screen.md, For Moments; #1184).
+    security:
+      - {}
+    parameters:
+      - name: tenant_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The event's Screen setting `food_full_minutes`, 5 for a value out of its range.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [food_full_minutes]
+              properties:
+                food_full_minutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 30
+                  description: 0 sends no full screen.
+      "401":
+        $ref: "../screen.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../screen.openapi.yaml#/components/responses/NotFound"

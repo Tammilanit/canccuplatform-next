@@ -1,4 +1,4 @@
-/** Moments' calls of Screen's images and zone names (contracts/screen.md, For Moments) over a fake Screen. */
+/** Moments' calls of Screen's images, zone names and food hold (contracts/screen.md, For Moments) over a fake Screen. */
 import { describe, expect, it } from "vitest";
 import { ServiceIdentity } from "@canccu/kit";
 import { screenClient } from "../src/cues/screen.js";
@@ -48,5 +48,20 @@ describe("Screen's zone names (#638)", () => {
     expect(ok.asked).toEqual(["/internal/screen/zones?tenant_id=demo"]);
     const down = screen(() => new Response("", { status: 503 }));
     expect(await screenClient("http://screen", service, down.fetch).zones("demo")).toEqual([]);
+  });
+});
+
+describe("Pizza is here's full screen (#1184)", () => {
+  it("reads Screen's food_full_minutes, 0 included", async () => {
+    const ok = screen(() => Response.json({ food_full_minutes: 0 }));
+    expect(await screenClient("http://screen", service, ok.fetch).foodFullMinutes("demo")).toBe(0);
+    expect(ok.asked).toEqual(["/internal/screen/food-hold?tenant_id=demo"]);
+  });
+
+  it("fails when Screen does not answer or answers no number, so the rule keeps its default", async () => {
+    const down = screen(() => new Response("", { status: 503 }));
+    await expect(screenClient("http://screen", service, down.fetch).foodFullMinutes("demo")).rejects.toThrow(); // prettier-ignore
+    const odd = screen(() => Response.json({ food_full_minutes: "5" }));
+    await expect(screenClient("http://screen", service, odd.fetch).foodFullMinutes("demo")).rejects.toThrow(); // prettier-ignore
   });
 });

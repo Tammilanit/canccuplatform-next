@@ -151,6 +151,7 @@ export function world(pool: pg.Pool): World {
       ),
     asset: (_tenant, id) => Promise.resolve(assets.get(id) ?? null),
     images: () => Promise.resolve(images.map(({ id, title, url }) => ({ id, title, url }))),
+    foodFullMinutes: () => Promise.resolve(5),
     image: (_tenant, id) => {
       const i = images.find((x) => x.id === id);
       return Promise.resolve(i === undefined ? null : { type: i.type, body: i.body });

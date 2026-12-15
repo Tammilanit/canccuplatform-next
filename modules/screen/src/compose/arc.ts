@@ -40,6 +40,12 @@ export function holdsOf(get: Get): Holds {
   };
 }
 
+/**
+ * How long "Pizza is here" holds the full screen, minutes (0: none). Moments places it, but the
+ * setting is Screen's, so Moments reads it here (internal-routes.ts, `/internal/screen/food-hold`).
+ */
+export const foodFullMinutesOf = (get: Get): number => whole(get, "food_full_minutes", 0, 30, 5);
+
 export interface ArcStage {
   stage: "opening" | "box" | "final";
   full: boolean;
