@@ -279,8 +279,10 @@ export function chipText(leftMs: number): string {
  */
 export function fillCountdowns(root: ParentNode, nowMs: number): void {
   for (const el of root.querySelectorAll<HTMLTimeElement>("time[datetime]")) {
-    // A bar's end is data for the bar, not a countdown of its own.
+    // A bar's end is data for the bar, and an effects layer's time is when its moment began (fx.ts):
+    // neither is a countdown, and a write here would also drop the layer's canvas.
     if (el.classList.contains("canccu-widget__bar-end")) continue;
+    if (el.classList.contains("canccu-widget__fx")) continue;
     const target = Date.parse(el.getAttribute("datetime") ?? "");
     if (Number.isNaN(target)) continue;
     const span = barSpan(el, target);

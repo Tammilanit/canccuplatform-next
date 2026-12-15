@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { drawWidget } from "../player/src/widget.js";
+import { drawWidget, fillCountdowns } from "../player/src/widget.js";
 import { effectsOf } from "../player/src/fx.js";
 import { asideOf } from "../src/compose/announce.js";
 
@@ -51,6 +51,16 @@ describe("the Pizza is here poster", () => {
     expect(fx).not.toBeNull();
     expect(effectsOf(fx as Element)).toEqual(["confetti", "sparkles"]);
     expect(w.querySelector(".canccu-widget__poster-qr img")).not.toBeNull();
+  });
+
+  it("keeps the effects layer free of text on the tick: it is not a countdown", () => {
+    const w = draw(ARRIVED);
+    w.classList.add("canccu-is-claim");
+    const fx = w.querySelector(".canccu-widget__fx") as HTMLElement;
+    fx.append(document.createElement("canvas"));
+    fillCountdowns(w, Date.parse(ARRIVED.fx.from) + 90_000);
+    expect(fx.textContent).toBe("");
+    expect(fx.querySelector("canvas")).not.toBeNull();
   });
 
   it("leaves an announcement without names as the ordinary block", () => {
