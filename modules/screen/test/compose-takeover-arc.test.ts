@@ -105,6 +105,15 @@ describe("the tournament's timed takeovers", () => {
     expect(tourneyChangeAt(facts(lastCall, 600))).toBe(T0 + (CLOSE - 300) * 1000);
   });
 
+  it("plans no turn once the deadline has passed while the phase is still on (no rebuild loop)", () => {
+    const intro = feed("finalists", { since: iso(0), until: iso(600), cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 }); // prettier-ignore
+    expect(tourneyChangeAt(facts(intro, 700))).toBeNull();
+    expect(tourneyChangeAt(facts(lastCall, CLOSE + 60))).toBeNull();
+    const short = feed("last_call", { since: iso(0), until: iso(300), closes_at: iso(300), registered_count: 9, places: 16 }); // prettier-ignore
+    expect(tourneyChangeAt(facts(short, 400))).toBeNull();
+    expect(tourneyChangeAt(facts(short, 100))).toBe(T0 + 300_000);
+  });
+
   it("the finalist intro takes the same arc, its cards at the tournament's dwell", () => {
     const intro = feed("finalists", { since: iso(0), until: iso(600), cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 }); // prettier-ignore
     expect(tourneyClaim(facts(intro, 10))?.regions).toEqual(["full"]);

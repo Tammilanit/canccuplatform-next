@@ -52,13 +52,17 @@ export interface ArcStage {
 /** The stage of a timed takeover from `since` to `until` (its deadline) at `now`. */
 export function arcStage(since: number, until: number, now: number, h: Holds): ArcStage {
   const finalFrom = until - h.finalMs;
+  // Past the deadline the phase may still be on (an intro until the final's lobby opens, a last
+  // call until the scheduler flips it): no turn is left, and a past one would rebuild the zone on
+  // every follow.
+  const end = now < until ? until : null;
   // No longer than both stages: full screen the whole time, one bar to the deadline.
   if (h.openingMs > 0 && h.finalMs > 0 && until - since <= h.openingMs + h.finalMs)
-    return { stage: "final", full: true, drain: { from: since, until }, next: until };
+    return { stage: "final", full: true, drain: { from: since, until }, next: end };
   const openEnd = since + h.openingMs;
   if (now < openEnd) return { stage: "opening", full: true, drain: { from: since, until: openEnd }, next: openEnd }; // prettier-ignore
   if (h.finalMs > 0 && now >= finalFrom)
-    return { stage: "final", full: true, drain: { from: finalFrom, until }, next: until };
+    return { stage: "final", full: true, drain: { from: finalFrom, until }, next: end };
   return { stage: "box", full: false, drain: null, next: h.finalMs > 0 ? finalFrom : null };
 }
 
