@@ -30,8 +30,8 @@ export const BOX = "/screen/zones/main";
  */
 const LISTED = [
   // The hall's screen first at each step Moments shows (#775): Pizza order open plays its card for
-  // 20 s, and Pizza is here, the `pizza` rule's announcement (#777), holds the hero three minutes
-  // from the order's event, after any moment that holds it has had its floor.
+  // 20 s, and Pizza is here, the `pizza` rule's poster (#777), holds the full screen five minutes
+  // (#1184) from the order's event, after any moment that holds the zone has had its floor.
   ["pizza-screen-food-open", BOX, HALL, "open"],
   ["pizza-food-phone", "/pizza/", PHONE, "open"],
   ["pizza-food-guest-phone", "/pizza/", PHONE, "open", GUEST],

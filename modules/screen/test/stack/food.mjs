@@ -188,13 +188,13 @@ export async function foodFits(page) {
 
 /** A storyboard's message card on air in the hero (Moments' Pizza order open story). */
 const HERO_CARD = '.canccu-region[data-role="hero"] > .canccu-widget--title_card.canccu-is-claim';
-/** Pizza is here: the `pizza` rule's announcement (#777), once it holds the hero. */
-const HERO_HERE = '.canccu-region[data-role="hero"] > .canccu-widget--announcement.canccu-is-claim';
+/** Pizza is here: the `pizza` rule's poster, full screen only since #1184 (frame r5-01). */
+const FULL_HERE = '.canccu-region[data-role="full"] > .canccu-widget--announcement.canccu-is-claim';
 
 /**
  * The room's screen at the order's `step` (the pizza shots), ready for its shot. The hero first:
- * at `arrived`, Pizza is here must be on air in it (#775; since #777 the `pizza` rule's
- * announcement, which may wait in the rail behind what holds the hero); Moments puts the open
+ * at `arrived`, Pizza is here must be on air full screen (#775; the `pizza` rule's poster, full
+ * screen only since #1184, waiting off screen behind what holds the zone); Moments puts the open
  * order's 20 s card on air some 20–30 s after the order opens (its round starts on a tick), so
  * that shot has it when it comes within that time and goes without it if not. Then the box (but
  * at `arrived`, where Pizza is here covers it): the rail takes turns (venue info, the food box),
@@ -203,10 +203,10 @@ const HERO_HERE = '.canccu-region[data-role="hero"] > .canccu-widget--announceme
  */
 export async function roomReady(page, step) {
   // 150 s: it may wait out the holder's floor (90 s) and the gap (10 s), and on the full run's
-  // slower stack the hero came ~35 s after the order's event.
+  // slower stack it came ~35 s after the order's event.
   if (step === "arrived")
     await page
-      .locator(HERO_HERE)
+      .locator(FULL_HERE)
       .filter({ hasText: "Pizza is here" })
       .waitFor({ timeout: 150_000 });
   else if (step === "open")
@@ -221,8 +221,8 @@ export async function roomReady(page, step) {
       '.canccu-region:not([data-role="ticker"]) > .canccu-widget--food_status .canccu-widget__row',
     )
     .first();
-  // Pizza is here covers the food box for its whole time on air, in the hero and in the rail it
-  // steps down to (#787 D7, one place at a time): the shot is the hero, and no box repeats it.
+  // Pizza is here covers the food box for its whole time on air (#787 D7, one place at a time):
+  // its full screen hides every region, so the shot is the poster and no box repeats it.
   if (step === "arrived") {
     await page.waitForTimeout(1500);
     if (await box.isVisible()) throw new Error("the food box repeats Pizza is here");
