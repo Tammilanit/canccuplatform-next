@@ -339,9 +339,14 @@ function fields(
       return facts.topGames ?? null;
     case "photo_pop":
       return facts.photoPop ?? null;
-    case "milestone":
-      // "reached 23:07" under the card in its box (#1184, r5-04).
-      return facts.milestone == null ? null : { ...facts.milestone, reached_text: `reached ${textOf(String(facts.milestone.reached_at), facts) ?? ""}` }; // prettier-ignore
+    case "milestone": {
+      // "reached 23:07" under the card in its box (#1184, r5-04). The facts are loose JSON:
+      // an unreadable reached_at drops the line instead of throwing in the clock formatter.
+      if (facts.milestone == null) return null;
+      const reached = new Date(String(facts.milestone.reached_at));
+      const known = Number.isFinite(reached.getTime());
+      return { ...facts.milestone, reached_text: known ? `reached ${textOf(reached.toISOString(), facts)}` : null }; // prettier-ignore
+    }
     case "next_chip":
       return nextChipFields(facts);
     case "food_status":
