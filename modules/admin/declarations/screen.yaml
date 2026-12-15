@@ -98,6 +98,48 @@ settings:
     help: "The screens' food box names who holds each order, as in \"collect from …\"."
     short: Holder names
     default: true
+  # The big moments' holds and the takeover arc (#1184, frame r5-08a). Moments reads
+  # food_full_minutes for "Pizza is here"; Screen the rest.
+  - key: food_full_minutes
+    type: integer
+    min: 0
+    max: 30
+    label: '"Pizza is here": full screen for (minutes)'
+    short: '"Pizza is here" full screen'
+    help: "Then its food box, until collected. 0: straight to the food box. An urgent announcement still goes first."
+    default: 5
+  - key: milestone_full_seconds
+    type: integer
+    min: 0
+    max: 300
+    label: "A milestone: full screen for (seconds)"
+    short: Milestone full screen
+    help: "Then its box for the rest of its 5 minutes. 0: straight to its box."
+    default: 60
+  - key: photo_pop_seconds
+    type: integer
+    min: 30
+    max: 120
+    label: "Photo pop: show each photo for (seconds)"
+    short: Photo pop
+    help: "Over its box, then it joins the photo wall. New photos queue; one that waits past 2 minutes just joins the wall."
+    default: 45
+  - key: takeover_opening_seconds
+    type: integer
+    min: 0
+    max: 300
+    label: "Timed takeovers: opening full screen for (seconds)"
+    short: Opening full screen
+    help: "The last call, the finalist intro and the food order's last call open full screen, then take the hero or its box. 0 turns the opening off."
+    default: 90
+  - key: takeover_final_minutes
+    type: integer
+    min: 0
+    max: 15
+    label: "Timed takeovers: final stretch full screen for the last (minutes)"
+    short: Final stretch full screen
+    help: "0 turns it off. A window no longer than the opening and the final stretch stays full screen, as the food order's 5-minute last call."
+    default: 5
 groups:
   - id: playing
     label: Playing
@@ -125,3 +167,11 @@ groups:
     label: Food
     description: What the screens' food box shows of the pizza orders.
     keys: [food_holder_names]
+  - id: big_moments
+    label: Big moments, full screen first
+    description: "A bar inside each full-screen view shows how long it stays. Confetti, fireworks, streamers and sparkles follow each zone's motion level and stand still at \"none\" and with reduced motion. The champion's and the finalists' timings are each tournament's own."
+    keys: [food_full_minutes, milestone_full_seconds, photo_pop_seconds]
+  - id: takeovers
+    label: Timed takeovers
+    description: The last call, the finalist intro, the food order's last call.
+    keys: [takeover_opening_seconds, takeover_final_minutes]
