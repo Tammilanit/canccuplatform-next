@@ -327,9 +327,11 @@
    * The QR to join and the order's info are two views of the box (#1183): the info, then "Join the
    * order" with its QR, large in the box's middle (food-views.ts turns them), so the QR never
    * covers the info. The info keeps its place while hidden, so its fit holds across the turns.
+   * The QR alone with its caption still fills the box (the fit rule, an empty band at most a
+   * quarter of its height): at 56cqh the Pulse's hero left 26 % above and below it.
    */
   .canccu-region[data-role="hero"] > .canccu-widget--food_status {
-    --canccu-food-qr: min(34 * var(--canccu-u), 56cqh, 40cqw);
+    --canccu-food-qr: min(44 * var(--canccu-u), 62cqh, 46cqw);
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join {
