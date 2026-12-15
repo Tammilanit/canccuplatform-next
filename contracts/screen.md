@@ -323,7 +323,7 @@ Five module paths, on the stack's network only (Caddy never routes `/internal/`)
 - `GET /internal/screen/images?tenant_id=` → `images`: the event's image assets (`id`, `title`, `url` under `/api/screen/files/`), at most 60, newest first, for the crew spotlight's photo picker (#624).
 - `GET /internal/screen/images/{asset_id}?tenant_id=` → that image's file, with its media type, so the picker shows thumbnails to crew who do not hold `screen.content.read`. 404 for an asset of another kind or one the event does not have.
 - `GET /internal/screen/zones?tenant_id=` → `zones`: each of the event's zones as `key` and `name`, in order of key, so Moments' pages name a zone ("Main hall") instead of its key (#638).
-- `GET /internal/screen/food-hold?tenant_id=` → `food_full_minutes`: how long "Pizza is here" holds the full screen, the event's Screen setting of that name (5 for a value out of its range; 0: none), which admin gives only to Screen, so Moments reads it here at each arrival (additive, #1184). 404 for an event Screen does not know.
+- `GET /internal/screen/food-hold?tenant_id=` → `food_full_minutes`: how long "Pizza is here" holds the full screen, the event's Screen setting of that name as admin holds it at the call (5 for a value out of its range; 0: none), which admin gives only to Screen, so Moments reads it here at each arrival (additive, #1184). 404 for an event Screen does not know.
 
 Examples (the `override` in `data`; the envelope as in [events.md](events.md)):
 

@@ -96,7 +96,10 @@ export function internalRoutes(
   app.get<Query>("/internal/screen/food-hold", async (request) => {
     const ctx = await event(request.query.tenant_id);
     return withTenant(ctx.tenant_id, async () => {
-      await deps.settings.ensure();
+      // Read afresh, as an arrival is rare: the held copy may not have followed a change yet. A
+      // failed read answers with what Screen holds.
+      const fresh = deps.settings.load?.(ctx.tenant_id) ?? deps.settings.ensure();
+      await fresh.catch(() => deps.settings.ensure());
       return { food_full_minutes: foodFullMinutesOf((key, fallback) => deps.settings.get(key, fallback)) }; // prettier-ignore
     });
   });

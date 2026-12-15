@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ZoneComposed } from "../src/compose/state.js";
 import { ADMIN, CTX, HOST, iso, setUp, world } from "./coverage-world.js";
-import { DATABASE_URL, TENANTS, call, harness, png, upload } from "./helpers.js";
+import { DATABASE_URL, TENANTS, harness, png, upload } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 /** How long each photo in the zone's views pops (a pop's `since`–`until`, a wall's `featured_`), in s. */
