@@ -1,0 +1,102 @@
+/*
+ * The tournament's motion between its entrances (#1183; the product owner on clips 18–20 and 23):
+ * an update moves only what it changed. A redraw in place keeps the parts that stay
+ * (patch-tree.ts), so the phase's entrance (tourney-finale.css) plays once; a part new to the
+ * stage fades in (`canccu-is-new`), a slot filled or a voice disc turned pops
+ * (`canccu-is-changed`). The team cards deal in one by one, each with its discs; the race's bars
+ * grow from the left as its page comes on; the LIVE dot pulses (s1-redesign notes.md:40). Nothing
+ * moves at the `none` level.
+ */
+@layer canccu-base {
+  .canccu-layout:not([data-motion="none"]) .canccu-widget--tournament .canccu-is-new {
+    animation: canccu-tw-fresh 600ms ease-out both;
+  }
+
+  .canccu-layout:not([data-motion="none"])
+    :is(
+      .canccu-widget__tw-slot.canccu-is-changed,
+      .canccu-widget__tw-member.canccu-is-changed > .canccu-widget__tw-voice
+    ) {
+    animation: canccu-tw-pop 450ms ease-out;
+  }
+
+  /* The team cards: dealt one after another, the in-voice discs popping as their card lands. */
+  .canccu-widget__tw-teams > li {
+    --canccu-tw-deal: 0ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(2) {
+    --canccu-tw-deal: 180ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(3) {
+    --canccu-tw-deal: 360ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(4) {
+    --canccu-tw-deal: 540ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(5) {
+    --canccu-tw-deal: 720ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(6) {
+    --canccu-tw-deal: 900ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(7) {
+    --canccu-tw-deal: 1080ms;
+  }
+  .canccu-widget__tw-teams > li:nth-child(n + 8) {
+    --canccu-tw-deal: 1260ms;
+  }
+  /* A card an update brought keeps `canccu-is-new` (patch-tree.ts): it fades in once, never deals. */
+  .canccu-layout:not([data-motion="none"]) .canccu-widget__tw-teams > li:not(.canccu-is-new) {
+    animation: canccu-tw-deal 600ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--canccu-tw-deal) both;
+  }
+  .canccu-layout:not([data-motion="none"])
+    .canccu-widget__tw-teams
+    > li
+    .canccu-widget__tw-voice--in:not(.canccu-widget__tw-member.canccu-is-changed > *) {
+    animation: canccu-tw-pop 450ms ease-out calc(var(--canccu-tw-deal) + 450ms) both;
+  }
+
+  /* The race's bars grow from the left as the page comes on; the names on them are not squeezed. */
+  .canccu-layout:not([data-motion="none"])
+    .canccu-widget__tw-page.canccu-is-on
+    .canccu-widget__tw-bar {
+    animation: canccu-tw-grow 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+  }
+
+  .canccu-layout:not([data-motion="none"])
+    .canccu-widget__tw-now-title
+    > .canccu-widget__tw-chip::before {
+    animation: canccu-tw-live 1.6s ease-in-out infinite;
+  }
+
+  @keyframes canccu-tw-fresh {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes canccu-tw-pop {
+    50% {
+      transform: scale(1.2);
+    }
+  }
+  @keyframes canccu-tw-deal {
+    from {
+      opacity: 0;
+      transform: translateY(calc(4 * var(--canccu-u))) scale(0.96);
+    }
+  }
+  @keyframes canccu-tw-grow {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes canccu-tw-live {
+    50% {
+      opacity: 0.25;
+      transform: scale(0.7);
+    }
+  }
+}

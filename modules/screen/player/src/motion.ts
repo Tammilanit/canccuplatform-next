@@ -35,20 +35,61 @@ export function levelOf(
   return motion === "calm" || motion === "none" ? motion : "lively";
 }
 
-const NUMBER = /^[+−-]?\d[\d\s.,]*%?$/;
+// A count with its unit rolls too: Top games' "241 h" (#1183).
+const NUMBER = /^[+−-]?\d[\d\s.,]*(?:%|\s?h)?$/;
 // Only `:` makes a time: a decimal such as `12.50` is a number, and rolls.
 const TIME = /^\d{1,2}:\d{2}$/;
 /** Widgets whose values move by themselves every second or minute: no effect for those. */
 const LIVE = new Set(["clock", "ticker"]);
+/**
+ * Widgets whose updates are quiet (#1183, the product owner on the tournament: "no update effect,
+ * simply a subtle change"): their numbers roll, but no glow, sweep, pop or tilt crosses the box.
+ */
+const QUIET = new Set(["tournament"]);
 
 const isCountdown = (el: Element): boolean =>
   el.matches("time[data-canccu-countdown], .canccu-widget__bar, .canccu-widget__bar *");
 
-/** The leaf elements of a box that carry its content, the running countdown left out. */
-function leaves(box: Element): Element[] {
+/** An element's own text, its children's left out: a number beside its trend arrow or move. */
+const ownText = (el: Element): string =>
+  [...el.childNodes]
+    .filter((n) => n.nodeType === 3)
+    .map((n) => n.textContent ?? "")
+    .join("")
+    .trim();
+
+/**
+ * The elements of a box that carry its content, each with its own text, the running countdown left
+ * out: the leaves, and a number laid out with its marks (#1183: Right now's online with its trend
+ * arrow, Top games' hours with the row's move).
+ */
+function holders(box: Element): Element[] {
   return [...box.querySelectorAll("*")].filter(
-    (el) => el.childElementCount === 0 && !isCountdown(el) && !el.closest(".canccu-fx-layer"),
+    (el) =>
+      (el.childElementCount === 0 || ownText(el) !== "") &&
+      !isCountdown(el) &&
+      !el.closest(".canccu-fx-layer"),
   );
+}
+
+const ROW = ".canccu-widget__row, .canccu-widget__tw-race-row";
+const NAME = ".canccu-widget__name, .canccu-widget__tw-bar-name";
+
+/**
+ * Each holder's key, so a value is matched with its own before a redraw though the list grew or
+ * its rows changed places (#1183): a named row's holders by the name and their place in the row,
+ * the others by their order.
+ */
+function keyed(els: Element[]): Map<string, Element> {
+  const keys = new Map<string, Element>();
+  let free = 0;
+  for (const el of els) {
+    const row = el.closest(ROW);
+    const name = row?.querySelector(NAME)?.textContent.trim();
+    if (row === null || name === undefined || name === "") keys.set(`#${String(free++)}`, el);
+    else keys.set(`${name}\u0000${String([...row.querySelectorAll("*")].indexOf(el))}`, el);
+  }
+  return keys;
 }
 
 function typeOf(box: Element): string {
@@ -69,7 +110,7 @@ function countdownIn(box: Element, now: number): number | null {
 const SPOTLIGHT_PARTS = ["outline", "glow", "trace", "pop", "burst"] as const;
 
 export class MotionLayer {
-  private seen = new WeakMap<Element, string[]>();
+  private seen = new WeakMap<Element, Map<string, string>>();
   private lastSpotlight = Number.NEGATIVE_INFINITY;
   private pending: Element | null = null;
   private countdown: { box: Element; level: Level } | null = null;
@@ -126,7 +167,8 @@ export class MotionLayer {
     return effect === "sweep" ? h === "building" || h === "live" : h === "live";
   }
 
-  private mark(level: Level, style: MotionStyle): void {
+  /** The level and pack the body draws (`canccu-motion--<level>`, `canccu-motion-pack--<pack>`). */
+  mark(level: Level, style: MotionStyle): void {
     const want = [`canccu-motion--${level}`, `canccu-motion-pack--${style.pack}`];
     for (const cls of [...this.body.classList]) {
       if (cls.startsWith("canccu-motion") && !want.includes(cls)) this.body.classList.remove(cls);
@@ -136,23 +178,31 @@ export class MotionLayer {
 
   /** A box drawn again with new data: rolls and flaps on the changed values, a sweep queued. */
   private changes(box: Element, level: Level, style: MotionStyle, at: number): void {
-    const now = leaves(box);
-    const texts = now.map((el) => el.textContent.trim());
+    const now = keyed(holders(box));
+    const texts = new Map([...now].map(([key, el]) => [key, ownText(el)]));
     const before = this.seen.get(box);
     this.seen.set(box, texts);
     if (before === undefined || LIVE.has(typeOf(box))) return;
-    if (before.join("\u0000") === texts.join("\u0000")) return;
-    // The glow shows at none too, as a still outline (#787 D11); nothing else moves there.
-    if (this.newState) this.glow.mark(box, at);
+    const flat = (m: Map<string, string>) => [...m.values()].join("\u0000");
+    if (flat(before) === flat(texts)) return;
+    const quiet = QUIET.has(typeOf(box));
+    // The glow shows at none too, as a still outline (#787 D11); nothing else moves there. A quiet
+    // box never glows, or the tournament stage would glow after every update (#1183).
+    if (this.newState && !quiet) this.glow.mark(box, at);
     if (level === "none") return;
-    if (before.length === texts.length) {
-      for (const [i, text] of texts.entries()) {
-        if (text === before[i]) continue;
-        const kind = TIME.test(text) ? "flap" : NUMBER.test(text) ? "roll" : null;
-        const el = now[i];
-        if (kind !== null && el !== undefined) this.play(el, [kind], FX_MS[kind], style);
-      }
+    for (const [key, text] of texts) {
+      const was = before.get(key);
+      if (was === undefined || text === was) continue;
+      const kind = TIME.test(text) ? "flap" : NUMBER.test(text) ? "roll" : null;
+      const el = now.get(key);
+      if (kind === null || el === undefined) continue;
+      // An inline value moves as an inline block; one laid out with its marks keeps its display.
+      const inline = getComputedStyle(el).display === "inline";
+      this.play(el, inline ? [kind, "inline"] : [kind], FX_MS[kind], style);
     }
+    // A change the screen's clock makes is no news either: a full-screen announcement's "Posted 3
+    // min ago" turning with the minute swept and popped the whole card (#1183, the lead's clip 13).
+    if (quiet || !this.newState) return;
     if ((level === "lively" || level === "party") && this.allows("sweep")) this.pending = box;
   }
 
@@ -193,6 +243,7 @@ export class MotionLayer {
     }
     if (held !== null && held.box !== box) {
       held.box.classList.remove("canccu-spotlight", ...SPOTLIGHT_PARTS.map(part));
+      traceOn(held.box, false);
       this.countdown = null;
     }
     if (box === null || start === null) return;
@@ -200,7 +251,8 @@ export class MotionLayer {
       if (now - this.lastSpotlight < SPOTLIGHT_GAP_MS) return;
       this.lastSpotlight = now;
     } else if (this.countdown.level === level && box.classList.contains("canccu-spotlight")) {
-      // An in-place redraw (screen.ts) resets the box's classes: then the parts go on again.
+      // An in-place redraw (screen.ts) takes the box's layers: the trace's goes on again.
+      traceOn(box, box.classList.contains(part("trace")));
       return;
     }
     const parts = spotlightParts(level, style).filter(
@@ -208,10 +260,13 @@ export class MotionLayer {
     );
     box.classList.remove(...SPOTLIGHT_PARTS.map(part));
     box.classList.add("canccu-spotlight", ...parts.map(part));
-    // The ring burst at the 5-minute mark is a layer of its own, gone once played.
+    traceOn(box, parts.includes("trace"));
+    // The ring burst at the 5-minute mark is a layer of its own, gone once played: beside the
+    // box in its region, as the box clips what it holds and the ring spreads out from its edge.
     if (parts.includes("burst") && !this.burst.has(start)) {
       this.burst.add(start);
-      this.layer(box, "burst", FX_MS.burst, style);
+      const ring = this.layer(box.parentElement ?? box, "burst", FX_MS.burst, style);
+      spread(ring, box);
     }
     this.countdown = { box, level };
   }
@@ -225,7 +280,7 @@ export class MotionLayer {
     }, ms * SPEED[style.speed]);
   }
 
-  private layer(box: Element, kind: string, ms: number, style: MotionStyle): void {
+  private layer(box: Element, kind: string, ms: number, style: MotionStyle): HTMLElement {
     const span = box.ownerDocument.createElement("span");
     span.className = `canccu-fx-layer canccu-fx-layer--${kind}`;
     span.setAttribute("aria-hidden", "true");
@@ -233,10 +288,40 @@ export class MotionLayer {
     setTimeout(() => {
       span.remove();
     }, ms * SPEED[style.speed]);
+    return span;
   }
 }
 
 const part = (p: string): string => `canccu-spotlight--${p}`;
+const TRACE = "canccu-fx-layer--trace";
+
+/** The tracing border's layer in the box, on or off: a ring along its edge, its light turning. */
+function traceOn(box: Element, on: boolean): void {
+  const layer = box.querySelector(`:scope > .${TRACE}`);
+  if (!on) {
+    layer?.remove();
+    return;
+  }
+  if (layer !== null) return;
+  const span = box.ownerDocument.createElement("span");
+  span.className = `canccu-fx-layer ${TRACE}`;
+  span.setAttribute("aria-hidden", "true");
+  span.append(box.ownerDocument.createElement("i"));
+  box.append(span);
+}
+
+/**
+ * How far the ring burst scales, so each side of the box's ring moves out by the same distance:
+ * nine tenths of the gap between the boxes, never over a neighbour.
+ */
+function spread(ring: HTMLElement, box: Element): void {
+  const b = box.getBoundingClientRect();
+  const grid = box.parentElement?.parentElement;
+  const gap = grid == null ? 0 : parseFloat(getComputedStyle(grid).columnGap) || 0;
+  if (b.width <= 0 || b.height <= 0 || gap <= 0) return;
+  ring.style.setProperty("--canccu-burst-x", String(1 + (1.8 * gap) / b.width));
+  ring.style.setProperty("--canccu-burst-y", String(1 + (1.8 * gap) / b.height));
+}
 
 /** What the countdown's spotlight draws at a level: a steady outline at none and calm. */
 export function spotlightParts(level: Level, style: MotionStyle): string[] {

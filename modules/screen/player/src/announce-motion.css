@@ -72,13 +72,32 @@
     animation: canccu-ann-fade 1s ease-out both;
   }
 
-  /* Important's break-in dims the rest of the screen to 55 % for its second. */
-  :is(.canccu-motion--lively, .canccu-motion--party) .canccu-layout > .canccu-region {
+  /*
+   * Important's break-in dims the rest of the screen to 55 % for its second: a veil of the
+   * theme's background over each other box, so the boxes stay opaque and the stage behind them
+   * (a theme's sun) never shows through (#1183). A cued region's ::after is its cue's frame and
+   * glow (cues.css), so it takes no veil while its cue lasts.
+   */
+  .canccu-layout > .canccu-region:not(.canccu-cue)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    border-radius: var(--canccu-card-radius);
+    background: var(--canccu-color-background);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :is(.canccu-motion--lively, .canccu-motion--party)
+    .canccu-layout
+    > .canccu-region:not(.canccu-cue)::after {
     transition: opacity 300ms ease;
   }
 
-  .canccu-layout[data-breakin] > .canccu-region:not(:has(.canccu-ann--entering)) {
-    opacity: 0.55;
+  .canccu-layout[data-breakin]
+    > .canccu-region:not(.canccu-cue, :has(.canccu-ann--entering))::after {
+    opacity: 0.45;
   }
 
   /* An alarm's pulsing border: steady at `none`, slower at `calm`. */

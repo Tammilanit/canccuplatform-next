@@ -88,9 +88,8 @@ describe("an announcement's motion on the screen", () => {
     const { root, box } = mount("important");
     animateAnnouncements(root, at(150), "none");
     expect(box.querySelector(".canccu-widget__posted")?.textContent).toBe("Posted 2 min ago");
-    expect(box.querySelector(".canccu-widget__left")?.textContent).toBe("1 min left");
-    const bar = box.querySelector<HTMLElement>(".canccu-widget__timebar");
-    expect(bar?.style.getPropertyValue("--canccu-left")).toBe("0.1667");
+    // No time left (#1183): the card's own time on screen read as the news's.
+    expect(box.textContent).not.toMatch(/\bleft\b|Ending/);
   });
 
   it("draws no particles at `calm`, and keeps only a full Info or Important alive", () => {

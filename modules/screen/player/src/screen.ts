@@ -41,6 +41,8 @@ import type { Choice } from "./turns.js";
 import { secondTick } from "./second-tick.js";
 import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists, slideRows, turnFrames, turnPages } from "./tourney-motion.js";
+import { slideMoved } from "./row-slide.js";
+import { turnFoodViews } from "./food-views.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -233,10 +235,12 @@ export class Screen {
     turnPages(this.root, now);
     turnFrames(this.root, now);
     countUps(this.root, motion === "none");
+    turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
     const hype = life.hype?.phase as string | undefined;
-    this.motion.apply(this.root, level, style, now, hype, state.state_version);
+    // The level and pack first: a pack's shapes may change a box's size, which the fits measure.
+    this.motion.mark(level, style);
     this.stage.apply(state.display?.stage, level, now, state.theme.backdrop as BackdropView, life);
     this.scene.apply(state.display?.scene);
     fitTickers(this.root, motion, now, speedOf(state.ticker));
@@ -246,8 +250,12 @@ export class Screen {
       placeRegions(this.root, drawns, rows, bar, this.merge.areas);
       fitAll(this.root, now);
     });
+    // The effects after the fits, which measure the boxes at rest: a count rolling in from below
+    // read as an overflow, and the list dropped a type step until its next change (#1183).
+    this.motion.apply(this.root, level, style, now, hype, state.state_version);
     // After the fits: the rows' places at rest are where they slide from and to.
     slideRows(this.root);
+    slideMoved(this.root, level);
     syncHeaderChips(this.root, now);
     fitHeaderLine(this.root);
     fitAboveMarks(this.root);
@@ -360,6 +368,10 @@ export class Screen {
     });
     if (shown.key.startsWith("claim:")) el.classList.add("canccu-is-claim");
     if (shown.transition !== undefined) el.classList.add(`canccu-step--${shown.transition}`);
+    if (shown.step !== undefined) {
+      el.dataset.canccuStepFrom = String(shown.step.from);
+      el.dataset.canccuStepUntil = String(shown.step.until);
+    }
     return el;
   }
 }

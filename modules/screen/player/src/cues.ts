@@ -7,7 +7,8 @@
  */
 
 const EFFECTS = new Set(["pop", "tilt", "flip", "ripple", "slide", "glow", "ring_burst"]);
-const VARS = ["--canccu-cue-delay", "--canccu-cue-hold", "--canccu-cue-fade"];
+/** The cue's times on its box; a redraw in place keeps them (slots.ts, refillSlot). */
+export const CUE_VARS = ["--canccu-cue-delay", "--canccu-cue-hold", "--canccu-cue-fade"];
 
 interface CueClaim {
   starts_at: string;
@@ -33,7 +34,7 @@ export function applyCue(el: HTMLElement, claim: CueClaim | null, nowMs: number)
   if ((el.dataset.canccuCue ?? "") === key) return;
   for (const c of [...el.classList]) if (c.startsWith("canccu-cue")) el.classList.remove(c);
   if (!on) {
-    for (const v of VARS) el.style.removeProperty(v);
+    for (const v of CUE_VARS) el.style.removeProperty(v);
     delete el.dataset.canccuCue;
     return;
   }

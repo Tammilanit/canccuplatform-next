@@ -25,12 +25,11 @@
    * the theme's, stays inside the padding too: pulled into it as on the Pulse (stage.css), it ran
    * past this smaller padding and was cut off at the box's top edge. The bar keeps to the same
    * padding. A countdown's own last-hour bar stays out: in a box this small it ran under the
-   * rotation bar, two lines read as one, and the count above it says the time. A spotlight's
-   * trace takes the ::after meanwhile (motion.css).
+   * rotation bar, two lines read as one, and the count above it says the time.
    */
   .canccu-layout--dashboard
     .canccu-region[data-role="hero"]:has(> .canccu-rotation)
-    > .canccu-widget:not(.canccu-is-claim, .canccu-spotlight--trace)::after {
+    > .canccu-widget:not(.canccu-is-claim)::after {
     content: "";
     flex: none;
     order: 99;

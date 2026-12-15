@@ -9,7 +9,10 @@
  * hours on the Pulse rail), and the box keeps its ground meanwhile.
  */
 import { AMBIENT, ANN_SINCE } from "./announce-motion.js";
+import { CUE_VARS } from "./cues.js";
 import { whenReady } from "./media.js";
+import { patchChildren } from "./patch-tree.js";
+import { noteRows } from "./row-slide.js";
 
 /** How long a widget may wait for its images, video or page before it fades in anyway. */
 export const READY_MS = 2000;
@@ -82,26 +85,44 @@ export function enterSlot(
  * the header's chips and centre line, the shape marks); a mark kept from the last data held the
  * box in that data's fit (#1136). Copying the fresh widget's attributes drops every mark, also a
  * new pass's, with no list to keep. Kept, as they are the claim's time and not the data's fit: a
- * fade still under way (`canccu-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; and an
+ * fade still under way (`canccu-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; an
  * announcement's motion (announce-motion.ts): its phase (ANN_SINCE), its beat's classes and its
- * ambient layer, left in the box. A class dropped for a moment, or the layer drawn again, starts
- * its CSS animation over: the entrance plays again, the drift and the breath jump back. The tick
- * that follows each draw puts back the screen's own marks (active, stale, the spotlight), sets the
- * beat for the new words and runs every pass.
+ * ambient layer, left in the box; the cue's picture (cues.ts), and the countdown's spotlight and
+ * the motion's layers, its tracing border with them (motion.ts), left after the content. A class dropped for a moment, or the layer drawn again, starts its CSS animation
+ * over: the entrance plays again, the drift and the breath jump back, the spotlight pops again.
+ * The tournament's stage is patched rather than refilled (patch-tree.ts): its parts that stay
+ * keep their motion, so an update moves only what changed (#1183). The rows' places are noted
+ * first, so a row that changes place slides there (row-slide.ts). The tick that follows each
+ * draw puts back the screen's own marks (active, stale), sets the beat for the new words and runs
+ * every pass.
  */
 export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
-  const kept = [...slot.classList].filter(
-    (c) => c.startsWith("canccu-slot--") || c.startsWith("canccu-ann--"),
-  );
-  const since = slot.style.getPropertyValue(ANN_SINCE);
+  const kept = [...slot.classList].filter((c) => KEPT.some((k) => c.startsWith(k)));
+  const style = [ANN_SINCE, ...CUE_VARS].map((v) => [v, slot.style.getPropertyValue(v)] as const);
+  const cue = slot.dataset.canccuCue;
   const ambient = slot.querySelector(`:scope > .${AMBIENT}`);
+  const layers = [...slot.querySelectorAll(":scope > .canccu-fx-layer")];
+  noteRows(slot);
   // On the fresh widget first, so the slot's class and style are each set once, never without them.
   fresh.classList.add("canccu-is-active", ...kept);
-  if (since !== "") fresh.style.setProperty(ANN_SINCE, since);
-  for (const child of [...slot.childNodes]) if (child !== ambient) child.remove();
-  slot.append(...fresh.childNodes);
+  for (const [v, value] of style) if (value !== "") fresh.style.setProperty(v, value);
+  if (cue !== undefined) fresh.dataset.canccuCue = cue;
+  if (
+    fresh.classList.contains("canccu-widget--tournament") &&
+    slot.classList.contains("canccu-widget--tournament")
+  ) {
+    // prettier-ignore
+    patchChildren(slot, fresh);
+  } else {
+    for (const child of [...slot.childNodes])
+      if (child !== ambient && !layers.includes(child as Element)) child.remove();
+    for (const child of [...fresh.childNodes]) slot.insertBefore(child, layers[0] ?? null);
+  }
   for (const name of slot.getAttributeNames())
     if (!fresh.hasAttribute(name)) slot.removeAttribute(name);
   for (const name of fresh.getAttributeNames())
     slot.setAttribute(name, fresh.getAttribute(name) ?? "");
 }
+
+/** The slot's classes a refill keeps, by prefix (refillSlot). */
+const KEPT = ["canccu-slot--", "canccu-ann--", "canccu-cue", "canccu-spotlight"];

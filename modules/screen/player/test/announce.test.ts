@@ -77,9 +77,8 @@ describe("an announcement's card by level", () => {
     expect(important.querySelector("time.canccu-widget__posted")?.getAttribute("datetime")).toBe(
       "2026-03-14T19:30:00Z",
     );
-    expect(important.querySelector("time.canccu-widget__left")?.getAttribute("datetime")).toBe(
-      "2026-03-14T19:33:00Z",
-    );
+    // Its end draws no time left (#1183).
+    expect(important.querySelector(".canccu-widget__left, .canccu-widget__timebar")).toBeNull();
     expect(important.querySelector(".canccu-widget__countdown time")?.getAttribute("datetime")).toBe(
       "2026-03-14T20:00:00Z",
     );

@@ -1,0 +1,147 @@
+/*
+ * The loudest moments on the hero (R17, S1, R22; split out of hero.css): a sting, a storyboard
+ * step that enters with a flash, and the full-screen sting's ring burst and confetti. In
+ * `canccu-base`, loaded right after hero.css, whose sizes these refine.
+ */
+@layer canccu-base {
+  /*
+   * Stings are the loudest moments (R17, S1, R22): the box turns to the theme's gradient, primary
+   * to accent, with the ink computed for the primary (design decision 1) and a light sweep across
+   * it. A step that enters with a flash (a finale's "It's on!", the builder's default for a
+   * finale) flashes the same gradient over its card as it enters, then settles to the card's own
+   * look (#1183, the product owner: the flash colour does not stay); the gradient sits under the
+   * card's content, and at `none` it does not show.
+   */
+  .canccu-region > .canccu-widget--sting.canccu-is-claim,
+  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
+    background:
+      linear-gradient(
+        112deg,
+        transparent 18%,
+        rgb(255 255 255 / 18%) 18% 26%,
+        transparent 26% 32%,
+        rgb(255 255 255 / 12%) 32% 36%,
+        transparent 36%
+      ),
+      linear-gradient(135deg, var(--canccu-color-primary), var(--canccu-color-accent));
+  }
+
+  .canccu-region > .canccu-widget--sting.canccu-is-claim {
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--canccu-color-primary-text);
+  }
+
+  /* An opaque ground under the sweep and the gradient: what the readability check reads as the
+     ground of the ink, as a see-through one would let the page's own colour count (#625). */
+  .canccu-region > .canccu-widget--sting.canccu-is-claim {
+    background-color: var(--canccu-color-primary);
+  }
+
+  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash {
+    isolation: isolate;
+  }
+
+  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .canccu-layout:not([data-motion="none"])
+    .canccu-region
+    > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
+    animation: canccu-step-flash-ground calc(1600ms * var(--canccu-smoothness, 1)) ease-out both;
+  }
+
+  @keyframes canccu-step-flash-ground {
+    from,
+    30% {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+
+  .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-is-claim.canccu-widget--sting
+    .canccu-widget__big {
+    font-size: max(8.1 * var(--canccu-u), calc(21.3 * var(--canccu-u) * var(--canccu-fit, 1)));
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  .canccu-region[data-role="hero"]
+    > .canccu-widget.canccu-is-claim.canccu-step--flash
+    .canccu-widget__title {
+    font-size: max(8.1 * var(--canccu-u), calc(17.6 * var(--canccu-u) * var(--canccu-fit, 1)));
+    font-weight: 800;
+  }
+
+  /*
+   * Full screen (Midnight, S2; sheet 09): the sting covers the screen edge to edge, with a ring
+   * burst and a scatter of confetti from its centre.
+   */
+  .canccu-region--_full > .canccu-widget--sting {
+    inset: calc(-1 * var(--canccu-screen-inset));
+    border: 0;
+    border-radius: 0;
+  }
+
+  .canccu-region--_full > .canccu-widget--sting .canccu-widget__big {
+    font-size: max(8.1 * var(--canccu-u), calc(27.8 * var(--canccu-u) * var(--canccu-fit, 1)));
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  .canccu-region--_full > .canccu-widget--sting::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        transparent 21%,
+        rgb(255 255 255 / 28%) 21.4% 22%,
+        transparent 22.4%
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        transparent 31%,
+        rgb(255 255 255 / 16%) 31.3% 31.8%,
+        transparent 32.2%
+      ),
+      radial-gradient(circle at 12% 22%, rgb(255 255 255 / 70%) 0.4%, transparent 0.5%),
+      radial-gradient(circle at 84% 14%, rgb(255 255 255 / 70%) 0.4%, transparent 0.5%),
+      radial-gradient(circle at 22% 78%, rgb(255 255 255 / 70%) 0.4%, transparent 0.5%),
+      radial-gradient(circle at 76% 70%, rgb(255 255 255 / 70%) 0.4%, transparent 0.5%),
+      radial-gradient(circle at 64% 30%, rgb(255 255 255 / 60%) 0.3%, transparent 0.4%),
+      radial-gradient(circle at 36% 62%, rgb(255 255 255 / 60%) 0.3%, transparent 0.4%);
+  }
+
+  .canccu-region--_full > .canccu-widget--sting > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .canccu-layout[data-motion="moderate"] .canccu-region--_full > .canccu-widget--sting::after {
+    animation: canccu-hero-burst 900ms ease-out both;
+  }
+
+  @keyframes canccu-hero-burst {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+}

@@ -1,7 +1,13 @@
 // The lobby phase's limits (#1068): a lobby nobody runs, or nobody signed up for, must not hold
 // the venue screen's hero all evening.
 import { describe, expect, test } from "vitest";
-import { LOBBY_HOLD_MS, changesAt, sessionPhase } from "../src/screen-phase.js";
+import {
+  CHAMPION_HOLD_MS,
+  FINALISTS_AHEAD_MS,
+  LOBBY_HOLD_MS,
+  changesAt,
+  sessionPhase,
+} from "../src/screen-phase.js";
 import type { Loaded } from "../src/store.js";
 import type { RegistrationRow } from "../src/types.js";
 
@@ -56,5 +62,40 @@ describe("the lobby phase (#1068)", () => {
 
   test("changesAt names start + 10 min, so the screen reads again when the lobby ends", () => {
     expect(changesAt([session()], min(5))).toBe(min(10));
+  });
+});
+
+// The product owner's defaults (#1183): the champion's moment and the finalist intro each hold
+// the screens 10 minutes, not an hour.
+describe("the final's phases (#1183)", () => {
+  const final = (over: Record<string, unknown>): Loaded => {
+    const l = session();
+    return { ...l, s: { ...l.s, is_final: true, lobby_opened_at: null, rooms: {}, settings: { template: "ffa" }, ...over } } as unknown as Loaded; // prettier-ignore
+  };
+
+  test("the champion stays 10 minutes after the final's Score ready", () => {
+    expect(CHAMPION_HOLD_MS).toBe(10 * 60_000);
+    const done = final({ status: "finished", reveal: { at: new Date(min(0)).toISOString() } });
+    expect(sessionPhase(done, min(9), true)?.kind).toBe("champion");
+    expect(sessionPhase(done, min(10), true)?.kind).not.toBe("champion");
+    expect(changesAt([done], min(6))).toBe(min(10));
+  });
+
+  test("the finalist intro starts 10 minutes before the final", () => {
+    expect(FINALISTS_AHEAD_MS).toBe(10 * 60_000);
+    const ahead = final({ status: "registration_closed", run: null });
+    expect(sessionPhase(ahead, min(-11), true)).toBeNull();
+    expect(sessionPhase(ahead, min(-10), true)?.kind).toBe("finalists");
+  });
+
+  // With the default 15-minute lobby the final's lobby is already open when the intro's window
+  // starts: the intro still takes the hero until the start, then the lobby does.
+  test("the finalist intro plays over the final's open lobby until the start", () => {
+    const lobby = final({ status: "registration_closed", lobby_opened_at: new Date(min(-15)), rooms: { lobby: "room_1" } }); // prettier-ignore
+    expect(sessionPhase(lobby, min(-12), true)?.kind).toBe("lobby");
+    expect(sessionPhase(lobby, min(-7), true)?.kind).toBe("finalists");
+    expect(sessionPhase(lobby, min(1), true)?.kind).toBe("lobby");
+    // The screens read again at the start, when the intro hands over to the lobby.
+    expect(changesAt([lobby], min(-7))).toBe(min(0));
   });
 });

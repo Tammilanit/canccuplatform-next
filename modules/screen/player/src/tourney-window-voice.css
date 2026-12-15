@@ -43,20 +43,12 @@
   .canccu-widget__tw-voice--none {
     visibility: hidden;
   }
-  .canccu-widget__tw-voice--in {
-    animation: canccu-tw-pop 0.4s ease-out 1;
-  }
   @keyframes canccu-tw-halo {
     0% {
       box-shadow: 0 0 0 0 color-mix(in srgb, var(--canccu-tw-alarm) 55%, transparent);
     }
     100% {
       box-shadow: 0 0 0 calc(1 * var(--canccu-u)) transparent;
-    }
-  }
-  @keyframes canccu-tw-pop {
-    50% {
-      transform: scale(1.2);
     }
   }
 

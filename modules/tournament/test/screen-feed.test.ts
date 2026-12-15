@@ -206,7 +206,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
   });
 
-  test("a final whose lobby is open shows the lobby, not the finalist cards (#948)", async () => {
+  test("a final whose lobby is open shows the finalist cards until its start, then the lobby (#948, #1183)", async () => {
     const t = await createSession(w, { label: "One" });
     await signUp(w, t.id, "p1", "p2");
     await w.matches.lock(t.run_id);
@@ -220,9 +220,12 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     await w.call("lead", "PUT", `/api/tournament/tournaments/${final.tournament_id}/finalists`, {
       user_ids: ["u_p1", "u_p2"],
     });
-    w.now = at(6);
+    // Inside FINALISTS_AHEAD_MS (10 min) of the final at 45.
+    w.now = at(38);
     expect((await feed()).phase).toMatchObject({ kind: "finalists" });
     await pool.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [final.id, w.now]); // prettier-ignore
+    expect((await feed()).phase).toMatchObject({ kind: "finalists" });
+    w.now = at(46);
     expect((await feed()).phase).toMatchObject({ kind: "lobby" });
   });
 

@@ -14,6 +14,8 @@ export interface Shown {
   transition?: string;
   /** A claim step's cue picture, drawn on the box from the step's start. */
   cue?: { starts_at: string; effect: unknown };
+  /** A claim step's start and end (ms): the box turns its views within it (food-views.ts). */
+  step?: { from: number; until: number };
   template: string | null;
   view: View;
   /**

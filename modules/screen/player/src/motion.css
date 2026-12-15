@@ -19,9 +19,9 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     --canccu-fx-intensity: var(--canccu-motion-intensity, 1);
   }
 
-  /* Number roll and split-flap: the changed value only. */
-  .canccu-fx--roll,
-  .canccu-fx--flap {
+  /* Number roll and split-flap: the changed value only; an inline one as an inline block, so it
+   * can move (motion.ts adds --inline). */
+  .canccu-fx--inline {
     display: inline-block;
   }
 
@@ -74,8 +74,7 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     outline-offset: calc(-0.5 * var(--canccu-u));
   }
 
-  .canccu-spotlight--glow::before,
-  .canccu-spotlight--trace::after {
+  .canccu-spotlight--glow::before {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -90,14 +89,30 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     animation: canccu-glow calc(1600ms * var(--canccu-fx-speed)) ease-in-out infinite;
   }
 
-  /* The tracing border: a short light that runs round the box, 2.4 s a turn. */
-  .canccu-spotlight--trace::after {
-    top: 0;
-    left: 0;
-    width: 16cqmin;
-    height: calc(0.6 * var(--canccu-u));
-    transform-origin: 0 50%;
-    background: linear-gradient(90deg, transparent, var(--canccu-color-accent), transparent);
+  /*
+   * The tracing border: a short light that runs round the box's edge, 2.4 s a turn (#1183: on the
+   * edge, never half outside it). A layer the box's own shape, cut to a ring along its edge
+   * (motion.ts adds it), in which a light turns: only the light's transform moves.
+   */
+  .canccu-fx-layer--trace {
+    z-index: 2;
+    padding: calc(0.6 * var(--canccu-u));
+    overflow: hidden;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  .canccu-fx-layer--trace > i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150cqmax;
+    aspect-ratio: 1;
+    background: conic-gradient(transparent 0 80%, var(--canccu-color-accent) 94%, transparent);
+    transform: translate(-50%, -50%);
     animation: canccu-trace calc(2400ms * var(--canccu-fx-speed)) linear infinite;
   }
 
@@ -105,14 +120,15 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     animation: canccu-pop calc(450ms * var(--canccu-fx-speed)) var(--canccu-fx-ease);
   }
 
+  /*
+   * The ring burst: a ring on the box's edge that spreads out into the gap round it as it fades
+   * (#1183: never a circle from the middle, partly inside the box). It stands beside the box in
+   * its region, as the box clips what it holds; motion.ts sets how far it scales, so each side
+   * moves out by the same distance.
+   */
   .canccu-fx-layer--burst {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    width: 100cqmax;
-    height: 100cqmax;
-    margin: -50cqmax 0 0 -50cqmax;
-    border-radius: 50%;
+    z-index: 3;
+    border-radius: var(--canccu-card-radius);
     border: calc(0.8 * var(--canccu-u)) solid var(--canccu-color-accent);
     opacity: 0;
     animation: canccu-burst calc(900ms * var(--canccu-fx-speed)) var(--canccu-fx-ease);
@@ -255,48 +271,20 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
   }
 
   @keyframes canccu-trace {
-    0% {
-      transform: translate(0, 0);
-    }
-
-    25% {
-      transform: translate(calc(100cqw - 16cqmin), 0);
-    }
-
-    25.01% {
-      transform: translate(100cqw, 0) rotate(90deg);
-    }
-
-    50% {
-      transform: translate(100cqw, calc(100cqh - 16cqmin)) rotate(90deg);
-    }
-
-    50.01% {
-      transform: translate(100cqw, 100cqh) rotate(180deg);
-    }
-
-    75% {
-      transform: translate(16cqmin, 100cqh) rotate(180deg);
-    }
-
-    75.01% {
-      transform: translate(0, 100cqh) rotate(270deg);
-    }
-
-    100% {
-      transform: translate(0, 16cqmin) rotate(270deg);
+    to {
+      transform: translate(-50%, -50%) rotate(1turn);
     }
   }
 
   @keyframes canccu-burst {
     from {
       opacity: 1;
-      transform: scale(0.2);
+      transform: none;
     }
 
     to {
       opacity: 0;
-      transform: scale(1);
+      transform: scale(var(--canccu-burst-x, 1.02), var(--canccu-burst-y, 1.04));
     }
   }
 }

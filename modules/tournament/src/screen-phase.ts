@@ -53,10 +53,10 @@ export const HYPE: Record<Kind, "building" | "live" | "after"> = {
 const MINUTE = 60_000;
 /** The results, the awards and the standings' moves stay up this long after Score ready. */
 export const REVEAL_HOLD_MS = 5 * MINUTE;
-/** The champion's moment after the final's Score ready. */
-export const CHAMPION_HOLD_MS = 60 * MINUTE;
-/** The finalist intro takes the hero this long before the final starts. */
-export const FINALISTS_AHEAD_MS = 60 * MINUTE;
+/** The champion's moment after the final's Score ready (#1183, the product owner). */
+export const CHAMPION_HOLD_MS = 10 * MINUTE;
+/** The finalist intro takes the hero this long before the final starts (#1183). */
+export const FINALISTS_AHEAD_MS = 10 * MINUTE;
 /** The race to the final plays between sessions: this close to one's start or end. */
 export const RACE_WINDOW_MS = 90 * MINUTE;
 /**
@@ -103,12 +103,15 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   }
   if (done(l, "announce")) return { kind: "called", l };
   if (done(l, "make_teams")) return { kind: "teams", l };
+  // The final's lobby opens before the intro's window (lobby_minutes 15 by default), so the intro
+  // outranks it until the start; a lobby that is not open leaves the intro up after the start too.
+  const introTime = ms(s.starts_at) - now <= FINALISTS_AHEAD_MS;
+  if (s.is_final && finalistsReady && introTime && (now < ms(s.starts_at) || !lobbyOpen(l)))
+    return { kind: "finalists", l };
   // Past its limit, or with nobody signed up, an open lobby has no phase at all: the screen's own
   // rotation plays, not the finalists' or the last call's (#1068).
   if (lobbyOpen(l))
     return signedUp(l) && now < ms(s.starts_at) + LOBBY_HOLD_MS ? { kind: "lobby", l } : null;
-  if (s.is_final && finalistsReady && ms(s.starts_at) - now <= FINALISTS_AHEAD_MS)
-    return { kind: "finalists", l };
   if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
   return null;
 }
@@ -134,8 +137,8 @@ export function pick(candidates: Candidate[]): Candidate | null {
 }
 
 /**
- * When the answer next changes by the clock alone (the holds, the lobby's limit, the finalists'
- * and the race's windows), so the screen reads again then; every other change comes with an event.
+ * When the answer next changes by the clock alone (the holds, the start, the lobby's limit, the
+ * finalists' and the race's windows), so the screen reads again then; every other change comes with an event.
  */
 export function changesAt(sessions: Loaded[], now: number): number | null {
   const times: number[] = [];
@@ -146,8 +149,10 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
       times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
     if (Number.isFinite(revealed) && isBracket(s)) times.push(revealed + sequenceMs(l));
     const start = ms(s.starts_at);
+    // The start: the finalist intro hands over to the final's open lobby then.
     times.push(
       start - FINALISTS_AHEAD_MS,
+      start,
       start - RACE_WINDOW_MS,
       start + LOBBY_HOLD_MS,
       start + RACE_WINDOW_MS,

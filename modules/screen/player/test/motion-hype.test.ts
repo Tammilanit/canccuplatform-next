@@ -87,6 +87,18 @@ describe("the change glow", () => {
     layer.apply(root, "lively", STYLE, T0 + 60_000);
     expect(box.classList.contains("canccu-changed")).toBe(false);
   });
+
+  // #1183: the tournament's updates are quiet, so its stage never glows after an update.
+  for (const level of ["none", "calm", "lively", "party"] as Level[]) {
+    it(`never glows on a changed tournament box, though its number still rolls, at ${level}`, () => {
+      const { root, box } = stage("<b>12</b>", "tournament");
+      layer.apply(root, level, STYLE, T0);
+      box.innerHTML = "<b>13</b>";
+      layer.apply(root, level, STYLE, T0 + 1000);
+      expect(box.classList.contains("canccu-changed")).toBe(false);
+      expect(box.querySelector("b")?.classList.contains("canccu-fx--roll")).toBe(level !== "none");
+    });
+  }
 });
 
 describe("the effects the hype lets through", () => {
@@ -123,6 +135,21 @@ describe("the effects the hype lets through", () => {
     ]);
     // A server that sends no hype: the level alone decides, as before.
     expect(played(undefined)).toEqual(played("live"));
+  });
+
+  // #1183, the lead's clip 13: the full-screen announcement's "Posted 3 min ago" turned with the
+  // minute, and a sweep crossed the card and the whole card popped.
+  it("plays no sweep, pop or tilt for a change the screen's clock makes, only for a new state", () => {
+    const layer = new MotionLayer(document.body);
+    const { root, box } = stage("<b>Doors open</b><time>Posted 2 min ago</time>", "announcement");
+    layer.apply(root, "party", STYLE, T0, "live", 7);
+    box.innerHTML = "<b>Doors open</b><time>Posted 3 min ago</time>";
+    layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, "live", 7);
+    expect(box.querySelector(".canccu-fx-layer")).toBeNull();
+    expect(box.classList.contains("canccu-fx--pop") || box.classList.contains("canccu-fx--tilt")).toBe(false); // prettier-ignore
+    box.innerHTML = "<b>Doors open now</b><time>Posted 3 min ago</time>";
+    layer.apply(root, "party", STYLE, T0 + 2 * SPOTLIGHT_GAP_MS, "live", 8);
+    expect(box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
   });
 });
 
