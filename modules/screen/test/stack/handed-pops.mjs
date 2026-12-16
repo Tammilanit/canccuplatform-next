@@ -21,10 +21,11 @@ export const POP_VIEWS = [
   "milestone-full",
   "photo-pop-over-hero",
   "next-chip",
+  "food-arrived",
 ];
 
 /** The views whose rail a milestone holds, or covers full screen: no run of show to wait for. */
-export const RAIL_HELD = ["milestone-party", "milestone-calm", "milestone-full"];
+export const RAIL_HELD = ["milestone-party", "milestone-calm", "milestone-full", "food-arrived"];
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
 export const POP_DRAWN = {
@@ -32,6 +33,8 @@ export const POP_DRAWN = {
   "milestone-calm": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
   "milestone-full": ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
   "photo-pop-over-hero": ".canccu-region--hero > .canccu-widget--photo_pop img",
+  "food-arrived":
+    ".canccu-region--rail > .canccu-widget--food_status .canccu-widget__arrived-qr img",
   "next-chip":
     ".canccu-region--hero > .canccu-region__chip:not([hidden]) .canccu-widget__chip-time",
 };
@@ -69,6 +72,33 @@ const MILESTONE_FULL = {
   fx: { kinds: "fireworks-confetti-sparkles", from: inMs(-20_000) },
 };
 
+/**
+ * The food box six minutes after its order came (#1184, r5-02), as src/compose/food-view.ts
+ * (arrivedOf) sends it; the hub's QR stands in for the order's page, as the stack has no order.
+ */
+function arrivedFood(s) {
+  const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
+  if (hub === undefined) throw new Error("the demo zone draws no hub QR");
+  const at = inMs(-6 * 60_000);
+  const order = { state: "arrived", seq: 2, pizzeria_name: "Demo Pizzeria", pizza_count: 14, people_count: 11, status_text: "Pizza is here · collect at the info desk", detail_text: null }; // prettier-ignore
+  return {
+    title: "Food",
+    state: "arrived",
+    seq: 2,
+    pizzeria_name: "Demo Pizzeria",
+    orders: [order],
+    arrived: {
+      order_text: "Order 2",
+      place: "the info desk",
+      holder: null,
+      counts_text: "14 pizzas · 11 people",
+      arrived_text: `arrived ${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: s.tenant?.time_zone ?? "UTC" })}`, // prettier-ignore
+      at,
+      qr: { url: hub.url, image_url: hub.image_url },
+    },
+  };
+}
+
 /** A region with `extra` added; `turn`: it takes part, so its queue jump holds the box. */
 function adding(r, extra, turn) {
   const widgets = [...r.widgets, extra];
@@ -94,6 +124,8 @@ export function withPops(view) {
           : r;
       if (view.startsWith("milestone") && r.role === "rail")
         return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
+      if (view === "food-arrived" && r.role === "rail")
+        return adding(r, entry("food_status", arrivedFood(s)), true);
       if (view === "photo-pop-over-hero" && r.role === "hero") {
         const pop = { ...TILES[3], until: inMs(600_000) };
         return adding(r, entry("photo_pop", pop), true);

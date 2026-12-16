@@ -15,6 +15,7 @@ import "./logo.css";
 import "./rail.css";
 import "./food.css";
 import "./food-ticker.css";
+import "./food-arrived.css";
 import "./timeline.css";
 import "./timeline-cols.css";
 import "./timeline-stair.css";

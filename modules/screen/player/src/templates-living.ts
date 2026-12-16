@@ -143,6 +143,19 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // what it adds to the lead, for the box (food.css shows one).
   food_status: [
     sec("title", el("p", "title", [f("title")])),
+    // After "Pizza is here" played full screen, the quiet card (#1184, r5-02); food.css hides the
+    // order's other lines while it shows.
+    sec(
+      "arrived",
+      el("div", "arrived", [
+        el("p", "arrived-order", [f("order_text")]),
+        el("p", "arrived-title", [t("Pizza is here")]),
+        el("p", "arrived-collect", [sec("place", t("Collect at "), el("strong", null, [f("place")])), not("place", sec("holder", t("Collect from "), el("strong", null, [f("holder")])))]), // prettier-ignore
+        el("p", "arrived-counts", [f("counts_text")]),
+        sec("arrived_text", el("p", "arrived-when", [f("arrived_text"), sec("ago_text", t(" · "), f("ago_text"))])), // prettier-ignore
+        sec("qr", el("span", "arrived-qr", [img("image_url", "code")])),
+      ]),
+    ),
     sec(
       "big_text",
       el("p", "lead", [
