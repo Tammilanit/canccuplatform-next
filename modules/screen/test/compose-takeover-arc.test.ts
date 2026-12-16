@@ -7,7 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { arcStage, DEFAULT_HOLDS, holdsOf } from "../src/compose/arc.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
-import { tourneyChangeAt, tourneyClaim } from "../src/compose/tourney.js";
+import { overrideOf } from "../src/compose/claims.js";
+import type { Override } from "../src/compose/claims.js";
+import { tourneyChangeAt, tourneyClaim, withTourney } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 
 const T0 = Date.parse("2026-12-11T20:28:00Z");
@@ -37,6 +39,11 @@ describe("the arc's stages", () => {
     expect(arcStage(T0, T0 + CLOSE * 1000, T0, noOpening)).toMatchObject({ full: false, stage: "box" }); // prettier-ignore
     const noFinal = { ...HOLDS, finalMs: 0 };
     expect(arcStage(T0, T0 + CLOSE * 1000, at(CLOSE - 10).getTime(), noFinal)).toMatchObject({ full: false, stage: "box", next: null }); // prettier-ignore
+    // A window shorter than the stage left: the bar starts full at the start and ends at the deadline.
+    const short = T0 + 3 * 60_000;
+    expect(arcStage(T0, short, T0, noOpening)).toMatchObject({ stage: "final", drain: { from: T0, until: short } }); // prettier-ignore
+    const minute = T0 + 60_000;
+    expect(arcStage(T0, minute, T0, noFinal)).toMatchObject({ stage: "opening", drain: { from: T0, until: minute }, next: minute }); // prettier-ignore
   });
 
   it("reads the event's settings, the defaults for a bad value", () => {
@@ -144,6 +151,26 @@ describe("the tournament's timed takeovers", () => {
     const short = feed("last_call", { since: iso(0), until: iso(300), closes_at: iso(300), registered_count: 9, places: 16 }); // prettier-ignore
     expect(tourneyChangeAt(facts(short, 400))).toBeNull();
     expect(tourneyChangeAt(facts(short, 100))).toBe(T0 + 300_000);
+  });
+
+  it("marks an announcement beside the story only beside the window's own box", () => {
+    const moment = (id: string, over: Record<string, unknown>): Override => {
+      const o = overrideOf({ id, kind: "block", zones: [], rank: 80, template: "announcement", starts_at: iso(100), ...over }); // prettier-ignore
+      if (o === null) throw new Error(`bad override ${id}`);
+      return o;
+    };
+    const note = moment("ov_info", { content: { title: "Lost a black headset?", body: "", level: "info" }, regions: ["rail", "ticker"] }); // prettier-ignore
+    const here = moment("ov_here", { content: { title: "Pizza is here", body: "Order 2", level: "important", pizza_count: 3 }, regions: ["full"] }); // prettier-ignore
+    // The finalist intro's box stage keeps the rotation's rank: Pizza is here and the crew's note
+    // win their places, so each keeps its own look (the poster, the card).
+    const intro = feed("finalists", { since: iso(0), until: iso(600), cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 }); // prettier-ignore
+    for (const o of withTourney([note, here], facts(intro, 200)).slice(0, 2)) {
+      expect(o.content.beside_story, o.id).toBeUndefined();
+      expect(o.content.posted_text, o.id).toBeUndefined();
+    }
+    // The last call's box is the window's: the note sits beside it as the frame's small card.
+    const [beside] = withTourney([note], facts(lastCall, 600));
+    expect(beside?.content.beside_story).toBe(true);
   });
 
   it("the finalist intro takes the same arc, its cards at the tournament's dwell", () => {

@@ -65,10 +65,12 @@ export function arcStage(since: number, until: number, now: number, h: Holds): A
   // No longer than both stages: full screen the whole time, one bar to the deadline.
   if (h.openingMs > 0 && h.finalMs > 0 && until - since <= h.openingMs + h.finalMs)
     return { stage: "final", full: true, drain: { from: since, until }, next: end };
-  const openEnd = since + h.openingMs;
+  // A stage turned off (0) leaves the other longer than the window may be: each bar is clamped to
+  // the window, so it starts full and runs out at the deadline (decision 3).
+  const openEnd = Math.min(since + h.openingMs, until);
   if (now < openEnd) return { stage: "opening", full: true, drain: { from: since, until: openEnd }, next: openEnd }; // prettier-ignore
   if (h.finalMs > 0 && now >= finalFrom)
-    return { stage: "final", full: true, drain: { from: finalFrom, until }, next: end };
+    return { stage: "final", full: true, drain: { from: Math.max(since, finalFrom), until }, next: end }; // prettier-ignore
   return { stage: "box", full: false, drain: null, next: h.finalMs > 0 ? finalFrom : null };
 }
 
