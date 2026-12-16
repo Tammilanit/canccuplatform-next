@@ -119,11 +119,17 @@
     }
   }
 
-  /* In its box (r5-04): "New record" opposite the label, the bar at the box's foot. */
+  /* In its box (r5-04): "New record" opposite the label across the box, the bar at the box's foot,
+     the number and its lines midway between them. The number keeps the type scale's number step
+     (type-scale.css, #1030), which every box's number has. */
   .canccu-widget--milestone > .canccu-widget__kicker {
     display: flex;
+    align-self: stretch;
     justify-content: space-between;
     gap: calc(1.6 * var(--canccu-u));
+  }
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
+    margin-top: auto;
   }
   .canccu-widget--milestone .canccu-widget__kicker-note {
     font-weight: 400;
