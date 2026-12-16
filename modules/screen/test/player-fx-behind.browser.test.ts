@@ -42,6 +42,8 @@ interface View {
   /** Where the view is drawn, and its effects' layer: the full screen's canvas by default. */
   scope?: string;
   layer?: string;
+  /** Regions the takeover keeps drawn beside it (keep_ticker): their text stays above the layer. */
+  kept?: string[];
 }
 const FULL = ".canccu-region--_full";
 const FX = ".canccu-widget__fx";
@@ -51,6 +53,7 @@ const VIEWS: View[] = [
     make: () => withPops("milestone-full"),
     texts: ["big", "label", "reached", "tiles > li"],
     boxes: ["tiles > li"],
+    kept: ['.canccu-region[data-role="ticker"] .canccu-widget__line'],
   },
   {
     name: "Pizza is here",
@@ -87,7 +90,7 @@ const VIEWS: View[] = [
 ];
 
 /** Per part: whether the effects' canvas lies above it at its centre, and its ground's alpha. */
-async function stacked({ make, texts, boxes, scope = FULL, layer = FX }: View) {
+async function stacked({ make, texts, boxes, scope = FULL, layer = FX, kept = [] }: View) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const now = Date.now();
   const state = make(now)({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
@@ -112,7 +115,7 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX }: View) {
       ),
     );
     return await page.evaluate(
-      ([parts, grounds, where, fx]) => {
+      ([parts, grounds, where, fx, beside]) => {
         const full = document.querySelector(where);
         if (full === null) throw new Error(`no ${where}`);
         const one = (part: string) => {
@@ -132,6 +135,20 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX }: View) {
             return [part, own === -1 || (canvas !== -1 && canvas < own)];
           }),
         );
+        // A kept region's line, probed along its length: the layer under it wherever the two meet.
+        for (const sel of beside) {
+          const el = document.querySelector(sel);
+          if (el === null) throw new Error(`no ${sel}`);
+          const r = el.getBoundingClientRect();
+          const hits = Array.from({ length: 9 }, (_, i) => {
+            const under = document.elementsFromPoint(r.x + ((i + 0.5) * r.width) / 9, r.y + r.height / 2); // prettier-ignore
+            const canvas = under.findIndex((e) => e.closest(fx) !== null);
+            const own = under.findIndex((e) => el.contains(e));
+            return { canvas, own };
+          });
+          if (!hits.some((h) => h.canvas !== -1)) throw new Error(`the layer misses ${sel}`);
+          covered[sel] = hits.some((h) => h.own === -1 || (h.canvas !== -1 && h.canvas < h.own));
+        }
         const alpha = Object.fromEntries(
           grounds.map((part) => {
             const bg = getComputedStyle(one(part)).backgroundColor;
@@ -141,7 +158,7 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX }: View) {
         );
         return { covered, alpha };
       },
-      [texts, boxes, scope, layer] as const,
+      [texts, boxes, scope, layer, kept] as const,
     );
   } finally {
     await page.close();

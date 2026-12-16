@@ -113,9 +113,12 @@
     visibility: hidden;
   }
 
-  /* A full-screen Info or Important keeps the ticker running under it (#780, keep_ticker). */
+  /* A full-screen Info or Important keeps the ticker running under it (#780, keep_ticker), drawn
+     above `_full` (contracts/screen.md, layer 12), so a celebration's effects never cross its
+     words (#1230). Important, as the player sets each region's layer inline (screen.ts). */
   .canccu-layout[data-takeover~="ticker"] > .canccu-region[data-role="ticker"] {
     visibility: visible;
+    z-index: 12 !important;
   }
 
   /* The tournament's phases keep the header above them (#948, keep_header). */
