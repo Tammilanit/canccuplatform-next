@@ -79,7 +79,9 @@ describe("the screens follow them (#1184)", () => {
   test("the champion holds its tournament's minutes", () => {
     const done = final(revealed, { champion_minutes: 3 });
     expect(sessionPhase(done, min(2), true)?.kind).toBe("champion");
-    expect(sessionPhase(done, min(3), true)?.kind).not.toBe("champion");
+    // A short hold ends the final's phases: its reveal (5 min) never comes back after the champion.
+    expect(sessionPhase(done, min(3), true)).toBeNull();
+    expect(sessionPhase(done, min(4), true)).toBeNull();
     expect(changesAt([done], min(1))).toBe(min(3));
     expect(phaseUntil({ kind: "champion", l: done })).toBe(min(3));
     expect(phaseSince("champion", done)).toBe(new Date(min(0)).toISOString());

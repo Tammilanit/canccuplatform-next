@@ -93,7 +93,9 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   if (s.status === "cancelled") return null;
   if (s.status === "finished") {
     const ended = ms((s.reveal as { at?: string } | null)?.at);
-    if (s.is_final && now - ended < championMs(l)) return { kind: "champion", l };
+    // A final's champion takes the reveal's place and ends its phases: no reveal after a champion
+    // hold shorter than the reveal's, which would run the flow backwards.
+    if (s.is_final) return now - ended < championMs(l) ? { kind: "champion", l } : null;
     return now - ended < REVEAL_HOLD_MS ? { kind: "reveal", l } : null;
   }
   if (run?.state === "locked") {
