@@ -6,14 +6,24 @@
  * frame's pixels over 10.8 at 1920 × 1080.
  */
 @layer canccu-base {
-  .canccu-region > .canccu-widget--food_status:has(> .canccu-widget__arrived) {
+  /* The warm frame: the polish's edge and glow (polish.css) in the warm colour, `!important` as
+     the state's own frame, over a theme's box edges (Synthwave's neon) as the reveal's run does.
+     These two rules start at the layout, to outweigh food.css (every food box centred, the rail's
+     order row shown) and polish.css, which come with as strong selectors. */
+  .canccu-layout .canccu-region > .canccu-widget--food_status:has(> .canccu-widget__arrived) {
     --canccu-food-warm: var(--canccu-tourney-gold, #f6c453);
-    border-color: var(--canccu-food-warm);
-    box-shadow: 0 0 calc(2.4 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-food-warm) 35%, transparent);
+    --canccu-polish-glow: var(--canccu-food-warm);
+    align-items: stretch;
+    text-align: start;
+    border-color: color-mix(in srgb, var(--canccu-food-warm) 75%, transparent) !important;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--canccu-food-warm) 30%, transparent),
+      0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-food-warm) 35%, transparent) !important;
   }
 
-  .canccu-widget--food_status:has(> .canccu-widget__arrived)
+  .canccu-layout
+    .canccu-region
+    > .canccu-widget--food_status:has(> .canccu-widget__arrived)
     > :not(.canccu-widget__title, .canccu-widget__arrived) {
     display: none;
   }
