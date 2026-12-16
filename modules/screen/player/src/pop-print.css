@@ -1,7 +1,7 @@
 /*
  * A new photo as the frame draws it (#1184, r5-05): the `photo_pop` box and the photo wall's
  * featured photo. "Just in" and "Photo wall" over the box, the photo as a print tilted a little in
- * its white border, sparkles round it, the caption large and "sent by <name>" under it. The wall's
+ * its white border, sparkles round it and behind it, the caption large and "sent by <name>" under it. The wall's
  * pop covers the whole wall, which hides meanwhile, so no tile or second caption shows under it;
  * it stops at the clear band of the rotation marks (wall.css). Sparkles twinkle from lively up and
  * stand still at calm, at none and with reduced motion. Sizes are the frame's pixels over 10.8.
@@ -20,6 +20,8 @@
     margin: 0;
     padding: calc(2.4 * var(--canccu-u)) calc(3 * var(--canccu-u)) calc(1.4 * var(--canccu-u));
     background: var(--canccu-color-surface);
+    /* The sparkle ring's stacking context: it plays behind the print and the words (#1230). */
+    isolation: isolate;
   }
 
   .canccu-widget--photo:has(> .canccu-widget__pop) > .canccu-widget__wall {
@@ -73,6 +75,7 @@
   /* The sparkle ring: small four-point stars round the print in the theme's gold. */
   .canccu-widget__pop-sparkles {
     position: absolute;
+    z-index: -1;
     inset: calc(5 * var(--canccu-u)) 3% calc(9 * var(--canccu-u));
     pointer-events: none;
     --canccu-spark: var(--canccu-tourney-gold, #f6c453);

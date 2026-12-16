@@ -34,7 +34,18 @@ afterAll(async () => {
 
 type Make = (s: State) => State;
 const poster = ANNOUNCE_VIEWS.find((v) => v.view === "ann-food-poster");
-const VIEWS: { name: string; make: (now: number) => Make; texts: string[]; boxes: string[] }[] = [
+interface View {
+  name: string;
+  make: (now: number) => Make;
+  texts: string[];
+  boxes: string[];
+  /** Where the view is drawn, and its effects' layer: the full screen's canvas by default. */
+  scope?: string;
+  layer?: string;
+}
+const FULL = ".canccu-region--_full";
+const FX = ".canccu-widget__fx";
+const VIEWS: View[] = [
   {
     name: "the milestone's full screen",
     make: () => withPops("milestone-full"),
@@ -56,10 +67,19 @@ const VIEWS: { name: string; make: (now: number) => Make; texts: string[]; boxes
     texts: ["tourney-champ-title", "tourney-champ-name", "tourney-champ-won", "tourney-portrait"],
     boxes: [],
   },
+  {
+    // The photo pop's sparkle ring (r5-05) plays behind its print and caption too.
+    name: "a new photo",
+    make: () => withPops("photo-pop-over-hero"),
+    texts: ["pop-print", "caption", "pop-by"],
+    boxes: [],
+    scope: ".canccu-region--hero",
+    layer: ".canccu-widget__pop-sparkles",
+  },
 ];
 
 /** Per part: whether the effects' canvas lies above it at its centre, and its ground's alpha. */
-async function stacked(make: (now: number) => Make, texts: string[], boxes: string[]) {
+async function stacked({ make, texts, boxes, scope = FULL, layer = FX }: View) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const now = Date.now();
   const state = make(now)({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
@@ -72,27 +92,34 @@ async function stacked(make: (now: number) => Make, texts: string[], boxes: stri
     await page.evaluate(() => {
       (window as unknown as { canccuScreen: { start(): void } }).canccuScreen.start();
     });
-    await page.waitForSelector(".canccu-region--_full .canccu-widget__fx canvas", { state: "attached" }); // prettier-ignore
+    const drawn = `${scope} ${layer}${layer === FX ? " canvas" : ""}`;
+    await page.waitForSelector(drawn, { state: "attached" });
+    // The entrances done (the photo's caption types in), the loops left running.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => Number.isFinite(a.effect?.getTiming().iterations))
+          .map((a) => a.finished),
+      ),
+    );
     return await page.evaluate(
-      ([parts, grounds]) => {
-        const full = document.querySelector(".canccu-region--_full");
-        if (full === null) throw new Error("no full screen");
+      ([parts, grounds, where, fx]) => {
+        const full = document.querySelector(where);
+        if (full === null) throw new Error(`no ${where}`);
         const one = (part: string) => {
           const el = full.querySelector(`.canccu-widget__${part}`);
           if (el === null) throw new Error(`no ${part}`);
           return el;
         };
         // The layer takes no pointer, which hit-testing skips: let it take one for the probe.
-        for (const fx of full.querySelectorAll<HTMLElement>(
-          ".canccu-widget__fx, .canccu-widget__fx > canvas",
-        ))
-          // prettier-ignore
-          fx.style.pointerEvents = "auto";
+        for (const el of full.querySelectorAll<HTMLElement>(`${fx}, ${fx} > canvas`))
+          el.style.pointerEvents = "auto";
         const covered = Object.fromEntries(
           parts.map((part) => {
             const r = one(part).getBoundingClientRect();
             const under = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-            const canvas = under.findIndex((e) => e.closest(".canccu-widget__fx") !== null);
+            const canvas = under.findIndex((e) => e.closest(fx) !== null);
             const own = under.findIndex((e) => one(part).contains(e));
             return [part, own === -1 || (canvas !== -1 && canvas < own)];
           }),
@@ -106,7 +133,7 @@ async function stacked(make: (now: number) => Make, texts: string[], boxes: stri
         );
         return { covered, alpha };
       },
-      [texts, boxes] as const,
+      [texts, boxes, scope, layer] as const,
     );
   } finally {
     await page.close();
@@ -116,7 +143,7 @@ async function stacked(make: (now: number) => Make, texts: string[], boxes: stri
 describe.skipIf(browser === undefined)("the celebration effects", { timeout: 60_000 }, () => {
   for (const v of VIEWS)
     it(`play behind ${v.name}'s text, boxes and pictures, which they show through`, async () => {
-      const got = await stacked(v.make, v.texts, v.boxes);
+      const got = await stacked(v);
       for (const [part, covered] of Object.entries(got.covered))
         expect(covered, `${part}: ${JSON.stringify(got)}`).toBe(false);
       // A box's ground follows the theme's box transparency (0.8 here): 70 % of it.
