@@ -8,7 +8,7 @@ import { ANNOUNCEMENT } from "./announce-template.js";
 import { GAMES_TEMPLATES } from "./templates-games.js";
 import { ACTIVITY_GRAPH, GRAPH } from "./templates-graphs.js";
 import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
-import { POP_TEMPLATES } from "./templates-pops.js";
+import { POP_TEMPLATES, PRINT } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
 import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
@@ -229,7 +229,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   photo: [
     FROM_CREW,
     el("div", "wall", [sec("tiles", el("figure", "tile", PHOTO))]),
-    sec("featured", el("figure", "pop", PHOTO)),
+    // A new photo pops as the frame's print over the whole wall (#1184, r5-05).
+    sec("featured", el("figure", "pop", PRINT)),
   ],
   announcement: ANNOUNCEMENT,
   ticker: [

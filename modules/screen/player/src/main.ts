@@ -58,6 +58,7 @@ import "./tourney-finale.css";
 import "./tourney-quiet.css";
 import "./tourney-arc.css";
 import "./drain.css";
+import "./pop-print.css";
 import "./fx.css";
 import "./celebrate.css";
 import "./poster.css";

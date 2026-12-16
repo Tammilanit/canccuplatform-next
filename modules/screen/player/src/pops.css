@@ -64,57 +64,21 @@
     animation: canccu-milestone-burst calc(1100ms * var(--canccu-fx-speed, 1)) ease-out 0.9s both;
   }
 
-  /* A new photo over the whole box, its caption on a dark band so it reads on any picture. */
+  /* A new photo over the whole box as the frame's print (pop-print.css). */
   .canccu-region > .canccu-widget--photo_pop {
     justify-content: flex-start;
     padding: 0;
-    background: #000;
-  }
-
-  .canccu-widget--photo_pop .canccu-widget__kicker {
-    position: absolute;
-    top: calc(2 * var(--canccu-u));
-    left: calc(2 * var(--canccu-u));
-    z-index: 1;
-    margin: 0;
-    padding: calc(0.6 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border-radius: 999px;
-    background: var(--canccu-color-accent);
-    color: var(--canccu-color-surface);
   }
 
   .canccu-widget--photo_pop .canccu-widget__photo {
-    position: relative;
     flex: 1;
     min-height: 0;
-    margin: 0;
-  }
-
-  .canccu-widget--photo_pop .canccu-widget__image {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    object-fit: cover;
-  }
-
-  .canccu-widget--photo_pop .canccu-widget__caption {
-    position: absolute;
-    inset: auto 0 0;
-    padding: calc(1.6 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
-    overflow: clip;
-    background: rgb(0 0 0 / 72%);
-    color: #fff;
-    font-size: calc(4.1 * var(--canccu-u));
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
   /* Pop-in, scaling from 0.9 with a soft edge; the caption types in after it (calm and up). */
   body:is(.canccu-motion--calm, .canccu-motion--lively, .canccu-motion--party)
     .canccu-widget--photo_pop
-    .canccu-widget__photo {
+    .canccu-widget__pop-print {
     animation: canccu-photo-pop calc(600ms * var(--canccu-fx-speed, 1)) ease-out both;
   }
 
