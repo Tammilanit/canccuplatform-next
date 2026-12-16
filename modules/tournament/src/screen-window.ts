@@ -146,10 +146,13 @@ export async function sessionOrder(c: SqlClient, l: Loaded) {
   return at === -1 ? null : { number: at + 1, of: ids.length };
 }
 
-/** The last call's "Already in" row: the first sign-ups by name, and how many more. */
+/**
+ * The last call's "Already in" row: the first sign-ups by name, and how many more; `everyone` for
+ * the final stretch, which lists every name (#1184, r5-09c).
+ */
 export function alreadyIn(l: Loaded) {
   const names = l.registrations.filter((r) => r.state === "registered").map((r) => ({ name: r.name })); // prettier-ignore
-  return { already_in: names.slice(0, ALREADY_IN), already_more: Math.max(0, names.length - ALREADY_IN) }; // prettier-ignore
+  return { already_in: names.slice(0, ALREADY_IN), already_more: Math.max(0, names.length - ALREADY_IN), everyone: names }; // prettier-ignore
 }
 
 /** The same person: by account, else by Discord account; never by the nick, which two may share. */

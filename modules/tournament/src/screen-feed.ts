@@ -215,6 +215,8 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
         card: await finalCards(c, l, season),
         photo_url: season.winnerPhoto,
         podium: podiumOf(l.s.results),
+        // "16 played the cup" (#1184, r5-06): everyone with cup points.
+        played: season.standings.length,
       };
   }
 }

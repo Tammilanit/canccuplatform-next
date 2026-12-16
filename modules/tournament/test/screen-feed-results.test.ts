@@ -154,6 +154,8 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
       photo_url: null,
       // The other finalists by the final's ranks, cheered at the champion's sides.
       podium: [{ place: "2nd", name: "Player 2", initial: "P" }],
+      // Everyone with cup points (#1184, r5-06: "3 played the cup").
+      played: 3,
     });
     expect(f.finalists).toBeNull();
   });

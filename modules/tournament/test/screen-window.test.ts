@@ -195,6 +195,8 @@ describe.skipIf(!DATABASE_URL)("the window in the screens' read", () => {
         of: 1,
       },
       already_in: [{ name: "Player 1" }, { name: "Player 2" }, { name: "Player 3" }],
+      // Every sign-up by name, for the final stretch's grid (#1184, r5-09c).
+      everyone: [{ name: "Player 1" }, { name: "Player 2" }, { name: "Player 3" }],
     });
     expect((f.phase?.points as { ranks: number[] }).ranks.length).toBeGreaterThan(0);
   });
