@@ -181,8 +181,33 @@ async function boxesFilled(page, view) {
   const drawn = FILL_DRAWN[view].split(", ");
   await page.waitForFunction((all) => all.every((sel) => document.querySelector(sel) !== null), drawn, { timeout: 30_000 }); // prettier-ignore
   await page.waitForTimeout(1000);
-  const found = await page.evaluate(
-    ([ids, facts]) => {
+  // The hero's food box turns to "Join the order" every 8 s by the clock (food-views.ts, #1183):
+  // a centred QR the fill rule does not hold, so a box is measured on its info view alone, its QR
+  // faded out. The snapshot below tests that itself, so a turn after the wait can't slip in.
+  const JOIN =
+    '.canccu-region[data-role="hero"] > .canccu-widget--food_status > .canccu-widget__join';
+  const noJoin = (join) =>
+    [...document.querySelectorAll(join)].every((e) => getComputedStyle(e).visibility === "hidden");
+  let found = null;
+  for (let tries = 0; found === null && tries < 3; tries++) {
+    await page.waitForFunction(noJoin, JOIN, { timeout: 30_000 });
+    found = await measureBoxes(page, ids, JOIN);
+  }
+  if (found === null) throw new Error(`${view}: the hero's food box never shows its info view`);
+  for (const { id, panel, elements, fill } of found) {
+    if (panel === null) throw new Error(`${view}: the box ${id} draws no widget`);
+    const share = emptiestBand(panel, drawnParts(elements));
+    if (share > fillLimit(fill))
+      throw new Error(`${view}: the box ${id} leaves ${Math.round(share * 100)} % of its height empty in one band`); // prettier-ignore
+  }
+}
+
+/** Each box's extent and drawn parts, or null when a hero food box shows its join view. */
+function measureBoxes(page, ids, join) {
+  return page.evaluate(
+    ([ids, facts, join]) => {
+      const joins = [...document.querySelectorAll(join)];
+      if (joins.some((e) => getComputedStyle(e).visibility !== "hidden")) return null;
       const extent = (e) => {
         const r = e.getBoundingClientRect();
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
@@ -211,14 +236,8 @@ async function boxesFilled(page, view) {
         return { id, panel: extent(box), elements, fill };
       });
     },
-    [ids, FILL_FACTS],
+    [ids, FILL_FACTS, join],
   );
-  for (const { id, panel, elements, fill } of found) {
-    if (panel === null) throw new Error(`${view}: the box ${id} draws no widget`);
-    const share = emptiestBand(panel, drawnParts(elements));
-    if (share > fillLimit(fill))
-      throw new Error(`${view}: the box ${id} leaves ${Math.round(share * 100)} % of its height empty in one band`); // prettier-ignore
-  }
 }
 
 export const FILL_CHECKS = Object.fromEntries(

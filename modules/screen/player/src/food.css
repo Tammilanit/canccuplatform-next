@@ -356,6 +356,9 @@
       .canccu-widget__row,
       .canccu-widget__headline
     ) {
+    /* The view going out stays visible until its fade ends, so both views fade (#1226): a
+       transition takes its timing from the new state, so only the hiding waits. */
+    --canccu-food-hide-after: 400ms;
     visibility: hidden;
     opacity: 0;
   }
@@ -366,7 +369,7 @@
     > * {
     transition:
       opacity 400ms ease,
-      visibility 0s;
+      visibility 0s var(--canccu-food-hide-after, 0s);
   }
 
   .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join img {
