@@ -25,6 +25,18 @@ describe("the champion's Winner photo", () => {
     expect(body).not.toMatch(/height:/);
   });
 
+  it("draws the photo about 860 × 640 at 1080p, the trophy's medal on its corner (r5-06)", () => {
+    const frame = rule(".canccu-widget__tourney-portrait");
+    // The unit is 10.8 px at 1080p: 59 u ≈ 640 px tall, so 4:3 is ≈ 850 px wide.
+    expect(frame).toMatch(/height:\s*calc\(59 \* var\(--canccu-u\)\)/);
+    expect(rule(".canccu-widget__tourney-medal")).toMatch(/border-radius:\s*50%/);
+  });
+
+  it('sets the name in the hero type, larger than "Champion"', () => {
+    const size = (sel: string) => Number(/font-size:\s*calc\(([\d.]+) \*/.exec(rule(sel))?.[1]);
+    expect(size(".canccu-widget__tourney-champ-name")).toBeGreaterThan(2 * size(".canccu-widget__tourney-champ-title")); // prettier-ignore
+  });
+
   it("leaves the initial's portrait at 3:4", () => {
     expect(rule(".canccu-widget__tourney-portrait")).toMatch(/aspect-ratio:\s*3\s*\/\s*4/);
   });

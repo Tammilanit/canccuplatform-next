@@ -6,53 +6,94 @@
  * everything plays. Units and layer as tourney.css.
  */
 @layer canccu-base {
-  /* The champion (sheet 24, 6): the gold glow behind the portrait. */
+  /* The champion (#1184, decision 4; frame r5-06): full screen, the gold glow behind the photo. */
   .canccu-widget__tourney--champion::before {
     content: "";
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      ellipse at 25% 50%,
-      color-mix(in srgb, var(--canccu-tourney-gold) 24%, transparent),
-      transparent 70%
+      ellipse at 27% 48%,
+      color-mix(in srgb, var(--canccu-tourney-gold) 26%, transparent),
+      transparent 62%
     );
   }
 
-  /* Two columns (PO, 2026-12-06): the portrait, then the title and the card over the others. */
+  /* The cup line is the right column's own head here. */
+  .canccu-widget__tourney--champion > .canccu-widget__tourney-over {
+    display: none;
+  }
+
+  /* Two columns as drawn: the Winner photo (860 × 640 at 1080p), the lines beside it. */
   .canccu-widget__tourney--champion .canccu-widget__tourney-body {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a portrait beside its lines */
-    grid-template-columns: auto 1fr;
-    grid-template-rows: 1fr auto;
+    /* canccu-grid: fixed screen — the player's or a layout's own grid: a photo beside its lines */
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: calc(2 * var(--canccu-u)) calc(6 * var(--canccu-u));
+    gap: calc(9 * var(--canccu-u));
+    padding-inline: calc(4 * var(--canccu-u));
   }
 
+  /* Without a photo the initial keeps a 3:4 portrait in the same gold frame. */
   .canccu-widget__tourney-portrait {
-    grid-row: 1 / -1;
-    height: calc(50 * var(--canccu-u));
+    position: relative;
+    height: calc(59 * var(--canccu-u));
     aspect-ratio: 3 / 4;
-    overflow: hidden;
     display: grid;
     place-items: center;
-    border-radius: var(--canccu-card-radius, var(--canccu-radius));
-    border: calc(0.6 * var(--canccu-u)) solid var(--canccu-tourney-gold);
+    border-radius: calc(2.2 * var(--canccu-u));
+    border: calc(0.9 * var(--canccu-u)) solid var(--canccu-tourney-gold);
     background: var(--canccu-color-surface);
-    box-shadow: 0 0 calc(6 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-tourney-gold) 40%, transparent);
-  }
-
-  /* The Winner photo is the frame's hero (#1184, decision 4; r5-06): a big landscape picture,
-     tilted a little like a print, beside the text column, as tall as the portrait it replaces (the
-     stage's height); the initial keeps the portrait. */
-  .canccu-widget__tourney-portrait:has(> .canccu-widget__tourney-photo) {
-    max-width: 48vw;
-    aspect-ratio: 4 / 3;
+    box-shadow:
+      0 0 0 calc(1.4 * var(--canccu-u))
+        color-mix(in srgb, var(--canccu-tourney-gold) 22%, transparent),
+      0 0 calc(7 * var(--canccu-u)) color-mix(in srgb, var(--canccu-tourney-gold) 45%, transparent);
     rotate: -1.5deg;
   }
 
+  /* The Winner photo is the frame's hero (r5-06): a landscape print, about 860 × 640. */
+  .canccu-widget__tourney-portrait:has(> .canccu-widget__tourney-photo) {
+    max-width: 46vw;
+    aspect-ratio: 4 / 3;
+  }
+
+  .canccu-widget__tourney-portrait > .canccu-widget__tourney-photo {
+    border-radius: calc(1.4 * var(--canccu-u));
+  }
+
   .canccu-widget__tourney-portrait .canccu-widget__tourney-initial {
-    font-size: calc(24 * var(--canccu-u));
+    font-size: calc(26 * var(--canccu-u));
+  }
+
+  /* The trophy's medallion on the frame's lower right corner: a cup on its stem and base. */
+  .canccu-widget__tourney-medal {
+    position: absolute;
+    right: calc(-4 * var(--canccu-u));
+    bottom: calc(-6 * var(--canccu-u));
+    width: calc(15.4 * var(--canccu-u));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: calc(0.6 * var(--canccu-u)) solid var(--canccu-tourney-gold);
+    background:
+      linear-gradient(var(--canccu-tourney-gold), var(--canccu-tourney-gold)) 50% 76% /
+        calc(7 * var(--canccu-u)) calc(1.3 * var(--canccu-u)) no-repeat,
+      linear-gradient(var(--canccu-tourney-gold), var(--canccu-tourney-gold)) 50% 64% /
+        calc(1.6 * var(--canccu-u)) calc(3 * var(--canccu-u)) no-repeat,
+      color-mix(in srgb, var(--canccu-color-primary) 22%, #1e1b4b);
+    box-shadow: 0 0 calc(3 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-tourney-gold) 55%, transparent);
+    rotate: 1.5deg;
+  }
+
+  .canccu-widget__tourney-medal::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    width: calc(8 * var(--canccu-u));
+    height: calc(5.6 * var(--canccu-u));
+    translate: -50% 0;
+    background: var(--canccu-tourney-gold);
+    border-radius: 0 0 50% 50% / 0 0 70% 70%;
   }
 
   .canccu-widget__tourney-champ {
@@ -63,86 +104,89 @@
     min-width: 0;
   }
 
+  /* The chip, then the cup in pink capitals (r5-06). */
+  .canccu-widget__tourney-champ-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(2 * var(--canccu-u));
+    margin: 0;
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .canccu-widget__tourney-champ-chip {
+    padding: calc(0.5 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+    border-radius: calc(3 * var(--canccu-u));
+    background: var(--canccu-tourney-gold);
+    color: #1a1033;
+  }
+
+  .canccu-widget__tourney-champ-cup {
+    color: var(--canccu-tourney-pink);
+  }
+
   .canccu-widget__tourney-champ-title {
     margin: 0;
     font-family: var(--canccu-font-display);
-    font-size: calc(13 * var(--canccu-u));
+    font-size: calc(9.6 * var(--canccu-u));
     font-weight: 800;
     line-height: 1;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
     color: var(--canccu-tourney-gold);
-    text-shadow: 0 0 calc(5 * var(--canccu-u))
+    text-shadow: 0 0 calc(4 * var(--canccu-u))
       color-mix(in srgb, var(--canccu-tourney-gold) 50%, transparent);
   }
 
-  .canccu-widget__tourney-crown {
-    width: calc(13 * var(--canccu-u));
-    height: calc(4 * var(--canccu-u));
-    background: var(--canccu-tourney-gold);
-    clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%);
-  }
-
+  /* The name is the hero type, larger than "Champion"; a long nick steps down (compose). */
   .canccu-widget__tourney-champ-name {
     margin: 0;
     max-width: 100%;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     font-family: var(--canccu-font-display);
+    font-size: calc(20 * var(--canccu-u));
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 0 0 calc(4 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-color-primary) 70%, transparent);
+  }
+
+  .canccu-widget__tourney-champ-name--l {
+    font-size: calc(13 * var(--canccu-u));
+  }
+
+  .canccu-widget__tourney-champ-name--m {
     font-size: calc(9 * var(--canccu-u));
-    font-weight: 700;
-    line-height: 1.05;
   }
 
-  /* The badges in one row (the card's own wrap, sheet 08). */
-  .canccu-widget__tourney-champ .canccu-widget__tourney-badges {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow: hidden;
+  .canccu-widget__tourney-champ-name--s {
+    font-size: calc(6 * var(--canccu-u));
   }
 
-  .canccu-widget__tourney-champ .canccu-widget__tourney-badges li {
-    border-color: var(--canccu-tourney-gold);
+  .canccu-widget__tourney-champ-won {
+    margin: calc(1.6 * var(--canccu-u)) 0 0;
+    font-size: calc(4.8 * var(--canccu-u));
+    font-weight: 800;
+    color: var(--canccu-tw-cyan, #67e8f9);
   }
 
-  .canccu-widget__tourney-champ .canccu-widget__tourney-points {
-    font-size: calc(4 * var(--canccu-u));
-  }
-
-  .canccu-widget__tourney-champ .canccu-widget__tourney-points strong {
-    font-size: calc(7 * var(--canccu-u));
-    color: var(--canccu-tourney-gold);
-  }
-
-  .canccu-widget__tourney-champ .canccu-widget__tourney-best {
-    font-size: calc(4 * var(--canccu-u));
-  }
-
-  /* The others, smaller, along the foot of the right column. */
-  .canccu-widget__tourney-podium {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(1.6 * var(--canccu-u)) calc(4 * var(--canccu-u));
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .canccu-widget__tourney-podium li {
-    display: flex;
-    align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
-    font-size: calc(3.6 * var(--canccu-u));
+  .canccu-widget__tourney-champ-podium {
+    margin: calc(2 * var(--canccu-u)) 0 0;
+    font-size: calc(3.7 * var(--canccu-u));
     font-weight: 700;
   }
 
-  .canccu-widget__tourney-podium p {
+  .canccu-widget__tourney-champ-played {
     margin: 0;
+    font-size: calc(3.3 * var(--canccu-u));
+    opacity: 0.85;
   }
 
-  .canccu-widget__tourney-podium .canccu-widget__tourney-avatar {
-    width: calc(7 * var(--canccu-u));
-    font-size: calc(3.6 * var(--canccu-u));
+  .canccu-widget__tourney-champ > .canccu-widget__drain {
+    width: min(100%, calc(72 * var(--canccu-u)));
+    margin-top: calc(2 * var(--canccu-u));
   }
 
   /* Confetti at the reveal and the champion: two layers of pieces in the theme's colours; the

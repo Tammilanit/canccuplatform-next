@@ -1,7 +1,9 @@
 /*
- * The takeover arc's final stretch on the last call (#1184; frame r5-09c): the countdown to the
- * close grows to the frame's hero, its bar under it, the names and the QR as in the opening. The
- * opening is the last call's own frame with its bar (tourney-window.css); the box stage is the
+ * The takeover arc on the last call (#1184; frames r5-09a, r5-09c). The opening is the last call's
+ * own frame, its bar at the foot of its content, apart from sign-up's countdown (decision 3). The
+ * final stretch: the countdown to the close grows to the frame's hero with its bar under it (the
+ * bar drains to that same close), then every name already in, the places' slots and the QR. A
+ * full-screen stage covers the header, so it draws its own clock top right. The box stage is the
  * hero's (decision 2).
  */
 @layer canccu-base {
@@ -21,5 +23,123 @@
   .canccu-widget__tourney-stage--final .canccu-widget__tw-note,
   .canccu-widget__tourney-stage--final .canccu-widget__tw-line {
     display: none;
+  }
+
+  .canccu-widget__tourney--last-call .canccu-widget__tw-main > .canccu-widget__drain {
+    margin-block: calc(1.4 * var(--canccu-u)) 0;
+  }
+  .canccu-widget__tourney:has(> .canccu-widget__tourney-stage--final) > .canccu-widget__tw-heading,
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-signed,
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-aside > .canccu-widget__tw-already {
+    display: none;
+  }
+  .canccu-widget__tourney:has(> .canccu-widget__tourney-stage--final.canccu-widget__tourney-body)
+    .canccu-widget__tw-chip {
+    background: var(--canccu-tw-gold);
+  }
+  /* The final stretch's order: the countdown, its bar, the names, the slots. */
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-main > .canccu-widget__drain {
+    order: 1;
+    margin: 0;
+  }
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-main > .canccu-widget__tw-everyone {
+    order: 2;
+  }
+  .canccu-widget__tourney-stage--final
+    .canccu-widget__tw-main
+    > :is(.canccu-widget__tw-slots, .canccu-widget__tourney-track) {
+    order: 3;
+  }
+
+  /* Every name already in (r5-09c): three columns, more as the list grows; a long nick ellipsised. */
+  .canccu-widget__tw-everyone {
+    display: none;
+  }
+  .canccu-widget__tourney-stage--final .canccu-widget__tw-everyone {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.6 * var(--canccu-u));
+    min-height: 0;
+  }
+  .canccu-widget__tw-everyone-head {
+    display: flex;
+    align-items: baseline;
+    gap: calc(1.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(3.8 * var(--canccu-u)));
+    font-weight: 700;
+  }
+  .canccu-widget__tw-everyone-head > strong {
+    font-family: var(--canccu-font-display);
+    font-size: calc(5 * var(--canccu-u));
+    color: var(--canccu-tw-pink);
+  }
+  .canccu-widget__tw-everyone-head > .canccu-widget__tw-left {
+    margin-inline-start: auto;
+  }
+  .canccu-widget__tw-everyone-names {
+    display: grid;
+    /* canccu-grid: fixed screen — every name in columns, more as the list grows */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(1.2 * var(--canccu-u)) calc(3 * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .canccu-widget__tw-everyone--m .canccu-widget__tw-everyone-names {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .canccu-widget__tw-everyone--s .canccu-widget__tw-everyone-names {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: calc(0.6 * var(--canccu-u)) calc(2 * var(--canccu-u));
+  }
+  .canccu-widget__tw-everyone-names > li {
+    display: flex;
+    align-items: center;
+    gap: calc(1.2 * var(--canccu-u));
+    min-width: 0;
+  }
+  .canccu-widget__tw-everyone-names .canccu-widget__tw-avatar {
+    width: calc(5.4 * var(--canccu-u));
+    font-size: max(var(--canccu-tw-min), calc(2.6 * var(--canccu-u)));
+  }
+  .canccu-widget__tw-everyone--s .canccu-widget__tw-avatar {
+    display: none;
+  }
+  .canccu-widget__tw-everyone-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: max(var(--canccu-tw-min), calc(3.8 * var(--canccu-u)));
+    font-weight: 700;
+  }
+  .canccu-widget__tw-everyone--m .canccu-widget__tw-everyone-name {
+    font-size: max(var(--canccu-tw-min), calc(3 * var(--canccu-u)));
+  }
+  .canccu-widget__tw-everyone--s .canccu-widget__tw-everyone-name {
+    font-size: var(--canccu-tw-min);
+  }
+
+  /* The view's own clock top right, as the header draws it (r5-09a). */
+  .canccu-widget .canccu-widget__tw-clock {
+    position: absolute;
+    top: calc(3 * var(--canccu-u));
+    right: calc(5 * var(--canccu-u));
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: calc(2 * var(--canccu-u));
+    margin: 0;
+    white-space: nowrap;
+  }
+  .canccu-widget__tw-clock-date {
+    font-family: var(--canccu-font-display);
+    font-size: max(var(--canccu-tw-min), calc(3.2 * var(--canccu-u)));
+    color: var(--canccu-tw-muted);
+  }
+  .canccu-widget__tw-clock-time {
+    font-family: var(--canccu-font-display);
+    font-size: calc(5.4 * var(--canccu-u));
   }
 }

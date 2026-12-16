@@ -132,7 +132,15 @@ function drainOf(facts: ZoneFacts, arc: ArcStage | null): Record<string, string>
 /** The arc's stage and the view's bar; the last call's final stretch is its "Last chance" (r5-09c). */
 function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
   const last = arc?.stage === "final" && view.kind === "last_call" && arc.drain?.from !== timeOf(facts.tourney?.phase?.since); // prettier-ignore
-  return { ...view, ...(last ? { kicker: "Last chance" } : {}), stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts) }; // prettier-ignore
+  // Every name only in the final stretch; the opening and the box keep the "Already in" row.
+  const call = view.last_call as Data | undefined;
+  const names = call !== undefined && arc?.stage !== "final" ? { last_call: { ...call, everyone: null } } : {}; // prettier-ignore
+  // A full-screen stage covers the header, so it draws the clock itself (r5-09a, r5-09c).
+  const clock = arc?.full === true ? true : null;
+  const cup = ((view.session as Data | undefined)?.tournament as Data | undefined)?.name;
+  // "Last chance", and the session over its cup in the head (r5-09c).
+  const head = last ? { kicker: "Last chance", ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
+  return { ...view, ...head, ...names, stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts), head_clock: clock }; // prettier-ignore
 }
 
 /**
@@ -184,7 +192,10 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   const bleed = bleedEnd(facts) !== null;
   const hot = window && hotUntil(facts) !== null;
   const arc = arcOf(facts);
-  const full = hot || bleed || arc?.full === true;
+  // The champion and an arc's full-screen stage are full screen as drawn (r5-06, r5-09a, r5-09c):
+  // over the header and the ticker, as the reveal's run.
+  const own = phase.kind === "champion" || arc?.full === true;
+  const full = hot || bleed || own;
   const boxed = arc?.full === false;
   const beside = window && !full && (boxed || others.some(besideStory));
   return {
@@ -205,8 +216,8 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     on_end: "resume",
     effect: null,
     hero_min_share: null,
-    keep_ticker: !bleed,
-    keep_header: !bleed,
+    keep_ticker: !(bleed || own),
+    keep_header: !(bleed || own),
     main_hero: (window || boxed) && !full,
     source_module: "tournament",
     source_ref: id,

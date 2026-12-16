@@ -141,7 +141,8 @@ describe("the tournament's window owns the hero (#1089)", () => {
     for (const kind of ["finalists", "champion"]) {
       const claim = tourneyClaim(facts(feed(kind, 20)), [info()]);
       expect(claim?.rank).toBe(50);
-      expect(claim?.regions).toEqual(["full", "hero", "rail"]);
+      // The champion is full screen as drawn (#1184, r5-06); the finalists' place is the arc's.
+      expect(claim?.regions).toEqual(kind === "champion" ? ["full"] : ["full", "hero", "rail"]);
       expect(claim?.main_hero).toBe(false);
     }
   });

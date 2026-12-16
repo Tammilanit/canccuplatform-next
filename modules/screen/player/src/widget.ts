@@ -182,6 +182,9 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     const rest = Object.fromEntries(Object.entries(view).filter(([k]) => k !== "next_item"));
     return { ...rest, item: currentItem(view, nowMs) };
   }
+  // A full-screen tournament stage's own clock (#1184, r5-09a): the device's, as the clock's.
+  if (type === "tournament" && view.head_clock === true)
+    return { ...view, head_clock: clockFields({}, nowMs, timeZone) };
   // The nearby content's clock is the device's, as the clock widget's is (#780).
   if (type === "announcement" && view.aside != null)
     return { ...view, aside_clock: clockFields({ qr: null }, nowMs, timeZone) };

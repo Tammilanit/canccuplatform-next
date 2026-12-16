@@ -5,7 +5,7 @@
  * dealt one at a time (tourney-motion.ts), and `tournament_progress` draws its stepped bar.
  */
 import { describe, expect, it } from "vitest";
-import { drawWidget, fillCountdowns } from "../player/src/widget.js";
+import { drawWidget, fillCountdowns, liveView } from "../player/src/widget.js";
 import { DEAL_MS, countUps, dealFinalists, turnPages } from "../player/src/tourney-motion.js";
 import { tourneyClaim, tourneyFields } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
@@ -309,39 +309,32 @@ describe("the tournament's phases on the whole stage", () => {
     expect(on()).toEqual(["2 of 2"]);
   });
 
-  it("draws the champion in two columns: the 3:4 portrait, then the crowned title and the card", () => {
+  it("draws the champion as the frame (r5-06): the Winner photo with its medal, the name the hero type", () => {
     const card = {
       name: "Nova",
       initial: "N",
-      badges: [{ text: "MVP ×1" }, { text: "3 podiums" }],
-      points: 14,
+      badges: [{ text: "MVP ×1" }],
+      points: 21,
       best: { place: "1st", session: "Demo Arena 5v5" },
       photo_url: "/api/tournament/photos/card",
     };
     const podium = [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }]; // prettier-ignore
-    const el = drawn({ kind: "champion", hype: "after", card, podium, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
+    const el = drawn({ kind: "champion", hype: "after", card, podium, played: 16, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
     const body = el.querySelector(".canccu-widget__tourney-body");
     expect([...(body?.children ?? [])].map((c) => c.className)).toEqual([
       "canccu-widget__tourney-portrait",
       "canccu-widget__tourney-champ",
-      "canccu-widget__tourney-podium",
     ]);
-    // The Winner photo wins over the card's own.
+    // The Winner photo wins over the card's own, the trophy's medal on its corner.
     expect(el.querySelector(".canccu-widget__tourney-portrait img")?.getAttribute("src")).toBe("/api/tournament/photos/p1"); // prettier-ignore
+    expect(el.querySelector(".canccu-widget__tourney-portrait .canccu-widget__tourney-medal")).not.toBeNull(); // prettier-ignore
     const champ = ".canccu-widget__tourney-champ";
-    expect(el.querySelector(`${champ} .canccu-widget__tourney-crown`)).not.toBeNull();
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-head`)).toEqual(["ChampionDemo Game Cup · the final"]); // prettier-ignore
     expect(texts(el, `${champ} .canccu-widget__tourney-champ-title`)).toEqual(["Champion"]);
     expect(texts(el, `${champ} .canccu-widget__tourney-champ-name`)).toEqual(["Nova"]);
-    expect(texts(el, `${champ} .canccu-widget__tourney-badges li`)).toEqual([
-      "MVP ×1",
-      "3 podiums",
-    ]);
-    expect(texts(el, `${champ} .canccu-widget__tourney-points strong`)).toEqual(["14"]);
-    expect(texts(el, `${champ} .canccu-widget__tourney-best`)).toEqual(["Best: 1st · Demo Arena 5v5"]); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-podium li")).toEqual([
-      "K2nd · Kestrel",
-      "J3rd · Juno",
-    ]);
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-won`)).toEqual(["won the final · 21 pts"]); // prettier-ignore
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-podium`)).toEqual(["2nd Kestrel · 3rd Juno"]); // prettier-ignore
+    expect(texts(el, `${champ} .canccu-widget__tourney-champ-played`)).toEqual(["16 played the cup"]); // prettier-ignore
   });
 
   it("puts the champion's initial in the portrait when no photo was taken", () => {
@@ -390,5 +383,17 @@ describe("tournament_progress", () => {
     const el = drawWidget("tournament_progress", null, { qr: null, stale: false, empty: false, ...view }, []); // prettier-ignore
     expect(el.querySelector(".canccu-widget__tourney-bar--3")).not.toBeNull();
     expect(el.querySelector(".canccu-widget__big")?.textContent).toBe("Round 2 of 4 · 2 of 6 matches done"); // prettier-ignore
+  });
+});
+
+describe("a full-screen stage's own clock (#1184, r5-09a)", () => {
+  it("is the device's, filled like the header's, and drawn top right", () => {
+    const now = Date.parse("2026-12-11T20:28:30Z");
+    const view = liveView("tournament", { head_clock: true }, now, "Europe/Helsinki");
+    expect(view.head_clock).toMatchObject({ time: "22:28", date: "Fri 11 Dec" });
+    // A stage that keeps the header draws none.
+    expect(liveView("tournament", { head_clock: null }, now, "Europe/Helsinki").head_clock).toBeNull(); // prettier-ignore
+    const el = drawWidget("tournament", null, { qr: null, stale: false, empty: false, kind: "last_call", head_clock: view.head_clock }, []); // prettier-ignore
+    expect(texts(el, ".canccu-widget__tw-clock")).toEqual(["Fri 11 Dec22:28"]);
   });
 });

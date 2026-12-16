@@ -56,7 +56,6 @@ const LAST_CALL: TreeNode = sec(
     el("div", "tw-main", [
       el("p", "tw-line", [f("line")]),
       sec("closes_text", when("Sign-up closes", "closes_text", "closes_at")),
-      DRAIN,
       sec("points_text", el("p", "tw-note", [t("Everyone plays once · cup points: "), f("points_text")])), // prettier-ignore
       el("div", "tw-signed", [
         el("p", "tw-big-line", [el("strong", "tourney-count", [f("registered_count")]), t(" signed up")]), // prettier-ignore
@@ -65,6 +64,13 @@ const LAST_CALL: TreeNode = sec(
       // A section over a list repeats per item, so the list's box is guarded by a plain field.
       sec("left_text", el("ol", "tw-slots", [sec("slots", el("li", null, [], cls("tw-slot", "state")))])), // prettier-ignore
       not("slots", sec("bar", el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", "bar"))]))), // prettier-ignore
+      // The final stretch (r5-09c): every name already in, the grid stepping down as it grows.
+      sec("everyone", el("div", null, [
+        el("p", "tw-everyone-head", [t("Already in "), el("strong", null, [f("count")]), sec("left_text", el("span", "tw-left", [f("left_text")]))]), // prettier-ignore
+        el("ul", "tw-everyone-names", [sec("names", el("li", null, [avatar(), el("span", "tw-everyone-name", [f("name")])]))]), // prettier-ignore
+      ], cls("tw-everyone", "size"))), // prettier-ignore
+      // The view's own bar at the foot of its content, apart from sign-up's countdown (decision 3).
+      DRAIN,
     ]),
     el("div", "tw-aside", [
       sec(

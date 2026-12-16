@@ -97,7 +97,39 @@ describe("the tournament's timed takeovers", () => {
     expect(last?.content.drain).toEqual({ at: iso(CLOSE), end: iso(CLOSE + 300), stage: "final" });
     // The chip of the final stretch (r5-09c).
     expect(last?.content.kicker).toBe("Last chance");
+    expect(last?.content.over_text).toBe("Demo Game Warm-up · Demo Game Cup");
     expect(open?.content.kicker).toBe("Last call");
+  });
+
+  it("the full-screen stages are full screen: no header or ticker, the view's own clock (r5-09a, r5-09c)", () => {
+    for (const s of [30, CLOSE - 100]) {
+      const c = tourneyClaim(facts(lastCall, s));
+      expect(c).toMatchObject({ keep_header: false, keep_ticker: false });
+      expect(c?.content.head_clock).toBe(true);
+    }
+    const box = tourneyClaim(facts(lastCall, 600));
+    expect(box).toMatchObject({ keep_header: true, keep_ticker: true });
+    expect(box?.content.head_clock).toBeNull();
+  });
+
+  it("the final stretch lists every name already in, with the places left", () => {
+    const everyone = ["Nova", "Kestrel", "Juno", "Pike"].map((name) => ({ name }));
+    const lc = feed("last_call", { since: iso(0), until: iso(CLOSE), closes_at: iso(CLOSE), registered_count: 4, places: 16, already_in: everyone.slice(0, 3), already_more: 1, everyone }); // prettier-ignore
+    const last = tourneyClaim(facts(lc, CLOSE - 100))?.content.last_call as Record<string, unknown>;
+    expect(last.everyone).toEqual({
+      count: 4,
+      left_text: "12 places left of 16",
+      size: "l",
+      names: [
+        { name: "Nova", initial: "N" },
+        { name: "Kestrel", initial: "K" },
+        { name: "Juno", initial: "J" },
+        { name: "Pike", initial: "P" },
+      ],
+    });
+    // The opening and the box keep the "Already in" row only.
+    const open = tourneyClaim(facts(lc, 30))?.content.last_call as Record<string, unknown>;
+    expect(open.everyone).toBeNull();
   });
 
   it("the zone is built again at each stage's turn", () => {
@@ -128,6 +160,9 @@ describe("the tournament's timed takeovers", () => {
     const c = tourneyClaim(facts(champ, 100));
     expect(c?.content.drain).toEqual({ at: iso(600), end: iso(1200), stage: "hold" });
     expect(c?.content.fx).toEqual({ kinds: "confetti-fireworks-streamers-sparkles", from: iso(0) });
+    // The peak moment is full screen (r5-06): no header, no ticker, no clock.
+    expect(c).toMatchObject({ regions: ["full"], keep_header: false, keep_ticker: false });
+    expect(c?.content.head_clock).toBeNull();
   });
 
   it("the reveal's winner frame celebrates, then its effects stop (#1184)", () => {
