@@ -8,6 +8,7 @@
  * `tournament_session` phase is drawn as the tournament's (a mini tournament's are not built).
  */
 import type { TenantContext } from "@canccu/kit";
+import { chainOf } from "./claims.js";
 import type { Override } from "./claims.js";
 import { isFood } from "./food.js";
 import { footageSpot } from "./tourney-spot.js";
@@ -166,10 +167,12 @@ function winnerEnd(facts: ZoneFacts): number | null {
 
 /**
  * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
- * the whole screen anyway) or a food update.
+ * the whole screen anyway) or a food update. A claim that only takes the full screen (Pizza is
+ * here) has no place beside it, so it never shrinks the story.
  */
 const besideStory = (o: Override): boolean =>
-  isFood(o) || (o.template === "announcement" && o.content.level !== "emergency");
+  (isFood(o) || (o.template === "announcement" && o.content.level !== "emergency")) &&
+  chainOf(o).some((r) => r !== "full");
 
 /**
  * The claim for the tournament's phase now, or null: Screen's own claim (its id starts with

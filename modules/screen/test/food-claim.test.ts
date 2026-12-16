@@ -82,9 +82,11 @@ describe("the food order's last call", () => {
   it("a 30-minute last call: full for its opening, the rule's regions, then the final stretch", () => {
     const o = lastCall(30);
     const regions = (ms: number, holds = DEFAULT_HOLDS) => foodClaim(o, facts(true, after(ms), holds)).regions; // prettier-ignore
-    expect(regions(30_000)).toEqual(["full"]);
+    // The whole screen first, then the rule's own regions under a higher claim.
+    const fullFirst = ["full", "hero", "venue_rail", "ticker"];
+    expect(regions(30_000)).toEqual(fullFirst);
     expect(regions(10 * MIN)).toEqual(["hero", "venue_rail", "ticker"]);
-    expect(regions(27 * MIN)).toEqual(["full"]);
+    expect(regions(27 * MIN)).toEqual(fullFirst);
     // Both stages off: never the whole screen.
     const off = { ...DEFAULT_HOLDS, openingMs: 0, finalMs: 0 };
     for (const ms of [0, 10 * MIN, 29 * MIN]) expect(regions(ms, off)).toEqual(["hero", "venue_rail", "ticker"]); // prettier-ignore
@@ -95,7 +97,7 @@ describe("the food order's last call", () => {
 
   it("a 5-minute last call is no longer than both stages: full screen to its close", () => {
     const o = lastCall(5);
-    for (const ms of [0, 2 * MIN, 4 * MIN]) expect(foodClaim(o, facts(true, after(ms))).regions).toEqual(["full"]); // prettier-ignore
+    for (const ms of [0, 2 * MIN, 4 * MIN]) expect(foodClaim(o, facts(true, after(ms))).regions).toEqual(["full", "hero", "venue_rail", "ticker"]); // prettier-ignore
   });
 
   it("leaves the order's other moments in their regions", () => {
