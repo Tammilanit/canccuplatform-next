@@ -248,8 +248,8 @@ export async function composeZone(
     tourney,
     holds,
   };
-  const food = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
-  const claims = withTourney(food, facts);
+  const fed = read.claims.filter((o) => foodOn || !isFood(o));
+  const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
   const build = (portrait: boolean): ZoneView =>
     placeZone(
       {
@@ -339,7 +339,7 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
-    foodArcTurn(read.claims, facts),
+    foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
     milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
