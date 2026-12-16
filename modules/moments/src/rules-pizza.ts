@@ -134,8 +134,9 @@ export async function pizzaMoments(
 
 /**
  * Pizza is here (#777, contracts/moments.md, Built-in rules): the `pizza` rule's arrival is an
- * announcement that takes the hero, waits in the rail while the hero is held, and degrades to
- * the ticker; the food box keeps the order's state. It ends on the order's done or cancel.
+ * announcement on the full screen only, the ticker kept, for Screen's `food_full_minutes` (#1184,
+ * decision 1); then it ends and the food box shows the arrival. It also ends on the order's done
+ * or cancel.
  */
 async function pizzaIsHere(
   c: SqlClient,
