@@ -375,6 +375,9 @@ components:
           type: integer
           minimum: 0
           maximum: 240
+        champion_minutes: {type: integer, minimum: 1, maximum: 60}
+        finalist_intro_minutes: {type: integer, minimum: 0, maximum: 60}
+        finalist_card_seconds: {type: integer, minimum: 5, maximum: 60}
     Tournament:
       type: object
       properties:

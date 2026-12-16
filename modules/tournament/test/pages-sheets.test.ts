@@ -277,6 +277,17 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
       expect(r.body).toContain(`name="${box}"`);
     for (const label of ["Winner", "Runner-up", "Played", "No-show", "Lobby opens", "Last call"])
       expect(r.body).toContain(label);
+    // The final's timings on the screens (#1184, r5-08b), each with its range.
+    for (const label of [
+      "Big moments on the screens",
+      "Champion holds",
+      "Finalist intro starts",
+      "Each finalist&#39;s card",
+    ])
+      // prettier-ignore
+      expect(r.body).toContain(label);
+    expect(r.body).toMatch(/min="1"\s+max="60"\s+name="champion_minutes"/);
+    expect(r.body).toMatch(/min="5"\s+max="60"\s+name="finalist_card_seconds"/);
     expect(r.body).not.toContain('name="ranks"');
     expect(r.body).toContain('<option value="demo_old"');
     expect(r.body).not.toContain("demo_other");
@@ -295,6 +306,9 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
       final_size: "4",
       lobby_minutes: "15",
       last_call_minutes: "30",
+      champion_minutes: "20",
+      finalist_intro_minutes: "0",
+      finalist_card_seconds: "12",
       reason: "Bigger stakes.",
     });
     expect(String(saved.headers.location)).not.toContain("error");
@@ -302,6 +316,10 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
       tournaments: { settings: { points: unknown } }[];
     }>().tournaments[0]?.settings.points;
     expect(got).toEqual({ ranks: [5, 3], rest: 2, no_show: 1 });
+    const timings = (await w.call(null, "GET", "/api/tournament/tournaments")).json<{
+      tournaments: { settings: Record<string, unknown> }[];
+    }>().tournaments[0]?.settings;
+    expect(timings).toMatchObject({ champion_minutes: 20, finalist_intro_minutes: 0, finalist_card_seconds: 12 }); // prettier-ignore
   });
 
   test("My sessions: a tick per row that saves, row states in words, the day jump bar and links", async () => {

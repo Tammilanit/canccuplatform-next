@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  photoWall,
-  popUntil,
+  photoWall as wallAt,
+  popUntil as slots,
+  POP_MS,
   wallKey,
   wallSettings,
   WALL_DEFAULTS,
 } from "../src/compose/photos.js";
 import type { PhotoRow, WallSettings } from "../src/compose/photos.js";
+
+// These cases count in 10-second pop slots, the arithmetic they were written in; the event's own
+// slot (45 s by default, #1184) has its cases at the end.
+const TEN = 10_000;
+const photoWall = (p: PhotoRow[], s: WallSettings, seed: string, now: number) => wallAt(p, s, seed, now, TEN); // prettier-ignore
+const popUntil = (p: Pick<PhotoRow, "id" | "created_at">[]) => slots(p, TEN);
 
 const T0 = Date.parse("2026-01-01T12:00:00Z");
 const HOUR = 3_600_000;
@@ -126,5 +133,26 @@ describe("popUntil", () => {
     // The wall features none of the burst once its slots are over.
     const view = photoWall(burst, wall(), "main", T0 + 125_000)?.view;
     expect(view).toMatchObject({ featured: false, featured_until: null });
+  });
+});
+
+describe("the event's pop slot (#1184, decision 7)", () => {
+  it("is 45 seconds by default, each photo in turn", () => {
+    expect(POP_MS).toBe(45_000);
+    const until = slots([photo("b", T0 + 1_000), photo("a", T0)]);
+    expect(until.get("a")).toBe(T0 + 45_000);
+    expect(until.get("b")).toBe(T0 + 90_000);
+  });
+
+  it("follows the setting, and one that would wait past 2 minutes just joins the wall", () => {
+    const burst = ["a", "b", "c"].map((id) => photo(id, T0));
+    const until = slots(burst, 60_000);
+    expect([...until.values()]).toEqual([T0 + 60_000, T0 + 120_000]);
+    const view = wallAt(burst, wall(), "main", T0 + 70_000, 60_000)?.view;
+    expect(view).toMatchObject({
+      featured: true,
+      featured_since: new Date(T0 + 60_000).toISOString(),
+      featured_until: new Date(T0 + 120_000).toISOString(),
+    });
   });
 });

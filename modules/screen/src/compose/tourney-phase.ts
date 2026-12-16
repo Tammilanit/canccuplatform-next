@@ -217,11 +217,14 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
       of: cards.length,
       next: i + 1 < names.length ? names.slice(i + 1).join(", ") : null,
     }));
+    // Each card's dwell, the tournament's (#1184): the deck's class carries it to the player.
+    own.card_seconds = typeof fields.card_seconds === "number" ? fields.card_seconds : 10;
   }
   if (kind === "champion" && fields.card != null) {
     // The Winner photo the crew took wins over the card's own; the template reads the card's.
     const card = cardOf(fields.card);
     own.card = { ...card, photo_url: fields.photo_url ?? card.photo_url ?? null };
+    Object.assign(own, championLines(fields, session, card));
   }
   // After Announce: who is not in voice yet, and the room to join (U22).
   const away = list(fields.not_in_voice);
@@ -247,5 +250,20 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     [kind]: own,
     // "or the hub: Play" under it (r2-02): the hub's tab for the tournament (its pages/kit.ts nav).
     qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join), hub: "Play" }, // prettier-ignore
+  };
+}
+
+/** The champion's lines as the frame writes them (#1184, r5-06), each null without its data. */
+function championLines(fields: Data, session: Data, card: Data): Data {
+  const cup = (session.tournament ?? {}) as Data;
+  const podium = list(fields.podium).map((p) => `${String(p.place)} ${String(p.name)}`);
+  const length = Array.from(typeof card.name === "string" ? card.name : "").length;
+  return {
+    name_size: length <= 6 ? "xl" : length <= 10 ? "l" : length <= 16 ? "m" : "s",
+    cup_text: typeof cup.name === "string" ? `${cup.name} · the final` : "The final",
+    won_text: `won the final${typeof card.points === "number" ? ` · ${String(card.points)} pts` : ""}`,
+    podium_text: podium.length === 0 ? null : podium.join(" · "),
+    played_text:
+      typeof fields.played === "number" ? `${String(fields.played)} played the cup` : null,
   };
 }

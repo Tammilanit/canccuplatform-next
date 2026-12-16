@@ -174,6 +174,8 @@ describe("the builder", () => {
     expect(at).toBeGreaterThanOrEqual(0);
     expect(rail?.order).toContain(at);
     expect(jumpAt(rail?.widgets ?? [], rail?.order ?? [], NOW.getTime())?.index).toBe(at);
+    // A milestone without a readable reached_at keeps its card and drops the "reached" line.
+    expect(rail?.widgets[at]?.view.reached_text).toBeNull();
   });
 
   it("keeps empty widgets when the zone says so, and takes the zone's dwell", () => {

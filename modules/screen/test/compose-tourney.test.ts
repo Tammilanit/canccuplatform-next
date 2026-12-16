@@ -287,11 +287,17 @@ describe("the tournament's hero claim", () => {
     ]);
   });
 
-  it("puts the finalists 2 to 4 beside the champion", () => {
-    const podium = [{ place: "2nd", name: "Kestrel", initial: "K" }];
-    const champ = feed({ kind: "champion", hype: "after", card: { name: "Nova", badges: [] }, podium }); // prettier-ignore
+  it("puts the finalists 2 to 4 beside the champion, in the frame's lines (r5-06)", () => {
+    const podium = [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }]; // prettier-ignore
+    const champ = feed({ kind: "champion", hype: "after", card: { name: "Nova", badges: [], points: 21 }, podium, played: 16 }); // prettier-ignore
     const own = (tourneyClaim(facts(champ))?.content as Record<string, any>).champion;
     expect(own.podium).toEqual(podium);
+    expect(own).toMatchObject({
+      cup_text: "Demo Cup · the final",
+      won_text: "won the final · 21 pts",
+      podium_text: "2nd Kestrel · 3rd Juno",
+      played_text: "16 played the cup",
+    });
     expect(own.card).toMatchObject({ name: "Nova", photo_url: null });
     const photo = feed({ kind: "champion", card: { name: "Nova" }, photo_url: "/api/tournament/photos/p1" }); // prettier-ignore
     expect((tourneyClaim(facts(photo))?.content as Record<string, any>).champion.card.photo_url).toBe("/api/tournament/photos/p1"); // prettier-ignore

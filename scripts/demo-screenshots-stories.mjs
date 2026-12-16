@@ -539,7 +539,8 @@ async function sequenceShots(sequence, itemOf, add, runs) {
             const fired = await fireByHand(key, started);
             if (fired !== null) runs.push(fired);
             await ready(page);
-            if (fired !== null) await stop(fired);
+            // The run that showed it, the one fired here or the item's own: none outlasts its frame.
+            for (const live of await liveRuns()) await stop(live);
           }
         : ready,
     ]);
@@ -549,6 +550,10 @@ async function sequenceShots(sequence, itemOf, add, runs) {
       viewport,
       SESSION,
       async () => {
+        // Each round starts with nothing live on the zone: Moments' own clock may have fired a
+        // story for an item made here that has started (Starting soon for the final, made before
+        // these rounds), whose run would hold the hero and keep this round's frames waiting.
+        for (const live of await liveRuns()) await stop(live);
         run = await testFire(key, itemOf(pick), zone);
         runs.push(run);
       },

@@ -8,6 +8,7 @@
  * `tournament_session` phase is drawn as the tournament's (a mini tournament's are not built).
  */
 import type { TenantContext } from "@canccu/kit";
+import { chainOf } from "./claims.js";
 import type { Override } from "./claims.js";
 import { isFood } from "./food.js";
 import { footageSpot } from "./tourney-spot.js";
@@ -17,6 +18,8 @@ import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
+import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
+import type { ArcStage } from "./arc.js";
 
 type Data = Record<string, unknown>;
 
@@ -24,7 +27,7 @@ type Data = Record<string, unknown>;
 export interface TourneyFeed {
   /** `since`: when the phase began (#1089), for the hottest phases' first minute on the zone. */
   phase:
-    | (Data & { kind: string; hype: string; purpose: string; session: Data; since?: string | null })
+    | (Data & { kind: string; hype: string; purpose: string; session: Data; since?: string | null; until?: string | null }) // prettier-ignore
     | null;
   bracket: Data | null;
   leaderboard: Data | null;
@@ -100,12 +103,76 @@ function bleedEnd(facts: ZoneFacts): number | null {
   return end !== null && facts.now.getTime() < end ? end : null;
 }
 
+/** The timed takeovers (#1184, decision 2): from the phase's start to its deadline. */
+const ARC = new Set(["last_call", "finalists"]);
+const timeOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
+
+/** The arc's stage of a timed takeover now, or null for any other phase. */
+function arcOf(facts: ZoneFacts): ArcStage | null {
+  const phase = facts.tourney?.phase;
+  if (phase == null || !ARC.has(phase.kind)) return null;
+  const since = timeOf(phase.since);
+  const until = timeOf(phase.until);
+  if (!Number.isFinite(since) || !Number.isFinite(until)) return null;
+  return arcStage(since, until, facts.now.getTime(), facts.holds ?? DEFAULT_HOLDS);
+}
+
+/**
+ * The bar inside a long full-screen view (#1184, decision 3): an arc's full stage over its own
+ * span, the champion over its whole hold; none in the box stage.
+ */
+function drainOf(facts: ZoneFacts, arc: ArcStage | null): Record<string, string> | null {
+  if (arc !== null) return arc.drain === null ? null : drainView(arc.drain, arc.stage);
+  const phase = facts.tourney?.phase;
+  if (phase?.kind !== "champion") return null;
+  const from = timeOf(phase.since);
+  const until = timeOf(phase.until);
+  return Number.isFinite(from) && until > from ? drainView({ from, until }, "hold") : null;
+}
+
+/** The arc's stage and the view's bar; the last call's final stretch is its "Last chance" (r5-09c). */
+function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
+  const last = arc?.stage === "final" && view.kind === "last_call" && arc.drain?.from !== timeOf(facts.tourney?.phase?.since); // prettier-ignore
+  // Every name only in the final stretch; the opening and the box keep the "Already in" row.
+  const call = view.last_call as Data | undefined;
+  const names = call !== undefined && arc?.stage !== "final" ? { last_call: { ...call, everyone: null } } : {}; // prettier-ignore
+  // A full-screen stage covers the header, so it draws the clock itself (r5-09a, r5-09c).
+  const clock = arc?.full === true ? true : null;
+  const cup = ((view.session as Data | undefined)?.tournament as Data | undefined)?.name;
+  // "Last chance", and the session over its cup in the head (r5-09c).
+  const head = last ? { kicker: "Last chance", ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
+  return { ...view, ...head, ...names, stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts), head_clock: clock }; // prettier-ignore
+}
+
+/**
+ * The celebration effects (#1184, r5-06, r5-07): the champion's four for its whole hold, the
+ * reveal's confetti and sparkles over its winner's frame.
+ */
+function fxOf(facts: ZoneFacts): { kinds: string; from: string } | null {
+  const phase = facts.tourney?.phase;
+  const from = typeof phase?.since === "string" ? phase.since : null;
+  if (from === null) return null;
+  if (phase?.kind === "champion") return { kinds: "confetti-fireworks-streamers-sparkles", from };
+  return winnerEnd(facts) === null ? null : { kinds: "confetti-sparkles", from };
+}
+
+/** The reveal's winner frame's end while it plays (its effects stop then), else null. */
+function winnerEnd(facts: ZoneFacts): number | null {
+  const phase = facts.tourney?.phase;
+  const winner = list(phase?.sequence).at(0);
+  if (phase?.kind !== "reveal" || winner?.frame !== "winner") return null;
+  const until = timeOf(phase.since) + 1000 * Number(winner.seconds);
+  return Number.isFinite(until) && facts.now.getTime() < until ? until : null;
+}
+
 /**
  * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
- * the whole screen anyway) or a food update.
+ * the whole screen anyway) or a food update. A claim that only takes the full screen (Pizza is
+ * here) has no place beside it, so it never shrinks the story.
  */
 const besideStory = (o: Override): boolean =>
-  isFood(o) || (o.template === "announcement" && o.content.level !== "emergency");
+  (isFood(o) || (o.template === "announcement" && o.content.level !== "emergency")) &&
+  chainOf(o).some((r) => r !== "full");
 
 /**
  * The claim for the tournament's phase now, or null: Screen's own claim (its id starts with
@@ -127,7 +194,14 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   // The reveal's run is full bleed: over the header and the ticker, an announcement waiting.
   const bleed = bleedEnd(facts) !== null;
   const hot = window && hotUntil(facts) !== null;
-  const beside = window && !hot && !bleed && others.some(besideStory);
+  const arc = arcOf(facts);
+  // The champion and an arc's full-screen stage are full screen as drawn (r5-06, r5-09a, r5-09c):
+  // over the header and the ticker, as the reveal's run. Under a higher claim on any region they
+  // step down to the hero, then the rail, rather than leave every screen.
+  const own = phase.kind === "champion" || arc?.full === true;
+  const full = hot || bleed || own;
+  const boxed = arc?.full === false;
+  const beside = window && !full && (boxed || others.some(besideStory));
   return {
     // A claim id (contracts/screen.md, The tournament's hero), no Valkey key.
     id: ["tournament", id, phase.kind].join(":"),
@@ -135,20 +209,26 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     zones: [],
     rank: window ? TOURNEY_WINDOW_RANK : TOURNEY_RANK,
     template: "tournament",
-    content: phaseView(phase, facts),
+    content: arcContent(phaseView(phase, facts), arc, facts),
     // The session's start: the same for every build of the phase, so placement never flaps.
     starts_at: typeof session.starts_at === "string" ? session.starts_at : facts.now.toISOString(),
     ends_at: null,
-    regions: hot || bleed ? ["full"] : beside ? ["hero", "rail"] : ["full", "hero", "rail"],
+    regions: full
+      ? own && !hot && !bleed
+        ? ["full", "hero", "rail"]
+        : ["full"]
+      : beside || boxed
+        ? ["hero", "rail"]
+        : ["full", "hero", "rail"],
     expires_at: null,
     sound: null,
     steps: null,
     on_end: "resume",
     effect: null,
     hero_min_share: null,
-    keep_ticker: !bleed,
-    keep_header: !bleed,
-    main_hero: window && !hot && !bleed,
+    keep_ticker: !(bleed || own),
+    keep_header: !(bleed || own),
+    main_hero: (window || boxed) && !full,
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
@@ -162,10 +242,12 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
 export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   const claim = tourneyClaim(facts, claims);
   if (claim === null) return claims;
-  // Only the window's story beside a box (["hero", "rail"]); the footage spotlight between
-  // sessions takes the hero alone, and an announcement there keeps its own look.
+  // Only the window's story beside a box (["hero", "rail"]): it outranks what sits beside it. The
+  // finalist intro's box keeps the rotation's rank, so Pizza is here or a crew note may win the
+  // full screen or the hero there and keeps its own look; the footage spotlight between sessions
+  // takes the hero alone.
   const regions = claim.regions ?? [];
-  const beside = regions[0] === "hero" && regions.includes("rail");
+  const beside = claim.rank === TOURNEY_WINDOW_RANK && regions[0] === "hero" && regions.includes("rail"); // prettier-ignore
   const card = (o: Override): Override =>
     beside && o.template === "announcement" && besideStory(o)
       ? { ...o, content: { ...o.content, beside_story: true, posted_text: `from the crew · ${textOf(o.starts_at, facts) ?? ""}` } } // prettier-ignore
@@ -206,6 +288,8 @@ export function tourneyChangeAt(facts: ZoneFacts): number | null {
   const ms = typeof at === "string" ? Date.parse(at) : NaN;
   // The hottest phase's first minute ends: the story makes room beside it then.
   // The hottest phase's first minute ends, or the reveal's full-bleed run: the zone is built again.
-  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN].filter(Number.isFinite);
+  // The arc's stage turns (#1184): to the box, to the final stretch.
+  const turn = arcOf(facts)?.next ?? NaN;
+  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
   return times.length === 0 ? null : Math.min(...times);
 }

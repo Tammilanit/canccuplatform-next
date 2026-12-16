@@ -13,6 +13,7 @@ import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
+import type { Holds } from "./arc.js";
 import type { TourneyFeed } from "./tourney.js";
 
 export type View = Record<string, unknown> & { qr: Qr | null; stale: boolean; empty: boolean };
@@ -66,6 +67,8 @@ export interface ZoneFacts extends FeatureFacts {
   zoneKey?: string;
   /** The tournament's screens' read (tourney.ts); null: off, or no answer. */
   tourney?: TourneyFeed | null;
+  /** The event's big moments' holds and the takeover arc (arc.ts); absent: the defaults. */
+  holds?: Holds;
 }
 
 /** Notify's rotating code (contracts/notify.md, Check-in by the rotating QR). */
@@ -336,8 +339,14 @@ function fields(
       return facts.topGames ?? null;
     case "photo_pop":
       return facts.photoPop ?? null;
-    case "milestone":
-      return facts.milestone ?? null;
+    case "milestone": {
+      // "reached 23:07" under the card in its box (#1184, r5-04). The facts are loose JSON:
+      // an unreadable reached_at drops the line instead of throwing in the clock formatter.
+      if (facts.milestone == null) return null;
+      const reached = new Date(String(facts.milestone.reached_at));
+      const known = Number.isFinite(reached.getTime());
+      return { ...facts.milestone, reached_text: known ? `reached ${textOf(reached.toISOString(), facts)}` : null }; // prettier-ignore
+    }
     case "next_chip":
       return nextChipFields(facts);
     case "food_status":

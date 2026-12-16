@@ -233,13 +233,15 @@ export async function applyRules(
   now: Date,
   /** Food on (`pizza.enabled`): off, the pizza rule only ends its moments (#918). */
   food = true,
+  /** "Pizza is here"'s full screen, minutes (Screen's `food_full_minutes`, #1184). */
+  foodFullMinutes?: number,
 ): Promise<void> {
   const rules = await loadRules(c);
   // A preset on for the event shows the same happening: its rule is off (SD6, WD2).
   const shownByPreset = rulesOff((await loadStories(c)).stories, e.type);
   const pizza = rules.find((r) => r.rule_id === "pizza");
   if (pizza !== undefined)
-    await pizzaMoments(c, engine, e, now, food ? pizza : { ...pizza, enabled: false });
+    await pizzaMoments(c, engine, e, now, food ? pizza : { ...pizza, enabled: false }, foodFullMinutes); // prettier-ignore
   for (const def of RULES) {
     const s = rules.find((r) => r.rule_id === def.id);
     if (s === undefined || def.own === true) continue;

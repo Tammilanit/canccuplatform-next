@@ -19,7 +19,7 @@ import { JUMP_ONLY, POOL, boxPixels, fits, poolBox } from "./pool.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
-import { photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
+import { POP_MS, photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
 import { milestoneView, recordMilestones } from "./milestones.js";
 import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
@@ -139,7 +139,8 @@ export interface ContentDeps {
  * its `photo` entries), and the next instant one of them changes by itself (a frame ends, the wall
  * turns, the code rotates, a count is due again), so the push channel rebuilds the zone then and
  * its screens get the change as a `widget` message. `writes`: false for a preview, which writes
- * nothing (README, Composed state; #960).
+ * nothing (README, Composed state; #960). `popMs`: how long a photo pops, the event's
+ * `photo_pop_seconds` (arc.ts, `holdsOf`).
  */
 export async function contentFacts(
   deps: ContentDeps,
@@ -149,6 +150,7 @@ export async function contentFacts(
   photos: readonly Props[],
   nowMs: number,
   writes: boolean,
+  popMs = POP_MS,
 ): Promise<{ facts: Partial<ZoneFacts>; changesAt: number | null }> {
   const facts: Partial<ZoneFacts> = {};
   const changes: number[] = [];
@@ -165,7 +167,7 @@ export async function contentFacts(
       }
       const rows = wall && (used.has("photo") || counted || pops) ? await readPhotos(c) : [];
       if (pops) {
-        const pop = photoPop(rows, nowMs);
+        const pop = photoPop(rows, nowMs, popMs);
         facts.photoPop = pop.view;
         if (pop.changesAt !== null) changes.push(pop.changesAt);
       }
@@ -176,7 +178,7 @@ export async function contentFacts(
           const settings = wallSettings(props);
           const key = wallKey(settings);
           if (key in walls) continue;
-          const now = photoWall(rows, settings, zoneKey, nowMs);
+          const now = photoWall(rows, settings, zoneKey, nowMs, popMs);
           walls[key] = now?.view ?? null;
           if (typeof now?.changesAt === "number") changes.push(now.changesAt);
         }

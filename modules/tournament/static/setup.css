@@ -276,6 +276,10 @@
 .trn-box input {
   width: 6rem;
 }
+/* The unit after a timing's box (r5-08b): "min", "s". */
+.trn-unit {
+  color: var(--canccu-ink-muted);
+}
 .trn-facts {
   margin: 0.75rem 0;
 }

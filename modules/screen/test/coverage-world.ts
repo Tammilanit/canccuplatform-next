@@ -167,14 +167,14 @@ export const zoneFor = (type: string): ZoneRow => ({
   epoch: "2026-01-01T00:00:00.000Z",
 });
 
-/** Sets up the database and Valkey of the world, and gives the zone's composer. */
-export async function setUp(h: Harness, w: World) {
+/** Sets up the database and Valkey of the world, and gives the zone's composer; `settings`: the Screens settings it reads. */
+export async function setUp(h: Harness, w: World, settings: Record<string, unknown> = {}) {
   h.clock.now = NOW;
   const deps = {
     db: h.db,
     kv: h.kv,
     sources: sourcesOf(w),
-    settings: { ensure: () => Promise.resolve(), get: (_k: string, fallback: unknown) => fallback },
+    settings: { ensure: () => Promise.resolve(), get: (k: string, fallback: unknown) => k in settings ? settings[k] : fallback }, // prettier-ignore
     bundles: { current: "test", available: () => Promise.resolve(["test"]) },
     zones: new MemoryZoneStore(new MemoryFanout()),
     now: () => h.clock.now,

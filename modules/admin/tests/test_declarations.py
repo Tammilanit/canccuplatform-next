@@ -46,6 +46,12 @@ def test_screen_declaration_matches_the_contract() -> None:
         "offline_after_seconds": (15, 300, 45),
         "break_min_gap_seconds": (0, 3600, 60),
         "ready_timeout_seconds": (1, 30, 8),
+        # The big moments' holds and the takeover arc (#1184, r5-08a).
+        "food_full_minutes": (0, 30, 5),
+        "milestone_full_seconds": (0, 300, 60),
+        "photo_pop_seconds": (30, 120, 45),
+        "takeover_opening_seconds": (0, 300, 90),
+        "takeover_final_minutes": (0, 15, 5),
     }
     for key, (low, high, default) in bounded.items():
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)

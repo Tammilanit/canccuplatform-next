@@ -4,14 +4,21 @@
  * They read only the fields contracts/screen.md documents for each type.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, sec, t } from "./tree-build.js";
+import { el, f, img, not, sec, t } from "./tree-build.js";
+import { DRAIN, FX } from "./templates-window.js";
 
 export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
-  // The number big, what it counts under it; the look rolls it in and celebrates by level.
+  // The number big, what it counts under it; the look rolls it in and celebrates by level. Its
+  // full screen (#1184, r5-03) adds the chip, the reached line, its bar, three facts and effects.
   milestone: [
+    FX,
+    sec("full", el("p", "chip", [f("kicker")])),
     el("p", "kicker", [t("Milestone")]),
     el("p", "big", [f("value_text")]),
-    el("p", "label", [f("label")]),
+    not("full", el("p", "label", [f("label")]), sec("reached_text", el("p", "reached", [f("reached_text")]))), // prettier-ignore
+    sec("full", el("p", "label", [f("label")]), el("p", "reached", [f("reached_text")])),
+    DRAIN,
+    el("ul", "tiles", [sec("full", sec("tiles", el("li", null, [el("strong", null, [f("value")]), el("span", null, [f("label")])])))]), // prettier-ignore
   ],
   // The photo over the whole box, its caption typing in (pops.css).
   photo_pop: [

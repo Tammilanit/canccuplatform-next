@@ -7,7 +7,7 @@
  */
 import type { TreeNode } from "./tree.js";
 import { el, f, img, not, sec, t } from "./tree-build.js";
-import { WINDOW_PHASES } from "./templates-window.js";
+import { DRAIN, FX, WINDOW_PHASES } from "./templates-window.js";
 import { REVEAL } from "./templates-reveal.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
@@ -59,43 +59,51 @@ const AFTER: TreeNode[] = [
   ),
   sec(
     "finalists",
-    el("ul", "tourney-deck", [
-      sec(
-        "cards",
-        el("li", "tourney-deal", [
-          el("div", "tourney-deal-lines", [
-            el("p", "tourney-deal-kicker", [t("Finalist")]),
-            el("p", "tourney-deal-place", [f("index"), t(" of "), f("of")]),
-            el("p", "tourney-deal-points", [t("Season points "), count("points")]),
-            sec("best", el("p", "tourney-line", [t("Best: "), f("place"), t(" · "), f("session")])),
-            sec("next", el("p", "tourney-deal-next", [t("Next: "), f("next")])),
+    // The deck's class carries each card's dwell, the tournament's (#1184, tourney-motion.ts).
+    el(
+      "ul",
+      null,
+      [
+        sec(
+          "cards",
+          el("li", "tourney-deal", [
+            el("div", "tourney-deal-lines", [
+              el("p", "tourney-deal-kicker", [t("Finalist")]),
+              el("p", "tourney-deal-place", [f("index"), t(" of "), f("of")]),
+              el("p", "tourney-deal-points", [t("Season points "), count("points")]),
+              sec(
+                "best",
+                el("p", "tourney-line", [t("Best: "), f("place"), t(" · "), f("session")]),
+              ),
+              sec("next", el("p", "tourney-deal-next", [t("Next: "), f("next")])),
+            ]),
+            el("div", "tourney-card", CARD),
           ]),
-          el("div", "tourney-card", CARD),
-        ]),
-      ),
-    ]),
+        ),
+      ],
+      cls("tourney-deck", "card_seconds"),
+    ),
+    DRAIN,
   ),
   sec(
     "champion",
-    // Two columns (PO, 2026-12-06): the 3:4 portrait, then the crowned title and the card; the
-    // others smaller along the foot of the right column (sheet 24, 6).
-    sec(
-      "card",
-      el("div", "tourney-portrait", [
-        // The Winner photo the crew took, else the card's own, else the initial (compose).
-        sec("photo_url", img("photo_url", "tourney-photo", [f("name")])),
-        not("photo_url", el("span", "tourney-initial", [f("initial")])),
-      ]),
-      el("div", "tourney-champ", [
-        el("span", "tourney-crown", [], { "aria-hidden": [t("true")] }),
-        el("h1", "tourney-champ-title", [t("Champion")]),
-        el("p", "tourney-champ-name", [f("name")]),
-        // The card's badges, season points and best result.
-        ...CARD.slice(2),
-      ]),
-    ),
-    el("ul", "tourney-podium", [
-      sec("podium", el("li", null, [avatar(), el("p", null, [f("place"), t(" · "), f("name")])])),
+    // As the frame (r5-06): the Winner photo big in its gold frame with the trophy's medal, then
+    // the chip and the cup, "Champion", the name in the hero type, the result, the others, how
+    // many played and the bar of the whole hold (the root's `drain`, found up the scopes).
+    el("div", "tourney-portrait", [
+      // The Winner photo the crew took, else the card's own, else the initial (compose).
+      sec("card", sec("photo_url", img("photo_url", "tourney-photo", [f("name")])), not("photo_url", el("span", "tourney-initial", [f("initial")]))), // prettier-ignore
+      el("span", "tourney-medal", [], { "aria-hidden": [t("true")] }),
+    ]),
+    el("div", "tourney-champ", [
+      el("p", "tourney-champ-head", [el("span", "tourney-champ-chip", [t("Champion")]), el("span", "tourney-champ-cup", [f("cup_text")])]), // prettier-ignore
+      el("h1", "tourney-champ-title", [t("Champion")]),
+      // The hero type, a step down for a long nick (`name_size`, compose) so it keeps its line.
+      sec("card", el("p", null, [f("name")], cls("tourney-champ-name", "name_size"))),
+      el("p", "tourney-champ-won", [f("won_text")]),
+      sec("podium_text", el("p", "tourney-champ-podium", [f("podium_text")])),
+      sec("played_text", el("p", "tourney-champ-played", [f("played_text")])),
+      DRAIN,
     ]),
   ),
 ];
@@ -108,6 +116,11 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       [
         // The reveal's and the champion's confetti, drawn by the look (tourney-moments.css).
         el("div", "tourney-confetti", [], { "aria-hidden": [t("true")] }),
+        // The effects library's layer (#1184): the champion's four, the reveal's winner's.
+        FX,
+        // A full-screen stage's own clock top right, as it covers the header (r5-09a): the player
+        // fills it from the device's clock (widget.ts, liveView). A span, so no countdown reads it.
+        sec("head_clock", el("p", "tw-clock", [el("span", "tw-clock-date", [f("date")]), el("span", "tw-clock-time", [f("time")])])), // prettier-ignore
         // The window's head (#1089): the phase as a chip, the cup line, the name biggest.
         sec(
           "over_text",
@@ -121,7 +134,8 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
         ),
         // The reveal's frames carry their own kickers and heads (#1090).
         not("over_text", not("reveal", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")]))), // prettier-ignore
-        el("div", "tourney-body", [...WINDOW_PHASES, ...AFTER]),
+        // The takeover arc's stage (#1184): `opening`, `box` or `final`, for the look.
+        el("div", null, [...WINDOW_PHASES, ...AFTER], cls("tourney-stage", "stage", "canccu-widget__tourney-body ")), // prettier-ignore
       ],
       cls("tourney", "look"),
     ),

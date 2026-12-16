@@ -4,8 +4,16 @@
  * deal starts with the deck, so every card holds its 10 s; the count-up is each screen's own, a
  * second long, and none at the `none` level.
  */
-/** Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s). */
+/**
+ * Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s), unless the
+ * deck's class names the tournament's own dwell (#1184): `canccu-widget__tourney-deck--15`.
+ */
 export const DEAL_MS = 10_000;
+const DWELL = /\bcanccu-widget__tourney-deck--(\d+)\b/;
+const dwellOf = (deck: Element): number => {
+  const s = Number(DWELL.exec(deck.className)?.[1]);
+  return s >= 5 && s <= 60 ? s * 1000 : DEAL_MS;
+};
 const COUNT_MS = 1200;
 const COUNT = ".canccu-widget__tourney-count";
 
@@ -30,7 +38,8 @@ export function dealFinalists(root: ParentNode, nowMs: number): void {
     const finalists = deck.classList.contains("canccu-widget__tourney-deck");
     if (finalists && !dealt.has(deck)) dealt.set(deck, nowMs);
     const from = finalists ? (dealt.get(deck) ?? 0) : 0;
-    const on = Math.max(0, Math.floor((nowMs - from) / DEAL_MS)) % Math.max(1, cards.length);
+    const step = finalists ? dwellOf(deck) : DEAL_MS;
+    const on = Math.max(0, Math.floor((nowMs - from) / step)) % Math.max(1, cards.length);
     cards.forEach((card, i) => {
       const was = card.classList.contains("canccu-is-on");
       card.classList.toggle("canccu-is-on", i === on);

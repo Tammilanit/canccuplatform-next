@@ -10,6 +10,7 @@ import { overrideOf } from "../src/compose/claims.js";
 import type { Override } from "../src/compose/claims.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { placeZone } from "../src/compose/zone-claims.js";
+import { foodClaim } from "../src/compose/food-view.js";
 import { tourneyChangeAt, tourneyClaim, withTourney } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 
@@ -111,8 +112,14 @@ const emergency = () =>
     regions: ["full"],
   });
 
-function place(layoutId: string, tourney: TourneyFeed, others: Override[]) {
-  const f = facts(tourney);
+function place(
+  layoutId: string,
+  tourney: TourneyFeed,
+  others: Override[],
+  extra: Partial<ZoneFacts> = {},
+) {
+  // prettier-ignore
+  const f = { ...facts(tourney), ...extra };
   const input: Omit<BuildInput, "showcase"> = {
     zone: { key: "main", layoutId, regions: {} },
     windowLayoutId: null,
@@ -120,7 +127,14 @@ function place(layoutId: string, tourney: TourneyFeed, others: Override[]) {
     portrait: false,
     facts: f,
   };
-  const view = placeZone(input, withTourney(others, f), true);
+  const view = placeZone(
+    input,
+    withTourney(
+      others.map((o) => foodClaim(o, f)),
+      f,
+    ),
+    true,
+  );
   const roleOf = (id: string) => view.placed.find((p) => p.override_id === id)?.role ?? null;
   const shown = (id: string) => roleOf(id) !== null && !view.hidden.includes(id);
   return { view, roleOf, shown, story: `tournament:ts_1:${String(tourney.phase?.kind)}` };
@@ -141,6 +155,7 @@ describe("the tournament's window owns the hero (#1089)", () => {
     for (const kind of ["finalists", "champion"]) {
       const claim = tourneyClaim(facts(feed(kind, 20)), [info()]);
       expect(claim?.rank).toBe(50);
+      // The champion is full screen first (#1184, r5-06); the finalists' place is the arc's.
       expect(claim?.regions).toEqual(["full", "hero", "rail"]);
       expect(claim?.main_hero).toBe(false);
     }
@@ -197,6 +212,48 @@ describe("the tournament's window owns the hero (#1089)", () => {
     // The last call is not a hot phase: it makes room for the announcement at once.
     const lastCall = place("dashboard", feed("last_call", 20), [info()]);
     expect(lastCall.roleOf(lastCall.story)).toBe("hero");
+  });
+
+  it("steps the champion and the finalist intro's full stages down under a higher claim (#1184)", () => {
+    // An Info announcement in the rail during the champion's hold: the champion takes the hero.
+    const champ = place("dashboard", feed("champion", 20), [info()]);
+    expect(champ.roleOf(champ.story)).toBe("hero");
+    expect(champ.shown(champ.story)).toBe(true);
+    expect(champ.shown("ov_info")).toBe(true);
+    // Alone it keeps the whole screen.
+    const alone = place("dashboard", feed("champion", 20), []);
+    expect(alone.roleOf(alone.story)).toBe("full");
+    // A Moments moment in the hero during the intro's opening and its final stretch: the rail.
+    const spot = moment("ov_spot", { rank: 70, template: "standings", content: { title: "Standings" }, regions: ["hero"] }); // prettier-ignore
+    const base = feed("finalists", 10).phase;
+    if (base === null) throw new Error("no phase");
+    const until = new Date(NOW.getTime() + 590_000).toISOString();
+    const intro: TourneyFeed = { ...feed("finalists", 10), phase: { ...base, until, cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 } }; // prettier-ignore
+    expect(tourneyClaim(facts(intro))?.keep_header).toBe(false);
+    const opening = place("dashboard", intro, [spot]);
+    expect(opening.roleOf("ov_spot")).toBe("hero");
+    expect(opening.roleOf(opening.story)).toBe("rail");
+    expect(opening.shown(opening.story)).toBe(true);
+    const near = new Date(NOW.getTime() + 120_000).toISOString();
+    const last: TourneyFeed = { ...intro, phase: { ...base, until: near } };
+    const stretch = place("dashboard", last, [spot]);
+    expect(stretch.roleOf(stretch.story)).toBe("rail");
+  });
+
+  it("places a food order's last call beside a live story in its full-screen stage (#1184)", () => {
+    const closes = new Date(NOW.getTime() + 270_000).toISOString();
+    const content = { title: "Last call", stage: "last_call", state: "open", seq: 2, pizzeria_name: "Demo Pizzeria", closes_at: closes }; // prettier-ignore
+    const call = moment("ov_last", { rank: 80, template: "pizza_placed", source: { module: "pizza", event_id: null, ref: "po_1" }, content, regions: ["hero", "venue_rail", "ticker"] }); // prettier-ignore
+    const food = { food: { orders: [], names: true } };
+    // A 5-minute last call is full screen to its close; the story outranks it, so it sits beside.
+    const { roleOf, shown, story } = place("dashboard", feed("live", null), [call], food);
+    expect(roleOf(story)).toBe("hero");
+    expect(roleOf("ov_last")).not.toBeNull();
+    expect(shown("ov_last")).toBe(true);
+    // Pizza is here only takes the full screen: it never shrinks the story to make room it cannot use.
+    const here = moment("ov_here", { rank: 80, template: "announcement", source: { module: "pizza", event_id: null, ref: "po_1" }, content: { title: "Pizza is here", body: "", level: "important", pizza_count: 3 }, regions: ["full"] }); // prettier-ignore
+    const alone = place("dashboard", feed("live", null), [here], food);
+    expect(alone.roleOf(alone.story)).toBe("full");
   });
 
   it("builds the zone again when the hot phase's first minute ends", () => {

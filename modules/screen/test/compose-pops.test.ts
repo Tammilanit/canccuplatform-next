@@ -10,7 +10,7 @@ import {
   crossedMarks,
   milestoneView,
 } from "../src/compose/milestones.js";
-import { photoPop } from "../src/compose/photos.js";
+import { photoPop as popAt } from "../src/compose/photos.js";
 import type { PhotoRow } from "../src/compose/photos.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
@@ -74,7 +74,16 @@ const photo = (id: string, createdAt: number): PhotoRow => ({
   created_at: createdAt,
 });
 
+// Counted in 10-second slots, as written; the event's slot is 45 s by default (#1184).
+const photoPop = (p: PhotoRow[], now: number) => popAt(p, now, 10_000);
+
 describe("photo_pop", () => {
+  it("holds each photo for the event's slot, 45 s by default, with its start for the indicator (#1184)", () => {
+    const view = popAt([photo("new", NOW - 4000)], NOW).view;
+    expect(view).toMatchObject({ since: new Date(NOW - 4000).toISOString(), until: new Date(NOW + 41_000).toISOString() }); // prettier-ignore
+    expect(popAt([photo("new", NOW - 4000)], NOW, 30_000).view?.until).toBe(new Date(NOW + 26_000).toISOString()); // prettier-ignore
+  });
+
   it("shows the newest photo for its 10-second pop slot, then nothing, so it joins the wall", () => {
     const photos = [photo("old", NOW - 3_600_000), photo("new", NOW - 4000)];
     const during = photoPop(photos, NOW);
@@ -83,6 +92,7 @@ describe("photo_pop", () => {
       caption: "Caption new",
       author_name: "Player One",
       posted_at: new Date(NOW - 4000).toISOString(),
+      since: new Date(NOW - 4000).toISOString(),
       until: new Date(NOW + 6000).toISOString(),
     });
     // The zone is built again when the slot ends.

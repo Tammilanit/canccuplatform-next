@@ -38,6 +38,10 @@ export interface Reached extends Mark {
   reached_at: number;
 }
 
+/** The mark after `value`, or null past the last (the full screen's "the next mark", #1184). */
+export const nextMark = (kind: MilestoneKind, value: number): number | null =>
+  MARKS[kind].find((m) => m > value) ?? null;
+
 /** Every mark at or under each count. */
 export function crossedMarks(counts: MilestoneCounts): Mark[] {
   return (["online", "hours"] as const).flatMap((kind) => {

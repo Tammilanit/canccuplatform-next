@@ -1,10 +1,13 @@
 // Airtime that is seen (#777) on the demo stack: a final's winner card holds the main zone's hero;
-// Pizza is here arrives and shows in the rail at once, takes the hero only after the card's floor
-// (set to 60 s, the range's least, to keep CI short) and the 10 s gap, and when the order is done
-// the card comes back with the on-air time it had left. The domain events go straight onto the
-// tournament's and pizza's streams in Valkey, as those modules send them (bus.mjs); the Champion
-// preset, which would show the final instead of the rule, is off meanwhile. scripts/demo-stack-test
-// runs it beside Screen's stack client in the screen container.
+// Pizza is here arrives and waits (full screen only since #1184, so no rail to wait in), takes the
+// full screen only after the card's floor (set to 60 s, the range's least, to keep CI short) and
+// the 10 s gap, and when the order is done the card comes back with the on-air time it had left.
+// Its hold is Screen's setting `food_full_minutes` (#1184), set here through admin to 2 minutes,
+// which Moments reads from Screen at the arrival: the claim comes with at most 2 minutes, not 5.
+// The domain events go straight onto the tournament's and pizza's streams in Valkey, as those
+// modules send them (bus.mjs); the Champion preset, which would show the final instead of the
+// rule, is off meanwhile. scripts/demo-stack-test runs it beside Screen's stack client in the
+// screen container.
 import { randomBytes } from "node:crypto";
 import { request } from "node:http";
 import { xadd } from "./bus.mjs";
@@ -14,13 +17,14 @@ const TENANT = "demo";
 const FLOOR_S = 60;
 const GAP_S = 10;
 const CARD_TTL_S = 120;
+const FOOD_FULL_MIN = 2;
 
-function moments(method, path, body) {
+function ask(service, method, path, body) {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const req = request(
       {
-        host: "moments",
+        host: service,
         port: 8080,
         method,
         path,
@@ -44,6 +48,18 @@ function moments(method, path, body) {
     req.on("error", reject);
     req.end(payload);
   });
+}
+
+const moments = (method, path, body) => ask("moments", method, path, body);
+const admin = (method, path, body) => ask("admin", method, path, body);
+/** Screen's `food_full_minutes` through admin's Settings API; answers the value it replaced. */
+async function foodFull(minutes) {
+  const now = await admin("GET", "/api/admin/settings/screen");
+  if (now.status !== 200) throw new Error(`screen settings: HTTP ${now.status}`);
+  const values = { ...now.body.values, food_full_minutes: minutes };
+  const put = await admin("PUT", "/api/admin/settings/screen", { settings_version: now.body.settings_version, values }); // prettier-ignore
+  if (put.status !== 200) throw new Error(`screen settings: HTTP ${put.status} ${JSON.stringify(put.body)}`); // prettier-ignore
+  return now.body.values.food_full_minutes ?? 5;
 }
 
 const person = (id, name) => ({ user_id: id, discord_user_id: null, name });
@@ -81,7 +97,8 @@ const regionsOf = (f) =>
   f.event === "state" ? (f.data.regions ?? []) : f.event === "region" ? [f.data.region] : [];
 const claimIn = (f, role) => regionsOf(f).find((r) => r?.role === role)?.claim ?? null;
 const heroIs = (template) => (f) => claimIn(f, "hero")?.template === template;
-const railSays = (text) => (f) => JSON.stringify(claimIn(f, "rail")?.content ?? {}).includes(text);
+const fullSays = (title) => (f) => claimIn(f, "full")?.content?.title === title;
+const anywhere = (title) => (f) => regionsOf(f).some((r) => r?.claim?.content?.title === title);
 
 const before = await moments("GET", "/api/moments/priorities");
 const stories = await moments("GET", "/api/moments/storyboards");
@@ -99,7 +116,10 @@ const screen = await demo.pair("Airtime check", "main");
 const sse = demo.stream(screen.cookie);
 let saved = before.body.revision;
 let storyRev = stories.body.revision;
+let foodBefore = null;
 try {
+  // Set first: Screen follows admin's settings event long before the arrival.
+  foodBefore = await foodFull(FOOD_FULL_MIN);
   const p = await put({
     order: before.body.order,
     zones: before.body.zones,
@@ -126,11 +146,18 @@ try {
     user_ids: [],
     people: [],
   });
-  await sse.next(railSays("Pizza is here"), 10_000);
-  const inRail = (Date.now() - t0) / 1000;
-  await sse.next(heroIs("announcement"), (FLOOR_S + GAP_S + 20) * 1000);
+  // The first frame that shows it anywhere must be its full screen, after the card's floor.
+  const first = await sse.next(anywhere("Pizza is here"), (FLOOR_S + GAP_S + 20) * 1000);
   const held = (Date.now() - t0) / 1000;
+  if (!fullSays("Pizza is here")(first))
+    throw new Error(
+      `Pizza is here showed outside the full screen: ${JSON.stringify(regionsOf(first))}`,
+    );
   if (held < FLOOR_S - 2) throw new Error(`the card held the hero only ${held} s`);
+  // What its clock has left when it first shows: at most its 2 minutes (5 would leave well over).
+  const hold = (Date.parse(claimIn(first, "full")?.expires_at ?? "") - Date.now()) / 1000;
+  if (!(hold > 0 && hold <= FOOD_FULL_MIN * 60 + 5))
+    throw new Error(`Pizza is here came with ${hold} s, not food_full_minutes ${FOOD_FULL_MIN}`);
   await xadd(TENANT, "pizza", "pizza.order.done", {
     order: order("done"),
     reason: "handed_out",
@@ -141,10 +168,11 @@ try {
   if (!(Math.abs(left - (CARD_TTL_S - FLOOR_S)) <= 8))
     throw new Error(`the card came back with ${left} s left`);
   console.log(
-    `airtime: card held ${held.toFixed(0)} s, pizza in rail after ${inRail.toFixed(0)} s, card back with ${left.toFixed(0)} s left`,
+    `airtime: card held ${held.toFixed(0)} s, then Pizza is here full screen with ${hold.toFixed(0)} s, card back with ${left.toFixed(0)} s left`,
   );
 } finally {
   sse.close?.();
+  if (foodBefore !== null) await foodFull(foodBefore);
   await champion(true, storyRev);
   await put({
     order: before.body.order,

@@ -1,8 +1,9 @@
 /**
  * What Moments asks Screen (contracts/screen.md, For Moments): a zone's energy and its sound
  * screen, an `audio` asset the library links, the event's images for the crew spotlight's
- * photo picker, and the zones' names the pages show (#638). Through Screen's internal paths with the
- * kit's service identity; Moments never reads Screen's data.
+ * photo picker, the zones' names the pages show (#638), and Pizza is here's full-screen hold
+ * (#1184). Through Screen's internal paths with the kit's service identity; Moments never reads
+ * Screen's data.
  */
 import type { ServiceIdentity } from "@canccu/kit";
 import type { Energy } from "./decide.js";
@@ -47,6 +48,11 @@ export interface ScreenClient {
   zones(tenant: string): Promise<{ key: string; name: string }[]>;
   /** An image's bytes for its thumbnail; null when the event has no such image. */
   image(tenant: string, assetId: string): Promise<{ type: string; body: Buffer } | null>;
+  /**
+   * How long Pizza is here holds the full screen, minutes: Screen's setting `food_full_minutes`,
+   * which admin gives only to Screen (#1184). Rejects when Screen does not answer with a number.
+   */
+  foodFullMinutes(tenant: string): Promise<number>;
 }
 
 const ENERGIES = new Set(["party", "lively", "calm", "quiet"]);
@@ -106,6 +112,14 @@ export function screenClient(
       } catch {
         return [];
       }
+    },
+    async foodFullMinutes(tenant) {
+      const v = (await get("/internal/screen/food-hold", tenant)) as {
+        food_full_minutes?: unknown;
+      } | null;
+      const minutes = v?.food_full_minutes;
+      if (typeof minutes !== "number") throw new Error("screen gave no food hold");
+      return minutes;
     },
     async image(tenant, assetId) {
       const res = await ask(`/internal/screen/images/${encodeURIComponent(assetId)}`, tenant);

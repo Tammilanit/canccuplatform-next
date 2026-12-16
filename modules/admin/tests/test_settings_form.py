@@ -36,7 +36,15 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
     browser = await screen_form(world, caplog)
     text = (await browser.get(SCREEN)).text
     titles = re.findall(r'<h2 class="canccu-card__title">([^<]+)</h2>', text)
-    assert titles == ["Playing", "Motion", "When the network is slow", "Web pages", "Food"]
+    assert titles == [
+        "Playing",
+        "Motion",
+        "When the network is slow",
+        "Web pages",
+        "Food",
+        "Big moments, full screen first",
+        "Timed takeovers",
+    ]
     assert '<p class="canccu-card__desc">How long a screen waits before it says so.</p>' in text
     # Each setting once, in its group's card.
     assert text.count("name=offline_after_seconds") == 1

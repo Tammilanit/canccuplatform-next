@@ -41,6 +41,10 @@ const lead = async (deps: AppDeps, request: FastifyRequest): Promise<PageCtx> =>
   return c;
 };
 
+const TIMINGS = ["champion_minutes", "finalist_intro_minutes", "finalist_card_seconds"];
+const timingsOf = (text: (k: string) => string | null): Record<string, number> =>
+  Object.fromEntries(TIMINGS.flatMap((k) => (text(k) === null ? [] : [[k, Number(text(k))]])));
+
 export function setupPages(app: FastifyInstance, deps: AppDeps): void {
   app.get<P>("/crew/new", async (request, reply) => {
     const c = await lead(deps, request);
@@ -184,6 +188,8 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
         final_size: n("final_size"),
         lobby_minutes: n("lobby_minutes"),
         last_call_minutes: n("last_call_minutes"),
+        // A form drawn before #1184 has no timings: the saved ones stand.
+        ...timingsOf((k) => formText(request, k)),
       },
     });
     return back(reply, `crew/settings?t=${t}`, a, "Saved.");

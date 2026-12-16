@@ -104,14 +104,16 @@ export function grown(
 
 /**
  * A showcase: a claim placed in the hero region (a hidden one too, since it shows the moment a
- * takeover ends, on the screens' own clock), or a surging game it lists.
+ * takeover ends, on the screens' own clock), a surging game it lists, or a photo it lists in its
+ * pop slot (#1184, r5-05: on the Dashboard the pop takes two by two boxes).
  */
 export function isShowcase(regions: readonly RegionView[]): boolean {
   const hero = regions.find((r) => r.role === "hero");
+  const live = (w: RegionView["widgets"][number]) => !w.view.empty && w.enabled !== false;
+  const shows = (w: RegionView["widgets"][number]) =>
+    w.widget === "hot_game" || w.widget === "photo_pop" || (w.widget === "photo" && w.view.featured === true); // prettier-ignore
   return (
-    hero !== undefined &&
-    (hero.claim !== null ||
-      hero.widgets.some((w) => w.widget === "hot_game" && !w.view.empty && w.enabled !== false))
+    hero !== undefined && (hero.claim !== null || hero.widgets.some((w) => shows(w) && live(w)))
   );
 }
 

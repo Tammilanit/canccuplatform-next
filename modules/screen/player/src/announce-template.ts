@@ -6,6 +6,7 @@
  */
 import type { TreeNode } from "./tree.js";
 import { THEME_BAND, el, f, img, not, sec, t, title } from "./tree-build.js";
+import { POSTER, posterView } from "./announce-poster.js";
 
 type View = Record<string, unknown>;
 
@@ -50,6 +51,7 @@ export function announceView(view: View): View {
     second_line: alarm ? null : text(view.second_line),
     art_kind: kind,
     art_url: url,
+    food_poster: posterView({ ...view, art_kind: kind }),
   };
 }
 
@@ -142,7 +144,8 @@ const BLOCK: TreeNode[] = [
 
 export const ANNOUNCEMENT: TreeNode[] = [
   sec("beside_story", BESIDE_STORY),
-  not("beside_story", ...BLOCK),
+  // Pizza is here's full-screen poster (#1184, r5-01; announce-poster.ts).
+  not("beside_story", sec("food_poster", ...POSTER), not("food_poster", ...BLOCK)),
 ];
 
 /** The claim's QR to the details, drawn in the nearby content's column (widget.ts, `drawAside`). */

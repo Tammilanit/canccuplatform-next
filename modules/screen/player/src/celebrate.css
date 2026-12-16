@@ -1,0 +1,86 @@
+/*
+ * The big moments on the full screen (#1184; frames r5-03 milestone, r5-04 its box): a reached
+ * milestone's number at the frame's hero with rings rippling out, what it counts, when it was
+ * reached, the bar of its own minute (drain.css), three facts and the effects (fx.css). Sizes are
+ * the frames' pixels over 10.8 at 1920 × 1080 (`--canccu-u` is 1 % of the region's short side).
+ */
+@layer canccu-base {
+  .canccu-region[data-role="full"] > .canccu-widget--milestone {
+    justify-content: center;
+    gap: calc(1.2 * var(--canccu-u));
+    outline: none;
+    background: radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--canccu-color-primary) 18%, transparent),
+      transparent 60%
+    );
+  }
+  .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__kicker {
+    display: none;
+  }
+  .canccu-widget--milestone > .canccu-widget__chip {
+    margin: 0;
+    padding: calc(0.6 * var(--canccu-u)) calc(1.8 * var(--canccu-u));
+    border-radius: calc(3 * var(--canccu-u));
+    background: var(--canccu-color-accent);
+    color: var(--canccu-color-background);
+    /* At least 2.5 % of the screen's height, the screens' type floor (the readability guard). */
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__big {
+    position: relative;
+    font-size: calc(35 * var(--canccu-u));
+    color: var(--canccu-color-primary);
+    text-shadow: 0 0 calc(3 * var(--canccu-u))
+      color-mix(in srgb, var(--canccu-color-primary) 70%, transparent);
+  }
+  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__label {
+    font-size: calc(7.4 * var(--canccu-u));
+    font-weight: 800;
+  }
+  .canccu-widget--milestone .canccu-widget__reached {
+    margin: 0;
+    font-size: calc(2.4 * var(--canccu-u));
+    color: var(--canccu-color-text-muted, currentColor);
+    opacity: 0.85;
+  }
+  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__reached {
+    font-size: calc(3.6 * var(--canccu-u));
+  }
+  .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__drain {
+    width: min(100%, calc(92 * var(--canccu-u)));
+  }
+  .canccu-widget--milestone > .canccu-widget__tiles {
+    display: flex;
+    gap: calc(2.8 * var(--canccu-u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .canccu-widget--milestone > .canccu-widget__tiles:empty {
+    display: none;
+  }
+  .canccu-widget--milestone > .canccu-widget__tiles > li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: calc(44 * var(--canccu-u));
+    padding: calc(1.6 * var(--canccu-u));
+    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
+    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
+    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+  }
+  .canccu-widget--milestone > .canccu-widget__tiles strong {
+    font-family: var(--canccu-font-display);
+    font-size: calc(6.4 * var(--canccu-u));
+    line-height: 1.1;
+  }
+  .canccu-widget--milestone > .canccu-widget__tiles span {
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 700;
+    opacity: 0.85;
+  }
+}

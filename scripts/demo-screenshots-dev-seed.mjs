@@ -38,9 +38,12 @@ const seen = (text) => (page) =>
     .filter({ visible: true })
     .first()
     .waitFor({ timeout: 30_000 });
-// The screen draws once its zone's state is built: its hero or rail names one of the seed's items.
+// The screen draws once its zone's state is built: its hero or rail names one of the seed's items,
+// or one of its photos' captions (modules/screen/src/dev-seed.ts). The seed's new photos pop in
+// every Director box whose turns hold the wall, two 45 s slots in a row (#1184), so for the first
+// 90 s the rail, and the hero when it holds the wall, may show only a photo.
 const SEEDED =
-  /Doors open|Tournament: |Pizza order|Dinner|Raffle|Breakfast|Closing ceremony/;
+  /Doors open|Tournament: |Pizza order|Dinner|Raffle|Breakfast|Closing ceremony|Lights up in the hall|The stage before doors|Sunrise over the car park|Bracket wall, round one|Late-night snacks|Glow sticks at the finals|The quiet corner|Cables, cables, cables/;
 const drawn = async (page) => {
   await page
     .getByText(SEEDED)

@@ -17,8 +17,10 @@ describe("the handed views' checks, called as the shots run calls them", () => {
       const check = EXTRA_CHECKS[view];
       expect(check, view).toBeDefined();
       await check?.({ waitForFunction, $$eval } as unknown as Page, "default");
-      expect(waitForFunction.mock.calls[0]?.[1], view).toBe(".canccu-region--_full");
-      expect($$eval.mock.calls[0]?.[0], view).toBe(".canccu-region--_full .canccu-widget__tourney *"); // prettier-ignore
+      // The last call's box stage plays in the hero (#1184, r5-09b); every other on the stage.
+      const scope = view === "tourney-last-call-box" ? ".canccu-region--hero" : ".canccu-region--_full"; // prettier-ignore
+      expect(waitForFunction.mock.calls[0]?.[1], view).toBe(scope);
+      expect($$eval.mock.calls[0]?.[0], view).toBe(`${scope} .canccu-widget__tourney *`);
     }
   });
 });

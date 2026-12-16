@@ -140,7 +140,9 @@ run("gives the last call its own hero moment and sound, in place of the open ord
   expect(last).toMatchObject({
     type: "moments.override.started",
     template: "pizza_placed",
+    // The rule's regions: Screen gives it the takeover arc by its stage (#1184, decision 2).
     regions: ["hero", "venue_rail", "ticker"],
+    content: { stage: "last_call" },
     covers: ["food_status"],
   });
   await deliver(closed());
@@ -169,6 +171,8 @@ run(
       content: { title: "On the way", estimate_at: "2026-01-01T19:05:00Z" },
     });
     await deliver(arrived());
+    // A full-screen claimant, it takes the hero after the breathing gap (#1184; no rail to wait in).
+    await later(30);
     const here = overrides().find((o) => o.template === "announcement");
     expect(here).toMatchObject({ covers: ["food_status"], content: { title: "Pizza is here" } });
     expect(overrides().filter((o) => o.type === "moments.override.ended")).toHaveLength(1);
@@ -207,3 +211,76 @@ run(
     expect(await running()).toBe(0);
   },
 );
+
+// "Pizza is here" goes full screen for the event's Screens setting `food_full_minutes` (#1184,
+// decision 1 and 8; frame r5-01), then ends, and the food box shows the arrival.
+const arrivedWith = (names: string[]) =>
+  event("pizza.order.arrived", { order: order("arrived", { pickup: "the info desk" }), user_ids: ["u_1"], people: names.map((name, i) => ({ user_id: `u_${String(i)}`, name })) }, at); // prettier-ignore
+const withHold = (minutes: number | undefined) => (e: Event) =>
+  w.tx("demo", () =>
+    handleTenantEvent(
+      {
+        db: w.db,
+        engine: w.engine,
+        flush: () => w.outbox.flush(),
+        now: () => w.now,
+        ...(minutes === undefined ? {} : { foodFullMinutes: () => Promise.resolve(minutes) }),
+      },
+      e,
+    ),
+  );
+
+run(
+  "a 30-minute last call keeps the rule's regions for Screen's arc, never the full screen alone",
+  async () => {
+    await deliver(event("pizza.order.closing", { order: order("open", { closes_at: "2026-01-01T18:48:00Z" }), closes_at: "2026-01-01T18:48:00Z" }, at)); // prettier-ignore
+    const [last] = titled("Last call");
+    expect(last).toMatchObject({
+      regions: ["hero", "venue_rail", "ticker"],
+      content: { stage: "last_call", closes_at: "2026-01-01T18:48:00Z" },
+    });
+  },
+);
+
+run(
+  "Pizza is here holds the full screen for the set time, with the order's names (#1184)",
+  async () => {
+    await withHold(3)(arrivedWith(["Nova", "Kestrel", "Juno"]));
+    const [here] = titled("Pizza is here");
+    expect(here).toMatchObject({
+      type: "moments.override.started",
+      regions: ["full"],
+      keep_ticker: true,
+      expires_at: new Date(Date.parse(at) + 180_000).toISOString(),
+      content: {
+        names: [{ name: "Nova" }, { name: "Kestrel" }, { name: "Juno" }],
+        names_more: null,
+        pizza_count: 9,
+        people_count: 6,
+        holder_name: "Demo Player",
+        pickup: "the info desk",
+        fx: { kinds: "confetti-sparkles-party", from: new Date(at).toISOString() },
+        drain: { at: new Date(Date.parse(at) + 180_000).toISOString(), end: new Date(Date.parse(at) + 360_000).toISOString() }, // prettier-ignore
+      },
+    });
+    await later(150);
+    expect(await running()).toBe(1);
+    await later(60);
+    // Its time is up: it ends, and the food box shows the order as arrived.
+    expect(await running()).toBe(0);
+  },
+);
+
+run("Pizza is here at 0 minutes goes straight to the food box (#1184)", async () => {
+  await withHold(0)(arrivedWith(["Nova"]));
+  expect(titled("Pizza is here")).toHaveLength(0);
+});
+
+run("Pizza is here holds 5 minutes by default, and names at most twelve (#1184)", async () => {
+  const names = Array.from({ length: 14 }, (_, i) => `Player ${String(i + 1)}`);
+  await withHold(undefined)(arrivedWith(names));
+  const [here] = titled("Pizza is here");
+  expect(here?.expires_at).toBe(new Date(Date.parse(at) + 300_000).toISOString());
+  expect((here?.content as { names: unknown[] }).names).toHaveLength(12);
+  expect(here?.content).toMatchObject({ names_more: "+2 more" });
+});

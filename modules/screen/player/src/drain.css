@@ -1,0 +1,26 @@
+/*
+ * The bar of how long a long full-screen view still stays (#1184, decision 3; frames r5-01, r5-03,
+ * r5-06, r5-09a, r5-09c): inside the view's content, full when the view opens and empty when it
+ * goes, a bar as any (widget.ts, fillCountdowns: `--canccu-progress` runs 0 → 1 over its span), so
+ * it drains as 1 − progress. Never along a screen's edge, and never in a box stage (no `drain`).
+ */
+@layer canccu-base {
+  .canccu-widget__drain {
+    display: block;
+    width: 100%;
+    margin-block: calc(1.6 * var(--canccu-u));
+  }
+  .canccu-widget__drain > .canccu-widget__bar {
+    display: block;
+    width: 100%;
+    height: calc(1.8 * var(--canccu-u));
+    border-radius: calc(1.8 * var(--canccu-u));
+    background:
+      linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent)) 0 0 /
+        calc((1 - var(--canccu-progress, 0)) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--canccu-color-border) 60%, transparent);
+  }
+  .canccu-widget__drain .canccu-widget__bar-end {
+    display: none;
+  }
+}

@@ -5,6 +5,7 @@
  * call); the holds and the lobby's limit below are the only clocks. Each phase names its hype (#787: building, live,
  * after); `quiet` has no phase, and the screen's own rotation plays then.
  */
+import { DEFAULT_TIMINGS } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch } from "./types.js";
 import { isBracket } from "./views.js";
@@ -53,10 +54,16 @@ export const HYPE: Record<Kind, "building" | "live" | "after"> = {
 const MINUTE = 60_000;
 /** The results, the awards and the standings' moves stay up this long after Score ready. */
 export const REVEAL_HOLD_MS = 5 * MINUTE;
-/** The champion's moment after the final's Score ready (#1183, the product owner). */
-export const CHAMPION_HOLD_MS = 10 * MINUTE;
-/** The finalist intro takes the hero this long before the final starts (#1183). */
-export const FINALISTS_AHEAD_MS = 10 * MINUTE;
+/**
+ * The champion's moment after the final's Score ready and the finalist intro's lead before the
+ * final: each tournament's own settings (#1184), these defaults (#1183) for one saved before them.
+ */
+export const CHAMPION_HOLD_MS = DEFAULT_TIMINGS.champion_minutes * MINUTE;
+export const FINALISTS_AHEAD_MS = DEFAULT_TIMINGS.finalist_intro_minutes * MINUTE;
+const championMs = (l: Loaded) =>
+  (l.t.settings.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes) * MINUTE;
+const introMs = (l: Loaded) =>
+  (l.t.settings.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes) * MINUTE;
 /** The race to the final plays between sessions: this close to one's start or end. */
 export const RACE_WINDOW_MS = 90 * MINUTE;
 /**
@@ -86,7 +93,9 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   if (s.status === "cancelled") return null;
   if (s.status === "finished") {
     const ended = ms((s.reveal as { at?: string } | null)?.at);
-    if (s.is_final && now - ended < CHAMPION_HOLD_MS) return { kind: "champion", l };
+    // A final's champion takes the reveal's place and ends its phases: no reveal after a champion
+    // hold shorter than the reveal's, which would run the flow backwards.
+    if (s.is_final) return now - ended < championMs(l) ? { kind: "champion", l } : null;
     return now - ended < REVEAL_HOLD_MS ? { kind: "reveal", l } : null;
   }
   if (run?.state === "locked") {
@@ -105,7 +114,8 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   if (done(l, "make_teams")) return { kind: "teams", l };
   // The final's lobby opens before the intro's window (lobby_minutes 15 by default), so the intro
   // outranks it until the start; a lobby that is not open leaves the intro up after the start too.
-  const introTime = ms(s.starts_at) - now <= FINALISTS_AHEAD_MS;
+  // 0 minutes: no intro (r5-08b).
+  const introTime = introMs(l) > 0 && ms(s.starts_at) - now <= introMs(l);
   if (s.is_final && finalistsReady && introTime && (now < ms(s.starts_at) || !lobbyOpen(l)))
     return { kind: "finalists", l };
   // Past its limit, or with nobody signed up, an open lobby has no phase at all: the screen's own
@@ -146,12 +156,12 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
     const s = l.s;
     const revealed = ms((s.reveal as { at?: string } | null)?.at);
     if (Number.isFinite(revealed))
-      times.push(revealed + REVEAL_HOLD_MS, revealed + CHAMPION_HOLD_MS, revealed + RACE_WINDOW_MS);
+      times.push(revealed + REVEAL_HOLD_MS, revealed + championMs(l), revealed + RACE_WINDOW_MS);
     if (Number.isFinite(revealed) && isBracket(s)) times.push(revealed + sequenceMs(l));
     const start = ms(s.starts_at);
     // The start: the finalist intro hands over to the final's open lobby then.
     times.push(
-      start - FINALISTS_AHEAD_MS,
+      start - introMs(l),
       start,
       start - RACE_WINDOW_MS,
       start + LOBBY_HOLD_MS,
@@ -160,4 +170,19 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
   }
   const ahead = times.filter((t) => t > now);
   return ahead.length === 0 ? null : Math.min(...ahead);
+}
+
+/**
+ * When the phase's own hold ends, for the bar that drains inside its full-screen view (#1184,
+ * decision 3): the champion's and the reveal's holds, the finalist intro at the final's start, the
+ * last call at sign-up's close; null for a phase the timeline ends.
+ */
+export function phaseUntil(c: Candidate): number | null {
+  const { s } = c.l;
+  const revealed = ms((s.reveal as { at?: string } | null)?.at);
+  if (c.kind === "champion") return revealed + championMs(c.l);
+  if (c.kind === "reveal" && !isBracket(s)) return revealed + REVEAL_HOLD_MS;
+  if (c.kind === "finalists") return ms(s.starts_at);
+  if (c.kind === "last_call") return ms(s.registration_reopened_until ?? s.registration_closes_at);
+  return null;
 }

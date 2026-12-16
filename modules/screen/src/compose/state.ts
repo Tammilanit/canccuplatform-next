@@ -3,6 +3,8 @@
  * (contracts/screen.md, Composed state). A device's own `ScreenState` (its `device` and `sound`)
  * is put together from the stored zone part in src/push/device-state.ts.
  */
+import { holdsOf } from "./arc.js";
+import { milestoneTurn, withMilestone } from "./milestone-full.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
@@ -42,7 +44,7 @@ import type { BundleStore } from "../pins/bundles.js";
 import { readPin } from "../pins/store.js";
 import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
-import { foodClaim } from "./food-view.js";
+import { foodArcTurn, foodClaim } from "./food-view.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -222,6 +224,7 @@ export async function composeZone(
     scene: read.told.scene,
     hype: read.told.hype,
   });
+  const holds = holdsOf((key, fallback) => deps.settings.get(key, fallback));
   const facts: ZoneFacts = {
     now: at,
     timeZone: ctx.time_zone,
@@ -243,9 +246,10 @@ export async function composeZone(
       names: deps.settings.get("food_holder_names", true) !== false,
     },
     tourney,
+    holds,
   };
-  const food = read.claims.filter((o) => foodOn || !isFood(o)).map((o) => foodClaim(o, facts));
-  const claims = withTourney(food, facts);
+  const fed = read.claims.filter((o) => foodOn || !isFood(o));
+  const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
   const build = (portrait: boolean): ZoneView =>
     placeZone(
       {
@@ -267,7 +271,7 @@ export async function composeZone(
         portrait,
         facts,
       },
-      claims,
+      withMilestone(claims, facts),
       read.zone.grow_for_showcase,
     );
   let views = { landscape: build(false), portrait: build(true) };
@@ -290,7 +294,7 @@ export async function composeZone(
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
-  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook); // prettier-ignore
+  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
@@ -319,8 +323,7 @@ export async function composeZone(
     : { stage: null, covers: [] };
   if (stage !== null) display.stage = stage;
   display.smoothness = read.zone.smoothness ?? "smooth";
-  // The level's and the phase's next change, the highlight's and a tint's end rebuild the zone
-  // then, as a content widget's does: a pinned level never names the phase's.
+  // The level's, the phase's, the highlight's and a tint's next change rebuild the zone (a pinned level never names the phase's).
   const tintEnds = stage?.tint == null ? null : Date.parse(stage.tint.until);
   const day = [nextPhaseAt(items, at.getTime()), highlightChangeAt(items, at.getTime())];
   // A claim's end too: the hero a claim grew, and the regions it held, go back only on a rebuild.
@@ -336,6 +339,8 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
+    milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
     drawsFood ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,

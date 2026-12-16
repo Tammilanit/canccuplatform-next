@@ -22,6 +22,31 @@ const when = (label: string, text: string, target: string): TreeNode =>
     // Its own box, so the player hides " · in" once the time has passed (widget.ts).
     el("span", "tw-in", [t(" · in "), el("time", "tw-time", [], { datetime: [f(target)] })]),
   ]);
+/**
+ * The bar of how long this view still stays (#1184, decision 3): inside the view's content, apart
+ * from any countdown, full when the view opens and empty when it goes (`drain`, src/compose/arc.ts,
+ * read as any bar: widget.ts, fillCountdowns). Absent where the view holds no long full screen.
+ */
+export const DRAIN: TreeNode = sec(
+  "drain",
+  el("span", "drain", [
+    el("time", "bar", [el("time", "bar-end", [], { datetime: [f("end")] })], {
+      datetime: [f("at")],
+    }),
+  ]),
+);
+/**
+ * Where a moment's celebration effects play (#1184, r5-07): `fx.kinds` names them, hyphen-joined
+ * ("confetti-sparkles"), `fx.from` when the moment began; the player draws them (fx.ts).
+ */
+export const FX: TreeNode = sec(
+  "fx",
+  el("time", null, [], {
+    class: [t("canccu-widget__fx canccu-widget__fx--"), f("kinds")],
+    datetime: [f("from")],
+    "aria-hidden": [t("true")],
+  }),
+);
 const avatar = (field = "initial") => el("span", "tw-avatar", [f(field)], hidden);
 
 /** The last call (r2-02): the line, sign-up closing, the places, who is in, the QR on its card. */
@@ -39,6 +64,13 @@ const LAST_CALL: TreeNode = sec(
       // A section over a list repeats per item, so the list's box is guarded by a plain field.
       sec("left_text", el("ol", "tw-slots", [sec("slots", el("li", null, [], cls("tw-slot", "state")))])), // prettier-ignore
       not("slots", sec("bar", el("div", "tourney-track", [el("span", null, [], cls("tourney-fill", "bar"))]))), // prettier-ignore
+      // The final stretch (r5-09c): every name already in, the grid stepping down as it grows.
+      sec("everyone", el("div", null, [
+        el("p", "tw-everyone-head", [t("Already in "), el("strong", null, [f("count")]), sec("left_text", el("span", "tw-left", [f("left_text")]))]), // prettier-ignore
+        el("ul", "tw-everyone-names", [sec("names", el("li", null, [avatar(), el("span", "tw-everyone-name", [f("name")])]))]), // prettier-ignore
+      ], cls("tw-everyone", "size"))), // prettier-ignore
+      // The view's own bar at the foot of its content, apart from sign-up's countdown (decision 3).
+      DRAIN,
     ]),
     el("div", "tw-aside", [
       sec(

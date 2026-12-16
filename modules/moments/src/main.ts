@@ -114,7 +114,10 @@ async function main(): Promise<void> {
   // A read that fails counts Food on, its default (contracts/flags.yaml).
   const foodOn = async (tenant: string) =>
     (await tenants.byId(tenant).catch(() => null))?.flags["pizza.enabled"] !== false;
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn }; // prettier-ignore
+  // "Pizza is here"'s full screen is Screen's setting (#1184), which admin gives only to Screen, so
+  // Screen tells it: read fresh at each arrival, a rare event; a failed read keeps the 5 minutes.
+  const foodFullMinutes = (tenant: string) => screen.foodFullMinutes(tenant);
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes }; // prettier-ignore
   platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);

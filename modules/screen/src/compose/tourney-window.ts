@@ -112,6 +112,22 @@ function lastCall(fields: Data, session: Data, facts: ZoneFacts): Data {
         ? null
         : { people: names.map((n) => ({ initial: initial(n.name) })), text: `${shown.join(", ")}${rest > 0 ? ` + ${String(rest)}` : ""}` }, // prettier-ignore
     points_text: pointsText(fields.points),
+    everyone: everyoneOf(list(fields.everyone), places),
+  };
+}
+
+/**
+ * Every name already in, for the final stretch's grid (#1184, r5-09c); `size` steps the grid down
+ * as the list grows, so a big session still fits its half of the stage.
+ */
+function everyoneOf(all: Data[], places: number | null): Data | null {
+  if (all.length === 0) return null;
+  const n = all.length;
+  return {
+    count: n,
+    left_text: places === null ? null : `${String(Math.max(0, places - n))} places left of ${String(places)}`, // prettier-ignore
+    size: n <= 9 ? "l" : n <= 24 ? "m" : "s",
+    names: all.map((p) => ({ name: String(p.name), initial: initial(p.name) })),
   };
 }
 

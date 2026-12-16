@@ -44,6 +44,11 @@ export interface ConsumerDeps {
   scenes?: SceneTicker;
   /** The event's flag `pizza.enabled` (on without it): Food off starts no Food moment (#918). */
   foodOn?: (tenant: string) => Promise<boolean>;
+  /**
+   * How long "Pizza is here" holds the full screen: Screen's setting `food_full_minutes` (#1184),
+   * read once per arrival; 5 without it.
+   */
+  foodFullMinutes?: (tenant: string) => Promise<number>;
 }
 
 /** One tenant event, run inside its tenant (the kit's subscribeTenants sets it). */
@@ -76,6 +81,8 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
   const timeZone = (await deps.timeZoneOf?.(e.tenant)) ?? "UTC";
   // Food off: an order's events still end its moments, but start none, as the bot posts nothing.
   const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
+  const foodFull =
+    e.type === "pizza.order.arrived" ? await deps.foodFullMinutes?.(e.tenant).catch(() => undefined) : undefined; // prettier-ignore
   await deps.db.tenant(async (c) => {
     // Any event may start a story: it waits out a test-run cleanup in flight (#1168).
     await waitStories(c);
@@ -110,7 +117,7 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
       if (agenda !== null) await storeAgenda(c, agenda);
       scenes = (await recordFact(c, e)) || agenda !== null;
       const touched = await recordSource(c, e);
-      await applyRules(c, deps.engine, e, now, food);
+      await applyRules(c, deps.engine, e, now, food, foodFull);
       await storyEvent({ c, engine: deps.engine, now }, e, food);
       if (touched !== null) await refreshBound(c, deps.engine, touched, now);
     }

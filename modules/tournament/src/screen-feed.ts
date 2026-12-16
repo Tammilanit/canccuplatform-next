@@ -15,11 +15,11 @@ import { installServiceIdentity } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
 import { standingsOf } from "./points.js";
-import { HYPE, changesAt, pick, raceTime, sessionPhase } from "./screen-phase.js";
+import { HYPE, changesAt, phaseUntil, pick, raceTime, sessionPhase } from "./screen-phase.js";
 import type { Candidate } from "./screen-phase.js";
 import { showFeed } from "./show-feed.js";
 import { showOf } from "./show.js";
-import { loadSession } from "./store.js";
+import { DEFAULT_TIMINGS, loadSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 import { isBracket, sessionName, sessionView } from "./views.js";
@@ -208,12 +208,15 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
     case "race":
       return raceRows(season);
     case "finalists":
-      return { cards: season.finalists };
+      // Each card's dwell is the tournament's (#1184); one saved before it has the default.
+      return { cards: season.finalists, card_seconds: l.t.settings.finalist_card_seconds ?? DEFAULT_TIMINGS.finalist_card_seconds }; // prettier-ignore
     case "champion":
       return {
         card: await finalCards(c, l, season),
         photo_url: season.winnerPhoto,
         podium: podiumOf(l.s.results),
+        // "16 played the cup" (#1184, r5-06): everyone with cup points.
+        played: season.standings.length,
       };
   }
 }
@@ -247,6 +250,9 @@ function bracketOf(l: Loaded | undefined) {
     matches: run.matches.map((m) => bracketMatch(run, m)),
   };
 }
+
+const isoOrNull = (t: number | null) =>
+  t === null || !Number.isFinite(t) ? null : new Date(t).toISOString();
 
 export async function screenFeed(c: SqlClient, nowDate: Date) {
   const now = nowDate.getTime();
@@ -296,6 +302,8 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
           },
           // When the phase began (#1089): the hottest phases hold the whole zone for a minute.
           since: phaseSince(chosen.kind, chosen.l, chosen.match),
+          // When its own hold ends (#1184): the bar inside its full-screen view drains to it.
+          until: isoOrNull(phaseUntil(chosen)),
           ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
         };
   const played = chosen?.kind === "live";

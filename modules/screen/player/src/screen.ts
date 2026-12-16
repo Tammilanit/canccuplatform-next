@@ -43,6 +43,7 @@ import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists, slideRows, turnFrames, turnPages } from "./tourney-motion.js";
 import { slideMoved } from "./row-slide.js";
 import { turnFoodViews } from "./food-views.js";
+import { fxFrame, syncEffects } from "./fx.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
@@ -139,6 +140,7 @@ export class Screen {
     // Between the ticks the bars glide on the same clock (glide.ts, #922).
     const frame = (): void => {
       glideFrame(this.root, this.host.serverNow());
+      fxFrame(this.root, this.host.serverNow());
       this.frame = requestAnimationFrame(frame);
     };
     if (typeof requestAnimationFrame === "function") this.frame = requestAnimationFrame(frame);
@@ -235,6 +237,7 @@ export class Screen {
     turnPages(this.root, now);
     turnFrames(this.root, now);
     countUps(this.root, motion === "none");
+    syncEffects(this.root, level);
     turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);

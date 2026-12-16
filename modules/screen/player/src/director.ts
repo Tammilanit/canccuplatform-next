@@ -6,8 +6,8 @@
  */
 
 const SURGE_JUMP_MS = 60_000;
-/** A new photo's pop slot (src/compose/photos.ts, POP_SECONDS). */
-const POP_MS = 10_000;
+/** A new photo's pop slot when its view names no start (src/compose/photos.ts, POP_MS). */
+const POP_MS = 45_000;
 
 const timeOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 
@@ -64,7 +64,9 @@ export function jumpAt(
     const until = jumpOf(w.widget, w.view, nowMs, director);
     const surge = w.widget === "hot_game";
     const span = surge ? SURGE_JUMP_MS : (ANY_ROTATION[w.widget] ?? POP_MS);
-    const from = until === null ? 0 : until - span;
+    // A pop names its slot's start (the event's `photo_pop_seconds`, #1184): the indicator fills over it.
+    const since = timeOf(w.widget === "photo" ? w.view.featured_since : w.widget === "photo_pop" ? w.view.since : null); // prettier-ignore
+    const from = until === null ? 0 : Number.isFinite(since) ? since : until - span;
     if (until !== null && (best === null || Number(!surge) < best.rank))
       best = { index, from, until, rank: Number(!surge) };
   }

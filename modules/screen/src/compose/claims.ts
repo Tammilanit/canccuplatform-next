@@ -102,6 +102,8 @@ const DEFAULT_CHAIN: Record<Override["kind"], Role[]> = {
   block: ["hero", "rail", "ticker"],
   overlay: ["overlay"],
 };
+/** The regions a claim asks for, in order: its own, else its kind's. */
+export const chainOf = (o: Override): string[] => o.regions ?? DEFAULT_CHAIN[o.kind];
 /** The roles a claim may take; `header` and `backdrop` are never claimed. */
 const CLAIMABLE = new Set<string>(["full", "hero", "rail", "venue_rail", "ticker", "overlay"]);
 
@@ -317,7 +319,7 @@ export function placeClaims(
       hidden.push(o.id);
       continue;
     }
-    const chain = (o.regions ?? DEFAULT_CHAIN[o.kind]).filter((r): r is Role => CLAIMABLE.has(r));
+    const chain = chainOf(o).filter((r): r is Role => CLAIMABLE.has(r));
     const role = chain.find((r) => {
       if (!regionOf.has(r) || held.has(r)) return false;
       if (r === "hero" && o.hero_min_share !== null && o.hero_min_share > heroShare) return false;

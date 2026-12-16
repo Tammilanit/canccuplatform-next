@@ -6,7 +6,7 @@
  */
 @layer canccu-base {
   /* The phase's own content sits above the confetti and the champion's gold. */
-  .canccu-widget__tourney > :not(.canccu-widget__tourney-confetti) {
+  .canccu-widget__tourney > :not(.canccu-widget__tourney-confetti, .canccu-widget__fx) {
     position: relative;
     z-index: 1;
   }

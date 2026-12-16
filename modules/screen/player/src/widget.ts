@@ -182,6 +182,9 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     const rest = Object.fromEntries(Object.entries(view).filter(([k]) => k !== "next_item"));
     return { ...rest, item: currentItem(view, nowMs) };
   }
+  // A full-screen tournament stage's own clock (#1184, r5-09a): the device's, as the clock's.
+  if (type === "tournament" && view.head_clock === true)
+    return { ...view, head_clock: clockFields({}, nowMs, timeZone) };
   // The nearby content's clock is the device's, as the clock widget's is (#780).
   if (type === "announcement" && view.aside != null)
     return { ...view, aside_clock: clockFields({ qr: null }, nowMs, timeZone) };
@@ -279,8 +282,10 @@ export function chipText(leftMs: number): string {
  */
 export function fillCountdowns(root: ParentNode, nowMs: number): void {
   for (const el of root.querySelectorAll<HTMLTimeElement>("time[datetime]")) {
-    // A bar's end is data for the bar, not a countdown of its own.
+    // A bar's end is data for the bar, and an effects layer's time is when its moment began (fx.ts):
+    // neither is a countdown, and a write here would also drop the layer's canvas.
     if (el.classList.contains("canccu-widget__bar-end")) continue;
+    if (el.classList.contains("canccu-widget__fx")) continue;
     const target = Date.parse(el.getAttribute("datetime") ?? "");
     if (Number.isNaN(target)) continue;
     const span = barSpan(el, target);

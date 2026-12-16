@@ -1,0 +1,85 @@
+/**
+ * A reached milestone opens full screen (#1184, decision 5; frames r5-03, r5-04): Screen's own
+ * claim on the zone that lists the `milestone` widget, for the event's `milestone_full_seconds`
+ * from when the mark was reached, the ticker kept; then the card plays in its box as before
+ * (milestones.ts) for the rest of its 5 minutes. It ranks under Moments' spotlights and
+ * announcements and the tournament's window (contracts/screen.md, The tournament's hero), so
+ * during a tournament's peak frame it waits under it, its clock running.
+ */
+import { DEFAULT_HOLDS, drainView } from "./arc.js";
+import type { Override } from "./claims.js";
+import { nextMark } from "./milestones.js";
+import type { MilestoneKind } from "./milestones.js";
+import { textOf } from "./widgets.js";
+import type { ZoneFacts } from "./widgets.js";
+
+/** Over the rotation and the tournament outside its window (50), under a crew spotlight (70). */
+export const MILESTONE_RANK = 60;
+const FULL_LABELS: Record<MilestoneKind, string> = {
+  online: "online at once",
+  hours: "hours played together",
+};
+const thousands = (n: number) => n.toLocaleString("en-US");
+
+/** When the full screen ends, while it holds; else null. */
+function fullUntil(facts: ZoneFacts): number | null {
+  const reached = Date.parse(String(facts.milestone?.reached_at));
+  const until = reached + (facts.holds ?? DEFAULT_HOLDS).milestoneMs;
+  const now = facts.now.getTime();
+  return Number.isFinite(reached) && reached <= now && now < until ? until : null;
+}
+
+export function milestoneClaim(facts: ZoneFacts): Override | null {
+  const m = facts.milestone;
+  const until = fullUntil(facts);
+  if (m == null || until === null) return null;
+  const kind = m.kind as MilestoneKind;
+  const reached = String(m.reached_at);
+  const next = nextMark(kind, Number(m.value));
+  const online = facts.stats?.online;
+  const tiles = [
+    ...(typeof online === "number" ? [{ value: thousands(online), label: "online now" }] : []),
+    ...(next === null ? [] : [{ value: kind === "hours" ? `${thousands(next)} h` : thousands(next), label: "the next mark" }]), // prettier-ignore
+  ];
+  return {
+    id: ["milestone", kind, String(m.value)].join(":"),
+    kind: "takeover",
+    zones: [],
+    rank: MILESTONE_RANK,
+    template: "milestone",
+    content: {
+      ...m,
+      full: {
+        kicker: "New record",
+        label: FULL_LABELS[kind],
+        reached_text: `reached ${textOf(reached, facts) ?? ""}`,
+        tiles: tiles.length === 0 ? null : tiles,
+      },
+      // The bar of its own minute (decision 3) and the celebration (effects, the player's fx.ts).
+      drain: drainView({ from: Date.parse(reached), until }, "hold"),
+      fx: { kinds: "fireworks-confetti-sparkles", from: reached },
+    },
+    starts_at: reached,
+    ends_at: null,
+    regions: ["full"],
+    expires_at: new Date(until).toISOString(),
+    sound: null,
+    steps: null,
+    on_end: "resume",
+    effect: null,
+    hero_min_share: null,
+    keep_ticker: true,
+    source_module: "screen",
+    source_ref: reached,
+    covers: ["milestone"],
+  };
+}
+
+/** The zone's claims with a milestone's full screen among them while it holds. */
+export function withMilestone(claims: Override[], facts: ZoneFacts): Override[] {
+  const claim = milestoneClaim(facts);
+  return claim === null ? claims : [...claims, claim];
+}
+
+/** When the full screen hands over to the box: the zone is built again then. */
+export const milestoneTurn = (facts: ZoneFacts): number | null => fullUntil(facts);

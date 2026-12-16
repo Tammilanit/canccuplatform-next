@@ -321,6 +321,21 @@ describe("the showcase", () => {
     );
     expect(isShowcase(surging)).toBe(true);
   });
+
+  it("is a photo popping in the hero, so the Dashboard's pop takes two by two boxes (#1184, r5-05)", () => {
+    const regions = build();
+    const withView = (widget: string, view: Record<string, unknown>) =>
+      regions.map(
+        (r) =>
+        r.role !== "hero"
+          ? r
+          : { ...r, widgets: [{ ...(r.widgets[0] as RegionView["widgets"][number]), widget, view: { qr: null, stale: false, empty: false, ...view } }] }, // prettier-ignore
+      );
+    expect(isShowcase(withView("photo", { featured: true }))).toBe(true);
+    expect(isShowcase(withView("photo", { featured: false }))).toBe(false);
+    expect(isShowcase(withView("photo_pop", { until: "2026-03-14T18:41:00Z" }))).toBe(true);
+    expect(isShowcase(withView("photo_pop", { empty: true }))).toBe(false);
+  });
 });
 
 describe("agenda_now's later", () => {
