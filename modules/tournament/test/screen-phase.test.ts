@@ -5,6 +5,7 @@ import {
   CHAMPION_HOLD_MS,
   FINALISTS_AHEAD_MS,
   LOBBY_HOLD_MS,
+  REVEAL_HOLD_MS,
   changesAt,
   sessionPhase,
 } from "../src/screen-phase.js";
@@ -196,5 +197,190 @@ describe("every phase change has a wake-up in changesAt (#1225)", () => {
       for (let t = min(-180); t < min(300); t += MIN) shown.add(kindAt(l, t, ready));
     const kinds = ["champion", "reveal", "scoring", "live", "called", "teams", "lobby", "finalists", "last_call"]; // prettier-ignore
     expect(kinds.filter((k) => !shown.has(k))).toEqual([]);
+  });
+});
+
+// Recurring finding #1234: a phase coming back after a later one (the final's reveal after a short
+// champion hold, #1227) or one that never shows with some settings (the finalist intro inside the
+// final's open lobby, #1220). The timings are settings with ranges, so each session's evening runs
+// with every setting at its minimum, default and maximum (settings.ts), all combined.
+describe("the phases run forwards for every timing setting (#1237)", () => {
+  const RANGES = {
+    champion_minutes: [1, 10, 60],
+    finalist_intro_minutes: [0, 10, 60],
+    finalist_card_seconds: [5, 10, 60],
+    lobby_minutes: [0, 15, 120],
+    last_call_minutes: [0, 30, 240],
+  };
+  type Timings = Record<keyof typeof RANGES, number>;
+  const GRID = Object.entries(RANGES).reduce<Timings[]>(
+    (acc, [key, values]) => acc.flatMap((t) => values.map((v) => ({ ...t, [key]: v }))),
+    [{} as Timings],
+  );
+  const DEFAULTS = Object.fromEntries(Object.entries(RANGES).map(([k, v]) => [k, v[1]])) as Timings; // prettier-ignore
+
+  type Over = Record<string, unknown>;
+  type Steps = [number, Over][];
+  const iso = (m: number) => new Date(min(m)).toISOString();
+  /** Sign-up closes 10 minutes before the start; a final has no sign-up, its finalists play. */
+  const CLOSE = -10;
+  // The schedule (schedule.ts): the last call goes out last_call_minutes before the close (none at
+  // 0: the close comes first) and the lobby opens lobby_minutes before the start.
+  const schedule = (t: Timings, signUp: boolean): Steps => [
+    ...(signUp && t.last_call_minutes > 0 ? [[CLOSE - t.last_call_minutes, { last_call_at: iso(CLOSE - t.last_call_minutes) }] as [number, Over]] : []), // prettier-ignore
+    ...(signUp ? [[CLOSE, { status: "registration_closed" }] as [number, Over]] : []),
+    [-t.lobby_minutes, { lobby_opened_at: iso(-t.lobby_minutes), rooms: { lobby: "room_1" } }],
+  ];
+  // The game master's buttons, the same minutes at every setting.
+  const steps = (names: string[]) => ({ state: "open", steps: names.map((step) => ({ step, state: "done" })), matches: [] }); // prettier-ignore
+  const buttons: Steps = [
+    [2, { run: steps(["make_teams"]) }],
+    [4, { run: steps(["make_teams", "announce"]) }],
+  ];
+  const heat: Steps = [
+    ...buttons,
+    [
+      6,
+      { run: { state: "locked", steps: [], matches: [{ id: "m1", round: 1, state: "playing" }] } },
+    ],
+    [40, { run: { state: "locked", steps: [], matches: [{ id: "m1", round: 1, state: "scoring" }] } }], // prettier-ignore
+    [45, { status: "finished", reveal: { at: iso(45), results: [{}, {}, {}] } }],
+  ];
+  // Four sides: round 1's two matches scored and revealed one by one, then the bracket's final.
+  const bracketRun = (...states: string[]) => ({
+    state: "locked",
+    steps: [],
+    format: null,
+    rounds: [
+      { number: 1, match_ids: ["m1", "m2"] },
+      { number: 2, match_ids: ["m3"] },
+    ],
+    matches: states.map((state, i) => ({ id: `m${i + 1}`, round: i < 2 ? 1 : 2, state, games: [] })), // prettier-ignore
+  });
+  const revealOf = (m: number, match_id: string) => ({ at: iso(m), match_id, awards: [], results: [{}, {}] }); // prettier-ignore
+  const bracket: Steps = [
+    ...buttons,
+    [6, { run: bracketRun("playing", "playing") }],
+    [20, { run: bracketRun("scoring", "playing") }],
+    [22, { run: bracketRun("scored", "playing"), reveal: revealOf(22, "m1") }],
+    [24, { run: bracketRun("scored", "scoring") }],
+    [26, { run: bracketRun("scored", "scored", "playing"), reveal: revealOf(26, "m2") }],
+    [50, { run: bracketRun("scored", "scored", "scoring") }],
+    [55, { status: "finished", reveal: revealOf(55, "m3") }],
+  ];
+
+  interface Script {
+    name: string;
+    final: boolean;
+    template: string;
+    signUp: boolean;
+    game: Steps;
+    /** The phases it shows at any setting, besides the last call and the finalists. */
+    kinds: string[];
+  }
+  const played = ["lobby", "teams", "called", "live", "scoring"];
+  const SCRIPTS: Script[] = [
+    { name: "solo heat", final: false, template: "ffa", signUp: true, game: heat, kinds: [...played, "reveal"] }, // prettier-ignore
+    { name: "bracket", final: false, template: "single_elimination", signUp: true, game: bracket, kinds: [...played, "reveal"] }, // prettier-ignore
+    { name: "the final with finalists", final: true, template: "ffa", signUp: false, game: heat, kinds: [...played, "champion"] }, // prettier-ignore
+    { name: "the final, a bracket", final: true, template: "single_elimination", signUp: false, game: bracket, kinds: [...played, "champion"] }, // prettier-ignore
+    { name: "a lobby nobody runs", final: false, template: "ffa", signUp: true, game: [], kinds: ["lobby"] }, // prettier-ignore
+  ];
+
+  /** The phases the settings allow: an open lobby has the hero over the last call (#1068). */
+  const allowed = (sc: Script, t: Timings) => [
+    ...sc.kinds,
+    ...(sc.signUp && t.last_call_minutes > 0 && CLOSE - t.last_call_minutes < -t.lobby_minutes ? ["last_call"] : []), // prettier-ignore
+    ...(sc.final && t.finalist_intro_minutes > 0 ? ["finalists"] : []),
+  ];
+
+  /** The session at each minute of the evening: the base with every step due by then. */
+  function* evening(sc: Script, t: Timings): Generator<[number, Loaded]> {
+    const due = [...schedule(t, sc.signUp), ...sc.game].sort((a, b) => a[0] - b[0]);
+    let s: Over = {
+      status: sc.signUp ? "registration_open" : "registration_closed",
+      is_final: sc.final,
+      starts_at: START,
+      registration_closes_at: new Date(min(CLOSE)),
+      registration_reopened_until: null,
+      lobby_opened_at: null,
+      rooms: {},
+      last_call_at: null,
+      reveal: null,
+      run: steps([]),
+      settings: { template: sc.template },
+    };
+    for (let m = -300; m < 150; m++) {
+      for (let next = due[0]; next !== undefined && next[0] <= m; next = due[0]) {
+        due.shift();
+        s = { ...s, ...next[1] };
+      }
+      const registrations = [signUp("u_p1"), signUp("u_p2")];
+      yield [min(m), { s, t: { settings: t }, registrations, matches: [] } as unknown as Loaded];
+    }
+  }
+
+  // The flow's order. The lobby is in it twice: the final's intro plays over its open lobby until
+  // the start and hands back to it then (#1183, #1220). A bracket's reveal between its rounds plays
+  // over the bracket (#1090), so its matches' live, scoring and reveal are one stage.
+  const FLOW = ["last_call", "lobby", "finalists", "lobby after the start", "teams", "called", "playing", "reveal", "champion"]; // prettier-ignore
+  const stageOf = (kind: string, l: Loaded, now: number) => {
+    if (kind === "lobby") return now < START.getTime() ? "lobby" : "lobby after the start";
+    if (kind === "live" || kind === "scoring") return "playing";
+    return kind === "reveal" && l.s.status !== "finished" ? "playing" : kind;
+  };
+  const label = (t: Timings) =>
+    `champion ${t.champion_minutes}, intro ${t.finalist_intro_minutes}, card ${t.finalist_card_seconds}, lobby ${t.lobby_minutes}, last call ${t.last_call_minutes}`; // prettier-ignore
+  const minute = (now: number) => (now - START.getTime()) / 60_000;
+
+  /** Each evening's first step backwards in the flow, and the allowed phases it never showed. */
+  function check(phase: typeof sessionPhase, grid: Timings[]) {
+    const backwards: string[] = [];
+    const missing: string[] = [];
+    for (const t of grid)
+      for (const sc of SCRIPTS) {
+        const shown = new Set<string>();
+        let latest = -1;
+        let back: string | null = null;
+        for (const [now, l] of evening(sc, t)) {
+          const c = phase(l, now, sc.final);
+          if (c === null) continue;
+          shown.add(c.kind);
+          const stage = stageOf(c.kind, l, now);
+          const rank = FLOW.indexOf(stage);
+          back ??= rank < latest ? `${stage} after ${FLOW[latest]} at minute ${minute(now)}` : null;
+          latest = Math.max(latest, rank);
+        }
+        if (back !== null) backwards.push(`${sc.name} (${label(t)}): ${back}`);
+        const never = allowed(sc, t).filter((k) => !shown.has(k));
+        if (never.length > 0) missing.push(`${sc.name} (${label(t)}): never ${never.join(", ")}`);
+      }
+    return { backwards, missing };
+  }
+
+  test("the grid holds each setting's minimum, default and maximum, combined", () => {
+    expect(GRID).toHaveLength(3 ** 5);
+    expect(GRID).toContainEqual(DEFAULTS);
+  });
+
+  test("every evening runs forwards and shows each phase its settings allow", () => {
+    expect(check(sessionPhase, GRID)).toEqual({ backwards: [], missing: [] });
+  });
+
+  // The test's own teeth: sessionPhase with #1227's champion fix undone, where the final's reveal
+  // still holds its 5 minutes once a shorter champion hold has ended.
+  test("a reveal back after a 3-minute champion fails it", () => {
+    const beforeFix: typeof sessionPhase = (l, now, ready) => {
+      const c = sessionPhase(l, now, ready);
+      const ended = new Date((l.s.reveal as { at?: string } | null)?.at ?? NaN).getTime();
+      const held = l.s.status === "finished" && now - ended < REVEAL_HOLD_MS;
+      return c === null && held ? { kind: "reveal", l } : c;
+    };
+    const short = { ...DEFAULTS, champion_minutes: 3 };
+    expect(check(beforeFix, [short]).backwards).toEqual([
+      `the final with finalists (${label(short)}): reveal after champion at minute 48`,
+      `the final, a bracket (${label(short)}): reveal after champion at minute 58`,
+    ]);
+    expect(check(beforeFix, GRID).backwards).not.toEqual([]);
   });
 });
