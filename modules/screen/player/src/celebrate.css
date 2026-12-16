@@ -41,9 +41,10 @@
     font-size: calc(7.4 * var(--canccu-u));
     font-weight: 800;
   }
+  /* Never under the screens' type floor (2.5 % of the short side), in a small box too. */
   .canccu-widget--milestone .canccu-widget__reached {
     margin: 0;
-    font-size: calc(2.4 * var(--canccu-u));
+    font-size: max(2.5vmin, calc(2.4 * var(--canccu-u)));
     color: var(--canccu-color-text-muted, currentColor);
     opacity: 0.85;
   }

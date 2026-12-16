@@ -7,8 +7,12 @@
  * stand still at calm, at none and with reduced motion. Sizes are the frame's pixels over 10.8.
  */
 @layer canccu-base {
-  :is(.canccu-widget__pop, .canccu-widget--photo_pop .canccu-widget__photo) {
+  /* The wall's pop keeps its place over the wall (wall.css); the box's photo is in its flow. */
+  .canccu-widget--photo_pop .canccu-widget__photo {
     position: relative;
+  }
+
+  :is(.canccu-widget__pop, .canccu-widget--photo_pop .canccu-widget__photo) {
     display: flex;
     flex-direction: column;
     align-items: center;
