@@ -2382,8 +2382,11 @@
     font-size: var(--canccu-text-sm);
     font-weight: 600;
   }
+  /* A small basis, so a quiet part's words wrap inside it before the parts take a second row: a
+     field's strip keeps one row in a narrow column; a long strip on a phone still wraps. */
   .canccu-strip__part {
-    flex: 1 1 auto;
+    flex: 1 1 6rem;
+    min-width: 0;
     padding: 0.375rem 0.625rem;
     background: var(--canccu-tint);
     color: var(--canccu-color-text);
