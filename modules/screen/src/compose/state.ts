@@ -323,8 +323,7 @@ export async function composeZone(
     : { stage: null, covers: [] };
   if (stage !== null) display.stage = stage;
   display.smoothness = read.zone.smoothness ?? "smooth";
-  // The level's and the phase's next change, the highlight's and a tint's end rebuild the zone
-  // then, as a content widget's does: a pinned level never names the phase's.
+  // The level's, the phase's, the highlight's and a tint's next change rebuild the zone (a pinned level never names the phase's).
   const tintEnds = stage?.tint == null ? null : Date.parse(stage.tint.until);
   const day = [nextPhaseAt(items, at.getTime()), highlightChangeAt(items, at.getTime())];
   // A claim's end too: the hero a claim grew, and the regions it held, go back only on a rebuild.
