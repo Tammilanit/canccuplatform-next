@@ -99,3 +99,102 @@ describe("the final's phases (#1183)", () => {
     expect(changesAt([lobby], min(-7))).toBe(min(0));
   });
 });
+
+// Recurring finding #1223: a phase boundary `sessionPhase` uses but `changesAt` does not list
+// leaves the screen on a stale phase until some event happens to come (#1220: the finalist intro
+// outstayed the final's start). Every phase change by the clock alone must have its wake-up.
+describe("every phase change has a wake-up in changesAt (#1225)", () => {
+  const MIN = 60_000;
+  const at = (m: number, s = 0) => new Date(min(m) + s * 1000);
+  type Over = Record<string, unknown>;
+  const build = (over: Over, run: Over | null = { state: "open", steps: [], matches: [] }) => {
+    const l = session();
+    const s = { ...l.s, run, settings: { template: "ffa" }, ...over };
+    return { ...l, s } as unknown as Loaded;
+  };
+  const step = (...names: string[]) => ({ state: "open", steps: names.map((n) => ({ step: n, state: "done" })), matches: [] }); // prettier-ignore
+  const noLobby = { lobby_opened_at: null, rooms: {} };
+  const lobbyAt = (m: number) => ({ lobby_opened_at: at(m), rooms: { lobby: "room_1" } });
+  const final = (over: Over) => build({ is_final: true, ...noLobby, ...over }, null);
+  const finished = (when: Date, over: Over = {}) =>
+    build({ status: "finished", reveal: { at: when.toISOString(), results: [{}, {}, {}] }, ...over }, null); // prettier-ignore
+  // A bracket mid-run: round 1's match m1 scored and revealed, so the bracket is back after its run.
+  const bracket = (when: Date, round: number, awards: unknown[] = []) => {
+    const matches = [
+      { id: "m1", round, state: "scored", games: [] },
+      { id: "m2", round, state: "playing", games: [] },
+    ];
+    const run = { state: "locked", steps: [], matches, rounds: [{ number: 3 }], format: null };
+    const reveal = { at: when.toISOString(), match_id: "m1", awards, results: [{}, {}] };
+    return build({ settings: { template: "single_elimination" }, reveal }, run);
+  };
+
+  /** The sessions of an evening, each with whether its tournament confirmed the finalists. */
+  const evening: [string, Loaded, boolean][] = [
+    ["solo, lobby opened 15 min ahead (default)", build(lobbyAt(-15)), false],
+    ["solo, lobby opened at the start (lobby_minutes 0)", build(lobbyAt(0)), false],
+    ["solo, lobby opened 2 h ahead (lobby_minutes 120)", build(lobbyAt(-120)), false],
+    ["solo, nobody signed up", { ...build(lobbyAt(-15)), registrations: [] }, false],
+    ["solo, last call", build({ status: "registration_open", ...noLobby, last_call_at: at(-60) }), false], // prettier-ignore
+    ["solo, teams made", build(lobbyAt(-15), step("make_teams")), false],
+    ["solo, match called", build(lobbyAt(-15), step("make_teams", "announce")), false],
+    ["solo, live", build({}, { state: "locked", steps: [], matches: [{ id: "m1", round: 1, state: "playing" }] }), false], // prettier-ignore
+    ["solo, scoring", build({}, { state: "locked", steps: [], matches: [{ id: "m1", round: 1, state: "scoring" }] }), false], // prettier-ignore
+    ["solo, finished on the minute", finished(at(60)), false],
+    ["solo, finished off the minute", finished(at(60, 27)), false],
+    ["bracket, early round revealed (12 s)", bracket(at(40, 30), 1), false],
+    ["bracket, early round with awards", bracket(at(40, 50), 1, [{}]), false],
+    ["bracket, semi-final revealed", bracket(at(70, 5), 2, [{}]), true],
+    ["final, finalists, lobby not open", final({}), true],
+    ["final, finalists, lobby 15 min ahead (default)", final(lobbyAt(-15)), true],
+    ["final, finalists, lobby 5 min ahead", final(lobbyAt(-5)), true],
+    ["final, finalists, lobby at the start", final(lobbyAt(0)), true],
+    ["final, finalists, starts off the minute", final({ starts_at: at(0, 30), ...lobbyAt(-15) }), true], // prettier-ignore
+    ["final, finalists not confirmed", final(lobbyAt(-15)), false],
+    ["final, finished", final({ status: "finished", reveal: { at: at(150).toISOString() } }), true],
+    ["final, finished off the minute", final({ status: "finished", reveal: { at: at(150, 41).toISOString() } }), true], // prettier-ignore
+    ["cancelled", build({ status: "cancelled" }), false],
+  ];
+
+  const kindAt = (l: Loaded, t: number, ready: boolean) => sessionPhase(l, t, ready)?.kind ?? null;
+
+  /** The phase changes between two reads a minute apart that the earlier read names no wake-up for. */
+  function missed(wakeUp: typeof changesAt, from = min(-180), to = min(300)): string[] {
+    const out: string[] = [];
+    for (const [name, l, ready] of evening)
+      for (let t = from; t < to; t += MIN) {
+        const [before, after] = [kindAt(l, t, ready), kindAt(l, t + MIN, ready)];
+        if (before === after) continue;
+        const next = wakeUp([l], t);
+        if (next === null || next > t + MIN)
+          out.push(`${name}: ${String(before)} → ${String(after)} after ${new Date(t).toISOString()}, wake-up ${next === null ? "none" : new Date(next).toISOString()}`); // prettier-ignore
+      }
+    return out;
+  }
+
+  test("each phase change names a wake-up within the minute it happens in", () => {
+    expect(missed(changesAt)).toEqual([]);
+    // Reads off the minute see the same boundaries from the other side.
+    expect(missed(changesAt, min(-180) + 29_500)).toEqual([]);
+  });
+
+  // The test's own teeth: changesAt as it was before #1220, without the start, must fail it.
+  test("a changesAt without the start misses the finalist intro's hand-over", () => {
+    const starts = new Set(evening.map(([, l]) => new Date(l.s.starts_at).getTime()));
+    const withoutStart: typeof changesAt = (sessions, now) => {
+      const next = changesAt(sessions, now);
+      return next !== null && starts.has(next) ? changesAt(sessions, next) : next;
+    };
+    expect(missed(withoutStart)).toContain(
+      `final, finalists, lobby 15 min ahead (default): finalists → lobby after ${at(-1).toISOString()}, wake-up ${at(10).toISOString()}`,
+    );
+  });
+
+  test("every phase shows at some minute of the evening with the default settings", () => {
+    const shown = new Set<string | null>();
+    for (const [, l, ready] of evening)
+      for (let t = min(-180); t < min(300); t += MIN) shown.add(kindAt(l, t, ready));
+    const kinds = ["champion", "reveal", "scoring", "live", "called", "teams", "lobby", "finalists", "last_call"]; // prettier-ignore
+    expect(kinds.filter((k) => !shown.has(k))).toEqual([]);
+  });
+});
