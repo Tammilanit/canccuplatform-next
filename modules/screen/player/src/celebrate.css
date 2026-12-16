@@ -72,7 +72,7 @@
     padding: calc(1.6 * var(--canccu-u));
     border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
     border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+    background: var(--canccu-fx-ground);
   }
   .canccu-widget--milestone > .canccu-widget__tiles strong {
     font-family: var(--canccu-font-display);
