@@ -2370,4 +2370,86 @@
   .canccu-i--flag {
     --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");
   }
+
+  /* A hold's timing strip beside its field (#1184, r5-08a): the full-screen part lit, the rest
+     quiet, so the organiser reads what the value does at a glance. */
+  .canccu-strip {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+    border-radius: var(--canccu-radius);
+    overflow: hidden;
+    font-size: var(--canccu-text-sm);
+    font-weight: 600;
+  }
+  .canccu-strip__part {
+    flex: 1 1 auto;
+    padding: 0.375rem 0.625rem;
+    background: var(--canccu-tint);
+    color: var(--canccu-color-text);
+  }
+  .canccu-strip__part--full {
+    flex: 0 1 auto;
+    background: var(--canccu-color-primary);
+    color: var(--canccu-on-primary);
+  }
+  /* "What the hall sees" (r5-08a): a column of sketches beside the card's fields. */
+  .canccu-card--previews {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    column-gap: 1.5rem;
+  }
+  .canccu-card--previews > :not(.canccu-previews) {
+    grid-column: 1;
+  }
+  .canccu-previews {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .canccu-previews__title {
+    margin: 0;
+    font-size: var(--canccu-text-lg);
+    font-weight: 600;
+  }
+  .canccu-previews__item {
+    margin: 0;
+    font-size: var(--canccu-text-sm);
+    color: var(--canccu-ink-muted);
+  }
+  .canccu-previews__sketch {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.25rem;
+    border-radius: var(--canccu-radius);
+    background: color-mix(in srgb, var(--canccu-color-text) 8%, var(--canccu-raised));
+  }
+  .canccu-previews__box,
+  .canccu-previews__line {
+    fill: color-mix(in srgb, var(--canccu-color-text) 22%, transparent);
+  }
+  .canccu-previews__lit {
+    fill: var(--canccu-color-primary);
+  }
+  .canccu-previews__warm {
+    fill: color-mix(in srgb, #f6c453 70%, transparent);
+  }
+  .canccu-previews__qr {
+    fill: #fff;
+  }
+  @media (max-width: 60rem) {
+    .canccu-card--previews {
+      display: block;
+    }
+    .canccu-previews {
+      margin-top: 1rem;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .canccu-previews__item {
+      flex: 1 1 10rem;
+    }
+  }
 }

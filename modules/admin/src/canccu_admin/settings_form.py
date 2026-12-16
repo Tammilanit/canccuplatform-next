@@ -14,6 +14,7 @@ from canccu_kit.ui import esc, notice
 from .declarations import Group, Setting
 from .forms import control_value, field_html, label_parts
 from .pages import BASE
+from .previews import previews_html
 
 UNANSWERED = "The platform didn't answer. Your change is still in the form."
 
@@ -48,7 +49,8 @@ def _fields(settings: list[Setting], values: Mapping[str, Any], stored: Mapping[
     pair: list[str] = []
     for s in settings:
         field = field_html(s, values.get(s.key), stored.get(s.key))
-        if s.type in ("integer", "number"):
+        # A field with its timing strip takes the row alone (r5-08a), the strip beside it.
+        if s.type in ("integer", "number") and not s.strip:
             pair.append(field)
             if len(pair) == 2:
                 out.append(f'<div class="canccu-form__row">{"".join(pair)}</div>')
@@ -93,10 +95,11 @@ def settings_form(
     is saved; `href` is the form's own page, where Undo goes without the script."""
     by_key = {s.key: s for s in settings}
     cards = "".join(
-        f'<section class="canccu-card"><h2 class="canccu-card__title">{esc(g.label)}</h2>'
+        f'<section class="canccu-card{" canccu-card--previews" if g.previews else ""}">'
+        f'<h2 class="canccu-card__title">{esc(g.label)}</h2>'
         + (f'<p class="canccu-card__desc">{esc(g.description)}</p>' if g.description else "")
         + f'<div class="canccu-form">{_fields([by_key[k] for k in g.keys], values, stored)}'
-        "</div></section>"
+        f"</div>{previews_html(g.previews)}</section>"
         for g in groups
     )
     # Saved and a change are never shown together (sheet 4): the script hides Saved at the first

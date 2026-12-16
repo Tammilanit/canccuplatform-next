@@ -162,6 +162,7 @@ def field_html(s: Setting, value: Any, was: Any = _SAME) -> str:
         label = f"{label} ({unit})"
     if s.type == "integer":
         control = controls.stepper(control, fid)
+    after += strip_html(s, value, unit)
     error = ""
     if required(s) and not (s.choices or s.choices_from):
         why = html.escape(_error(s))
@@ -273,3 +274,26 @@ def from_form(declared: list[Setting], form: Any) -> dict[str, Any]:
         else:
             values[s.key] = str(raw)
     return values
+
+
+_SHORT_UNITS = {"minutes": "min", "seconds": "s"}
+
+
+def strip_html(s: Setting, value: Any, unit: str) -> str:
+    """The small timing strip beside a hold's field (#1184, r5-08a): its full-screen part lit, and
+    `{value}` the field's value with its unit, which settings.js keeps in step as it changes."""
+    if not s.strip:
+        return ""
+    short = _SHORT_UNITS.get(unit, unit)
+    shown = html.escape(f"{value} {short}".strip())
+    mark = (
+        f'<span data-canccu-strip-value data-canccu-strip-unit="{html.escape(short)}">{shown}'
+        "</span>"
+    )
+    parts = "".join(
+        f'<span class="canccu-strip__part{" canccu-strip__part--full" if full else ""}">'
+        + mark.join(html.escape(piece) for piece in text.split("{value}"))
+        + "</span>"
+        for text, full in s.strip
+    )
+    return f'<div class="canccu-strip" aria-hidden="true">{parts}</div>'
