@@ -288,18 +288,9 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
   });
 }
 
+const CSS = ["ui", "tournament", "card", "hub", "desk", "teams", "setup", "settings", "format", "scoring", "footage"]; // prettier-ignore
 const TYPES: Record<string, string> = {
-  "ui.css": "text/css; charset=utf-8",
-  "tournament.css": "text/css; charset=utf-8",
-  "card.css": "text/css; charset=utf-8",
-  "hub.css": "text/css; charset=utf-8",
-  "desk.css": "text/css; charset=utf-8",
-  "teams.css": "text/css; charset=utf-8",
-  "setup.css": "text/css; charset=utf-8",
-  "settings.css": "text/css; charset=utf-8",
-  "format.css": "text/css; charset=utf-8",
-  "scoring.css": "text/css; charset=utf-8",
-  "footage.css": "text/css; charset=utf-8",
+  ...Object.fromEntries(CSS.map((name) => [`${name}.css`, "text/css; charset=utf-8"])),
   "tournament.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();
