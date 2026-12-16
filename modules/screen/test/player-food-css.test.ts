@@ -149,3 +149,23 @@ describe("food.css, the claim's headings (#1006)", () => {
     );
   });
 });
+
+describe("food.css, the hero's two views (#1183, #1226)", () => {
+  const HERO = `.canccu-region[data-role="hero"] > ${BOX}`;
+  const turn = rulesOf(`.canccu-layout:not([data-motion="none"]) ${HERO} > *`);
+  const hidden = rulesOf(`${HERO}:not(.canccu-food--join) > .canccu-widget__join`);
+  const fade = Number(/opacity (\d+)ms/.exec(turn)?.[1]);
+
+  // #1226: `visibility 0s` hid the outgoing view at once, so only the incoming one faded.
+  it("cross-fades both ways: the hidden view's visibility waits for its fade-out", () => {
+    expect(fade).toBeGreaterThan(0);
+    expect(hidden).toMatch(/visibility:\s*hidden;/);
+    const delay = /--canccu-food-hide-after:\s*(\d+)ms;/.exec(hidden)?.[1];
+    expect(Number(delay)).toBe(fade);
+    expect(turn).toMatch(/visibility 0s var\(--canccu-food-hide-after, 0s\)/);
+  });
+
+  it("turns the views with no fade at motion none (and so with reduced motion)", () => {
+    expect(rulesOf(`${HERO} > *`)).not.toMatch(/transition/);
+  });
+});
