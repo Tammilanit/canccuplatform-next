@@ -48,6 +48,13 @@ describe("the food box's arrived state (r5-02)", () => {
     expect(foodView([order({ state: "open", closes_at: "2026-12-11T22:00:00Z" })], facts, true)?.arrived).toBeNull(); // prettier-ignore
   });
 
+  it("leaves the card out while another order is shown, so the box keeps every order's row", () => {
+    const next = order({ id: "po_3", seq: 3, state: "placed", arrived_at: null, estimate_at: "2026-12-11T22:10:00Z" }); // prettier-ignore
+    const v = foodView([order(), next], facts, true);
+    expect(v?.orders).toHaveLength(2);
+    expect(v?.arrived).toBeNull();
+  });
+
   it("counts the minutes since it arrived on the device and draws the quiet card", () => {
     const v = foodView([order()], facts, true) ?? {};
     const live = liveView("food_status", v, NOW, "Europe/Helsinki");

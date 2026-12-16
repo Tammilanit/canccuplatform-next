@@ -46,8 +46,9 @@ function arrivedOf(
   facts: ZoneFacts,
   names: boolean,
 ): Record<string, unknown> | null {
-  // prettier-ignore
   if (view.state !== "arrived") return null;
+  // The card takes the whole box: with another order shown, the box keeps every order's row.
+  if ((view.orders as unknown[]).length > 1) return null;
   const x = orders.find((o) => o.state === "arrived" && o.seq === view.seq && o.pizzeria_name === view.pizzeria_name); // prettier-ignore
   if (x === undefined) return null;
   const place = x.pickup?.trim() ? x.pickup.trim() : null;
