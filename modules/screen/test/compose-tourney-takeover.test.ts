@@ -141,8 +141,8 @@ describe("the tournament's window owns the hero (#1089)", () => {
     for (const kind of ["finalists", "champion"]) {
       const claim = tourneyClaim(facts(feed(kind, 20)), [info()]);
       expect(claim?.rank).toBe(50);
-      // The champion is full screen as drawn (#1184, r5-06); the finalists' place is the arc's.
-      expect(claim?.regions).toEqual(kind === "champion" ? ["full"] : ["full", "hero", "rail"]);
+      // The champion is full screen first (#1184, r5-06); the finalists' place is the arc's.
+      expect(claim?.regions).toEqual(["full", "hero", "rail"]);
       expect(claim?.main_hero).toBe(false);
     }
   });
@@ -198,6 +198,32 @@ describe("the tournament's window owns the hero (#1089)", () => {
     // The last call is not a hot phase: it makes room for the announcement at once.
     const lastCall = place("dashboard", feed("last_call", 20), [info()]);
     expect(lastCall.roleOf(lastCall.story)).toBe("hero");
+  });
+
+  it("steps the champion and the finalist intro's full stages down under a higher claim (#1184)", () => {
+    // An Info announcement in the rail during the champion's hold: the champion takes the hero.
+    const champ = place("dashboard", feed("champion", 20), [info()]);
+    expect(champ.roleOf(champ.story)).toBe("hero");
+    expect(champ.shown(champ.story)).toBe(true);
+    expect(champ.shown("ov_info")).toBe(true);
+    // Alone it keeps the whole screen.
+    const alone = place("dashboard", feed("champion", 20), []);
+    expect(alone.roleOf(alone.story)).toBe("full");
+    // A Moments moment in the hero during the intro's opening and its final stretch: the rail.
+    const spot = moment("ov_spot", { rank: 70, template: "standings", content: { title: "Standings" }, regions: ["hero"] }); // prettier-ignore
+    const base = feed("finalists", 10).phase;
+    if (base === null) throw new Error("no phase");
+    const until = new Date(NOW.getTime() + 590_000).toISOString();
+    const intro: TourneyFeed = { ...feed("finalists", 10), phase: { ...base, until, cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 } }; // prettier-ignore
+    expect(tourneyClaim(facts(intro))?.keep_header).toBe(false);
+    const opening = place("dashboard", intro, [spot]);
+    expect(opening.roleOf("ov_spot")).toBe("hero");
+    expect(opening.roleOf(opening.story)).toBe("rail");
+    expect(opening.shown(opening.story)).toBe(true);
+    const near = new Date(NOW.getTime() + 120_000).toISOString();
+    const last: TourneyFeed = { ...intro, phase: { ...base, until: near } };
+    const stretch = place("dashboard", last, [spot]);
+    expect(stretch.roleOf(stretch.story)).toBe("rail");
   });
 
   it("builds the zone again when the hot phase's first minute ends", () => {

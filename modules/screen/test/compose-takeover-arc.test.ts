@@ -93,14 +93,14 @@ describe("the tournament's timed takeovers", () => {
 
   it("the last call: full with its bar, then the hero, then the final stretch", () => {
     const open = tourneyClaim(facts(lastCall, 30));
-    expect(open?.regions).toEqual(["full"]);
+    expect(open?.regions).toEqual(["full", "hero", "rail"]);
     expect(open?.content.drain).toEqual({ at: iso(90), end: iso(180), stage: "opening" });
     expect(open?.content.stage).toBe("opening");
     const box = tourneyClaim(facts(lastCall, 600));
     expect(box?.regions).toEqual(["hero", "rail"]);
     expect(box?.content.drain).toBeNull();
     const last = tourneyClaim(facts(lastCall, CLOSE - 100));
-    expect(last?.regions).toEqual(["full"]);
+    expect(last?.regions).toEqual(["full", "hero", "rail"]);
     expect(last?.content.drain).toEqual({ at: iso(CLOSE), end: iso(CLOSE + 300), stage: "final" });
     // The chip of the final stretch (r5-09c).
     expect(last?.content.kicker).toBe("Last chance");
@@ -175,11 +175,11 @@ describe("the tournament's timed takeovers", () => {
 
   it("the finalist intro takes the same arc, its cards at the tournament's dwell", () => {
     const intro = feed("finalists", { since: iso(0), until: iso(600), cards: [{ name: "Nova", initial: "N" }], card_seconds: 15 }); // prettier-ignore
-    expect(tourneyClaim(facts(intro, 10))?.regions).toEqual(["full"]);
+    expect(tourneyClaim(facts(intro, 10))?.regions).toEqual(["full", "hero", "rail"]);
     const box = tourneyClaim(facts(intro, 200));
     expect(box?.regions).toEqual(["hero", "rail"]);
     expect(box?.content.finalists).toMatchObject({ card_seconds: 15 });
-    expect(tourneyClaim(facts(intro, 400))?.regions).toEqual(["full"]);
+    expect(tourneyClaim(facts(intro, 400))?.regions).toEqual(["full", "hero", "rail"]);
   });
 
   it("the champion's bar drains over its whole hold, under all four effects", () => {
@@ -188,7 +188,11 @@ describe("the tournament's timed takeovers", () => {
     expect(c?.content.drain).toEqual({ at: iso(600), end: iso(1200), stage: "hold" });
     expect(c?.content.fx).toEqual({ kinds: "confetti-fireworks-streamers-sparkles", from: iso(0) });
     // The peak moment is full screen (r5-06): no header, no ticker, no clock.
-    expect(c).toMatchObject({ regions: ["full"], keep_header: false, keep_ticker: false });
+    expect(c).toMatchObject({
+      regions: ["full", "hero", "rail"],
+      keep_header: false,
+      keep_ticker: false,
+    });
     expect(c?.content.head_clock).toBeNull();
   });
 

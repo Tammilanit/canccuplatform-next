@@ -193,7 +193,8 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   const hot = window && hotUntil(facts) !== null;
   const arc = arcOf(facts);
   // The champion and an arc's full-screen stage are full screen as drawn (r5-06, r5-09a, r5-09c):
-  // over the header and the ticker, as the reveal's run.
+  // over the header and the ticker, as the reveal's run. Under a higher claim on any region they
+  // step down to the hero, then the rail, rather than leave every screen.
   const own = phase.kind === "champion" || arc?.full === true;
   const full = hot || bleed || own;
   const boxed = arc?.full === false;
@@ -209,7 +210,13 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     // The session's start: the same for every build of the phase, so placement never flaps.
     starts_at: typeof session.starts_at === "string" ? session.starts_at : facts.now.toISOString(),
     ends_at: null,
-    regions: full ? ["full"] : beside || boxed ? ["hero", "rail"] : ["full", "hero", "rail"],
+    regions: full
+      ? own && !hot && !bleed
+        ? ["full", "hero", "rail"]
+        : ["full"]
+      : beside || boxed
+        ? ["hero", "rail"]
+        : ["full", "hero", "rail"],
     expires_at: null,
     sound: null,
     steps: null,
