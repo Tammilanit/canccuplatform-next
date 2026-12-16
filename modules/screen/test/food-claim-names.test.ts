@@ -47,6 +47,10 @@ describe("Pizza is here and the holder's name", () => {
 
   it("keeps the holder while it is on, the rest as Moments sent it", () => {
     const o = foodClaim(here(), facts(true));
-    expect(o.content).toMatchObject({ holder_name: "Nova", pizza_count: 3, title: "Pizza is here" });
+    expect(o.content).toMatchObject({
+      holder_name: "Nova",
+      pizza_count: 3,
+      title: "Pizza is here",
+    });
   });
 });
