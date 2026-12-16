@@ -140,8 +140,9 @@ run("gives the last call its own hero moment and sound, in place of the open ord
   expect(last).toMatchObject({
     type: "moments.override.started",
     template: "pizza_placed",
-    // A timed takeover no longer than the arc's opening and final stretch stays full screen (#1184).
-    regions: ["full"],
+    // The rule's regions: Screen gives it the takeover arc by its stage (#1184, decision 2).
+    regions: ["hero", "venue_rail", "ticker"],
+    content: { stage: "last_call" },
     covers: ["food_status"],
   });
   await deliver(closed());
@@ -228,6 +229,18 @@ const withHold = (minutes: number | undefined) => (e: Event) =>
       e,
     ),
   );
+
+run(
+  "a 30-minute last call keeps the rule's regions for Screen's arc, never the full screen alone",
+  async () => {
+    await deliver(event("pizza.order.closing", { order: order("open", { closes_at: "2026-01-01T18:48:00Z" }), closes_at: "2026-01-01T18:48:00Z" }, at)); // prettier-ignore
+    const [last] = titled("Last call");
+    expect(last).toMatchObject({
+      regions: ["hero", "venue_rail", "ticker"],
+      content: { stage: "last_call", closes_at: "2026-01-01T18:48:00Z" },
+    });
+  },
+);
 
 run(
   "Pizza is here holds the full screen for the set time, with the order's names (#1184)",

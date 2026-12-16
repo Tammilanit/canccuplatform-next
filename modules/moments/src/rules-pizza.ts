@@ -83,17 +83,19 @@ export async function pizzaMoments(
   }
   await pizzaIsHere(c, engine, e, now, s, foodFullMinutes);
   if (!s.enabled) return;
-  const show = (stage: Stage, ttl: number, cue: string | null, regions = s.regions) =>
+  const show = (stage: Stage, ttl: number, cue: string | null) =>
     engine.request(
       c,
       {
         class: s.class,
         template: s.template,
-        content: { ...orderContent(o), title: STAGES[stage].title },
+        // The stage, so Screen gives the last call the takeover arc (#1184, decision 2): the whole
+        // screen in its opening and final stretch, the rule's regions between.
+        content: { ...orderContent(o), title: STAGES[stage].title, stage },
         origin: "rule",
         rule_id: "pizza",
         why: `rule: ${e.type}`,
-        regions,
+        regions: s.regions,
         ttl_seconds: ttl,
         zones: s.zones,
         source: { module: e.source, event_id: e.id, ref: id },
@@ -111,9 +113,6 @@ export async function pizzaMoments(
       "last_call",
       ttlUntil(e.data.closes_at ?? o.closes_at, now, 60),
       STAGES.last_call.cue,
-      // The food order's last call is a timed takeover (#1184, decision 2): its 5 minutes are no
-      // longer than the arc's opening and final stretch, so it stays full screen until the close.
-      ["full"],
     );
   else if (e.type === "pizza.order.placed")
     await show(

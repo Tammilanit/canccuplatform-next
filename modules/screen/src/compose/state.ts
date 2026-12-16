@@ -44,7 +44,7 @@ import type { BundleStore } from "../pins/bundles.js";
 import { readPin } from "../pins/store.js";
 import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
-import { foodClaim } from "./food-view.js";
+import { foodArcTurn, foodClaim } from "./food-view.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -340,6 +340,7 @@ export async function composeZone(
     ...claimEnds,
     soundEnds,
     tourneyChangeAt(facts),
+    foodArcTurn(read.claims, facts),
     milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
