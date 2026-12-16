@@ -41,7 +41,7 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
   test("the tournament's own settings are one wide card, above the band of the others", async () => {
     const body = await settings();
     const own = body.indexOf('<div class="canccu-card trn-settings"');
-    const band = body.indexOf('<div class="canccu-band">');
+    const band = body.indexOf('<div class="canccu-band trn-settings-band">');
     expect(own).toBeGreaterThan(-1);
     expect(band).toBeGreaterThan(own);
     expect(body.slice(own, band)).toContain('name="champion_minutes"');
@@ -77,6 +77,12 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
 
   test("Another tournament and the copy from the last event are one card", async () => {
     const body = await settings();
+    // The band's two cards share one height (settings.css), so no gap opens under the shorter.
+    expect(body).toMatch(/<div class="canccu-band trn-settings-band">\s*<div class="canccu-card trn-more"/); // prettier-ignore
+    const css = await w.app.inject({ method: "GET", url: "/static/settings.css", headers: { host: "demo.test" } }); // prettier-ignore
+    expect(css.body).toMatch(
+      /\.canccu-band\.trn-settings-band > \.canccu-card \{\s*align-self: stretch;/,
+    );
     const card = cardAt(body, body.indexOf('<div class="canccu-card trn-more"'));
     expect(card).toContain("Another tournament");
     expect(card).toContain("Copy from the last event");

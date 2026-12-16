@@ -28,6 +28,10 @@
   max-width: 72rem;
   margin-block: var(--canccu-gap);
 }
+/* The two cards under it share one height: setup.css starts every band's card at the top. */
+.canccu-band.trn-settings-band > .canccu-card {
+  align-self: stretch;
+}
 /* The read-only rules after Save, and the clone under Another tournament: blocks of their own. */
 .trn-rules,
 .trn-clone {
