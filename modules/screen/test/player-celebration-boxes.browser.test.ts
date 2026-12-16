@@ -92,12 +92,15 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
             return el.getBoundingClientRect();
           };
           const b = box.getBoundingClientRect();
-          const [head, note, big, reached, bar] = [".canccu-widget__kicker", ".canccu-widget__kicker-note", ".canccu-widget__big", ".canccu-widget__reached", ".canccu-widget__drain"].map(rect); // prettier-ignore
-          return { box: [b.left, b.right], head: [head.left, head.right], note: note.right, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
+          const head = rect(".canccu-widget__kicker");
+          const big = rect(".canccu-widget__big");
+          const reached = rect(".canccu-widget__reached");
+          const bar = rect(".canccu-widget__drain");
+          return { left: b.left, right: b.right, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
         });
-        const width = got.box[1] - got.box[0];
-        expect(got.head[1] - got.head[0], JSON.stringify(got)).toBeGreaterThan(0.8 * width);
-        expect(got.box[1] - got.note, JSON.stringify(got)).toBeLessThan(0.1 * width);
+        const width = got.right - got.left;
+        expect(got.head, JSON.stringify(got)).toBeGreaterThan(0.8 * width);
+        expect(got.right - got.note, JSON.stringify(got)).toBeLessThan(0.1 * width);
         // As much room above the number as under its last line, within a tenth of the box.
         expect(Math.abs(got.above - got.below), JSON.stringify(got)).toBeLessThan(0.1 * width);
       } finally {
