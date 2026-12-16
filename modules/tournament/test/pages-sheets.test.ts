@@ -289,14 +289,10 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toMatch(/min="1"\s+max="60"\s+name="champion_minutes"/);
     expect(r.body).toMatch(/min="5"\s+max="60"\s+name="finalist_card_seconds"/);
     // The timing strip under them (r5-08b): the intro, the final, its result, the champion lit.
-    const strip = /<div class="trn-strip"[^>]*>([\s\S]*?)<\/div>/.exec(r.body)?.[1] ?? "";
-    expect(strip.replace(/<[^>]+>/g, "|").replace(/\s+/g, " ").split("|").map((x) => x.trim()).filter(Boolean)).toEqual([
-      "intro: the 4 finalists&#39; cards in turn, 10 s each",
-      "the final",
-      "result",
-      "Champion, full screen · 10 min",
-    ]); // prettier-ignore
-    expect(strip).toContain('class="trn-strip__part trn-strip__part--full"');
+    const strip = /<div class="canccu-strip"[^>]*>([\s\S]*?)<\/div>/.exec(r.body)?.[1] ?? "";
+    const parts = strip.replace(/<[^>]+>/g, "|").replace(/\s+/g, " ").split("|").map((x) => x.trim()).filter(Boolean); // prettier-ignore
+    expect(parts).toEqual(["intro: the 4 finalists&#39; cards in turn, 10 s each", "the final", "result", "Champion, full screen · 10 min"]); // prettier-ignore
+    expect(strip).toContain('class="canccu-strip__part canccu-strip__part--full"');
     expect(r.body).toContain("With 4 finalists one round of cards takes 40 s, so the intro plays them 15 times."); // prettier-ignore
     expect(r.body).not.toContain('name="ranks"');
     expect(r.body).toContain('<option value="demo_old"');

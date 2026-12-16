@@ -32,15 +32,15 @@ const row = (label: string, value: Html | string) =>
   </div>`;
 
 /**
- * The timing strip under the final's timings (r5-08b): the intro before the final, the final, its
+ * The timing strip under the final's timings (r5-08b; the shared look of packages/ui's strip): the intro before the final, the final, its
  * result, and the champion's full screen lit; how often the intro deals its cards.
  */
 function strip(s: TournamentSettings, champion: number, intro: number, card: number): Html {
   const n = s.final_size;
   const part = (text: string, full = false) =>
-    html`<span class="trn-strip__part${full ? " trn-strip__part--full" : ""}">${text}</span>`;
+    html`<span class="canccu-strip__part${full ? " canccu-strip__part--full" : ""}">${text}</span>`;
   const deals = intro > 0 ? Math.floor((intro * 60) / (n * card)) : 0;
-  return html`<div class="trn-strip" aria-hidden="true">
+  return html`<div class="canccu-strip" aria-hidden="true">
       ${intro > 0 ? part(`intro: the ${String(n)} finalists' cards in turn, ${String(card)} s each`) : ""}${part("the final")}${part("result")}${part(`Champion, full screen · ${String(champion)} min`, true)}
     </div>
     ${deals > 0 ? html`<p class="trn-hint">With ${String(n)} finalists one round of cards takes ${String(n * card)} s, so the intro plays them ${String(deals)} times.</p>` : ""}`; // prettier-ignore

@@ -2396,6 +2396,7 @@
   /* "What the hall sees" (r5-08a): a column of sketches beside the card's fields. */
   .canccu-card--previews {
     display: grid;
+    /* canccu-grid: fixed form — the card's fields beside what the hall sees */
     grid-template-columns: minmax(0, 1fr) 15rem;
     column-gap: 1.5rem;
   }
