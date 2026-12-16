@@ -2,6 +2,7 @@
  * The widgets' view-models (contracts/screen.md, Widgets): the only data a template can read.
  * Types whose source is not on main yet answer `empty` (plan S13) and are filled by their slice.
  */
+import { milestoneBox } from "./milestone-full.js";
 import qrcode from "qrcode-generator";
 import { graphFields, todayFields } from "./features.js";
 import { headerChips } from "./chips.js";
@@ -339,14 +340,9 @@ function fields(
       return facts.topGames ?? null;
     case "photo_pop":
       return facts.photoPop ?? null;
-    case "milestone": {
-      // "reached 23:07" under the card in its box (#1184, r5-04). The facts are loose JSON:
-      // an unreadable reached_at drops the line instead of throwing in the clock formatter.
-      if (facts.milestone == null) return null;
-      const reached = new Date(String(facts.milestone.reached_at));
-      const known = Number.isFinite(reached.getTime());
-      return { ...facts.milestone, reached_text: known ? `reached ${textOf(reached.toISOString(), facts)}` : null }; // prettier-ignore
-    }
+    case "milestone":
+      // "reached 23:07 · since the doors" and the bar over the rest of its 5 min (#1184, r5-04).
+      return milestoneBox(facts);
     case "next_chip":
       return nextChipFields(facts);
     case "food_status":

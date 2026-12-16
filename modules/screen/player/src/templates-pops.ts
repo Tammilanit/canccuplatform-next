@@ -25,8 +25,10 @@ export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // full screen (#1184, r5-03) adds the chip, the reached line, its bar, three facts and effects.
   milestone: [
     FX,
+    // The rings rippling out behind the number (r5-03), full screen only.
+    sec("full", el("span", "rings", [], { "aria-hidden": [t("true")] })),
     sec("full", el("p", "chip", [f("kicker")])),
-    el("p", "kicker", [t("Milestone")]),
+    el("p", "kicker", [t("Milestone"), not("full", el("span", "kicker-note", [t("New record")]))]),
     el("p", "big", [f("value_text")]),
     not("full", el("p", "label", [f("label")]), sec("reached_text", el("p", "reached", [f("reached_text")]))), // prettier-ignore
     sec("full", el("p", "label", [f("label")]), el("p", "reached", [f("reached_text")])),

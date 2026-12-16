@@ -83,4 +83,55 @@
     font-weight: 700;
     opacity: 0.85;
   }
+
+  /* The rings rippling out from behind the number (r5-03): still at calm, none and reduced motion. */
+  .canccu-widget--milestone > .canccu-widget__rings {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    width: calc(84 * var(--canccu-u));
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0 calc(8.4 * var(--canccu-u)),
+      color-mix(in srgb, var(--canccu-color-primary) 50%, transparent) calc(8.4 * var(--canccu-u))
+        calc(8.65 * var(--canccu-u))
+    );
+    mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:is(.canccu-motion--lively, .canccu-motion--party)
+      .canccu-widget--milestone
+      > .canccu-widget__rings {
+      animation: canccu-milestone-ripple calc(2400ms * var(--canccu-fx-speed, 1)) linear infinite;
+    }
+  }
+  @keyframes canccu-milestone-ripple {
+    from {
+      scale: 0.88;
+    }
+    to {
+      scale: 1.12;
+    }
+  }
+
+  /* In its box (r5-04): "New record" opposite the label, the bar at the box's foot. */
+  .canccu-widget--milestone > .canccu-widget__kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(1.6 * var(--canccu-u));
+  }
+  .canccu-widget--milestone .canccu-widget__kicker-note {
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    opacity: 0.85;
+  }
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__drain {
+    margin-top: auto;
+    margin-bottom: 0;
+  }
 }

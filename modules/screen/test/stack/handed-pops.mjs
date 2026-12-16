@@ -43,7 +43,11 @@ const MILESTONE = {
   value_text: "1,000",
   label: "hours played",
   text: "1,000 hours played",
-  reached_at: inMs(-2000),
+  // In its box after the full screen's minute (r5-04): two minutes in, its line and its bar as
+  // src/compose/milestone-full.ts (milestoneBox) sends them, the bar draining to the 5 minutes.
+  reached_at: inMs(-120_000),
+  reached_text: "reached 23:29 · since the doors",
+  drain: { at: inMs(180_000), end: inMs(420_000), stage: "hold" },
 };
 
 // A newly reached mark's full screen first (#1184, frame r5-03), as milestone-full.ts builds it:
@@ -54,8 +58,9 @@ const MILESTONE_FULL = {
   full: {
     kicker: "New record",
     label: "hours played together",
-    reached_text: "reached 23:31",
+    reached_text: "since the doors opened Fri 16:00 · reached 23:31",
     tiles: [
+      { value: "412 h", label: "Demo Game, the most" },
       { value: "212", label: "online now" },
       { value: "2,500 h", label: "the next mark" },
     ],
@@ -88,7 +93,7 @@ export function withPops(view) {
           ? { ...r, claim: { ...claim("full", "milestone", MILESTONE_FULL), keep_ticker: true } }
           : r;
       if (view.startsWith("milestone") && r.role === "rail")
-        return adding(r, entry("milestone", { ...MILESTONE, until: inMs(300_000) }), true);
+        return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
       if (view === "photo-pop-over-hero" && r.role === "hero") {
         const pop = { ...TILES[3], until: inMs(600_000) };
         return adding(r, entry("photo_pop", pop), true);

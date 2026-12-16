@@ -1,7 +1,7 @@
 // The screen shots' views (screens.mjs): the themes and sizes each is taken at, and every PNG
 // name in the order the run takes them, for the dry run (scripts/demo-screenshots.mjs).
 import { DIRECTOR_STRIPS, stripNames } from "./director.mjs";
-import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS } from "./announce-levels.mjs";
+import { announceViews } from "./announce-levels.mjs";
 import { MOTION_VIEWS, STAGE_VIEWS } from "./handed-stage.mjs";
 import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
 import { EXTRA_VIEWS } from "./handed-extra.mjs";
@@ -147,6 +147,8 @@ const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboar
 export const WIDE_VIEWS = {
   ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
   synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"]], // prettier-ignore
+  // The milestone's full screen on the light theme (#1184, r5-03b).
+  daylight: [...HEADER_WIDE, ["milestone-full", HD[0]]],
 };
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
@@ -182,7 +184,7 @@ export function planned() {
     for (const size of landscapeOf(theme))
       for (const view of LAYOUTS) if (!leanSkips(theme, view)) out.push(nameOf(theme, view, size));
     for (const [view] of themedLayoutViews(theme)) out.push(nameOf(theme, view, HD[0]));
-    for (const v of ANNOUNCE_THEMES.includes(theme) ? ANNOUNCE_VIEWS : [])
+    for (const v of announceViews(theme))
       for (const size of v.sizes) out.push(nameOf(theme, v.view, size));
     for (const [view, size] of themedViews(theme)) {
       const strip = LIVING_STRIPS.find((s) => s.view === view);

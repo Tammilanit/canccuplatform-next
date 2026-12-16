@@ -169,6 +169,17 @@ export const ANNOUNCE_VIEWS = [
 export const ANNOUNCE_THEMES = ["level-up", "default"];
 
 /**
+ * The announcement views a theme draws: every one in ANNOUNCE_THEMES; in Daylight, the light theme,
+ * the food poster at 1080p, so a full-screen celebration is checked on a light ground (#1184).
+ */
+export const announceViews = (theme) =>
+  ANNOUNCE_THEMES.includes(theme)
+    ? ANNOUNCE_VIEWS
+    : theme === "daylight"
+      ? ANNOUNCE_VIEWS.filter((v) => v.view === "ann-food-poster").map((v) => ({ ...v, sizes: [LANDSCAPE] })) // prettier-ignore
+      : [];
+
+/**
  * Runs in the page: every claimed card drawn outside the ticker, and how it measures against the
  * floors. Returns the problems, none when it reads across a hall.
  */
