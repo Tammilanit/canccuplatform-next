@@ -159,7 +159,8 @@ async function save(form) {
 /** A field's timing strip (#1184) names the value as it is typed: "7 min". */
 function stripValue(input) {
   const field = input.closest?.(".canccu-field");
-  for (const mark of field?.querySelectorAll?.("[data-canccu-strip-value]") ?? [])
+  for (const mark of field?.querySelectorAll?.("[data-canccu-strip-value]") ??
+    [])
     mark.textContent = `${input.value} ${mark.dataset.canccuStripUnit}`.trim();
 }
 

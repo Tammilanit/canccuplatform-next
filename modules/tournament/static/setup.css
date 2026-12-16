@@ -389,3 +389,23 @@
 .trn-tile--portrait .trn-tile__pick {
   aspect-ratio: 3 / 4;
 }
+
+/* The final's timing strip (#1184, r5-08b): the champion's full screen lit, the rest quiet. */
+.trn-strip {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  border-radius: var(--canccu-radius);
+  overflow: hidden;
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+}
+.trn-strip__part {
+  flex: 1 1 auto;
+  padding: 0.375rem 0.625rem;
+  background: var(--canccu-tint);
+}
+.trn-strip__part--full {
+  background: var(--canccu-color-primary);
+  color: var(--canccu-on-primary);
+}

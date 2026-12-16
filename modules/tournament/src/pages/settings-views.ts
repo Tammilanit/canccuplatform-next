@@ -31,6 +31,21 @@ const row = (label: string, value: Html | string) =>
     <dd>${value}</dd>
   </div>`;
 
+/**
+ * The timing strip under the final's timings (r5-08b): the intro before the final, the final, its
+ * result, and the champion's full screen lit; how often the intro deals its cards.
+ */
+function strip(s: TournamentSettings, champion: number, intro: number, card: number): Html {
+  const n = s.final_size;
+  const part = (text: string, full = false) =>
+    html`<span class="trn-strip__part${full ? " trn-strip__part--full" : ""}">${text}</span>`;
+  const deals = intro > 0 ? Math.floor((intro * 60) / (n * card)) : 0;
+  return html`<div class="trn-strip" aria-hidden="true">
+      ${intro > 0 ? part(`intro: the ${String(n)} finalists' cards in turn, ${String(card)} s each`) : ""}${part("the final")}${part("result")}${part(`Champion, full screen · ${String(champion)} min`, true)}
+    </div>
+    ${deals > 0 ? html`<p class="trn-hint">With ${String(n)} finalists one round of cards takes ${String(n * card)} s, so the intro plays them ${String(deals)} times.</p>` : ""}`; // prettier-ignore
+}
+
 /** The final's timings on the hall screens (#1184, frame r5-08b), with the defaults' story. */
 function bigMoments(s: TournamentSettings): Html {
   const champion = s.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes;
@@ -40,6 +55,7 @@ function bigMoments(s: TournamentSettings): Html {
     <div class="trn-boxes">
       ${box("champion_minutes", "Champion holds", champion, 1, 60, "min")}${box("finalist_intro_minutes", "Finalist intro starts", intro, 0, 60, "min before the final")}${box("finalist_card_seconds", "Each finalist's card", card, 5, 60, "s")}
     </div>
+    ${strip(s, champion, intro, card)}
     <p class="trn-hint">
       Champion 1 to 60 min · intro 0 to 60 min (0: no intro) · a card 5 to 60 s. Confetti and
       fireworks run for the champion's whole hold.
