@@ -32,7 +32,12 @@ describe.skipIf(!DATABASE_URL)("the event's photo pop length on the screens", ()
     const fields = { posted_at: iso(h.clock.now), caption: "Party" };
     const res = await upload(h, "/api/screen/photos", await png(8), "party.png", { ...ADMIN, fields }); // prettier-ignore
     expect(res.statusCode).toBe(201);
-    h.clock.now += 1_000;
+    // The slot opens at the photo's arrival, the database's `now()`, not the world's NOW: on a
+    // loaded CI runner the harness took over a second before the upload, so a second after NOW
+    // fell before the slot and no photo popped. Compose a second into the slot instead.
+    const id = res.json<{ id: string }>().id;
+    const { rows } = await h.pool.query<{ created_at: Date }>("SELECT created_at FROM screen_photos WHERE id = $1", [id]); // prettier-ignore
+    h.clock.now = (rows[0] as { created_at: Date }).created_at.getTime() + 1_000;
   });
   afterAll(async () => {
     await h.close();
