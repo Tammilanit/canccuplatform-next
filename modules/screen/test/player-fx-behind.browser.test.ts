@@ -68,6 +68,14 @@ const VIEWS: View[] = [
     boxes: [],
   },
   {
+    // The rings rippling out from behind the milestone's number (r5-03) stay behind its words.
+    name: "the milestone (rings)",
+    make: () => withPops("milestone-full"),
+    texts: ["big", "label", "reached"],
+    boxes: [],
+    layer: ".canccu-widget__rings",
+  },
+  {
     // The photo pop's sparkle ring (r5-05) plays behind its print and caption too.
     name: "a new photo",
     make: () => withPops("photo-pop-over-hero"),

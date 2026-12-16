@@ -88,6 +88,8 @@
   /* The rings rippling out from behind the number (r5-03): still at calm, none and reduced motion. */
   .canccu-widget--milestone > .canccu-widget__rings {
     position: absolute;
+    /* Under the words, with the effects (fx.css): the widget is their stacking context. */
+    z-index: -1;
     left: 50%;
     top: 38%;
     width: calc(84 * var(--canccu-u));
