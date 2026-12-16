@@ -162,11 +162,11 @@ export async function crewPage(
         href="${PREFIX}static/teams.css"
       /><link rel="stylesheet" href="${PREFIX}static/setup.css" /><link
         rel="stylesheet"
-        href="${PREFIX}static/format.css"
-      /><link rel="stylesheet" href="${PREFIX}static/scoring.css" /><link
+        href="${PREFIX}static/settings.css"
+      /><link rel="stylesheet" href="${PREFIX}static/format.css" /><link
         rel="stylesheet"
-        href="${PREFIX}static/footage.css"
-      />
+        href="${PREFIX}static/scoring.css"
+      /><link rel="stylesheet" href="${PREFIX}static/footage.css" />
       <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
     session: { userName: c.session.userName, rights: c.session.rights },
@@ -296,6 +296,7 @@ const TYPES: Record<string, string> = {
   "desk.css": "text/css; charset=utf-8",
   "teams.css": "text/css; charset=utf-8",
   "setup.css": "text/css; charset=utf-8",
+  "settings.css": "text/css; charset=utf-8",
   "format.css": "text/css; charset=utf-8",
   "scoring.css": "text/css; charset=utf-8",
   "footage.css": "text/css; charset=utf-8",
