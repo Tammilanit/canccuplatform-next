@@ -212,7 +212,10 @@ describe.skipIf(!DATABASE_URL)("a zone's version follows every input its boxes r
       apply: () => void (w.checkin = { ...w.checkin, code: "yyyyyyyyyyyyyyyyyyyyyy", url: "/notify/check-in?c=y", rotates_at: iso(NOW + 50 * MIN), valid_until: iso(NOW + 51 * MIN) }), // prettier-ignore
     },
     "an order runs late": { scope: "own", at: () => NOW + 40 * MIN, apply: () => undefined },
-    "the line's hour moves": { scope: "own", at: (now) => windowChangeAt(now, "UTC"), apply: () => undefined }, // prettier-ignore
+    // The hour after next: NOW is the real time (a photo's arrival is the database's), and the
+    // next hour can be the one after the latest presence count, when Today in numbers' hours
+    // turn too (#1142), so a run started a quarter past the hour failed (#1184).
+    "the line's hour moves": { scope: "own", at: (now) => windowChangeAt(windowChangeAt(now, "UTC"), "UTC"), apply: () => undefined }, // prettier-ignore
   };
 
   it("defines an input for every name a box type gives, and none no type reads", () => {
