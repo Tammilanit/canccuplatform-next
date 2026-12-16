@@ -83,7 +83,8 @@ function phases() {
       race(6, "Player Three", 6, "out", 9),
     ] }], // prettier-ignore
     finalists: ["building", FINAL, { cards: CARDS.map((c, i) => ({ ...c, index: i + 1, of: CARDS.length, next: i + 1 < CARDS.length ? CARDS.slice(i + 1).map((x) => x.name).join(", ") : null })) }], // prettier-ignore
-    champion: ["after", FINAL, { card: { ...CARDS[0], photo_url: PORTRAIT }, podium: [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }, { place: "4th", name: "Pike", initial: "P" }] }], // prettier-ignore
+    // As tourney-phase.ts writes the frame's lines (#1184, r5-06).
+    champion: ["after", FINAL, { card: { ...CARDS[0], photo_url: PORTRAIT }, podium: [{ place: "2nd", name: "Kestrel", initial: "K" }, { place: "3rd", name: "Juno", initial: "J" }, { place: "4th", name: "Pike", initial: "P" }], cup_text: "Demo Game Cup · the final", won_text: `won the final · ${String(CARDS[0].points)} pts`, podium_text: "2nd Kestrel · 3rd Juno · 4th Pike", played_text: "16 played the cup", name_size: "xl" }], // prettier-ignore
   };
 }
 const KICKERS = {
@@ -109,12 +110,24 @@ export const FOOTAGE_PATH = "/api/tournament/footage/ft_demo/file";
 const LIVE_FOOTAGE = "tourney-live-footage";
 
 const PAGE_VIEWS = Object.keys(LIVE_PAGES);
-export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...PAGE_VIEWS, FOOTAGE_VIEW];
+/**
+ * The last call's takeover arc (#1184, decision 2; r5-09a–c): `tourney-last-call` is its opening,
+ * full screen 30 s into its 90; then its hero box; then the final stretch a minute in. Each bar's
+ * times are the shot's own, so it is never empty.
+ */
+const ARC_VIEWS = { "tourney-last-call": "opening", "tourney-last-call-box": "box", "tourney-last-call-final": "final" }; // prettier-ignore
+const ARC_ONLY = ["tourney-last-call-box", "tourney-last-call-final"];
+export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...ARC_ONLY, ...PAGE_VIEWS, FOOTAGE_VIEW];
+/** A bar that has run `ran` ms and runs `left` ms more (src/compose/arc.ts, drainView). */
+const drainFor = (ran, left) => ({ at: inMs(left), end: inMs(2 * left + ran), stage: "hold" });
+const EVERYONE = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "Talon", "Player Six", "Ember", "Sable", "ThisNickIsExactlyThirtyTwoChars!", "Rook", "Wren"]; // prettier-ignore
 
 /** What each view draws before its shot: the phase's own section on the whole stage. */
 export const TOURNEY_DRAWN = Object.fromEntries([
   ...KINDS.map((kind) => [viewOf(kind), `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
   [FOOTAGE_VIEW, ".canccu-region--_full .canccu-widget__tw-footage .canccu-widget__footage-media"],
+  ["tourney-last-call-box", ".canccu-region--hero .canccu-widget__tourney--last-call"],
+  ["tourney-last-call-final", ".canccu-region--_full .canccu-widget__tw-everyone-names li"],
   ...PAGE_VIEWS.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--live"]),
   [LIVE_FOOTAGE, ".canccu-region--_full .canccu-widget__tw-shot .canccu-widget__footage-media"],
 ]);
@@ -150,7 +163,8 @@ async function footageLoaded(page) {
  */
 export const TOURNEY_CHECKS = {
   // Wrapped: the runner hands a check the theme second (screens.mjs), which noCutText would take for its scope.
-  ...Object.fromEntries([...KINDS.map(viewOf), ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
+  ...Object.fromEntries([...KINDS.map(viewOf), "tourney-last-call-final", ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
+  "tourney-last-call-box": (page) => noCutText(page, ".canccu-region--hero"),
   ...Object.fromEntries(
     [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
       v,
@@ -166,7 +180,8 @@ export const TOURNEY_CHECKS = {
 const FRAMED = ".canccu-widget__tw-team, .canccu-widget__tw-match";
 /** A nick: one line, its "…" on purpose; the reveal's names are nicks too (#1090). */
 export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `canccu-widget__${c}`); // prettier-ignore
-const NICKS = ["canccu-widget__tw-nick", ...REVEAL_NICKS];
+// The final stretch's names are nicks too: a long one ellipsised as elsewhere (#1184, r5-09c).
+const NICKS = ["canccu-widget__tw-nick", "canccu-widget__tw-everyone-name", ...REVEAL_NICKS];
 
 /**
  * The stage's own motion over (#1090): a frame's slam, a podium's rise or a card dealt 1.5 s after
@@ -249,14 +264,21 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
   const footage = view === FOOTAGE_VIEW;
   const media = footage || view === LIVE_FOOTAGE;
   const paged = LIVE_PAGES[view];
-  const kind = phase ?? (footage ? "scoring" : paged ? "live" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
+  const stage = phase === undefined ? (ARC_VIEWS[view] ?? null) : null;
+  const kind = phase ?? (footage ? "scoring" : paged ? "live" : stage !== null ? "last_call" : KINDS.find((k) => view === viewOf(k))); // prettier-ignore
   const window = WINDOW_KINDS.includes(kind);
-  const bleed = kind === "reveal";
+  // The reveal's run, the champion and an arc's full-screen stage cover the header and the ticker.
+  const bleed = kind === "reveal" || kind === "champion" || stage === "opening" || stage === "final"; // prettier-ignore
+  const final = stage === "final";
+  const arcEdit = (own) => (final ? { ...own, closes_at: inMs(4 * MIN + 50_000) } : own);
   const change = (s) => {
     inZone(s.tenant?.time_zone);
     const [hype, session, scored] = phases()[kind];
-    const edited = edit(footage ? { ...scored, footage: { by: "Photo sent by Nova, with Kestrel and Juno" } } : scored); // prettier-ignore
-    const own = { ...edited, ...(window ? windowOwn(kind, session, edited) : {}), ...(paged?.() ?? {}) }; // prettier-ignore
+    const edited = arcEdit(edit(footage ? { ...scored, footage: { by: "Photo sent by Nova, with Kestrel and Juno" } } : scored)); // prettier-ignore
+    const everyone = final ? { everyone: { count: EVERYONE.length, left_text: `${String(20 - EVERYONE.length)} places left of 20`, size: "m", names: EVERYONE.map((name) => ({ name, initial: name[0] })) } } : {}; // prettier-ignore
+    const own = { ...edited, ...(window ? windowOwn(kind, session, edited) : {}), ...(paged?.() ?? {}), ...everyone }; // prettier-ignore
+    // Each full-screen view's own bar (decision 3) and the champion's effects, from the shot's time.
+    const drain = stage === "opening" ? drainFor(30_000, 60_000) : final ? drainFor(10_000, 4 * MIN + 50_000) : kind === "champion" ? drainFor(2 * MIN, 8 * MIN) : null; // prettier-ignore
     // The last call's QR: the hub QR the server drew for the zone's venue rail stands in for the
     // sign-up page's, as the stack has no tournament to point at.
     const hub = s.regions.flatMap((r) => r.widgets).find((w) => w.widget === "qr")?.view;
@@ -266,7 +288,14 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       kind,
       look: kind.replace("_", "-"),
       hype,
-      kicker: KICKERS[kind],
+      kicker: final ? "Last chance" : KICKERS[kind],
+      ...(final ? { over_text: `${session.name} · Demo Game Cup` } : {}),
+      stage,
+      drain,
+      head_clock: stage === "opening" || final ? true : null,
+      ...(kind === "champion"
+        ? { fx: { kinds: "confetti-fireworks-streamers-sparkles", from: inMs(-2 * MIN) } }
+        : {}),
       title: session.name,
       game_name: "Demo Game",
       session,
@@ -280,7 +309,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
     const claim = {
       override_id: `tournament:${session.id}:${kind}`,
       hidden: false,
-      role,
+      role: stage === "box" ? "hero" : role,
       // The window's rank over an announcement's (src/compose/tourney.ts); the race keeps its own.
       rank: window ? 85 : 50,
       template: "tournament",
@@ -291,7 +320,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
       starts_at: session.starts_at,
       ends_at: null,
       expires_at: null,
-      // The reveal's run is full bleed: neither kept, the whole screen (src/compose/tourney.ts).
+      // Full bleed: neither kept, the whole screen (src/compose/tourney.ts).
       keep_ticker: !bleed,
       keep_header: !bleed,
     };
@@ -299,7 +328,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
     const top = Math.max(...s.regions.filter((r) => r.role === "header").map((r) => r.area.row + r.area.rows)); // prettier-ignore
     const foot = Math.min(...s.regions.filter((r) => r.role === "ticker").map((r) => r.area.row));
     const regions =
-      role === "full"
+      role === "full" && stage !== "box"
         ? s.regions.map((r) => (r.role === "full" ? { ...r, claim, ...(bleed ? {} : { area: { ...r.area, row: top, rows: foot - top } }) } : r)) // prettier-ignore
         : heroHeld(s.regions, claim);
     return { ...s, regions };

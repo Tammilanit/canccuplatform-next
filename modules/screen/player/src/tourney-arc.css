@@ -87,9 +87,11 @@
     list-style: none;
   }
   .canccu-widget__tw-everyone--m .canccu-widget__tw-everyone-names {
+    /* canccu-grid: fixed screen — every name, more columns as the list grows */
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .canccu-widget__tw-everyone--s .canccu-widget__tw-everyone-names {
+    /* canccu-grid: fixed screen — every name, more columns as the list grows */
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: calc(0.6 * var(--canccu-u)) calc(2 * var(--canccu-u));
   }

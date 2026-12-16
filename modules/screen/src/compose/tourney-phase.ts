@@ -257,7 +257,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
 function championLines(fields: Data, session: Data, card: Data): Data {
   const cup = (session.tournament ?? {}) as Data;
   const podium = list(fields.podium).map((p) => `${String(p.place)} ${String(p.name)}`);
-  const length = Array.from(String(card.name ?? "")).length;
+  const length = Array.from(typeof card.name === "string" ? card.name : "").length;
   return {
     name_size: length <= 6 ? "xl" : length <= 10 ? "l" : length <= 16 ? "m" : "s",
     cup_text: typeof cup.name === "string" ? `${cup.name} · the final` : "The final",

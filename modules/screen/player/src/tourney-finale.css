@@ -56,7 +56,11 @@
     aspect-ratio: 4 / 3;
   }
 
+  /* Laid over the frame, not in its grid, so a tall picture never grows the frame (the medal
+     sticks out of it, so the frame cannot clip). */
   .canccu-widget__tourney-portrait > .canccu-widget__tourney-photo {
+    position: absolute;
+    inset: 0;
     border-radius: calc(1.4 * var(--canccu-u));
   }
 
@@ -124,8 +128,9 @@
     color: #1a1033;
   }
 
+  /* The window's pink (tourney-window.css): light enough for 4.5:1 over the confetti's ground. */
   .canccu-widget__tourney-champ-cup {
-    color: var(--canccu-tourney-pink);
+    color: color-mix(in oklab, #ff4fd8 55%, var(--canccu-color-text));
   }
 
   .canccu-widget__tourney-champ-title {
