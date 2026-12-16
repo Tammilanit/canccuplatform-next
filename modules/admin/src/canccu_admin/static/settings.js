@@ -81,6 +81,7 @@ function undo(form) {
         chip.checked = was.includes(chip.value);
     } else el.value = el.dataset.canccuWas;
     if (el.type === "url") preview(el);
+    if (el.type === "number") stripValue(el);
   }
   form.querySelector("[data-canccu-failed]")?.remove();
   form.querySelector("[data-canccu-unanswered]").hidden = true;
