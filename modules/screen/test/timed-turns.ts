@@ -40,7 +40,8 @@ const SEQUENCE = [
 export const FEEDS: Record<string, TourneyFeed> = {
   lobby: feed("lobby", { since: iso(0), until: iso(1800) }),
   teams: feed("teams", { since: iso(0), until: iso(1800) }),
-  called: feed("called", { since: iso(0), until: iso(1800) }),
+  // Step 3 says "Be in the lobby by …" until the called matches' planned start, then "now".
+  called: feed("called", { since: iso(0), until: iso(1800), starts_at: iso(600), matches: [] }),
   last_call: feed("last_call", { since: iso(0), until: iso(1800), closes_at: iso(1800), registered_count: 9, places: 16 }), // prettier-ignore
   finalists: feed("finalists", { since: iso(0), until: iso(1800) }),
   reveal: feed("reveal", { since: iso(0), until: iso(300), sequence: SEQUENCE, results: [] }),

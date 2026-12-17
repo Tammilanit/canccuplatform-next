@@ -6,7 +6,7 @@
 // files; test/compose-tourney.test.ts and test/player-tourney.test.ts hold the same shapes.
 import { keyArt } from "./handed.mjs";
 import { WINNER_TEAM, bleedOwn } from "./reveal-fixtures.mjs";
-import { inZone, LIVE_PAGES, windowHead, windowHeadWhen, windowOwn } from "./handed-tourney-window.mjs"; // prettier-ignore
+import { hhmm, inZone, LIVE_PAGES, windowHead, windowHeadWhen, windowOwn } from "./handed-tourney-window.mjs"; // prettier-ignore
 
 const inMs = (ms) => new Date(Date.now() + ms).toISOString();
 const MIN = 60_000;
@@ -115,8 +115,10 @@ const PAGE_VIEWS = Object.keys(LIVE_PAGES);
  * full screen 30 s into its 90; then its hero box; then the final stretch a minute in. Each bar's
  * times are the shot's own, so it is never empty.
  */
-const ARC_VIEWS = { "tourney-last-call": "opening", "tourney-last-call-box": "box", "tourney-last-call-final": "final" }; // prettier-ignore
-const ARC_ONLY = ["tourney-last-call-box", "tourney-last-call-final"];
+/** The final stretch at 60 sign-ups (#1286): the smallest grid, capped, ending "+ 14 more". */
+const SIXTY = "tourney-last-call-final-60";
+const ARC_VIEWS = { "tourney-last-call": "opening", "tourney-last-call-box": "box", "tourney-last-call-final": "final", [SIXTY]: "final" }; // prettier-ignore
+const ARC_ONLY = ["tourney-last-call-box", "tourney-last-call-final", SIXTY];
 export const TOURNEY_VIEWS = [...KINDS.map(viewOf), ...ARC_ONLY, ...PAGE_VIEWS, FOOTAGE_VIEW];
 /** A bar that has run `ran` ms and runs `left` ms more (src/compose/arc.ts, drainView). */
 const drainFor = (ran, left) => ({ at: inMs(left), end: inMs(2 * left + ran), stage: "hold" });
@@ -128,6 +130,7 @@ export const TOURNEY_DRAWN = Object.fromEntries([
   [FOOTAGE_VIEW, ".canccu-region--_full .canccu-widget__tw-footage .canccu-widget__footage-media"],
   ["tourney-last-call-box", ".canccu-region--hero .canccu-widget__tourney--last-call"],
   ["tourney-last-call-final", ".canccu-region--_full .canccu-widget__tw-everyone-names li"],
+  [SIXTY, ".canccu-region--_full .canccu-widget__tw-everyone-more"],
   ...PAGE_VIEWS.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--live"]),
   [LIVE_FOOTAGE, ".canccu-region--_full .canccu-widget__tw-shot .canccu-widget__footage-media"],
 ]);
@@ -163,7 +166,7 @@ async function footageLoaded(page) {
  */
 export const TOURNEY_CHECKS = {
   // Wrapped: the runner hands a check the theme second (screens.mjs), which noCutText would take for its scope.
-  ...Object.fromEntries([...KINDS.map(viewOf), "tourney-last-call-final", ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
+  ...Object.fromEntries([...KINDS.map(viewOf), "tourney-last-call-final", SIXTY, ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
   "tourney-last-call-box": (page) => noCutText(page, ".canccu-region--hero"),
   ...Object.fromEntries(
     [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
@@ -259,6 +262,25 @@ function heroHeld(regions, claim) {
   return regions.map((r) => (r.id === "hero" ? { ...r, claim, widgets: [] } : r));
 }
 
+/**
+ * 60 signed up of 64 places as compose writes them (tourney-window.ts, everyoneOf): the first 46
+ * names in the smallest grid, then "+ 14 more"; the long nick among them. 64 places draw the bar,
+ * not slots (SLOTS_MAX).
+ */
+function sixty(session) {
+  const names = Array.from({ length: 46 }, (_, i) => EVERYONE[i] ?? `${MORE_NICKS[i % MORE_NICKS.length]}${String(i)}`); // prettier-ignore
+  return {
+    registered_count: 60,
+    places: 64,
+    bar: 19,
+    slots: null,
+    line: `5v5 bracket · up to 64 players · starts ${hhmm(session.starts_at)}`,
+    left_text: "4 places left of 64",
+    everyone: { count: 60, left_text: "4 places left of 64", size: "s", names: names.map((name) => ({ name, initial: name[0] })), more_text: "+ 14 more" }, // prettier-ignore
+  };
+}
+const MORE_NICKS = ["Kite", "Nyx", "Ash", "Bolt", "Gale", "Flint", "Echo", "Drift", "Cinder", "Brine"]; // prettier-ignore
+
 /** `view`'s phase, its own fields changed by `edit` (pvb-shots.mjs: the lobby's longer lists). */
 export function withTourney(view, edit = (own) => own, phase = undefined, role = "full") {
   const footage = view === FOOTAGE_VIEW;
@@ -275,7 +297,7 @@ export function withTourney(view, edit = (own) => own, phase = undefined, role =
     inZone(s.tenant?.time_zone);
     const [hype, session, scored] = phases()[kind];
     const edited = arcEdit(edit(footage ? { ...scored, footage: { by: "Photo sent by Nova, with Kestrel and Juno" } } : scored)); // prettier-ignore
-    const everyone = final ? { everyone: { count: EVERYONE.length, left_text: `${String(20 - EVERYONE.length)} places left of 20`, size: "m", names: EVERYONE.map((name) => ({ name, initial: name[0] })) } } : {}; // prettier-ignore
+    const everyone = view === SIXTY ? sixty(session) : final ? { everyone: { count: EVERYONE.length, left_text: `${String(20 - EVERYONE.length)} places left of 20`, size: "m", names: EVERYONE.map((name) => ({ name, initial: name[0] })), more_text: null } } : {}; // prettier-ignore
     const own = { ...edited, ...(window ? windowOwn(kind, session, edited) : {}), ...(paged?.() ?? {}), ...everyone }; // prettier-ignore
     // Each full-screen view's own bar (decision 3) and the champion's effects, from the shot's time.
     const drain = stage === "opening" ? drainFor(30_000, 60_000) : final ? drainFor(10_000, 4 * MIN + 50_000) : kind === "champion" ? drainFor(2 * MIN, 8 * MIN) : null; // prettier-ignore

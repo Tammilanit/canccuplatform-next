@@ -165,6 +165,13 @@ function winnerEnd(facts: ZoneFacts): number | null {
   return Number.isFinite(until) && facts.now.getTime() < until ? until : null;
 }
 
+/** The called matches' planned start while ahead: step 3 turns from "by 23:20" to "now" then. */
+function lobbyNow(facts: ZoneFacts): number | null {
+  const phase = facts.tourney?.phase;
+  const starts = phase?.kind === "called" ? timeOf(phase.starts_at) : NaN;
+  return Number.isFinite(starts) && facts.now.getTime() < starts ? starts : null;
+}
+
 /**
  * What gets a small box beside the story (decision q1 B): an announcement (the emergency takes
  * the whole screen anyway) or a food update. A claim that only takes the full screen (Pizza is
@@ -286,10 +293,10 @@ export function tourneyFields(type: string, facts: ZoneFacts): Data | null | und
 export function tourneyChangeAt(facts: ZoneFacts): number | null {
   const at = facts.tourney?.changes_at;
   const ms = typeof at === "string" ? Date.parse(at) : NaN;
-  // The hottest phase's first minute ends: the story makes room beside it then.
-  // The hottest phase's first minute ends, or the reveal's full-bleed run: the zone is built again.
-  // The arc's stage turns (#1184): to the box, to the final stretch.
+  // The hottest phase's first minute ends, the reveal's winner frame or its full-bleed run, the
+  // arc's stage (#1184: to the box, to the final stretch), the called lobby's start: the zone is
+  // built again. A turn missing here fails compose-clock-sweep.test.ts.
   const turn = arcOf(facts)?.next ?? NaN;
-  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
+  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN, lobbyNow(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
   return times.length === 0 ? null : Math.min(...times);
 }

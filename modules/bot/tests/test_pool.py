@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from fakes import MemoryKeys
 
-from canccu_bot.lease import lease_key
+from canccu_bot.lease import lease_key, lease_value, runs_on
 from canccu_bot.pool import Pool
 from canccu_bot.status import StatusBoard
 
@@ -76,7 +76,7 @@ async def test_the_first_container_takes_the_lease_and_opens_the_client(world: W
     pool = world.pool("c1")
     await pool.tick()
     assert [(c.application_id, c.started) for c in world.opened] == [(SHARED, True)]
-    assert await world.keys.get(f"bot:lease:{SHARED}") == "c1"
+    assert await world.keys.get(f"bot:lease:{SHARED}") == lease_value("c1", "shared-token")
 
 
 async def test_a_second_container_never_opens_the_same_token(world: World) -> None:
@@ -92,7 +92,7 @@ async def test_a_closed_pool_hands_its_clients_over(world: World) -> None:
     assert world.opened[0].stopped
     await second.tick()
     assert len(world.opened) == 2
-    assert await world.keys.get(f"bot:lease:{SHARED}") == "c2"
+    assert await world.keys.get(f"bot:lease:{SHARED}") == lease_value("c2", "shared-token")
 
 
 async def test_a_dead_container_s_lease_runs_out_after_30_seconds(world: World) -> None:
@@ -147,6 +147,9 @@ async def test_a_rotated_token_opens_the_client_again(world: World) -> None:
     await pool.tick()
     old, new = [c for c in world.opened if c.application_id == OWN]
     assert old.stopped and new.token == "rotated-token" and new.started
+    # The lease names the token its client runs on (credentials.py's one-token rule), not the old.
+    held = await world.keys.get(lease_key(OWN))
+    assert held is not None and runs_on(held, "rotated-token") and not runs_on(held, "own-token")
 
 
 async def test_one_client_failing_to_open_leaves_the_others(world: World) -> None:
