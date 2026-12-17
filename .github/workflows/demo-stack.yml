@@ -5,7 +5,8 @@ name: Demo stack
 # a push to main takes no screenshot, since the queue has just checked the same tree (#861), but
 # still runs its API tests, which write the image cache, and the soak. The nightly run and a
 # manual run take every view in every theme, and a manual run with `book=true` (the screenshot
-# book at a checkpoint) portrait and one 4K shot per layout too.
+# book at a checkpoint) portrait and one 4K shot per layout too. A merge-queue entry that is the
+# very tree its pull request's passing run checked plans no job at all (`same-tree`, #1245).
 on:
   pull_request:
   merge_group:
@@ -35,6 +36,10 @@ jobs:
   plan:
     name: demo-stack (plan)
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     outputs:
       tier: ${{ steps.plan.outputs.tier }}
       api: ${{ steps.plan.outputs.api }}
@@ -58,6 +63,19 @@ jobs:
           node-version: 22
       - name: Self-test the planner, the path map and the screenshot groups
         run: node scripts/demo-stack-plan.mjs --self-test
+      # The rule and its log are ci.yml's `CI (same tree)`'s: the PR's head holds the entry's base,
+      # has its tree, and this workflow's newest run on it passed.
+      - name: The entry is the tree its pull request's passing run checked (the log names both trees)
+        id: same
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: demo-stack.yml
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: node .github/scripts/same-tree.mjs | tee -a "$GITHUB_OUTPUT"
       # The run's summary says what runs and why.
       - name: The tier and the shots, from the event and the changed paths
         id: plan
@@ -68,15 +86,17 @@ jobs:
           # `before` is its previous head, not its base.)
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'push' && github.event.before || 'HEAD^1' }}
           BOOK: ${{ github.event_name == 'workflow_dispatch' && inputs.book }}
+          SAME: ${{ steps.same.outputs.same }}
         run: |
           args=(--event "$EVENT" --base "$BASE" --summary "$GITHUB_STEP_SUMMARY")
           if [ "$BOOK" = true ]; then args+=(--book); fi
+          if [ "$SAME" = true ]; then args+=(--same-tree); fi
           node scripts/demo-stack-plan.mjs "${args[@]}" | tee -a "$GITHUB_OUTPUT"
 
   api:
     name: demo-stack (api)
     needs: plan
-    if: needs.plan.outputs.tier != 'docs'
+    if: needs.plan.outputs.tier != 'docs' && needs.plan.outputs.tier != 'same-tree'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -264,7 +284,7 @@ jobs:
           }
           need_shots=false; [ "$SHARDS" != '[]' ] && need_shots=true
           need_merge=false; [ "$need_shots" = true ] && [ "$CHECK" != true ] && need_merge=true
-          expect api "$([ "$TIER" != docs ] && echo true)" "$API"
+          expect api "$([ "$TIER" != docs ] && [ "$TIER" != same-tree ] && echo true)" "$API"
           expect soak "$SOAK_NEEDED" "$SOAK"
           expect shots "$need_shots" "$SHOTS"
           expect screenshots "$need_merge" "$MERGED"
