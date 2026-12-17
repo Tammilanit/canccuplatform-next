@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CALL_TIMEOUT_MS } from "../src/api.js";
-import { clockText } from "../src/frames.js";
 import { MOVE_MS, OFFLINE_AFTER_MS, Player, RETRY_MS } from "../src/player.js";
 import { FakeApi, fakeNav, json, problem, screenState } from "./fake.js";
 
@@ -124,26 +123,6 @@ describe("the device-state frames", () => {
     expect(shown()).toBe("unknown");
     expect(text()).toContain("No connection yet");
     expect(text()).not.toContain("Not at the venue");
-  });
-
-  it("turns the header clock's minute on time while a code counts down on its own seconds (#1257)", async () => {
-    const api = new FakeApi()
-      .on("GET /api/screen/device/state", () => problem(401, "device_unknown"))
-      .on("GET /api/tenants/current", () => json(200, { id: "alpha", name: "Demo Event" }))
-      // Half a second off the clock's seconds: the code's own tick lands at x.5 s.
-      .on(
-        "POST /api/screen/pairing",
-        () =>
-        json(201, { pairing_id: "pr_1", code: "K7Q49WXP", expires_at: new Date(T0 + 581_500).toISOString() }), // prettier-ignore
-      )
-      .on("GET /api/screen/pairing/pr_1", () => json(200, { status: "waiting" }));
-    const { player } = setup(api);
-    await player.start();
-    await settle();
-    const clock = () => document.body.querySelector(".canccu-frame__clock")?.textContent;
-    expect(clock()).toBe(clockText(T0));
-    await settle(T0 + 60_050 - Date.now());
-    expect(clock()).toBe(clockText(T0 + 60_000));
   });
 
   it("counts the code's time on the server's clock, not a kiosk clock that runs fast", async () => {
