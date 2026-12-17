@@ -6,11 +6,21 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright-core";
 import { timelineFields } from "../src/compose/timeline.js";
-import { GAME, VIEWS, entry, inBox, poolEntry, start, stateFor, stop } from "./box-fill-kit.js";
+import {
+  GAME,
+  VIEWS,
+  WIDE_FONT,
+  entry,
+  inBox,
+  poolEntry,
+  start,
+  stateFor,
+  stop,
+} from "./box-fill-kit.js";
 import type { State } from "./box-fill-kit.js";
 import { aroundNow } from "./stack/day.mjs";
 import { unitsOf } from "./stack/coming-hours.mjs";
-import { draw, tick } from "./player-browser.js";
+import { draw, themeCss, tick } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -205,5 +215,22 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       }); // prettier-ignore
       expect(size, box).toBeCloseTo(5.5, 1);
     }
+  });
+  it("Arcade's hero countdown takes the player's fit, never a size the theme pins", async () => {
+    const css = (await WIDE_FONT) + (await themeCss("arcade", ["arcade.css"]));
+    // A narrow hero (a theme's own layout): the digits at a whole em a figure need a smaller step.
+    const narrow = (state: State): void => {
+      const r = state.regions.find((x) => x.id === "hero");
+      if (r !== undefined) r.area = { ...(r.area as object), columns: 4 };
+    };
+    const got = await inBox("Dashboard hero", { entry: VIEWS.countdown() }, (page) =>
+      page.$eval(".canccu-region--hero > .canccu-widget--countdown", (w) => ({
+        fit: getComputedStyle(w).getPropertyValue("--canccu-fit").trim(),
+        wide: w.scrollWidth > w.clientWidth,
+      })),
+      css, narrow); // prettier-ignore
+    expect(got.wide, got.fit).toBe(false);
+    // One of the fit's own steps (fit-text.ts), not a size the theme pins.
+    expect([1, 0.85, 0.72, 0.6, 0.5]).toContain(Number(got.fit));
   });
 });
