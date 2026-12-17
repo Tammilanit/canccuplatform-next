@@ -26,6 +26,8 @@ interface Turn {
   at: number;
   placementMoved: boolean;
   versionMoved: boolean;
+  /** Halfway to the turn nothing is due: the version stays (no rebuild for nothing). */
+  steadyBefore: boolean;
 }
 
 describe.skipIf(!DATABASE_URL)(
@@ -70,12 +72,14 @@ describe.skipIf(!DATABASE_URL)(
         const at = before.nextChangeAt;
         if (at === null || at > HORIZON) break;
         expect(at).toBeGreaterThan(h.clock.now);
+        const halfway = await compose(Math.floor((h.clock.now + at) / 2));
         const after = await compose(at);
         turns.push({
           at,
           placementMoved:
             JSON.stringify(placementOf(before.views)) !== JSON.stringify(placementOf(after.views)),
           versionMoved: before.fingerprint !== after.fingerprint,
+          steadyBefore: halfway.fingerprint === before.fingerprint,
         });
         before = after;
       }
@@ -83,7 +87,7 @@ describe.skipIf(!DATABASE_URL)(
     }
 
     const missed = (turns: Turn[]) =>
-    turns.filter((t) => t.placementMoved && !t.versionMoved).map((t) => new Date(t.at).toISOString()); // prettier-ignore
+    turns.filter((t) => (t.placementMoved && !t.versionMoved) || !t.steadyBefore).map((t) => new Date(t.at).toISOString()); // prettier-ignore
 
     it.each(Object.keys(FEEDS))("the %s phase", async (kind) => {
       const turns = await walk(composer(FEEDS[kind] ?? null));
