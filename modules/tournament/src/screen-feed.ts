@@ -69,6 +69,8 @@ interface Season {
   before: Standings;
   finalSize: number;
   finalists: ReturnType<typeof cardView>[];
+  /** When the lead confirmed the finalists (the latest row), or null. */
+  finalistsAt: Date | null;
   winnerPhoto: string | null;
 }
 
@@ -76,10 +78,14 @@ async function seasonOf(c: SqlClient, l: Loaded): Promise<Season> {
   const id = l.s.tournament_id;
   const standings = await standingsOf(c, id);
   const confirmed = await c.query(
-    `SELECT user_id, name FROM tournament_finalists WHERE tournament_id = $1 ORDER BY position`,
+    `SELECT user_id, name, confirmed_at FROM tournament_finalists WHERE tournament_id = $1 ORDER BY position`,
     [id],
   );
-  const people = confirmed.rows as { user_id: string | null; name: string }[];
+  const people = confirmed.rows as { user_id: string | null; name: string; confirmed_at: Date }[];
+  const finalistsAt = people.reduce<Date | null>(
+    (a, p) => (a === null || p.confirmed_at > a ? p.confirmed_at : a),
+    null,
+  );
   const photo = await c.query(
     `SELECT id FROM tournament_photos WHERE tournament_id = $1 AND slot = $2`,
     [id, WINNER_SLOT],
@@ -90,6 +96,7 @@ async function seasonOf(c: SqlClient, l: Loaded): Promise<Season> {
     before: await standingsOf(c, id, { withoutLast: true }),
     finalSize: l.t.settings.final_size,
     finalists: (await playerCards(c, id, people)).map((card) => cardView(card, null)),
+    finalistsAt,
     winnerPhoto: photoId === undefined ? null : `/api/tournament/photos/${photoId}`,
   };
 }
@@ -301,7 +308,7 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
             ...sessionExtras(chosen.l, await sessionOrder(c, chosen.l)),
           },
           // When the phase began (#1089): the hottest phases hold the whole zone for a minute.
-          since: phaseSince(chosen.kind, chosen.l, chosen.match),
+          since: phaseSince(chosen.kind, chosen.l, chosen.match, season(chosen.l).finalistsAt),
           // When its own hold ends (#1184): the bar inside its full-screen view drains to it.
           until: isoOrNull(phaseUntil(chosen)),
           ...(await phaseContent(c, chosen, season(chosen.l), { tonight: sessions, final, now })),
