@@ -6,10 +6,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright-core";
 import { timelineFields } from "../src/compose/timeline.js";
-import { GAME, VIEWS, entry, inBox, start, stop } from "./box-fill-kit.js";
+import { GAME, VIEWS, entry, inBox, start, stateFor, stop } from "./box-fill-kit.js";
 import type { State } from "./box-fill-kit.js";
 import { aroundNow } from "./stack/day.mjs";
 import { unitsOf } from "./stack/coming-hours.mjs";
+import { draw, tick } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -121,5 +122,52 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       }),
     );
     expect(Math.abs(moved)).toBeLessThan(1);
+  });
+  it("a countdown is not fitted again each second as its digits tick", async () => {
+    const keys = await inBox("Dashboard box", { entry: VIEWS.countdown() }, async (page) => {
+      const key = () =>
+        page.$eval(".canccu-region--right_now > .canccu-widget--countdown", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
+      const first = await key();
+      await tick(page, 1000);
+      return [first, await key()];
+    });
+    expect(keys[0]).toBeDefined();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("Right now is fitted again when a trend arrow comes while its numbers stay", async () => {
+    const still = VIEWS.stats() as { view: Record<string, unknown> };
+    const keys = await inBox("Dashboard box", { entry: still }, async (page) => {
+      const key = () =>
+        page.$eval(".canccu-region--right_now > .canccu-widget--stats", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
+      const first = await key();
+      const next = entry("stats", { ...still.view, in_voice_trend: "up", checked_in_trend: "up" });
+      await draw(page, stateFor("Dashboard box", { entry: next }));
+      await tick(page, 0);
+      return [first, await key()];
+    });
+    expect(keys[0]).toBeDefined();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it("every pickup note gives way before the pizzerias' names step down", async () => {
+    const food = VIEWS.food() as { view: Record<string, unknown> };
+    const note = "Pick up at the side door by the car park";
+    const orders = [1, 2].map((seq) => ({
+      state: "open",
+      seq,
+      pizzeria_name: `Demo Pizzeria ${String(seq)}`,
+      status_text: "Open · closes 18:11",
+      detail_text: note,
+    }));
+    const got = await inBox("Dashboard hero", { entry: entry("food_status", { ...food.view, orders }) }, (page) =>
+      page.$eval(".canccu-region--hero > .canccu-widget--food_status", (w) => ({
+        down: (w as HTMLElement).style.getPropertyValue("--canccu-fit"),
+        notes: [...w.querySelectorAll<HTMLElement>(".canccu-widget__detail")].map((d) => d.dataset.clamp ?? "whole"),
+      })),
+    ); // prettier-ignore
+    // A step down while a note still shows is the bug: the names shrank for a note that could go.
+    if (got.down !== "1") expect(got.notes).toEqual(["gone", "gone"]);
+    expect(got.notes).toContain("gone");
   });
 });
