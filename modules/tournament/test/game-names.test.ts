@@ -102,8 +102,44 @@ describe.skipIf(!DATABASE_URL)("in-game names with non-ASCII capitals (C collati
     // A link made and removed on a later sheet never stood for their remembered name.
     const next = await heatShowing(w, ["p1", "p2"], ["Zed", "Player 2"], "Two");
     await w.call("mika", "PUT", `${next.base}/scoring`, { links: { zed: "u_p1" } });
-    await pool.query(`UPDATE tournament_game_names SET name = 'NOVA_x'`);
+    await pool.query(`UPDATE tournament_game_names SET name = 'NOVA_x', name_key = 'nova_x'`);
     await w.call("mika", "PUT", `${next.base}/scoring`, { links: { zed: null } });
     expect(await namesInDb()).toEqual([["u_p1", "NOVA_x"]]);
+  });
+
+  test("Äxe and äxe are one name: linking it to a second person moves it", async () => {
+    const { base } = await heatShowing(w, ["p1", "p2"], ["Äxe", "Player 2"], "One");
+    await w.call("mika", "PUT", `${base}/scoring`, { links: { äxe: "u_p1" } });
+    const next = await heatShowing(w, ["p1", "p2"], ["äxe", "Player 1"], "Two");
+    const moved = await w.call("mika", "PUT", `${next.base}/scoring`, { links: { äxe: "u_p2" } });
+    expect(moved.statusCode).toBe(200);
+    expect(await namesInDb()).toEqual([["u_p2", "äxe"]]);
+  });
+
+  test("a sheet finds the remembered person by either spelling", async () => {
+    const { base } = await heatShowing(w, ["p1", "p2"], ["Äxe", "Player 2"], "One");
+    await w.call("mika", "PUT", `${base}/scoring`, { links: { äxe: "u_p1" } });
+    for (const [spelling, label] of [
+      ["äxe", "Two"],
+      ["ÄXE", "Three"],
+    ] as const) {
+      const next = await heatShowing(w, ["p1", "p2"], [spelling, "Player 2"], label);
+      const found = (await sheetRows(w, next.base)).find((r) => r.person?.user_id === "u_p1");
+      expect(found).toMatchObject({ screen_name: spelling });
+    }
+  });
+
+  test("the table keys a name as the code does: another spelling of it is the same name", async () => {
+    const { base } = await heatShowing(w, ["p1", "p2"], ["Äxe", "Player 2"], "One");
+    await w.call("mika", "PUT", `${base}/scoring`, { links: { äxe: "u_p1" } });
+    const { rows } = await pool.query(`SELECT name, name_key, game_key FROM tournament_game_names`);
+    expect(rows).toMatchObject([{ name: "Äxe", name_key: "äxe" }]);
+    const game = (rows[0] as { game_key: string }).game_key;
+    const second = pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ('demo', 'u_p2', $1, 'äxe', 'äxe', now())`,
+      [game],
+    );
+    await expect(second).rejects.toMatchObject({ code: "23505" });
   });
 });

@@ -9,8 +9,8 @@ export const png = (): Promise<Buffer> =>
     .png()
     .toBuffer();
 
-/** An image body sent as `who`, as the scoring page and the hub do. */
-export const upload = async (w: World, who: string, url: string, bytes: Buffer) =>
+/** An image body sent as `who`, as the scoring page and the hub do; `key` for a retry. */
+export const upload = async (w: World, who: string, url: string, bytes: Buffer, key?: string) =>
   w.app.inject({
     method: "POST",
     url,
@@ -18,7 +18,7 @@ export const upload = async (w: World, who: string, url: string, bytes: Buffer) 
       host: "demo.test",
       cookie: `canccu_session=${who}`,
       "content-type": "image/png",
-      "idempotency-key": `up-${String(Math.random()).slice(2)}`,
+      "idempotency-key": key ?? `up-${String(Math.random()).slice(2)}`,
     },
     payload: bytes,
   });

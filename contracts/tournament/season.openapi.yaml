@@ -444,7 +444,8 @@
     operationId: putChampionPhoto
     summary: Add a champions' photo
     description: Right `tournament.settings.write`. Re-encoded without its metadata, within the event's
-      quota (413 `storage_quota_exceeded`, `file_too_large`; 415 for another type).
+      quota (413 `storage_quota_exceeded`, `file_too_large`; 415 for another type). A replaced photo's
+      file goes after the commit, with the module's upkeep (#1273).
     parameters:
     - $ref: ../tournament.openapi.yaml#/components/parameters/TournamentId
     - name: slot

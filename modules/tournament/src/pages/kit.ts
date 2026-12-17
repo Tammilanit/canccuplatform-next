@@ -385,6 +385,10 @@ export function back(
   return reply.redirect(`${PREFIX}${path}${tail}`, 303);
 }
 
+/** A score screen sent but not yet registered with matches (routes-screens.ts): "sending…". */
+export const sending = (a: ApiAnswer): boolean =>
+  (a.body.screen as { state?: string } | undefined)?.state === "registering";
+
 /** A form's text field, or null. */
 export function formText(request: FastifyRequest, name: string): string | null {
   const v = ((request.body ?? {}) as Record<string, unknown>)[name];

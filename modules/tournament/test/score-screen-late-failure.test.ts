@@ -1,11 +1,12 @@
-// A score screen whose save fails after matches registered it (#1255): the file is discarded and
-// its bytes given back, so matches must not keep a saved screenshot pointing at it. The crew's
-// screenshot is saved in matches only as the write's last step, and discarded there when the
-// write fails before it.
+// A score screen whose save fails (#1255, #1276): our row is committed before matches hears of the
+// screen, so a failed row never reaches matches; its file waits as a pending drop and goes, with
+// its bytes, with the upkeep's sweep once its grace is over. Nothing is undone inline.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { withTenant } from "@canccu/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { PENDING_GRACE_MS, sweepFiles } from "../src/file-drops.js";
 import { DATABASE_URL, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 import { lockedHeat, png, upload } from "./scoring-world.js";
@@ -37,12 +38,15 @@ describe.skipIf(!DATABASE_URL)("a score screen whose save fails late", () => {
     w = await world(pool);
   });
 
-  test("the crew's screenshot is discarded in matches, not left saved over a deleted file", async () => {
+  test("a row that cannot be saved never reaches matches; its file and bytes go with the sweep", async () => {
     const heat = await lockedHeat(w, ["p1", "p2"]);
     await breakScreenRows();
     const up = await upload(w, "mika", `${heat.base}/score-screens`, await png());
     expect(up.statusCode).toBe(500);
-    expect(w.matches.screenshots.map((x) => x.state)).toEqual(["discarded"]);
+    expect(w.matches.screenshots).toEqual([]);
+    expect(w.matches.crewCalls).toEqual([]);
+    w.now = new Date(w.now.getTime() + PENDING_GRACE_MS + 60_000);
+    await withTenant("demo", () => sweepFiles(w.deps));
     expect(await screensLeft()).toBe(0);
     expect(w.reserved).toBe(0);
   });

@@ -2,6 +2,7 @@
 // which keeps points, counts and totals as "Removed player".
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { nameKey } from "../src/scoring-sheet.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -195,8 +196,8 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [mine.id]); // prettier-ignore
     const tenant = (rows[0] as { tenant_id: string }).tenant_id;
     await pool.query(
-      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
-       VALUES ($1, 'u_p1', 'g_demo', 'Ace', now()), ($1, 'u_p9', 'name:other game', 'Ace', now())`,
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', 'Ace', 'ace', now()), ($1, 'u_p9', 'name:other game', 'Ace', 'ace', now())`,
       [tenant],
     );
     const read = { players: [{ name: "Ace", team: null, place: 1, stats: { kills: 3 }, unsure: false }], teams: [] }; // prettier-ignore
@@ -241,9 +242,9 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     const odd = 'Ace\\1 "x"';
     // Only the latest name is in the table; the earlier one lives in match 1's sheet link.
     await pool.query(
-      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
-       VALUES ($1, 'u_p1', 'g_demo', $2, now())`,
-      [tenant, odd],
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', $2, $3, now())`,
+      [tenant, odd, nameKey(odd)],
     );
     const player = (name: string) => ({ name, team: null, place: 1, stats: {}, unsure: false });
     for (const [id, m, name] of [
@@ -273,8 +274,8 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [mine.id]); // prettier-ignore
     const tenant = (rows[0] as { tenant_id: string }).tenant_id;
     await pool.query(
-      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
-       VALUES ($1, 'u_p1', 'g_demo', 'ÄIJÄ', now())`,
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', 'ÄIJÄ', 'äijä', now())`,
       [tenant],
     );
     // Another crew member's answer for the match: the name as the screen showed it, no id.

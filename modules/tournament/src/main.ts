@@ -43,6 +43,7 @@ import { httpGames } from "./games.js";
 import { httpMatches } from "./matches-client.js";
 import { everySessionIsMember, tenantsPeople, tenantsSeries } from "./people.js";
 import { eachTenant } from "./each-tenant.js";
+import { sweepFiles } from "./file-drops.js";
 import { runSchedule } from "./schedule.js";
 import { tickTestRun } from "./test-run/driver.js";
 import { httpAdminDev } from "./test-run/people.js";
@@ -224,6 +225,13 @@ async function main(): Promise<void> {
             await dropSeen(c, now());
           }),
         ),
+      );
+      // Replaced, deleted and orphaned pictures, after their commit (file-drops.ts).
+      await eachTenant(
+        await served(),
+        log,
+        "dropping the tournament's old files failed",
+        (tenant) => withTenant(tenant, () => sweepFiles(deps)),
       );
       // An offer lost while tenants was down leaves a picture on the platform: offer them all
       // again (the same file again changes nothing, contracts/tenants.md, Event storage).

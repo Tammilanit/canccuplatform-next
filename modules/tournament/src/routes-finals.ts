@@ -4,13 +4,23 @@
  * photos (U16, D9).
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, holdCount, releaseHeld } from "@canccu/kit";
+import { KitError } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
-import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
+import { dropLater, keepFile, stageFile } from "./file-drops.js";
+import {
+  SETTINGS,
+  actorOf,
+  checkWritable,
+  crew,
+  idempotent,
+  keyFor,
+  replayed,
+  tenantOf,
+} from "./http.js";
 import type { AppDeps } from "./http.js";
-import { cleanPhoto, discardPhoto, photoBodies, readPhoto, writePhoto } from "./photos.js";
+import { cleanPhoto, photoBodies, readPhoto } from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
 import { syncEntrants } from "./sessions.js";
 import { mustSession, mustTournament, newId, onSession, remember } from "./store.js";
@@ -61,15 +71,6 @@ export async function seatFinalists(
       }));
     });
   }
-}
-
-async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
-  if (old === undefined) return;
-  // After the commit the change stands, so a tenants outage must not keep the old file: it goes
-  // as a failed write's does. Released as for a local photo: tenants counts a moved one's bytes
-  // again when it is removed.
-  await discardPhoto(deps, old.file);
-  await releaseHeld(deps.storage, old.bytes, deps.log);
 }
 
 export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -129,6 +130,8 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
     const ids = idList(body(request), "user_ids", 64);
+    if (new Set(ids).size !== ids.length)
+      throw new KitError("Each finalist is named once.", { status: 400, code: "invalid_request" });
     const tenant = tenantOf(request).tenant_id;
     const actor = actorOf(session);
     return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
@@ -198,59 +201,50 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
     }),
   );
 
+  // The old file goes only after the commit, with the upkeep's sweep (file-drops.ts): the answer
+  // depends on the commit alone, and a rollback keeps the old photo and its file.
   app.put<P>(`${BASE}/photos/:slot`, async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
     const slot = request.params.slot ?? "";
     if (!SLOTS.includes(slot)) throw notFound("photo slot");
     const clean = await cleanPhoto(request.body, request.headers["content-type"]);
-    // The old file and its quota go only once the replacement has committed: a rollback keeps both.
-    let stale: { file: string; bytes: number } | undefined;
-    const answered = await idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+    const caller = `user:${session.userId}`;
+    if (await replayed(deps, request, reply, caller)) return reply;
+    await deps.db.tenant((c) => mustTournament(c, request.params.tournament));
+    const id = newId("ph");
+    const file = `${id}.${clean.ext}`;
+    await stageFile(deps, "photos", file, clean.image);
+    return idempotent(deps, request, reply, caller, async (c) => {
       const t = await mustTournament(c, request.params.tournament, true);
-      await holdCount(c, deps.storage);
+      await keepFile(c, "photos", file);
       const { rows } = await c.query(
         `DELETE FROM tournament_photos WHERE tournament_id = $1 AND slot = $2 RETURNING file, bytes`,
         [t.id, slot],
       );
       const old = rows[0] as { file: string; bytes: number } | undefined;
-      await deps.storage.reserve(clean.image.length);
-      const id = newId("ph");
-      const file = `${id}.${clean.ext}`;
-      try {
-        await writePhoto(deps, file, clean.image);
-        await c.query(
-          `INSERT INTO tournament_photos (id, tournament_id, slot, file, type, bytes, uploaded_by_user_id, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [id, t.id, slot, file, clean.type, clean.image.length, session.userId, deps.now()],
-        );
-      } catch (err) {
-        await discardPhoto(deps, file);
-        await releaseHeld(deps.storage, clean.image.length, deps.log);
-        throw err;
-      }
-      stale = old;
+      if (old !== undefined) await dropLater(c, "photos", old.file, old.bytes, deps.now());
+      await c.query(
+        `INSERT INTO tournament_photos (id, tournament_id, slot, file, type, bytes, uploaded_by_user_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [id, t.id, slot, file, clean.type, clean.image.length, session.userId, deps.now()],
+      );
       return { status: 200, body: { slot, url: `/api/tournament/photos/${id}` } };
     });
-    await dropStale(deps, stale);
-    return answered;
   });
 
   app.delete<P>(`${BASE}/photos/:slot`, async (request, reply) => {
     checkWritable(request);
     const session = await crew(deps, request, [SETTINGS]);
-    let stale: { file: string; bytes: number } | undefined;
-    const answered = await idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-      await holdCount(c, deps.storage);
+    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
       const { rows } = await c.query(
         `DELETE FROM tournament_photos WHERE tournament_id = $1 AND slot = $2 RETURNING file, bytes`,
         [request.params.tournament, request.params.slot],
       );
-      stale = rows[0] as { file: string; bytes: number } | undefined;
+      const old = rows[0] as { file: string; bytes: number } | undefined;
+      if (old !== undefined) await dropLater(c, "photos", old.file, old.bytes, deps.now());
       return { status: 204, body: null };
     });
-    await dropStale(deps, stale);
-    return answered;
   });
 
   app.get<P>("/api/tournament/photos/:photo", async (request, reply) => {

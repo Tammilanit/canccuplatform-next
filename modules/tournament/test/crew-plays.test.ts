@@ -129,4 +129,23 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
       expect.objectContaining({ state: "saved", source: "crew" }),
     ]);
   });
+
+  test("while matches cannot be reached a sent screen shows as sending…, on both sides", async () => {
+    const { s, match } = await lockedHeat(w, ["mika", "p1", "p2"]);
+    w.matches.crewDown = true;
+    const crewSent = await fromCrewPage("mika", s.id, match);
+    expect(crewSent.headers.location).toContain(`done=${encodeURIComponent("Sending…")}`);
+    const hubSent = await fromHub("p1", s.id);
+    expect(hubSent.headers.location).toContain(`done=${encodeURIComponent("Sending…")}`);
+    w.matches.crewDown = false;
+    // Another crew member's page: the uploader's own would send mika's screen again.
+    const crewPage = await w.app.inject({
+      method: "GET",
+      url: `/crew/sessions/${s.id}/score/${match}`,
+      headers: { host: "demo.test", cookie: "canccu_session=sanna" },
+    });
+    expect(crewPage.body).toContain("Sending…");
+    // The player's is not in the game master's queue until matches has it.
+    expect(crewPage.body).not.toContain("A player's screenshot: draft");
+  });
 });
