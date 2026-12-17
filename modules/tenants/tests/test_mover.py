@@ -14,6 +14,8 @@ from storage_helpers import call, give_bucket, items
 
 from canccu_tenants import mover, timers
 
+TARGET_PATH = "/api/tenants/current/storage/target"
+
 HOST = "alpha.example.org"
 PATH = "assets/ab/cd.png"
 DATA = b"a photo of the winners" * 100
@@ -257,3 +259,94 @@ async def test_stale_delete_spares_a_file_offered_again(env: Env) -> None:
     assert env.bucket.objects == {f"ev/screen/{PATH}": DATA}
     [row] = await items(env, "alpha")
     assert row["state"] == "pending"
+
+
+async def test_switch_to_platform_keeps_waiting_files_here(env: Env) -> None:
+    await make_tenant(env.db, "alpha", HOST, admins=("u_admin",))
+    target = await give_bucket(env, "alpha", prefix="ev/")
+    await _write_and_offer(env)
+    async with env.client(HOST) as c:
+        r = await c.put(
+            TARGET_PATH,
+            json={"kind": "platform", "version": target},
+            headers=env.rights.sign_in("u_admin"),
+        )
+        assert r.status_code == 200, r.text
+    await mover.run_due(env.deps)
+    assert env.bucket.seen == [] and await items(env, "alpha") == []
+    assert _local(env).read_bytes() == DATA and await _count(env) == len(DATA)
+
+
+def _new_bucket(version: int) -> dict[str, object]:
+    return {
+        "kind": "s3",
+        "endpoint": "https://bucket.example.test",
+        "region": "eu-north-1",
+        "bucket": "events",
+        "prefix": "new/",
+        "access_key_id": "AKID",
+        "secret": "another-secret",
+        "version": version,
+    }
+
+
+async def test_new_bucket_takes_waiting_files(env: Env) -> None:
+    await make_tenant(env.db, "alpha", HOST, admins=("u_admin",))
+    target = await give_bucket(env, "alpha", prefix="ev/")
+    await _write_and_offer(env)
+    async with env.client(HOST) as c:
+        r = await c.put(
+            TARGET_PATH, json=_new_bucket(target), headers=env.rights.sign_in("u_admin")
+        )
+        assert r.status_code == 200, r.text
+    await mover.run_due(env.deps)
+    assert env.bucket.objects == {f"new/screen/{PATH}": DATA}
+    [row] = await items(env, "alpha")
+    assert (row["state"], row["target_id"]) == ("stored", r.json()["version"])
+
+
+async def test_new_bucket_during_an_upload_leaves_nothing_in_the_old_one(env: Env) -> None:
+    await make_tenant(env.db, "alpha", HOST, admins=("u_admin",))
+    target = await give_bucket(env, "alpha", prefix="ev/")
+    await _write_and_offer(env)
+    switched: list[int] = []
+
+    async def switch_during_put(method: str) -> None:
+        if method == "PUT" and not switched:
+            switched.append(0)
+            async with env.client(HOST) as c:
+                r = await c.put(
+                    TARGET_PATH, json=_new_bucket(target), headers=env.rights.sign_in("u_admin")
+                )
+                assert r.status_code == 200, r.text
+
+    env.bucket.hook = switch_during_put
+    await mover.run_due(env.deps)
+    env.bucket.hook = None
+    assert f"ev/screen/{PATH}" not in env.bucket.objects
+    await mover.run_due(env.deps)
+    assert env.bucket.objects == {f"new/screen/{PATH}": DATA}
+
+
+async def test_renewal_sees_another_container_took_a_lapsed_row(env: Env) -> None:
+    await _event(env)
+    await _write_and_offer(env, "assets/a.png")
+    await _write_and_offer(env, "assets/b.png")
+    taken: list[object] = []
+
+    async def take_over_b(method: str) -> None:
+        # b's claim lapses during a's upload and another container claims it.
+        if method == "PUT" and not taken:
+            async with env.db.tenant("alpha") as conn:
+                taken.append(
+                    await conn.fetchval(
+                        "UPDATE storage_items SET claimed_until = now() + interval '15 minutes'"
+                        " WHERE path = 'assets/b.png' RETURNING claimed_until"
+                    )
+                )
+
+    env.bucket.hook = take_over_b
+    await mover.run_due(env.deps)
+    assert [s.key for s in env.bucket.seen if s.method == "PUT"] == ["ev/screen/assets/a.png"]
+    b = next(r for r in await items(env, "alpha") if r["path"] == "assets/b.png")
+    assert (b["state"], b["claimed_until"]) == ("pending", taken[0])

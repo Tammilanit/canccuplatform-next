@@ -202,3 +202,46 @@ async def test_rows_isolated_by_tenant(env: Env) -> None:
     assert len(await items(env, "alpha")) == 1
     r = await call(env, "screen", "read-url", "beta", {"module": "screen", "path": FILE["path"]})
     assert r.status_code == 404
+
+
+async def _screen_count(env: Env) -> int:
+    async with env.db.tenant("alpha") as conn:
+        value: int = await conn.fetchval("SELECT bytes FROM storage_counts WHERE module = 'screen'")
+    return value
+
+
+async def test_release_before_forget_of_a_moved_file_balances(env: Env) -> None:
+    # Screen releases in its delete's transaction, before it calls forget: the release finds the
+    # moved file's bytes already out of the count and stops at 0, so forget must not add them all.
+    await _event(env)
+    await call(env, "screen", "offer", "alpha", FILE)
+    async with env.db.tenant("alpha") as conn:
+        await conn.execute("UPDATE storage_items SET state = 'stored'")
+        await conn.execute("INSERT INTO storage_counts (module, bytes) VALUES ('screen', 30)")
+    async with env.module("screen") as c:
+        r = await c.post(
+            "/internal/tenants/storage/release",
+            params={"tenant_id": "alpha"},
+            json={"module": "screen", "bytes": 120},
+        )
+        assert r.status_code == 200, r.text
+    assert await _screen_count(env) == 0
+    await call(env, "screen", "forget", "alpha", {"module": "screen", "path": FILE["path"]})
+    assert await _screen_count(env) == 30
+
+
+async def test_release_past_zero_without_moved_files_keeps_nothing_back(env: Env) -> None:
+    await _event(env)
+    async with env.db.tenant("alpha") as conn:
+        await conn.execute("INSERT INTO storage_counts (module, bytes) VALUES ('screen', 30)")
+    async with env.module("screen") as c:
+        await c.post(
+            "/internal/tenants/storage/release",
+            params={"tenant_id": "alpha"},
+            json={"module": "screen", "bytes": 100},
+        )
+    await call(env, "screen", "offer", "alpha", FILE)
+    async with env.db.tenant("alpha") as conn:
+        await conn.execute("UPDATE storage_items SET state = 'stored'")
+    await call(env, "screen", "forget", "alpha", {"module": "screen", "path": FILE["path"]})
+    assert await _screen_count(env) == 120  # the module's own release of it follows
