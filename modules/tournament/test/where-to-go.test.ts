@@ -126,6 +126,29 @@ describe.skipIf(!DATABASE_URL)("where to go", () => {
     expect((await rows()).not_in_voice).toEqual([]);
   });
 
+  // #1253: a lobby move's answer carries no team: it says nothing of who is missing from a team.
+  test("a lobby move's answer for an announced match keeps its not-in-voice rows", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    w.matches.makeTeams(s.run_id, 2);
+    await asked(s.run_id, "rq_announce");
+    await asked(s.run_id, "rq_lobby");
+    const run = runOf(s.run_id);
+    await moved("rq_announce", [{ ...run.entrants[2], team: "Team 2", room: null }]);
+    const rows = async () =>
+      (await pool.query(`SELECT not_in_voice FROM tournament_sessions WHERE id = $1`, [s.id])).rows[0] as { not_in_voice: unknown[] }; // prettier-ignore
+    expect((await rows()).not_in_voice).toHaveLength(1);
+    const lobby = { room_key: "lobby", channel_id: "1", name: "Lobby" };
+    const e = tenantEvent("demo", "bot.voice_members.moved", {
+      ref: { module: "matches", id: "rq_lobby" },
+      moved: [{ ...run.entrants[0], team: null, room: lobby }],
+      not_in_voice: [],
+      not_moved: [],
+    });
+    await deliverAs((x) => handleBotEvent(w.deps, x), e);
+    expect((await rows()).not_in_voice).toHaveLength(1);
+  });
+
   test("an answer that knows no room for the key still tells the player, with room null", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2 });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");

@@ -86,8 +86,12 @@ async function keepMissing(w: Work, matchId: string | null, rows: Missing[]): Pr
 async function answered(w: Work, requestId: string, data: Data): Promise<void> {
   const request = w.l.s.run?.requests.find((q) => q.id === requestId);
   const missing = list(data.not_in_voice).filter((x) => typeof x.team === "string");
-  // An answer with nobody missing still counts: it empties the match's earlier rows.
+  // An answer with nobody missing still counts: it empties the match's earlier rows. A lobby
+  // move's answer names its people with no team: it says nothing of who is missing from the
+  // teams, so it keeps the match's rows (#1253).
   if (request === undefined) return;
+  const answeredFor = [...list(data.moved), ...list(data.not_in_voice), ...list(data.not_moved)];
+  if (answeredFor.length > 0 && answeredFor.every((x) => typeof x.team !== "string")) return;
   const rows: Missing[] = [];
   for (const entry of missing) {
     const person = personOf(entry);
