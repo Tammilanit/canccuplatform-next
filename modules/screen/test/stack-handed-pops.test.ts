@@ -48,4 +48,18 @@ describe("withPops counts the milestone's times from the moment it is handed", (
     expect(at((box?.drain as Record<string, unknown>).at)).toBe(now + 3 * MIN);
     expect(at(box?.until)).toBe(now + 3 * MIN);
   });
+
+  it("hands frame r5-04's box with its line and its bar at the frame's 42 % when drawn", () => {
+    vi.useFakeTimers();
+    const now = Date.now() + 30 * MIN;
+    vi.setSystemTime(now);
+    const rail = withPops("pvb-r5-04-milestone-box")(zone()).regions.find((r) => r.role === "rail");
+    const box = rail?.widgets.find((w) => w.widget === "milestone")?.view;
+    const drain = box?.drain as Record<string, unknown>;
+    // The player's bar (widget.ts, barSpan): empty at `at`, full one span before it.
+    const span = at(drain.end) - at(drain.at);
+    expect(Math.round(((at(drain.at) - now) / span) * 100)).toBe(42);
+    expect(box?.reached_text).toBe("reached 23:07 · since the doors");
+    expect(rail?.order.at(-1)).toBe((rail?.widgets.length ?? 0) - 1);
+  });
 });

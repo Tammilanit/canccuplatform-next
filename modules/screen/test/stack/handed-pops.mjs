@@ -103,6 +103,29 @@ const milestoneFrame = () => {
   };
 };
 
+/**
+ * Frame r5-04's box (pvb-shots.mjs, `pvb-r5-04-milestone-box`): its line, and its bar at the
+ * frame's 42 % when drawn, 3 min 19 s after the mark, of the box's 4 minutes after the full screen.
+ */
+const milestoneFrameBox = () => {
+  const reached = -199_000;
+  const [from, until] = [reached + 60_000, reached + 300_000];
+  return {
+    ...milestone(),
+    reached_at: inMs(reached),
+    reached_text: "reached 23:07 · since the doors",
+    drain: { at: inMs(until), end: inMs(2 * until - from), stage: "hold" },
+    until: inMs(until),
+  };
+};
+
+/** The box's card of each view that holds the rail with one. */
+const BOX = {
+  "milestone-party": () => ({ ...milestone(), until: inMs(180_000) }),
+  "milestone-calm": () => ({ ...milestone(), until: inMs(180_000) }),
+  "pvb-r5-04-milestone-box": milestoneFrameBox,
+};
+
 /** The full screen's claim of each view that draws one. */
 const FULL = {
   "milestone-full": milestoneFull,
@@ -160,8 +183,7 @@ export function withPops(view) {
         return r.role === "full"
           ? { ...r, claim: { ...claim("full", "milestone", FULL[view]()), keep_ticker: true } }
           : r;
-      if (view.startsWith("milestone") && r.role === "rail")
-        return adding(r, entry("milestone", { ...milestone(), until: inMs(180_000) }), true);
+      if (view in BOX && r.role === "rail") return adding(r, entry("milestone", BOX[view]()), true);
       if (view === "food-arrived" && r.role === "rail") {
         // The box is the rail's only turn: food_status jumps no queue (director.ts), so among the
         // rail's others the clock (rotation.ts) reaches it once an hour only after their dwells,

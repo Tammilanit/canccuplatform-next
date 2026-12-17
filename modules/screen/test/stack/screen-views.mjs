@@ -146,10 +146,10 @@ const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboar
  */
 export const WIDE_VIEWS = {
   ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
-  // And the milestone's full screen against its frame (#1240, r5-03).
-  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]]], // prettier-ignore
-  // The milestone's full screen on the light theme (#1184, r5-03b).
-  daylight: [...HEADER_WIDE, ["milestone-full", HD[0]]],
+  // And the milestone's full screen and its box against their frames (#1240, r5-03; #1248, r5-04).
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]]], // prettier-ignore
+  // The milestone's full screen and its box on the light theme (#1184, r5-03b; #1248).
+  daylight: [...HEADER_WIDE, ["milestone-full", HD[0]], ["milestone-party", HD[0]]],
 };
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
