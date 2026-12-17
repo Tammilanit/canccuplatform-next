@@ -1,9 +1,9 @@
 // Whether a merge-queue entry is the very code its pull request's passing run checked (#1245,
 // docs/ci.md#ci-tiers), so the entry's run of the same workflow can skip its jobs. Strict, since a
-// wrong match merges untested code: the PR's head holds the entry's base (it merged main's tip,
-// so its run diffed against that same base and planned the same scope), the entry's tree is the
-// head's tree, and the newest pull_request run of this workflow on that head passed. Anything
-// else, a failed API call among it, is the full run.
+// wrong match merges untested code: the PR is no fork's, its head holds the entry's base (it
+// merged main's tip, so its run diffed against that same base and planned the same scope), the
+// entry's tree is the head's tree, and the newest pull_request run of this workflow on that head
+// passed. Anything else, a failed API call among it, is the full run.
 // Usage (the plan step of ci.yml and demo-stack.yml, on merge_group only), with GH_TOKEN:
 //   REPO=o/r WORKFLOW=ci.yml HEAD_REF=… HEAD_SHA=… BASE_SHA=… node same-tree.mjs
 //   prints `same=true|false` for $GITHUB_OUTPUT and logs the case with both tree ids.
@@ -18,6 +18,9 @@ function check(gh, { repo, workflow, headRef, headSha, baseSha }) {
   if (!pr) return [false, `${headRef} is no queue entry's ref`];
   const { state, head } = get(gh, `repos/${repo}/pulls/${pr}`);
   if (state !== "open") return [false, `#${pr} is ${state}`];
+  // A fork's pull_request run gets no secrets, so no-event-names skipped itself and still passed;
+  // only the queue's run checks it (ci.yml). A deleted fork has no head.repo: a fork all the same.
+  if (head.repo?.full_name !== repo) return [false, `#${pr} is a fork's PR: its run had no secrets`];
   const entryTree = get(gh, `repos/${repo}/git/commits/${headSha}`).tree.sha;
   const headTree = get(gh, `repos/${repo}/git/commits/${head.sha}`).tree.sha;
   const trees = `#${pr}, entry tree ${entryTree} (${headSha}), PR head ${head.sha} tree ${headTree}`;

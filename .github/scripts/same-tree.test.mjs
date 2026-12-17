@@ -24,7 +24,7 @@ const run = (id, status, conclusion, headSha = HEAD) => ({ id, status, conclusio
 
 // GitHub as it answers for a pull request that holds main's tip and passed.
 const answers = (over = {}) => ({
-  [`repos/${REPO}/pulls/1243`]: { number: 1243, state: "open", head: { sha: HEAD } },
+  [`repos/${REPO}/pulls/1243`]: { number: 1243, state: "open", head: { sha: HEAD, repo: { full_name: REPO } } },
   [`repos/${REPO}/git/commits/${GROUP}`]: { sha: GROUP, tree: { sha: "t1" } },
   [`repos/${REPO}/git/commits/${HEAD}`]: { sha: HEAD, tree: { sha: "t1" } },
   [`repos/${REPO}/compare/${BASE}...${HEAD}`]: { status: "ahead", behind_by: 0 },
@@ -89,9 +89,20 @@ test("a newer passing run after a failed one counts", () => {
   assert.equal(sameTree(gh, EVENT).same, true);
 });
 
+test("a fork's pull request: the full run, since its run had no secrets (no-event-names skipped)", () => {
+  for (const repo of [{ full_name: "someone/r" }, null]) {
+    const fork = answers({
+      [`repos/${REPO}/pulls/1243`]: { number: 1243, state: "open", head: { sha: HEAD, repo } },
+    });
+    const out = sameTree(fakeGh(fork), EVENT);
+    assert.equal(out.same, false, JSON.stringify(repo));
+    assert.match(out.why, /^full run: #1243 is a fork's PR: its run had no secrets/);
+  }
+});
+
 test("a ref that is no queue entry's, a closed PR, or a failed API call: the full run", () => {
   assert.equal(sameTree(fakeGh(answers()), { ...EVENT, headRef: "refs/heads/main" }).same, false);
-  const closed = answers({ [`repos/${REPO}/pulls/1243`]: { number: 1243, state: "closed", head: { sha: HEAD } } });
+  const closed = answers({ [`repos/${REPO}/pulls/1243`]: { number: 1243, state: "closed", head: { sha: HEAD, repo: { full_name: REPO } } } });
   assert.equal(sameTree(fakeGh(closed), EVENT).same, false);
   const broken = answers();
   delete broken[`repos/${REPO}/compare/${BASE}...${HEAD}`];
