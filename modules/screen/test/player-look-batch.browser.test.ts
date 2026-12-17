@@ -194,4 +194,16 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       expect(out, type).toEqual([]);
     }
   });
+  it("the event-name card in a rail or hero draws its name at the title step, as designed", async () => {
+    for (const [box, id] of [
+      ["Pulse rail", "rail"],
+      ["Pulse hero", "hero"],
+    ] as const) {
+      const size = await inBox(box, { entry: entry("logo", { url: null, name: "Demo Event", zone_name: null }) }, async (page) => {
+        const u = await unitOf(page, id);
+        return page.$eval(`.canccu-region--${id} .canccu-widget__name`, (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
+      }); // prettier-ignore
+      expect(size, box).toBeCloseTo(5.5, 1);
+    }
+  });
 });

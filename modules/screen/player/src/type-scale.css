@@ -285,6 +285,12 @@
       font-size: var(--canccu-type-band) !important;
     }
 
+    /* The event-name card in a box (an empty rail or hero, logo.css) draws its name at title. */
+    &.canccu-widget--logo:not(:is([data-role="header"], [data-role="ticker"]) > *)
+      .canccu-widget__name {
+      font-size: var(--canccu-type-title) !important;
+    }
+
     /* An event name too long for the header's line steps down (fit-text.ts fitTyped). */
     &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
       font-size: var(--canccu-type-row) !important;
