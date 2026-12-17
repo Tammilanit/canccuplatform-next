@@ -163,10 +163,11 @@ export async function cleanupCommand(
   const lines = report.clean ? [] : [report.text];
   lines.push(`admin: ${String(ended.length)} signed-in people ended`);
   if (report.clean) {
-    // The sessions are ended now: a cleaned row keeps no one's id, name or session value.
+    // The sessions are ended now: a cleaned row keeps no one's id, name or session value. The
+    // memo goes too: the steps keep players' ids and session ids in it (no_show, signed, sessions).
     const nobody = { sims: [], crew: "", me: null };
     await inTenant(d, tenant, (c) =>
-      saveRun(c, run.id, { state: "cleaned", me: null, people: nobody }),
+      saveRun(c, run.id, { state: "cleaned", me: null, people: nobody, memo: {} }),
     );
     lines.push("clean");
   }
