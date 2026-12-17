@@ -5,11 +5,13 @@
  *
  * Each call to matches carries a key derived from the screen's id, not from the request, so taking
  * the step again replays what matches already did: never a second screenshot, never a decide on a
- * screenshot already saved (404). It runs once at once after the commit and again on each retry
- * of the upload. It is sent as the uploader, whose cookie only their own request carries: the
- * upkeep cannot take it, and drops a screen still `registering` after its deadline instead
- * (file-drops.ts). Nothing is undone in matches: a screenshot whose row later goes is at most a
- * draft that counts for nothing.
+ * screenshot already saved (404). It runs once at once after the commit, again on each retry of
+ * the upload, and on the uploader's next crew scoring page or hub (`retryOwnScreens`). It is sent
+ * as the uploader, whose cookie only their own request carries, and whose key only theirs replays:
+ * the upkeep cannot take it. The upkeep drops a screen still `registering` after its deadline only
+ * while matches has no screenshot of it (file-drops.ts); once it has one, the screen and its file
+ * stay, for matches may hold it saved. Nothing is undone in matches: a screenshot whose row later
+ * goes is at most a draft that counts for nothing.
  */
 import { createHash } from "node:crypto";
 import { KitError, requireTenant } from "@canccu/kit";
@@ -27,10 +29,16 @@ const stepKey = (screen: string, step: string): string =>
 const refused = (err: unknown): err is KitError =>
   err instanceof KitError && (err.status === 404 || err.status === 409);
 
+/** Matches replays a key for 24 hours; a retry after that would be a new step, not a replay. */
+const RETRY_WINDOW_MS = 24 * 60 * 60_000;
+/** A page load finishes a few screens at most; the next load takes the rest. */
+const RETRY_LIMIT = 5;
+
 /**
- * Takes the step for a `registering` screen. A refusal by a rule of the match drops the screen
- * (its file with the sweep) and is returned for the uploader to see; anything else (matches
- * unreachable, an answer lost) is logged and the screen stays `registering` for the next try.
+ * Takes the step for a `registering` screen. A refusal of the screenshot by a rule of the match
+ * drops the screen (its file with the sweep) and is returned for the uploader to see. A refusal
+ * of the decide, or anything else (matches unreachable, an answer lost), is logged and the screen
+ * stays `registering` with its file: matches has the screenshot and may hold it saved.
  */
 export async function registerScreen(
   deps: AppDeps,
@@ -47,8 +55,8 @@ export async function registerScreen(
   });
   if (found === null) return null;
   const { s, base } = found;
+  let shot = s.screenshot_id;
   try {
-    let shot = s.screenshot_id;
     if (shot === null) {
       const made = crewOk(
         await deps.matches.asCrew(
@@ -84,7 +92,7 @@ export async function registerScreen(
     );
     return null;
   } catch (err) {
-    if (refused(err)) {
+    if (refused(err) && shot === null) {
       await deps.db.tenant(async (c) => {
         const { rows } = await c.query(
           `DELETE FROM tournament_screens WHERE id = $1 AND state = 'registering' RETURNING file, bytes`,
@@ -97,8 +105,31 @@ export async function registerScreen(
     }
     deps.log.warn(
       { err, screen: s.id },
-      "registering a score screen with matches failed; a retry of its upload tries again",
+      "registering a score screen with matches failed; its uploader's retry or next page tries again",
     );
     return null;
+  }
+}
+
+/**
+ * The viewer's own `registering` screens, taken again on their crew scoring page and hub: the
+ * only requests that carry their cookie once the upload is answered. A failure is logged and
+ * never fails the page.
+ */
+export async function retryOwnScreens(deps: AppDeps, who: AsPerson, userId: string): Promise<void> {
+  const { rows } = await deps.db.tenant((c) =>
+    c.query(
+      `SELECT id FROM tournament_screens
+       WHERE state = 'registering' AND uploaded_by_user_id = $1 AND created_at > $2
+       ORDER BY created_at, id LIMIT $3`,
+      [userId, new Date(deps.now().getTime() - RETRY_WINDOW_MS), RETRY_LIMIT],
+    ),
+  );
+  for (const { id } of rows as { id: string }[]) {
+    try {
+      await registerScreen(deps, who, id);
+    } catch (err) {
+      deps.log.warn({ err, screen: id }, "retrying a score screen's registration failed");
+    }
   }
 }

@@ -138,10 +138,11 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
     const hubSent = await fromHub("p1", s.id);
     expect(hubSent.headers.location).toContain(`done=${encodeURIComponent("Sending…")}`);
     w.matches.crewDown = false;
+    // Another crew member's page: the uploader's own would send mika's screen again.
     const crewPage = await w.app.inject({
       method: "GET",
       url: `/crew/sessions/${s.id}/score/${match}`,
-      headers: { host: "demo.test", cookie: "canccu_session=mika" },
+      headers: { host: "demo.test", cookie: "canccu_session=sanna" },
     });
     expect(crewPage.body).toContain("Sending…");
     // The player's is not in the game master's queue until matches has it.

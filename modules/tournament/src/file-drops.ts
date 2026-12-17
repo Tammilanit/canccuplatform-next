@@ -8,7 +8,8 @@
  *   that never commits leaves its file due; the old picture stays as it was.
  * - A replaced or deleted picture is recorded due at once in the transaction that lets it go
  *   (`dropLater`), so the answer depends on the commit alone.
- * - A score screen matches never took goes after `REGISTER_DEADLINE_MS` (routes-screens.ts).
+ * - A score screen matches has no screenshot of goes after `REGISTER_DEADLINE_MS`; one it has
+ *   stays, its file with it, for its uploader's next page to finish (screen-register.ts).
  *
  * The upkeep's sweep (`sweepFiles`) then forgets each file in tenants, deletes it and gives its
  * bytes back, one file per transaction; a file it cannot drop yet (tenants down) stays recorded
@@ -24,7 +25,7 @@ export type DropKind = "photos" | "screens";
 
 /** A picture's write not committed by then has failed: its file is an orphan. */
 export const PENDING_GRACE_MS = 10 * 60_000;
-/** A score screen matches has not taken by then is dropped, its file with it. */
+/** A score screen matches has no screenshot of by then is dropped, its file with it. */
 export const REGISTER_DEADLINE_MS = 60 * 60_000;
 /** One sweep's work per event; the next upkeep takes the rest. */
 const SWEEP_LIMIT = 200;
@@ -74,11 +75,16 @@ export async function keepFile(c: SqlClient, kind: DropKind, file: string): Prom
   if (rows.length === 0) throw new Error(`the staged file ${kind}/${file} was already dropped`);
 }
 
-/** Score screens still `registering` after the deadline: their rows go, their files are due. */
+/**
+ * Score screens still `registering` after the deadline that matches has no screenshot of: their
+ * rows go, their files are due. One with a `screenshot_id` stays: matches may hold it saved, with
+ * its file named, after an answer lost on the way back.
+ */
 async function unregistered(c: SqlClient, now: Date): Promise<void> {
   await c.query(
     `WITH gone AS (
-       DELETE FROM tournament_screens WHERE state = 'registering' AND created_at < $1
+       DELETE FROM tournament_screens
+       WHERE state = 'registering' AND screenshot_id IS NULL AND created_at < $1
        RETURNING file, bytes)
      INSERT INTO tournament_file_drops (kind, file, bytes, due_at)
      SELECT 'screens', file, bytes, $2 FROM gone

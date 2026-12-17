@@ -99,6 +99,61 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     ).toBe(404);
   });
 
+  test("a crew screen matches already has outlives the sweep; the uploader's next page ends it saved", async () => {
+    const heat = await lockedHeat(w, ["p1", "p2"]);
+    w.matches.shots.decideLost = true;
+    const up = await upload(w, "mika", `${heat.base}/score-screens?as=crew`, await png());
+    const id = screenOf(up).id;
+    expect(screenOf(up).state).toBe("registering");
+    w.now = new Date(w.now.getTime() + REGISTER_DEADLINE_MS + 60_000);
+    await sweep();
+    // Matches holds it saved: its file stays, and so does our row.
+    expect(await screensLeft()).toBe(1);
+    // Another crew member's page never takes the uploader's step.
+    await w.call("sanna", "GET", `${heat.base}/scoring`);
+    expect(decides()).toHaveLength(1);
+    const sheet = await w.call("mika", "GET", `${heat.base}/scoring`);
+    expect(sheet.statusCode).toBe(200);
+    const states = await pool.query(`SELECT state FROM tournament_screens WHERE id = $1`, [id]);
+    expect(states.rows).toEqual([{ state: "saved" }]);
+    expect(w.matches.screenshots.map((x) => x.state)).toEqual(["saved"]);
+    expect(new Set(decides().map((c) => c.key)).size).toBe(1);
+    expect(await screensLeft()).toBe(1);
+  });
+
+  test("a decide refused once matches has the screenshot keeps the screen and its file", async () => {
+    const heat = await lockedHeat(w, ["p1", "p2"]);
+    const url = `${heat.base}/score-screens?as=crew`;
+    w.matches.shots.decideLost = true;
+    const first = await upload(w, "mika", url, await png(), "up-key-gone");
+    // Matches forgot the keys (24 hours on): the decide is new, and the screenshot no draft (404).
+    (w.matches.shots as unknown as { keys: Map<string, unknown> }).keys.clear();
+    const again = await upload(w, "mika", url, await png(), "up-key-gone");
+    expect(again.statusCode).toBe(201);
+    expect(screenOf(again)).toMatchObject({ id: screenOf(first).id, state: "registering" });
+    expect(w.matches.screenshots.map((x) => x.state)).toEqual(["saved"]);
+    expect(await screensLeft()).toBe(1);
+  });
+
+  test("a player's screen matches missed is sent again when they open the hub", async () => {
+    const heat = await lockedHeat(w, ["p1", "p2"]);
+    w.matches.crewDown = true;
+    const up = await upload(w, "p1", `${heat.base}/score-screens?as=player`, await png());
+    expect(screenOf(up).state).toBe("registering");
+    w.matches.crewDown = false;
+    const hub = await w.app.inject({
+      method: "GET",
+      url: "/",
+      headers: { host: "demo.test", cookie: "canccu_session=p1" },
+    });
+    expect(hub.statusCode).toBe(200);
+    const states = await pool.query(`SELECT state FROM tournament_screens WHERE id = $1`, [
+      screenOf(up).id,
+    ]);
+    expect(states.rows).toEqual([{ state: "draft" }]);
+    expect(w.matches.screenshots.map((x) => [x.source, x.state])).toEqual([["player", "draft"]]);
+  });
+
   test("a read whose photo file is gone spends none of the day's reads", async () => {
     await readerOn(w);
     const heat = await lockedHeat(w, ["p1", "p2"]);

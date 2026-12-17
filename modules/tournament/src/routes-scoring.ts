@@ -11,6 +11,7 @@ import { CREW, checkWritable, crew, idempotent, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { asPerson } from "./pages/kit.js";
 import { scoreReady } from "./score-ready.js";
+import { retryOwnScreens } from "./screen-register.js";
 import { decisionsOf, gameKey, matchCtx, peopleOf, screensOf, scoringView } from "./scoring.js";
 import type { MatchCtx } from "./scoring.js";
 import { decisionsFrom } from "./scoring-input.js";
@@ -88,7 +89,9 @@ async function rememberNames(
 
 export function scoringRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get<P>(BASE, async (request) => {
-    await crew(deps, request, [CREW]);
+    const session = await crew(deps, request, [CREW]);
+    // The viewer's screens matches has not taken yet, first: the sheet then shows them as they end.
+    await retryOwnScreens(deps, asPerson(request), session.userId);
     const tenant = tenantOf(request).tenant_id;
     return deps.db.tenant(async (c) => {
       const ctx = await matchCtx(deps, c, tenant, request.params.session, request.params.match);
