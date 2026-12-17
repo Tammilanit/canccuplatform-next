@@ -170,6 +170,18 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
     expect(w.matches.calls.filter((c) => c.call === "cancel")).toHaveLength(0);
   });
 
+  test("a settled event that arrives after the cancel neither finishes the session nor awards points", async () => {
+    const s = await createSession(w);
+    await signUp(w, s.id, "p1", "p2");
+    await w.matches.lock(s.run_id);
+    await w.matches.emit(s.run_id, "matches.run.cancelled", { reason: "Power cut." });
+    await w.matches.emit(s.run_id, "matches.run.settled");
+    const after = sessionOf(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`));
+    expect(after.status).toBe("cancelled");
+    expect(w.typed("tournament.match.finished")).toHaveLength(0);
+    expect(w.typed("tournament.leaderboard.changed")).toHaveLength(0);
+  });
+
   test("another module's runs are not the tournament's", async () => {
     const s = await createSession(w);
     const run = w.matches.runs.get(s.run_id);

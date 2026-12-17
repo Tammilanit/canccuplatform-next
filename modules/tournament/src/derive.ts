@@ -208,7 +208,8 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
       return;
     }
     case "matches.run.settled": {
-      if (run === null || l.s.status === "finished") return;
+      // A cancelled session stays cancelled: a settle the bus delivers after the cancel awards nothing.
+      if (run === null || l.s.status === "finished" || l.s.status === "cancelled") return;
       const results = await settleSession(w, run);
       await w.c.query(
         // The lobby's presence data goes with the session's end (migration 004).
