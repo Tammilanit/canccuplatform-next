@@ -153,11 +153,16 @@ export function publishedBody(
       </section>
       ${canFix && o.correcting ? correctionBox(base, o.sessionName, results) : ""}
     </div>
-    <aside class="trn-sc__aside">
-      <section class="canccu-card trn-sc__card">
-        <h2 class="trn-sc__h">History</h2>
-        ${history(versions)}
-      </section>
-    </aside>
+    ${
+      // A bracket match has no session versions before the bracket ends: no empty History.
+      versions.length === 0
+        ? ""
+        : html`<aside class="trn-sc__aside">
+            <section class="canccu-card trn-sc__card">
+              <h2 class="trn-sc__h">History</h2>
+              ${history(versions)}
+            </section>
+          </aside>`
+    }
   </div>`;
 }

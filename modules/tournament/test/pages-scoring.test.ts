@@ -189,6 +189,7 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
     expect(list).toMatch(new RegExp(`2nd</span><b>${a.name}</b>`));
     expect(body).toContain("the standings move when the bracket ends");
     expect(body).not.toContain("the standings are updated");
+    expect(body).not.toContain(">History<");
   });
 
   test("a player's draft waits in the queue with its sender, until added or dismissed", async () => {
