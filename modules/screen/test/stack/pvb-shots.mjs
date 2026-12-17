@@ -4,8 +4,10 @@
 // `pvb-<frame>`. Handed, as the demo stack has no bot: the Pulse's boxes as box-fill-shots.mjs
 // places them, the Dashboard's as pool-shots.mjs does (the run of show in the column of the empty
 // box stacked on it, frame 01c), the cascade's lists in the tournament lobby's "Still missing";
-// the tournament's window frames (#1089) as pvb-tourney.mjs hands them.
+// the tournament's window frames (#1089) as pvb-tourney.mjs hands them; the milestone's full
+// screen (#1247, r5-03) as handed-pops.mjs hands it, with the frame's counts and times.
 import { inBox, SAMPLE } from "./handed.mjs";
+import { POP_DRAWN, withPops } from "./handed-pops.mjs";
 import { withBoxes as pulseBoxes } from "./box-fill-shots.mjs";
 import { lobbyMissing, withTourney } from "./handed-tourney.mjs";
 import { playingGames } from "./playing-fixture.mjs";
@@ -73,15 +75,16 @@ const PVB = {
   ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, ["pulse", lobby(n)]])), // prettier-ignore
   ...PVB_TOURNEY,
   ...PVB_REVEAL,
+  "pvb-r5-03-milestone-full": ["pulse", withPops("pvb-r5-03-milestone-full")],
 };
 
 export const PVB_VIEWS = Object.entries(PVB).map(([view, [layout]]) => [view, layout]);
 export const PVB_HANDS = Object.fromEntries(Object.entries(PVB).map(([view, [, hand]]) => [view, hand])); // prettier-ignore
 /**
- * The cascade's lobby and the window's frames are takeovers: no rail to wait for (screens.mjs,
- * RAIL_HELD); the window's takeover (r2-01a) holds the rail with an announcement.
+ * The cascade's lobby, the window's frames and the milestone are takeovers: no rail to wait for
+ * (screens.mjs, RAIL_HELD); the window's takeover (r2-01a) holds the rail with an announcement.
  */
-export const PVB_RAIL_HELD = [...CASCADE.map((n) => `pvb-r2-01-rules-b-fit-cascade-${String(n)}`), ...Object.keys(PVB_TOURNEY), ...Object.keys(PVB_REVEAL)]; // prettier-ignore
+export const PVB_RAIL_HELD = [...CASCADE.map((n) => `pvb-r2-01-rules-b-fit-cascade-${String(n)}`), ...Object.keys(PVB_TOURNEY), ...Object.keys(PVB_REVEAL), "pvb-r5-03-milestone-full"]; // prettier-ignore
 
 /**
  * The header with two chips due at 2K in every theme (screen-views.mjs, WIDE_VIEWS; #1107): the
@@ -100,6 +103,7 @@ export const PVB_DRAWN = {
   ...PVB_TOURNEY_DRAWN,
   ...PVB_REVEAL_DRAWN,
   "pvb-r2-10d-pulse-rail-8-games": ".canccu-region--rail .canccu-widget--now_playing .canccu-widget__row",
+  "pvb-r5-03-milestone-full": POP_DRAWN["milestone-full"],
 }; // prettier-ignore
 
 /**

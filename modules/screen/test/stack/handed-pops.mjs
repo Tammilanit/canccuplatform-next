@@ -94,6 +94,27 @@ const MILESTONE_FULL_NAME = {
   },
 };
 
+/** Frame r5-03's own counts and times (pvb-shots.mjs, `pvb-r5-03-milestone-full`). */
+const MILESTONE_FRAME = {
+  ...MILESTONE_FULL,
+  full: {
+    ...MILESTONE_FULL.full,
+    reached_text: "since the doors opened Fri 16:00 · reached 23:07",
+    tiles: [
+      MILESTONE_FULL.full.tiles[0],
+      { value: "218", label: "online now" },
+      { value: "1,500 h", label: "the next mark" },
+    ],
+  },
+};
+
+/** The full screen's claim of each view that draws one. */
+const FULL = {
+  "milestone-full": MILESTONE_FULL,
+  "milestone-full-name": MILESTONE_FULL_NAME,
+  "pvb-r5-03-milestone-full": MILESTONE_FRAME,
+};
+
 /**
  * The food box six minutes after its order came (#1184, r5-02), as src/compose/food-view.ts
  * (arrivedOf) sends it; the hub's QR stands in for the order's page, as the stack has no order.
@@ -134,18 +155,16 @@ function adding(r, extra, turn) {
 
 export function withPops(view) {
   return (s) => {
-    const hero = s.regions.find((r) => r.role === "hero");
-    const next = hero?.idle_view?.view;
-    if (next === undefined) throw new Error("the demo zone's hero has no next item");
+    const next = s.regions.find((r) => r.role === "hero")?.idle_view?.view;
+    if (next === undefined && view === "next-chip")
+      throw new Error("the demo zone's hero has no next item");
     const level =
       view === "milestone-calm" ? "calm" : view === "milestone-party" ? "party" : "lively";
     const regions = s.regions.map((r) => {
-      if (view === "milestone-full" || view === "milestone-full-name") {
-        const full = view === "milestone-full" ? MILESTONE_FULL : MILESTONE_FULL_NAME;
+      if (view in FULL)
         return r.role === "full"
-          ? { ...r, claim: { ...claim("full", "milestone", full), keep_ticker: true } }
+          ? { ...r, claim: { ...claim("full", "milestone", FULL[view]), keep_ticker: true } }
           : r;
-      }
       if (view.startsWith("milestone") && r.role === "rail")
         return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
       if (view === "food-arrived" && r.role === "rail")
