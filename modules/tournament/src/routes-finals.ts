@@ -10,14 +10,7 @@ import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
 import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
-import {
-  cleanPhoto,
-  discardPhoto,
-  photoBodies,
-  readPhoto,
-  removePhoto,
-  writePhoto,
-} from "./photos.js";
+import { cleanPhoto, discardPhoto, photoBodies, readPhoto, writePhoto } from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
 import { syncEntrants } from "./sessions.js";
 import { mustSession, mustTournament, newId, onSession, remember } from "./store.js";
@@ -72,8 +65,10 @@ export async function seatFinalists(
 
 async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
   if (old === undefined) return;
-  // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
-  await removePhoto(deps.files, old.file);
+  // After the commit the change stands, so a tenants outage must not keep the old file: it goes
+  // as a failed write's does. Released as for a local photo: tenants counts a moved one's bytes
+  // again when it is removed.
+  await discardPhoto(deps, old.file);
   await releaseHeld(deps.storage, old.bytes, deps.log);
 }
 

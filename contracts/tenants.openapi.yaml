@@ -1295,7 +1295,8 @@ components:
       type: object
       description: |
         `{"kind": "platform"}`, or `kind: s3` with the bucket's fields. `secret` left out keeps the stored one, but
-        only when `endpoint`, `bucket` and `access_key_id` are unchanged; otherwise 422 `secret_required`.
+        only when `endpoint`, `bucket`, `prefix` and `access_key_id` are unchanged; otherwise 422
+        `secret_required`.
       required: [kind]
       additionalProperties: false
       properties:
