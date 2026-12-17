@@ -17,6 +17,7 @@ import {
   gameNamesIn,
   gameNamesOf,
   lower,
+  removedNamesOf,
   unname,
   unnameKey,
 } from "./privacy-names.js";
@@ -202,7 +203,8 @@ async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string)
  * sender removed; the sheets' and the result versions' people become the removed one.
  */
 async function forgetScoring(c: SqlClient, user: string, names: GameNames): Promise<void> {
-  await forgetReads(c, names);
+  const removed = await removedNamesOf(c, names);
+  await forgetReads(c, names, removed);
   await c.query(`DELETE FROM tournament_game_names WHERE user_id = $1`, [user]);
   await c.query(
     `UPDATE tournament_screens SET uploaded_by_user_id = NULL, uploaded_by_name = $2 WHERE uploaded_by_user_id = $1`,
@@ -246,7 +248,8 @@ async function forgetScoring(c: SqlClient, user: string, names: GameNames): Prom
     published: unknown;
   }[]) {
     const mine = names.of(r.match_id, r.session_id);
-    const key = (k: string) => (k === `p:${user}` ? removedKey : unnameKey(k, mine));
+    const as = removed.get(r.match_id) ?? REMOVED;
+    const key = (k: string) => (k === `p:${user}` ? removedKey : unnameKey(k, mine, as));
     const d = scrub(r.decisions, user) as {
       rows?: Record<string, unknown>;
       links?: Record<string, string>;
@@ -269,7 +272,7 @@ async function forgetScoring(c: SqlClient, user: string, names: GameNames): Prom
         ...x,
         key: key(x.key),
         ...(typeof x.screen_name === "string" && mine.has(lower(x.screen_name))
-          ? { screen_name: REMOVED }
+          ? { screen_name: as }
           : {}),
       }));
       p.awards = (p.awards ?? []).map((x) => ({ ...x, key: key(x.key) }));

@@ -131,6 +131,60 @@ describe.skipIf(!DATABASE_URL)("scoring's personal data", () => {
     expect(sheet?.awards.map((x) => x.key)).toEqual(["p:removed_2"]);
   });
 
+  test("privacy: two removed people's unlinked rows of one match stay apart, each with its decision", async () => {
+    const { s } = await lockedHeat(w, ["p1", "p2", "p3"]);
+    const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
+    const tenant = (rows[0] as { tenant_id: string }).tenant_id;
+    for (const [user, name] of [
+      ["u_p1", "Ace"],
+      ["u_p2", "Bolt"],
+    ])
+      await pool.query(
+        `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
+         VALUES ($1, $2, 'g_demo', $3, now())`,
+        [tenant, user, name],
+      );
+    const read = { players: [player("Ace", 1), player("Bolt", 2), player("Cid", 3)], teams: [] };
+    await pool.query(
+      `INSERT INTO tournament_screens (tenant_id, id, session_id, match_id, file, bytes, content_type, source, uploaded_by_name, state, read, created_at)
+       VALUES ($1, 'sc_1', $2, 'm1', 'f.png', 1, 'image/png', 'crew', 'Lead', 'saved', $3, now())`,
+      [tenant, s.id, JSON.stringify(read)],
+    );
+    // Rows the crew decided on by the screen's names, nobody linked to them.
+    const decisions = {
+      rows: { "s:ace": { status: "played" }, "s:bolt": { status: "no_show" } },
+      awards: [{ key: "s:bolt", award_id: null, name: "MVP", points: 1 }],
+      placed: ["s:ace", "s:bolt"],
+    };
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, updated_at)
+       VALUES ($1, 'm1', $2, $3, now())`,
+      [tenant, s.id, JSON.stringify(decisions)],
+    );
+
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    expect((await w.call("p2", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const sheet = (
+      await pool.query(`SELECT decisions FROM tournament_sheets WHERE match_id = 'm1'`)
+    ).rows[0] as { decisions: typeof decisions };
+    const names = (
+      (await pool.query(`SELECT read FROM tournament_screens WHERE id = 'sc_1'`)).rows[0] as {
+        read: typeof read;
+      }
+    ).read.players.map((p) => p.name);
+    expect(names[2]).toBe("Cid");
+    const [first, second] = names.map((n) => `s:${n.toLowerCase()}`) as [string, string];
+    expect(first).not.toBe(second);
+    expect(names.slice(0, 2).join()).not.toMatch(/ace|bolt/i);
+    // Each row the sheet builds from the read still meets its own decision.
+    expect(sheet.decisions.rows).toEqual({
+      [first]: { status: "played" },
+      [second]: { status: "no_show" },
+    });
+    expect(sheet.decisions.awards.map((a) => a.key)).toEqual([second]);
+    expect(sheet.decisions.placed).toEqual([first, second]);
+  });
+
   test("privacy: the reader key's setter and a sheet's last writer are forgotten", async () => {
     const { base } = await lockedHeat(w, ["p1", "p2"]);
     await readerOn(w);
