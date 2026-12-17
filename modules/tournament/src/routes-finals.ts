@@ -10,13 +10,7 @@ import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
 import { SETTINGS, actorOf, checkWritable, crew, idempotent, keyFor, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
-import {
-  cleanPhoto,
-  discardPhoto,
-  photoBodies,
-  readPhoto,
-  writePhoto,
-} from "./photos.js";
+import { cleanPhoto, discardPhoto, photoBodies, readPhoto, writePhoto } from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
 import { syncEntrants } from "./sessions.js";
 import { mustSession, mustTournament, newId, onSession, remember } from "./store.js";
