@@ -90,10 +90,11 @@
     font-size: calc(8.9 * var(--canccu-u));
     font-weight: 800;
   }
-  /* Never under the screens' type floor (2.5 % of the short side), in a small box too. */
+  /* In its box at the type scale's meta step, 33 px at 1080 as r5-04 (#1248), over the screens'
+     type floor (2.5 % of the short side). */
   .canccu-widget--milestone .canccu-widget__reached {
     margin: 0;
-    font-size: max(2.5vmin, calc(2.4 * var(--canccu-u)));
+    font-size: var(--canccu-type-meta);
     color: var(--canccu-color-text-muted, currentColor);
     opacity: 0.85;
   }
@@ -193,8 +194,9 @@
   }
 
   /* In its box (r5-04): "New record" opposite the label across the box, the bar at the box's foot,
-     the number and its lines midway between them. The number keeps the type scale's number step
-     (type-scale.css, #1030), which every box's number has. */
+     the number and its lines midway between them. The number takes the display step, the type
+     scale's named exception for this box (type-scale.css, #1248), and stepping down before it is
+     cut (fit-text.ts). */
   .canccu-widget--milestone > .canccu-widget__kicker {
     display: flex;
     align-self: stretch;
@@ -203,6 +205,11 @@
   }
   .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
     margin-top: auto;
+    /* r5-04's glow, 40 px at 70 % in the number's own colour, over the polish's softer one. */
+    text-shadow: 0 0 calc(3.7 * var(--canccu-u)) color-mix(in srgb, currentColor 70%, transparent);
+  }
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__label {
+    font-weight: 700;
   }
   /* "New record" stays on one line in a box a third of the screen wide (#1240), whatever the
      theme's heading face makes of the word before it. */
@@ -213,10 +220,22 @@
     font-weight: 400;
     letter-spacing: normal;
     text-transform: none;
-    opacity: 0.85;
+    /* Muted and still beside the glowing word, as r5-04's (#1248). */
+    color: var(--canccu-color-text-muted, currentColor);
+    text-shadow: none;
   }
   .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__drain {
     margin-top: auto;
     margin-bottom: 0;
+  }
+  /* In the box a thin line, 6 px at 1080 on a faint track, not the full screen's bar (r5-04). */
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone .canccu-widget__bar {
+    height: calc(0.6 * var(--canccu-u));
+    border-radius: calc(0.3 * var(--canccu-u));
+    box-shadow: none;
+    background:
+      linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent)) 0 0 /
+        calc((1 - var(--canccu-progress, 0)) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
   }
 }

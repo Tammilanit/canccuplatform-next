@@ -34,6 +34,9 @@ const FITTED = [
     (type) =>
       `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
   ),
+  // The milestone's box (#1248, r5-04): its number at the display step steps down before it is
+  // cut. Full screen it has its own sizes (celebrate.css), off the type scale.
+  '.canccu-region:not([data-role="header"], [data-role="ticker"], [data-role="full"]) > .canccu-widget--milestone',
 ].join(", ");
 
 export function fitAnnouncements(root: ParentNode): void {
