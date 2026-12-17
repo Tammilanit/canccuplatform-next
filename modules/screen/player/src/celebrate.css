@@ -34,11 +34,23 @@
     position: relative;
     font-size: calc(35 * var(--canccu-u));
     color: var(--canccu-color-primary);
-    text-shadow: 0 0 calc(3 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-primary) 70%, transparent);
+    text-shadow:
+      0 0 calc(6.5 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 80%, transparent),
+      0 0 calc(1.7 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
+    /* r5-03's two glows where the number stands light on a dark ground; a dark number on a light
+       ground (Daylight's blue, r5-03b) keeps one soft glow. The number's own lightness decides, as
+       a light theme's number is dark for its contrast: the two fade in from 0.56 to 0.66 in OKLCH,
+       where the demo themes' light numbers end and their dark ones begin. Static at every level. */
+    text-shadow:
+      0 0 calc(6.5 * var(--canccu-u))
+        oklch(from var(--canccu-color-primary) l c h / calc(0.8 * clamp(0, (l - 0.56) * 10, 1))),
+      0 0 calc(1.7 * var(--canccu-u))
+        oklch(from var(--canccu-color-primary) l c h / calc(0.6 * clamp(0, (l - 0.56) * 10, 1))),
+      0 0 calc(3 * var(--canccu-u))
+        oklch(from var(--canccu-color-primary) l c h / calc(0.7 - 0.7 * clamp(0, (l - 0.56) * 10, 1)));
   }
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__label {
-    font-size: calc(7.4 * var(--canccu-u));
+    font-size: calc(8.9 * var(--canccu-u));
     font-weight: 800;
   }
   /* Never under the screens' type floor (2.5 % of the short side), in a small box too. */
@@ -49,7 +61,7 @@
     opacity: 0.85;
   }
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__reached {
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: calc(4.1 * var(--canccu-u));
   }
   .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__drain {
     width: min(100%, calc(92 * var(--canccu-u)));
