@@ -169,8 +169,13 @@ export function withPops(view) {
           : r;
       if (view.startsWith("milestone") && r.role === "rail")
         return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
-      if (view === "food-arrived" && r.role === "rail")
-        return adding(r, entry("food_status", arrivedFood(s)), true);
+      if (view === "food-arrived" && r.role === "rail") {
+        // The box is the rail's only turn: food_status jumps no queue (director.ts), so among the
+        // rail's others the clock (rotation.ts) reaches it once an hour only after their dwells,
+        // past the shot's 30 s wait. A rail draws no turn marks, so the shot looks the same.
+        const fed = adding(r, entry("food_status", arrivedFood(s)), false);
+        return { ...fed, order: [fed.widgets.length - 1] };
+      }
       if (view === "photo-pop-over-hero" && r.role === "hero") {
         const pop = { ...TILES[3], until: inMs(600_000) };
         return adding(r, entry("photo_pop", pop), true);
