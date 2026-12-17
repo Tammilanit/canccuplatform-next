@@ -125,6 +125,16 @@ class Service:
         """Admin's `timezone` is checked but never stored: the caller has put it in the event
         record already, and `zone` is that record's zone for the answer."""
         self.check_settings(module, values)
+        return await self._save(module, expected_version, values, actor, zone)
+
+    async def _save(
+        self,
+        module: str,
+        expected_version: int,
+        values: dict[str, Any],
+        actor: str,
+        zone: str | None = None,
+    ) -> dict[str, Any]:
         values = without_zone(module, values)
         _, old = await self.store.get_settings(module)
         old = without_zone(module, old)
@@ -148,9 +158,12 @@ class Service:
         self, module: str, expected_version: int, values: dict[str, Any], actor: str
     ) -> dict[str, Any]:
         """A module sets some keys of its own settings and keeps the rest (contracts/admin.md,
-        Settings); the store's version check still refuses a stale write."""
+        Settings); the store's version check still refuses a stale write. Only the keys it
+        brings are checked: a stored value a later declaration refuses (an allowlist saved
+        before its ids were checked, #1258) must not block the module's write of another key."""
+        self.check_settings(module, values)
         _, old = await self.store.get_settings(module)
-        return await self.put_settings(module, expected_version, {**old, **values}, actor)
+        return await self._save(module, expected_version, {**old, **values}, actor)
 
     # profile
     async def _document(self, zone: str | None) -> dict[str, Any]:
