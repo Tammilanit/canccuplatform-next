@@ -116,7 +116,9 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     });
     await crewPost(`sessions/${s.id}/players`, { user_id: "u_p1", name: "Player 1" });
     const changes = () =>
-      w.typed("tournament.session.changed").filter((e) => e.data.changed?.[0] === "registrations");
+      w
+        .typed("tournament.session.changed")
+        .filter((e) => (e.data.changed as string[] | undefined)?.[0] === "registrations");
     await me("p1", s.id, false);
     expect(changes()).toHaveLength(1);
     expect(changes()[0]?.data).toMatchObject({ session: { id: s.id }, actor_user_id: "u_p1" });
