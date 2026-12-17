@@ -19,7 +19,7 @@ import { championsView } from "./champions-view.js";
 import { correctionsNote } from "./corrections-view.js";
 import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
-import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
+import { PREFIX, back, hubPage, must, sending, viaApi } from "./kit.js";
 import { scoringNow } from "./footage.js";
 import { footageAsk } from "./footage-views.js";
 import { days } from "./my-sessions-view.js";
@@ -133,7 +133,10 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       request,
       `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens?as=player`,
     );
-    return back(reply, "", a, "Sent. The game master checks it before it counts.");
+    const done = sending(a)
+      ? "Sending… the game master sees it once it is through."
+      : "Sent. The game master checks it before it counts.";
+    return back(reply, "", a, done);
   });
 
   app.get<P>("/standings", async (request, reply) => {

@@ -9,7 +9,7 @@ import { KitError } from "@canccu/kit";
 import { html } from "@canccu/ui";
 import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
-import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, viaApi } from "./kit.js";
+import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, sending, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
 import { singleMatchId } from "../views.js";
 import { matchResults, publishedBody } from "./scoring-published.js";
@@ -207,7 +207,10 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
   app.post<P>("/crew/sessions/:session/score/:match/screen", async (request, reply) => {
     await crewCtx(deps, request);
     const a = await sendImage(app, request, `${api(request)}/score-screens?as=crew`);
-    return back(reply, page(request), a, "The score screen is in. Read it, or score by hand.");
+    const done = sending(a)
+      ? "Sending… it counts once matches has it."
+      : "The score screen is in. Read it, or score by hand.";
+    return back(reply, page(request), a, done);
   });
 
   app.post<P>("/crew/sessions/:session/score/:match", async (request, reply) => {
