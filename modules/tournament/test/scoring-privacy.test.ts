@@ -140,9 +140,9 @@ describe.skipIf(!DATABASE_URL)("scoring's personal data", () => {
       ["u_p2", "Bolt"],
     ])
       await pool.query(
-        `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
-         VALUES ($1, $2, 'g_demo', $3, now())`,
-        [tenant, user, name],
+        `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+         VALUES ($1, $2, 'g_demo', $3, $4, now())`,
+        [tenant, user, name, String(name).toLowerCase()],
       );
     const read = { players: [player("Ace", 1), player("Bolt", 2), player("Cid", 3)], teams: [] };
     await pool.query(

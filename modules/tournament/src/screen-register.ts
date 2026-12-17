@@ -21,7 +21,7 @@ import { matchCtx } from "./scoring.js";
 import type { ScreenRow } from "./scoring.js";
 
 const stepKey = (screen: string, step: string): string =>
-  createHash("sha256").update(`screen:${screen}:${step}`).digest("base64url").slice(0, 43);
+  createHash("sha256").update(`${screen}/${step}`).digest("base64url").slice(0, 43);
 
 /** Matches' refusal by a rule of the match (scored, not a player, no such match): final. */
 const refused = (err: unknown): err is KitError =>
