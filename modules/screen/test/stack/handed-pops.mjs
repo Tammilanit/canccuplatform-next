@@ -70,6 +70,8 @@ const MILESTONE_FULL = {
   },
   drain: { at: inMs(40_000), end: inMs(100_000) },
   fx: { kinds: "fireworks-confetti-sparkles", from: inMs(-20_000) },
+  // Its own date and clock top right (#1240), filled by the player.
+  head_clock: true,
 };
 
 /**

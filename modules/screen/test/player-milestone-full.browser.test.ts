@@ -1,0 +1,99 @@
+/// <reference lib="dom" />
+/**
+ * A milestone's full screen as frames r5-03 and r5-03b draw it (#1240), in Chromium, which runs
+ * the screen's whole cascade: "Milestone" beside the "New record" chip on one row, and the date
+ * and the clock top right, as the header it covers would draw them. Synthwave's number is its
+ * cyan (the theme's accent) under a pink chip, as its frame; Daylight keeps its blue number and
+ * crimson chip. The CI's own hand (milestone-full).
+ */
+import { readFile } from "node:fs/promises";
+import { afterAll, describe, expect, it } from "vitest";
+import { bundle, draw, launch, presetCss, screenPage, synthwaveCss } from "./player-browser.js";
+import { withPops } from "./stack/handed-pops.mjs";
+
+interface State {
+  time: string;
+  display: Record<string, unknown>;
+  regions: { role?: string | null; claim: unknown; widgets: { widget: string; view?: unknown }[] }[]; // prettier-ignore
+}
+const ZONES = JSON.parse(
+  await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
+) as { landscape: State };
+
+const browser = await launch();
+const code = browser === undefined ? undefined : await bundle();
+afterAll(async () => {
+  await browser?.close();
+});
+
+/** Each theme with the colours its frame gives the number and the chip. */
+const THEMES: [string, () => Promise<string>, { big: number[]; chip: number[] }][] = [
+  ["default", () => presetCss("default"), { big: [61, 220, 255], chip: [185, 140, 255] }],
+  ["synthwave", () => synthwaveCss(), { big: [34, 228, 255], chip: [255, 79, 216] }],
+  ["daylight", () => presetCss("daylight"), { big: [11, 99, 206], chip: [180, 35, 90] }],
+];
+
+const rgb = (c: string): number[] => {
+  const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+  if (srgb !== null) return srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
+  return (c.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+};
+
+describe.skipIf(browser === undefined)("a milestone's full screen", { timeout: 60_000 }, () => {
+  for (const [theme, css, colours] of THEMES)
+    it(`sets Milestone beside its chip, the clock top right and the frame's colours in ${theme}`, async () => {
+      if (browser === undefined || code === undefined) throw new Error("no browser");
+      const now = Date.now();
+      const state = withPops("milestone-full")({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
+      const page = await screenPage(browser, code, [1920, 1080], now, await css());
+      try {
+        await draw(page, state);
+        const got = await page.$eval(".canccu-region--_full > .canccu-widget--milestone", (box) => {
+          const part = (s: string) => {
+            const el = box.querySelector(s);
+            if (el === null) throw new Error(`no ${s}`);
+            return { el, r: el.getBoundingClientRect() };
+          };
+          const kicker = part(".canccu-widget__kicker");
+          const chip = part(".canccu-widget__chip");
+          const clock = part(".canccu-widget__milestone-clock");
+          const big = part(".canccu-widget__big");
+          return {
+            kicker: {
+              shown: kicker.r.height > 0,
+              text: kicker.el.textContent,
+              bottom: kicker.r.bottom,
+            },
+            chip: { right: chip.r.right, mid: (chip.r.top + chip.r.bottom) / 2, bg: getComputedStyle(chip.el).backgroundColor }, // prettier-ignore
+            word: (() => {
+              // The word itself: a range over the kicker's own text, after the chip.
+              const text = [...kicker.el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+              if (text === undefined) return null;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const r = range.getBoundingClientRect();
+              return { left: r.left, mid: (r.top + r.bottom) / 2 };
+            })(),
+            clock: { text: clock.el.textContent, right: clock.r.right, top: clock.r.top, height: clock.r.height }, // prettier-ignore
+            big: { color: getComputedStyle(big.el).color, top: big.r.top },
+          };
+        });
+        const info = JSON.stringify(got);
+        expect(got.kicker.shown, info).toBe(true);
+        expect(got.word, info).not.toBeNull();
+        // The word right of the chip, on the chip's row, and both above the number.
+        expect(got.word?.left ?? 0, info).toBeGreaterThan(got.chip.right);
+        expect(Math.abs((got.word?.mid ?? 0) - got.chip.mid), info).toBeLessThan(12);
+        expect(got.kicker.bottom, info).toBeLessThan(got.big.top + 40);
+        // The date and the clock at the top right corner, as r5-03 sets them.
+        expect(got.clock.text, info).toMatch(/^\w{3} \d{1,2} \w{3}\d{2}:\d{2}$/);
+        expect(got.clock.right, info).toBeGreaterThan(1920 * 0.9);
+        expect(got.clock.top, info).toBeLessThan(1080 * 0.1);
+        expect(got.clock.height, info).toBeGreaterThan(30);
+        expect(rgb(got.big.color), info).toEqual(colours.big);
+        expect(rgb(got.chip.bg), info).toEqual(colours.chip);
+      } finally {
+        await page.close();
+      }
+    });
+});
