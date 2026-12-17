@@ -20,6 +20,7 @@ import { withPops } from "./stack/handed-pops.mjs";
 interface State {
   time: string;
   display: Record<string, unknown>;
+  regions: { role?: string | null; claim: unknown; widgets: { widget: string; view?: unknown }[] }[]; // prettier-ignore
 }
 const ZONES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
@@ -33,17 +34,24 @@ afterAll(async () => {
   await browser?.close();
 });
 
+const SYNTHWAVE = () => synthwaveCss();
+const DAYLIGHT = () => presetCss("daylight");
 const THEMES: [string, () => Promise<string>][] = [
-  ["synthwave", () => synthwaveCss()],
-  ["daylight", () => presetCss("daylight")],
+  ["synthwave", SYNTHWAVE],
+  ["daylight", DAYLIGHT],
 ];
 const FULL = ".canccu-region--_full > .canccu-widget--milestone";
 
 /** The frame's milestone full screen at `size`, at the motion level `motion`. */
-async function open(theme: () => Promise<string>, size: [number, number], motion = "lively", reduce = false): Promise<Page> {
+async function open(
+  theme: () => Promise<string>,
+  size: [number, number],
+  motion = "lively",
+  reduce = false,
+): Promise<Page> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const now = Date.now();
-  const state = withPops("pvb-r5-03-milestone-full")({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }) as State; // prettier-ignore
+  const state = withPops("pvb-r5-03-milestone-full")<State>({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
   state.display = { ...state.display, motion_level: motion };
   const page = await screenPage(browser, code, size, now, await theme());
   if (reduce) {
@@ -81,8 +89,10 @@ const measure = (page: Page) =>
         const alpha = colour.includes("/")
           ? Number(colour.split("/")[1])
           : fn === "rgba" ? Number(colour.split(",").at(-1)) : 1; // prettier-ignore
-        const px = [...l.replace(/\([^)]*\)/, "").matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1]));
-        return [units(px[2] ?? 0), Math.round(alpha * 100) / 100];
+        const px = [...l.replace(/\([^)]*\)/, "").matchAll(/(-?[\d.]+)px/g)].map((m) =>
+          Number(m[1]),
+        );
+        return [units(px[2] ?? 0), Math.round(alpha * 100) / 100] as [number, number];
       })
       .filter(([, alpha]) => alpha > 0.01);
     return {
@@ -94,7 +104,7 @@ const measure = (page: Page) =>
 
 describe.skipIf(browser === undefined)("the milestone's full screen", { timeout: 120_000 }, () => {
   it("sets the label at 96 px, its line at 44 px and the frame's two glows in Synthwave", async () => {
-    const page = await open(THEMES[0][1], [1920, 1080]);
+    const page = await open(SYNTHWAVE, [1920, 1080]);
     try {
       const got = await measure(page);
       expect(got.label, JSON.stringify(got)).toBe(8.9);
@@ -110,7 +120,7 @@ describe.skipIf(browser === undefined)("the milestone's full screen", { timeout:
   });
 
   it("keeps Daylight's dark blue number in its softer glow (r5-03b)", async () => {
-    const page = await open(THEMES[1][1], [1920, 1080]);
+    const page = await open(DAYLIGHT, [1920, 1080]);
     try {
       const got = await measure(page);
       expect(got.label, JSON.stringify(got)).toBe(8.9);
@@ -122,9 +132,9 @@ describe.skipIf(browser === undefined)("the milestone's full screen", { timeout:
   });
 
   it("keeps the glow, still, at motion none and under reduced motion", async () => {
-    const lively = await open(THEMES[0][1], [1920, 1080]);
-    const none = await open(THEMES[0][1], [1920, 1080], "none");
-    const reduced = await open(THEMES[0][1], [1920, 1080], "lively", true);
+    const lively = await open(SYNTHWAVE, [1920, 1080]);
+    const none = await open(SYNTHWAVE, [1920, 1080], "none");
+    const reduced = await open(SYNTHWAVE, [1920, 1080], "lively", true);
     try {
       const want = (await measure(lively)).layers;
       for (const page of [none, reduced]) {
@@ -139,7 +149,10 @@ describe.skipIf(browser === undefined)("the milestone's full screen", { timeout:
     }
   });
 
-  for (const size of [[1280, 720], [3840, 2160]] as [number, number][])
+  for (const size of [
+    [1280, 720],
+    [3840, 2160],
+  ] as [number, number][])
     for (const [theme, css] of THEMES)
       it(`cuts nothing at ${size.join(" × ")} in ${theme}`, async () => {
         const page = await open(css, size);
