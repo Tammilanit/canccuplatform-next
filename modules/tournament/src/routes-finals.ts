@@ -15,7 +15,6 @@ import {
   discardPhoto,
   photoBodies,
   readPhoto,
-  removePhoto,
   writePhoto,
 } from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
@@ -72,8 +71,10 @@ export async function seatFinalists(
 
 async function dropStale(deps: AppDeps, old: { file: string; bytes: number } | undefined) {
   if (old === undefined) return;
-  // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
-  await removePhoto(deps.files, old.file);
+  // After the commit the change stands, so a tenants outage must not keep the old file: it goes
+  // as a failed write's does. Released as for a local photo: tenants counts a moved one's bytes
+  // again when it is removed.
+  await discardPhoto(deps, old.file);
   await releaseHeld(deps.storage, old.bytes, deps.log);
 }
 

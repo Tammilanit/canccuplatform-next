@@ -1,8 +1,11 @@
 // Season points and standings (D2, D3), the points table changed after publishing, the grand
 // final's finalists (E5) and the champions page with its photos (U16, D9).
+import { readdir, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { KitError } from "@canccu/kit";
 import sharp from "sharp";
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -310,5 +313,42 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     expect(w.files.bucket.size).toBe(0);
     // Released as for a local photo: tenants counts a moved one's bytes again when it is removed.
     expect(w.reserved).toBe(before);
+  });
+
+  test("replacing a champions photo while tenants is down answers the save and drops the old one", async () => {
+    const t = (await played(["p1", "p2"], { label: "Opener" })).tournament_id;
+    const photo = (colour: string) =>
+      sharp({ create: { width: 32, height: 24, channels: 3, background: colour } })
+        .jpeg()
+        .toBuffer();
+    const putWinner = async (payload: Buffer) =>
+      w.app.inject({
+        method: "PUT",
+        url: `/api/tournament/tournaments/${t}/photos/winner`,
+        headers: {
+          host: "demo.test",
+          cookie: "canccu_session=lead",
+          "content-type": "image/jpeg",
+          "idempotency-key": key(),
+        },
+        payload,
+      });
+    const before = w.reserved;
+    expect((await putWinner(await photo("#ff3ddc"))).statusCode).toBe(200);
+    const dir = join(w.deps.filesDir, "demo", "tournament", "photos");
+    const [old] = await readdir(dir);
+    w.files.remove = () =>
+      Promise.reject(new KitError("tenants down", { status: 503, code: "tenants_unavailable" }));
+    const second = await putWinner(await photo("#3ddcff"));
+    expect(second.statusCode).toBe(200);
+    // The answer goes out at the commit; the old file is dropped after it.
+    await vi.waitFor(async () => {
+      const left = await readdir(dir);
+      expect(left).toHaveLength(1);
+      expect(left).not.toContain(old);
+      // Only the new photo's bytes stay held.
+      const kept = await stat(join(dir, left[0] ?? ""));
+      expect(w.reserved - before).toBe(kept.size);
+    });
   });
 });
