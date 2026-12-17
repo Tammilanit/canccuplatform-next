@@ -152,6 +152,9 @@ async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     assert "kept 48 hours" in part and "until the event is deleted" in part
     # Names (#1133, 0034): public as on the event's Discord, and no option offers to hide one.
     assert "<b>Names.</b>" in part and "public" in part
+    # #1258: lists show the account's display name or username, not only a server nick.
+    assert "your Discord display name or username" in part
+    assert "Your name on the event's Discord" not in part
     assert "show my name" not in text.lower() and "named lists" not in part.lower()
     # Messages: the hub's channel choice, by Discord id.
     assert "“Discord message”" in part and "your Discord id" in part

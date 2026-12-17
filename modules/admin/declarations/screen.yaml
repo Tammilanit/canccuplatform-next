@@ -128,7 +128,7 @@ settings:
     max: 120
     label: "Photo pop: show each photo for (seconds)"
     short: Photo pop
-    help: "Over its box, then it joins the photo wall. New photos queue; one that waits past 2 minutes just joins the wall."
+    help: "Over its box, then it joins the photo wall. New photos queue; one whose turn would end more than 2 minutes after it came just joins the wall."
     default: 45
     strip:
       - { text: "{value}, over its box", full: true }

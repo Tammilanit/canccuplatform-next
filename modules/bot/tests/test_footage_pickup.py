@@ -5,6 +5,7 @@ in #tournaments. The bot reads a message's attachments only, never its text."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import replace
 from typing import Any
@@ -35,9 +36,14 @@ class Hosts:
         self.files = {CLIP: b"mp4-bytes", PICTURE: b"jpeg-bytes"}
         self.calls: list[httpx.Request] = []
         self.answer = httpx.Response(201, json={"footage": {"id": "ft_1", "state": "pending"}})
+        self.delay, self.downloading, self.most_at_once = 0.0, 0, 0
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.host.endswith("discordapp.com"):
+            self.downloading += 1
+            self.most_at_once = max(self.most_at_once, self.downloading)
+            await asyncio.sleep(self.delay)
+            self.downloading -= 1
             found = self.files.get(str(request.url))
             return httpx.Response(200, content=found) if found else httpx.Response(404)
         self.calls.append(request)
@@ -215,3 +221,24 @@ async def test_a_picture_the_crew_puts_on_the_wall_is_also_approved_footage(env:
     photos.env.contexts["ev-a"]["flags"] = {"screen.photos": True}
     await photos.react(photos.post())
     assert len(hosts.calls) == 1  # on the wall, but no tournament tonight
+
+
+async def test_clips_posted_at_once_are_downloaded_one_at_a_time(room: Channel) -> None:
+    """#1258: each clip may be 200 MB; several posted at once never sit in the container's memory
+    together, so a burst cannot get the bot killed (and Discord dropped for every event)."""
+    clips = [f"https://cdn.discordapp.com/attachments/1/{n}/clip{n}.mp4" for n in range(4)]
+    room.hosts.files.update({url: b"mp4-bytes" for url in clips})
+    room.hosts.delay = 0.02
+    mids = [room.message([attachment(url, "video/mp4")]) for url in clips]
+    with tenant_scope("ev-a"):
+        for mid in mids:
+            data = {
+                "id": mid,
+                "channel_id": room.channel,
+                "guild_id": "g",
+                "author": {"id": AUTHOR},
+            }
+            await room.posts("MESSAGE_CREATE", data)
+    await room.posts.settled()
+    assert room.hosts.most_at_once == 1
+    assert sorted(form(c)["source_ref"] for c in room.hosts.calls) == sorted(mids)

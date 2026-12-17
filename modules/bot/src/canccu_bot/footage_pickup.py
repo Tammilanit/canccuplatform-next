@@ -164,8 +164,9 @@ class FootagePosts:
         media = media_of(found if isinstance(found, dict) else {})
         if media is None:
             return
-        data = await attachments.download(self._d.http, media, max_bytes=MAX_BYTES)
-        await hand_over(self._d, tenant, "discord", found, media, data)
+        async with self._d.footage_gate:
+            data = await attachments.download(self._d.http, media, max_bytes=MAX_BYTES)
+            await hand_over(self._d, tenant, "discord", found, media, data)
 
 
 async def on_tournament(d: Deps, event: Event) -> None:

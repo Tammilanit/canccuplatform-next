@@ -57,6 +57,11 @@ def test_screen_declaration_matches_the_contract() -> None:
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)
         assert screen[key].default == default
     assert (screen["web_allowlist"].type, screen["web_allowlist"].default) == ("list", [])
+    # The pop rule is about the photo's slot ending within 2 minutes of its arrival, not how
+    # long it waits (contracts/screen.md, A new photo; #1258).
+    pop_help = screen["photo_pop_seconds"].help
+    assert "would end more than 2 minutes after it came" in pop_help
+    assert "waits past" not in pop_help
     # Seconds per photo is the photo wall's own prop now (contracts/screen.md, Photos; sheet 16).
     assert "photo_dwell_seconds" not in screen
     assert (screen["progress_bars"].type, screen["progress_bars"].default) == ("boolean", True)

@@ -136,10 +136,11 @@ def _chip(data: EventData, target: Mapping[str, Any]) -> str:
 
 
 def _read_only(data: EventData, head: str) -> str:
-    remote = (data.storage or {}).get("remote")
-    rows: list[tuple[str, Any]] = [("Where files go", KINDS[1 if remote else 0][1])]
-    if remote:
-        rows.append(("Bucket", remote["bucket"]))
+    # Back on the platform, `remote` stays (with no bucket) while files are still open (#1258).
+    bucket = ((data.storage or {}).get("remote") or {}).get("bucket")
+    rows: list[tuple[str, Any]] = [("Where files go", KINDS[1 if bucket else 0][1])]
+    if bucket:
+        rows.append(("Bucket", bucket))
     body = head + words(rows) + _usage(data) + f"<p>{esc(READ_ONLY)}</p>"
     return card("storage", "Storage", body)
 

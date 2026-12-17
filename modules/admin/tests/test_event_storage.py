@@ -248,6 +248,22 @@ def test_storage_read_only_without_right() -> None:
     assert "<form" not in page
 
 
+def test_storage_read_only_back_on_the_platform_with_files_still_open() -> None:
+    """#1258: back on the platform, tenants still answers `remote` (with no bucket) while items
+    are open; the read-only view says the platform, with no empty Bucket row."""
+    reader = Session("u1", "Aino", frozenset({"admin.settings.read"}), datetime.now(UTC))
+    left = {**REMOTE, "bucket": None, "pending_items": 3, "failing_since": None}
+    data = EventData(
+        tenant={"name": "Demo", "time_zone": "Europe/Helsinki"},
+        storage={"quota_bytes": 2147483648, "used_bytes": 1288490189, "remote": left},
+        storage_target_status=403,
+    )
+    page = section(event_view(reader, data))
+    assert "<dt>Where files go</dt><dd>The platform</dd>" in page
+    assert "<dt>Bucket</dt>" not in page
+    assert "3 files waiting." in page
+
+
 async def test_privacy_no_longer_shows_files_line(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:

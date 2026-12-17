@@ -310,13 +310,14 @@ def test_a_group_shows_what_the_hall_sees() -> None:
         '</figcaption><div class="canccu-mini canccu-mini--poster" role="img" '
         'aria-label="“Pizza is here”, first minute">'
     ) in shown
-    # "Preview on a screen…" beside Save: Screen studio's zones, where a zone previews on a screen.
+    # "Preview on a screen…" in the card, shown with or without edits (the save bar hides while
+    # nothing changed), opening Screen studio's zones in a new tab so the edits stay (#1258).
     bar = html[html.index("data-canccu-savebar") : html.index("</form>")]
-    assert (
-        '<a class="canccu-button canccu-button--ghost" href="/admin/screen/zones" '
-        'data-canccu-preview><span>Preview<span class="canccu-savebar__more"> on a screen</span>…'
-        "</span></a>"
-    ) in bar
+    assert "data-canccu-preview" not in bar
+    assert shown.endswith(
+        '<a class="canccu-button canccu-button--ghost" href="/admin/screen/zones" target="_blank"'
+        ' rel="noopener" data-canccu-preview>Preview on a screen…</a>'
+    )
     # A form with no previews keeps its one column and has neither.
     plain = [g for g in screen.groups if not g.previews]
     alone = settings_form(screen.settings, plain, {}, {}, 1, "/settings/screen")

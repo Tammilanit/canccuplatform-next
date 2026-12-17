@@ -144,3 +144,38 @@ async def test_a_module_write_needs_a_known_event_that_is_not_archived(world: Wo
     unknown = await patch(world, "notify", good, tenant="nope")
     assert (unknown.status_code, unknown.json()["error"]["code"]) == (404, "not_found")
     assert world.streams.calls == []
+
+
+async def test_a_module_write_checks_only_the_keys_it_brings(world: World) -> None:
+    """A stored value a later declaration refuses (an allowlist saved before its ids were
+    checked, #1258) must not block the module's own write of another key."""
+    with tenant_scope("demo"):
+        await world.service.store.put_settings(
+            "bot", 0, {"dev_dm_allowlist": ["<@100000000000000701>"]}
+        )
+    r = await world.internal.patch(
+        "/internal/admin/settings/bot",
+        params={"tenant_id": "demo"},
+        json={
+            "settings_version": 1,
+            "values": {"stats_since": "2026-03-14T18:00:00Z"},
+            "actor_user_id": "u_org",
+        },
+        headers=signed("bot"),
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["values"] == {
+        "dev_dm_allowlist": ["<@100000000000000701>"],
+        "stats_since": "2026-03-14T18:00:00Z",
+    }
+    bad = await world.internal.patch(
+        "/internal/admin/settings/bot",
+        params={"tenant_id": "demo"},
+        json={
+            "settings_version": 2,
+            "values": {"dev_dm_allowlist": ["<@100000000000000701>"]},
+            "actor_user_id": "u_org",
+        },
+        headers=signed("bot"),
+    )
+    assert bad.status_code == 400

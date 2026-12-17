@@ -195,7 +195,7 @@ export function regionsOf(c: ViewContext, zone: Zone, layout: Layout): RegionInf
       hidden: source !== undefined && settings.hidden === true,
       frame: FRAME.has(roleOf(id, settings.role) ?? ""),
       shows: "",
-      mode: offersPool(source, roleOf(id, settings.role), settings, layout)
+      mode: offersPool(source, roleOf(id, settings.role), settings, layout, area)
         ? modeOf(settings)
         : undefined,
     };

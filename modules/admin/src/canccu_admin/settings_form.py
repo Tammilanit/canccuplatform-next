@@ -14,7 +14,7 @@ from canccu_kit.ui import esc, notice
 from .declarations import Group, Setting
 from .forms import control_value, field_html, label_parts
 from .pages import BASE
-from .previews import preview_button, previews_html
+from .previews import previews_html
 
 UNANSWERED = "The platform didn't answer. Your change is still in the form."
 
@@ -125,7 +125,6 @@ def settings_form(
     bar = (
         '<div class="canccu-savebar" data-canccu-savebar>'
         f'<span class="canccu-savebar__text" data-canccu-count>{words}</span>'
-        f"{preview_button() if previews else ''}"
         f'<a class="canccu-button canccu-button--ghost" href="{esc(href)}" data-canccu-undo>'
         "Undo</a>"
         '<button class="canccu-button canccu-button--primary" data-canccu-save>'

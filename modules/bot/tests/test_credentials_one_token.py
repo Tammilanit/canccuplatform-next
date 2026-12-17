@@ -7,9 +7,13 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
+import pytest
 from canccu_kit.testing.discord import FakeApplication, Intents
 from conftest import Env
 from test_credentials import code, own_body, put
+
+from canccu_bot.lease import lease_key
 
 
 def in_a_server(env: Env, **options: Any) -> FakeApplication:
@@ -81,3 +85,33 @@ async def test_the_page_says_to_stop_the_other_bot_first(env: Env) -> None:
     async with env.client() as c:
         r = await c.get("/?error=token_in_use", headers=env.admin())
     assert "Another bot still runs on that token" in r.text
+
+
+async def test_reentered_right_after_clearing_the_platforms_closing_client_is_not_another_bot(
+    env: Env,
+) -> None:
+    """#1258: after going back to shared, the platform's own client on the application closes
+    within a pool tick (its lease held until then). Its session is not another bot's, so the
+    application entered again at once is not refused with token_in_use."""
+    app = in_a_server(env)
+    closing = await other_bot(env, app)
+    assert await env.deps.keys.acquire(lease_key(app.id), "another-container", 30_000)
+    r = await put(env, own_body(app))
+    assert r.status_code == 200, r.text
+    await closing.close(1000)
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(200, json={}), httpx.Response(200, text="<")])
+async def test_an_odd_gateway_answer_is_discord_unavailable(
+    env: Env, answer: httpx.Response
+) -> None:
+    """#1258: a 200 from GET /gateway/bot without a `url` (or not JSON) is Discord not
+    answering, never a 500."""
+    app = in_a_server(env)
+
+    async def odd(token: str, method: str, path: str, json: Any = None) -> httpx.Response:
+        return answer
+
+    env.deps.discord.as_bot = odd  # type: ignore[method-assign]
+    assert code(await put(env, own_body(app))) == (503, "discord_unavailable")
+    assert await stored(env) == []

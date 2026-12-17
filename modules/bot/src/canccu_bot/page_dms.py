@@ -41,7 +41,7 @@ def _add(ids: list[str]) -> str:
     field = (
         '<label class="canccu-field"><span class="canccu-field__label">Discord user id</span>'
         '<input class="canccu-input" name="discord_user_ids" data-bot-list inputmode="numeric"'
-        ' pattern="[0-9]{17,20}" required autocomplete="off"></label>'
+        ' pattern="\\s*[0-9]{17,20}\\s*" required autocomplete="off"></label>'
     )
     hint = (
         '<p class="canccu-field__hint">In Discord, with Developer Mode on: right-click the'

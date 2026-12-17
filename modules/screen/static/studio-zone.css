@@ -1,7 +1,9 @@
 /* The zone editor's layout (static/studio-zone.js), on top of ui.css and studio.css; the boxes
-   and the layout gallery are studio-layout.css, the tabs, the ways and the pool studio-pool.css. */
+   and the layout gallery are studio-layout.css, the tabs, the ways and the pool studio-pool.css,
+   the save bar studio-savebar.css. */
 @import url("studio-layout.css");
 @import url("studio-pool.css");
+@import url("studio-savebar.css");
 
 /* Zone editor (mockup 08): settings, the region map and the chosen region beside a sticky
    column with the preview, the changes and Go live; one column on a phone, the preview last. */

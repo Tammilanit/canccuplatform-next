@@ -36,6 +36,20 @@ describe("field", () => {
       ),
     ).toMatchSnapshot();
   });
+  it("a link field checks its address in the browser, before the form is sent", () => {
+    const out = s(
+      field({
+        name: "page",
+        label: "Page",
+        type: "url",
+        value: "https://example.org",
+        pattern: "https://.+",
+      }),
+    );
+    expect(out).toContain('type="url"');
+    expect(out).toContain('pattern="https://.+"');
+    expect(out).toContain('value="https://example.org"');
+  });
   it("password", () => {
     expect(s(field({ name: "pin", label: "PIN", type: "password" }))).toMatchSnapshot();
   });
