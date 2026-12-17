@@ -102,6 +102,43 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
   });
 
+  // #1253: a run stopped after moments dropped the standings left nothing for the rerun to count.
+  test("a rerun after a run stopped before the restore still sends the default cup's", async () => {
+    const before = w.typed("tournament.leaderboard.changed").length;
+    board = "every";
+    left = { moments: { moments_history: 1 } };
+    const stopped = { ...deps(), sleep: () => Promise.reject(new Error("killed")) };
+    await expect(withTenant("demo", () => cleanTestRun(stopped, "demo", TEST_CUP))).rejects.toThrow("killed"); // prettier-ignore
+    board = "never";
+    left = {};
+    const report = await clean();
+    expect(report.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
+    const sent = w.typed("tournament.leaderboard.changed").slice(before);
+    expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
+    // Once sent, a further rerun has nothing to restore.
+    expect((await clean()).removed.tournament?.leaderboard_sent).toBeUndefined();
+  });
+
+  test("a failing restore is reported, not thrown, and the rerun sends it", async () => {
+    board = "every";
+    const outbox = Object.create(w.deps.outbox) as typeof w.deps.outbox;
+    const add = outbox.add.bind(outbox);
+    outbox.add = (c, type, ...rest) =>
+      type === "tournament.leaderboard.changed"
+        ? Promise.reject(new Error("valkey down"))
+        : add(c, type, ...rest);
+    const report = await withTenant("demo", () =>
+      cleanTestRun({ ...deps(), outbox }, "demo", TEST_CUP),
+    );
+    expect(report.clean).toBe(false);
+    expect(report.failed.tournament).toMatch(/standings.*valkey down/);
+    expect((await ledger())[0]?.finished_at).toBeNull();
+    board = "never";
+    const again = await clean();
+    expect(again.removed.tournament).toMatchObject({ leaderboard_sent: 1 });
+    expect(again.clean).toBe(true);
+  });
+
   test("refuses the event's default tournament and one that is not a Test Cup", async () => {
     await expect(clean(DEMO_CUP)).rejects.toThrow(Refused);
     await pool.query(
