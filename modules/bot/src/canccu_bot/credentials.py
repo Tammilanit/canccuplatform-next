@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 import asyncpg
 from canccu_kit import KitError, SecretBox
@@ -22,9 +23,9 @@ from . import store
 from .access import deps, event_admin
 from .connection import view
 from .deps import Deps
-from .discord_api import DiscordRefused
+from .discord_api import DiscordRefused, text_field
 from .guild import audit
-from .lease import lease_key
+from .lease import lease_key, runs_on
 from .token_probe import PresenceIntentOff, ProbeFailed, held_elsewhere
 
 log = logging.getLogger("canccu_bot.credentials")
@@ -118,9 +119,8 @@ async def _check_own(d: Deps, tenant: str, want: dict[str, Any]) -> list[str]:
         if "client_secret" in want:
             await d.discord.check_secret(app_id, want["client_secret"])
             changed.append("client_secret")
-        # The event's own application already runs here: the session on its token is the
-        # platform's own client, so only an application new to the event is probed.
-        if not same:
+        # Every token entered, a rotated one of the event's own application too (#1284).
+        if "bot_token" in want:
             await _one_token(d, app_id, want["bot_token"])
     except DiscordRefused as refused:
         if refused.code == "discord_unavailable":
@@ -136,18 +136,21 @@ def unavailable() -> KitError:
 async def _one_token(d: Deps, app_id: str, token: str) -> None:
     """The one-token rule (ADR 0033): refuse a token another bot still holds a gateway session
     on, so the platform and an old bot never answer on one token at once."""
-    if await d.keys.get(lease_key(app_id)) is not None:
-        # The platform's own client still runs on it (the event just went back to shared, and
-        # the pool closes it within a tick): that session is ours, and the token passed this
-        # check when it was first entered (#1258).
+    lease = await d.keys.get(lease_key(app_id))
+    if lease is not None and runs_on(lease, token):
+        # The platform's own client runs on this very token (the event's application kept, or
+        # just gone back to shared while the pool closes it within a tick): that session is ours,
+        # and the token passed this check when it was first entered (#1258). Another token of
+        # the same application is probed: the platform's session is not on it (#1284).
         return
     gateway = await d.discord.as_bot(token, "GET", "/gateway/bot")
     if gateway.status_code != 200:
         raise unavailable()
-    try:
-        url = str(gateway.json()["url"])
-    except (ValueError, KeyError, TypeError):
-        raise unavailable() from None
+    url = text_field(gateway, "url")
+    # Not a websocket address: connecting would fail outside the probe's errors, as a 500.
+    parts = urlsplit(url)
+    if parts.scheme not in ("ws", "wss") or not parts.netloc:
+        raise unavailable()
     try:
         held = await held_elsewhere(d.gateway, url, token)
     except PresenceIntentOff:

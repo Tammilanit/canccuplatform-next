@@ -4,6 +4,7 @@ container answers for clients another one holds."""
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Collection
 from typing import Protocol
 
@@ -27,6 +28,17 @@ return 0
 
 def lease_key(application_id: str) -> str:
     return f"bot:lease:{application_id}"
+
+
+def lease_value(holder: str, token: str) -> str:
+    """The lease names its holder and the token its client runs on, as a digest: the one-token
+    check (credentials.py) tells the platform's own session from another bot's by it."""
+    return f"{holder}/{hashlib.sha256(token.encode()).hexdigest()}"
+
+
+def runs_on(value: str, token: str) -> bool:
+    """Whether the lease `value` is held by a client running on `token`."""
+    return value.rpartition("/")[2] == hashlib.sha256(token.encode()).hexdigest()
 
 
 def status_key(application_id: str) -> str:

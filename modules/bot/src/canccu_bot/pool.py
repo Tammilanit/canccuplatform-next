@@ -15,7 +15,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
-from .lease import KeyStore, lease_key
+from .lease import KeyStore, lease_key, lease_value
 from .status import StatusBoard
 
 log = logging.getLogger("canccu_bot.pool")
@@ -67,9 +67,10 @@ class Pool:
     async def _renew_held(self) -> None:
         """Renewal comes first and never waits on Postgres: a database outage must not let a
         lease lapse under a running client, or another container would open the same token."""
-        for app_id in list(self._clients):
+        for app_id, (token, _) in list(self._clients.items()):
+            held = lease_value(self._holder, token)
             try:
-                renewed = await self._keys.renew(lease_key(app_id), self._holder, LEASE_TTL_MS)
+                renewed = await self._keys.renew(lease_key(app_id), held, LEASE_TTL_MS)
             except Exception:
                 log.exception("could not renew the lease of application %s", app_id)
                 age = time.monotonic() - self._confirmed.get(app_id, 0.0)
@@ -95,33 +96,34 @@ class Pool:
             await self._board.publish(client.application_id, client.status, client.bot_user)
 
     async def _take(self, app_id: str, token: str) -> None:
-        if not await self._keys.acquire(lease_key(app_id), self._holder, LEASE_TTL_MS):
+        held = lease_value(self._holder, token)
+        if not await self._keys.acquire(lease_key(app_id), held, LEASE_TTL_MS):
             return  # another container holds it
         try:
             client = await self._open_client(app_id, token)
             await client.start()
         except Exception:
             log.exception("could not open the client of application %s", app_id)
-            await self._keys.release(lease_key(app_id), self._holder)
+            await self._keys.release(lease_key(app_id), held)
             return
         if self._stopped.is_set():
             # close() ran while this client opened and found nothing to close: shutting down,
             # it stops here and hands the lease over at once.
             await client.stop()
-            await self._keys.release(lease_key(app_id), self._holder)
+            await self._keys.release(lease_key(app_id), held)
             return
         self._clients[app_id] = (token, client)
         self._confirmed[app_id] = time.monotonic()
 
     async def _close(self, app_id: str, *, release: bool) -> None:
-        _, client = self._clients.pop(app_id)
+        token, client = self._clients.pop(app_id)
         self._confirmed.pop(app_id, None)
         try:
             await client.stop()
         except Exception:
             log.exception("closing the client of application %s failed", app_id)
         if release:
-            await self._keys.release(lease_key(app_id), self._holder)
+            await self._keys.release(lease_key(app_id), lease_value(self._holder, token))
 
     async def run(self) -> None:
         while not self._stopped.is_set():
