@@ -50,7 +50,7 @@ export function zoneFingerprint(input: FingerprintInput): string {
   // A takeover arc's stage turns by the clock alone, which the hash leaves out: without it a live
   // screen would keep the opening's full screen through the box and the final stretch (#1252).
   const tourney = tourneyArc(input.facts);
-  const arcs = [...(tourney === null ? [] : [`tournament:${tourney}`]), ...foodArcs(input.claims ?? [], input.facts)]; // prettier-ignore
+  const food = foodArcs(input.claims ?? [], input.facts);
   const stable = {
     zone: input.zone,
     window: input.windowLayoutId,
@@ -73,7 +73,7 @@ export function zoneFingerprint(input: FingerprintInput): string {
     ...(input.chips === undefined || input.chips.length === 0 ? {} : { chips: input.chips }),
     ...(input.food == null ? {} : { food: input.food }),
     // Absent while no arc runs, as the preload.
-    ...(arcs.length === 0 ? {} : { arcs }),
+    ...(tourney === null && Object.keys(food).length === 0 ? {} : { arcs: { tourney, food } }),
   };
   return createHash("sha256").update(JSON.stringify(stable)).digest("base64url");
 }

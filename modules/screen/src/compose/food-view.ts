@@ -107,8 +107,11 @@ export function foodArcTurn(claims: readonly Override[], facts: ZoneFacts): numb
 }
 
 /** Each food last call's arc stage by claim id (its turns move the zone's version). */
-export const foodArcs = (claims: readonly Override[], facts: ZoneFacts): string[] =>
-  claims.flatMap((o) => {
+export function foodArcs(claims: readonly Override[], facts: ZoneFacts): Record<string, string> {
+  const stages: Record<string, string> = {};
+  for (const o of claims) {
     const arc = lastCallArc(o, facts);
-    return arc === null ? [] : [`${o.id}:${arc.stage}`];
-  });
+    if (arc !== null) stages[o.id] = arc.stage;
+  }
+  return stages;
+}
