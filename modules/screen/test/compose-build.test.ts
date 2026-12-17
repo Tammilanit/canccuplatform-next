@@ -190,7 +190,10 @@ describe("the builder", () => {
     const show = new Set<string>(SHOW_TYPES);
     // Right now is never a hero turn (#1105).
     const taking = hero?.widgets.flatMap((w, i) => (show.has(w.widget) || w.widget === "stats" ? [] : [i])); // prettier-ignore
-    expect(new Set(hero?.order)).toEqual(new Set(taking));
+    // The graphs take one widget's turns between them (#1257): one of them a turn.
+    const graph = (i: number) => hero?.widgets[i]?.widget === "activity_graph";
+    expect(new Set(hero?.order.filter((i) => !graph(i)))).toEqual(new Set(taking?.filter((i) => !graph(i)))); // prettier-ignore
+    expect(hero?.order.filter(graph)).toHaveLength(1);
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 

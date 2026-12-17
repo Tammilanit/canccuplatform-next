@@ -122,18 +122,25 @@ export function region(
   const rotation =
     ROTATIONS.find((r) => r === setting.rotation) ??
     (role === "hero" || (plan !== null && !plan.pinned) ? "director" : "sequence");
+  const pooling = rotation === "director" && plan !== null && !plan.pinned;
+  // The pool's graphs (#987) take one widget's turns between them (#1257): the first stands for
+  // them all in the cycle, and each of its turns plays the next graph. They share a dwell, so the
+  // cycle's length is the same whichever plays.
+  const graphs = pooling ? sequence.filter((i) => widgets[i]?.widget === "activity_graph") : [];
+  const others = new Set(graphs.slice(1));
   // A pool box's cycle may hold a widget more than once (pool-order.ts), so it is the cycle's sum.
-  const pooled =
-    rotation === "director" && plan !== null && !plan.pinned
-      ? poolOrder(
-          sequence.map((i) => ({
+  const pooled = pooling
+    ? poolOrder(
+        sequence
+          .filter((i) => !others.has(i))
+          .map((i) => ({
             index: i,
             kind: plan.kinds[i] ?? "",
             weight: plan.weights[i] ?? 1,
           })),
-          `${input.zone.key}:${part.id}`,
-        )
-      : null;
+        `${input.zone.key}:${part.id}`,
+      )
+    : null;
   // Cycles are anchored on the epoch, not on a save or a boot, so all screens of a zone show the
   // same widget at the same moment, also after a reload and offline.
   const cycleMs =
@@ -141,6 +148,11 @@ export function region(
     1000;
   const nowMs = input.facts.now.getTime();
   const cycle = cycleMs === 0 ? 0 : Math.floor(nowMs / cycleMs);
+  // Graph turns counted on the epoch: a weight of 2 brings two graphs a cycle, the next two after.
+  const turns = pooled?.filter((i) => i === graphs[0]).length ?? 0;
+  let k = cycle * turns;
+  const cycleOrder =
+    pooled?.map((i) => (i === graphs[0] ? (graphs[k++ % graphs.length] as number) : i)) ?? null;
   const idle = idleOf(setting);
   const next = idle === "next" ? countdownFields(input.facts) : null;
   return {
@@ -153,7 +165,7 @@ export function region(
       rotation === "shuffle"
         ? shuffled(sequence, `${input.zone.key}:${part.id}:${cycle}`)
         : rotation === "director"
-          ? (pooled ?? directorOrder(widgets, sequence, Array.isArray(setting.widgets)))
+          ? (cycleOrder ?? directorOrder(widgets, sequence, Array.isArray(setting.widgets)))
           : sequence,
     cycle_started_at: new Date(cycle * cycleMs).toISOString(),
     indicator: INDICATORS.find((i) => i === setting.indicator) ?? "line",
