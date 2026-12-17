@@ -35,10 +35,11 @@ function page() {
       this.items = li.map((x) => x.textContent);
     },
   };
-  const frame = Object.assign(new EventTarget(), {
-    dataset: {} as Record<string, string>,
-    contentDocument: null as Doc | null,
-  });
+  const shown: { dataset: Record<string, string>; contentDocument: Doc | null } = {
+    dataset: {},
+    contentDocument: null,
+  };
+  const frame = Object.assign(new EventTarget(), shown);
   const document = {
     querySelector: (sel: string) =>
       sel === "[data-layout-guard]"
@@ -66,7 +67,8 @@ function page() {
     Date: { now: () => now },
   };
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
-  new Function(...Object.keys(env), SOURCE)(...Object.values(env));
+  const script = new Function(...Object.keys(env), SOURCE) as (...args: unknown[]) => void;
+  script(...Object.values(env));
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return {
     notice,
