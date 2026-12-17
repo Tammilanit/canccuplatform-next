@@ -24,6 +24,7 @@ from .connection import view
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .guild import audit
+from .lease import lease_key
 from .token_probe import PresenceIntentOff, ProbeFailed, held_elsewhere
 
 log = logging.getLogger("canccu_bot.credentials")
@@ -120,7 +121,7 @@ async def _check_own(d: Deps, tenant: str, want: dict[str, Any]) -> list[str]:
         # The event's own application already runs here: the session on its token is the
         # platform's own client, so only an application new to the event is probed.
         if not same:
-            await _one_token(d, want["bot_token"])
+            await _one_token(d, app_id, want["bot_token"])
     except DiscordRefused as refused:
         if refused.code == "discord_unavailable":
             raise unavailable() from None
@@ -132,14 +133,23 @@ def unavailable() -> KitError:
     return KitError("Discord did not answer", status=503, code="discord_unavailable")
 
 
-async def _one_token(d: Deps, token: str) -> None:
+async def _one_token(d: Deps, app_id: str, token: str) -> None:
     """The one-token rule (ADR 0033): refuse a token another bot still holds a gateway session
     on, so the platform and an old bot never answer on one token at once."""
+    if await d.keys.get(lease_key(app_id)) is not None:
+        # The platform's own client still runs on it (the event just went back to shared, and
+        # the pool closes it within a tick): that session is ours, and the token passed this
+        # check when it was first entered (#1258).
+        return
     gateway = await d.discord.as_bot(token, "GET", "/gateway/bot")
     if gateway.status_code != 200:
         raise unavailable()
     try:
-        held = await held_elsewhere(d.gateway, str(gateway.json()["url"]), token)
+        url = str(gateway.json()["url"])
+    except (ValueError, KeyError, TypeError):
+        raise unavailable() from None
+    try:
+        held = await held_elsewhere(d.gateway, url, token)
     except PresenceIntentOff:
         # The platform runs an own application without its privileged intents, those features
         # off (contracts/bot.md, Missing intents), so the token is not refused for this; the
