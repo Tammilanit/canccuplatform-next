@@ -2,8 +2,8 @@
 // The demo stack's first job (#461, docs/ci.md#tiers): which tier a run needs, from the event and
 // the changed paths, and so which of the API tests, the soak and the screenshot shards run, and
 // which screen shots (#835).
-// Usage: node demo-stack-plan.mjs --event EVENT [--base REV] [--book] [--known-at REV]
-//          [--summary FILE]
+// Usage: node demo-stack-plan.mjs --event EVENT [--base REV] [--book] [--same-tree]
+//          [--known-at REV] [--summary FILE]
 //          KEY=value lines for $GITHUB_OUTPUT; with --summary, what runs and why as Markdown;
 //          with --known-at, only the groups the scripts at REV know (the weekly run's step tag)
 //        node demo-stack-plan.mjs --self-test
@@ -66,12 +66,28 @@ const inOrder = (wanted) => GROUPS.filter((g) => wanted.has(g)).join(",");
  * the screen shots' choice every shard hands scripts/demo-screenshots, `groups` every group of
  * the run (the weekly run's one stack), `why` a line for each decision.
  */
-export function plan({ event, paths, book = false }) {
+export function plan({ event, paths, book = false, sameTree = false }) {
   if (!PATH_EVENTS.has(event) && !FULL_EVENTS.has(event))
     throw new Error(`unknown event ${event}`);
   if (book && event !== "workflow_dispatch")
     throw new Error("the screenshot book is a manual run's");
+  if (sameTree && event !== "merge_group")
+    throw new Error("only a merge queue entry can be the same tree as its PR's run");
   const check = event === "merge_group";
+  // .github/scripts/same-tree.mjs found the entry to be the tree its PR's passing run checked,
+  // against the same base, so with the same plan (#1245).
+  if (sameTree)
+    return {
+      tier: "same-tree",
+      api: "",
+      soak: false,
+      check,
+      run: "same-tree",
+      groups: "",
+      select: "",
+      shards: [],
+      why: ["merge queue: the same tree as its pull request's passing run, which checked it"],
+    };
   if (FULL_EVENTS.has(event)) {
     const select = flags({ strips: true, book });
     return {
@@ -231,6 +247,7 @@ const { values: opts } = parseArgs({
     event: { type: "string" },
     base: { type: "string" },
     book: { type: "boolean", default: false },
+    "same-tree": { type: "boolean", default: false },
     "known-at": { type: "string" },
     summary: { type: "string" },
   },
@@ -241,7 +258,7 @@ if (opts["self-test"]) {
 } else {
   if (!opts.event) {
     console.error(
-      "usage: demo-stack-plan.mjs --event EVENT [--base REV] [--book] [--known-at REV] [--summary FILE] | --self-test",
+      "usage: demo-stack-plan.mjs --event EVENT [--base REV] [--book] [--same-tree] [--known-at REV] [--summary FILE] | --self-test",
     );
     process.exit(2);
   }
@@ -253,7 +270,7 @@ if (opts["self-test"]) {
     }
     paths = changedPaths(opts.base);
   }
-  let out = plan({ event: opts.event, paths, book: opts.book });
+  let out = plan({ event: opts.event, paths, book: opts.book, sameTree: opts["same-tree"] });
   if (opts["known-at"])
     out = forGroups(out, groupsAt(opts["known-at"]), opts["known-at"]);
   if (opts.summary) appendFileSync(opts.summary, summary(opts.event, out));

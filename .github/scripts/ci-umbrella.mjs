@@ -4,11 +4,14 @@
 // (`toJSON(needs)` in NEEDS). Exit 0 when every job passed or was skipped on purpose, else 1.
 import { pathToFileURL } from "node:url";
 
-// The only job ci.yml skips on purpose: the module matrix, when no module has checks (the same
-// rule as the `modules` job's).
+// The module matrix is skipped on purpose when no module has checks (the same rule as the
+// `modules` job's), and every job on a merge-queue entry that `same-tree` found to be the tree its
+// pull request's passing run checked (#1245); same-tree itself must pass.
 const SKIPPED_ON_PURPOSE = {
   module: (needs) => needs["module-list"]?.outputs?.modules === "[]",
 };
+const sameTree = (needs) =>
+  needs["same-tree"]?.result === "success" && needs["same-tree"]?.outputs?.same === "true";
 
 export function failures(needs) {
   const jobs = Object.entries(needs ?? {});
@@ -16,7 +19,7 @@ export function failures(needs) {
   return jobs
     .filter(([id, { result }]) => {
       if (result === "success") return false;
-      return !(result === "skipped" && SKIPPED_ON_PURPOSE[id]?.(needs));
+      return !(result === "skipped" && (sameTree(needs) || SKIPPED_ON_PURPOSE[id]?.(needs)));
     })
     .map(([id, { result }]) => `${id}: ${result}`);
 }

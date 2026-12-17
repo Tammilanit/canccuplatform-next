@@ -1,8 +1,8 @@
 name: CI
 
-# Tiered (#1093, docs/ci.md#ci-tiers): a pull request runs only the module legs its changed paths
-# affect; the merge queue, a push to main and the nightly run every one, so a cross-module break
-# shows at the queue at the latest and nothing reaches main unchecked. Every other job always runs.
+# Every event runs every job and every module leg (docs/ci.md#ci-tiers), but a merge-queue entry
+# that is the very tree its pull request's passing run checked: `same-tree` (#1245) finds it, and
+# every other job is skipped then, so the queue does not repeat the PR's run on the same code.
 on:
   pull_request:
   merge_group:
@@ -21,11 +21,46 @@ concurrency:
 
 # Job names are the required-check names for branch rules (#4). Do not rename them.
 jobs:
+  # A pull request runs the queue's whole scope, every module leg among them, so its pass can stand
+  # for a queue entry of the same tree; .github/scripts/same-tree.mjs is strict about "the same"
+  # (the head holds the entry's base, the same tree, this workflow's newest run on the head green).
+  # Every other job needs this one and skips on its answer; one that runs with always() checks the
+  # answer itself. On any other event it runs no step and answers nothing; the event is checked by
+  # its steps, not the job, since a skipped job skips every job that needs it.
+  same-tree:
+    name: CI (same tree)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.same.outputs.same }}
+    steps:
+      - if: github.event_name == 'merge_group'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: The entry is the tree its pull request's passing run checked (the log names both trees)
+        id: same
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ci.yml
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: node .github/scripts/same-tree.mjs | tee -a "$GITHUB_OUTPUT"
+
   # The packages run through the module runner and its setup (#253, #302), so the kit's
   # integration tests run inside its lint-types-test jobs, not a second time. The kit
   # legs are a job of their own so that `integration (kit)` waits for them alone, not for ui.
   package-kit:
     name: lint-types-test (${{ matrix.package }})
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -39,6 +74,8 @@ jobs:
 
   package-ui:
     name: lint-types-test (ui)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +86,8 @@ jobs:
   # The tourney core's checks, its equivalence tests with finals-core v1.0.1 among them (#946).
   package-tourney-core:
     name: lint-types-test (tourney-core)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,10 +97,10 @@ jobs:
 
   integration-kit:
     name: integration (kit)
-    needs: package-kit
+    needs: [same-tree, package-kit]
     # Kept as a required name: the kit's Valkey and Postgres tests now run in the package jobs.
     # always(): a failed or cancelled package job must fail this check, not skip it.
-    if: always()
+    if: always() && needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Both kit package jobs passed, the kit's integration tests among them
@@ -74,34 +113,22 @@ jobs:
   # The generic module step (#213): every modules/<name> with checks runs through
   # scripts/check-module, so a new module needs no change here, in one leg or, with browser tests
   # of its own, three (`<name>:browser-<i>`, #1093). Only `modules` is a stable check name for
-  # branch rules; the per-module names come and go with the modules and with what a PR changed.
+  # branch rules; the per-module names come and go with the modules.
   module-list:
     name: modules (list)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
-      # A pull request's changed paths are its merge commit against its first parent, the base it
-      # merges into (depth 2), as in demo-stack.yml's plan.
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Self-test the runner and the module planner
-        run: |
-          scripts/check-module --self-test
-          node --test scripts/ci-modules.test.mjs
-      # The run's summary names each changed path and the modules it runs.
-      - name: The module legs this run needs (every one but on a pull request)
+      - name: Self-test the runner
+        run: scripts/check-module --self-test
+      # Every leg on every event, a pull request's too (#1245): the queue's scope.
+      - name: The module legs
         id: list
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          legs=$(scripts/check-module --list)
-          node scripts/ci-modules.mjs --event "$EVENT" --legs "$legs" --base HEAD^1 \
-            --summary "$GITHUB_STEP_SUMMARY" | tee -a "$GITHUB_OUTPUT"
+        run: echo "modules=$(scripts/check-module --list)" | tee -a "$GITHUB_OUTPUT"
 
   module:
     name: module (${{ matrix.module }})
@@ -122,11 +149,11 @@ jobs:
 
   modules:
     name: modules
-    needs: [module-list, module]
+    needs: [same-tree, module-list, module]
     # always(): a failed or cancelled module job must fail this check, not skip it, because a
-    # skipped required check counts as passed. The matrix is skipped on purpose only when the run
-    # needs no module leg (a docs-only pull request).
-    if: always()
+    # skipped required check counts as passed. The matrix is skipped on purpose only when no
+    # module has checks; on a same-tree entry this job is skipped too.
+    if: always() && needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Every module job passed
@@ -143,6 +170,8 @@ jobs:
   # module checks (the RLS and cross-tenant leak tests among them) still block a merge.
   compose:
     name: compose (deploy)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,6 +230,8 @@ jobs:
 
   no-event-names:
     name: no-event-names
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -218,6 +249,8 @@ jobs:
 
   naming:
     name: naming
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -228,6 +261,8 @@ jobs:
 
   tenancy:
     name: tenancy
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -238,6 +273,8 @@ jobs:
 
   file-size:
     name: file-size
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -251,6 +288,8 @@ jobs:
   # and on a schedule, so its tests run here, where a change to it is reviewed.
   ci-scripts:
     name: ci-scripts (self-test)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -262,6 +301,8 @@ jobs:
 
   contracts:
     name: contracts
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -273,6 +314,8 @@ jobs:
 
   setup:
     name: setup (self-test)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     # The runner image's ShellCheck updates on its own, and a new version with a new rule
     # (SC2329 in 0.11) turned every PR red at once (#343). A pinned, checksummed release
@@ -317,6 +360,7 @@ jobs:
   ci:
     name: CI
     needs:
+      - same-tree
       - package-kit
       - package-ui
       - package-tourney-core
