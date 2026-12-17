@@ -44,7 +44,7 @@
    * the countdown or a theme puts something between them, in a region or beside an announcement
    * (announce.css, the aside). The ticker's one line has no lead: its rules below swap the two.
    */
-  .canccu-widget--food_status .canccu-widget__meta {
+  .canccu-widget--food_status .canccu-widget__row .canccu-widget__meta {
     display: none;
   }
 
