@@ -122,6 +122,12 @@
   .canccu-widget__tw-everyone--s .canccu-widget__tw-everyone-name {
     font-size: var(--canccu-tw-min);
   }
+  /* The last cell of a big session's grid: how many more are in (compose/tourney-window.ts). */
+  .canccu-widget__tw-everyone-more {
+    font-size: var(--canccu-tw-min);
+    font-weight: 700;
+    color: var(--canccu-tw-pink);
+  }
 
   /* The view's own clock top right, as the header draws it (r5-09a). */
   .canccu-widget .canccu-widget__tw-clock {

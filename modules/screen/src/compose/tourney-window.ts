@@ -116,18 +116,24 @@ function lastCall(fields: Data, session: Data, facts: ZoneFacts): Data {
   };
 }
 
+/** The most cells the smallest grid holds in its half of the stage: six columns, six rows. */
+const EVERYONE_MAX = 36;
+
 /**
  * Every name already in, for the final stretch's grid (#1184, r5-09c); `size` steps the grid down
- * as the list grows, so a big session still fits its half of the stage.
+ * as the list grows, so a big session still fits its half of the stage. Past the smallest grid's
+ * cells the last one says how many more (`more_text`, #1256), as "Already in" does.
  */
 function everyoneOf(all: Data[], places: number | null): Data | null {
   if (all.length === 0) return null;
   const n = all.length;
+  const shown = n > EVERYONE_MAX ? all.slice(0, EVERYONE_MAX - 1) : all;
   return {
     count: n,
     left_text: places === null ? null : `${String(Math.max(0, places - n))} places left of ${String(places)}`, // prettier-ignore
     size: n <= 9 ? "l" : n <= 24 ? "m" : "s",
-    names: all.map((p) => ({ name: String(p.name), initial: initial(p.name) })),
+    names: shown.map((p) => ({ name: String(p.name), initial: initial(p.name) })),
+    more_text: shown.length < n ? `+${String(n - shown.length)} more` : null,
   };
 }
 

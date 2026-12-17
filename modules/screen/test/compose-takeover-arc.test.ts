@@ -133,10 +133,22 @@ describe("the tournament's timed takeovers", () => {
         { name: "Juno", initial: "J" },
         { name: "Pike", initial: "P" },
       ],
+      more_text: null,
     });
     // The opening and the box keep the "Already in" row only.
     const open = tourneyClaim(facts(lc, 30))?.content.last_call as Record<string, unknown>;
     expect(open.everyone).toBeNull();
+  });
+
+  it("the final stretch caps a big session's names with a last cell of how many more", () => {
+    const everyone = Array.from({ length: 60 }, (_, i) => ({ name: `Player ${String(i + 1)}` }));
+    const lc = feed("last_call", { since: iso(0), until: iso(CLOSE), closes_at: iso(CLOSE), registered_count: 60, places: 64, already_in: everyone.slice(0, 3), already_more: 57, everyone }); // prettier-ignore
+    const last = tourneyClaim(facts(lc, CLOSE - 100))?.content.last_call as Record<string, unknown>;
+    const grid = last.everyone as { count: number; size: string; names: unknown[]; more_text: string | null }; // prettier-ignore
+    expect(grid.count).toBe(60);
+    expect(grid.size).toBe("s");
+    expect(grid.names).toHaveLength(35);
+    expect(grid.more_text).toBe("+25 more");
   });
 
   it("the zone is built again at each stage's turn", () => {
