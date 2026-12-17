@@ -107,7 +107,7 @@ async def test_an_odd_gateway_answer_is_discord_unavailable(env: Env, answer: An
     answering, never a 500."""
     app = in_a_server(env)
 
-    async def odd(token: str, method: str, path: str, **kw: Any) -> Any:
+    async def odd(token: str, method: str, path: str, json: Any = None) -> httpx.Response:
         return answer
 
     env.deps.discord.as_bot = odd  # type: ignore[method-assign]

@@ -232,7 +232,12 @@ async def test_clips_posted_at_once_are_downloaded_one_at_a_time(room: Channel) 
     mids = [room.message([attachment(url, "video/mp4")]) for url in clips]
     with tenant_scope("ev-a"):
         for mid in mids:
-            data = {"id": mid, "channel_id": room.channel, "guild_id": "g", "author": {"id": AUTHOR}}
+            data = {
+                "id": mid,
+                "channel_id": room.channel,
+                "guild_id": "g",
+                "author": {"id": AUTHOR},
+            }
             await room.posts("MESSAGE_CREATE", data)
     await room.posts.settled()
     assert room.hosts.most_at_once == 1
