@@ -193,8 +193,9 @@
     }
   }
 
-  /* In its box (r5-04): "New record" opposite the label across the box, the bar at the box's foot,
-     the number and its lines midway between them. The number takes the display step, the type
+  /* In its box (r5-04): "New record" opposite the label across the box, the number straight under
+     them at the box's gap (the frame's 10 px), its lines under it and the bar at the box's foot,
+     the room left over between the lines and the bar. The number takes the display step, the type
      scale's named exception for this box (type-scale.css, #1248), and stepping down before it is
      cut (fit-text.ts). */
   .canccu-widget--milestone > .canccu-widget__kicker {
@@ -204,7 +205,6 @@
     gap: calc(1.6 * var(--canccu-u));
   }
   .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
-    margin-top: auto;
     /* r5-04's glow, 40 px at 70 % in the number's own colour, over the polish's softer one. */
     text-shadow: 0 0 calc(3.7 * var(--canccu-u)) color-mix(in srgb, currentColor 70%, transparent);
   }
