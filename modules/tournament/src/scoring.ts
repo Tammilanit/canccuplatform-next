@@ -136,12 +136,21 @@ export async function sheetRow(
     : { decisions: { ...emptyDecisions(), ...r.decisions }, published: r.published };
 }
 
-/** The saved decisions, with the games matches already has when the sheet has none yet. */
+/**
+ * The saved decisions, with the games matches already has when the sheet has none yet. A series
+ * game is winner and loser on the sheet; matches' own pages may record the winner only, which
+ * the sheet would then refuse to save again, so the other side is added as the loser (#1253).
+ */
 export async function decisionsOf(c: SqlClient, ctx: MatchCtx) {
   const kept = await sheetRow(c, ctx.matchId);
   const decisions = kept?.decisions ?? emptyDecisions();
+  const sides = ctx.m.sides.map((s) => s.side_id);
+  const whole = (result: string[]) =>
+    ctx.kind === "series" && result.length === 1
+      ? [...result, ...sides.filter((x) => x !== result[0])]
+      : result;
   if (kept === null && decisions.games.length === 0 && ctx.kind !== "placements")
-    decisions.games = ctx.m.games.map((g) => g.result);
+    decisions.games = ctx.m.games.map((g) => whole(g.result));
   return { decisions, published: kept?.published ?? null };
 }
 
