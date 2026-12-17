@@ -297,6 +297,13 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       "docs",
     );
   });
+  // A queue entry that is the tree its PR's passing run checked runs nothing (#1245).
+  check("a same-tree queue entry plans no job, and only a queue entry can be one", () => {
+    const out = plan({ event: "merge_group", paths: ["packages/ui/ui.css"], sameTree: true });
+    assert.deepEqual(core(out), { tier: "same-tree", api: "", soak: false, check: true, shards: [] });
+    assert.match(out.why.join("\n"), /same tree/);
+    assert.throws(() => plan({ event: "pull_request", paths: [], sameTree: true }), /merge queue/);
+  });
   check("an unknown event is refused", () =>
     assert.throws(() => plan({ event: "issue_comment", paths: [] })),
   );

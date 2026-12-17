@@ -93,6 +93,8 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
       // The bar of its own minute (decision 3) and the celebration (effects, the player's fx.ts).
       drain: drainView({ from: Date.parse(reached), until }, "hold"),
       fx: { kinds: "fireworks-confetti-sparkles", from: reached },
+      // It covers the header, so the view draws the date and the clock itself (#1240, r5-03).
+      head_clock: true,
     },
     starts_at: reached,
     ends_at: null,

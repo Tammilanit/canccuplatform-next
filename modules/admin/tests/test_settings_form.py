@@ -44,6 +44,8 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
         "Food",
         "Big moments, full screen first",
         "Timed takeovers",
+        # The right column's card, after the form (#1240, r5-08a).
+        "What the hall sees",
     ]
     assert '<p class="canccu-card__desc">How long a screen waits before it says so.</p>' in text
     # Each setting once, in its group's card.
@@ -66,6 +68,9 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
     assert "data-canccu-save>Save</button>" in text
     assert 'src="/admin/static/settings.js"' in text
     assert (await browser.get("/admin/static/settings.js")).status_code == 200
+    # Wide enough for what the hall sees beside the form (#1240); a part without it stays narrow.
+    assert "canccu-main--narrow" not in text
+    assert "canccu-main--narrow" in (await browser.get("/admin/settings/agenda")).text
 
 
 async def test_a_refused_save_keeps_what_was_typed(
@@ -285,11 +290,38 @@ def test_a_group_shows_what_the_hall_sees() -> None:
     ):
         assert any(full for _, full in by_key[key].strip), key
     html = settings_form(screen.settings, screen.groups, {}, {}, 1, "/settings/screen")
-    aside = re.search(r'<aside class="canccu-previews"[^>]*>(.*?)</aside>', html, re.S)
+    # In the page's right column beside the form, a card of its own (#1240, r5-08a).
+    assert "canccu-card--previews" not in html
+    assert html.startswith('<div class="canccu-settings-layout"><form ')
+    aside = re.search(r'</form><aside class="canccu-card canccu-previews">(.*)</aside></div>', html)
     assert aside is not None
-    assert '<h3 class="canccu-previews__title">What the hall sees</h3>' in aside.group(1)
-    assert aside.group(1).count("<svg") == 3
-    assert "“Pizza is here”, first minute" in aside.group(1)
+    shown = aside.group(1)
+    assert shown.startswith('<h2 class="canccu-card__title">What the hall sees</h2>')
+    # The frame's mini screens in the event's colours, drawn by the page itself: nothing heavy,
+    # no live screen, picture, frame or script in the form.
+    assert shown.count('<div class="canccu-mini canccu-mini--') == 3
+    for heavy in ("<svg", "<img", "<iframe", "<video", "<script", "<link", "<object", "url("):
+        assert heavy not in shown, heavy
+    for words in ("Pizza is here!", "Collect at the info desk", "Pizza is here", "04:49"):
+        assert words in shown, words
+    # Each caption above its screen, which names it for a screen reader.
+    assert (
+        '<figure class="canccu-previews__item"><figcaption>“Pizza is here”, first minute'
+        '</figcaption><div class="canccu-mini canccu-mini--poster" role="img" '
+        'aria-label="“Pizza is here”, first minute">'
+    ) in shown
+    # "Preview on a screen…" beside Save: Screen studio's zones, where a zone previews on a screen.
+    bar = html[html.index("data-canccu-savebar") : html.index("</form>")]
+    assert (
+        '<a class="canccu-button canccu-button--ghost" href="/admin/screen/zones" '
+        'data-canccu-preview><span>Preview<span class="canccu-savebar__more"> on a screen</span>…'
+        "</span></a>"
+    ) in bar
+    # A form with no previews keeps its one column and has neither.
+    plain = [g for g in screen.groups if not g.previews]
+    alone = settings_form(screen.settings, plain, {}, {}, 1, "/settings/screen")
+    assert alone.startswith("<form ")
+    assert "canccu-previews" not in alone and "data-canccu-preview" not in alone
     with pytest.raises(DeclarationError, match="previews"):
         bad = [{"caption": "c", "look": "nope"}]
         _groups(

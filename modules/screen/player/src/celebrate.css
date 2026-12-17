@@ -15,14 +15,25 @@
       transparent 60%
     );
   }
+  /* The head full screen (r5-03): the chip, then "Milestone" in the primary colour on its row. */
   .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__kicker {
-    display: none;
+    align-self: center;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    font-size: calc(3 * var(--canccu-u));
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--canccu-color-primary);
+    white-space: nowrap;
   }
-  .canccu-widget--milestone > .canccu-widget__chip {
+  .canccu-widget--milestone .canccu-widget__chip {
     margin: 0;
     padding: calc(0.6 * var(--canccu-u)) calc(1.8 * var(--canccu-u));
     border-radius: calc(3 * var(--canccu-u));
-    background: var(--canccu-color-accent);
+    /* A theme recolours it on its surface (contracts/theming.md): it may not style this class. */
+    background: var(--canccu-milestone-chip-color, var(--canccu-color-accent));
     color: var(--canccu-color-background);
     /* At least 2.5 % of the screen's height, the screens' type floor (the readability guard). */
     font-size: calc(3 * var(--canccu-u));
@@ -33,24 +44,39 @@
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__big {
     position: relative;
     font-size: calc(35 * var(--canccu-u));
-    color: var(--canccu-color-primary);
+    color: var(--canccu-milestone-number-color, var(--canccu-color-primary));
     text-shadow:
       0 0 calc(6.5 * var(--canccu-u))
-        color-mix(in srgb, var(--canccu-color-primary) 80%, transparent),
+        color-mix(
+          in srgb,
+          var(--canccu-milestone-number-color, var(--canccu-color-primary)) 80%,
+          transparent
+        ),
       0 0 calc(1.7 * var(--canccu-u))
-        color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
+        color-mix(
+          in srgb,
+          var(--canccu-milestone-number-color, var(--canccu-color-primary)) 60%,
+          transparent
+        );
     /* r5-03's two glows where the number stands light on a dark ground; a dark number on a light
        ground (Daylight's blue, r5-03b) keeps one soft glow. The number's own lightness decides, as
        a light theme's number is dark for its contrast: the two fade in from 0.56 to 0.66 in OKLCH,
        where the demo themes' light numbers end and their dark ones begin. Static at every level. */
     text-shadow:
       0 0 calc(6.5 * var(--canccu-u))
-        oklch(from var(--canccu-color-primary) l c h / calc(0.8 * clamp(0, (l - 0.56) * 10, 1))),
+        oklch(
+          from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            calc(0.8 * clamp(0, (l - 0.56) * 10, 1))
+        ),
       0 0 calc(1.7 * var(--canccu-u))
-        oklch(from var(--canccu-color-primary) l c h / calc(0.6 * clamp(0, (l - 0.56) * 10, 1))),
+        oklch(
+          from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            calc(0.6 * clamp(0, (l - 0.56) * 10, 1))
+        ),
       0 0 calc(3 * var(--canccu-u))
         oklch(
-          from var(--canccu-color-primary) l c h / calc(0.7 - 0.7 * clamp(0, (l - 0.56) * 10, 1))
+          from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            calc(0.7 - 0.7 * clamp(0, (l - 0.56) * 10, 1))
         );
   }
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__label {
@@ -101,6 +127,28 @@
     opacity: 0.85;
   }
 
+  /* Its own date and clock top right, where the header it covers draws them (r5-03). */
+  .canccu-widget--milestone > .canccu-widget__milestone-clock {
+    position: absolute;
+    top: calc(3 * var(--canccu-u));
+    right: calc(5 * var(--canccu-u));
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: calc(2 * var(--canccu-u));
+    margin: 0;
+    white-space: nowrap;
+  }
+  .canccu-widget__milestone-clock-date {
+    font-family: var(--canccu-font-display);
+    font-size: calc(3.2 * var(--canccu-u));
+    color: var(--canccu-color-text-muted, currentColor);
+  }
+  .canccu-widget__milestone-clock-time {
+    font-family: var(--canccu-font-display);
+    font-size: calc(5.4 * var(--canccu-u));
+  }
+
   /* The rings rippling out from behind the number (r5-03): still at calm, none and reduced motion. */
   .canccu-widget--milestone > .canccu-widget__rings {
     position: absolute;
@@ -149,7 +197,12 @@
   .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
     margin-top: auto;
   }
+  /* "New record" stays on one line in a box a third of the screen wide (#1240), whatever the
+     theme's heading face makes of the word before it. */
   .canccu-widget--milestone .canccu-widget__kicker-note {
+    white-space: nowrap;
+    /* The body face, as the frame sets it: a heading face's wide capitals ran past the box. */
+    font-family: var(--canccu-font-body);
     font-weight: 400;
     letter-spacing: normal;
     text-transform: none;

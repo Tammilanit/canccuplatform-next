@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Screen } from "../player/src/screen.js";
 import type { ScreenState } from "../player/src/state.js";
-import { drawWidget } from "../player/src/widget.js";
+import { drawWidget, liveView } from "../player/src/widget.js";
 
 const NOW = Date.parse("2026-01-01T12:00:00Z");
 const MIN = 60_000;
@@ -132,6 +132,27 @@ describe("the milestone and photo pop templates", () => {
     expect(el.classList.contains("canccu-widget--milestone")).toBe(true);
     expect(el.querySelector(".canccu-widget__big")?.textContent).toBe("1,000");
     expect(el.querySelector(".canccu-widget__label")?.textContent).toBe("hours played");
+  });
+
+  it("draws a full screen's chip beside the word Milestone and the device's clock (#1240, r5-03)", () => {
+    const now = Date.parse("2026-12-11T21:07:00Z");
+    const view = liveView("milestone", {
+      value_text: "1,000",
+      full: { kicker: "New record", label: "hours played together", reached_text: "reached 23:07", tiles: null },
+      head_clock: true,
+    }, now, "Europe/Helsinki"); // prettier-ignore
+    const el = drawWidget("milestone", null, { qr: null, stale: false, empty: false, ...view }, []);
+    const kicker = el.querySelector(".canccu-widget__kicker");
+    expect(kicker?.querySelector(".canccu-widget__chip")?.textContent).toBe("New record");
+    expect(kicker?.textContent).toBe("New recordMilestone");
+    expect(el.querySelector(".canccu-widget__milestone-clock")?.textContent).toBe(
+      "Fri 11 Dec23:07",
+    );
+    // In its box there is no clock, and "New record" is the head's note across the box.
+    const box = drawWidget("milestone", null, { qr: null, stale: false, empty: false, value_text: "1,000", label: "hours played" }, []); // prettier-ignore
+    expect(box.querySelector(".canccu-widget__milestone-clock")).toBeNull();
+    expect(box.querySelector(".canccu-widget__chip")).toBeNull();
+    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("MilestoneNew record");
   });
 
   it("draws a photo pop as the frame's print (r5-05): the head, the print, the caption, who sent it", () => {

@@ -90,10 +90,10 @@ export function enterSlot(
  * ambient layer, left in the box; the cue's picture (cues.ts), and the countdown's spotlight and
  * the motion's layers, its tracing border with them (motion.ts), left after the content. A class dropped for a moment, or the layer drawn again, starts its CSS animation
  * over: the entrance plays again, the drift and the breath jump back, the spotlight pops again.
- * The tournament's stage is patched rather than refilled (patch-tree.ts): its parts that stay
- * keep their motion, so an update moves only what changed (#1183). The rows' places are noted
- * first, so a row that changes place slides there (row-slide.ts). The tick that follows each
- * draw puts back the screen's own marks (active, stale), sets the beat for the new words and runs
+ * The tournament's stage and a milestone are patched rather than refilled (patch-tree.ts,
+ * PATCHED): their parts that stay keep their motion, so an update moves only what changed (#1183).
+ * The rows' places are noted first, so a row that changes place slides there (row-slide.ts). The
+ * tick that follows each draw puts back the screen's own marks (active, stale), sets the beat for the new words and runs
  * every pass.
  */
 export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
@@ -107,11 +107,7 @@ export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
   fresh.classList.add("canccu-is-active", ...kept);
   for (const [v, value] of style) if (value !== "") fresh.style.setProperty(v, value);
   if (cue !== undefined) fresh.dataset.canccuCue = cue;
-  if (
-    fresh.classList.contains("canccu-widget--tournament") &&
-    slot.classList.contains("canccu-widget--tournament")
-  ) {
-    // prettier-ignore
+  if (PATCHED.some((c) => fresh.classList.contains(c) && slot.classList.contains(c))) {
     patchChildren(slot, fresh);
   } else {
     for (const child of [...slot.childNodes])
@@ -123,6 +119,14 @@ export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
   for (const name of fresh.getAttributeNames())
     slot.setAttribute(name, fresh.getAttribute(name) ?? "");
 }
+
+/**
+ * Widgets patched rather than refilled (refillSlot): the tournament's stage (#1183), and a
+ * milestone, whose full screen's own clock changes its view each minute: a refill would roll its
+ * number in again and start its rings over mid-hold. A new mark is a new thing (widget.ts,
+ * identity), so it still fades in and rolls anew.
+ */
+const PATCHED = ["canccu-widget--tournament", "canccu-widget--milestone"];
 
 /** The slot's classes a refill keeps, by prefix (refillSlot). */
 const KEPT = ["canccu-slot--", "canccu-ann--", "canccu-cue", "canccu-spotlight"];

@@ -155,3 +155,10 @@
   border-width: 2px 0 0;
   box-shadow: 0 -6px 24px color-mix(in srgb, var(--canccu-color-accent) 30%, transparent);
 }
+
+/* A milestone's full screen as its frame (#1240, r5-03): the number in the sun's cyan with its
+   glow, under the pink chip. */
+.canccu-surface--screen {
+  --canccu-milestone-number-color: var(--canccu-color-accent);
+  --canccu-milestone-chip-color: var(--canccu-color-primary);
+}

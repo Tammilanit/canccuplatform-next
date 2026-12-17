@@ -21,7 +21,7 @@ from .event_zone import EventZone, with_zone
 from .forms import from_form, typed
 from .pages import BASE, MODULE_ICONS, SETTINGS_TABS, event_of, page, part_name
 from .service import BadSettings, Service
-from .settings_form import failure, kept_after_conflict
+from .settings_form import failure, has_previews, kept_after_conflict
 from .settings_form import settings_form as settings_form_html
 from .settings_view import SHOWN_CHANGES, glance, last_changes, settings_list, when
 
@@ -108,7 +108,7 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             status,
             session=session,
             current="settings",
-            narrow=True,
+            narrow=not has_previews(service.groups.get(module, [])),
             crumb=(f"{BASE}/settings", "Settings"),
             description_html=esc(
                 f"How {part_name(module, settings=True)} behaves at this event. Each field says"
