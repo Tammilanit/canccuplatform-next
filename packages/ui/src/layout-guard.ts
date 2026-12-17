@@ -206,6 +206,10 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
       const px = parseFloat(s.fontSize);
       if (scaled && el.tagName !== "IMG" && !STEPS.some((n) => Math.abs(px - n * unit) <= 0.5))
         add("scale", box, el, `its text is ${String(Math.round(px))} px, off the type scale (${STEPS.map((n) => String(Math.round(n * unit))).join(", ")} px)`); // prettier-ignore
+      // A box's number at the display step: the large hero's (#1030 D6) and the milestone box's, a
+      // celebration (#1248, r5-04), only; in any other box it outshouts the screen.
+      else if (scaled && el.classList.contains("canccu-widget__big") && Math.abs(px - (STEPS.at(-1) ?? 0) * unit) <= 0.5 && !box.widget.matches("[data-large], .canccu-widget--milestone")) // prettier-ignore
+        add("scale", box, el, `its number is ${String(Math.round(px))} px, the display step, which only the large hero and the milestone box take`); // prettier-ignore
       // A glow cut into a rectangle by the text's own clip (#1088, r2-style.md: only ellipsized
       // text may clip): its blur reaches past the clip's padding box.
       const blur = Math.max(0, ...[...s.textShadow.matchAll(/px\s+[-\d.]+px\s+([\d.]+)px/g)].map((m) => parseFloat(m[1] ?? "0"))); // prettier-ignore
