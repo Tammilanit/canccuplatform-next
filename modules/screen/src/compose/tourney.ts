@@ -117,10 +117,6 @@ function arcOf(facts: ZoneFacts): ArcStage | null {
   return arcStage(since, until, facts.now.getTime(), facts.holds ?? DEFAULT_HOLDS);
 }
 
-/** The stage of the tournament's takeover arc, or null (its turns move the zone's version). */
-export const tourneyArc = (facts: ZoneFacts): ArcStage["stage"] | null =>
-  arcOf(facts)?.stage ?? null;
-
 /**
  * The bar inside a long full-screen view (#1184, decision 3): an arc's full stage over its own
  * span, the champion over its whole hold; none in the box stage.

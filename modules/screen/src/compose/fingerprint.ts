@@ -2,9 +2,9 @@
 import { createHash } from "node:crypto";
 import type { Override } from "./claims.js";
 import { NO_DISPLAY } from "./display.js";
-import { foodArcs } from "./food-view.js";
-import { tourneyArc } from "./tourney.js";
 import type { Display } from "./display.js";
+import type { Orientation } from "../push/store.js";
+import type { ZoneView } from "./zone-claims.js";
 import type { ZoneScene } from "./scenes.js";
 import type { Play } from "../moments-sound.js";
 import type { ZoneRow } from "./state.js";
@@ -38,6 +38,30 @@ export interface FingerprintInput {
   chips?: readonly unknown[];
   /** The Food box's view (#1122): an order runs late or leaves by the clock alone. */
   food?: Record<string, unknown> | null;
+  /** The zone as placed, for what the clock decides at the build (drawnOf). */
+  views?: Record<Orientation, ZoneView>;
+}
+
+/**
+ * What the clock decides at the build, which hashing the inputs leaves out (#1252, #1269): each
+ * region's place, its claim as drawn and each box's timed bar. A timed stage (a takeover arc's
+ * turn, the hot phase's first minute, the reveal's winner frame and full-bleed run, a milestone's
+ * full screen) turns a claim's role, its kept header and ticker, its content or its bar, so every
+ * one moves the version here without a line of its own. A claim's `starts_at` and an aside's view
+ * stay out: both come from inputs hashed already, and the tournament stamps a session without a
+ * start with the build's time, which would move the version at every build.
+ */
+function drawnOf(views: Record<Orientation, ZoneView>): unknown {
+  return Object.values(views).map((v) => ({
+    layout: v.layout.id,
+    placed: v.placed,
+    unplaced: v.unplaced,
+    hidden: v.hidden,
+    regions: v.regions.map((r) => {
+      const claim = r.claim === null ? null : { ...r.claim, starts_at: null, aside: r.claim.aside?.widget }; // prettier-ignore
+      return { id: r.id, role: r.role, area: r.area, layer: r.layer, claim, holds: r.widgets.map((w) => w.view.drain ?? null) }; // prettier-ignore
+    }),
+  }));
 }
 
 /**
@@ -47,10 +71,6 @@ export interface FingerprintInput {
  * and only an edit or a source's change moves it.
  */
 export function zoneFingerprint(input: FingerprintInput): string {
-  // A takeover arc's stage turns by the clock alone, which the hash leaves out: without it a live
-  // screen would keep the opening's full screen through the box and the final stretch (#1252).
-  const tourney = tourneyArc(input.facts);
-  const food = foodArcs(input.claims ?? [], input.facts);
   const stable = {
     zone: input.zone,
     window: input.windowLayoutId,
@@ -72,8 +92,7 @@ export function zoneFingerprint(input: FingerprintInput): string {
     // Absent while none is due, as the preload, so a zone's version stays as it was before.
     ...(input.chips === undefined || input.chips.length === 0 ? {} : { chips: input.chips }),
     ...(input.food == null ? {} : { food: input.food }),
-    // Absent while no arc runs, as the preload.
-    ...(tourney === null && Object.keys(food).length === 0 ? {} : { arcs: { tourney, food } }),
+    ...(input.views === undefined ? {} : { drawn: drawnOf(input.views) }),
   };
   return createHash("sha256").update(JSON.stringify(stable)).digest("base64url");
 }
