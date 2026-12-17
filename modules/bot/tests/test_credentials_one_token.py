@@ -102,7 +102,9 @@ async def test_reentered_right_after_clearing_the_platforms_closing_client_is_no
 
 
 @pytest.mark.parametrize("answer", [httpx.Response(200, json={}), httpx.Response(200, text="<")])
-async def test_an_odd_gateway_answer_is_discord_unavailable(env: Env, answer: Any) -> None:
+async def test_an_odd_gateway_answer_is_discord_unavailable(
+    env: Env, answer: httpx.Response
+) -> None:
     """#1258: a 200 from GET /gateway/bot without a `url` (or not JSON) is Discord not
     answering, never a 500."""
     app = in_a_server(env)
