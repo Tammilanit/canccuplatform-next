@@ -220,6 +220,15 @@ describe("a box's three ways (sheet 01)", () => {
     expect((await saved())?.regions).toEqual({});
   });
 
+  it("shows the layout's list, not Automatic, for a box resized too small for the pool", async () => {
+    // #1258: as the screens do (content.ts, poolPlan), on the box's own size, not the layout's.
+    const tiny = { area: { column: 9, row: 2, columns: 1, rows: 1 } };
+    const { form, region } = await open(zone({ regions: { rail: tiny } }));
+    expect(tile(form, "rail")).not.toBe(t("mode.auto"));
+    expect(region("rail").querySelector("[data-mode]")).toBeNull();
+    expect((region("rail").querySelector("[data-own-list]") as HTMLElement).hidden).toBe(false);
+  });
+
   it("lists what fits the box and says what does not, and why", async () => {
     const { region } = await open(zone());
     const fits = region("rail").querySelector("[data-fits]") as HTMLElement;

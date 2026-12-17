@@ -98,17 +98,19 @@ export const fittingTypes = (area: Area, layout: Layout): string[] => {
 
 /**
  * Whether a box offers the three ways: one that would take the pool without a list of its own
- * (not the header, the ticker or the venue rail) and that some pool widget fits.
+ * (not the header, the ticker or the venue rail) and that some pool widget fits at `area`, the
+ * box as the screens draw it (resized or the layout's): one too small plays the layout's list.
  */
 export const offersPool = (
   source: LayoutRegion | undefined,
   role: Role | null,
   settings: Record<string, unknown>,
   layout: Layout,
+  area: Area | undefined,
 ): boolean =>
   source !== undefined &&
   poolBox(source, role, { ...settings, widgets: undefined }) &&
-  fittingTypes(source.area, layout).length > 0;
+  fittingTypes(area ?? source.area, layout).length > 0;
 
 export const modeOf = (settings: Record<string, unknown>): BoxMode =>
   Array.isArray(settings.widgets)
