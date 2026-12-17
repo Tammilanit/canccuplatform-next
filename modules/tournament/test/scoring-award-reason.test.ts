@@ -83,4 +83,30 @@ describe.skipIf(!DATABASE_URL)("an award's reason on PUT …/scoring", () => {
     const rows = sheet.rows as { key: string; awards: { reason: string }[] }[];
     expect(rows.find((r) => r.key === key)?.awards).toEqual([award(key, line)]);
   });
+
+  // #1253: the page sends the whole list back on every award tap; a reason kept from before the
+  // cap must not lock the crew out of adding or removing awards on that match.
+  test("a reason saved before the cap stays and goes back as it is; a new long one is refused", async () => {
+    const { s, base } = await lockedHeat(w, ["p1", "p2"]);
+    lockRoster(w, s, ["p1", "p2"]);
+    const key = `e:${sideOf(w, s, "p2")}`;
+    await w.call("mika", "PUT", `${base}/scoring`, { awards: [award(key, "z")] });
+    const old = "o".repeat(120);
+    await pool.query(
+      `UPDATE tournament_sheets SET decisions = jsonb_set(decisions, '{awards,0,reason}', to_jsonb($1::text))`,
+      [old],
+    );
+    const added = await w.call("mika", "PUT", `${base}/scoring`, {
+      awards: [award(key, old), award(key, "Clutch")],
+    });
+    expect(added.statusCode, added.body).toBe(200);
+    const rows = json(added).rows as { key: string; awards: { reason: string }[] }[];
+    expect(rows.find((r) => r.key === key)?.awards.map((a) => a.reason)).toEqual([old, "Clutch"]);
+    const removed = await w.call("mika", "PUT", `${base}/scoring`, { awards: [award(key, old)] });
+    expect(removed.statusCode).toBe(200);
+    const moved = await w.call("mika", "PUT", `${base}/scoring`, {
+      awards: [award(`e:${sideOf(w, s, "p1")}`, old)],
+    });
+    expect(errorCode(moved)).toBe("invalid_request");
+  });
 });

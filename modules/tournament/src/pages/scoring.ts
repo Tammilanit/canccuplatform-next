@@ -11,7 +11,8 @@ import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
 import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
-import { publishedBody } from "./scoring-published.js";
+import { singleMatchId } from "../views.js";
+import { matchResults, publishedBody } from "./scoring-published.js";
 import type { ResultJson, VersionJson } from "./scoring-published.js";
 import { scoringBody } from "./scoring-views.js";
 import type { FullSheet } from "./scoring-views.js";
@@ -79,7 +80,8 @@ function change(f: (k: string) => string | null, sheet: FullSheet & { decisions:
       return { games: [...d.games, [side, other]] };
     }
     case "round":
-      return { games: [...d.games, d.placed], placed: [] };
+      // The order as the page shows it: the crew's taps, else the read's (#1253).
+      return { games: [...d.games, sheet.order], placed: [] };
     case "ungame":
       return { games: d.games.slice(0, -1) };
     case "row": {
@@ -169,15 +171,20 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
           `/api/tournament/sessions/${request.params.session}/results/versions`,
         ),
       ).versions as VersionJson[];
+      const results = (s.results ?? []) as ResultJson[];
+      // A bracket match's page: the session's results wait for the bracket's end (#1253).
+      const bracketRuns =
+        sheet.match.id !== singleMatchId(request.params.session) && results.length === 0;
       return crewPage(request, reply, deps, c, {
         title,
         wide: true,
         crumb,
         description,
-        body: publishedBody(page(request), (s.results ?? []) as ResultJson[], versions, {
+        body: publishedBody(page(request), bracketRuns ? matchResults(sheet) : results, versions, {
           lead: isLead(c),
           sessionName: sheet.session.name,
           correcting: (request.query as { correct?: string }).correct === "1",
+          bracketRuns,
         }),
       });
     }

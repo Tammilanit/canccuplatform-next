@@ -49,7 +49,11 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
             const l = await mustSession(c, m.session.id);
             if (playingMatch(l, session.userId) !== undefined) withSample.add(m.session.id);
           }
-      return [list, session === null ? [] : await scoringNow(c), withSample] as const;
+      return [
+        list,
+        session === null ? [] : await scoringNow(c, session.userId),
+        withSample,
+      ] as const;
     });
     const items = daysList.flatMap((d) => d.sessions as Mine[]);
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));

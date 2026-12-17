@@ -273,7 +273,7 @@ export function queueView(o: {
                     ${SOURCE[f.source]}${f.link === null ? "" : f.copy === "saved" ? " · copy saved" : " · no copy: the file was asked for"}
                     · ${hhmm(f.created_at, o.zone)}
                   </p>
-                  ${f.codec === "warn" ? html`<p class="trn-footage__warn">This clip may not play on the screens: its format could not be converted.</p>` : ""}
+                  ${f.codec === "warn" ? html`<p class="trn-footage__warn">The screens skip this clip: its format could not be converted.</p>` : ""}
                   ${f.codec === "pending" ? html`<p class="trn-footage__meta">Getting it ready for the screens…</p>` : ""}
                   ${f.link !== null ? html`<p class="trn-footage__meta"><a href="${f.link}" rel="noopener noreferrer" target="_blank">${f.link}</a></p>` : ""}
                 </div>

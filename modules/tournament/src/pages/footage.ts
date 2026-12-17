@@ -178,14 +178,22 @@ export function footagePages(app: FastifyInstance, deps: AppDeps): void {
 
 /**
  * The ask at Start scoring (D22; contracts/tournament.md, Footage): the sessions with a match being
- * scored now, which the hub's My sessions asks for photos and clips from.
+ * scored now that `userId` plays in, which the hub's My sessions asks them for photos and clips
+ * from; the other members have none to send (#1253).
  */
-export async function scoringNow(c: SqlClient): Promise<{ id: string; name: string }[]> {
+export async function scoringNow(
+  c: SqlClient,
+  userId: string,
+): Promise<{ id: string; name: string }[]> {
   const { rows } = await c.query(
     `SELECT id, CASE WHEN label = '' THEN game_name ELSE game_name || ' ' || label END AS name
-     FROM tournament_sessions WHERE status <> 'cancelled' AND EXISTS (
+     FROM tournament_sessions s WHERE status <> 'cancelled' AND EXISTS (
        SELECT 1 FROM jsonb_array_elements(coalesce(run->'matches', '[]'::jsonb)) m WHERE m->>'state' = 'scoring')
+     AND EXISTS (
+       SELECT 1 FROM tournament_registrations r
+       WHERE r.session_id = s.id AND r.user_id = $1 AND r.state = 'registered')
      ORDER BY starts_at, id`,
+    [userId],
   );
   return rows as { id: string; name: string }[];
 }

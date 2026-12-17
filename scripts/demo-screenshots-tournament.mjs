@@ -5,10 +5,9 @@
 // maker, the set-up with its preview and the standings, the player's My sessions, the champions
 // and the hub's Play tab (#948, sheet 10), each at phone and desktop width (amendment 5). A shard of its own: its sessions'
 // events reach the screens.
-import { randomBytes } from "node:crypto";
-import { deflateSync, crc32 } from "node:zlib";
 import { request } from "node:http";
 import { DEMO_HOST, SCREEN, SESSION, expect } from "../modules/screen/test/stack/client.mjs";
+import { api, page, portraitPng, putPhoto, share } from "./demo-screenshots-tournament-http.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 
@@ -18,6 +17,8 @@ const SOLO = "<solo>";
 const TEAMS = "<teams>";
 const LIVE = "<live>";
 const CLIPS = "<clips>";
+/** The knockout's first match, scored while its bracket runs: `<session id>/score/<match id>`. */
+const KNOCKOUT = "<knockout>";
 /** People the crew adds by hand to the warm-up and the team session, so ties, leftovers and pairs show. */
 const GUESTS = Array.from({ length: 6 }, (_, i) => [`demo-guest-${i + 1}`, `Player ${i + 5}`]);
 
@@ -33,6 +34,8 @@ const LISTED = [
   ["tournament-crew-scoring-phone", `/tournament/crew/sessions/${LIVE}/score/${LIVE}-m1`, PHONE],
   ["tournament-crew-scoring-result-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1`, PHONE],
   ["tournament-crew-scoring-correct-phone", `/tournament/crew/sessions/${SOLO}/score/${SOLO}-m1?correct=1`, PHONE],
+  // #1253: a bracket match scored while its bracket runs: its own winner, the standings at the end.
+  ["tournament-crew-scoring-bracket-phone", `/tournament/crew/sessions/${KNOCKOUT}`, PHONE],
   ["tournament-crew-setup-phone", `/tournament/crew/sessions/${TEAMS}/edit`, PHONE],
   ["tournament-crew-new-phone", "/tournament/crew/new", PHONE],
   ["tournament-crew-standings-phone", "/tournament/crew/standings", PHONE],
@@ -53,76 +56,6 @@ export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1
 
 export function tournamentListed(at) {
   return SHOTS.map(([name, path, { width, height }]) => `  ${name}.png  ${at(path)}  (${width}×${height}, the demo cup)`);
-}
-
-/** A call through Caddy as the CI session (or `cookie`), each write with a fresh key. */
-function api(method, path, body, cookie = SESSION) {
-  return new Promise((resolve, reject) => {
-    const payload = body === undefined ? undefined : JSON.stringify(body);
-    const req = request(
-      {
-        ...SCREEN,
-        method,
-        path,
-        timeout: 10_000,
-        headers: {
-          host: DEMO_HOST,
-          cookie,
-          ...(method === "GET" ? {} : { "idempotency-key": randomBytes(12).toString("base64url") }),
-          ...(payload === undefined ? {} : { "content-type": "application/json" }),
-        },
-      },
-      (res) => {
-        let text = "";
-        res.setEncoding("utf8");
-        res.on("data", (c) => (text += c));
-        res.on("end", () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
-      },
-    );
-    req.on("timeout", () => req.destroy(new Error(`${method} ${path} timed out`)));
-    req.on("error", reject);
-    req.end(payload);
-  });
-}
-
-/** A portrait PNG (3:4) of soft stripes, standing in for a crew member's photo of a person. */
-function portraitPng(w = 120, h = 160) {
-  const row = (y) => Buffer.from([0, ...Array.from({ length: w }, (_, x) => [40 + ((x + y) % 60), 90 + (y % 80), 160 - (x % 50)]).flat()]);
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), body.length + 4);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(w, 0);
-  head.writeUInt32BE(h, 4);
-  head.set([8, 2, 0, 0, 0], 8);
-  const raw = Buffer.concat(Array.from({ length: h }, (_, y) => row(y)));
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-}
-
-/** A picture body, as the crew page sends it: the champion's photo, a score screen. */
-function putPhoto(tournament, slot, png, o = {}) {
-  return new Promise((resolve, reject) => {
-    const req = request(
-      {
-        ...SCREEN,
-        method: o.method ?? "PUT",
-        path: o.path ?? `/api/tournament/tournaments/${tournament}/photos/${slot}`,
-        timeout: 10_000,
-        headers: { host: DEMO_HOST, cookie: o.cookie ?? SESSION, "content-type": "image/png", "idempotency-key": randomBytes(12).toString("base64url") },
-      },
-      (res) => {
-        res.resume();
-        res.on("end", () => resolve(res.statusCode));
-      },
-    );
-    req.on("error", reject);
-    req.end(png);
-  });
 }
 
 const minutes = (m) => new Date(Date.now() + m * 60_000).toISOString();
@@ -146,42 +79,6 @@ async function artOnTheEventsHost(s) {
     req.end();
   });
   if (type !== "image/webp") throw new Error(`${s.name}: a guest reads the game's art as ${type}`);
-}
-
-/** A page's HTML as `cookie` sees it. */
-function page(path, cookie) {
-  return new Promise((resolve, reject) => {
-    const req = request({ ...SCREEN, method: "GET", path, timeout: 10_000, headers: { host: DEMO_HOST, cookie } }, (res) => {
-      let text = "";
-      res.setEncoding("utf8");
-      res.on("data", (c) => (text += c));
-      res.on("end", () => resolve(text));
-    });
-    req.on("error", reject);
-    req.end();
-  });
-}
-
-/** A Share a moment form, as the hub's page sends it: `fields` and one file. */
-function share(cookie, fields, file) {
-  const boundary = `canccu${randomBytes(8).toString("hex")}`;
-  const part = (head, body) => Buffer.concat([Buffer.from(`--${boundary}\r\n${head}\r\n\r\n`), body, Buffer.from("\r\n")]);
-  const body = Buffer.concat([
-    ...fields.map(([name, value]) => part(`Content-Disposition: form-data; name="${name}"`, Buffer.from(value))),
-    part(`Content-Disposition: form-data; name="file"; filename="${file.name}"\r\nContent-Type: ${file.type}`, file.bytes),
-    Buffer.from(`--${boundary}--\r\n`),
-  ]);
-  return new Promise((resolve, reject) => {
-    const headers = { host: DEMO_HOST, cookie, "content-type": `multipart/form-data; boundary=${boundary}`, "idempotency-key": randomBytes(12).toString("base64url") };
-    const req = request({ ...SCREEN, method: "POST", path: "/api/tournament/footage", timeout: 10_000, headers }, (res) => {
-      let text = "";
-      res.setEncoding("utf8");
-      res.on("data", (c) => (text += c));
-      res.on("end", () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
-    });
-    req.on("error", reject);
-    req.end(body);
-  });
 }
 
 /**
@@ -300,6 +197,25 @@ async function scoring(live) {
 }
 
 /**
+ * A knockout of four crew-added players whose first match is scored while the bracket runs
+ * (#1253): its page shows that match's winner, the session's results coming at the bracket's end.
+ * Waits until the tournament has the match from matches' events.
+ */
+async function scoredKnockoutMatch() {
+  const cup = await session({ game: { id: null, name: "Demo Arena" }, label: "Knockout", template: "single_elimination", starts_at: minutes(45), registration_closes_at: minutes(35) });
+  await addCrew(cup.id, GUESTS.slice(0, 4));
+  await sessionStep(cup.run_id, "lock_and_start");
+  const m = (await runOf(cup.run_id)).matches[0];
+  expect(await api("POST", `/api/matches/runs/${cup.run_id}/matches/${m.id}/steps/start_scoring`, {}), 200, "the knockout's Start scoring");
+  const sheet = `/api/tournament/sessions/${cup.id}/matches/${m.id}/scoring`;
+  for (let i = 0; i < 240 && (await api("GET", sheet)).status !== 200; i++) await new Promise((r) => setTimeout(r, 250));
+  const [a, b] = m.sides.map((x) => x.side_id);
+  expect(await api("PUT", sheet, { games: [[b, a]] }), 200, "the knockout's game");
+  expect(await api("POST", `${sheet}/ready`, {}), 200, "the knockout's Score ready");
+  return `${cup.id}/score/${m.id}`;
+}
+
+/**
  * The cup the pages show: a warm-up played by nine (places 3 and on tie on the cut), a time trial that moves some of them, an earlier team
  * session of the game with a kept-apart pair (the suggestion), a team session with teams, a pair
  * kept apart and a leftover, one running session, the final played to its end, and sessions in each
@@ -339,6 +255,7 @@ async function seed() {
   await signUp(live.id, PLAYERS);
   await sessionStep(live.run_id, "lock_and_start");
   await scoring(live);
+  const knockout = await scoredKnockoutMatch();
   const clips = await footage();
   // My sessions' row states, each a session of its own.
   const party = await session({ game: { id: null, name: "Demo Party" }, starts_at: minutes(180), registration_closes_at: minutes(150) });
@@ -368,7 +285,7 @@ async function seed() {
   );
   // The champions page and the standings' photo tiles show a portrait photo in the Winner slot.
   expect({ status: await putPhoto(solo.tournament_id, "winner", portraitPng()) }, 200, "the winner photo");
-  return { solo, teams, live, clips };
+  return { solo, teams, live, clips, knockout };
 }
 
 export async function tournamentShots({ shot, fail }) {
@@ -379,7 +296,7 @@ export async function tournamentShots({ shot, fail }) {
     fail(`tournament: ${firstLine(err)}`);
     return;
   }
-  const at = (path) => path.replaceAll(SOLO, made.solo.id).replaceAll(TEAMS, made.teams.id).replaceAll(LIVE, made.live.id).replaceAll(CLIPS, made.clips.id);
+  const at = (path) => path.replaceAll(SOLO, made.solo.id).replaceAll(TEAMS, made.teams.id).replaceAll(LIVE, made.live.id).replaceAll(CLIPS, made.clips.id).replaceAll(KNOCKOUT, made.knockout);
   for (const [name, path, viewport, cookie = SESSION] of SHOTS) {
     await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
   }

@@ -171,7 +171,7 @@ export function bestStat(results: unknown): Data | null {
 async function bestClip(c: SqlClient, sessionId: string): Promise<Data | null> {
   const { rows } = await c.query(
     `SELECT id, name FROM tournament_footage
-     WHERE session_id = $1 AND kind = 'clip' AND state = 'approved' AND file IS NOT NULL AND codec IN ('ok', 'warn')
+     WHERE session_id = $1 AND kind = 'clip' AND state = 'approved' AND file IS NOT NULL AND codec = 'ok'
      ORDER BY pinned DESC, created_at DESC LIMIT 1`,
     [sessionId],
   );

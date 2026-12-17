@@ -147,6 +147,15 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
       ]),
     );
     expect(failed).toMatchObject({ kind: "link", copy: "failed", url: null, link: page });
+    // #1253: the file came with the link, so nothing is missing and nobody is asked for it.
+    const both = item(
+      await share(w, "p3", [
+        { name: "session_id", value: s.id },
+        { name: "link", value: page },
+        fileOf("b.mp4", mp4(), "video/mp4"),
+      ]),
+    );
+    expect(both).toMatchObject({ kind: "clip", copy: "none", link: page });
     const elsewhere = await share(w, "p1", [
       { name: "session_id", value: s.id },
       { name: "link", value: "https://files.example/clip.mp4" },

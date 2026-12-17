@@ -114,6 +114,9 @@ def _match(m: dict[str, Any]) -> str:
         rows.append(_fact("flag", f"Against {_names(m['opponents'])}"))
     rows.append(_how_to_play(m.get("session") or {}))
     state = STATES.get(str(match.get("state")), "")
+    if match.get("state") == "waiting" and not team:
+        # Only the lobby is open: no teams yet, whatever "waiting" says (#1253).
+        state = "Lobby open" if room else "Waiting"
     urgent = " canccu-play__match--urgent" if m.get("urgent") else ""
     return (
         f'<article class="canccu-play__match{urgent}">'

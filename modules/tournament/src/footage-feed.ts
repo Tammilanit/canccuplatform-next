@@ -98,8 +98,8 @@ export function footageView(x: { item: Showable; since: number; until: number })
 }
 
 /**
- * The item a screen plays now, of the approved ones it may play: a file, and a clip only once the codec step is done; a
- * link without a copy never. The session's own come before the evening's others.
+ * The item a screen plays now, of the approved ones it may play: a file, and a clip only once the codec step is done
+ * and could read it (`warn` may play black behind the scores, #1253); a link without a copy never. The session's own come before the evening's others.
  */
 export async function footageFor(c: SqlClient, sessionId: string, now: Date, slotMs = SLOT_MS) {
   const { rows } = await c.query(
@@ -107,7 +107,7 @@ export async function footageFor(c: SqlClient, sessionId: string, now: Date, slo
        tagged, created_at, session_id, (SELECT shows_per_hour FROM tournament_footage_settings) AS per_hour
      FROM tournament_footage
      WHERE state = 'approved' AND file IS NOT NULL AND kind IN ('photo', 'clip')
-       AND codec IN ('ok', 'warn') AND created_at > $1
+       AND codec = 'ok' AND created_at > $1
      ORDER BY created_at DESC LIMIT 200`,
     [new Date(now.getTime() - EVENING_MS)],
   );

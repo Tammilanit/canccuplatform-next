@@ -13,7 +13,7 @@ import { standingsOf } from "./points.js";
 import type { ExtraEntry } from "./points.js";
 import { readerAvailable } from "./reader-key.js";
 import { placeIn, roundPlaces, seriesWins } from "./scoring-modes.js";
-import { buildSheet, emptyDecisions } from "./scoring-sheet.js";
+import { buildSheet, emptyDecisions, nameKey } from "./scoring-sheet.js";
 import type {
   AwardGiven,
   Decisions,
@@ -136,12 +136,21 @@ export async function sheetRow(
     : { decisions: { ...emptyDecisions(), ...r.decisions }, published: r.published };
 }
 
-/** The saved decisions, with the games matches already has when the sheet has none yet. */
+/**
+ * The saved decisions, with the games matches already has when the sheet has none yet. A series
+ * game is winner and loser on the sheet; matches' own pages may record the winner only, which
+ * the sheet would then refuse to save again, so the other side is added as the loser (#1253).
+ */
 export async function decisionsOf(c: SqlClient, ctx: MatchCtx) {
   const kept = await sheetRow(c, ctx.matchId);
   const decisions = kept?.decisions ?? emptyDecisions();
+  const sides = ctx.m.sides.map((s) => s.side_id);
+  const whole = (result: string[]) =>
+    ctx.kind === "series" && result.length === 1
+      ? [...result, ...sides.filter((x) => x !== result[0])]
+      : result;
   if (kept === null && decisions.games.length === 0 && ctx.kind !== "placements")
-    decisions.games = ctx.m.games.map((g) => g.result);
+    decisions.games = ctx.m.games.map((g) => whole(g.result));
   return { decisions, published: kept?.published ?? null };
 }
 
@@ -194,7 +203,7 @@ export async function sheetOf(
 ): Promise<{ sheet: Sheet; screens: ScreenRow[] }> {
   const screens = await screensOf(c, ctx.matchId);
   const { rows } = await c.query(
-    `SELECT lower(name) AS name, user_id FROM tournament_game_names WHERE game_key = $1`,
+    `SELECT name, user_id FROM tournament_game_names WHERE game_key = $1`,
     [gameKey(ctx.l)],
   );
   const sheet = buildSheet({
@@ -211,7 +220,9 @@ export async function sheetOf(
       created_at: new Date(s.created_at),
       uploaded_by_name: s.uploaded_by_name,
     })),
-    names: new Map((rows as { name: string; user_id: string }[]).map((r) => [r.name, r.user_id])),
+    names: new Map(
+      (rows as { name: string; user_id: string }[]).map((r) => [nameKey(r.name), r.user_id]),
+    ),
     decisions,
   });
   return { sheet, screens };

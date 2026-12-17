@@ -72,8 +72,16 @@ const stepAt = (steps: { step: string; state: string; taken_at: string | null }[
   steps.find((x) => x.step === step && x.state === "done")?.taken_at ?? null;
 const iso = (d: Date | string | null | undefined) => (d == null ? null : new Date(d).toISOString());
 
-/** When the phase began, or null where the timeline does not say. */
-export function phaseSince(kind: string, l: Loaded, match?: RunMatch): string | null {
+/**
+ * When the phase began, or null where the timeline does not say. `finalistsAt`: when the final's
+ * finalists were confirmed, for the intro that waits for them.
+ */
+export function phaseSince(
+  kind: string,
+  l: Loaded,
+  match?: RunMatch,
+  finalistsAt?: Date | string | null,
+): string | null {
   const run = l.s.run;
   switch (kind) {
     case "last_call":
@@ -93,9 +101,13 @@ export function phaseSince(kind: string, l: Loaded, match?: RunMatch): string | 
     case "champion":
       return iso((l.s.reveal as { at?: string } | null)?.at);
     case "finalists": {
-      // The intro's window opens its tournament's minutes before the final (#1184, the arc's start).
+      // The intro's window opens its tournament's minutes before the final (#1184, the arc's start),
+      // or later when the lead confirms the finalists inside it: the intro starts then, with its
+      // full-screen opening (#1253).
       const lead = l.t.settings.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes;
-      return new Date(new Date(l.s.starts_at).getTime() - lead * 60_000).toISOString();
+      const opens = new Date(l.s.starts_at).getTime() - lead * 60_000;
+      const confirmed = finalistsAt == null ? NaN : new Date(finalistsAt).getTime();
+      return new Date(confirmed > opens ? confirmed : opens).toISOString();
     }
     default:
       return null;

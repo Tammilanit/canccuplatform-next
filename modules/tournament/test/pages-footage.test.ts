@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DATABASE_URL, TRUNCATE, freshDatabase, json, world } from "./helpers.js";
 import type { World } from "./helpers.js";
-import { fileOf, multipart, startedSession } from "./footage-world.js";
+import { fileOf, mp4, multipart, startedSession } from "./footage-world.js";
 import type { FootageJson, Part } from "./footage-world.js";
 import type { RunView } from "../src/types.js";
 
@@ -118,6 +118,10 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
     expect(pageProblems(r.body)).toEqual([]);
     expect(r.body).toContain("Demo Game Heat: the scores are being settled");
     expect(r.body).toContain(`/tournament/footage?session=${s.id}`);
+    // Only the session's players are asked (#1253).
+    const other = await page("p7", "/");
+    expect(other.statusCode).toBe(200);
+    expect(other.body).not.toContain("the scores are being settled");
   });
 
   test("the crew's queue: approve, reject with a reason, pin, low sound, delete; the lead's export", async () => {
@@ -173,5 +177,14 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
       photo_mb: 10,
       shows_per_hour: 4,
     });
+  });
+
+  test("a clip the codec step could not read says the screens skip it (#1253)", async () => {
+    const s = await startedSession(w);
+    await send("p1", [{ name: "session_id", value: s.id }, fileOf("c.mp4", mp4(), "video/mp4")]);
+    await pool.query(`UPDATE tournament_footage SET codec = 'warn'`);
+    const desk = await page("mika", "/crew/footage");
+    expect(pageProblems(desk.body)).toEqual([]);
+    expect(desk.body).toContain("The screens skip this clip: its format could not be converted.");
   });
 });

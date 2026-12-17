@@ -19,6 +19,17 @@ const counted = (after: Loaded) => ({
   registered_count: after.registrations.length,
 });
 
+/**
+ * "I can't make it" or back after the close: no sign-up event, but the screens' lobby phase
+ * counts only those still coming (screen-phase.ts), so they hear of it at once (#1253).
+ */
+function markComing(w: Work): void {
+  w.emit("tournament.session.changed", () => ({
+    changed: ["registrations"],
+    actor_user_id: w.actor.user_id,
+  }));
+}
+
 function sendChange(w: Work, type: string, p: Member): void {
   w.send(type, (after) => ({
     session_id: after.s.id,
@@ -59,7 +70,7 @@ export async function addPlayer(
         `UPDATE tournament_registrations SET state = 'registered' WHERE session_id = $1 AND user_id = $2`,
         [s.id, p.user_id],
       );
-      w.touch();
+      markComing(w);
     }
     return;
   }
@@ -107,7 +118,7 @@ export async function removePlayer(
       `UPDATE tournament_registrations SET state = 'cant_make_it' WHERE session_id = $1 AND user_id = $2`,
       [w.l.s.id, userId],
     );
-    w.touch();
+    markComing(w);
     return;
   }
   await w.c.query(`DELETE FROM tournament_registrations WHERE session_id = $1 AND user_id = $2`, [

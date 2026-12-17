@@ -19,7 +19,7 @@ SESSION = {
     "starts_at": "2026-11-21T17:00:00Z",
     "status": "registration_closed",
 }
-MATCH = {
+MATCH: dict[str, Any] = {
     "session": SESSION,
     "match": {"id": "ts_1-m1", "label": "Demo Game", "round": 1, "state": "called"},
     "team": {"name": "Team 2", "mates": [{"name": "Player 4"}]},
@@ -180,3 +180,14 @@ async def test_a_match_card_links_the_sessions_instructions_only_when_set(env: E
     assert "How to play" in text_of(r)
     env.hub.play = member()
     assert "How to play" not in text_of(await play(env, "u_a"))
+
+
+async def test_a_card_before_the_teams_says_lobby_open_not_teams_made(env: Env) -> None:
+    # #1253: the lobby alone makes a card; "waiting" names teams only once there is a team.
+    waiting = {**MATCH["match"], "state": "waiting"}
+    lobby = {**MATCH, "match": waiting, "team": None, "room": {"name": "Lobby"}, "opponents": []}
+    env.hub.play = member(matches=[{**lobby, "urgent": False}])
+    text = text_of(await play(env, "u_a"))
+    assert "Lobby open" in text and "Teams made" not in text
+    env.hub.play = member(matches=[{**MATCH, "match": waiting, "urgent": False}])
+    assert "Teams made" in text_of(await play(env, "u_a"))

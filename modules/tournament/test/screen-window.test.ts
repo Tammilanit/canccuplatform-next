@@ -144,6 +144,14 @@ describe("the window's pure parts", () => {
     expect(phaseSince("scoring", l, match)).toBe("2026-12-11T22:20:00.000Z");
     expect(phaseSince("scoring", l)).toBe("2026-12-11T22:20:00.000Z");
   });
+
+  // #1253: the intro opens full screen from `since`; finalists confirmed inside the window start it.
+  test("the finalist intro began at the window's start, or at the finalists' confirmation if later", () => {
+    const l = { ...heatRun([]), t: { settings: { finalist_intro_minutes: 10 } } } as unknown as Loaded; // prettier-ignore
+    expect(phaseSince("finalists", l)).toBe("2026-12-11T21:50:00.000Z");
+    expect(phaseSince("finalists", l, undefined, "2026-12-11T21:40:00.000Z")).toBe("2026-12-11T21:50:00.000Z"); // prettier-ignore
+    expect(phaseSince("finalists", l, undefined, new Date("2026-12-11T21:56:00Z"))).toBe("2026-12-11T21:56:00.000Z"); // prettier-ignore
+  });
 });
 
 let pool: pg.Pool;
