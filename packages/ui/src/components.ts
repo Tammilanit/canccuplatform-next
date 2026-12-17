@@ -32,11 +32,13 @@ export interface FieldOption {
 export interface FieldOptions {
   name: string;
   label: string;
-  type?: "text" | "number" | "password" | "checkbox" | "select";
+  type?: "text" | "number" | "password" | "checkbox" | "select" | "url";
   value?: string | number | boolean;
   hint?: string;
   error?: string;
   required?: boolean;
+  /** The browser's own check of a typed value (an input's `pattern`), before the form is sent. */
+  pattern?: string;
   /** Choices for `type: "select"`. */
   options?: readonly FieldOption[];
 }
@@ -65,7 +67,7 @@ export function field(o: FieldOptions): Html {
     control = html`<input${attrs({ class: "canccu-check", type, value: "true", checked: o.value === true, ...common })}>`;
   } else {
     const value = o.value === undefined || typeof o.value === "boolean" ? undefined : o.value;
-    control = html`<input${attrs({ class: "canccu-input", type, value, ...common })}>`;
+    control = html`<input${attrs({ class: "canccu-input", type, value, pattern: o.pattern, ...common })}>`;
   }
   const label = html`<label${attrs({ class: "canccu-field__label", for: id })}>${o.label}</label>`;
   const help: Slot = o.error
