@@ -116,6 +116,11 @@ describe("the activity graph over the bot's hours", () => {
     expect(g.points).toEqual([]);
   });
 
+  it("names the window of an hour by day that is not the whole event's (#1257)", () => {
+    const g = graph({ metric: "games", window: 48, type: "hour_by_day" });
+    expect(g.label).toBe("Games · hour by day · 48 h");
+  });
+
   it("colours each bar by its hour's top game, with a legend and the game's initials on its highest bar", () => {
     const g = graph({ colour: "top_game" });
     expect(g.label).toBe("Online · 24 h · by top game");

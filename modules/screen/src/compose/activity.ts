@@ -59,12 +59,15 @@ export const drawnLive = (s: GraphSettings): boolean =>
   s.metric !== "games" && s.window === 24 && s.type === "bars" && !s.byGame;
 
 /**
- * "Online · 24 h", "In voice · whole event", "Games · hour by day", "Online · 24 h · by top game".
- * The player keys a graph by its label, so the colouring is part of the graph's identity.
+ * "Online · 24 h", "In voice · whole event", "Games · hour by day", "Games · hour by day · 48 h",
+ * "Online · 24 h · by top game". The player keys a graph by its label and its type (bars or area),
+ * so the window and the colouring are part of the graph's identity (#1257).
  */
 export function labelOf(s: GraphSettings): string {
   const over = s.window === "event" ? "whole event" : `${String(s.window)} h`;
-  const parts = [NAMES[s.metric], s.type === "hour_by_day" ? "hour by day" : over];
+  const parts = [NAMES[s.metric]];
+  if (s.type === "hour_by_day") parts.push("hour by day");
+  if (s.type !== "hour_by_day" || s.window !== "event") parts.push(over);
   if (s.byGame) parts.push("by top game");
   return parts.join(" · ");
 }
