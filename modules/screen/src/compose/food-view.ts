@@ -2,7 +2,7 @@
  * The food box's view of the pizza orders (#643, #771), and a `pizza_placed` claim drawn as the
  * box draws its order: the hero's QR joins the first open order (#787 D1).
  */
-import { foodFields, isFood } from "./food.js";
+import { foodFields, isFood, shown } from "./food.js";
 import type { FoodOrder } from "./food.js";
 import { arcStage, DEFAULT_HOLDS } from "./arc.js";
 import type { ArcStage } from "./arc.js";
@@ -49,7 +49,8 @@ function arrivedOf(
   if (view.state !== "arrived") return null;
   // The card takes the whole box: with another order shown, the box keeps every order's row.
   if ((view.orders as unknown[]).length > 1) return null;
-  const x = orders.find((o) => o.state === "arrived" && o.seq === view.seq && o.pizzeria_name === view.pizzeria_name); // prettier-ignore
+  // The one order the box shows: a number and pizzeria may repeat another day's (#1257).
+  const x = orders.find((o) => o.state === "arrived" && shown(o, facts.now.getTime()));
   if (x === undefined) return null;
   const place = x.pickup?.trim() ? x.pickup.trim() : null;
   const url = joinUrl(facts, x.id);

@@ -284,3 +284,27 @@ run("Pizza is here holds 5 minutes by default, and names at most twelve (#1184)"
   expect((here?.content as { names: unknown[] }).names).toHaveLength(12);
   expect(here?.content).toMatchObject({ names_more: "+2 more" });
 });
+
+// A "Pizza is here" that waits for the full screen (an emergency, a tournament window) opens with
+// its drain bar full: the bar runs on the zone's on-air clock, not from the arrival (#1257).
+run("Pizza is here's drain bar starts when it goes on air, not at the arrival", async () => {
+  const urgent = await w.tx("demo", (c) =>
+    w.engine.request(
+      c,
+      { class: "stream", kind: "takeover", regions: ["full"], zones: ["main"], template: "announcement", content: { title: "The final, live" }, origin: "crew", why: "test", ttl_seconds: null }, // prettier-ignore
+      w.now,
+    ),
+  );
+  await withHold(3)(arrivedWith(["Nova"]));
+  await later(120);
+  await w.tx("demo", async (c) => {
+    const m = urgent.status === "started" ? urgent.moment : null;
+    if (m !== null) await w.engine.end(c, m, "source_ended", null, w.now);
+  });
+  await later(30);
+  const shown = titled("Pizza is here").filter((o) => o.type !== "moments.override.ended");
+  const last = shown.at(-1) as { expires_at: string; content: { drain: { at: string; end: string } } }; // prettier-ignore
+  expect(Date.parse(last.expires_at)).toBeGreaterThan(Date.parse(at) + 180_000);
+  expect(last.content.drain.at).toBe(last.expires_at);
+  expect(Date.parse(last.content.drain.end) - Date.parse(last.content.drain.at)).toBe(180_000);
+});

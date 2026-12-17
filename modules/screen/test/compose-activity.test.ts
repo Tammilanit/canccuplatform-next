@@ -116,6 +116,30 @@ describe("the activity graph over the bot's hours", () => {
     expect(g.points).toEqual([]);
   });
 
+  it("keeps the busiest hour's ring on the night clocks go back (#1257)", () => {
+    // 2026-10-25 in Helsinki: 03:00 comes twice, at 00:00 and 01:00 UTC; the first is the busiest.
+    const hours = Array.from({ length: 8 }, (_, i): BotHour => {
+      const at = Date.parse("2026-10-24T20:00:00Z") + i * HOUR;
+      const online = at === Date.parse("2026-10-25T00:00:00Z") ? 300 : 100;
+      return { hour: new Date(at).toISOString(), online, in_voice: 0, messages: null, player_hours: 0, top_game: null }; // prettier-ignore
+    });
+    const now = new Date(Date.parse("2026-10-25T04:00:00Z"));
+    const g = graph({ type: "hour_by_day" }, { now, timeZone: "Europe/Helsinki", activity: { hours, window_hours: 96 } }); // prettier-ignore
+    const cells = (g.days as { cells: { level: number; state: string }[] }[]).flatMap((d) => d.cells); // prettier-ignore
+    expect(cells.filter((c) => c.state === "peak")).toEqual([{ level: 10, state: "peak" }]);
+  });
+
+  it("names the hours of a graph over more than a day that has no day's change yet (#1257)", () => {
+    const today = eventHours().filter((h) => Date.parse(h.hour) >= Date.parse("2026-03-14T12:00:00Z")); // prettier-ignore
+    const g = graph({ window: 48 }, { activity: { hours: today, window_hours: 96 } });
+    expect(g.points.flatMap((p) => (p.tick_text === undefined ? [] : [p.tick_text]))).toEqual(["12:00"]); // prettier-ignore
+  });
+
+  it("names the window of an hour by day that is not the whole event's (#1257)", () => {
+    const g = graph({ metric: "games", window: 48, type: "hour_by_day" });
+    expect(g.label).toBe("Games · hour by day · 48 h");
+  });
+
   it("colours each bar by its hour's top game, with a legend and the game's initials on its highest bar", () => {
     const g = graph({ colour: "top_game" });
     expect(g.label).toBe("Online · 24 h · by top game");

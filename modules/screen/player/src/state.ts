@@ -29,6 +29,8 @@ export interface Region {
   rotation: string;
   /** The widgets that take part in the rotation, in this cycle's order. */
   order: number[];
+  /** A pool box's graphs (#1257), when it holds more than one: they share the first's places. */
+  graphs?: number[];
   cycle_started_at: string;
   idle: string;
   idle_view: { widget: string; view: Record<string, unknown> } | null;

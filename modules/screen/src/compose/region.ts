@@ -38,6 +38,8 @@ export interface RegionView {
   layer: number;
   rotation: Rotation;
   order: number[];
+  /** A pool box's graphs, when more than one (#1257): `order` names the first for them all. */
+  graphs?: number[];
   cycle_started_at: string;
   /** How the screen shows the hero's turn (The Director). */
   indicator: Indicator;
@@ -76,6 +78,23 @@ const runDwell = (widget: string, facts: BuildInput["facts"]): number | undefine
 
 export const idleOf = (setting: Record<string, unknown>): Idle =>
   IDLES.includes(setting.idle as Idle) ? (setting.idle as Idle) : "logo";
+
+/**
+ * `order` with each graph place (the first graph's) on the graph of its turn in `cycle`: the
+ * graphs take their turns one after another, counted on the epoch (#1257), as the player counts
+ * them (player/src/rotation.ts).
+ */
+export function withGraphs(
+  region: Pick<RegionView, "graphs">,
+  order: readonly number[],
+  cycle: number,
+): number[] {
+  const graphs = region.graphs ?? [];
+  const slot = graphs[0];
+  if (graphs.length < 2 || slot === undefined) return [...order];
+  let k = cycle * order.filter((i) => i === slot).length;
+  return order.map((i) => (i === slot ? (graphs[k++ % graphs.length] as number) : i));
+}
 
 export function region(
   part: Part,
@@ -122,18 +141,25 @@ export function region(
   const rotation =
     ROTATIONS.find((r) => r === setting.rotation) ??
     (role === "hero" || (plan !== null && !plan.pinned) ? "director" : "sequence");
+  const pooling = rotation === "director" && plan !== null && !plan.pinned;
+  // The pool's graphs (#987) take one widget's turns between them (#1257): the first stands for
+  // them all in the cycle, and each of its turns plays the next graph. They share a dwell, so the
+  // cycle's length is the same whichever plays.
+  const graphs = pooling ? sequence.filter((i) => widgets[i]?.widget === "activity_graph") : [];
+  const others = new Set(graphs.slice(1));
   // A pool box's cycle may hold a widget more than once (pool-order.ts), so it is the cycle's sum.
-  const pooled =
-    rotation === "director" && plan !== null && !plan.pinned
-      ? poolOrder(
-          sequence.map((i) => ({
+  const pooled = pooling
+    ? poolOrder(
+        sequence
+          .filter((i) => !others.has(i))
+          .map((i) => ({
             index: i,
             kind: plan.kinds[i] ?? "",
             weight: plan.weights[i] ?? 1,
           })),
-          `${input.zone.key}:${part.id}`,
-        )
-      : null;
+        `${input.zone.key}:${part.id}`,
+      )
+    : null;
   // Cycles are anchored on the epoch, not on a save or a boot, so all screens of a zone show the
   // same widget at the same moment, also after a reload and offline.
   const cycleMs =
@@ -155,6 +181,9 @@ export function region(
         : rotation === "director"
           ? (pooled ?? directorOrder(widgets, sequence, Array.isArray(setting.widgets)))
           : sequence,
+    // The graph each place plays is the player's to count on the epoch (rotation.ts), so `order`
+    // stays the same over the cycles and every screen of a zone agrees between pushes.
+    ...(graphs.length > 1 ? { graphs } : {}),
     cycle_started_at: new Date(cycle * cycleMs).toISOString(),
     indicator: INDICATORS.find((i) => i === setting.indicator) ?? "line",
     idle,

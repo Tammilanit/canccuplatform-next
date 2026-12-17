@@ -19,7 +19,7 @@ import { foldedLine, handedOver, isUpright, isWaiting, takesColumn } from "./wai
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 
-import { NOT_HERO, idleOf, region } from "./region.js";
+import { NOT_HERO, idleOf, region, withGraphs } from "./region.js";
 import type { RegionView, WidgetView } from "./region.js";
 
 export { CHIPS, DEFAULT_DWELL_S, NOT_HERO } from "./region.js";
@@ -63,11 +63,12 @@ export interface BuildInput {
 /**
  * The widget a region shows at `nowMs`, or null when none takes part. A state's `order` is only
  * its own cycle's: later cycles follow the epoch, and a shuffle reshuffles each cycle with the
- * seed `region()` uses, as the player does between pushes (player/src/rotation.ts). A jump plays
- * first (director.ts), over the rotation running on underneath.
+ * seed `region()` uses, and a pool box's graph places play the cycle's graphs, as the player does
+ * between pushes (player/src/rotation.ts). A jump plays first (director.ts), over the rotation
+ * running on underneath.
  */
 export function shownAt(
-  region: Pick<RegionView, "id" | "rotation" | "order"> & {
+  region: Pick<RegionView, "id" | "rotation" | "order" | "graphs"> & {
     widgets: readonly Pick<WidgetView, "widget" | "dwell_seconds" | "view">[];
   },
   zoneKey: string,
@@ -84,10 +85,11 @@ export function shownAt(
   const cycle = Math.floor(nowMs / cycleMs);
   const order =
     region.rotation === "shuffle" ? shuffled(plain, `${zoneKey}:${region.id}:${cycle}`) : plain;
+  const shown = withGraphs(region, order, cycle);
   let end = cycle * cycleMs;
-  for (const i of order) {
+  for (const [p, i] of order.entries()) {
     end += dwellMs(i);
-    if (nowMs < end) return (region.widgets[i] as WidgetView | undefined) ?? null;
+    if (nowMs < end) return (region.widgets[shown[p] as number] as WidgetView | undefined) ?? null;
   }
   return null;
 }

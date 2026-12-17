@@ -5,7 +5,7 @@
  * jump's turn fills over the jump's own time.
  */
 import { holdGlide, setGlide } from "./glide.js";
-import { shownAt } from "./rotation.js";
+import { orderAt, shownAt } from "./rotation.js";
 import type { Region } from "./state.js";
 
 function rotationMarks(count: number, ring: boolean): HTMLElement {
@@ -35,7 +35,7 @@ export function syncMarks(
   now: number,
 ): HTMLElement | null {
   // One dot per widget, not per place: a pool cycle brings a weight-2 widget twice (#977).
-  const plain = [...new Set(region.order)].sort((x, y) => x - y);
+  const plain = [...new Set(orderAt(region, now))].sort((x, y) => x - y);
   const at =
     shown !== null && region.role === "hero" && plain.length > 1 && region.indicator !== "off"
       ? shownAt(region, zoneKey, now)

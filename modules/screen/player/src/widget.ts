@@ -146,8 +146,8 @@ export function identity(type: string, view: View): string {
   // A new photo, or a new milestone, is a new thing: it pops in rather than redraws in place.
   if (type === "photo" || type === "photo_pop") return JSON.stringify(view.url);
   if (type === "milestone") return JSON.stringify([view.kind, view.value]);
-  // Its label names its metric, window, form and colour (#987).
-  if (type === "activity_graph") return JSON.stringify(view.label);
+  // Its label names its metric, window and colour (#987), its type the bars or the area (#1257).
+  if (type === "activity_graph") return JSON.stringify([view.label, view.type]);
   if (type === "playlist") {
     const item = view.item as { url?: unknown; started_at?: unknown } | null | undefined;
     return JSON.stringify([item?.url, item?.started_at]);

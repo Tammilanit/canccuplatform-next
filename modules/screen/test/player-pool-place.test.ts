@@ -72,6 +72,13 @@ describe("one widget once a screen", () => {
     expect(typeof out[2] === "object" && out[2]?.key.startsWith("idle:")).toBe(true);
   });
 
+  it("tells the bars and the area of one label apart (#1257)", () => {
+    const bars = region("online", null, [w("activity_graph", 40, { label: "Online · 24 h", type: "bars" })], 8); // prettier-ignore
+    const area = region("voice", null, [w("activity_graph", 40, { label: "Online · 24 h", type: "area" })]); // prettier-ignore
+    const out = placedOnce([bars, area], [turn(bars, 0), turn(area, 0)], state, turn, 0);
+    expect(types(out)).toEqual(["activity_graph", "activity_graph"]);
+  });
+
   it("picks the first free turn of its order when its own turn is not in the order (#1193)", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = { ...region("voice", null, [w("stats"), w("now_playing"), w("top_games"), w("photo")]), order: [1, 2, 3] }; // prettier-ignore
@@ -86,6 +93,14 @@ describe("one widget once a screen", () => {
     const small = region("voice", null, [w("stats")]);
     const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn, 0);
     expect(typeof out[1] === "object" && out[1]?.key.startsWith("idle:")).toBe(true);
+  });
+
+  it("shows the logo when a displaced box's idle countdown is already shown (#1257)", () => {
+    const big = region("online", null, [w("countdown")], 8);
+    const next = { widget: "countdown", view: { ...view, title: "Finals" } };
+    const small = { ...region("voice", null, [w("countdown")]), idle: "next", idle_view: next };
+    const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn, 0);
+    expect(types(out)).toEqual(["countdown", "logo"]);
   });
 
   it("takes the box's place in a cycle that repeats a widget from the clock", () => {

@@ -59,12 +59,15 @@ export const drawnLive = (s: GraphSettings): boolean =>
   s.metric !== "games" && s.window === 24 && s.type === "bars" && !s.byGame;
 
 /**
- * "Online · 24 h", "In voice · whole event", "Games · hour by day", "Online · 24 h · by top game".
- * The player keys a graph by its label, so the colouring is part of the graph's identity.
+ * "Online · 24 h", "In voice · whole event", "Games · hour by day", "Games · hour by day · 48 h",
+ * "Online · 24 h · by top game". The player keys a graph by its label and its type (bars or area),
+ * so the window and the colouring are part of the graph's identity (#1257).
  */
 export function labelOf(s: GraphSettings): string {
   const over = s.window === "event" ? "whole event" : `${String(s.window)} h`;
-  const parts = [NAMES[s.metric], s.type === "hour_by_day" ? "hour by day" : over];
+  const parts = [NAMES[s.metric]];
+  if (s.type === "hour_by_day") parts.push("hour by day");
+  if (s.type !== "hour_by_day" || s.window !== "event") parts.push(over);
   if (s.byGame) parts.push("by top game");
   return parts.join(" · ");
 }
@@ -204,9 +207,13 @@ function hourByDay(points: readonly Point[], nowMs: number, c: Clock) {
       return { level: 0, state: ahead ? "ahead" : "none" };
     });
   }
+  // The night clocks go back has one hour of the day twice: its cell shows the busier, the first
+  // on a tie, so the busiest hour keeps its ring (#1257).
+  const shown = new Map<object, number>();
   for (const p of points) {
     const cell = days.find((d) => d.key === c.date(p.at))?.cells[c.hour(p.at)];
-    if (cell === undefined) continue;
+    if (cell === undefined || (shown.get(cell) ?? -1) >= p.value) continue;
+    shown.set(cell, p.value);
     cell.level = top > 0 ? Math.round((10 * p.value) / top) : 0;
     cell.state = p === peak ? "peak" : "past";
   }
@@ -235,8 +242,10 @@ export function botGraphFields(
   const head = { metric: s.metric, type: s.type, label: labelOf(s) };
   if (s.type === "hour_by_day") return { ...head, ...hourByDay(points, nowMs, c), scale: [], points: [] }; // prettier-ignore
   const series: Hour[] = points.map((p) => ({ time_text: c.time(p.at), value: p.value }));
-  // Over more than a day, each first hour of a day is named by its weekday instead of its time.
-  const days = span > 24 ? points.map((p, i) => (i > 0 && c.date(p.at) !== c.date((points[i - 1] as Point).at) ? c.weekday(p.at) : undefined)) : undefined; // prettier-ignore
+  // Over more than a day, each first hour of a day is named by its weekday instead of its time;
+  // while the hours hold no day's change yet (begun today), by their times as a day's (#1257).
+  const starts = points.map((p, i) => (i > 0 && c.date(p.at) !== c.date((points[i - 1] as Point).at) ? c.weekday(p.at) : undefined)); // prettier-ignore
+  const days = span > 24 && starts.some((d) => d !== undefined) ? starts : undefined;
   const graph = graphOf(series, unitsWide, days, c.time(nowMs));
   const meta = peakText(peakOf(points), s, span > 24, c);
   if (s.type === "area") {

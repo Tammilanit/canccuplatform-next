@@ -8,10 +8,17 @@
  * Until this hour of the morning the night still belongs to the evening before: a LAN night's
  * wind-down runs past midnight, and "Saturday, so far" at 01:00 would name a day just begun.
  */
-const EVENING_ENDS_MS = 6 * 3600_000;
+const EVENING_ENDS_HOUR = 6;
 
-/** The weekday at `nowMs` in the event's `timeZone`, the evening's until 06:00. */
+/**
+ * The weekday at `nowMs` in the event's `timeZone`, the evening's until 06:00 local time. The hour
+ * is read on the local clock, not as `nowMs - 6 h`: on the nights clocks change, six real hours
+ * after midnight are 05:00 or 07:00 (#1257).
+ */
 export function dayTextOf(nowMs: number, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone });
-  return day.format(nowMs - EVENING_ENDS_MS);
+  const hour = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone });
+  // Before 06:00 local, twelve hours back is the evening before's afternoon, whatever the clocks do.
+  const evening = Number(hour.format(nowMs)) < EVENING_ENDS_HOUR;
+  return day.format(evening ? nowMs - 12 * 3600_000 : nowMs);
 }
