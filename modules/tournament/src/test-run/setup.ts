@@ -21,6 +21,7 @@ export async function setUpCup(x: StepCtx): Promise<Outcome> {
     x.log(`set-up: ${String(x.run.people.sims.length)} simulated players and the Test crew`);
   }
   const crew = crewOf(x);
+  if (x.run.tournament_id === "") x.run.tournament_id = await lostCup(x);
   if (x.run.tournament_id === "") {
     // The first tournament made is the event's default, and #1034's cleanup refuses the default
     // one: on an event that has none yet (a fresh CI stack), make the plain one first, as the
@@ -41,6 +42,20 @@ export async function setUpCup(x: StepCtx): Promise<Outcome> {
   if (reader.enabled !== true)
     ok(await crew.call("PUT", "/api/tournament/reader", { enabled: true }), "reader on");
   return "done";
+}
+
+/**
+ * The Test Cup a tick made before its end was lost (a restart mid-step): the run's id is in its
+ * name, so it is taken again rather than made twice, which the cleanup would never find.
+ */
+async function lostCup(x: StepCtx): Promise<string> {
+  const r = await x.c.query(
+    `SELECT id FROM tournament_tournaments WHERE name = $1 ORDER BY created_at, id LIMIT 1`,
+    [`Test Cup ${x.run.id}`],
+  );
+  const id = (r.rows[0] as { id: string } | undefined)?.id ?? "";
+  if (id !== "") x.log(`set-up: Test Cup ${x.run.id} taken again`);
+  return id;
 }
 
 /** Who plays an earlier session: simulated players by number, and "me" for the PO's account. */
@@ -151,5 +166,6 @@ export async function backdate(x: StepCtx, sessionId: string, endsAt: Date): Pro
       actor_user_id: null,
     }));
   });
+  x.wrote = true;
   x.log(`set-up: ${sessionId} moved to end ${endsAt.toISOString().slice(11, 16)}`);
 }

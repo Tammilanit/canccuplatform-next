@@ -142,12 +142,14 @@ export const readActive = (d: CommandDeps, tenant: string) =>
 /**
  * Ends the run: the driver stops first (`cleaning`, committed before anything goes), then #1034's
  * cleanup of the Test Cup and admin's revoke of the run's sessions and simulated users. `cleaned`
- * only when both are done, so a rerun finishes what is left.
+ * only when both are done, so a rerun finishes what is left; `force` marks it so anyway, since one
+ * run left in `cleaning` refuses every new one, and the report says what is left.
  */
 export async function cleanupCommand(
   d: CommandDeps,
   tenant: string,
   id: string | null,
+  force = false,
 ): Promise<{ text: string; clean: boolean }> {
   const run = await inTenant(d, tenant, async (c) => {
     const r = id === null ? await lockActiveRun(c) : await runById(c, id);
@@ -162,9 +164,9 @@ export async function cleanupCommand(
   const ended = await d.admin.revoke(run.id);
   const lines = report.clean ? [] : [report.text];
   lines.push(`admin: ${String(ended.length)} signed-in people ended`);
-  if (report.clean) {
+  if (report.clean || force) {
     await inTenant(d, tenant, (c) => saveRun(c, run.id, { state: "cleaned" }));
-    lines.push("clean");
+    lines.push(report.clean ? "clean" : "forced: the run is cleaned; what is left above stays");
   }
   return { text: lines.join("\n"), clean: report.clean };
 }

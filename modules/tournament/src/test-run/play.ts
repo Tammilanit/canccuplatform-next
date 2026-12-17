@@ -61,7 +61,7 @@ export async function uploadShot(
   s: Look,
   run: RunView,
   m: RunMatch,
-  memo: { order?: string[]; screens?: string[] },
+  memo: { order?: string[]; screens?: string[]; uploads?: string[]; unreadable_due?: boolean },
 ): Promise<void> {
   memo.order ??= shuffle(m.sides.map((side) => side.side_id));
   const flags = memoOf<Record<string, boolean>>(x, "flags", {});
@@ -89,14 +89,19 @@ export async function uploadShot(
   };
   const send = (reading: ReturnType<typeof readingOf> | null) =>
     sendSimShot(x.db, routes, { tenant: x.tenant, session: s.id, game: gameOf(run), reading });
-  const read = readingOf(sides, stranger ? { stranger: `Stranger_${x.run.id.slice(0, 3)}` } : {});
-  memo.screens = [...(memo.screens ?? []), await send(read)];
-  flags[`stranger:${s.id}`] = true;
-  if (unreadable) {
-    memo.screens.push(await send(null));
-    flags[`unreadable:${s.id}`] = true;
+  if (memo.unreadable_due !== true) {
+    const read = readingOf(sides, stranger ? { stranger: `Stranger_${x.run.id.slice(0, 3)}` } : {}); // prettier-ignore
+    memo.screens = [...(memo.screens ?? []), await send(read)];
+    memo.uploads = [...(memo.uploads ?? []), x.now.toISOString()];
+    flags[`stranger:${s.id}`] = true;
+    x.log(`players: a shot of ${s.label} ${m.label}${stranger ? " (a stranger in it)" : ""}`);
+    if (!unreadable) return;
+    // Noted before it is sent: if it fails, the next tick sends it alone, not the readable again.
+    memo.unreadable_due = true;
   }
-  x.log(`players: a shot of ${s.label} ${m.label}${stranger ? " (a stranger in it)" : ""}`);
+  memo.screens = [...(memo.screens ?? []), await send(null)];
+  flags[`unreadable:${s.id}`] = true;
+  delete memo.unreadable_due;
 }
 
 const gameOf = (run: RunView) => run.game.name;

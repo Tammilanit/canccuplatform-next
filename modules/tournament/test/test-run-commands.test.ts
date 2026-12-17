@@ -159,4 +159,16 @@ describe.skipIf(!DATABASE_URL)("the verbs", () => {
     await startCommand(d, "demo", START);
     expect((await cleanupCommand(d, "demo", "abc123")).clean).toBe(true);
   });
+
+  test("cleanup --force: a cleanup that keeps failing still ends the run, saying what is left", async () => {
+    await startRun(w, newRun({ tournament_id: "tt_1" }));
+    const d = deps({ cleanup: () => Promise.resolve({ text: "matches.runs: 1", clean: false }) });
+    const forced = await cleanupCommand(d, "demo", null, true);
+    expect(forced.clean).toBe(false);
+    expect(forced.text).toBe(
+      "matches.runs: 1\nadmin: 1 signed-in people ended\nforced: the run is cleaned; what is left above stays",
+    );
+    expect(await readActive(d, "demo")).toBeNull();
+    await startCommand(d, "demo", START);
+  });
 });

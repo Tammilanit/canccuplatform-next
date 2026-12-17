@@ -1,0 +1,58 @@
+/**
+ * A paused run's Test Cup (#1255): the schedule would close its sign-ups and open its lobbies
+ * while nobody plays, so the driver moves its sessions that are not under way a week ahead on the
+ * first paused tick, and back once it runs again, later by the pause, as the scenario's clock is.
+ */
+import { delaySession } from "../knobs.js";
+import type { StepCtx } from "./ctx.js";
+
+const HOLD_MINUTES = 7 * 24 * 60;
+const TEST_RUN = { user_id: null, name: "Test run" };
+
+/**
+ * Holds or puts back the sessions, in the tick's own transaction (so the tick ends after it).
+ * Answers whether it moved any. Only the sessions it held go back: one the PO made meanwhile stays.
+ */
+export async function keepTimes(x: StepCtx): Promise<boolean> {
+  const memo = x.run.memo;
+  const held = Array.isArray(memo.held) ? (memo.held as string[]) : null;
+  if (x.run.state === "paused") {
+    if (held !== null) return false;
+    const ids = await notUnderWay(x);
+    memo.held = ids;
+    await move(x, ids, HOLD_MINUTES);
+    x.log(`paused: ${String(ids.length)} sessions held a week ahead`);
+    return true;
+  }
+  const resumed = typeof memo.resumed_ms === "number" ? memo.resumed_ms : 0;
+  if (held === null && resumed === 0) return false;
+  const pause = Math.ceil(resumed / 60_000);
+  const ids = held ?? (await notUnderWay(x));
+  delete memo.held;
+  delete memo.resumed_ms;
+  await move(x, ids, pause - (held === null ? 0 : HOLD_MINUTES));
+  x.log(`resumed: ${String(ids.length)} sessions moved ${String(pause)} minutes later`);
+  return true;
+}
+
+/** The Test Cup's sessions the schedule still acts on, as it picks them (schedule.ts). */
+async function notUnderWay(x: StepCtx): Promise<string[]> {
+  const r = await x.c.query(
+    `SELECT id FROM tournament_sessions WHERE tournament_id = $1
+       AND status IN ('scheduled', 'registration_open', 'registration_closed')
+       AND (run IS NULL OR run->>'state' = 'setup') ORDER BY starts_at, id`,
+    [x.run.tournament_id],
+  );
+  return (r.rows as { id: string }[]).map((s) => s.id);
+}
+
+async function move(x: StepCtx, ids: string[], minutes: number): Promise<void> {
+  if (minutes === 0) return;
+  for (const id of ids) {
+    const s = await x.c.query(`SELECT status FROM tournament_sessions WHERE id = $1`, [id]);
+    const status = (s.rows[0] as { status: string } | undefined)?.status;
+    if (status === undefined || status === "finished" || status === "cancelled") continue;
+    await delaySession(x.deps, x.c, id, TEST_RUN, minutes, "session");
+  }
+  x.wrote = true;
+}
