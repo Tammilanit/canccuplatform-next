@@ -44,6 +44,11 @@ export interface UpdateHost {
   serverNow(): number;
   /** This device's clock, which the memory keeps across a reload. */
   now(): number;
+  /**
+   * The time since the page loaded (`performance.now`), on which the waits run: a kiosk's clock
+   * set back or forward never stops or hurries them (#1257).
+   */
+  elapsed(): number;
   memory: Memory | null;
   reload(): void;
 }
@@ -73,7 +78,7 @@ export class BundleUpdate {
   /** The versions this page load has reloaded for. */
   private readonly tried = new Set<string>();
   private target: string | null = null;
-  /** From when the target may be tried: the 10 minutes count from here. */
+  /** From when the target may be tried (`elapsed`): the 10 minutes count from here. */
   private since = 0;
   private probeAt = 0;
   private probing = false;
@@ -103,10 +108,10 @@ export class BundleUpdate {
       this.target = null;
       return;
     }
-    const now = this.host.now();
+    const now = this.host.elapsed();
     if (want !== this.target) {
       this.target = want;
-      this.since = Math.max(now, this.heldUntil(want, now));
+      this.since = now + this.heldFor(want, this.host.now());
       this.probeAt = 0;
       this.turn = null;
       this.wasClaimed = false;
@@ -152,20 +157,26 @@ export class BundleUpdate {
     if (!late && claimed(state, this.host.serverNow())) return;
     this.tried.add(want);
     try {
-      this.host.memory?.setItem(TRIED_KEY, JSON.stringify({ version: want, at: now }));
+      const at = this.host.now();
+      this.host.memory?.setItem(TRIED_KEY, JSON.stringify({ version: want, at }));
     } catch {
       // A refused store loses only the guard across the reload, never the reload.
     }
     this.host.reload();
   }
 
-  /** Until when the memory holds `want` back: the page came back from trying it lately. */
-  private heldUntil(want: string, now: number): number {
+  /**
+   * How long the memory still holds `want` back: the page came back from trying it lately. The
+   * memory outlives the page, so it keeps the device's clock (`wall`).
+   */
+  private heldFor(want: string, wall: number): number {
     try {
       const raw = this.host.memory?.getItem(TRIED_KEY);
       const tried = JSON.parse(raw ?? "null") as { version?: unknown; at?: unknown } | null;
       if (tried?.version !== want || typeof tried.at !== "number") return 0;
-      return tried.at <= now && now < tried.at + RETRY_AFTER_MS ? tried.at + RETRY_AFTER_MS : 0;
+      return tried.at <= wall && wall < tried.at + RETRY_AFTER_MS
+        ? tried.at + RETRY_AFTER_MS - wall
+        : 0;
     } catch {
       return 0;
     }

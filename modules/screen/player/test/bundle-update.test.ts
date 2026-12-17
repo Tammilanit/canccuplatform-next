@@ -81,6 +81,8 @@ function memory(): Memory & { items: Map<string, string> } {
 
 interface Rig {
   api: FakeApi;
+  /** How far the device's clock was set back: the time since start goes on regardless. */
+  jumped: { back: number };
   reloads: () => number;
   state: { current: ScreenState | null };
   offline: { current: boolean };
@@ -97,6 +99,7 @@ function rig(
   let reloads = 0;
   const box = { current: state };
   const offline = { current: false };
+  const jumped = { back: 0 };
   const host: UpdateHost = {
     loaded: "1.0.0",
     fetch: api.fetch,
@@ -104,12 +107,13 @@ function rig(
     offline: () => offline.current,
     serverNow: Date.now,
     now: Date.now,
+    elapsed: () => Date.now() + jumped.back,
     memory: mem,
     reload: () => {
       reloads += 1;
     },
   };
-  const r = { api, reloads: () => reloads, state: box, offline, update: new BundleUpdate(host) };
+  const r = { api, jumped, reloads: () => reloads, state: box, offline, update: new BundleUpdate(host) }; // prettier-ignore
   before?.(r);
   r.update.start();
   return r;
@@ -318,6 +322,20 @@ describe("a screen's own update to a new bundle", () => {
     expect(r.reloads()).toBe(1);
   });
 
+  it("asks again a minute later though the device's clock was set back meanwhile (#1257)", async () => {
+    const r = make(newer(), memory(), (rr) => {
+      rr.api.on(PROBE, () => new Response(null, { status: 404 }));
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    const HOUR = 3600_000;
+    vi.setSystemTime(Date.now() - HOUR);
+    r.jumped.back += HOUR;
+    r.api.on(PROBE, () => new Response(null, { status: 200 }));
+    await vi.advanceTimersByTimeAsync(PROBE_EVERY_MS);
+    expect(r.api.calls.filter((c) => c === PROBE)).toHaveLength(2);
+    expect(r.reloads()).toBe(1);
+  });
+
   it("plays no state: nothing to compare, no reload", async () => {
     const r = make(null);
     await vi.advanceTimersByTimeAsync(LATEST_MS * 2);
@@ -347,6 +365,7 @@ describe("the kiosk player and its update", () => {
       offline: () => player.live.offline,
       serverNow: () => player.live.heartbeat.serverNow(),
       now: Date.now,
+      elapsed: Date.now,
       memory: null,
       reload: () => {
         nav.reload();

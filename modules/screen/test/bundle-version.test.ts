@@ -90,6 +90,7 @@ describe("a kiosk on the older dev build", () => {
       offline: () => false,
       serverNow: Date.now,
       now: Date.now,
+      elapsed: Date.now,
       memory: null,
       reload: () => {
         reloads += 1;
