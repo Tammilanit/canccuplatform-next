@@ -207,9 +207,13 @@ function hourByDay(points: readonly Point[], nowMs: number, c: Clock) {
       return { level: 0, state: ahead ? "ahead" : "none" };
     });
   }
+  // The night clocks go back has one hour of the day twice: its cell shows the busier, the first
+  // on a tie, so the busiest hour keeps its ring (#1257).
+  const shown = new Map<object, number>();
   for (const p of points) {
     const cell = days.find((d) => d.key === c.date(p.at))?.cells[c.hour(p.at)];
-    if (cell === undefined) continue;
+    if (cell === undefined || (shown.get(cell) ?? -1) >= p.value) continue;
+    shown.set(cell, p.value);
     cell.level = top > 0 ? Math.round((10 * p.value) / top) : 0;
     cell.state = p === peak ? "peak" : "past";
   }
