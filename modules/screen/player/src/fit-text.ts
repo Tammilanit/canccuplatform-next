@@ -49,14 +49,17 @@ export function fitAnnouncements(root: ParentNode): void {
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("canccu-widget--announcement");
     const inBox = box.matches(IN_BOX);
+    const milestone = box.matches(MILESTONE);
     const over = () =>
-      box.scrollHeight > box.clientHeight ||
-      (across && box.scrollWidth > box.clientWidth) ||
-      (inBox && pastFoot(box)) ||
-      // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
-      // a list that keeps its height, which neither the box's scroll size nor its children show.
-      statsPastFoot(box) ||
-      statsCrowded(box);
+      milestone
+        ? milestoneOver(box)
+        : box.scrollHeight > box.clientHeight ||
+          (across && box.scrollWidth > box.clientWidth) ||
+          (inBox && pastFoot(box)) ||
+          // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
+          // a list that keeps its height, which neither the box's scroll size nor its children show.
+          statsPastFoot(box) ||
+          statsCrowded(box);
     box.removeAttribute("data-no-details");
     // The last fit's clamps would let a larger step pass (a hidden body adds no height).
     const clamps = inBox || box.matches(FOOD);
@@ -90,6 +93,36 @@ export function fitAnnouncements(root: ParentNode): void {
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =
   '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .canccu-widget--announcement';
+
+const MILESTONE = ".canccu-widget--milestone";
+
+/**
+ * Whether the milestone's number runs past its own width, or its parts past the box's padding.
+ * Not the box's scroll size: the party's sweep and ring burst (pops.css) keep their last frame far
+ * past the box, which would step the number to meta at the next refit (#1248). Nor the head's
+ * width, which no step of the number makes narrower. Layout offsets, not drawn rects: the number
+ * rises in as the box arrives, and the box itself is the parts' offset parent (screen.css).
+ */
+function milestoneOver(box: HTMLElement): boolean {
+  const s = getComputedStyle(box);
+  const [left, right] = [parseFloat(s.paddingLeft), box.clientWidth - parseFloat(s.paddingRight)];
+  const big = box.querySelector<HTMLElement>(".canccu-widget__big");
+  // Centred, a number with no break in it grows past the box's sides; stretched, past its own.
+  if (
+    big !== null &&
+    (big.scrollWidth > big.clientWidth + 1 ||
+      big.offsetLeft < left - 1 ||
+      big.offsetLeft + big.offsetWidth > right + 1)
+  )
+    return true;
+  const [top, foot] = [parseFloat(s.paddingTop), box.clientHeight - parseFloat(s.paddingBottom)];
+  return [...box.children].some(
+    (part) =>
+      part instanceof HTMLElement &&
+      part.offsetHeight > 0 &&
+      (part.offsetTop < top - 1 || part.offsetTop + part.offsetHeight > foot + 1),
+  );
+}
 
 /** Whether a stat of Right now's reaches into the box's padding at its foot. */
 function statsPastFoot(box: HTMLElement): boolean {

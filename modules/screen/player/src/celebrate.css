@@ -198,6 +198,11 @@
      the room left over between the lines and the bar. The number takes the display step, the type
      scale's named exception for this box (type-scale.css, #1248), and stepping down before it is
      cut (fit-text.ts). */
+  /* From the top, not centred: with no bar yet (`drain: null` before the box's hold) the head
+     stays at the top, as with it. */
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone {
+    justify-content: flex-start;
+  }
   .canccu-widget--milestone > .canccu-widget__kicker {
     display: flex;
     align-self: stretch;

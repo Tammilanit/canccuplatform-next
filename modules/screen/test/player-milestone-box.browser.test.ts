@@ -12,7 +12,15 @@ import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, presetCss, screenPage, synthwaveCss } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  launch,
+  presetCss,
+  screenPage,
+  synthwaveCss,
+  tick,
+} from "./player-browser.js";
 import { withPops } from "./stack/handed-pops.mjs";
 
 interface State {
@@ -39,21 +47,46 @@ const THEMES: [string, () => Promise<string>][] = [
 ];
 const BOX = ".canccu-region--rail > .canccu-widget--milestone";
 
+/** The box's number in `u`. */
+const bigU = (page: Page) =>
+  page.$eval(BOX, (box) => {
+    const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+    const big = box.querySelector(".canccu-widget__big");
+    return big === null
+      ? 0
+      : Math.round((parseFloat(getComputedStyle(big).fontSize) / u) * 100) / 100;
+  });
+
+/** Measures every fit again, as a font that loads does (fit.ts, measureEpoch), and ticks. */
+async function refit(page: Page): Promise<void> {
+  const before = await page.$eval(BOX, (box) => (box as HTMLElement).dataset.fit);
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event("loadingdone")));
+  await tick(page, 0);
+  expect(await page.$eval(BOX, (box) => (box as HTMLElement).dataset.fit)).not.toBe(before);
+}
+
 const rgb = (c: string): number[] => {
   const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
   if (srgb !== null) return srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
   return (c.match(/\d+/g) ?? []).slice(0, 3).map(Number);
 };
 
-/** The Pulse with the milestone in its rail box at 1920 × 1080, `value_text` as given. */
-async function open(css: () => Promise<string>, value = "1,000"): Promise<[Page, string]> {
+/**
+ * The Pulse with the milestone in its rail box at 1920 × 1080, `value_text` as given; `bar: false`
+ * as milestoneBox sends it before the box's hold starts (`drain: null`).
+ */
+async function open(
+  css: () => Promise<string>,
+  value = "1,000",
+  bar = true,
+): Promise<[Page, string]> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const now = Date.now();
   const state = withPops("milestone-party")<State>({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
   const rail = state.regions.find((r) => r.role === "rail");
   const box = rail?.widgets.find((w) => w.widget === "milestone");
   if (rail === undefined || box?.view === undefined) throw new Error("no milestone box");
-  box.view = { ...box.view, value_text: value };
+  box.view = { ...box.view, value_text: value, ...(bar ? {} : { drain: null }) };
   const page = await screenPage(browser, code, [1920, 1080], now, await css());
   await draw(page, state);
   await page.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
@@ -120,6 +153,68 @@ describe.skipIf(browser === undefined)("a milestone's box as r5-04", { timeout: 
         return big === null ? 0 : parseFloat(getComputedStyle(big).fontSize) / u;
       });
       expect(Math.round(got * 100) / 100).toBe(8);
+      expect((await page.evaluate(inPage)).filter((p) => p.box === rail)).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
+
+  // The party's sweep and ring burst end where they keep their last frame (pops.css, `both`): far
+  // past the box, which a box's scroll size counts. A refit then (a font, a theme, the heads' step)
+  // must not take them for the number's overflow (#1248).
+  it("keeps the number at the display step when it fits again after the party's sweep and burst", async () => {
+    const [page] = await open(() => synthwaveCss());
+    try {
+      await page.waitForFunction(
+        (sel) => {
+          const fx = (document.querySelector(sel)?.getAnimations({ subtree: true }) ?? []).filter(
+            (a) => a instanceof CSSAnimation && /sweep|burst/.test(a.animationName),
+          );
+          return fx.length === 2 && fx.every((a) => a.playState === "finished");
+        },
+        BOX,
+        { timeout: 10_000, polling: 100 },
+      );
+      await refit(page);
+      expect(await bigU(page)).toBe(16);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("does not step the number down for a head that runs past the box's width", async () => {
+    const [page] = await open(() => synthwaveCss());
+    try {
+      await page.$eval(BOX, (box) => {
+        (box.querySelector(".canccu-widget__kicker") as HTMLElement).style.letterSpacing = "4em";
+      });
+      await refit(page);
+      expect(await bigU(page)).toBe(16);
+    } finally {
+      await page.close();
+    }
+  });
+
+  // Before its hold starts the box has no bar (milestoneBox: `drain: null`); its head stays at the
+  // top and the number straight under it, as with the bar, not the group in the box's middle.
+  it("keeps the head at the top and the number under it in a box without a bar", async () => {
+    const [page, rail] = await open(() => synthwaveCss(), "1,000", false);
+    try {
+      const got = await page.$eval(BOX, (box) => {
+        const s = getComputedStyle(box);
+        const u = parseFloat(s.getPropertyValue("--canccu-u"));
+        const top = box.getBoundingClientRect().top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop); // prettier-ignore
+        const rect = (part: string) => box.querySelector(`.canccu-widget__${part}`)?.getBoundingClientRect(); // prettier-ignore
+        return {
+          bar: rect("drain")?.height ?? 0,
+          head: ((rect("kicker")?.top ?? NaN) - top) / u,
+          gap: ((rect("big")?.top ?? NaN) - (rect("kicker")?.bottom ?? NaN)) / u,
+        };
+      });
+      expect(got.bar, JSON.stringify(got)).toBe(0);
+      expect(Math.abs(got.head), JSON.stringify(got)).toBeLessThan(0.1);
+      expect(got.gap, JSON.stringify(got)).toBeLessThan(1.5);
+      expect(await bigU(page)).toBe(16);
       expect((await page.evaluate(inPage)).filter((p) => p.box === rail)).toEqual([]);
     } finally {
       await page.close();
