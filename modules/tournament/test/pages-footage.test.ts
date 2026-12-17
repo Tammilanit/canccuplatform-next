@@ -118,6 +118,10 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
     expect(pageProblems(r.body)).toEqual([]);
     expect(r.body).toContain("Demo Game Heat: the scores are being settled");
     expect(r.body).toContain(`/tournament/footage?session=${s.id}`);
+    // Only the session's players are asked (#1253).
+    const other = await page("p7", "/");
+    expect(other.statusCode).toBe(200);
+    expect(other.body).not.toContain("the scores are being settled");
   });
 
   test("the crew's queue: approve, reject with a reason, pin, low sound, delete; the lead's export", async () => {
