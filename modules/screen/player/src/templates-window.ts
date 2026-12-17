@@ -67,7 +67,8 @@ const LAST_CALL: TreeNode = sec(
       // The final stretch (r5-09c): every name already in, the grid stepping down as it grows.
       sec("everyone", el("div", null, [
         el("p", "tw-everyone-head", [t("Already in "), el("strong", null, [f("count")]), sec("left_text", el("span", "tw-left", [f("left_text")]))]), // prettier-ignore
-        el("ul", "tw-everyone-names", [sec("names", el("li", null, [avatar(), el("span", "tw-everyone-name", [f("name")])]))]), // prettier-ignore
+        // The grid's last cell says how many more are in past what fits (the fit rule, #1286).
+        el("ul", "tw-everyone-names", [sec("names", el("li", null, [avatar(), el("span", "tw-everyone-name", [f("name")])])), sec("more_text", el("li", "tw-everyone-more", [f("more_text")]))]), // prettier-ignore
       ], cls("tw-everyone", "size"))), // prettier-ignore
       // The view's own bar at the foot of its content, apart from sign-up's countdown (decision 3).
       DRAIN,

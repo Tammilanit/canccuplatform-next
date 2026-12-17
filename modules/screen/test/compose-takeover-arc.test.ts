@@ -133,10 +133,29 @@ describe("the tournament's timed takeovers", () => {
         { name: "Juno", initial: "J" },
         { name: "Pike", initial: "P" },
       ],
+      more_text: null,
     });
     // The opening and the box keep the "Already in" row only.
     const open = tourneyClaim(facts(lc, 30))?.content.last_call as Record<string, unknown>;
     expect(open.everyone).toBeNull();
+  });
+
+  it('at 60 sign-ups the grid ends with "+ N more": only what fits at the type floor (#1286)', () => {
+    const signed = (n: number) => {
+      const everyone = Array.from({ length: n }, (_, i) => ({ name: `Player ${String(i + 1)}` }));
+      const lc = feed("last_call", { since: iso(0), until: iso(CLOSE), closes_at: iso(CLOSE), registered_count: n, places: 64, everyone }); // prettier-ignore
+      const call = tourneyClaim(facts(lc, CLOSE - 100))?.content.last_call as Record<string, unknown>; // prettier-ignore
+      return call.everyone as { count: number; size: string; names: { name: string }[]; more_text: string | null }; // prettier-ignore
+    };
+    // Eight rows of six at the floor (tourney-arc.css): 46 names and the two cells of "+ 14 more".
+    const sixty = signed(60);
+    expect(sixty).toMatchObject({ count: 60, size: "s", more_text: "+ 14 more", left_text: "4 places left of 64" }); // prettier-ignore
+    expect(sixty.names.map((n) => n.name)).toEqual(Array.from({ length: 46 }, (_, i) => `Player ${String(i + 1)}`)); // prettier-ignore
+    // Up to eight full rows every name shows.
+    expect(signed(48)).toMatchObject({ more_text: null });
+    expect(signed(48).names).toHaveLength(48);
+    expect(signed(49)).toMatchObject({ more_text: "+ 3 more" });
+    expect(signed(49).names).toHaveLength(46);
   });
 
   it("the zone is built again at each stage's turn", () => {
