@@ -1,32 +1,35 @@
 /**
  * Score screens (contracts/tournament.md, Score screens and the reader): uploaded by the crew, or
- * by a player of the match from the hub (D26 B); the side it is sent from decides which (#1036); re-encoded without metadata and kept on the files
- * volume within the event's quota; registered with matches as the same screenshot (its `file` is
- * `tournament/screens/<id>`). The crew's count at once; a player's is a draft until the game master adds
+ * by a player of the match from the hub (D26 B); the side it is sent from decides which (#1036).
+ * Re-encoded without metadata and kept on the files volume within the event's quota, then
+ * registered with matches as the same screenshot (its `file` is `tournament/screens/<id>`,
+ * screen-register.ts). The crew's count at once; a player's is a draft until the game master adds
  * it to the merge. The reader drafts a read of one on the crew's press; nothing counts until Score
  * ready.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { holdCount, releaseHeld } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { conflict, notFound } from "./errors.js";
+import { keepFile, stageFile } from "./file-drops.js";
 import {
   CREW,
   checkWritable,
   crew,
-  idempotent,
+  idempotentAnswer,
   keyFor,
   member,
+  send,
   signedIn,
+  storedAnswer,
   tenantOf,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { crewOk } from "./matches-client.js";
-import type { AsPerson } from "./matches-client.js";
 import { asPerson } from "./pages/kit.js";
-import { cleanPhoto, discardPhoto, readPhoto, writePhoto } from "./photos.js";
+import { cleanPhoto, readPhoto } from "./photos.js";
 import { ReaderFailed, ReaderKeyRejected } from "./reader.js";
 import { noteRead, takeReader } from "./reader-key.js";
+import { registerScreen } from "./screen-register.js";
 import { decisionsOf, matchCtx, screenView } from "./scoring.js";
 import type { MatchCtx, ScreenRow } from "./scoring.js";
 import { newId } from "./store.js";
@@ -71,10 +74,8 @@ async function uploader(deps: AppDeps, request: FastifyRequest<P>) {
 }
 
 export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
-  const decideShot = async (who: AsPerson, shot: string, decision: string, key: string) => {
-    crewOk(await deps.matches.asCrew(who, "POST", `${shot}/decide`, { decision }, key));
-  };
-
+  // Our row and file first, committed alone (`registering`); matches hears of the screen after,
+  // in a step a retry of the upload takes again (screen-register.ts). No undo in the request.
   app.post<P>(
     "/api/tournament/sessions/:session/matches/:match/score-screens",
     async (request, reply) => {
@@ -84,75 +85,54 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       const who = asPerson(request);
       const tenant = tenantOf(request).tenant_id;
       const p = request.params;
-      return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-        const ctx = await matchCtx(deps, c, tenant, p.session, p.match, true);
-        await refuseScored(c, ctx);
-        const players = ctx.m.sides
-          .flatMap((s) => s.entrant_ids)
-          .map((e) => ctx.run.entrants.find((x) => x.id === e)?.user_id);
-        if (!isCrew && !players.includes(session.userId))
-          throw conflict(
-            "not_a_player",
-            "Only the crew and the match's players send its screenshots.",
-          );
-        await holdCount(c, deps.storage);
-        await deps.storage.reserve(clean.image.length);
+      const caller = `user:${session.userId}`;
+      let answer = await storedAnswer(deps, request, caller);
+      if (answer === null) {
+        // Before anything is reserved or written: a refused upload leaves nothing to drop.
+        await deps.db.tenant(async (c) => {
+          const ctx = await matchCtx(deps, c, tenant, p.session, p.match);
+          await refuseScored(c, ctx);
+          const players = ctx.m.sides
+            .flatMap((s) => s.entrant_ids)
+            .map((e) => ctx.run.entrants.find((x) => x.id === e)?.user_id);
+          if (!isCrew && !players.includes(session.userId))
+            throw conflict(
+              "not_a_player",
+              "Only the crew and the match's players send its screenshots.",
+            );
+        });
         const id = newId("sc");
         const file = `${id}.${clean.ext}`;
-        const base = `${ctx.run.id}/matches/${ctx.m.id}/screenshots`;
-        let shot: string | null = null;
-        try {
-          await writePhoto(deps, file, clean.image, "screens");
-          const made = crewOk(
-            await deps.matches.asCrew(
-              who,
-              "POST",
-              base,
-              { file: `tournament/screens/${id}`, draft: {} },
-              keyFor(request, "screenshot"),
-            ),
-          );
-          shot = String(made.body.screenshot_id);
+        await stageFile(deps, "screens", file, clean.image);
+        answer = await idempotentAnswer(deps, request, caller, async (c) => {
+          await keepFile(c, "screens", file);
           const { rows } = await c.query(
-            `INSERT INTO tournament_screens (id, session_id, match_id, screenshot_id, file, bytes, content_type, source,
+            `INSERT INTO tournament_screens (id, session_id, match_id, file, bytes, content_type, source,
                uploaded_by_user_id, uploaded_by_name, state, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'registering', $10) RETURNING *`,
             [
               id,
               p.session,
               p.match,
-              shot,
               file,
               clean.image.length,
               clean.type,
               isCrew ? "crew" : "player",
               session.userId,
               session.userName,
-              isCrew ? "saved" : "draft",
               deps.now(),
             ],
           );
-          // Sent as the crew it counts at once; as a player it waits in the game master's queue.
-          // Saved last: matches never keeps a saved screenshot whose file a failed write removed.
-          if (isCrew) await decideShot(who, `${base}/${shot}`, "saved", keyFor(request, "decide"));
           return { status: 201, body: { screen: screenView(rows[0] as unknown as ScreenRow) } };
-        } catch (err) {
-          // A draft counts for nothing, but would name a file that is gone: the crew dismisses
-          // it. A player cannot (matches' decide needs the crew's right), so theirs stays a draft.
-          if (isCrew && shot !== null)
-            await decideShot(who, `${base}/${shot}`, "discarded", keyFor(request, "undo")).catch(
-              (e: unknown) => {
-                deps.log.warn(
-                  { err: e, shot },
-                  "dismissing a failed score screen in matches failed",
-                );
-              },
-            );
-          await discardPhoto(deps, file, "screens");
-          await releaseHeld(deps.storage, clean.image.length, deps.log);
-          throw err;
-        }
-      });
+        });
+      }
+      const screen = (answer.body as { screen?: { id: string } } | null)?.screen;
+      if (answer.status !== 201 || screen === undefined) return send(reply, answer);
+      const refusal = await registerScreen(deps, who, screen.id);
+      if (refusal !== null) throw refusal;
+      // The screen as it stands now: `registering` ("sending…") until matches has it.
+      const now = await deps.db.tenant((c) => screenOf(c, screen.id));
+      return reply.status(201).send({ screen: screenView(now) });
     },
   );
 

@@ -50,7 +50,8 @@ const files = async () =>
   (await readdir(join(w.deps.filesDir, "demo", "tournament", "photos")).catch(() => [])).sort();
 const heldBytes = async () =>
   Number(
-    (await pool.query(`SELECT coalesce(sum(bytes), 0) AS n FROM tournament_photos`)).rows[0]?.n,
+    (await pool.query<{ n: string }>(`SELECT coalesce(sum(bytes), 0) AS n FROM tournament_photos`))
+      .rows[0]?.n,
   );
 const sweep = () => withTenant("demo", () => sweepFiles(w.deps));
 const tenantsDown = () => {
@@ -84,7 +85,8 @@ describe.skipIf(!DATABASE_URL)("replacing and deleting a champions photo", () =>
     const second = await putWinner(await photo("#3ddcff"));
     expect(second.statusCode).toBe(200);
     expect((await w.call(null, "GET", (await winnerUrl()) ?? "")).statusCode).toBe(200);
-    await sweep();
+    // The upkeep logs the failure and tries again next time.
+    await expect(sweep()).rejects.toThrow("tenants down");
     expect([...w.files.bucket.keys()]).toEqual([old]);
     tenantsBack();
     await sweep();

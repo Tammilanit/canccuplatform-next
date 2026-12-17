@@ -11,7 +11,7 @@ import { PREFIX, form } from "./kit.js";
 export interface ScreenJson {
   id: string;
   source: "crew" | "player";
-  state: "draft" | "saved" | "discarded";
+  state: "registering" | "draft" | "saved" | "discarded";
   uploaded_by: { user_id: string | null; name: string };
   created_at: string;
   read: { players: unknown[]; teams: unknown[] } | null;

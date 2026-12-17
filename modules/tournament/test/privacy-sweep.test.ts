@@ -334,6 +334,8 @@ const EXPORTED: Record<string, string> = {
   "tournament_result_versions.actor_name": "crew_actions:result.version",
   "tournament_game_names.user_id": "game_names",
   "tournament_game_names.name": "game_names",
+  // The name as the code keys it (lower case, migration 012): the export shows the name.
+  "tournament_game_names.name_key": "game_names",
   // A score screen's read names the person by their in-game name, which game_names shows.
   "tournament_screens.read": "game_names",
   "tournament_screens.uploaded_by_user_id": "score_screens",
