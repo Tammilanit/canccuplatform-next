@@ -48,8 +48,10 @@ export const POP_DRAWN = {
     ".canccu-region--hero > .canccu-region__chip:not([hidden]) .canccu-widget__chip-time",
 };
 
-// The card as the server composes it (src/compose/milestones.ts), reached a moment ago.
-const MILESTONE = {
+// The card as the server composes it (src/compose/milestones.ts), reached a moment ago. Its
+// times, and the full screen's, count from the call, as the page fetches the state it draws:
+// fixed at import, a shot late in a long shard drew the bar run out and the effects long begun.
+const milestone = () => ({
   kind: "hours",
   value: 1000,
   value_text: "1,000",
@@ -60,12 +62,12 @@ const MILESTONE = {
   reached_at: inMs(-120_000),
   reached_text: "reached 23:29 · since the doors",
   drain: { at: inMs(180_000), end: inMs(420_000), stage: "hold" },
-};
+});
 
 // A newly reached mark's full screen first (#1184, frame r5-03), as milestone-full.ts builds it:
 // 20 s into its minute, at the lively level, the ticker kept.
-const MILESTONE_FULL = {
-  ...MILESTONE,
+const milestoneFull = () => ({
+  ...milestone(),
   reached_at: inMs(-20_000),
   full: {
     kicker: "New record",
@@ -81,40 +83,31 @@ const MILESTONE_FULL = {
   fx: { kinds: "fireworks-confetti-sparkles", from: inMs(-20_000) },
   // Its own date and clock top right (#1240), filled by the player.
   head_clock: true,
-};
+});
 
 // The same while the bot's window is shorter than the time since the doors (#1242): the top game
 // is named alone, as it has no hours since then.
-const MILESTONE_FULL_NAME = {
-  ...MILESTONE_FULL,
-  full: {
-    ...MILESTONE_FULL.full,
-    tiles: [
-      { value: "Demo Game", label: "the most played" },
-      ...MILESTONE_FULL.full.tiles.slice(1),
-    ],
-  },
+const milestoneFullName = () => {
+  const m = milestoneFull();
+  const tiles = [{ value: "Demo Game", label: "the most played" }, ...m.full.tiles.slice(1)];
+  return { ...m, full: { ...m.full, tiles } };
 };
 
 /** Frame r5-03's own counts and times (pvb-shots.mjs, `pvb-r5-03-milestone-full`). */
-const MILESTONE_FRAME = {
-  ...MILESTONE_FULL,
-  full: {
-    ...MILESTONE_FULL.full,
-    reached_text: "since the doors opened Fri 16:00 · reached 23:07",
-    tiles: [
-      MILESTONE_FULL.full.tiles[0],
-      { value: "218", label: "online now" },
-      { value: "1,500 h", label: "the next mark" },
-    ],
-  },
+const milestoneFrame = () => {
+  const m = milestoneFull();
+  const tiles = [m.full.tiles[0], { value: "218", label: "online now" }, { value: "1,500 h", label: "the next mark" }]; // prettier-ignore
+  return {
+    ...m,
+    full: { ...m.full, reached_text: "since the doors opened Fri 16:00 · reached 23:07", tiles },
+  };
 };
 
 /** The full screen's claim of each view that draws one. */
 const FULL = {
-  "milestone-full": MILESTONE_FULL,
-  "milestone-full-name": MILESTONE_FULL_NAME,
-  "pvb-r5-03-milestone-full": MILESTONE_FRAME,
+  "milestone-full": milestoneFull,
+  "milestone-full-name": milestoneFullName,
+  "pvb-r5-03-milestone-full": milestoneFrame,
 };
 
 /**
@@ -165,10 +158,10 @@ export function withPops(view) {
     const regions = s.regions.map((r) => {
       if (view in FULL)
         return r.role === "full"
-          ? { ...r, claim: { ...claim("full", "milestone", FULL[view]), keep_ticker: true } }
+          ? { ...r, claim: { ...claim("full", "milestone", FULL[view]()), keep_ticker: true } }
           : r;
       if (view.startsWith("milestone") && r.role === "rail")
-        return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
+        return adding(r, entry("milestone", { ...milestone(), until: inMs(180_000) }), true);
       if (view === "food-arrived" && r.role === "rail") {
         // The box is the rail's only turn: food_status jumps no queue (director.ts), so among the
         // rail's others the clock (rotation.ts) reaches it once an hour only after their dwells,
