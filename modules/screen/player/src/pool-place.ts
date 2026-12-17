@@ -107,7 +107,11 @@ export function placedOnce(
       free.find((j) => KINDS[r.widgets[j]?.widget ?? ""] !== lastKind || lastKind === undefined) ??
       free[0];
     const picked = next === undefined ? null : turn(r, next);
-    out[i] = picked ?? idleOf(r, state);
+    const idle = idleOf(r, state);
+    // Its idle countdown may be what a box before it shows, like an idle choice above.
+    const repeats =
+      typeof idle === "object" && idle !== null && shown.has(same(idle.type, idle.view));
+    out[i] = picked ?? (repeats ? idleOf({ ...r, idle: "logo" }, state) : idle);
     const placed = out[i];
     if (typeof placed === "object" && placed !== null) shown.add(same(placed.type, placed.view));
   }

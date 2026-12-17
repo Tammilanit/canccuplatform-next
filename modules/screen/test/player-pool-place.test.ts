@@ -88,6 +88,14 @@ describe("one widget once a screen", () => {
     expect(typeof out[1] === "object" && out[1]?.key.startsWith("idle:")).toBe(true);
   });
 
+  it("shows the logo when a displaced box's idle countdown is already shown (#1257)", () => {
+    const big = region("online", null, [w("countdown")], 8);
+    const next = { type: "countdown", view: { ...view, title: "Finals" } };
+    const small = { ...region("voice", null, [w("countdown")]), idle: "next", idle_view: next };
+    const out = placedOnce([big, small], [turn(big, 0), turn(small, 0)], state, turn, 0);
+    expect(types(out)).toEqual(["countdown", "logo"]);
+  });
+
   it("takes the box's place in a cycle that repeats a widget from the clock", () => {
     const big = region("online", null, [w("stats")], 8);
     const small = region("voice", null, [w("stats"), w("photo"), w("top_games")]);
