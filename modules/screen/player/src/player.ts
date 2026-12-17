@@ -167,16 +167,24 @@ export class Player {
     return node;
   }
 
-  /** The frame's tick: on the seconds of what it counts down, else of the server's clock (#1100). */
+  /**
+   * The frame's ticks (#1100): its clock on the server's seconds, and what it counts down on that
+   * one's own, so neither turns up to a second late for the other (#1257).
+   */
   private runTicker(): void {
     this.ticker?.();
-    this.ticker = secondTick(
-      () => this.tick?.clock() ?? this.live.heartbeat.serverNow(),
+    const clock = secondTick(
+      () => this.live.heartbeat.serverNow(),
       () => {
-        this.tick?.run();
         this.clock();
       },
     );
+    const tick = this.tick;
+    const countdown = tick === null ? undefined : secondTick(tick.clock, () => this.tick?.run());
+    this.ticker = () => {
+      clock();
+      countdown?.();
+    };
   }
 
   /** The shown frame's date and clock, on the server's time once a heartbeat has set it. */
