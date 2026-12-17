@@ -4,6 +4,7 @@ design), and nothing of another run; only on a dev server, only for the tourname
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -147,3 +148,27 @@ async def test_the_sessions_footage_asks_go_and_the_residue_counts_any_kind(env:
     assert r.json() == {"removed": {"bot_posts": 1}}
     assert await posts(w) == ["tm_test", "ts_demo"]
     assert (await post(app, "residue")).json() == {"left": {"bot_posts": 1}}
+
+
+async def test_the_cleanup_tells_the_other_modules_the_rooms_went(env: Any) -> None:
+    """#1258: as a release or the backstop does, the cleanup sends `bot.voice_channels.removed`,
+    its `ref` naming the run."""
+    w = await match_world(env)
+    room = await open_lobby(w)
+    assert (await post(app_of(w, True), "cleanup")).status_code == 200
+    assert w.answers("voice_channels.removed") == [
+        {"ref": {"module": "matches", "id": RUN}, "channel_ids": [room], "reason": "cancelled"}
+    ]
+
+
+async def test_the_cleanup_waits_for_the_events_room_lock(env: Any) -> None:
+    """#1258: a request or the backstop working on the event's rooms holds its lock; the cleanup
+    waits for it instead of deleting the same rooms at once."""
+    w = await match_world(env)
+    room = await open_lobby(w)
+    async with w.voice._lock(TENANT):
+        cleanup = asyncio.create_task(w.voice.release_runs(TENANT, [RUN]))
+        await asyncio.sleep(0.5)  # time for real database round trips
+        assert room in w.guild.channels and not cleanup.done()
+    assert await cleanup == 1
+    assert room not in w.guild.channels
