@@ -158,14 +158,7 @@
 
 /* A milestone's full screen as its frame (#1240, r5-03): the number in the sun's cyan with its
    glow, under the pink chip. */
-.canccu-surface--screen
-  .canccu-region[data-role="full"]
-  > .canccu-widget--milestone
-  .canccu-widget__big {
-  color: var(--canccu-color-accent);
-  text-shadow: 0 0 calc(3 * var(--canccu-u))
-    color-mix(in srgb, var(--canccu-color-accent) 70%, transparent);
-}
-.canccu-surface--screen .canccu-widget--milestone .canccu-widget__chip {
-  background: var(--canccu-color-primary);
+.canccu-surface--screen {
+  --canccu-milestone-number-color: var(--canccu-color-accent);
+  --canccu-milestone-chip-color: var(--canccu-color-primary);
 }

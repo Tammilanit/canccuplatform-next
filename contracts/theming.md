@@ -47,6 +47,8 @@ These are the contract every surface keeps and every theme may rely on (theming 
 
 **`motion`** caps how much the screen moves: `moderate` caps nothing, `calm` keeps every zone at most at the energy level `calm`, `none` keeps it still. The level itself is the event's and the zone's (`ScreenState.display.motion_level`, [screen.md](screen.md#motion-and-burn-in-drift)); Screen lowers it during the event's quiet hours, and the player to `none` under `prefers-reduced-motion: reduce`. A player that reads only `ScreenState.display.motion` draws it as before: `moderate` allows region transitions and the ticker's fades, `calm` keeps only slow fades, `none` swaps at once. It is not styling, so it may be set in either mode: setting it never makes a theme advanced, and Back to simple keeps it. The same holds for `motion_style`.
 
+**A milestone's full screen** (additive, #1240; [screen.md](screen.md)): a theme recolours its number, with the number's glow, and its "New record" chip with the custom properties `--canccu-milestone-number-color` (default `var(--canccu-color-primary)`) and `--canccu-milestone-chip-color` (default `var(--canccu-color-accent)`), set on `.canccu-surface--screen`; the elements themselves have no stable class.
+
 **Classes** (BEM; the `canccu-` prefix is reserved for the platform, [0017](../docs/decisions/0017-naming.md)):
 
 | Block | Elements and modifiers | Where |

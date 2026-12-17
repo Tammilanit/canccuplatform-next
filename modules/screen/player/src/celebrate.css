@@ -32,7 +32,8 @@
     margin: 0;
     padding: calc(0.6 * var(--canccu-u)) calc(1.8 * var(--canccu-u));
     border-radius: calc(3 * var(--canccu-u));
-    background: var(--canccu-color-accent);
+    /* A theme recolours it on its surface (contracts/theming.md): it may not style this class. */
+    background: var(--canccu-milestone-chip-color, var(--canccu-color-accent));
     color: var(--canccu-color-background);
     /* At least 2.5 % of the screen's height, the screens' type floor (the readability guard). */
     font-size: calc(3 * var(--canccu-u));
@@ -43,9 +44,13 @@
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__big {
     position: relative;
     font-size: calc(35 * var(--canccu-u));
-    color: var(--canccu-color-primary);
+    color: var(--canccu-milestone-number-color, var(--canccu-color-primary));
     text-shadow: 0 0 calc(3 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-primary) 70%, transparent);
+      color-mix(
+        in srgb,
+        var(--canccu-milestone-number-color, var(--canccu-color-primary)) 70%,
+        transparent
+      );
   }
   .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__label {
     font-size: calc(7.4 * var(--canccu-u));
