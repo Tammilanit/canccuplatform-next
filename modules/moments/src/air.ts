@@ -9,6 +9,7 @@ import { overrideHints } from "./announce/chain.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Outbox, SqlClient } from "@canccu/kit";
 import { adoptionOf, endOld, slotsEverywhere } from "./air-adopt.js";
+import { drainOnZone } from "./air-drain.js";
 import { planZone } from "./air-plan.js";
 import type { SlotIn, SlotOut, ZonePlan } from "./air-plan.js";
 import type { AirSettings } from "./air-settings.js";
@@ -263,7 +264,7 @@ async function send(
     zones: [s.zone_key],
     rank,
     template: m.template,
-    content: m.content,
+    content: drainOnZone(m.content, s, onAir(out.granted)),
     regions: out.regions,
     expires_at: s.ends_at?.toISOString() ?? null,
     steps: condensed ?? m.steps,

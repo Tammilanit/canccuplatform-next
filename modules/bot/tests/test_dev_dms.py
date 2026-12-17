@@ -4,6 +4,7 @@ is the bot's setting `dev_dm_allowlist`, written through admin like the statisti
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -111,3 +112,17 @@ async def test_an_unread_allowlist_says_nobody_gets_a_dm_until_admin_answers(env
     assert r.status_code == 200 and page_problems(r.text) == []
     section = words(r).split("Direct messages on this dev host", 1)[1]
     assert "Until it does, nobody gets a DM." in section and API not in r.text
+
+
+async def test_the_add_field_takes_a_pasted_id_with_stray_spaces(env: Env) -> None:
+    """#1258: the browser's own check matches what the API keeps (it strips each id), so a
+    pasted id with a space around it is not refused before it is sent."""
+    await bound(env)
+    await ready(env)
+    env.deps.dev, env.deps.settings = True, FakeSettings({"dev_dm_allowlist": [PO]})
+    section = (await page(env, "/")).text.split("Direct messages on this dev host", 1)[1]
+    [pattern] = re.findall(r'pattern="([^"]+)"', section)
+    for typed in (TESTER, f" {TESTER}", f"{TESTER}  "):
+        assert re.fullmatch(pattern, typed), typed
+    for typed in ("<@100000000000000701>", "1234", "Alice"):
+        assert not re.fullmatch(pattern, typed), typed

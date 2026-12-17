@@ -24,10 +24,12 @@
     const draft = await call("PUT", `/api/theming/draft/file?${q}`, file);
     const problem = draft.problems.find((p) => p.path === path && p.severity === "error");
     if (problem !== undefined) {
+      // The page is not read again, so the next save must name the version this one left: the
+      // upload's at once, so a DELETE that fails never leaves it unknown (#1258).
+      answered(draft.draft_version);
       // Take the refused file out again, or its error would block Publish with no page to remove it.
       const back = query({ path, draft_version: draft.draft_version });
       const after = await call("DELETE", `/api/theming/draft/file?${back}`);
-      // The page is not read again, so the next save must name the version this one left.
       answered(after.draft_version);
       throw new Refused(`${path}: ${problem.message}`);
     }

@@ -194,6 +194,7 @@ describe("the deploy watch", () => {
       offline: () => false,
       serverNow: Date.now,
       now: Date.now,
+      elapsed: Date.now,
       memory: null,
       reload: () => {
         reloads += 1;

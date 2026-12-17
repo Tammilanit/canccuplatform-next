@@ -1,6 +1,7 @@
 // The edges #955's reviews found: double presses before the bot answers, rooms made after the run
 // ended, a mode-only change, a cancelled run's results, a solo restart, an entrant who signs in
-// later, the upkeep of internal-only events and the export of the bot's requests.
+// later, the upkeep of internal-only events, the export of the bot's requests, and a crew member's
+// screenshot sent as a player (as=player).
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { FakeBot } from "./fake-bot.js";
@@ -213,5 +214,26 @@ describe.skipIf(!DATABASE_URL)("the edges #955's reviews found", () => {
     expect(requests[0]?.entries.map((x) => x.person.user_id)).toEqual(["u_p1"]);
     await w.call("p1", "DELETE", "/api/matches/me");
     expect(json(await w.call("p1", "GET", "/api/matches/me/export")).requests).toEqual([]);
+  });
+
+  test("a crew member's screenshot sent as a player (as=player) is a player's draft", async () => {
+    const mika = { user_id: "u_mika", discord_user_id: "100000000000009999", name: "Mika" };
+    const run = await createRun(w, { entrants: [...players(2), mika] });
+    const r = runOf(await post(`${run.id}/steps/lock_and_start`));
+    const base = `${run.id}/matches/${r.matches[0]?.id ?? ""}/screenshots`;
+    expect((await post(`${base}?as=player`, { file: "f/hub.png" })).statusCode).toBe(201);
+    expect((await post(base, { file: "f/crew.png" })).statusCode).toBe(201);
+    const outsider = await w.call("sanna", "POST", `/api/matches/runs/${base}?as=player`, {
+      file: "f/x.png",
+    });
+    expect(errorCode(outsider)).toBe("not_a_player");
+    const list = json(await w.call("mika", "GET", `/api/matches/runs/${base}`)).screenshots as {
+      file: string;
+      source: string;
+    }[];
+    expect(Object.fromEntries(list.map((x) => [x.file, x.source]))).toEqual({
+      "f/hub.png": "player",
+      "f/crew.png": "crew",
+    });
   });
 });

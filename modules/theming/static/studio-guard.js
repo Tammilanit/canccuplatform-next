@@ -17,6 +17,13 @@ if (notice !== null && list !== null && frame !== null) {
   let found = new Map();
   let timer;
   let started = 0;
+  /* The version being looked at: an older one's fonts wait starts no second check (#1258). */
+  let drawing = 0;
+
+  const stop = () => {
+    clearInterval(timer);
+    timer = undefined;
+  };
 
   const show = () => {
     const lines = layoutSummary([...found.values()]);
@@ -32,27 +39,42 @@ if (notice !== null && list !== null && frame !== null) {
   };
 
   const look = () => {
+    // Before the still check, so a screen that never settles is given up on too (#1258).
+    if (Date.now() - started > FOR_MS) return stop();
     const doc = frame.contentDocument;
     // Only a still screen: mid-turn, two widgets lie over each other (screenStill says which).
     if (doc === null || !screenStill(doc)) return;
     for (const p of layoutProblems(doc)) found.set(`${p.check} ${p.box} ${p.element}`, p);
     show();
-    if (Date.now() - started > FOR_MS) clearInterval(timer);
   };
 
   /* A new version drawn: what the last one broke no longer counts. Its fonts first. */
   const drawn = () => {
     found = new Map();
-    clearInterval(timer);
+    stop();
     started = Date.now();
+    const mine = (drawing += 1);
     const fonts = frame.contentDocument?.fonts.ready ?? Promise.resolve();
     void fonts.then(() => {
+      if (mine !== drawing) return;
       look();
       timer = setInterval(look, EVERY_MS);
     });
   };
 
+  /* Another page in the frame (another zone, or the sample screen when the zone's did not
+     answer): nothing the last one broke counts, and nothing is looked at until it draws. */
+  const loaded = () => {
+    drawing += 1;
+    stop();
+    found = new Map();
+    list.replaceChildren();
+    notice.hidden = true;
+    delete notice.dataset.checked;
+  };
+
   frame.addEventListener("canccu-screen-drawn", drawn);
+  frame.addEventListener("load", loaded);
   // Drawn before this script ran.
   if (frame.dataset.drawn !== undefined) drawn();
 }

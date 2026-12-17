@@ -190,10 +190,30 @@ export async function idempotent(
   caller: string,
   fn: (c: SqlClient) => Promise<Answer>,
 ): Promise<FastifyReply> {
+  return send(reply, await idempotentAnswer(deps, request, caller, fn));
+}
+
+/** `idempotent`'s answer, not yet sent: for a write with a step after its commit. */
+export async function idempotentAnswer(
+  deps: AppDeps,
+  request: FastifyRequest,
+  caller: string,
+  fn: (c: SqlClient) => Promise<Answer>,
+): Promise<Answer> {
   const key = keyOf(request.headers["idempotency-key"]);
   const answer = await deps.db.tenant((c) => once(c, caller, key, deps.now(), () => fn(c)));
   await deps.outbox.flush();
-  return send(reply, answer);
+  return answer;
+}
+
+/** The stored answer of a finished write with this request's key, or null. */
+export async function storedAnswer(
+  deps: AppDeps,
+  request: FastifyRequest,
+  caller: string,
+): Promise<Answer | null> {
+  const key = keyOf(request.headers["idempotency-key"]);
+  return deps.db.tenant((c) => stored(c, caller, key));
 }
 
 /**
@@ -207,13 +227,12 @@ export async function replayed(
   reply: FastifyReply,
   caller: string,
 ): Promise<boolean> {
-  const key = keyOf(request.headers["idempotency-key"]);
-  const answer = await deps.db.tenant((c) => stored(c, caller, key));
+  const answer = await storedAnswer(deps, request, caller);
   if (answer !== null) send(reply, answer);
   return answer !== null;
 }
 
-const send = (reply: FastifyReply, answer: Answer): FastifyReply =>
+export const send = (reply: FastifyReply, answer: Answer): FastifyReply =>
   answer.status === 204 ? reply.status(204).send() : reply.status(answer.status).send(answer.body);
 
 /**

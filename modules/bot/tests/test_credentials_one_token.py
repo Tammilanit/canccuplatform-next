@@ -7,9 +7,13 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
+import pytest
 from canccu_kit.testing.discord import FakeApplication, Intents
 from conftest import Env
 from test_credentials import code, own_body, put
+
+from canccu_bot.lease import lease_key, lease_value
 
 
 def in_a_server(env: Env, **options: Any) -> FakeApplication:
@@ -25,6 +29,12 @@ async def other_bot(env: Env, app: FakeApplication) -> Any:
     await ws.send({"op": 2, "d": {"token": app.token, "intents": Intents.GUILDS, "properties": {}}})
     assert (await ws.recv())["t"] == "READY"
     return ws
+
+
+async def platforms_client(env: Env, app_id: str, token: str) -> None:
+    """The lease the pool holds while the platform's own client runs on `token` (pool.py)."""
+    value = lease_value("another-container", token)
+    assert await env.deps.keys.acquire(lease_key(app_id), value, 30_000)
 
 
 async def stored(env: Env) -> list[Any]:
@@ -51,6 +61,7 @@ async def test_the_events_own_session_on_its_application_is_not_another_bot(env:
     app = in_a_server(env)
     assert (await put(env, own_body(app))).status_code == 200
     platform = await other_bot(env, app)
+    await platforms_client(env, app.id, app.token)
     r = await put(env, own_body(app, revision=1, client_secret=None, bot_token=app.token))
     assert r.status_code == 200
     await platform.close(1000)
@@ -81,3 +92,91 @@ async def test_the_page_says_to_stop_the_other_bot_first(env: Env) -> None:
     async with env.client() as c:
         r = await c.get("/?error=token_in_use", headers=env.admin())
     assert "Another bot still runs on that token" in r.text
+
+
+async def test_reentered_right_after_clearing_the_platforms_closing_client_is_not_another_bot(
+    env: Env,
+) -> None:
+    """#1258: after going back to shared, the platform's own client on the application closes
+    within a pool tick (its lease held until then). Its session is not another bot's, so the
+    application entered again at once is not refused with token_in_use."""
+    app = in_a_server(env)
+    closing = await other_bot(env, app)
+    await platforms_client(env, app.id, app.token)
+    r = await put(env, own_body(app))
+    assert r.status_code == 200, r.text
+    await closing.close(1000)
+
+
+async def test_a_new_token_for_a_leased_application_is_probed(env: Env) -> None:
+    """#1284: the platform's client still runs on the application's old token (its lease held)
+    while a new token is entered, one another bot already runs on: refused, the lease
+    notwithstanding."""
+    app = in_a_server(env)
+    running = await other_bot(env, app)
+    await platforms_client(env, app.id, "the-token-before-the-reset")
+    assert code(await put(env, own_body(app))) == (409, "token_in_use")
+    assert await stored(env) == []
+    await running.close(1000)
+
+
+async def test_a_rotated_token_of_the_events_own_application_is_probed(env: Env) -> None:
+    """#1284: rotating the token of the application the event holds: the platform's client runs
+    on the old one, so a session on the new token is another bot's."""
+    app = in_a_server(env)
+    assert (await put(env, own_body(app))).status_code == 200
+    await platforms_client(env, app.id, "the-token-before-the-reset")
+    running = await other_bot(env, app)
+    r = await put(env, own_body(app, revision=1, client_secret=None))
+    assert code(r) == (409, "token_in_use")
+    await running.close(1000)
+
+
+ODD_GATEWAY = [
+    httpx.Response(200, json={}),
+    httpx.Response(200, text="<"),
+    httpx.Response(200, json={"url": None}),
+    httpx.Response(200, json={"url": ""}),
+    httpx.Response(200, json={"url": 5}),
+    httpx.Response(200, json={"url": "not a gateway"}),
+    httpx.Response(200, json=["wss://gateway.discord.gg"]),
+]
+
+
+@pytest.mark.parametrize("answer", ODD_GATEWAY)
+async def test_an_odd_gateway_answer_is_discord_unavailable(
+    env: Env, answer: httpx.Response
+) -> None:
+    """#1258: a 200 from GET /gateway/bot without a `url` (or not JSON) is Discord not
+    answering, never a 500."""
+    app = in_a_server(env)
+
+    async def odd(token: str, method: str, path: str, json: Any = None) -> httpx.Response:
+        return answer
+
+    env.deps.discord.as_bot = odd  # type: ignore[method-assign]
+    assert code(await put(env, own_body(app))) == (503, "discord_unavailable")
+    assert await stored(env) == []
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(200, text="<"),
+        httpx.Response(200, json={"id": None}),
+        httpx.Response(200, json=[]),
+    ],
+)
+async def test_an_odd_application_answer_is_discord_unavailable(
+    env: Env, answer: httpx.Response
+) -> None:
+    """#1284: a 200 from GET /oauth2/applications/@me that is not JSON or has no `id` string is
+    Discord not answering, never a 500 or a mismatch."""
+    app = in_a_server(env)
+
+    async def odd(method: str, path: str, **_: Any) -> httpx.Response:
+        return answer
+
+    env.deps.discord._call = odd  # type: ignore[method-assign]
+    assert code(await put(env, own_body(app))) == (503, "discord_unavailable")
+    assert await stored(env) == []

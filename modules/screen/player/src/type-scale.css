@@ -347,8 +347,13 @@
     }
 
     /* The large hero (a hero of most of the screen, fit.ts `markWide`): its number on display,
-       its headline a number (plan D6). */
-    &[data-large] .canccu-widget__big {
+       its headline a number (plan D6). The one box beside it: the milestone's, a celebration, not
+       a stat (#1248, r5-04), its label at title; the layout guard flags display in any other. */
+    &.canccu-widget--milestone .canccu-widget__label {
+      font-size: var(--canccu-type-title) !important;
+    }
+
+    &:is([data-large], .canccu-widget--milestone) .canccu-widget__big {
       font-size: var(--canccu-type-display) !important;
     }
 
@@ -370,15 +375,15 @@
       font-size: var(--canccu-type-meta) !important;
     }
 
-    &[data-large]:is([data-canccu-down="1"]) .canccu-widget__big {
+    &:is([data-large], .canccu-widget--milestone):is([data-canccu-down="1"]) .canccu-widget__big {
       font-size: var(--canccu-type-number) !important;
     }
 
-    &[data-large]:is([data-canccu-down="2"]) .canccu-widget__big {
+    &:is([data-large], .canccu-widget--milestone):is([data-canccu-down="2"]) .canccu-widget__big {
       font-size: var(--canccu-type-title) !important;
     }
 
-    &[data-large]:is([data-canccu-down="3"]) .canccu-widget__big {
+    &:is([data-large], .canccu-widget--milestone):is([data-canccu-down="3"]) .canccu-widget__big {
       font-size: var(--canccu-type-row) !important;
     }
 

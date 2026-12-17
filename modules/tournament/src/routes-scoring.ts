@@ -11,6 +11,7 @@ import { CREW, checkWritable, crew, idempotent, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { asPerson } from "./pages/kit.js";
 import { scoreReady } from "./score-ready.js";
+import { retryOwnScreens } from "./screen-register.js";
 import { decisionsOf, gameKey, matchCtx, peopleOf, screensOf, scoringView } from "./scoring.js";
 import type { MatchCtx } from "./scoring.js";
 import { decisionsFrom } from "./scoring-input.js";
@@ -34,7 +35,8 @@ async function saveSheet(c: SqlClient, ctx: MatchCtx, d: Decisions, userId: stri
 /**
  * A new link is the person's name in this game from now on; the name is no one else's. A removed
  * link was wrong: the name it remembered goes too, or the next screenshot matches them again.
- * Names are compared by `nameKey` in JS, as the links are keyed, never by SQL's lower().
+ * A name's key is `nameKey`'s, written by the code beside the name and matched as stored, never
+ * by SQL's lower() (migration 012).
  */
 async function rememberNames(
   c: SqlClient,
@@ -50,12 +52,12 @@ async function rememberNames(
   );
   const game = gameKey(ctx.l);
   const { rows } = await c.query(
-    `SELECT user_id, name FROM tournament_game_names WHERE game_key = $1`,
+    `SELECT user_id, name_key FROM tournament_game_names WHERE game_key = $1`,
     [game],
   );
   // Kept in step with the table while the links are handled: one PUT may pass a name on and give
   // its old holder a new one, and a stale row would then drop the name just saved.
-  let known = rows as { user_id: string; name: string }[];
+  let known = rows as { user_id: string; name_key: string }[];
   const drop = async (users: string[]) => {
     if (users.length === 0) return;
     await c.query(
@@ -67,26 +69,29 @@ async function rememberNames(
   for (const [name, user] of Object.entries(before.links))
     if (after.links[name] === undefined)
       await drop(
-        known.filter((k) => k.user_id === user && nameKey(k.name) === name).map((k) => k.user_id),
+        known.filter((k) => k.user_id === user && k.name_key === name).map((k) => k.user_id),
       );
   for (const [name, user] of Object.entries(after.links)) {
     if (before.links[name] === user) continue;
     await drop(
-      known.filter((k) => k.user_id !== user && nameKey(k.name) === name).map((k) => k.user_id),
+      known.filter((k) => k.user_id !== user && k.name_key === name).map((k) => k.user_id),
     );
     const shownName = shown.get(name) ?? name;
     await c.query(
-      `INSERT INTO tournament_game_names (user_id, game_key, name, linked_at) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (tenant_id, user_id, game_key) DO UPDATE SET name = EXCLUDED.name, linked_at = EXCLUDED.linked_at`,
-      [user, game, shownName, now],
+      `INSERT INTO tournament_game_names (user_id, game_key, name, name_key, linked_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (tenant_id, user_id, game_key)
+       DO UPDATE SET name = EXCLUDED.name, name_key = EXCLUDED.name_key, linked_at = EXCLUDED.linked_at`,
+      [user, game, shownName, name, now],
     );
-    known = [...known.filter((k) => k.user_id !== user), { user_id: user, name: shownName }];
+    known = [...known.filter((k) => k.user_id !== user), { user_id: user, name_key: name }];
   }
 }
 
 export function scoringRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get<P>(BASE, async (request) => {
-    await crew(deps, request, [CREW]);
+    const session = await crew(deps, request, [CREW]);
+    // The viewer's screens matches has not taken yet, first: the sheet then shows them as they end.
+    await retryOwnScreens(deps, asPerson(request), session.userId);
     const tenant = tenantOf(request).tenant_id;
     return deps.db.tenant(async (c) => {
       const ctx = await matchCtx(deps, c, tenant, request.params.session, request.params.match);

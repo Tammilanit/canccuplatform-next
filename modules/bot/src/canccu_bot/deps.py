@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -58,6 +59,9 @@ class Deps:
     """board.AgendaNow: the run of show's now and next for the board, or a test's fake."""
     footage: Any = None
     """footage_pickup.TournamentFootage: the tournament's crew queue of clips and photos."""
+    footage_gate: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
+    """One clip downloaded and handed over at a time in this container: each may be 200 MB, so a
+    burst never holds many in memory at once (#1258; footage_pickup.py)."""
     held: Callable[[str], Any] = lambda application_id: None
     """The client this container holds for an application (pool.Pool.client), or None: the
     run-of-show posts and the DMs go through its queue."""

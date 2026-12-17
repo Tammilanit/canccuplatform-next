@@ -11,7 +11,7 @@ import { PREFIX, form } from "./kit.js";
 export interface ScreenJson {
   id: string;
   source: "crew" | "player";
-  state: "draft" | "saved" | "discarded";
+  state: "registering" | "draft" | "saved" | "discarded";
   uploaded_by: { user_id: string | null; name: string };
   created_at: string;
   read: { players: unknown[]; teams: unknown[] } | null;
@@ -83,6 +83,8 @@ const players = (s: ScreenJson) => s.read?.players.length ?? 0;
 
 function screenTile(base: string, s: ScreenJson, n: number, reader: boolean): Html {
   const caption = s.read === null ? "Not read yet" : `${String(players(s))} players`;
+  // Not in matches yet: it counts, and is read, once it is through.
+  const sending = s.state === "registering";
   return html`<figure class="trn-sc__shot${s.leads ? " trn-sc__shot--leads" : ""}">
     <a href="${s.url}" target="_blank" rel="noopener"
       ><img src="${s.url}" alt="Score screen ${String(n)}" loading="lazy"
@@ -93,10 +95,10 @@ function screenTile(base: string, s: ScreenJson, n: number, reader: boolean): Ht
         >${caption} ·
         ${s.source === "crew" ? s.uploaded_by.name : `from ${s.uploaded_by.name}`}</small
       >
-      ${s.leads ? html`<span class="trn-sc__tag trn-sc__tag--ok">Leads</span>` : s.merged ? html`<span class="trn-sc__tag">Merged</span>` : ""}
+      ${sending ? html`<span class="trn-sc__tag">Sending…</span>` : s.leads ? html`<span class="trn-sc__tag trn-sc__tag--ok">Leads</span>` : s.merged ? html`<span class="trn-sc__tag">Merged</span>` : ""}
     </figcaption>
     <div class="canccu-cluster trn-sc__shotacts">
-      ${reader ? op(base, s.read === null ? "Read it" : "Read again", { op: "read", screen: s.id }, s.read === null ? "primary" : "secondary") : ""}
+      ${reader && !sending ? op(base, s.read === null ? "Read it" : "Read again", { op: "read", screen: s.id }, s.read === null ? "primary" : "secondary") : ""}
       ${s.merged && !s.leads ? op(base, "Lead the merge", { op: "lead", screen: s.id }, "ghost") : ""}
     </div>
   </figure>`;
@@ -104,7 +106,9 @@ function screenTile(base: string, s: ScreenJson, n: number, reader: boolean): Ht
 
 /** The saved screenshots, merged (the most complete leads, D27), and the upload. */
 export function screensCard(base: string, sheet: SheetJson): Html {
-  const saved = sheet.screens.filter((s) => s.state === "saved");
+  const saved = sheet.screens.filter(
+    (s) => s.state === "saved" || (s.state === "registering" && s.source === "crew"),
+  );
   return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-shots">
     <h2 class="trn-sc__h" id="trn-sc-shots">Screenshots</h2>
     <p class="trn-sc__sub">

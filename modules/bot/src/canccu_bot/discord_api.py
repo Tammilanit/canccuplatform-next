@@ -57,7 +57,7 @@ class DiscordApi:
             raise DiscordRefused("token_invalid")
         if me.status_code != 200:
             raise DiscordRefused("discord_unavailable")
-        if str(me.json().get("id")) != application_id:
+        if text_field(me, "id") != application_id:
             raise DiscordRefused("application_mismatch")
 
     async def _token(self, application_id: str, secret: str, form: dict[str, str]) -> Any:
@@ -119,6 +119,20 @@ class DiscordApi:
             )
         except httpx.HTTPError as exc:
             raise DiscordRefused("discord_unavailable") from exc
+
+
+def text_field(response: httpx.Response, name: str) -> str:
+    """A field of Discord's JSON answer that must be a non-empty string. Anything else (a body
+    that is not JSON or not an object, the field missing, null or of another type) is Discord not
+    answering as it should: `discord_unavailable` (503), never a 500 or a value such as "None"."""
+    try:
+        body = response.json()
+    except ValueError:
+        raise DiscordRefused("discord_unavailable") from None
+    value = body.get(name) if isinstance(body, dict) else None
+    if not isinstance(value, str) or value == "":
+        raise DiscordRefused("discord_unavailable")
+    return value
 
 
 def manages(guild: dict[str, Any]) -> bool:

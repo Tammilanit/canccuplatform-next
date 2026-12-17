@@ -55,6 +55,13 @@ describe("the food box's arrived state (r5-02)", () => {
     expect(v?.arrived).toBeNull();
   });
 
+  it("shows the order the box shows, never another day's of the same number (#1257)", () => {
+    // Yesterday's order 2 at the same pizzeria, never marked done: arrived, but no longer shown.
+    const old = order({ id: "po_1", pizza_count: 3, arrived_at: "2026-12-10T19:00:00Z" });
+    const v = foodView([old, order()], facts, true);
+    expect(v?.arrived).toMatchObject({ counts_text: "14 pizzas · 11 people", qr: { url: "https://demo.example/pizza/orders/po_2" } }); // prettier-ignore
+  });
+
   it("counts the minutes since it arrived on the device and draws the quiet card", () => {
     const v = foodView([order()], facts, true) ?? {};
     const live = liveView("food_status", v, NOW, "Europe/Helsinki");

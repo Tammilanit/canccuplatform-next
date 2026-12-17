@@ -173,6 +173,7 @@ if (body.dataset.page === "zone") {
     offline: () => player.live.offline,
     serverNow: () => player.live.heartbeat.serverNow(),
     now: Date.now,
+    elapsed: () => performance.now(),
     memory: tabMemory(),
     reload: () => {
       location.reload();

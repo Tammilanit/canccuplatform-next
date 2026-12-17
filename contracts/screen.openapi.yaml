@@ -1144,6 +1144,13 @@ components:
           description: Indexes into `widgets` for the current cycle; for `director`, in the Director's order.
           items:
             type: integer
+        graphs:
+          type: array
+          description: |
+            Additive (#1257). A pool box's `activity_graph` indexes into `widgets`, in place order, present only when it holds more than one.
+            `order` names the first for them all; each of its places plays the next graph, counted on the epoch (contracts/screen.md, The order).
+          items:
+            type: integer
         indicator:
           type: string
           description: The hero's turn indicator (contracts/screen.md, The Director); `off` for the synthetic regions.

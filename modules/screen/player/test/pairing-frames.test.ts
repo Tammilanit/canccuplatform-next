@@ -4,6 +4,7 @@
  * frame that says plain http cannot pair, and the test pattern Studio sends.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clockText } from "../src/frames.js";
 import { Player } from "../src/player.js";
 import { FakeApi, fakeNav, json, problem, screenState } from "./fake.js";
 
@@ -22,7 +23,7 @@ function setup(api: FakeApi, secure = true) {
   return { player };
 }
 
-const pairingApi = (): FakeApi =>
+const pairingApi = (expiresAt = T0 + 581_000): FakeApi =>
   new FakeApi()
     .on("GET /api/screen/device/state", () => problem(401, "device_unknown"))
     .on("GET /api/tenants/current", () => json(200, { id: "alpha", name: "Demo Event" }))
@@ -30,7 +31,7 @@ const pairingApi = (): FakeApi =>
       json(201, {
         pairing_id: "pr_1",
         code: "K7Q49WXP",
-        expires_at: new Date(T0 + 581_000).toISOString(),
+        expires_at: new Date(expiresAt).toISOString(),
         poll_seconds: 2,
       }),
     )
@@ -99,5 +100,16 @@ describe("the guided pairing on the kiosk", () => {
     expect(document.body.lastElementChild?.classList.contains("canccu-test-pattern")).toBe(true);
     await settle(15_000);
     expect(document.querySelector(".canccu-test-pattern")).toBeNull();
+  });
+
+  it("turns the header clock's minute on time while the code counts down on its own seconds (#1257)", async () => {
+    // Half a second off the clock's seconds: the code's own tick lands at x.5 s.
+    const { player } = setup(pairingApi(T0 + 581_500));
+    await player.start();
+    await settle();
+    const clock = () => document.body.querySelector(".canccu-frame__clock")?.textContent;
+    expect(clock()).toBe(clockText(T0));
+    await settle(T0 + 60_050 - Date.now());
+    expect(clock()).toBe(clockText(T0 + 60_000));
   });
 });

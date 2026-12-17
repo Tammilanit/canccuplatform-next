@@ -872,6 +872,15 @@
       - $ref: "../matches.openapi.yaml#/components/parameters/RunId"
       - $ref: "../matches.openapi.yaml#/components/parameters/MatchId"
       - $ref: "../matches.openapi.yaml#/components/parameters/IdempotencyKey"
+      - name: as
+        in: query
+        required: false
+        description: >-
+          (additive, #1274) The side it is sent from: `player` sends it as a player of the match
+          whatever the caller's rights; `crew` (the default) lets the caller's crew right decide.
+        schema:
+          type: string
+          enum: [crew, player]
     requestBody:
       required: true
       content:

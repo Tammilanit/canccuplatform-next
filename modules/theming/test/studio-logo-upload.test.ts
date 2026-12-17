@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { World } from "./studio-sim.js";
 import type { Fault } from "./studio-sim.js";
+import { REFUSED } from "./studio-sim-server.js";
 
 let world: World | undefined;
 afterEach(async () => {
@@ -112,5 +113,39 @@ describe("Make it yours's logo upload", () => {
     await runOut(w);
     expect(presets).toBe(0);
     expect(w.server.d.brand.roundness).toBe("round");
+  });
+
+  it("keeps the version a refused logo left when taking it out fails, so the next change saves", async () => {
+    // #1258: the refused file was stored (a new version) and its DELETE got a 500; the page must
+    // still name that version, not read it as another organiser's change.
+    let deletes = 0;
+    const w = (world = new World({
+      kind: "yours",
+      faults: (method, url) => {
+        const cleanup = method === "DELETE" && url.includes("/api/theming/draft/file");
+        return { kind: cleanup && (deletes += 1) === 1 ? "error" : "ok", arrive: 10, answer: 20 };
+      },
+      previews: () => 50,
+    }));
+    at(w, 0, () => {
+      w.pickLogo("logo.png", REFUSED);
+    });
+    await runOut(w);
+    expect(w.label).not.toBe("Saved");
+
+    // The logo is still picked, so the next change sends it again: refused again and taken out,
+    // which says why, never that another organiser changed the draft.
+    at(w, 0, () => {
+      w.choose("roundness", "pill");
+    });
+    await runOut(w);
+    expect(w.notice).toContain("images/logo.png: unsafe");
+    expect(w.server.files.size).toBe(0);
+    at(w, 0, () => {
+      w.choose("roundness", "pill");
+    });
+    await runOut(w);
+    expect(w.server.d.brand.roundness).toBe("pill");
+    expect(w.label).toBe("Saved");
   });
 });

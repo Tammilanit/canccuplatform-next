@@ -4,10 +4,11 @@
  * box's quiet "arrived" card as frame r5-02 draws it: the warm frame, the order's other lines
  * hidden (no pizzeria line under the card), and its words set from the box's start edge, not
  * centred. A milestone's box as r5-04: "Milestone" and "New record" at the box's two edges, the
- * number and its lines midway between them and the bar at the foot. The CI's own hands
+ * number just under them, its lines under it and the bar at the box's foot. The CI's own hands
  * (food-arrived, milestone-party).
  */
 import { readFile } from "node:fs/promises";
+import { screenStill } from "@canccu/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import { bundle, draw, launch, presetCss, screenPage, synthwaveCss } from "./player-browser.js";
 import { withPops } from "./stack/handed-pops.mjs";
@@ -21,6 +22,7 @@ const ZONES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
 ) as { landscape: State };
 
+const still: () => boolean = screenStill;
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
 afterAll(async () => {
@@ -78,13 +80,15 @@ describe.skipIf(browser === undefined)("the food box's arrived card", { timeout:
 
 describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 }, () => {
   for (const [theme, css] of THEMES)
-    it(`splits its head across the box and centres the number between it and the bar in ${theme}`, async () => {
+    it(`splits its head across the box, sets the number under it and its lines above the bar as r5-04 in ${theme}`, async () => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
       const now = Date.now();
       const state = withPops("milestone-party")({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
       const page = await screenPage(browser, code, [1920, 1080], now, await css());
       try {
         await draw(page, state);
+        // The number rises to its place as the card arrives (pops.css): measure where it settles.
+        await page.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
         const got = await page.$eval(".canccu-region--rail > .canccu-widget--milestone", (box) => {
           const rect = (s: string) => {
             const el = box.querySelector(s);
@@ -98,7 +102,7 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
           const bar = rect(".canccu-widget__drain");
           const note = box.querySelector(".canccu-widget__kicker-note");
           const noteFont = note === null ? 0 : parseFloat(getComputedStyle(note).fontSize);
-          return { left: b.left, right: b.right, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, noteHeight: rect(".canccu-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
+          return { left: b.left, right: b.right, height: b.height, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, noteHeight: rect(".canccu-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
         });
         const width = got.right - got.left;
         expect(got.head, JSON.stringify(got)).toBeGreaterThan(0.8 * width);
@@ -106,8 +110,11 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
         // "New record" on one line (#1240, r5-04): two lines would stand two font sizes tall.
         expect(got.noteHeight, JSON.stringify(got)).toBeLessThan(1.6 * got.noteFont);
         expect(got.note, JSON.stringify(got)).toBeLessThanOrEqual(got.right);
-        // As much room above the number as under its last line, within a tenth of the box.
-        expect(Math.abs(got.above - got.below), JSON.stringify(got)).toBeLessThan(0.1 * width);
+        // r5-04's rhythm, as shares of the box's height (the frame's box is 601 × 481): the
+        // number 10 px under the head (2 %), and 81 px (17 %) from the reached line to the bar.
+        // Each within a twentieth of the box, so a number centred between head and bar fails.
+        expect(Math.abs(got.above / got.height - 0.02), JSON.stringify(got)).toBeLessThan(0.05);
+        expect(Math.abs(got.below / got.height - 0.17), JSON.stringify(got)).toBeLessThan(0.05);
       } finally {
         await page.close();
       }

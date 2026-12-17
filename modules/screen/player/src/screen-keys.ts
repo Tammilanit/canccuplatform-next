@@ -15,7 +15,7 @@ export const layoutKey = (l: Layout): string =>
 
 /** What `shownAt` reads of a region, not the widgets' data, which every push may renew. */
 export const rotationKey = (r: Region): string =>
-  JSON.stringify([r.rotation, r.order, r.widgets.map((w) => w.dwell_seconds)]);
+  JSON.stringify([r.rotation, r.order, r.graphs ?? [], r.widgets.map((w) => w.dwell_seconds)]);
 
 /**
  * A storyboard's step hands over to the next by leaving first, then the next fades in: crossfaded,

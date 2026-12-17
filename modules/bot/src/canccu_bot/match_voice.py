@@ -125,7 +125,9 @@ class MatchVoice:
 
     async def release_runs(self, tenant: str, run_ids: list[str]) -> int:
         """The dev-only test-run cleanup (#1034, dev_cleanup.py): every room the runs still have
-        goes, as a release does; how many. Only the holder of the event's client can do it."""
+        goes, as a release does, under the event's lock and told on the bus (`reason`
+        `cancelled`, `ref` naming the run, as the backstop's); how many. Only the holder of the
+        event's client can do it."""
         standing = 0
         for run_id in run_ids:
             standing += len(await match_rooms.rooms_of(self._d, tenant, run_id))
@@ -139,10 +141,11 @@ class MatchVoice:
                 code="discord_unavailable",
             )
         gone_all = 0
-        for run_id in run_ids:
-            gone = await match_rooms.remove(self._d, tenant, held[2].rest, run_id, None)
-            await self._watch.removed(tenant, gone)
-            gone_all += len(gone)
+        async with self._lock(tenant):
+            for run_id in run_ids:
+                gone = await match_rooms.remove(self._d, tenant, held[2].rest, run_id, None)
+                gone_all += len(gone)
+                await self._removed(tenant, run_id, gone, "cancelled")
         return gone_all
 
     async def backstop(self, application_id: str) -> None:
@@ -167,17 +170,18 @@ class MatchVoice:
         async with self._lock(tenant):
             for run in await match_rooms.overdue(self._d, tenant, self._d.now()):
                 gone = await match_rooms.remove(self._d, tenant, rest, run, None)
-                if not gone:
-                    continue
-                await self._watch.removed(tenant, gone)
-                data = {
-                    "ref": {"module": "matches", "id": run},
-                    "channel_ids": gone,
-                    "reason": "backstop",
-                }
-                async with self._d.db.tenant(tenant) as conn:
-                    await self._d.outbox.add(conn, "bot.voice_channels.removed", data, version=1)
-                await self._d.outbox.flush(tenant)
+                await self._removed(tenant, run, gone, "backstop")
+
+    async def _removed(self, tenant: str, run: str, gone: list[str], reason: str) -> None:
+        """Rooms gone without a request to answer: the voice state and the bus are told, the
+        `ref` naming the run."""
+        if not gone:
+            return
+        await self._watch.removed(tenant, gone)
+        data = {"ref": {"module": "matches", "id": run}, "channel_ids": gone, "reason": reason}
+        async with self._d.db.tenant(tenant) as conn:
+            await self._d.outbox.add(conn, "bot.voice_channels.removed", data, version=1)
+        await self._d.outbox.flush(tenant)
 
     async def run(
         self, application_id: str, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep

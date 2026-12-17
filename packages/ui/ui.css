@@ -2410,6 +2410,10 @@
   .canccu-previews > .canccu-card__title {
     margin: 0;
   }
+  /* "Preview on a screen…" under the mini screens, at its own width (#1258). */
+  .canccu-previews > .canccu-button {
+    justify-self: start;
+  }
   .canccu-previews__item {
     margin: 0;
     font-size: var(--canccu-text-sm);
@@ -2435,14 +2439,9 @@
       /* canccu-grid: fixed form — the three mini screens side by side where they fit */
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     }
-    .canccu-previews > .canccu-card__title {
+    .canccu-previews > .canccu-card__title,
+    .canccu-previews > .canccu-button {
       grid-column: 1 / -1;
-    }
-  }
-  /* "Preview on a screen…" is "Preview…" on a phone, so the save bar keeps its one row. */
-  @media (max-width: 40rem) {
-    .canccu-savebar__more {
-      display: none;
     }
   }
 

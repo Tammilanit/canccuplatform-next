@@ -19,6 +19,7 @@ settings:
   - key: accent
     type: string
     format: color             # color (#rrggbb, a swatch) | url (http(s), with a preview)
+                              # | discord_id (17-20 digits; a list of strings may take it too)
     default: "#ff8800"
   - key: closed_note
     type: string
@@ -73,11 +74,13 @@ KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 TYPES = ("string", "number", "integer", "boolean", "list")
 ITEM_TYPES = ("string", "integer")
 CHOICE_LISTS = ("timezones",)
-FORMATS = ("color", "url")
+FORMATS = ("color", "url", "discord_id")
 PREVIEW_LOOKS = ("poster", "dashboard", "final")
 COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 # A scheme, then a host: what a browser opens as a page. javascript: and bare names are refused.
 URL_RE = re.compile(r"https?://[^\s/?#]+[^\s]*")
+# A Discord account as the bot matches it: a bare snowflake, never a `<@id>` mention or a name.
+DISCORD_ID_RE = re.compile(r"[0-9]{17,20}")
 
 
 class DeclarationError(Exception):
@@ -166,9 +169,11 @@ def _build(module: str, item: dict[str, Any]) -> Setting:
         raise DeclarationError(f"{where}: choices_from must be one of {CHOICE_LISTS}")
     if form and form not in FORMATS:
         raise DeclarationError(f"{where}: format must be one of {FORMATS}")
-    for name, given in (("choices_from", choices_from), ("format", form)):
-        if given and kind != "string":
-            raise DeclarationError(f"{where}: {name} only applies to string settings")
+    if choices_from and kind != "string":
+        raise DeclarationError(f"{where}: choices_from only applies to string settings")
+    listed_ids = form == "discord_id" and kind == "list" and items == "string"
+    if form and kind != "string" and not listed_ids:
+        raise DeclarationError(f"{where}: format only applies to string settings")
     if choices and choices_from:
         raise DeclarationError(f"{where}: either choices or choices_from, not both")
     strip = _strip(where, item.get("strip", []))
@@ -321,6 +326,9 @@ def _check_text(s: Setting, value: str) -> str | None:
     # Empty is no link at all, as an empty asset id is no asset.
     if s.format == "url" and value and not URL_RE.fullmatch(value):
         return f"{s.key} must be a link starting https:// or http://"
+    if s.format == "discord_id" and not DISCORD_ID_RE.fullmatch(value):
+        many = "must list Discord user ids" if s.type == "list" else "must be a Discord user id"
+        return f"{s.key} {many} (17 to 20 digits)"
     return None
 
 

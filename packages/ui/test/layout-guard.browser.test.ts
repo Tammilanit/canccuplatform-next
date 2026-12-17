@@ -228,6 +228,17 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
       expect(scale(await problems(sized(px)))).toEqual([]);
   });
 
+  // #1248: the display step is the large hero's number and the milestone box's, no other box's.
+  const number = (type: string, attrs = "") =>
+    `<div class="canccu-region canccu-region--rail" style="left:0;top:0;width:900px;height:600px"><div class="canccu-widget canccu-widget--${type} canccu-is-active"${attrs} style="--canccu-u:10px"><p class="canccu-widget__title" style="font-size:40px">Box</p><p class="canccu-widget__big" style="font-size:160px;margin:0">1,000</p></div></div>`;
+
+  it("passes a number at the display step in the milestone box and the large hero only", async () => {
+    expect(scale(await problems(number("milestone")))).toEqual([]);
+    expect(scale(await problems(number("countdown", " data-large")))).toEqual([]);
+    const found = scale(await problems(number("stats")));
+    expect(found.map((p) => p.detail)).toEqual(["its number is 160 px, the display step, which only the large hero and the milestone box take"]); // prettier-ignore
+  });
+
   it("leaves full-screen claims, overlays, the stage and Ambient off the scale", async () => {
     for (const role of ["full", "overlay", "backdrop"])
       expect(scale(await problems(sized(31, "_x", role)))).toEqual([]);

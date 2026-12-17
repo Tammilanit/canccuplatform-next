@@ -9,6 +9,7 @@ import type { Event } from "@canccu/kit";
 import { deliverAs, tenantEvent } from "@canccu/kit/testing";
 import { handleMatchesEvent } from "../src/derive.js";
 import { decideMatch, placesFromGames, refusedGame } from "./fake-games.js";
+import { FakeScreenshots, type Shot } from "./fake-screenshots.js";
 import { matchesUnavailable } from "../src/errors.js";
 import type { AppDeps } from "../src/http.js";
 import type { AsPerson, CrewAnswer, MatchesClient } from "../src/matches-client.js";
@@ -42,15 +43,13 @@ export class FakeMatches implements MatchesClient {
   down = false;
   /** Roster snapshots by run, as `GET …/rosters` answers them. */
   rosters = new Map<string, Record<string, unknown>[]>();
-  /** Screenshots sent with `POST …/screenshots`, and their decisions. */
-  screenshots: {
-    run: string;
-    match: string;
-    id: string;
-    file: string;
-    source: string;
-    state: string;
-  }[] = [];
+  /** Score screenshots, their decisions and faults (fake-screenshots.ts). */
+  readonly shots = new FakeScreenshots();
+  get screenshots(): Shot[] {
+    return this.shots.list;
+  }
+  /** Every crew call answers 503, as a matches outage would. */
+  crewDown = false;
   private n = 0;
   private keys = new Map<string, RunView>();
   deps: AppDeps | null = null;
@@ -192,9 +191,16 @@ export class FakeMatches implements MatchesClient {
     key: string | undefined,
   ): Promise<CrewAnswer> {
     this.crewCalls.push({ who, method, path, body, key });
+    if (this.crewDown)
+      return Promise.resolve({
+        status: 503,
+        body: { error: { code: "matches_unavailable", message: "Down." } },
+      });
     const answer = this.crewAnswer;
     this.crewAnswer = null;
     if (answer !== null) return Promise.resolve(answer);
+    if (method === "POST" && /\/screenshots(\/[^/]+\/decide)?(\?|$)/.test(path))
+      return Promise.resolve(this.shots.answer(this.runs, who, path, body, key));
     const id = path.split("/")[0] ?? "";
     if (method === "GET" && path.endsWith("/rosters"))
       return Promise.resolve({ status: 200, body: { rosters: this.rosters.get(id) ?? [] } });
@@ -225,31 +231,6 @@ export class FakeMatches implements MatchesClient {
     if (run === undefined) return ok();
     const m = rest[0] === "matches" ? run.matches.find((x) => x.id === rest[1]) : undefined;
     const tail = rest.slice(m === undefined ? 0 : 2).join("/");
-    if (m !== undefined && method === "POST" && tail === "screenshots") {
-      const caller = /canccu_session=([a-z0-9]+)/.exec(who.cookie)?.[1] ?? "";
-      const players = m.sides
-        .flatMap((s) => s.entrant_ids)
-        .map((e) => run.entrants.find((x) => x.id === e)?.user_id);
-      const isCrew = ["lead", "mika", "sanna"].includes(caller);
-      if (!isCrew && !players.includes(`u_${caller}`))
-        return { status: 409, body: { error: { code: "not_a_player", message: "Only players." } } };
-      const shot = {
-        run: id,
-        match: m.id,
-        id: `ss_${String(++this.n)}`,
-        file: String(body?.file),
-        source: isCrew ? "crew" : "player",
-        state: "draft",
-      };
-      this.screenshots.push(shot);
-      return { status: 201, body: { screenshot_id: shot.id } };
-    }
-    const decide = /^screenshots\/([^/]+)\/decide$/.exec(tail);
-    if (m !== undefined && method === "POST" && decide !== null) {
-      const shot = this.screenshots.find((x) => x.id === decide[1]);
-      if (shot !== undefined) shot.state = String(body?.decision);
-      return ok();
-    }
     const edit = /^games\/(\d+)$/.exec(tail);
     const game = (method === "POST" && tail === "games") || (method === "PUT" && edit !== null);
     if (m !== undefined && game) {

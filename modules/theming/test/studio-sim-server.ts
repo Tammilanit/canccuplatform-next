@@ -33,6 +33,9 @@ export const UNSAFE_CSS = "@import url(x);";
 export const NEW_FILE = "css/new.css";
 /** Make it yours's Reset: back to the look the draft came from. */
 export const RESET = ["neon", "night"] as const;
+/** A file's bytes the server stores with an error against it (a refused logo). */
+export const REFUSED = "refused bytes";
+
 /** What Reset puts back: the preset's colours, fonts, corners and background; the logo stays. */
 const PRESET_BRAND = {
   primary: "#3ddcff",
@@ -188,10 +191,17 @@ export class Server {
       const file = new URL(url, "http://localhost").searchParams.get("path") ?? "";
       if (file.startsWith("images/")) this.files.set(file, String(body));
       else this.d.css = String(body);
+      // A file whose bytes are REFUSED is stored with an error against it, as a scripted SVG is.
+      const problems =
+        String(body) === REFUSED ? [{ path: file, severity: "error", message: "unsafe" }] : [];
       return {
         status: 200,
-        data: { draft_version: this.bump("page"), problems: [], files: [] },
+        data: { draft_version: this.bump("page"), problems, files: [] },
       };
+    }
+    if (route === "DELETE /api/theming/draft/file") {
+      this.files.delete(new URL(url, "http://localhost").searchParams.get("path") ?? "");
+      return { status: 200, data: { draft_version: this.bump("page"), problems: [], files: [] } };
     }
     if (route === "POST /api/theming/draft/publish") {
       this.published.push(this.d.version);

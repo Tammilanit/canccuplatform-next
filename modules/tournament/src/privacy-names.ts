@@ -52,12 +52,13 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
         add(byGame, gameOf.get(r.session_id) ?? "", name);
       }
   const { rows: held } = await c.query(
-    `SELECT user_id, game_key, name FROM tournament_game_names WHERE user_id = $1 OR game_key = ANY($2::text[])`,
+    `SELECT user_id, game_key, name_key FROM tournament_game_names WHERE user_id = $1 OR game_key = ANY($2::text[])`,
     [user, [...byGame.keys()]],
   );
-  const names = held as { user_id: string; game_key: string; name: string }[];
-  for (const r of names) if (r.user_id === user) add(byGame, r.game_key, r.name);
-  for (const r of names) if (r.user_id !== user) byGame.get(r.game_key)?.delete(lower(r.name));
+  // Matched by the key the code wrote (migration 012), never by SQL's lower().
+  const names = held as { user_id: string; game_key: string; name_key: string }[];
+  for (const r of names) if (r.user_id === user) add(byGame, r.game_key, r.name_key);
+  for (const r of names) if (r.user_id !== user) byGame.get(r.game_key)?.delete(lower(r.name_key));
   return {
     of: (match, session) =>
       new Set([...(byGame.get(gameOf.get(session) ?? "") ?? []), ...(byMatch.get(match) ?? [])]),

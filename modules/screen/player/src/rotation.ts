@@ -15,6 +15,8 @@ export interface Rotating {
   /** The widgets that take part (the non-empty ones), in the state's cycle order. */
   order: number[];
   widgets: { dwell_seconds: number; widget?: string; view?: Record<string, unknown> }[];
+  /** A pool box's graphs (#1257): `order` names the first for them all, each turn the next. */
+  graphs?: number[];
 }
 
 /** mulberry32 over a string hash, as the server seeds it. */
@@ -41,6 +43,28 @@ function shuffled(order: number[], seed: string): number[] {
   return out;
 }
 
+/**
+ * `order` with each graph place (the first graph's) on the graph of its turn: the graphs take
+ * their turns one after another, counted from the epoch, so every screen of a zone shows the same
+ * one and the next cycle goes on to the next (#1257). `order` itself does not change with time.
+ */
+function withGraphs(region: Rotating, order: readonly number[], cycle: number): number[] {
+  const graphs = region.graphs ?? [];
+  const slot = graphs[0];
+  if (graphs.length < 2 || slot === undefined) return [...order];
+  let k = cycle * order.filter((i) => i === slot).length;
+  return order.map((i) => (i === slot ? (graphs[k++ % graphs.length] as number) : i));
+}
+
+const cycleMsOf = (region: Rotating): number =>
+  region.order.reduce((sum, i) => sum + (region.widgets[i]?.dwell_seconds ?? 0) * 1000, 0);
+
+/** The region's order in the cycle going on at `nowMs`, its graphs in place (not shuffled). */
+export function orderAt(region: Rotating, nowMs: number): number[] {
+  const cycleMs = cycleMsOf(region);
+  return withGraphs(region, region.order, cycleMs > 0 ? Math.floor(nowMs / cycleMs) : 0);
+}
+
 /** The widget shown at `nowMs` (null: none takes part) and when that changes. */
 export function shownAt(
   region: Rotating,
@@ -58,24 +82,32 @@ export function shownAt(
   const cycle = Math.floor(nowMs / cycleMs);
   const order =
     region.rotation === "shuffle" ? shuffled(plain, `${zoneKey}:${region.id}:${cycle}`) : plain;
+  // The graphs share a dwell; the place's keeps the cycle's length whichever plays.
+  const shown = withGraphs(region, order, cycle);
   let end = cycle * cycleMs;
-  for (const i of order) {
+  for (const [p, i] of order.entries()) {
     end += dwellMs(i);
-    if (nowMs < end) return { index: i, until: end };
+    if (nowMs < end) return { index: shown[p] as number, until: end };
   }
   return { index: null, until: Infinity };
 }
 
 /**
- * Where in `region.order` the turn `index` is at `nowMs`. A pool box's order may hold an index
+ * Where in `region.order` the turn `index` (a graph: the one of its cycle) is at `nowMs`. A pool box's order may hold an index
  * more than once, so `indexOf` would take the wrong place; where the clock's own turn is one of
  * its places, that is it, else the first (a news or jump turn the clock is not on). -1: none.
  */
 export function positionOf(region: Rotating, index: number, nowMs: number): number {
-  const places = region.order.flatMap((j, p) => (j === index ? [p] : []));
+  const order = orderAt(region, nowMs);
+  const graphs = region.graphs ?? [];
+  // A graph held over from the cycle before has no place of its own now: it stands at the graphs'.
+  const held = !order.includes(index) && graphs.includes(index);
+  const places = order.flatMap((j, p) =>
+    (held ? region.order[p] === graphs[0] : j === index) ? [p] : [],
+  );
   if (places.length <= 1) return places[0] ?? -1;
   const dwellMs = (i: number): number => (region.widgets[i]?.dwell_seconds ?? 0) * 1000;
-  const cycleMs = region.order.reduce((sum, i) => sum + dwellMs(i), 0);
+  const cycleMs = cycleMsOf(region);
   if (cycleMs > 0) {
     let end = Math.floor(nowMs / cycleMs) * cycleMs;
     for (const [p, i] of region.order.entries()) {

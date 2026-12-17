@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildRegions, shownAt as serverShownAt } from "../src/compose/build.js";
 import type { BuildInput, RegionView } from "../src/compose/build.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
-import { shownAt } from "../player/src/rotation.js";
+import { positionOf, shownAt } from "../player/src/rotation.js";
+import { ALL_LIVE, liveFacts } from "./pool-facts.js";
 
 // The player runs the rotation itself between pushes (the diff leaves cycles and shuffles out), so
 // it must reach the order the server's builder would give at the same moment.
@@ -80,5 +81,34 @@ describe("the player's rotation", () => {
   it("shows nothing when every widget is empty", () => {
     const state = { ...build(T0, "sequence"), order: [] };
     expect(shownAt(state, "main", T0)).toEqual({ index: null, until: Infinity });
+  });
+
+  it("turns a pool box's graphs on the epoch, the same on two screens holding one push (#1257)", () => {
+    const online = (now: Date) =>
+      buildRegions({ zone: { key: "main", layoutId: "dashboard", regions: {} }, windowLayoutId: null, themeLayouts: [], portrait: false, facts: { ...liveFacts(ALL_LIVE), now } }).regions.find((r) => r.id === "online") as RegionView; // prettier-ignore
+    const a = online(liveFacts(ALL_LIVE).now);
+    const cycleMs = a.order.reduce((s, i) => s + (a.widgets[i]?.dwell_seconds ?? 0), 0) * 1000;
+    const start = Date.parse(a.cycle_started_at);
+    // Screen A has held its state since cycle N; screen B (re)connected in cycle N + 1.
+    const b = online(new Date(start + cycleMs + 1000));
+    const graphAt = (r: RegionView, at: number) => {
+      const i = shownAt(r, "main", at).index;
+      return i !== null && r.widgets[i]?.widget === "activity_graph" ? i : null;
+    };
+    const slot = a.order.indexOf(a.graphs?.[0] ?? -1);
+    const turnAt = (cycle: number) =>
+      start + cycle * cycleMs + a.order.slice(0, slot).reduce((s, i) => s + (a.widgets[i]?.dwell_seconds ?? 0), 0) * 1000 + 1000; // prettier-ignore
+    const shown = [0, 1, 2].map((c) => graphAt(a, turnAt(c)));
+    expect(shown.every((g) => g !== null)).toBe(true);
+    // The next cycle goes on to the next graphs (two turns a cycle here, so the next two).
+    expect(shown[1]).not.toBe(shown[0]);
+    expect(shown[2]).not.toBe(shown[1]);
+    for (const c of [1, 2]) {
+      const at = turnAt(c);
+      expect(graphAt(b, at)).toBe(shown[c]);
+      expect(serverShownAt(a, "main", at)).toBe(a.widgets[shown[c] as number]);
+      // The pool's variety check finds the cycle's graph at its place (pool-place.ts).
+      expect(positionOf(a, shown[c] as number, at)).toBe(slot);
+    }
   });
 });

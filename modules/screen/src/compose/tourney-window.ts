@@ -116,24 +116,28 @@ function lastCall(fields: Data, session: Data, facts: ZoneFacts): Data {
   };
 }
 
-/** The most cells the smallest grid holds in its half of the stage: six columns, six rows. */
-const EVERYONE_MAX = 36;
+/**
+ * The smallest grid's cells (tourney-arc.css): eight rows of six at the type floor fit the final
+ * stretch at 1080p in every demo theme, nine do not (#1286). Past it the last two cells say
+ * "+ N more", as the fit rule never cuts a name it shows.
+ */
+const EVERYONE_CELLS = 48;
 
 /**
  * Every name already in, for the final stretch's grid (#1184, r5-09c); `size` steps the grid down
- * as the list grows, so a big session still fits its half of the stage. Past the smallest grid's
- * cells the last one says how many more (`more_text`, #1256), as "Already in" does.
+ * as the list grows, so a big session still fits its half of the stage, and past the smallest
+ * step's cells the grid ends with how many more.
  */
 function everyoneOf(all: Data[], places: number | null): Data | null {
   if (all.length === 0) return null;
   const n = all.length;
-  const shown = n > EVERYONE_MAX ? all.slice(0, EVERYONE_MAX - 1) : all;
+  const shown = n <= EVERYONE_CELLS ? all : all.slice(0, EVERYONE_CELLS - 2);
   return {
     count: n,
     left_text: places === null ? null : `${String(Math.max(0, places - n))} places left of ${String(places)}`, // prettier-ignore
     size: n <= 9 ? "l" : n <= 24 ? "m" : "s",
     names: shown.map((p) => ({ name: String(p.name), initial: initial(p.name) })),
-    more_text: shown.length < n ? `+${String(n - shown.length)} more` : null,
+    more_text: shown.length < n ? `+ ${String(n - shown.length)} more` : null,
   };
 }
 
@@ -170,16 +174,17 @@ function headWhen(label: string, v: unknown, facts: ZoneFacts, counted: boolean)
   return text === null ? null : { label, text, at: counted ? str(v) : null };
 }
 
-/**
- * Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. Step 3 says by
- * when while the planned start (`starts`) is ahead (05), else now.
- */
 /** The crew's how-to-join line as a step: the action up to its first " · " bold, the rest its detail. */
 function joinStep(join: string): Data {
   const cut = join.indexOf(" · ");
   return cut === -1 ? { n: 2, text: join, hint: null } : { n: 2, text: join.slice(0, cut), hint: join.slice(cut + 3) }; // prettier-ignore
 }
 
+/**
+ * Matches as frames of two (q4 A): each frame a page of the deck, dealt 10 s each. Step 3 says by
+ * when while the planned start (`starts`) is ahead (05), else now: that turn is in
+ * tourneyChangeAt (tourney.ts), so open screens get it.
+ */
 function called(matches: Data[], session: Data, starts: string | null, facts: ZoneFacts): Data {
   const game = str((session.game as Data | undefined)?.name) ?? "the game";
   const join = str(session.how_to_join);

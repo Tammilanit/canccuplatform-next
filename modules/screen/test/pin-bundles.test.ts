@@ -1,10 +1,11 @@
 // The bundle store in the shared files volume (contracts/screen.md, Pins; plan #109 S4): each
 // container copies its own version in at start, and the store keeps the last 5 versions and every
 // one an event's pin names or a timed pin restores, so a pinned screen never loses its files.
-import { mkdir, readFile, readdir, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BundleStore, bundlesDir } from "../src/pins/bundles.js";
+import { BundleStore, bundlesDir, heldBundle } from "../src/pins/bundles.js";
 import { keepBundles } from "../src/pins/store.js";
 import { DATABASE_URL, call, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -100,5 +101,23 @@ describe.skipIf(!DATABASE_URL)("bundle store", () => {
     expect(left).toContain("0.8.0");
     expect(left).not.toContain("0.9.0");
     expect(left).toContain("test");
+  });
+});
+
+// Before #1024 every dev deploy shared the version `dev`: its kept copy is whichever dev build
+// copied in first, so it is never a version to serve once this container runs another (#1257).
+describe("a kept copy of the old shared dev version", () => {
+  it("is no version a pin may name or hold, and is pruned, while the store runs another", async () => {
+    const root = await mkdtemp(join(tmpdir(), "canccu-bundles-"));
+    const kept = join(root, "bundles");
+    await mkdir(join(kept, "dev"), { recursive: true });
+    await writeFile(join(kept, "dev", "player.js"), "/* stale */\n");
+    const s = new BundleStore({ dir: kept, current: "dev-0123456789ab", playerDir: root });
+    expect(await s.available()).toEqual(["dev-0123456789ab"]);
+    expect(await heldBundle(s, "dev")).toBeNull();
+    await s.prune(new Set(["dev"]));
+    expect(await readdir(kept)).toEqual([]);
+    // A dev server without the player build still runs `dev` itself, from its own files.
+    expect(await new BundleStore({ dir: kept, current: "dev", playerDir: root }).available()).toEqual(["dev"]); // prettier-ignore
   });
 });

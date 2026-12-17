@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
 import type { RegionView } from "../src/compose/build.js";
 import { poolShares } from "../src/compose/pool-share.js";
+import { shownAt } from "../player/src/rotation.js";
 import { ALL_LIVE, botHours, liveFacts } from "./pool-facts.js";
 import type { LiveType } from "./pool-facts.js";
 
@@ -160,20 +161,51 @@ describe("the activity graphs in the pool (#987)", () => {
     buildRegions({ zone: { key: "main", layoutId, regions: {} }, windowLayoutId: null, themeLayouts: [], portrait: false, facts }).regions; // prettier-ignore
   const FIVE = ["Online · 24 h", "In voice · 24 h", "Chat · 24 h", "Online · whole event", "Games · hour by day"]; // prettier-ignore
 
-  it("rotates several graphs in one Dashboard box, each skipped under three hours", () => {
+  /**
+   * The graphs a box plays over `cycles` of its cycles, as a screen holding the compose at
+   * `facts.now` counts them (player/src/rotation.ts): the push sends no change the clock alone
+   * makes, so one state must rotate them.
+   */
+  const overCycles = (
+    layoutId: string,
+    id: string,
+    turns: number,
+    facts = liveFacts(ALL_LIVE),
+    cycles = 10,
+  ) => {
+    const seen = new Set<unknown>();
+    const r = build(layoutId, facts).find((x) => x.id === id) as RegionView;
+    // The graphs take one widget's turns (#1257): 2 in the box whose own list names a graph.
+    expect(r.order.filter((i) => r.widgets[i]?.widget === "activity_graph")).toHaveLength(turns);
+    const cycleMs = r.order.reduce((s, i) => s + (r.widgets[i]?.dwell_seconds ?? 0), 0) * 1000;
+    const start = Date.parse(r.cycle_started_at);
+    // A later compose has the same order, so a push never swaps a graph in mid-turn.
+    const later = { ...facts, now: new Date(start + 3 * cycleMs + 1000) };
+    expect(build(layoutId, later).find((x) => x.id === id)?.order).toEqual(r.order);
+    for (let at = start; at < start + cycles * cycleMs;) {
+      const turn = shownAt(r, "main", at);
+      const w = turn.index === null ? undefined : r.widgets[turn.index];
+      if (w?.widget === "activity_graph") seen.add(w.view.label);
+      at = turn.until;
+    }
+    return seen;
+  };
+
+  it("rotates several graphs in one Dashboard box, as one widget's turns, each skipped under three hours", () => {
     // No chat counted yet: its graph waits, the other four take turns.
-    const online = build("dashboard").find((r) => r.id === "online");
-    expect(graphs(online)).toEqual(new Set(FIVE.filter((l) => l !== "Chat · 24 h")));
+    expect(overCycles("dashboard", "online", 2)).toEqual(
+      new Set(FIVE.filter((l) => l !== "Chat · 24 h")),
+    );
     const chat = liveFacts(ALL_LIVE);
     chat.presence = { ...chat.presence, online: chat.presence?.online ?? [], in_voice: chat.presence?.in_voice ?? [], messages: chat.presence?.online ?? [] }; // prettier-ignore
-    expect(graphs(build("dashboard", chat).find((r) => r.id === "online"))).toEqual(new Set(FIVE));
+    expect(overCycles("dashboard", "online", 2, chat)).toEqual(new Set(FIVE));
     const short = { ...liveFacts(ALL_LIVE), activity: { hours: botHours(2), window_hours: 96 } };
-    expect(graphs(build("dashboard", short).find((r) => r.id === "online"))).toEqual(new Set(["Online · 24 h", "In voice · 24 h"])); // prettier-ignore
+    expect(overCycles("dashboard", "online", 2, short)).toEqual(new Set(["Online · 24 h", "In voice · 24 h"])); // prettier-ignore
   });
 
   it("rotates them in a Pulse box too", () => {
-    const all = build("pulse").map(graphs);
-    expect(all.some((g) => g.size === 4)).toBe(true);
+    const box = build("pulse").find((r) => graphs(r).size > 0);
+    expect(overCycles("pulse", box?.id ?? "", 1).size).toBe(4);
   });
 });
 

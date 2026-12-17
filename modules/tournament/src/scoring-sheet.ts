@@ -35,7 +35,7 @@ export interface Screen {
   id: string;
   source: "crew" | "player";
   /** A player's upload is a draft until the game master adds it to the merge (D26 B). */
-  state: "draft" | "saved" | "discarded";
+  state: "registering" | "draft" | "saved" | "discarded";
   read: ScreenRead | null;
   created_at: Date;
   uploaded_by_name: string;

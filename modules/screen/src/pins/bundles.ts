@@ -116,7 +116,15 @@ export class BundleStore {
   /** The versions a pin may name: this one first, then the kept ones, newest first. */
   async available(): Promise<string[]> {
     const kept = (await this.listed()).map((b) => b.version);
-    return [this.current, ...kept.filter((v) => v !== this.current)];
+    return [this.current, ...kept.filter((v) => v !== this.current && !this.staleDev(v))];
+  }
+
+  /**
+   * A kept copy of `dev`, which every dev deploy shared before #1024: whichever build copied in
+   * first, so never one to serve, hold or keep once this container runs another (#1257).
+   */
+  private staleDev(version: string): boolean {
+    return version === "dev" && this.current !== "dev";
   }
 
   async read(version: string, file: string): Promise<Buffer> {
@@ -138,10 +146,12 @@ export class BundleStore {
     }
   }
 
-  /** Removes every version but the newest 5, this one and the `held` ones. */
+  /** Removes every version but the newest 5, this one and the `held` ones; a stale `dev` too. */
   async prune(held: ReadonlySet<string>): Promise<void> {
     const listed = await this.listed();
-    for (const [i, b] of listed.entries()) {
+    const stale = listed.filter((b) => this.staleDev(b.version));
+    for (const b of stale) await rm(join(this.o.dir, b.version), { recursive: true, force: true });
+    for (const [i, b] of listed.filter((x) => !stale.includes(x)).entries()) {
       if (i < KEEP_NEWEST || b.version === this.current || held.has(b.version)) continue;
       await rm(join(this.o.dir, b.version), { recursive: true, force: true });
     }

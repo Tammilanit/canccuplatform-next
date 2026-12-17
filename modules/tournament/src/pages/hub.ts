@@ -12,6 +12,7 @@ import type { AppDeps } from "../http.js";
 import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
+import { retryOwnScreens } from "../screen-register.js";
 import { mustSession } from "../store.js";
 import { isBracket, singleMatchId } from "../views.js";
 import type { SessionView } from "../views.js";
@@ -19,7 +20,7 @@ import { championsView } from "./champions-view.js";
 import { correctionsNote } from "./corrections-view.js";
 import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
-import { PREFIX, back, hubPage, must, viaApi } from "./kit.js";
+import { PREFIX, asPerson, back, hubPage, must, sending, viaApi } from "./kit.js";
 import { scoringNow } from "./footage.js";
 import { footageAsk } from "./footage-views.js";
 import { days } from "./my-sessions-view.js";
@@ -38,6 +39,8 @@ const signIn = html`<a
 export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   app.get("/", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
+    // Score screens this player sent that matches has not taken yet (screen-register.ts).
+    if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
     const [daysList, scoring, sample] = await deps.db.tenant(async (c) => {
       const list = await mySessions(c, session?.userId ?? "", zone, deps.now());
@@ -133,7 +136,10 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       request,
       `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens?as=player`,
     );
-    return back(reply, "", a, "Sent. The game master checks it before it counts.");
+    const done = sending(a)
+      ? "Sending… the game master sees it once it is through."
+      : "Sent. The game master checks it before it counts.";
+    return back(reply, "", a, done);
   });
 
   app.get<P>("/standings", async (request, reply) => {
@@ -177,6 +183,8 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
 
   app.get<P>("/champions", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
+    // Score screens this player sent that matches has not taken yet (screen-register.ts).
+    if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
     const { t } = await chosen(deps, request);
     if (t === undefined)

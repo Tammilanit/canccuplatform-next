@@ -23,8 +23,7 @@ import { stageOf } from "./stage.js";
 import type { ArtCache } from "../stage/art.js";
 import { themeColors } from "../stage/scrim.js";
 import { claimEndAt } from "./claims.js";
-import { placeZone } from "./zone-claims.js";
-import type { ZoneView } from "./zone-claims.js";
+import { placeZone, type ZoneView } from "./zone-claims.js";
 import { contentFacts, entriesOf, photoProps } from "./content.js";
 import { displayOf, moodOf, phaseSource } from "./display.js";
 import { loadScene } from "./scenes.js";
@@ -364,6 +363,7 @@ export async function composeZone(
       // What the chips say moves with the clock, which the fingerprint leaves out.
       chips: drawsClock ? ((viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? []) : [],
       food: drawsFood ? viewOf("food_status", {}, facts) : null,
+      views,
     }),
     zone: read.zone,
     showName: read.showName,

@@ -43,7 +43,8 @@ class Feature:
     intent: tuple[str, str, int] | None = None
     role_order: tuple[str, ...] = ()
     without: str = ""
-    """What still works while the intent is off, after the fix."""
+    """What still works while the intent is off, after the fix; `{channel}` is the channel of the
+    feature's first purpose, as bound (#1258)."""
 
 
 FEATURES = (
@@ -55,7 +56,7 @@ FEATURES = (
         "screen.photos",
         ("photos",),
         intent=CONTENT,
-        without=" Until then a crew reaction in #photos puts nothing on the screen; “Send to the"
+        without=" Until then a crew reaction in {channel} puts nothing on the screen; “Send to the"
         " screen” in a message's Apps menu still does.",
     ),
     Feature("crew", None, ("crew",)),
@@ -64,7 +65,7 @@ FEATURES = (
         "tournament.enabled",
         ("tournaments", "match_voice"),
         intent=CONTENT,
-        without=" Until then a clip or a photo posted in #tournaments does not reach the crew's"
+        without=" Until then a clip or a photo posted in {channel} does not reach the crew's"
         " queue; Share a moment on the hub still does.",
     ),
     Feature("presence", "bot.presence", intent=PRESENCE),
@@ -142,7 +143,9 @@ def _in_channel(purpose: Purpose, server: live.Server, target: str) -> Any:
     return row
 
 
-def _intent(server: live.Server, flags: int, feature: Feature, shared: bool) -> Any:
+def _intent(
+    server: live.Server, flags: int, feature: Feature, shared: bool, bound: dict[str, str]
+) -> Any:
     assert feature.intent is not None
     name, portal, bits = feature.intent
     where = {"type": "application", "id": server.application_id, "name": name}
@@ -150,7 +153,16 @@ def _intent(server: live.Server, flags: int, feature: Feature, shared: bool) -> 
         fix = f"The platform's bot has no {name}. Ask the platform's operator to turn it on."
     else:
         fix = f"Turn on {portal} under Bot in the Discord Developer Portal."
-    return _row("intent", where, bool(flags & bits), fix + feature.without)
+    without = feature.without
+    if feature.purposes:
+        without = without.format(channel=_channel_name(server, feature.purposes[0], bound))
+    return _row("intent", where, bool(flags & bits), fix + without)
+
+
+def _channel_name(server: live.Server, purpose: str, bound: dict[str, str]) -> str:
+    """The bound channel's name; the template's while none is picked or it is gone."""
+    channel = server.channels.get(bound.get(purpose) or "") or {}
+    return f"#{channel.get('name') or BY_NAME[purpose].template_name}"
 
 
 def _role_order(server: live.Server, target: str) -> Any:
@@ -182,7 +194,7 @@ async def compute(d: Deps, ctx: TenantContext, server: live.Server) -> dict[str,
                 else:
                     rows.append(_in_channel(purpose, server, target))
             if feature.intent is not None:
-                rows.append(_intent(server, flags, feature, shared))
+                rows.append(_intent(server, flags, feature, shared, bound))
         state = "not_on" if not on else ("ok" if all(r["ok"] for r in rows) else "gaps")
         features.append(
             {"feature": feature.name, "flag": feature.flag, "state": state, "rows": rows}

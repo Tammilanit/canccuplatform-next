@@ -99,12 +99,15 @@ export function resultRoutes(app: FastifyInstance, deps: AppDeps): void {
   });
 
   // A score screenshot: the crew's, or a player's of this match (a draft in the runner's queue).
-  app.post<{ Params: Params }>(
+  app.post<{ Params: Params; Querystring: Record<string, unknown> }>(
     `${BASE}/:run/matches/:match/screenshots`,
     async (request, reply) => {
       checkWritable(request);
       const session = await signedIn(deps, request);
-      const isCrew = crewOf(session, request);
+      // The side it is sent from, not the sender's rights: a crew member who plays sends their
+      // own as a player (`as=player`, the tournament's hub), a draft like any player's.
+      const asPlayer = oneOf(request.query, "as", ["crew", "player"], "crew") === "player";
+      const isCrew = !asPlayer && crewOf(session, request);
       const b = body(request);
       const p = request.params;
       const actor = actorOf(session);

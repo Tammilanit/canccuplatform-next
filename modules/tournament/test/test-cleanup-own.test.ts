@@ -121,8 +121,8 @@ describe.skipIf(!DATABASE_URL)("the tournament's own cleanup", () => {
       ["u_demo", "g"],
     ]) {
       await pool.query(
-        `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, linked_at)
-         VALUES ('demo', $1, $2, $1, now())`,
+        `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+         VALUES ('demo', $1, $2, $1, $1, now())`,
         [user, game],
       );
     }

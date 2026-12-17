@@ -13,7 +13,7 @@ import { standingsOf } from "./points.js";
 import type { ExtraEntry } from "./points.js";
 import { readerAvailable } from "./reader-key.js";
 import { placeIn, roundPlaces, seriesWins } from "./scoring-modes.js";
-import { buildSheet, emptyDecisions, nameKey } from "./scoring-sheet.js";
+import { buildSheet, emptyDecisions } from "./scoring-sheet.js";
 import type {
   AwardGiven,
   Decisions,
@@ -58,7 +58,7 @@ export interface ScreenRow {
   source: "crew" | "player";
   uploaded_by_user_id: string | null;
   uploaded_by_name: string;
-  state: "draft" | "saved" | "discarded";
+  state: "registering" | "draft" | "saved" | "discarded";
   read: ScreenRead | null;
   read_at: Date | null;
   created_at: Date;
@@ -203,7 +203,7 @@ export async function sheetOf(
 ): Promise<{ sheet: Sheet; screens: ScreenRow[] }> {
   const screens = await screensOf(c, ctx.matchId);
   const { rows } = await c.query(
-    `SELECT name, user_id FROM tournament_game_names WHERE game_key = $1`,
+    `SELECT name_key, user_id FROM tournament_game_names WHERE game_key = $1`,
     [gameKey(ctx.l)],
   );
   const sheet = buildSheet({
@@ -221,7 +221,7 @@ export async function sheetOf(
       uploaded_by_name: s.uploaded_by_name,
     })),
     names: new Map(
-      (rows as { name: string; user_id: string }[]).map((r) => [nameKey(r.name), r.user_id]),
+      (rows as { name_key: string; user_id: string }[]).map((r) => [r.name_key, r.user_id]),
     ),
     decisions,
   });

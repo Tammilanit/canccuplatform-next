@@ -10,6 +10,7 @@ export const STATIC_TYPES: Record<string, string> = {
   "studio.js": "text/javascript; charset=utf-8",
   "studio-zone.css": "text/css; charset=utf-8",
   "studio-pool.css": "text/css; charset=utf-8",
+  "studio-savebar.css": "text/css; charset=utf-8",
   "studio-zone.js": "text/javascript; charset=utf-8",
   "studio-pool.js": "text/javascript; charset=utf-8",
   "studio-wall.js": "text/javascript; charset=utf-8",
