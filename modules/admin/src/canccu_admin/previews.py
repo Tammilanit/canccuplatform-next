@@ -76,14 +76,16 @@ def previews_html(previews: tuple[tuple[str, str], ...]) -> str:
     )
     return (
         '<aside class="canccu-card canccu-previews">'
-        f'<h2 class="canccu-card__title">What the hall sees</h2>{figures}</aside>'
+        f'<h2 class="canccu-card__title">What the hall sees</h2>{figures}{preview_button()}'
+        "</aside>"
     )
 
 
 def preview_button() -> str:
-    """ "Preview on a screen…" beside Save; on a phone "Preview…", so the bar keeps one row."""
-    # One span inside: a button is a flex box, whose gap would split the words apart.
+    """ "Preview on a screen…" under the mini screens: shown with or without edits (the save bar
+    hides while nothing changed), and in a new tab, so leaving for Screen studio never drops the
+    form's edits (#1258)."""
     return (
-        f'<a class="canccu-button canccu-button--ghost" href="{PREVIEW_HREF}" data-canccu-preview>'
-        '<span>Preview<span class="canccu-savebar__more"> on a screen</span>…</span></a>'
+        f'<a class="canccu-button canccu-button--ghost" href="{PREVIEW_HREF}" target="_blank"'
+        ' rel="noopener" data-canccu-preview>Preview on a screen…</a>'
     )
