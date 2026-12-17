@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Games API
   version: 1.0.0
-  summary: The game catalogue of one event, its moderation and the unmatched activities.
+  summary: The game catalogue of one event, from Discord's list of detectable applications, and its moderation.
   description: |
     Machine-readable part of the games contract. Prose, matching, surges, settings and events: contracts/games.md.
     Conventions (snake_case, RFC 3339 UTC times, error body): contracts/README.md.
@@ -15,11 +15,9 @@ servers:
     description: Same origin, behind Caddy; the hostname selects the event.
 tags:
   - name: catalogue
-    description: Reading and adding games.
+    description: Reading games.
   - name: moderation
     description: Editing, hiding and merging games.
-  - name: activities
-    description: Discord activities that match no game.
 security:
   - {}
   - session: []
@@ -30,7 +28,7 @@ paths:
       operationId: listGames
       summary: The event's catalogue
       description: |
-        Active games, baseline and the event's own, with the event's overlay applied. With right
+        The event's active games: the games of Discord's list that entered its catalogue. With right
         `games.catalogue.moderate`, `include_hidden=true` adds hidden and merged games.
       parameters:
         - name: q
@@ -56,41 +54,6 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
-    post:
-      tags: [catalogue]
-      operationId: addGame
-      summary: Add a missing game
-      description: |
-        Needs a session of a member of the event, and the setting `attendee_additions` (otherwise right
-        `games.catalogue.moderate`). 409 `game_exists` when the name, an alias, the Steam id or the activity's
-        application id is already in the catalogue; 429 `rate_limited` over 10 a day. Emits `games.game.added`;
-        audited.
-      security:
-        - session: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GameNew"
-      responses:
-        "201":
-          description: The new game.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Game"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "429":
-          $ref: "common.openapi.yaml#/components/responses/TooMany"
-          description: "`rate_limited`: too many additions today."
   /api/games/catalogue/{game_id}:
     parameters:
       - $ref: "#/components/parameters/GameId"
@@ -115,9 +78,8 @@ paths:
       operationId: editGame
       summary: Edit, hide or show a game
       description: |
-        Needs right `games.catalogue.moderate`. On a baseline game only the overlay: adding identifiers and
-        `status`; other fields are 400 `invalid_request`. Lists given replace the event's own values. A merged
-        game is 409 `game_merged`. Emits `games.game.changed` (for a hide, without the game); audited.
+        Needs right `games.catalogue.moderate`. Changes hold at this event only. Identifier lists given replace
+        the identifiers added at this event; those Discord's list has stay. A merged game is 409 `game_merged`. Emits `games.game.changed` (for a hide, without the game); audited.
       security:
         - session: []
       requestBody:
@@ -151,8 +113,8 @@ paths:
       operationId: mergeGame
       summary: Merge a duplicate into another game
       description: |
-        Needs right `games.catalogue.moderate`. Only an event's own game merges (409 `baseline_entry`), into an
-        active game. Final. Emits `games.game.merged`; audited.
+        Needs right `games.catalogue.moderate`. Any game of the event's catalogue merges into another active game
+        of it. Final. Emits `games.game.merged`; audited.
       security:
         - session: []
       requestBody:
@@ -227,33 +189,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-  /api/games/activities/unmatched:
-    get:
-      tags: [activities]
-      operationId: listUnmatchedActivities
-      summary: Activities seen at the event that match no game
-      description: |
-        Needs a session of a member. Members see activities with at least 2 players; with right
-        `games.catalogue.moderate`, all. Counts only, never who.
-      security:
-        - session: []
-      responses:
-        "200":
-          description: The unmatched activities, most players first.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [activities]
-                properties:
-                  activities:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/UnmatchedActivity"
-        "401":
-          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
 components:
   securitySchemes:
     session:
@@ -271,15 +206,14 @@ components:
         $ref: "#/components/schemas/GameId"
   responses:
     BadRequest:
-      description: "`invalid_request`: a field is missing or invalid, or not editable on a baseline game."
+      description: "`invalid_request`: a field is missing or invalid."
       content:
         application/json:
           schema:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     Forbidden:
       description: |
-        `missing_right`; `not_a_member` (adding a game without membership of the event); or `info_pages_closed`
-        (the event's info-page mode does not let this request in).
+        `missing_right`; or `info_pages_closed` (the event's info-page mode does not let this request in).
       content:
         application/json:
           schema:
@@ -292,8 +226,7 @@ components:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     Conflict:
       description: |
-        `game_exists` (the message names the existing game), `version_conflict` (stale `revision`),
-        `identifier_taken`, `baseline_entry` (merging a baseline game), `game_not_active` (merging into a hidden or
+        `version_conflict` (stale `revision`), `identifier_taken`, `game_not_active` (merging into a hidden or
         merged game), `game_merged` (editing or merging a merged game; merging is final) or `event_archived` (the
         event is read-only).
       content:
@@ -348,7 +281,7 @@ components:
           maxLength: 64
     Game:
       type: object
-      required: [id, name, source, discord, store_ids, status, revision]
+      required: [id, name, discord, store_ids, status, revision]
       properties:
         id:
           $ref: "#/components/schemas/GameId"
@@ -356,9 +289,6 @@ components:
           type: string
           minLength: 1
           maxLength: 80
-        source:
-          type: string
-          enum: [baseline, event]
         discord:
           $ref: "#/components/schemas/DiscordIdentifiers"
         store_ids:
@@ -374,21 +304,6 @@ components:
         revision:
           type: integer
           minimum: 1
-    GameNew:
-      type: object
-      required: [name]
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 80
-        steam_app_id:
-          type: string
-          pattern: "^[0-9]{1,10}$"
-        from_activity:
-          type: string
-          description: The id of an unmatched activity; its application id or name becomes an identifier.
-          pattern: "^[A-Za-z0-9_-]{1,64}$"
     GameEdit:
       type: object
       required: [revision]
@@ -419,22 +334,3 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Game"
-    UnmatchedActivity:
-      type: object
-      required: [id, name, players, last_seen_at]
-      properties:
-        id:
-          type: string
-          pattern: "^[A-Za-z0-9_-]{1,64}$"
-        application_id:
-          $ref: "#/components/schemas/Snowflake"
-        name:
-          type: string
-          maxLength: 120
-        players:
-          type: integer
-          minimum: 0
-          description: Players now.
-        last_seen_at:
-          type: string
-          format: date-time
