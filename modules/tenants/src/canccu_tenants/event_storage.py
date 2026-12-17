@@ -4,8 +4,8 @@ event's uploads go, the platform volume or the event's own S3 bucket.
 The secret is sealed with the kit's SecretBox (aad `tenants:storage:<tenant>:<target id>`) and
 never leaves this module: no read, audit entry, event or error carries it. A stored secret goes
 only where it was tested: a setting that leaves `secret` out reuses the stored one only for the
-same endpoint, bucket and key id, so whoever can open the form cannot send the event's key to an
-address of their own. A change retires the current target and inserts a new one (Q3 A): files
+same endpoint, bucket, prefix and key id, so whoever can open the form cannot send the event's key
+to an address of their own, nor to another event's prefix in a shared bucket. A change retires the current target and inserts a new one (Q3 A): files
 already in the old bucket keep pointing at it until they are gone.
 """
 
@@ -150,11 +150,11 @@ def with_secret(
     if "secret" in setting:
         return _target(setting, setting["secret"])
     same = current is not None and all(
-        current[k] == setting[k] for k in ("endpoint", "bucket", "access_key_id")
+        current[k] == setting[k] for k in ("endpoint", "bucket", "prefix", "access_key_id")
     )
     if not same or current is None:
         raise KitError(
-            "a new endpoint, bucket or access key needs its secret key",
+            "a new endpoint, bucket, prefix or access key needs its secret key",
             status=422,
             code="secret_required",
         )

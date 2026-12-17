@@ -154,3 +154,11 @@ async def test_connection_test_steps() -> None:
         "code": "blocked",
     }
     assert await _test(FakeS3(down=True)) == {"ok": False, "step": "put", "code": "unreachable"}
+
+
+async def test_connection_test_refuses_an_etag_that_is_not_the_md5() -> None:
+    # A bucket with KMS encryption answers another ETag: the mover could never check a copy there.
+    kms = FakeS3(etag="0" * 32)
+    assert await _test(kms) == {"ok": False, "step": "head", "code": "integrity"}
+    assert kms.methods() == ["PUT", "HEAD", "DELETE"]
+    assert kms.objects == {}

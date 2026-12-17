@@ -176,6 +176,7 @@ async def test_put_without_secret_keeps_it(env: Env) -> None:
         {"endpoint": "https://elsewhere.example.test"},
         {"bucket": "another"},
         {"access_key_id": "AKID2"},
+        {"prefix": "beta/"},
     ],
 )
 async def test_new_endpoint_needs_secret(env: Env, change: dict[str, str]) -> None:
