@@ -8,7 +8,15 @@
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, presetCss, screenPage, synthwaveCss } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  launch,
+  presetCss,
+  screenPage,
+  synthwaveCss,
+  tick,
+} from "./player-browser.js";
 import { withPops } from "./stack/handed-pops.mjs";
 
 interface State {
@@ -96,4 +104,41 @@ describe.skipIf(browser === undefined)("a milestone's full screen", { timeout: 6
         await page.close();
       }
     });
+
+  // The claim's view takes the device's clock (widget.ts, liveView), so it changes each minute:
+  // a redraw must change only the clock's text, never draw the box anew, which would roll the
+  // number in again and start the rings over mid-hold (the review of PR #1244).
+  it("keeps its number and rings when the clock's minute turns", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const now = Math.floor(Date.now() / 60_000) * 60_000 + 50_000;
+    const state = withPops("milestone-full")({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
+    const page = await screenPage(browser, code, [1920, 1080], now, await presetCss("default"));
+    const box = ".canccu-region--_full > .canccu-widget--milestone";
+    try {
+      await draw(page, state);
+      // The nodes themselves, held on the page: a patch keeps a node but gives it the fresh attributes.
+      const before = await page.$eval(box, (el) => {
+        const w = window as unknown as Record<string, unknown>;
+        w.testBig = el.querySelector(".canccu-widget__big");
+        w.testRings = el.querySelector(".canccu-widget__rings");
+        return el.querySelector(".canccu-widget__milestone-clock")?.textContent;
+      });
+      await tick(page, 15_000);
+      const after = await page.$eval(box, (el) => {
+        const w = window as unknown as Record<string, unknown>;
+        const big = el.querySelector(".canccu-widget__big");
+        return {
+          clock: el.querySelector(".canccu-widget__milestone-clock")?.textContent,
+          big: big !== null && big === w.testBig,
+          rings: el.querySelector(".canccu-widget__rings") === w.testRings && w.testRings !== null,
+        };
+      });
+      const info = JSON.stringify({ before, after });
+      expect(after.clock, info).not.toBe(before);
+      expect(after.big, info).toBe(true);
+      expect(after.rings, info).toBe(true);
+    } finally {
+      await page.close();
+    }
+  });
 });
