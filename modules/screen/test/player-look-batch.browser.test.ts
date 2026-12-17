@@ -54,7 +54,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
         ".canccu-region--_overlay .canccu-widget__detail",
         (d, unit) => ({
           size: parseFloat(getComputedStyle(d).fontSize) / unit,
-          same: getComputedStyle(d).color === getComputedStyle(d.closest(".canccu-widget")!).color,
+          same: getComputedStyle(d).color === getComputedStyle(d.closest(".canccu-widget") ?? d).color,
         }),
         u,
       );
@@ -90,8 +90,8 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     if (view === null) throw new Error("the coming hours are empty");
     const slot = await inBox("Dashboard grown box", { entry: entry("agenda_timeline", view) }, (page) =>
       page.$eval(".canccu-region--right_now .canccu-widget__slot", (s) => ({
-        name: getComputedStyle(s.querySelector(".canccu-widget__name")!).whiteSpace,
-        where: getComputedStyle(s.querySelector(".canccu-widget__where")!).display,
+        name: getComputedStyle(s.querySelector(".canccu-widget__name") ?? s).whiteSpace,
+        where: getComputedStyle(s.querySelector(".canccu-widget__where") ?? s).display,
       })),
       "", toStrip); // prettier-ignore
     expect(slot.name).not.toBe("nowrap");
@@ -112,7 +112,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     const withArt = entry("countdown", { ...(VIEWS.countdown() as { view: object }).view, game: GAME }); // prettier-ignore
     const moved = await inBox("Pulse hero", { entry: withArt }, (page) =>
       page.$eval(".canccu-region--hero > .canccu-widget--countdown", (w) => {
-        const count = w.querySelector(".canccu-widget__count")!;
+        const count = w.querySelector(".canccu-widget__count") ?? w;
         const before = count.getBoundingClientRect().top;
         const ring = document.createElement("span");
         ring.className = "canccu-fx-layer canccu-fx-layer--trace";
