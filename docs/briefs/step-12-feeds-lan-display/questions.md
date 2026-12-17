@@ -1,10 +1,10 @@
-# Step 9 question bank
+# Step 12 question bank
 
-Every open question the research for [the step 9 brief](../step-9-feeds-lan-display.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#168). IDs are stable, so the session can answer "D4: A" and the mockups can point here.
+Every open question the research for [the step 12 brief](../step-12-feeds-lan-display.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#168). IDs are stable, so the session can answer "D4: A" and the mockups can point here.
 
 The themes: **U** who uses it and how · **L** look and feel · **D** data and integrations · **E** edge cases and failure · **O** operations and scale · **P** plan and scope.
 
-**Decide first** (they change the most): P1 (the direction), U2 (what "the LAN display" is now), P6 (pizza leaves step 9), D4 and D7 (where the history lives, and the legacy import), U4 (names on the screen), D12 (the finals cards), P2 (the issue set), P3 (the exit criterion).
+**Decide first** (they change the most): P1 (the direction), U2 (what "the LAN display" is now), P6 (pizza leaves step 12), D4 and D7 (where the history lives, and the legacy import), U4 (names on the screen), D12 (the finals cards), P2 (the issue set), P3 (the exit criterion).
 
 **Already decided, so not asked again:** the screen is push-driven, composed of widgets placed by layouts as data, with Moments at the peaks ([0022](../../decisions/0022-product-vision.md)); no embedded pages and no frame protocol ([0010](../../decisions/0010-scope.md)); the ticker is manual ([0018](../../decisions/0018-ticker-manual.md)); the bus carries presence as counts only, names are read from the bot's API by callers allowed to see them ([bot.md](../../../contracts/bot.md#who-plays-what)); raw presence data is deleted 30 days after the event is archived and other personal data anonymised after 12 months ([0027](../../decisions/0027-product-decisions-2026-11-07-08.md)); check-in is never mandatory (0027); the energy levels change the look, never the pace, and a box shows at most 4 rows (design amendments 1 and 2); grids scale with their content (amendment 3); the statistics widgets ship with "Collecting…" until the history exists (design Q16).
 
@@ -56,7 +56,7 @@ In the legacy, the signage player fell back to the LAN display whenever nothing 
 
 ### U8. Milestones: which, and who sets them?
 Moments' storyboards have a `milestone` trigger (a count crosses a value, or a new peak) for arrival check-ins, members online and photos; Record crowd (preset 14, off by default) uses it.
-- **A.** Add the counts step 9 brings: **in voice**, **hours played tonight**, and **players of one game**. Values are automatic round numbers (100, 200, 250, 500, 1,000…) plus "new peak"; an organiser may switch each count off.
+- **A.** Add the counts step 12 brings: **in voice**, **hours played tonight**, and **players of one game**. Values are automatic round numbers (100, 200, 250, 500, 1,000…) plus "new peak"; an organiser may switch each count off.
 - **B.** The organiser types a list of values per count.
 - **Recommendation: A.** Round numbers are what people cheer; a list is work nobody does before an event. **Contract:** additive counts on the `milestone` trigger ([mockup 08](08-alive-milestones-finals.svg)).
 
@@ -67,7 +67,7 @@ The crew spotlight (Moments) already shows a leaderboard, a bracket or a photo.
 - **Recommendation: A.** "Look how much we played tonight" is a crew moment; the spotlight's rules stay as they are.
 
 ### U10. Records across a series?
-- **A.** Within the event only in step 9 (a new peak of this event).
+- **A.** Within the event only in step 12 (a new peak of this event).
 - **B.** Compare with the last event of the series ("a record for this LAN").
 - **Recommendation: A.** B needs the history of earlier events, which archiving and the 30-day rule delete; it belongs with the event report (backlog, N7) as a Roadmap note.
 
@@ -177,10 +177,10 @@ The tournament (step 7) plays sessions of heats and scores points; elimination b
 > **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, and #389's history import is closed.
 
 The legacy event site keeps the bot's raw snapshots for only 15 minutes; what lasts is one folded blob (24 hours hourly, 4 days daily, top games over 96 h). The bot keeps its own 96 h only in memory.
-- **A.** Import that blob, and whatever snapshots exist at the time, into the event's tenant once, as part of the legacy bot data migration that step 6 builds and step 11 runs (#125). #389 then keeps the ongoing read API and its rules.
-- **B.** #389 as written: a separate one-time import in step 9.
+- **A.** Import that blob, and whatever snapshots exist at the time, into the event's tenant once, as part of the legacy bot data migration that step 6 builds and step 15 runs (#125). #389 then keeps the ongoing read API and its rules.
+- **B.** #389 as written: a separate one-time import in step 12.
 - **C.** No import: the history starts with the platform's own bot.
-- **Recommendation: A.** One migration, tested on a copy, run once at the switch; a second importer for the same data doubles the risk. The blob gives the first night's graphs; after that the platform's own bot fills them. **Out of step 9** if taken (see P2).
+- **Recommendation: A.** One migration, tested on a copy, run once at the switch; a second importer for the same data doubles the risk. The blob gives the first night's graphs; after that the platform's own bot fills them. **Out of step 12** if taken (see P2).
 
 ### D8. The tournament feed: events only, or a catch-up read?
 - **A.** Events keep the boxes live; a module read (`GET /internal/tournament/now`: the running and next sessions, their matches, the leaderboard's top 10) fills a zone after a restart or a new zone. **Contract** (additive, tournament).
@@ -205,14 +205,14 @@ The legacy event site keeps the bot's raw snapshots for only 15 minutes; what la
 
 ### D12. The finals cards: which step builds them?
 The `finals.*` events do not exist yet; the Finals track writes the finals contract.
-- **A.** The Finals track builds them with its events: Moments' takeovers and Screen's widget, against the drawn cards ([mockup 08](08-alive-milestones-finals.svg)). A `Roadmap note:` moves them out of step 9.
-- **B.** Step 9 builds them against a stub, before the events exist.
+- **A.** The Finals track builds them with its events: Moments' takeovers and Screen's widget, against the drawn cards ([mockup 08](08-alive-milestones-finals.svg)). A `Roadmap note:` moves them out of step 12.
+- **B.** Step 12 builds them against a stub, before the events exist.
 - **Recommendation: A.** A consumer before its emitter is guesswork; the track's PR ships the events and the cards together (0029).
 
 ### D13. Pizza on the screen
 Step 5's plan has its own issue, "food on the screens and in alerts", which feeds `food_status`.
-- **A.** Nothing left for step 9: the LAN board only places the food box.
-- **B.** Step 9 reworks the food box.
+- **A.** Nothing left for step 12: the LAN board only places the food box.
+- **B.** Step 12 reworks the food box.
 - **Recommendation: A** (see P6).
 
 ### D14. Who computes a milestone?
@@ -314,7 +314,7 @@ Counts exclude the presence opt-out already. At a small event, "Pixel Arena · 1
 - **Recommendation: A.**
 
 ### O6. Order against the other steps and tracks
-- **A.** Step 9 starts after steps 6 and 7 merge (its feeds' emitters); the Games-dependent parts (HOT from surges, covers) are wired against the games contract and light up when the module is on; the finals cards go to the Finals track (D12).
+- **A.** Step 12 starts after steps 6 and 7 merge (its feeds' emitters); the Games-dependent parts (HOT from surges, covers) are wired against the games contract and light up when the module is on; the finals cards go to the Finals track (D12).
 - **B.** Wait for the Games and Finals tracks too.
 - **Recommendation: A.** The exit criterion needs the bot and the tournament, not the tracks.
 
@@ -331,10 +331,10 @@ Counts exclude the presence opt-out already. At a small event, "Pixel Arena · 1
 
 ### P1. The direction
 - **A.** Plug in the feeds. **B.** The arena board. **C.** The living venue.
-- **Recommendation: C** ([the brief](../step-9-feeds-lan-display.md#recommended-direction-the-living-venue)).
+- **Recommendation: C** ([the brief](../step-12-feeds-lan-display.md#recommended-direction-the-living-venue)).
 
 ### P2. The issue set
-- **A.** As the brief's [proposed issue changes](../step-9-feeds-lan-display.md#proposed-issue-changes): the plan issue, four build issues, #389 rewritten (or merged into #125, D7).
+- **A.** As the brief's [proposed issue changes](../step-12-feeds-lan-display.md#proposed-issue-changes): the plan issue, four build issues, #389 rewritten (or merged into #125, D7).
 - **B.** One issue per feed (bot, tournament, games) and one for the LAN board.
 - **Recommendation: A.** Issues by capability, not by source: a feed alone has no user-visible result.
 
@@ -342,7 +342,7 @@ Counts exclude the presence opt-out already. At a small event, "Pixel Arena · 1
 "Live data on the Main screen."
 - **A.** Checkable: on the demo stack with the demo feed, each live box of the Main screen updates by push within about a second of its event (CI screenshots and a stack test); on the test server with the real bot, Right now and now playing follow real counts.
 - **B.** As written.
-- **Recommendation: A** ([proposed exit criteria](../step-9-feeds-lan-display.md#proposed-exit-criteria)).
+- **Recommendation: A** ([proposed exit criteria](../step-12-feeds-lan-display.md#proposed-exit-criteria)).
 
 ### P4. Risk classes
 - **A.** Normal for the screen widgets, the LAN board, Live data and the additive contracts; **high** for the parts that read or store personal data: now playing names (presence) and the bot's history and its import.
@@ -352,16 +352,16 @@ Counts exclude the presence opt-out already. At a small event, "Pixel Arena · 1
 - **A.** Build against the contracts with fixture events; a widget whose source is off stays empty and Live data says so; the gate needs only what steps 5–7 built.
 - **Recommendation: A.**
 
-### P6. Pizza leaves step 9
-- **A.** The roadmap's "wire pizza" is done by step 5's plan; step 9's text loses it (a roadmap update by the lead).
+### P6. Pizza leaves step 12
+- **A.** The roadmap's "wire pizza" is done by step 5's plan; step 12's text loses it (a roadmap update by the lead).
 - **Recommendation: A.**
 
 ### P7. A public live link or a stream overlay
-- **A.** Not in step 9: a `Roadmap note:` for a later step (a read-only board at a link, guest data only, for a stream PC or a TV outside pairing).
-- **B.** In step 9.
+- **A.** Not in step 12: a `Roadmap note:` for a later step (a read-only board at a link, guest data only, for a stream PC or a TV outside pairing).
+- **B.** In step 12.
 - **Recommendation: A.** It is a new surface with its own access question; the LAN board covers the venue.
 
 ### P8. The plan issue
-No `docs(briefs): step 9 (feeds and LAN display): plan` issue exists yet.
+No `docs(briefs): step 12 (feeds and LAN display): plan` issue exists yet.
 - **A.** The lead opens it (blocked by #168), and the build issues are blocked by it, as for every step.
 - **Recommendation: A.**

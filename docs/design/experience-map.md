@@ -34,7 +34,7 @@ Issue numbers are the ones named in the round 6 brief. "Additive" means a contra
 | Reactions on screen | Rate limiting, the allowed set, moderation, the on/off switch | New, additive; shown by Screen as an overlay claim |
 | Visual heartbeat | The rate, from activity. Screen draws the pulse | Additive field on the scene state |
 
-## Tournament (step 7: #126, #128; wired to screens in step 9)
+## Tournament (step 7: #126, #128; wired to screens in step 12)
 
 | Concept | Owner | Contract touch points |
 |---|---|---|
@@ -42,7 +42,7 @@ Issue numbers are the ones named in the round 6 brief. "Additive" means a contra
 | The result reveal (winners, then awards, then the standings sliding) | Tournament emits at Score ready (#128, landed); Screen and Moments draw the reveal frames (the screens and hub issue) | `events.md` `tournament.result.revealed` (results, awards, `moves`, `leaderboard_version`) |
 | Scoring: three sources, the screenshot reader, awards on the row, corrections | Tournament (#128, landed): the crew's scoring page and its reader; the leaderboard's correction notes | `tournament.md` Scoring; `tournament.result.corrected` with `version`; the Result's `players` (`game_stats`, `sources`) feeding `stat_highlight` later |
 
-## Bot (step 6, plus #389 in step 9)
+## Bot (step 6, plus #389 in step 12)
 
 | Concept | Owner | Contract touch points |
 |---|---|---|

@@ -1,12 +1,12 @@
-# Step 11 question bank
+# Step 15 question bank
 
-Every open question the research for [the step 11 brief](../step-11-dress-rehearsal.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#170). IDs are stable, so the session can answer "D1: A" and the mockups can point here.
+Every open question the research for [the step 15 brief](../step-15-dress-rehearsal.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#170). IDs are stable, so the session can answer "D1: A" and the mockups can point here.
 
 The themes: **U** who uses it and how · **L** look and feel · **D** data and integrations · **E** edge cases and failure · **O** operations and scale · **P** plan and scope.
 
 **Decide first** (they change the most): P1 (the direction), D1 (what "pinned" means on a shared stack), D5 (deploys while an event is live), D4 (hotfixes), O3 (when the legacy is retired), P3 (the exit criterion), U2 (the rehearsal copy), P2 (the issue set).
 
-**Already decided, so not asked again:** no freeze date and no target date ([0021](../../decisions/0021-no-fixed-dates.md)); the dress rehearsal is mainly the product owner testing the whole system at home, including a restore onto the fallback laptop, with the App track's privacy center in place before it (the [roadmap](../../roadmap.md#11-dress-rehearsal-and-switch), 2026-11-08); nothing is migrated except the legacy bot's data, which step 6 builds and tests and step 11 only runs ([0004](../../decisions/0004-nothing-migrated.md), #125); the legacy bot is stopped before its token moves into the tenant, never two processes on one token, and its container is kept stopped as rollback ([0013](../../decisions/0013-multi-tenant-core.md), Consequences; TE7 in the [legacy summary](../../legacy-inventory/README.md)); one stack runs one version and one migration, deploys are held while a tenant is live except hotfixes, a demo tenant gets every change first, and screens can pin a bundle (0013 items 22–24); the signup site stays outside ([0005](../../decisions/0005-signup-site-stays-outside.md)); the fallback laptop is the only on-site copy ([0011](../../decisions/0011-hosting-on-remote-vm.md)); legacy repos are renamed `-legacy` and archived, and this repo takes the name `canccuplatform` ([0002](../../decisions/0002-no-legacy-history-or-docs.md), [0017](../../decisions/0017-naming.md)).
+**Already decided, so not asked again:** no freeze date and no target date ([0021](../../decisions/0021-no-fixed-dates.md)); the dress rehearsal is mainly the product owner testing the whole system at home, including a restore onto the fallback laptop, with the App track's privacy center in place before it (the [roadmap](../../roadmap.md#15-dress-rehearsal-and-switch), 2026-11-08); nothing is migrated except the legacy bot's data, which step 6 builds and tests and step 15 only runs ([0004](../../decisions/0004-nothing-migrated.md), #125); the legacy bot is stopped before its token moves into the tenant, never two processes on one token, and its container is kept stopped as rollback ([0013](../../decisions/0013-multi-tenant-core.md), Consequences; TE7 in the [legacy summary](../../legacy-inventory/README.md)); one stack runs one version and one migration, deploys are held while a tenant is live except hotfixes, a demo tenant gets every change first, and screens can pin a bundle (0013 items 22–24); the signup site stays outside ([0005](../../decisions/0005-signup-site-stays-outside.md)); the fallback laptop is the only on-site copy ([0011](../../decisions/0011-hosting-on-remote-vm.md)); legacy repos are renamed `-legacy` and archived, and this repo takes the name `canccuplatform` ([0002](../../decisions/0002-no-legacy-history-or-docs.md), [0017](../../decisions/0017-naming.md)).
 
 A question marked **contract** needs a contract change if the recommendation is taken. Every such change here is additive, so it ships in the package whose code uses it ([0029](../../decisions/0029-additive-contracts-ship-with-consumers.md)). A question marked **record** needs a decision record.
 
@@ -19,7 +19,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **Recommendation: B.** The roadmap says "mainly the product owner at home"; a second pair of eyes on Health turns a symptom into an issue on the spot, and one crew phone tests the rights of a crew member, which the product owner's own account (an event admin) cannot ([mockup 05](05-rehearsal-at-home.svg)).
 
 ### U2. What does the rehearsal run on?
-- **A.** A rehearsal copy: a new tenant cloned from the real event (step 8's clone), with the event's days moved to the rehearsal evening, deleted after the report.
+- **A.** A rehearsal copy: a new tenant cloned from the real event (step 10's clone), with the event's days moved to the rehearsal evening, deleted after the report.
 - **B.** The demo event.
 - **C.** The real event itself, still in draft, put live early and then back.
 - **Recommendation: A.** It tests the real event's profile, theme, run of show and settings without touching the event; the demo event does not have them, and C is impossible (nothing goes back from `live`, [tenants.md](../../../contracts/tenants.md#lifecycle)). Going live with the copy also exercises the deploy hold (D5). See E13 for the dates.
@@ -131,10 +131,10 @@ One stack runs one version for every event (0013). The roadmap's "pins" was writ
 - **A.** It is on the `stable` channel: CI and the demo stack green, the upgrade test from the last stable passed, a weekly regression run on it is clean, and a dress rehearsal passed on it or on the release it patches (with the failed scenarios re-run).
 - **B.** CI green.
 - **C.** The rehearsal alone.
-- **Recommendation: A.** Each part exists or comes from step 10's channels; the rehearsal is what CI cannot do, and CI is what one evening cannot cover.
+- **Recommendation: A.** Each part exists or comes from step 14's channels; the rehearsal is what CI cannot do, and CI is what one evening cannot cover.
 
 ### D3. How are releases numbered at the switch and after?
-Today `release-tag` gives every green main `v0.<step>.<n>`, with `<step>` from the lowest open step milestone; after step 11 there is none, and the job fails by design ([docs/ci.md](../../ci.md#releases)).
+Today `release-tag` gives every green main `v0.<step>.<n>`, with `<step>` from the lowest open step milestone; after step 15 there is none, and the job fails by design ([docs/ci.md](../../ci.md#releases)).
 - **A.** The release that passes the rehearsal is also tagged `v1.0.0`; from then on main's green commits are `v1.<minor>.<n>`, the minor rising at each checkpoint, and hotfixes are patches of the pinned release (`v1.0.1`).
 - **B.** Keep `v0.<step>.<n>` and keep adding step milestones.
 - **C.** Calendar versions (`2027.4.1`).
@@ -155,7 +155,7 @@ The roadmap lists this as open: "no deploys while any tenant is live" can block 
 
 ### D6. What does the bot migration take?
 
-> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 11 pack refresh rewrites this question.
+> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 15 pack refresh rewrites this question.
 
 The legacy bot holds almost nothing: its settings and two small state files; everything else lives in the signup site's database (DR4, TE6 and OC6 in the [legacy summary](../../legacy-inventory/README.md)).
 - **A.** Only what the legacy bot held: its settings and two state files (the token is entered, not migrated: D7).
@@ -204,13 +204,13 @@ The legacy bot holds almost nothing: its settings and two small state files; eve
 - **A.** Ask the hoster for a separate dev VM; the production VM runs only the pinned stack and the staging stack (0013 item 24).
 - **B.** Keep developing on the production VM, with the stack pinned and the staging stack for tests.
 - **C.** Move development to the maintainer's own machine.
-- **Recommendation: A,** with B as the fallback until the dev VM exists. Development sessions and real attendee data should not share a machine; the reviewer's own OS user (step 10) narrows the risk but does not remove it. **Record:** a follow-up to 0012.
+- **Recommendation: A,** with B as the fallback until the dev VM exists. Development sessions and real attendee data should not share a machine; the reviewer's own OS user (step 14) narrows the risk but does not remove it. **Record:** a follow-up to 0012.
 
 ### D15. Does the auto-deploy go away?
 `setup/deploy` acts only while `CANCCU_VERSION` is `dev`.
 - **A.** On the production VM, `CANCCU_VERSION` becomes the pinned release; a new `setup/deploy --release <tag>` moves it (with the hold, D5); the dev VM (D14) keeps following main.
 - **B.** Production keeps following main between events.
-- **Recommendation: A.** Between events the stack may still move freely, but always to a release on a channel, so the demo tenant and the staging stack saw it first. This touches the step 9 "deploy word" and step 10's channels; step 11 only needs the release-tag path.
+- **Recommendation: A.** Between events the stack may still move freely, but always to a release on a channel, so the demo tenant and the staging stack saw it first. This touches the step 12 "deploy word" and step 14's channels; step 15 only needs the release-tag path.
 
 ## E · Edge cases and failure
 
@@ -242,7 +242,7 @@ The legacy plan aimed at 30 minutes to a working display path (gap 13).
 
 ### E6. The bot cutover fails
 
-> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 11 pack refresh rewrites this question.
+> **Dropped by [ADR 0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated, only the legacy bot's token moves, and the import is gone. The step 15 pack refresh rewrites this question.
 
 Token rejected, intents missing, the bot lacks permissions in the server.
 - **A.** Roll back with one button: the event's bot disconnects, the legacy bot is started again; the import is idempotent, so the next try starts over safely.
@@ -283,7 +283,7 @@ Token rejected, intents missing, the bot lacks permissions in the server.
 The run of show, check-in windows and Moments' schedules are dated to the event's days. The tenants module's clone already takes `shift_seconds` and moves the event's start and end by it ([tenants.md](../../../contracts/tenants.md#series-and-clone)).
 - **A.** Clone with the offset from the event's first day to the rehearsal evening; every module's clone applies the same shift to its own dated rows.
 - **B.** Keep the dates; rehearse with "simulate at a time" where it exists.
-- **Recommendation: A.** The run sheet's first scenario checks that the run of show, Moments' schedules and the tournament's sessions all moved; any module whose clone ignores the shift is a finding for its own step, not for step 11.
+- **Recommendation: A.** The run sheet's first scenario checks that the run of show, Moments' schedules and the tournament's sessions all moved; any module whose clone ignores the shift is a finding for its own step, not for step 15.
 
 ### E14. The privacy center is not ready
 - **A.** The rehearsal waits: the roadmap puts the privacy center before it.
@@ -294,7 +294,7 @@ The run of show, check-in windows and Moments' schedules are dated to the event'
 The bot moves its Discord connection and binding to a cloned event instead of copying them ([tenants.md](../../../contracts/tenants.md#series-and-clone), bot.md).
 - **A.** Make the rehearsal copy before the event's bot is cut over (O2 puts the cutover after the rehearsal), then bind the copy to the test server (U4); the event's own binding is never touched.
 - **B.** A clone option that leaves the bot behind.
-- **Recommendation: A** for the first event, because the order already gives it. From the second event on the event has a binding when it is copied for a rehearsal, so B is a small additive option for the bot's clone (**contract**), proposed for step 8 or 6, not step 11.
+- **Recommendation: A** for the first event, because the order already gives it. From the second event on the event has a binding when it is copied for a rehearsal, so B is a small additive option for the bot's clone (**contract**), proposed for step 10 or 6, not step 15.
 
 ### E15. A deploy arrives during live anyway
 - **A.** `setup/deploy` refuses, says why, exits 0 and tries again later ([mockup 04](04-go-live.svg)).
@@ -343,7 +343,7 @@ The bot moves its Discord connection and binding to a cloned event instead of co
 ### O7. Which gates are automatic, which by hand?
 - **A.** Automatic: the release matches the pin, backups fresh, a restore drill within 30 days, the watchdog and alerts, screens paired and online, the bot connected, the venue's address seen, the privacy center on, HTTPS valid. By hand: dress rehearsal passed, crew briefed, the venue-day check ([mockup 02](02-go-live-board.svg)).
 - **B.** All by hand.
-- **Recommendation: A.** Machines check what they can; people tick what only people know. The automatic gates read step 10's pre-flight checks and the modules' health.
+- **Recommendation: A.** Machines check what they can; people tick what only people know. The automatic gates read step 14's pre-flight checks and the modules' health.
 
 ### O8. How often is the restore drilled?
 0013 item 26 asks for a monthly restore test.
@@ -367,9 +367,9 @@ The bot moves its Discord connection and binding to a cloned event instead of co
 - **Recommendation: A** ([mockup 11](11-live-window.svg)). Archiving is the organiser's explicit "we are done".
 
 ### O12. Reviewer identity and real data
-0014's known limit (the reviewer and authors share an OS user) is planned for step 10.
-- **A.** A gate: real event data reaches the VM only after the reviewer has its own OS user (step 10) and D14 is answered.
-- **B.** Independent of step 11.
+0014's known limit (the reviewer and authors share an OS user) is planned for step 14.
+- **A.** A gate: real event data reaches the VM only after the reviewer has its own OS user (step 14) and D14 is answered.
+- **B.** Independent of step 15.
 - **Recommendation: A.** The rehearsal is the first time real people's data is on the stack.
 
 ## P · Plan and scope
@@ -393,14 +393,14 @@ The roadmap's exit is "the dress rehearsal passed; the bot data was migrated at 
 - **Recommendation:** high for anything in `setup/`, `.github/`, `AGENTS.md` or the bot's token (the pin and deploy hold, the hotfix lane, the release numbering, the rename sweep, the cutover); normal for the go-live board and the version card; low for the run sheet and the rehearsal docs.
 
 ### P5. What must be closed before the rehearsal?
-- **Recommendation:** the Go public epic (#166: domain, edge Caddy with TLS, central sign-in, membership, backups off the VM), step 10's restore onto the fallback laptop, pre-flight checks and release channels, the reviewer's own OS user, step 8's clone and alerts, the App track's privacy center, and #125 (the bot migration, tested). Each is a gate on the board or a blocker of the rehearsal issue.
+- **Recommendation:** the Go public epic (#166: domain, edge Caddy with TLS, central sign-in, membership, backups off the VM), step 14's restore onto the fallback laptop, pre-flight checks and release channels, the reviewer's own OS user, step 10's clone and alerts, the App track's privacy center, and #125 (the bot migration, tested). Each is a gate on the board or a blocker of the rehearsal issue.
 
 ### P6. A decision record for the switch
 - **Recommendation: yes,** one record: what "pinned" means (D1), what "tested" means (D2), the numbering (D3), the hotfix lane (D4), deploys while live (D5), no freeze (O1), and development after the switch (D14). It closes the roadmap's open question on deploys while tenants are live.
 
 ### P7. Backlog items 0022 keeps for later
-- **Recommendation:** "a dry run" and "a load harness for the large event" stay in the backlog; step 11 takes only O5's light check. Pulling them in is direction B.
+- **Recommendation:** "a dry run" and "a load harness for the large event" stay in the backlog; step 15 takes only O5's light check. Pulling them in is direction B.
 
 ### P8. The epic and the milestone
 The epic is still titled "Freeze, dress rehearsal and switch", and the milestone's description still names a freeze date.
-- **Recommendation:** rename the epic "Step 11: Dress rehearsal and switch" and drop the freeze date from the milestone's description (0021).
+- **Recommendation:** rename the epic "Step 15: Dress rehearsal and switch" and drop the freeze date from the milestone's description (0021).

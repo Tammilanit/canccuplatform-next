@@ -137,7 +137,7 @@ Every account is a Discord account (0027), but a walk-in friend may have none.
 ### U16. Champions page
 - **A.** One page per event: the final's top three with photos, then each session's winner, kept after the event.
 - **B.** A hall of fame across the series.
-- **Recommendation: A** now; B is a roadmap note for the series (step 8's clone and series).
+- **Recommendation: A** now; B is a roadmap note for the series (step 10's clone and series).
 - **Back to its accepted answer** (A): the 0030 change added mini tournament champions, which wait; the Finals app keeps its own champions page, linked from the hub's Finals tile, and this page never lists it.
 
 ### U17. Walk-ins
@@ -542,9 +542,9 @@ About 1,000–2,000 attendees: a session of 64 players or 16 teams, several sess
 - **Changed for 0030:** C is gone as a cost: the core is the engine, and "winners advance" is the core's `next`. **Recommendation now: B, widened:** a session chooses **placements only** (one match for everyone, the default, as the legacy) or **a bracket from the core** (heats with winners advance, single elimination, or groups then knock-out, from the game's default format or the organiser's choice); the crew can still edit any match, and the core then builds the next round from the stored results. No double elimination in step 7.
 
 ### P5. The screen and hub feed in step 7
-Step 9 is to wire tournament events into Screen.
+Step 12 is to wire tournament events into Screen.
 - **A.** Feed Screen's `bracket` and `leaderboard` and the session card's "scan to join" QR in step 7 (a new issue), and register Notify's topic. **Changed (lead round 7):** the QR opens that session's sign-up; it no longer feeds `checkin_qr`, because the lobby is the check-in.
-- **B.** Leave them to step 9.
+- **B.** Leave them to step 12.
 - **Recommendation: A**, as step 5 did for food. Moments and the templates are built; without the feed, the exit "runs end to end" stops at the admin page.
 - **Back to its accepted answer** (A): the 0030 change fed a running mini tournament's bracket and champion card, which wait.
 

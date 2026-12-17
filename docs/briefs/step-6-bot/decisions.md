@@ -65,7 +65,7 @@ Every question in `docs/briefs/step-6-bot/questions.md`, answered by the product
 - **P9** A (rec).
 
 Answered in chat after the page (2026-11-20):
-- **O5, the switch:** the switch is easy now, between events, and the legacy bot is mostly unused, but its `/finals` is in use. The import moves the legacy bot's identity, so the legacy bot stops at the switch. Decision: step 6 builds and tests the import; the switch happens as soon as the Finals track's `/finals` is live on the new bot (P8), not in step 11. The Finals track's first package runs beside step 6 so that is soon. The legacy bot runs untouched until then.
+- **O5, the switch:** the switch is easy now, between events, and the legacy bot is mostly unused, but its `/finals` is in use. The import moves the legacy bot's identity, so the legacy bot stops at the switch. Decision: step 6 builds and tests the import; the switch happens as soon as the Finals track's `/finals` is live on the new bot (P8), not in step 15. The Finals track's first package runs beside step 6 so that is soon. The legacy bot runs untouched until then.
 - **D10, answered:** "the import" is the one-time move of the legacy bot into the platform at the switch: its Discord identity (token), its server and channels, its admin role, its two settings and its finals state (D9). Nothing else.
 - **D12, confirmed:** yes. The platform decides who is told what (Notify, the person's own choices and quiet hours); the bot only delivers it as a Discord DM.
 - **P2, the issue shape:** three large tickets, no sub-epics, one full review each: #121 takes in #124, #122 takes in #123, #125 stays. #123 and #124 close into them.

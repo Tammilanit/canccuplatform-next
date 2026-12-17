@@ -1,13 +1,13 @@
-# Step 8 question bank: admin operations
+# Step 10 question bank: admin operations
 
-The open questions of the [step 8 research pack](../step-8-admin-operations.md), for the product owner's brainstorming session. Each has its options and a recommendation; the IDs (U3, D10, …) are used in the brief and in the mockups' notes. **Decide first:** the eight marked **Needs you**, in the brief's [Decide in the session](../step-8-admin-operations.md#decide-in-the-session).
+The open questions of the [step 10 research pack](../step-10-admin-operations.md), for the product owner's brainstorming session. Each has its options and a recommendation; the IDs (U3, D10, …) are used in the brief and in the mockups' notes. **Decide first:** the eight marked **Needs you**, in the brief's [Decide in the session](../step-10-admin-operations.md#decide-in-the-session).
 
 Six themes: the step itself (P), who uses it and how (U), look and feel (L), data and integrations (D), edge cases and failure (E), operations and scale (O). 77 questions.
 
 **Refreshed 2026-12-09** ([#1070](https://github.com/Tammilanit/canccuplatform-next/issues/1070)) against what steps 3–7 built since the pack was written. Each question now ends with one status line:
 - **Built:** the build already answers it (the file or PR is linked).
 - **Recommended:** the recommendation stands, or is updated with its reason. Accepted unless the product owner objects.
-- **Needs you:** a UX, product, breaking-contract or destructive-data choice, or options that cost very different amounts. The eight are listed, in the order they block the plan, under [Decide in the session](../step-8-admin-operations.md#decide-in-the-session).
+- **Needs you:** a UX, product, breaking-contract or destructive-data choice, or options that cost very different amounts. The eight are listed, in the order they block the plan, under [Decide in the session](../step-10-admin-operations.md#decide-in-the-session).
 
 **Scope rule (PO 2026-12-09):** the platform starts from scratch. Any question or flow that imports legacy data is dropped (U17, and the bot's legacy-files import of the manager's alert channel and alert users); "copy from the last event" means a platform event only. The legacy's *code and tests* are still ported where the pack says so.
 
@@ -19,16 +19,16 @@ Words used here: a **part** is one of the stack's containers (a module, or a sha
 - **A. The manager, ported:** canccumanager's rules inside admin's Health page, alerts to the bot, ack and mute, and a superadmin restart button; series and venues as plain forms.
 - **B. The control room:** an operations console with on-call rotas, escalation chains, runbooks, log search, metrics graphs and maintenance windows.
 - **C. The calm crew desk:** problems in plain words with the next step, one voice per audience, fixes that try themselves first, and the next event started from the last one in one guided flow.
-- **Recommendation: C.** See [Three directions](../step-8-admin-operations.md#three-directions).
+- **Recommendation: C.** See [Three directions](../step-10-admin-operations.md#three-directions).
 - **Status · Needs you:** steps 3–7 built toward C: Health speaks in words with "What to check" ([health_view.py](../../../modules/admin/src/canccu_admin/health_view.py)), the bot edits its living messages in place, Screen's fixes are typed commands, and the [control room pack](../admin-control-room.md) leaves "needs you" to this step. **Recommendation: C, unchanged.** It needs you because every other answer follows from it.
 
 ### P2. The issue set
-The epic (#62) has no children yet; the pack proposes five ([Proposed issue changes](../step-8-admin-operations.md#proposed-issue-changes)).
+The epic (#62) has no children yet; the pack proposes five ([Proposed issue changes](../step-10-admin-operations.md#proposed-issue-changes)).
 - **A.** One issue per roadmap bullet (operations; series and clone; venue profile).
 - **B.** Five issues: alerts and incidents; the bot's relay and `/platform status`; fixes (the executor and auto-fix); the next event (series and clone); venues.
 - **C.** Two: operations, and series with venues.
 - **Recommendation: B.** Each is a whole capability and the risk classes differ; the planner bundles them into packages.
-- **Status · Recommended:** B, reshaped by the build: the Discord issue is no longer blocked (the bot module is built, [#121](https://github.com/Tammilanit/canccuplatform-next/issues/121)); venues shrink to the superadmin's pages and `crew_notes` (each event's venue info and its copy are built, U15); #744 and #749 join the step ([overlaps](../step-8-admin-operations.md#overlaps-decided-once)). The issues and the ids each carries: [Proposed issue changes](../step-8-admin-operations.md#proposed-issue-changes).
+- **Status · Recommended:** B, reshaped by the build: the Discord issue is no longer blocked (the bot module is built, [#121](https://github.com/Tammilanit/canccuplatform-next/issues/121)); venues shrink to the superadmin's pages and `crew_notes` (each event's venue info and its copy are built, U15); #744 and #749 join the step ([overlaps](../step-10-admin-operations.md#overlaps-decided-once)). The issues and the ids each carries: [Proposed issue changes](../step-10-admin-operations.md#proposed-issue-changes).
 
 ### P3. The exit criterion
 The roadmap's: "an alert reaches Discord and can be acked".
@@ -36,15 +36,15 @@ The roadmap's: "an alert reaches Discord and can be acked".
 - **B.** Made checkable on the demo stack: stopping a part opens an incident, the fake Discord gets the alert, its Acknowledge button acks it, the reminder stops, and the recovery edits the message; plus the next event cloned from the demo event with every part reporting done.
 - **C.** B without the clone.
 - **Recommendation: B.** The step's second half ("the next event starts from the last one") needs a check too.
-- **Status · Recommended:** B, run as the [gate's test slots](../step-8-admin-operations.md#the-step-8-gate): the stack smoke against the built `fake-discord` container, a live Test Cup from the tournament test-run command ([#1041](https://github.com/Tammilanit/canccuplatform-next/issues/1041)) for the restart guard, and the copy slot only if P4 keeps the next event in this step.
+- **Status · Recommended:** B, run as the [gate's test slots](../step-10-admin-operations.md#the-step-10-gate): the stack smoke against the built `fake-discord` container, a live Test Cup from the tournament test-run command ([#1041](https://github.com/Tammilanit/canccuplatform-next/issues/1041)) for the restart guard, and the copy slot only if P4 keeps the next event in this step.
 
 ### P4. Series and clone overlap with the Go-public track
 The tenants part of series and clone is #150 (Go public), which waits for the central sign-in (#52).
-- **A.** Step 8 builds the admin side (the flow, the orchestration, the modules' clone parts) and waits for #150 for the tenants part.
-- **B.** Step 8 takes series and clone out of #150 and builds both.
-- **C.** Step 8 drops series and clone; Go public does all of it.
+- **A.** Step 10 builds the admin side (the flow, the orchestration, the modules' clone parts) and waits for #150 for the tenants part.
+- **B.** Step 10 takes series and clone out of #150 and builds both.
+- **C.** Step 10 drops series and clone; Go public does all of it.
 - **Recommendation: A.** #150 already holds the tenants part; the next-event issue is blocked by it, and the alerts issues are not, so the step can start without it.
-- **Status · Needs you:** updated. [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150) and [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) are both still open and blocked; every superadmin session fails closed until [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) ([auth.py](../../../modules/admin/src/canccu_admin/auth.py)). Since the pack, the bot's clone ([clone.py](../../../modules/bot/src/canccu_bot/clone.py)) and the tournament's ([clone.ts](../../../modules/tournament/src/clone.ts)) are built; tenants' is not. Options: **A** as above, the next-event and venues issues wait inside step 8 and its checkpoint waits for them; **A2** step 8 closes on alerts, Discord, fixes and the crew desk, and the next-event and venues issues go to the Go-public track's order, after [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150); **B**, **C** as above. **Recommendation: A2:** the exit "an alert reaches Discord and can be acked" needs nothing from [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52), and a step held open by another track's blocker stalls its checkpoint. It needs you because it changes what the step 8 checkpoint shows.
+- **Status · Needs you:** updated. [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150) and [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) are both still open and blocked; every superadmin session fails closed until [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) ([auth.py](../../../modules/admin/src/canccu_admin/auth.py)). Since the pack, the bot's clone ([clone.py](../../../modules/bot/src/canccu_bot/clone.py)) and the tournament's ([clone.ts](../../../modules/tournament/src/clone.ts)) are built; tenants' is not. Options: **A** as above, the next-event and venues issues wait inside step 10 and its checkpoint waits for them; **A2** step 10 closes on alerts, Discord, fixes and the crew desk, and the next-event and venues issues go to the Go-public track's order, after [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150); **B**, **C** as above. **Recommendation: A2:** the exit "an alert reaches Discord and can be acked" needs nothing from [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52), and a step held open by another track's blocker stalls its checkpoint. It needs you because it changes what the step 10 checkpoint shows.
 
 ### P5. Risk classes
 - **A.** Everything normal (docs and features inside admin).
@@ -52,12 +52,12 @@ The tenants part of series and clone is #150 (Go public), which waits for the ce
 - **Recommendation: B.** The planner may still bundle related high issues into one package (one accept).
 - **Status · Recommended:** B stands. If P4 is A2, the next-event and venues issues keep their high class in the Go-public track.
 
-### P6. What waits for step 10
-Step 10 holds pre-flight checks, the outside watchdog and backup.
-- **A.** Keep them in step 10; step 8 only links to them.
-- **B.** Pull the pre-flight check into step 8 (it reads the same facts).
+### P6. What waits for step 14
+Step 14 holds pre-flight checks, the outside watchdog and backup.
+- **A.** Keep them in step 14; step 10 only links to them.
+- **B.** Pull the pre-flight check into step 10 (it reads the same facts).
 - **Recommendation: A.** Lean scope; a `Roadmap note:` says the pre-flight check can reuse the alert kinds.
-- **Status · Recommended:** replaced by the [overlap table](../step-8-admin-operations.md#overlaps-decided-once): one owner per item, nothing in both steps.
+- **Status · Recommended:** replaced by the [overlap table](../step-10-admin-operations.md#overlaps-decided-once): one owner per item, nothing in both steps.
 
 ## Who uses it and how (U)
 
@@ -127,7 +127,7 @@ In step 5 the product owner chose B: venue staff get nothing of their own.
 - **A.** A Stack health page on the superadmin hostname: every part, platform incidents, fixes and logs; platform alerts to a platform channel.
 - **B.** The superadmin uses each event's Health page through support windows.
 - **Recommendation: A** (TI3, TE4, TE5): platform alerts never go to a tenant's channel.
-- **Status · Recommended:** A, updated: Stack health is the one platform page; step 10's platform rows (backups, drills, the watchdog, the release, the laptop) go on it instead of a Health tab ([overlaps](../step-8-admin-operations.md#overlaps-decided-once)). It waits for [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52): admin answers `superadmin: false` until then.
+- **Status · Recommended:** A, updated: Stack health is the one platform page; step 14's platform rows (backups, drills, the watchdog, the release, the laptop) go on it instead of a Health tab ([overlaps](../step-10-admin-operations.md#overlaps-decided-once)). It waits for [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52): admin answers `superadmin: false` until then.
 
 ### U11. Who starts the next event
 - **A.** As the contract has it: the superadmin creates the event in the series (it needs a hostname); an event admin of both events then copies from the last one.
@@ -176,7 +176,7 @@ It cleared the bot's stats and trends between events.
 ### U18. On duty
 - **A.** No on-duty state in the platform; the Discord role of U3 is it.
 - **B.** An "On duty" switch on the crew's phone that routes DMs.
-- **Recommendation: A** for step 8; B is a `Roadmap note:` if the role is not enough.
+- **Recommendation: A** for step 10; B is a `Roadmap note:` if the role is not enough.
 - **Status · Recommended:** A stands; B is a `Roadmap note:`.
 
 ## Look and feel (L)
@@ -236,14 +236,14 @@ It cleared the bot's stats and trends between events.
 - **Status · Built:** every page is drawn and shot at both widths since [amendment 5](../../design/README.md#5--equal-on-pc-and-phone-2026-11-21) ([0032](../../decisions/0032-hub-equal-on-pc-and-phone.md)); B is no longer an option.
 
 ### L10. Language
-- **A.** Plain English first; Finnish with step 10's language pack.
+- **A.** Plain English first; Finnish with step 14's language pack.
 - **Recommendation: A** (admin's `language` setting).
-- **Status · Recommended:** A stands; Finnish is step 10's language pack.
+- **Status · Recommended:** A stands; Finnish is step 14's language pack.
 
 ## Data and integrations (D)
 
 ### D1. The alert kinds
-- **A.** A fixed catalog for step 8: `part_down` and `part_slow` (platform); `screen_dark`, `screen_stuck`, `bot_offline`, `storage_nearly_full` (event); `fix_gave_up` and `fix_blocked` (the subject's audience).
+- **A.** A fixed catalog for step 10: `part_down` and `part_slow` (platform); `screen_dark`, `screen_stuck`, `bot_offline`, `storage_nearly_full` (event); `fix_gave_up` and `fix_blocked` (the subject's audience).
 - **B.** Only `part_down`, as the legacy.
 - **C.** A rule builder for any check.
 - **Recommendation: A** ([mockup 12](12-lifecycle.svg)). A kind is code with tests; more kinds come by issue.
@@ -312,10 +312,10 @@ The roadmap: "the executor is designed new".
 - **Status · Recommended:** A, updated: screen `reload`, `identify` and `test_pattern` are built ([assignments.ts](../../../modules/screen/src/assignments.ts)). The bot's client backs off by itself (1 s to 5 min), so Reconnect is for after a token fix.
 
 ### D12. Logs
-- **A.** The superadmin reads a part's last 200 lines through the sidecar, redacted; event crew read none in step 8.
+- **A.** The superadmin reads a part's last 200 lines through the sidecar, redacted; event crew read none in step 10.
 - **B.** Lines tagged with the tenant for event admins (TH5).
-- **Recommendation: A;** B is a `Roadmap note:` for step 10's observability.
-- **Status · Recommended:** A stands; B is a `Roadmap note:` for step 10's observability.
+- **Recommendation: A;** B is a `Roadmap note:` for step 14's observability.
+- **Status · Recommended:** A stands; B is a `Roadmap note:` for step 14's observability.
 
 ### D13. Redaction
 - **A.** Port the legacy patterns (bearer tokens, `key=value` secrets, webhook URLs, three-part tokens) into both kits, with their tests; applied to log lines and action output.
@@ -368,10 +368,10 @@ The roadmap: "the executor is designed new".
 - **Status · Recommended:** A stands.
 
 ### E3. Admin itself is down
-- **A.** Docker restarts it; nobody is alerted until step 10's outside watchdog.
+- **A.** Docker restarts it; nobody is alerted until step 14's outside watchdog.
 - **B.** A second watcher in another module.
 - **Recommendation: A,** and the brief says so plainly.
-- **Status · Recommended:** A; the outside watchdog is step 10's ([overlaps](../step-8-admin-operations.md#overlaps-decided-once)).
+- **Status · Recommended:** A; the outside watchdog is step 14's ([overlaps](../step-10-admin-operations.md#overlaps-decided-once)).
 
 ### E4. Flapping
 - **A.** Debounce, and an incident that changed state 4 times in 10 min becomes "keeps changing": one message, no more until it holds 5 min.
@@ -383,7 +383,7 @@ The roadmap: "the executor is designed new".
 - **A.** Deploy grace: when a part answers with a new version, its incidents wait 3 min before alerting.
 - **B.** A manual maintenance switch.
 - **Recommendation: A;** the deploy hold already keeps deploys away from live events (0013 item 22).
-- **Status · Recommended:** A, updated: the deploy hold is not built (`setup/deploy` has no live-event check, and the dev auto-deploy runs every 2 min) and is step 10's ([overlaps](../step-8-admin-operations.md#overlaps-decided-once)); deploy grace stays here.
+- **Status · Recommended:** A, updated: the deploy hold is not built (`setup/deploy` has no live-event check, and the dev auto-deploy runs every 2 min) and is step 14's ([overlaps](../step-10-admin-operations.md#overlaps-decided-once)); deploy grace stays here.
 
 ### E6. One cause, many parts down
 - **A.** When parts fail on the same check (`postgres`, `valkey`), one incident names the cause and the parts it takes.
@@ -441,7 +441,7 @@ The roadmap: "the executor is designed new".
 ### E16. The venue's address changes
 - **A.** A `screens_refused` kind when screens of the event are refused by the venue IP check for 2 min, pointing to the emergency switch; Screen emits the fact (additive).
 - **B.** Leave it to the crew.
-- **Recommendation: A,** if the session keeps it in step 8; otherwise a `Follow-up:`.
+- **Recommendation: A,** if the session keeps it in step 10; otherwise a `Follow-up:`.
 - **Status · Recommended:** A, off by default as mockup 05 draws it: since #805 screens default to `internet` access, so the kind matters only where an event restricts it.
 
 ### E17. The bot moves while the last event is live

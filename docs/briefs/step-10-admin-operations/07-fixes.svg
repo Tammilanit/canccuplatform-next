@@ -177,7 +177,7 @@
 <text x="1502.85" y="681.86" font-size="13.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1469.79 1535.92">Copy</text>
 <rect x="1543.92" y="660" width="101.615" height="34" rx="10" fill="#1f2440" stroke="#616788" stroke-width="1"/>
 <text x="1594.72" y="681.86" font-size="13.5" fill="#f3f5ff" font-weight="600" text-anchor="middle" data-box="1543.92 1645.53">Download</text>
-<text x="2088" y="682" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="end" data-box="1376 2088">Superadmin only in step 8 (D12)</text>
+<text x="2088" y="682" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="end" data-box="1376 2088">Superadmin only in step 10 (D12)</text>
 <text x="2375" y="1050" font-size="16" fill="#374151" font-weight="600" text-anchor="middle" data-box="2180 2570">C · An auto-fix that gave up</text>
 <rect x="2170" y="150" width="410" height="864" rx="46" fill="#000000"/>
 <g clip-path="url(#c2)">
@@ -240,7 +240,7 @@
 <text x="1352" y="820" font-size="18" fill="#111827" font-weight="700" text-anchor="start" data-box="1352 2112">Notes</text>
 <circle cx="1365" cy="845" r="13" fill="#f59e0b"/>
 <text x="1365" y="850" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" data-box="1352 1378">1</text>
-<text x="1388" y="850" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1388 2112">Three typed auto-fix rules for step 8, the legacy engine&#x27;s rules as their spec: a trigger, a</text>
+<text x="1388" y="850" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1388 2112">Three typed auto-fix rules for step 10, the legacy engine&#x27;s rules as their spec: a trigger, a</text>
 <text x="1388" y="871" font-size="15" fill="#374151" font-weight="400" text-anchor="start" data-box="1388 2112">wait, a cap per 30 min, one &quot;gave up&quot; alert, never while muted (D11, E7).</text>
 <circle cx="1365" cy="901" r="13" fill="#f59e0b"/>
 <text x="1365" y="906" font-size="14" fill="#111827" font-weight="700" text-anchor="middle" data-box="1352 1378">2</text>

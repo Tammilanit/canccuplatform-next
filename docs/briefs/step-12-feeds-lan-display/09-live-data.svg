@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1210" width="1920" height="1210" font-family="system-ui, -apple-system, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif">
-  <title>Step 9 mockup 09: Screen studio, Live data</title>
+  <title>Step 12 mockup 09: Screen studio, Live data</title>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><clipPath id="c1"><rect x="32" y="130" width="1280" height="1050" rx="10"/></clipPath><clipPath id="c2"><rect x="1420" y="150" width="390" height="844" rx="38"/></clipPath></defs>
 <rect x="0" y="0" width="1920" height="1210" rx="0" fill="#f3f4f6"/>
 <text x="32" y="48" font-size="30" fill="#111827" font-weight="700" text-anchor="start">09 · Screen studio → Live data: what each feed does, and why a box shows nothing</text>
-<text x="32" y="80" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start">New in step 9 (U5). Feed cards in the shared card grid (amendment 3: 3 × 304 px at 1280); related panels in a band below; on a phone, one column in the same order.</text>
+<text x="32" y="80" font-size="18" fill="#6b7280" font-weight="400" text-anchor="start">New in step 12 (U5). Feed cards in the shared card grid (amendment 3: 3 × 304 px at 1280); related panels in a band below; on a phone, one column in the same order.</text>
 <text x="32" y="108" font-size="18" fill="#374151" font-weight="600" text-anchor="start">Use case: the organiser or crew checks the feeds before doors and when a box looks empty.</text>
 <g clip-path="url(#c1)">
 <rect x="32" y="130" width="1280" height="1050" rx="0" fill="#0b0d1a"/>

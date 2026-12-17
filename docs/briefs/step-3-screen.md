@@ -202,7 +202,7 @@ Verdicts follow [0020](../decisions/0020-best-of-old-freely-new.md) and the [can
 | Polling every second; reads that write | Push and a server-side tick replace them |
 | Loopback trust by Host header | Device token plus venue address |
 | The screen-embed message protocol, the pages message, the Ready message | Dropped by 0010; frames are sandboxed and silent |
-| Baseline web page with auto-registration on read | The LAN display page is step 9; nothing registers itself |
+| Baseline web page with auto-registration on read | The LAN display page is step 12; nothing registers itself |
 | The stream directive kind | Never built; Cast is its own track |
 | Admin password, sessions, login links, control and carousel bearer tokens | Central sign-in and rights |
 | Supervisor, systemd, Windows kiosk scripts, backfill CLIs, in-code migrations | Containers, the hosted VM, kit migrations; no legacy data (0004) |
@@ -330,7 +330,7 @@ The pack's recommendation, unchanged (L1). **Pulse is the body:** the room's liv
 - U8: the ticker is set from Studio and the crew remote in step 3; the bot follows in step 6.
 - U9: live agenda edits get a 2-minute undo, which says people get notified again.
 - U10: no backstage screen yet.
-- U11: each event has a language: English first, Finnish in step 10.
+- U11: each event has a language: English first, Finnish in step 14.
 
 **Live schedule editing (new in the session)**
 - Quick-add from a phone in a few taps: title; when ("now", "in 30 min", or a time); where; everything else defaulted.
@@ -359,7 +359,7 @@ The pack's recommendation, unchanged (L1). **Pulse is the body:** the room's liv
 - D4: windows are weekly or bound to run-of-show items.
 - D5: kinds don't switch layouts yet.
 - D6: a minimal, optional check-in page ships in step 3.
-- D7: crew alerts come in step 8.
+- D7: crew alerts come in step 10.
 - D8: video is MP4 and WebM only.
 - D9, D10: decks are PDF as well as PPTX, with font warnings.
 - D11: the photo carousel has upload.

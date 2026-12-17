@@ -238,7 +238,7 @@ One SQLite file (WAL, foreign keys on). The schema is created and migrated in co
 | `schedules` | `id`, `playlist_id`, `day_of_week`, `start_minute`, `end_minute`, `priority` | event (per zone) | Cascades |
 | `overrides` | `id`, `kind`, `playlist_id`, `asset_id`, `slide_number`, `expires_at`, `created_at`, `start_at_ms` | unused (drop) | — |
 | `settings` | `key`, `value` (keys below) | global → event, some device | — |
-| `adapter_snapshot` | singleton: `version`, `fetched_at`, `payload_json`, `display_last_success_at`, `updated_at` | global → event (feeds become events, step 9) | Overwritten |
+| `adapter_snapshot` | singleton: `version`, `fetched_at`, `payload_json`, `display_last_success_at`, `updated_at` | global → event (feeds become events, step 12) | Overwritten |
 | `worker_heartbeat` | singleton: `last_seen_at`, `last_cycle_at`, `last_error` | global (platform health) | Overwritten |
 | `admin_sessions` | `session_id`, `subject_type`, `discord_user_id`, `discord_username`, `user_agent_hash`, `binding_secret_hash`, created, last seen, idle and absolute expiry, `revoked_at` | global → dropped (central sign-in, 0013 item 10) | Never pruned |
 | `admin_consumed_login_links` | `jti`, `discord_user_id`, `consumed_at`, `token_expires_at` | dropped | Never pruned |
@@ -543,7 +543,7 @@ Verdicts: **as-is** (port the code and its tests, inject clock, zone and storage
 | Admin pages | rewrite | Astro and string-HTML clients; the pure view-models (week calendar, schedule insights, ADVT overlap, replace plan, diagnostics summary, status line, flash) are kept | admin, screen | 3 |
 | Admin auth (password, sessions, login links, rate limit) | drop | Central Discord sign-in and rights (0010, 0013 item 10) | — | 1, 2b |
 | Diagnostics, readiness and health endpoints | with changes | Per-tenant status view (0013 item 28); healthz follows the platform contract | screen | 3, 10 |
-| Alert webhook and log events | rewrite | Logs tagged with the tenant; alerts as events (step 8) | kit, admin | 8 |
+| Alert webhook and log events | rewrite | Logs tagged with the tenant; alerts as events (step 10) | kit, admin | 8 |
 | Runtime and SQLite layer, in-code migrations | drop | Postgres migrations with the kit (0010) | — | — |
 | Supervisor, systemd, Tailscale scripts, Windows kiosk setup | drop | Containers and the hosted VM (0010, 0011) | — | — |
 | Backfill CLIs (resize, video length) | drop | No legacy data is migrated (0004); the same logic runs at upload | — | — |

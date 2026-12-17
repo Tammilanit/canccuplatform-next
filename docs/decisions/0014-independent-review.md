@@ -26,5 +26,5 @@ The `claude-review` CI check ran on a personal account's usage limits, so it cou
 - Fork PRs: a maintainer arranges the review.
 
 ## Known limits
-- **Same OS user.** Authors and the reviewer currently run as the same OS user on the VM ([0012](0012-development-on-the-vm.md)), so an author session could read the reviewer token (from a file or another process's environment) and post a verdict as `REVIEWER_LOGIN`. Mitigations: deny rules in the Claude settings keep author sessions away from the token and other processes; the reviewer moves to its own OS user that alone holds the token, a privileged-setup task done before the freeze, in roadmap step 10 (Hardening).
+- **Same OS user.** Authors and the reviewer currently run as the same OS user on the VM ([0012](0012-development-on-the-vm.md)), so an author session could read the reviewer token (from a file or another process's environment) and post a verdict as `REVIEWER_LOGIN`. Mitigations: deny rules in the Claude settings keep author sessions away from the token and other processes; the reviewer moves to its own OS user that alone holds the token, a privileged-setup task done before the freeze, in roadmap step 14 (Hardening).
 - **The gate's own limits** are in [0016](0016-merge-policy.md), Known limits.

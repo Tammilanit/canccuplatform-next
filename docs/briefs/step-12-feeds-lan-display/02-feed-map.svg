@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1000" width="1920" height="1000" font-family="system-ui, -apple-system, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif">
-  <title>Step 9 mockup 02: the feed map</title>
+  <title>Step 12 mockup 02: the feed map</title>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
 <rect x="0" y="0" width="1920" height="1000" rx="0" fill="#f3f4f6"/>
 <text x="32" y="48" font-size="30" fill="#111827" font-weight="700" text-anchor="start">02 · The feed map: which module feeds which box, and who builds each part</text>
@@ -70,13 +70,13 @@
 <text x="1306" y="370" font-size="16" fill="#374151" font-weight="400" text-anchor="start">food_status (several orders)</text>
 <rect x="1280" y="407" width="600" height="1" rx="0" fill="#d1d5db"/>
 <rect x="1280" y="425" width="16" height="16" rx="4" fill="#ffc94d"/>
-<text x="1306" y="439" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Step 9 wires the feed</text>
+<text x="1306" y="439" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Step 12 wires the feed</text>
 <text x="1306" y="467" font-size="16" fill="#374151" font-weight="400" text-anchor="start">stats, activity_graph, today_numbers (bot counts); now_playing</text>
 <text x="1306" y="490" font-size="16" fill="#374151" font-weight="400" text-anchor="start">(names opt-in); hot_game and card art (covers); bracket, leaderboard,</text>
 <text x="1306" y="513" font-size="16" fill="#374151" font-weight="400" text-anchor="start">countdown&#x27;s game and teams_left; checkin_qr for a session</text>
 <rect x="1280" y="550" width="600" height="1" rx="0" fill="#d1d5db"/>
 <rect x="1280" y="568" width="16" height="16" rx="4" fill="#3ddcff"/>
-<text x="1306" y="582" font-size="18" fill="#111827" font-weight="700" text-anchor="start">New in step 9</text>
+<text x="1306" y="582" font-size="18" fill="#111827" font-weight="700" text-anchor="start">New in step 12</text>
 <text x="1306" y="610" font-size="16" fill="#374151" font-weight="400" text-anchor="start">top_games, voice_rooms (its view-model), tournament_progress, the</text>
 <text x="1306" y="633" font-size="16" fill="#374151" font-weight="400" text-anchor="start">HOT, VOICE and SPIKE chips, milestones; the LAN board layout; Live</text>
 <text x="1306" y="656" font-size="16" fill="#374151" font-weight="400" text-anchor="start">data in Screen studio</text>
@@ -94,9 +94,9 @@
 <rect x="600" y="940" width="16" height="16" rx="4" fill="#3ee39a"/>
 <text x="626" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">built or planned elsewhere</text>
 <rect x="900" y="940" width="16" height="16" rx="4" fill="#ffc94d"/>
-<text x="926" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">step 9 builds the consumer</text>
+<text x="926" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">step 12 builds the consumer</text>
 <rect x="1200" y="940" width="16" height="16" rx="4" fill="#3ddcff"/>
-<text x="1226" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">new in step 9</text>
+<text x="1226" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">new in step 12</text>
 <rect x="1500" y="940" width="16" height="16" rx="4" fill="#9ca3af"/>
 <text x="1526" y="954" font-size="16" fill="#374151" font-weight="400" text-anchor="start">waits for another track</text>
 </svg>

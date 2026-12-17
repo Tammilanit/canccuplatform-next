@@ -23,7 +23,7 @@ Words used here: a **part** is one module as people meet it (Food is the pizza m
 ### P3. When it is built
 - **A.** All before the step 5 gate.
 - **B.** The design before the step 5 gate (this pack and its plan); Food's move and switch in step 5's polish; the homes, the switch and event basics as their own packages right after; People when the bot's presence read exists.
-- **C.** All after step 8.
+- **C.** All after step 10.
 - **Recommendation: B.** The PO asked for the design before the gate; building every part before it would hold the gate on pages it does not need.
 
 ## Who uses it and how (U)
@@ -111,7 +111,7 @@ Words used here: a **part** is one module as people meet it (Food is the pizza m
 - **A.** A search in the header that finds any setting, part or person and jumps there.
 - **B.** No search; the menu and the tabs are enough.
 - **C.** Later, after the move.
-- **Recommendation: C.** Worth it once settings are spread over modules, but not needed to ship the move; a `Roadmap note:` for step 10.
+- **Recommendation: C.** Worth it once settings are spread over modules, but not needed to ship the move; a `Roadmap note:` for step 14.
 
 ### L7. The side menu
 - **A.** Control center and Crew desk at the top; then the parts the event has switched on (Run of show, Food, Tournament, Moments, Notifications, Screen studio, Theme studio); then Event (People, Modules, Event basics, Event profile, Health, Integrations).

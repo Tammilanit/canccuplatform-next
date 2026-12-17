@@ -96,7 +96,7 @@
 <circle cx="1310.0" cy="500.0" r="3" fill="#f59e0b"/>
 <text x="1324.0" y="505.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="530">Every later event reuses it: the second event costs an afternoon.</text>
 <circle cx="1310.0" cy="529.0" r="3" fill="#f59e0b"/>
-<text x="1324.0" y="534.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="530">Builds on what steps 8–10 make (clone, alerts, pre-flight, restore,</text>
+<text x="1324.0" y="534.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="530">Builds on what steps 10, 12 and 14 make (clone, alerts, pre-flight, restore,</text>
 <text x="1324.0" y="555.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="530">channels).</text>
 <circle cx="1310.0" cy="579.0" r="3" fill="#f59e0b"/>
 <text x="1324.0" y="584.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="530">No load harness: the large event still needs one later (backlog).</text>

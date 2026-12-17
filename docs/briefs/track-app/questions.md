@@ -378,7 +378,7 @@ A new key breaks every push subscription (the notify module's README).
 - **Recommendation: A.**
 
 ### O5. The privacy centre's deadline
-- **A.** It is in place before the dress rehearsal (step 11), as the roadmap says, and the track's order puts it right after the signed-in hub.
+- **A.** It is in place before the dress rehearsal (step 15), as the roadmap says, and the track's order puts it right after the signed-in hub.
 - **B.** Whenever.
 - **Recommendation: A.** The track's only date-bound item ([mockup 13](13-privacy-centre.svg)).
 
@@ -411,7 +411,7 @@ A new key breaks every push subscription (the notify module's README).
 - **Recommendation: A.**
 
 ### P2. The order
-- **A.** The guest hub and alerts first (they need nothing beyond step 3); the signed-in hub after #52 and #150 (Go public); the privacy centre right after it and before step 11; Play after step 6's bot read API; reactions after step 4 and the signed-in hub; the recap last.
+- **A.** The guest hub and alerts first (they need nothing beyond step 3); the signed-in hub after #52 and #150 (Go public); the privacy centre right after it and before step 15; Play after step 6's bot read API; reactions after step 4 and the signed-in hub; the recap last.
 - **B.** The epic's order, one at a time.
 - **Recommendation: A** ([brief, Order](../track-app.md#order-a-sketch-for-the-planner)).
 
