@@ -25,6 +25,7 @@ settings:
   # The Discord page's dev DM allowlist writes it (contracts/bot.md, Direct messages; #1038).
   - key: dev_dm_allowlist
     type: list
+    format: discord_id
     label: Who gets DMs on a dev host (Discord user ids)
     short: Dev DM allowlist
     help: "Only on a dev host: the bot sends DMs to these Discord accounts and drops every other one. Empty: nobody. A release host ignores it."

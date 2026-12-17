@@ -76,6 +76,25 @@ def test_values_must_fit_the_zone_list_and_the_format() -> None:
         one(type="string", format="color", default="red")
 
 
+def test_a_discord_id_format_holds_a_list_of_bare_ids() -> None:
+    """#1258: a Discord account typed in another form (`<@id>`, a name) is refused on save,
+    instead of being kept and silently skipped by the bot."""
+    ids = one(type="list", format="discord_id", default=[])
+    assert check_values([ids], {"k": ["100000000000000701", "12345678901234567890"]}) is None
+    for bad in ("<@100000000000000701>", "Alice", "1234", " 100000000000000701"):
+        assert check_values([ids], {"k": [bad]}) == "k must list Discord user ids (17 to 20 digits)"
+    with pytest.raises(DeclarationError, match="format only applies to string"):
+        one(type="list", items="integer", format="discord_id", default=[])
+    with pytest.raises(DeclarationError, match="format only applies to string"):
+        one(type="list", format="url", default=[])
+
+
+def test_the_bots_dev_allowlist_takes_only_discord_ids() -> None:
+    declared = load_declarations(DECLARATIONS)["bot"].settings
+    assert check_values(declared, {"dev_dm_allowlist": ["100000000000000701"]}) is None
+    assert check_values(declared, {"dev_dm_allowlist": ["<@100000000000000701>"]}) is not None
+
+
 # The zone list
 
 
