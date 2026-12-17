@@ -129,6 +129,12 @@ describe("the activity graph over the bot's hours", () => {
     expect(cells.filter((c) => c.state === "peak")).toEqual([{ level: 10, state: "peak" }]);
   });
 
+  it("names the hours of a graph over more than a day that has no day's change yet (#1257)", () => {
+    const today = eventHours().filter((h) => Date.parse(h.hour) >= Date.parse("2026-03-14T12:00:00Z")); // prettier-ignore
+    const g = graph({ window: 48 }, { activity: { hours: today, window_hours: 96 } });
+    expect(g.points.flatMap((p) => (p.tick_text === undefined ? [] : [p.tick_text]))).toEqual(["12:00"]); // prettier-ignore
+  });
+
   it("names the window of an hour by day that is not the whole event's (#1257)", () => {
     const g = graph({ metric: "games", window: 48, type: "hour_by_day" });
     expect(g.label).toBe("Games · hour by day · 48 h");
