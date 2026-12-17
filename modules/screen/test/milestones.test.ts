@@ -71,10 +71,10 @@ describe.skipIf(!DATABASE_URL)("the milestones an event reached", () => {
     others_hours: 10,
     total_hours: 1250,
   };
-  const compose = (tenant: string, writes: boolean) =>
+  const compose = (tenant: string, writes: boolean, answer = hours) =>
     withTenant(tenant, () =>
       contentFacts(
-        { db: h.db, kv: new MemoryKv(() => NOW), sources: { ...noSources, botGameHours: () => Promise.resolve(hours) } }, // prettier-ignore
+        { db: h.db, kv: new MemoryKv(() => NOW), sources: { ...noSources, botGameHours: () => Promise.resolve(answer) } }, // prettier-ignore
         { tenant_id: tenant, flags: {}, time_zone: "UTC" } as unknown as TenantContext,
         "main",
         new Set(["milestone"]),
@@ -99,5 +99,16 @@ describe.skipIf(!DATABASE_URL)("the milestones an event reached", () => {
     expect((await kept("delta")).rows).toEqual([]);
     await compose("delta", true);
     expect((await compose("delta", false)).facts.milestone).toMatchObject({ value: 1000 });
+  });
+
+  // The full screen's top game sits under "since the doors opened" (#1242): the window's player-
+  // hours are the doors' only while the window reaches back to them.
+  it("gives the top game's hours since the doors, never the window's (#1242)", async () => {
+    const doors = "2025-12-29T12:00:00Z"; // 72 hours ago, the window 24
+    const { facts } = await compose("epsilon", true, { ...hours, since: doors });
+    expect(facts.milestone).toMatchObject({ since: doors, top_game: { name: "Demo Game", hours: null } }); // prettier-ignore
+    // The doors 12 hours ago: the window holds every count since, so its hours are the doors'.
+    const whole = await compose("epsilon", true);
+    expect(whole.facts.milestone).toMatchObject({ top_game: { name: "Demo Game", hours: 30 } });
   });
 });

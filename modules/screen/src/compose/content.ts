@@ -27,8 +27,8 @@ import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readMessages } from "./messages.js";
 import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
-import { countedSince, readGameHours, topGamesView } from "./top-games.js";
-import type { Sources } from "./sources.js";
+import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
+import type { BotGameHours, Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
 /**
@@ -36,7 +36,8 @@ import type { ZoneFacts } from "./widgets.js";
  * asked for again this soon, rather than left expired on screen until the next refresh.
  */
 export const ROTATE_RETRY_MS = 1000;
-const DAY_MS = 24 * 3600_000;
+const HOUR_MS = 3600_000;
+const DAY_MS = 24 * HOUR_MS;
 
 export async function readPlaying(
   c: SqlClient,
@@ -127,6 +128,23 @@ export function entriesOf(
 /** The props of every `photo` entry. */
 export const photoProps = (entries: readonly WidgetEntry[]): Props[] =>
   entries.filter((e) => e.widget === "photo").map((e) => e.props ?? {});
+
+/**
+ * What "since the doors" counts (#1242): every count from the bot's statistics reset on, whatever
+ * its window, for the `hours` milestone, its full screen's line and tiles and its box. `played`:
+ * the bot's `total_hours` (#960). The top game's hours only while the window reaches back to the
+ * doors, so its sum is theirs; else its name alone, as the bot keeps no game's hours since them.
+ */
+export function sinceTheDoors(answer: BotGameHours | null, nowMs: number) {
+  const game = answer?.games[0];
+  // Screen's clock is at or past the read's, so this window starts no earlier than the bot's.
+  const whole = answer != null && nowMs - answer.window_hours * HOUR_MS <= countsFromMs(answer);
+  return {
+    since: answer?.since ?? null,
+    played: answer?.total_hours ?? null,
+    top_game: game === undefined ? null : { name: game.name, hours: whole ? Math.round(game.player_hours) : null }, // prettier-ignore
+  };
+}
 
 export interface ContentDeps {
   db: Db;
@@ -241,18 +259,15 @@ export async function contentFacts(
   }
   if (marks) {
     // From the reset on, not the window's sum: a window shorter than the event would miss marks.
-    const played = hours?.answer?.total_hours ?? null;
+    const { played, ...doors } = sinceTheDoors(hours?.answer ?? null, nowMs);
     // The live `online` count, as the Right now box draws it; none once the bot's counts stopped.
     const live = statsView(await readCounts(deps.kv, nowMs), null, ctx.time_zone, nowMs)?.online;
     const online = typeof live === "number" ? live : null;
     const counts = { online, hours: played };
     const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes));
     const card = milestoneView(reached, nowMs);
-    // The doors (the bot's statistics reset) and the top game, for the full screen's line and
-    // facts (#1184, r5-03).
-    const game = hours?.answer?.games[0];
-    const extra = { since: hours?.answer?.since ?? null, top_game: game === undefined ? null : { name: game.name, hours: Math.round(game.player_hours) } }; // prettier-ignore
-    facts.milestone = card.view === null ? null : { ...card.view, ...extra };
+    // The doors and the top game, for the full screen's line and facts (#1184, r5-03).
+    facts.milestone = card.view === null ? null : { ...card.view, ...doors };
     if (card.changesAt !== null) changes.push(card.changesAt);
     if (hours?.changesAt != null) changes.push(hours.changesAt);
   }

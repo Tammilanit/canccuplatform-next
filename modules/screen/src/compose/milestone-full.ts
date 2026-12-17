@@ -55,6 +55,12 @@ function fullUntil(facts: ZoneFacts): number | null {
   return Number.isFinite(reached) && reached <= now && now < until ? until : null;
 }
 
+/** The top game's tile: its hours since the doors, or its name alone without them (#1242). */
+const topTile = (name: string, hours: unknown) =>
+  typeof hours === "number"
+    ? { value: `${thousands(hours)} h`, label: `${name}, the most` }
+    : { value: name, label: "the most played" };
+
 export function milestoneClaim(facts: ZoneFacts): Override | null {
   const m = facts.milestone;
   const until = fullUntil(facts);
@@ -66,7 +72,7 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
   const top = m.top_game as { name?: unknown; hours?: unknown } | null | undefined;
   const doors = doorsOf(m);
   const tiles = [
-    ...(typeof top?.name === "string" && typeof top.hours === "number" ? [{ value: `${thousands(top.hours)} h`, label: `${top.name}, the most` }] : []), // prettier-ignore
+    ...(typeof top?.name === "string" ? [topTile(top.name, top.hours)] : []),
     ...(typeof online === "number" ? [{ value: thousands(online), label: "online now" }] : []),
     ...(next === null ? [] : [{ value: kind === "hours" ? `${thousands(next)} h` : thousands(next), label: "the next mark" }]), // prettier-ignore
   ];
