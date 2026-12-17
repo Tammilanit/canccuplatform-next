@@ -132,8 +132,8 @@ export async function removePhoto(
 }
 
 /**
- * A write that failed: the picture goes, even when tenants cannot be asked (it cannot have moved
- * yet unless the request ran past a mover round, and then the bucket copy is an orphan to sweep).
+ * A write that failed, or a file its replacement's commit left behind: the picture goes, even when
+ * tenants cannot be asked. Only a copy already in the event's bucket then stays, an orphan to sweep.
  */
 export async function discardPhoto(
   deps: { filesDir: string; files: EventFiles },

@@ -12,6 +12,7 @@ superadmin's targets (`set_by = 'platform'`) may be private: a MinIO at the venu
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import ipaddress
 import secrets
 import socket
@@ -97,7 +98,9 @@ async def connection_test(
     now: datetime,
 ) -> dict[str, Any]:
     """Test connection: PUT 16 bytes, HEAD them back, DELETE them. Answers `{"ok": true}` or the
-    first step that failed and its code, never the bucket's own text."""
+    first step that failed and its code, never the bucket's own text. The PUT's ETag must be the
+    MD5 of the bytes, as the mover checks every copy by it: a bucket that answers another (KMS
+    encryption) would pass here and then never take a file."""
     step = "resolve"
     try:
         address = await check(target, set_by=set_by, resolve=resolve, refused_hosts=refused_hosts)
@@ -113,11 +116,13 @@ async def connection_test(
     put_done = False
     try:
         step = "put"
-        await s3.put(client, target, key, body(), 16, now, address=address, wait=STEP_SECONDS)
+        etag = await s3.put(
+            client, target, key, body(), 16, now, address=address, wait=STEP_SECONDS
+        )
         put_done = True
         step = "head"
         size = await s3.head(client, target, key, now, address=address, wait=STEP_SECONDS)
-        if size != 16:
+        if size != 16 or etag.lower() != hashlib.md5(data, usedforsecurity=False).hexdigest():
             raise s3.S3Error("integrity")
     except s3.S3Error as e:
         failure = {"ok": False, "step": step, "code": e.code}

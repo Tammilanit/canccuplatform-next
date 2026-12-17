@@ -17,6 +17,7 @@ import hashlib
 import logging
 import os
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Any
 
 from canccu_kit import tenant_file, tenant_scope
@@ -46,12 +47,13 @@ async def run_due(d: Deps, *, batch: int = 8) -> None:
                 " WHERE state IN ('pending', 'deleting') AND next_try_at <= now()"
                 " AND (claimed_until IS NULL OR claimed_until < now())"
                 " ORDER BY next_try_at LIMIT $1 FOR UPDATE SKIP LOCKED)"
-                " RETURNING module, path, bytes, generation, target_id, state",
+                " RETURNING module, path, bytes, generation, target_id, state, claimed_until",
                 batch,
             )
+        held = {(r["module"], r["path"]): r["claimed_until"] for r in rows}
         for i, row in enumerate(rows):
-            if not await _renew(d, tid, rows[i:]):
-                continue  # the claim lapsed and another container may hold the row now
+            if not await _renew(d, tid, rows[i:], held):
+                continue  # the claim lapsed, and another container may hold the row now
             try:
                 if row["state"] == "pending":
                     await _upload(d, tid, row)
@@ -64,21 +66,33 @@ async def run_due(d: Deps, *, batch: int = 8) -> None:
                 await _failed(d, tid, row, "failed")
 
 
-async def _renew(d: Deps, tid: str, rows: list[Any]) -> bool:
+async def _renew(d: Deps, tid: str, rows: list[Any], held: dict[tuple[str, str], datetime]) -> bool:
     """Extends the claim of this batch's unfinished rows before each row, so the claim never
     lapses under a batch that takes longer than it (8 uploads of up to UPLOAD_SECONDS each).
-    False when the first row's claim already lapsed: it is left to whoever claimed it since."""
+    False when the first row's claim already lapsed: it is left to whoever claimed it since.
+    `held` is the `claimed_until` this container last set on each row, which is how a claim is
+    told apart from another container's that came after a lapse (now() differs per transaction)."""
+    mine = [r for r in rows if (r["module"], r["path"]) in held]
     async with d.db.tenant(tid) as conn:
         kept = await conn.fetch(
-            "UPDATE storage_items SET claimed_until = now() + interval '" + CLAIM + "'"
-            " WHERE claimed_until > now() AND (module, path, generation) IN"
-            " (SELECT * FROM unnest($1::text[], $2::text[], $3::bigint[]))"
-            " RETURNING module, path",
-            [r["module"] for r in rows],
-            [r["path"] for r in rows],
-            [r["generation"] for r in rows],
+            "UPDATE storage_items s SET claimed_until = now() + interval '" + CLAIM + "'"
+            " FROM unnest($1::text[], $2::text[], $3::bigint[], $4::timestamptz[])"
+            " AS u(module, path, generation, held)"
+            " WHERE s.module = u.module AND s.path = u.path AND s.generation = u.generation"
+            " AND s.claimed_until = u.held AND s.claimed_until > now()"
+            " RETURNING s.module, s.path, s.claimed_until",
+            [r["module"] for r in mine],
+            [r["path"] for r in mine],
+            [r["generation"] for r in mine],
+            [held[(r["module"], r["path"])] for r in mine],
         )
-    return any((k["module"], k["path"]) == (rows[0]["module"], rows[0]["path"]) for k in kept)
+    lost = {(r["module"], r["path"]) for r in mine}
+    for k in kept:
+        held[(k["module"], k["path"])] = k["claimed_until"]
+        lost.discard((k["module"], k["path"]))
+    for key in lost:
+        del held[key]
+    return (rows[0]["module"], rows[0]["path"]) in held
 
 
 async def _target(d: Deps, tid: str, target_id: int) -> tuple[s3.Target, str]:
@@ -144,8 +158,9 @@ async def _upload(d: Deps, tid: str, row: Any) -> None:
             row["generation"],
         )
         if done is None:
-            # The module deleted or replaced the file during the upload: its call wins. The
-            # object just written goes, unless a new offer will write the key again anyway.
+            # The module deleted or replaced the file during the upload, or the event's storage
+            # changed: that call wins. The object just written goes, unless a new offer will
+            # write the key in this bucket again anyway.
             await conn.execute(
                 "INSERT INTO storage_items (module, path, bytes, target_id, state)"
                 " VALUES ($1, $2, 0, $3, 'deleting') ON CONFLICT DO NOTHING",
@@ -153,12 +168,22 @@ async def _upload(d: Deps, tid: str, row: Any) -> None:
                 path,
                 row["target_id"],
             )
-            return
-        await conn.execute(
-            "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0) WHERE module = $1",
-            module,
-            done,
-        )
+            elsewhere = await conn.fetchval(
+                "SELECT 1 FROM storage_items WHERE module = $1 AND path = $2 AND target_id <> $3",
+                module,
+                path,
+                row["target_id"],
+            )
+        else:
+            await conn.execute(
+                "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0) WHERE module = $1",
+                module,
+                done,
+            )
+    if done is None:
+        if elsewhere:  # its row waits for the new bucket now: none is left to delete this copy
+            await s3.delete(d.buckets.http, target, key, core.now(), address=address)
+        return
     # After the commit: a reader that finds the file gone asks for the bucket copy instead.
     try:
         os.unlink(local)

@@ -58,8 +58,8 @@ STEPS = {
     "delete": " while deleting it",
 }
 REFUSALS = {
-    "secret_required": "Type the secret key again: the endpoint, bucket or access key changed, "
-    "and the saved key goes only where it was tested.",
+    "secret_required": "Type the secret key again: the endpoint, bucket, prefix or access key "
+    "changed, and the saved key goes only where it was tested.",
     "rate_limited": "Too many tests: at most 10 tests in 10 minutes. Wait a few minutes and try "
     "again.",
     "version_conflict": "Someone changed this meanwhile. What you typed is kept here (the secret "
@@ -251,7 +251,7 @@ def storage_section(session: Session, data: EventData, retry: Retry | None) -> s
 
 def setting(typed: Mapping[str, str]) -> dict[str, Any]:
     """A `StorageSetting` from the form; an empty secret is left out, so tenants keeps the one
-    it has (for the same endpoint, bucket and key only)."""
+    it has (for the same endpoint, bucket, prefix and key only)."""
     if typed.get("storage_kind") != "s3":
         return {"kind": "platform"}
     prefix = typed.get("prefix", "").strip().strip("/")

@@ -103,9 +103,12 @@ async def forget(request: Request) -> Response:
             )
             return JSONResponse({"local": True})
         if row["state"] == "stored":
+            # Less what the module's release could not take, when it came first (storage.release).
             await conn.execute(
                 "INSERT INTO storage_counts (module, bytes) VALUES ($1, $2) ON CONFLICT"
-                " (tenant_id, module) DO UPDATE SET bytes = storage_counts.bytes + EXCLUDED.bytes",
+                " (tenant_id, module) DO UPDATE SET bytes = storage_counts.bytes"
+                " + GREATEST(EXCLUDED.bytes - storage_counts.released_early, 0),"
+                " released_early = GREATEST(storage_counts.released_early - EXCLUDED.bytes, 0)",
                 module,
                 row["bytes"],
             )

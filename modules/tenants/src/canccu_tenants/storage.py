@@ -134,8 +134,14 @@ async def release(request: Request) -> Response:
     _check_owner(request, module)
     async with d.db.tenant(tid) as conn:
         row = await _quota(conn, tid)
+        # What the count could not take may be a moved file's bytes, released before its forget
+        # counts them again (screen's order): kept for that forget, at most the moved files' bytes.
         await conn.execute(
-            "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0) WHERE module = $1",
+            "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0),"
+            " released_early = LEAST(released_early + GREATEST($2 - bytes, 0),"
+            " (SELECT coalesce(sum(i.bytes), 0)::bigint FROM storage_items i"
+            " WHERE i.module = $1 AND i.state = 'stored'))"
+            " WHERE module = $1",
             module,
             size,
         )
@@ -164,7 +170,7 @@ async def set_count(request: Request) -> Response:
         )
         await conn.execute(
             "INSERT INTO storage_counts (module, bytes) VALUES ($1, $2) ON CONFLICT"
-            " (tenant_id, module) DO UPDATE SET bytes = EXCLUDED.bytes",
+            " (tenant_id, module) DO UPDATE SET bytes = EXCLUDED.bytes, released_early = 0",
             module,
             max(size - moved, 0),
         )
