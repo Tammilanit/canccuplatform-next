@@ -14,7 +14,7 @@ from canccu_kit.ui import esc, notice
 from .declarations import Group, Setting
 from .forms import control_value, field_html, label_parts
 from .pages import BASE
-from .previews import previews_html
+from .previews import preview_button, previews_html
 
 UNANSWERED = "The platform didn't answer. Your change is still in the form."
 
@@ -95,13 +95,13 @@ def settings_form(
     is saved; `href` is the form's own page, where Undo goes without the script."""
     by_key = {s.key: s for s in settings}
     cards = "".join(
-        f'<section class="canccu-card{" canccu-card--previews" if g.previews else ""}">'
-        f'<h2 class="canccu-card__title">{esc(g.label)}</h2>'
+        f'<section class="canccu-card"><h2 class="canccu-card__title">{esc(g.label)}</h2>'
         + (f'<p class="canccu-card__desc">{esc(g.description)}</p>' if g.description else "")
         + f'<div class="canccu-form">{_fields([by_key[k] for k in g.keys], values, stored)}'
-        f"</div>{previews_html(g.previews)}</section>"
+        "</div></section>"
         for g in groups
     )
+    previews = tuple(p for g in groups for p in g.previews)
     # Saved and a change are never shown together (sheet 4): the script hides Saved at the first
     # edit, and keeps the unanswered notice for a save that never reached the platform.
     notices = (
@@ -125,14 +125,23 @@ def settings_form(
     bar = (
         '<div class="canccu-savebar" data-canccu-savebar>'
         f'<span class="canccu-savebar__text" data-canccu-count>{words}</span>'
+        f"{preview_button() if previews else ''}"
         f'<a class="canccu-button canccu-button--ghost" href="{esc(href)}" data-canccu-undo>'
         "Undo</a>"
         '<button class="canccu-button canccu-button--primary" data-canccu-save>'
         f"{'Save again' if failed else 'Save'}</button></div>"
     )
-    return (
+    form = (
         '<form method=post class="canccu-settings" data-canccu-settings>'
         f"<input type=hidden name=settings_version value={version}>{bases}{notices}{cards}{bar}"
         "</form>"
-        f'<script src="{BASE}/static/settings.js" defer></script>'
     )
+    if previews:
+        # What the hall sees in the page's right column, beside the whole form (r5-08a).
+        form = f'<div class="canccu-settings-layout">{form}{previews_html(previews)}</div>'
+    return f'{form}<script src="{BASE}/static/settings.js" defer></script>'
+
+
+def has_previews(groups: list[Group]) -> bool:
+    """A form with what the hall sees beside it needs the page's full width."""
+    return any(g.previews for g in groups)

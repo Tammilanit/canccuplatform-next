@@ -46,6 +46,8 @@ describe("the milestone's full screen", () => {
       fx: { kinds: "fireworks-confetti-sparkles", from: at(0).toISOString() },
     });
     expect(claim?.content.full).toMatchObject({ tiles: [{ value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
+    // It covers the header, so it draws the date and the clock itself, top right (#1240, r5-03).
+    expect(claim?.content.head_clock).toBe(true);
   });
 
   it("then returns to its box: no claim, and the zone is built again at the turn", () => {

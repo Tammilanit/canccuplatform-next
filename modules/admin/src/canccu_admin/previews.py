@@ -1,72 +1,89 @@
-""" "What the hall sees" beside a settings card (#1184, frame r5-08a): a small sketch of each screen
-a group's timings lead to, so the organiser sees what a value changes. Drawn here as SVG in the
-form's own colours (no screenshots to keep in step with the screens): the full-screen poster,
-the Dashboard with the warm box after it, and the takeover's final stretch."""
+""" "What the hall sees" in the Settings page's right column (#1184, #1240, frame r5-08a): a mini
+screen for each screen a group's timings lead to, so the organiser sees what a value changes.
+Drawn by the page itself in the event's colours and faces (the admin tokens the page already
+links), never a live screen, a screenshot or a frame in the form: the full-screen poster, the
+Dashboard with the food box after it, and the last call's final stretch (packages/ui's
+`canccu-mini`). Their words are the demo event's, as the frame shows them."""
 
 from __future__ import annotations
 
 from canccu_kit.ui import esc
 
-# Each look in a 160 by 90 frame: rectangles as (x, y, w, h, class).
-_LOOKS: dict[str, tuple[tuple[int, int, int, int, str], ...]] = {
-    # "Pizza is here", first minute: the title, the art, the names, the QR, the ticker.
+# Screen studio's zones: a zone's editor holds "Preview on a screen…" (contracts/screen.md).
+PREVIEW_HREF = "/admin/screen/zones"
+
+
+def _el(cls: str, text: str = "", tag: str = "span") -> str:
+    return f'<{tag} class="canccu-mini__{cls}">{text}</{tag}>'
+
+
+_TICKER = _el("ticker", _el("chip", "Info") + "Quiet hours in the hall · Water at the info desk")
+_QR = _el("qr")
+
+_FACTS = _el("line", "14 pizzas for 11 people") + _el("place", "Collect at the info desk")
+_BOXES = "".join(
+    _el("box", _el("label", label))
+    for label in ("Run of show", "Online", "Rooms", "Top games", "Right now")
+)
+_FOOD_BOX = _el(
+    "box canccu-mini__box--warm", _el("label", "Food") + _el("line", "Pizza is here") + _QR
+)
+_NAMES = "".join(
+    _el("name", n) for n in ("Nova", "Pike", "Vega", "Juno", "Lynx", "Orion", "Talos", "Wren")
+)
+
+# Each look as the frame's thumbnail draws it (r5-01, r5-02, r5-09c), at the screen's 16:9.
+_LOOKS: dict[str, str] = {
     "poster": (
-        (8, 10, 92, 14, "lit"),
-        (8, 30, 34, 34, "warm"),
-        (48, 32, 56, 6, "line"),
-        (48, 44, 70, 6, "line"),
-        (48, 56, 50, 6, "line"),
-        (126, 30, 26, 26, "qr"),
-        (4, 78, 152, 8, "line"),
+        _el("top", _el("chip", "Food") + "Order 2 · Demo Pizzeria")
+        + _el("clock", "23:31")
+        + _el("title", "Pizza is here!", "strong")
+        + _el("pizza")
+        + _el("facts", _FACTS)
+        + _QR
+        + _TICKER
     ),
-    # After it: the Dashboard's boxes, the food box warm in its corner.
     "dashboard": (
-        (4, 4, 74, 8, "line"),
-        (82, 4, 74, 8, "line"),
-        (4, 16, 48, 28, "box"),
-        (56, 16, 48, 28, "box"),
-        (108, 16, 48, 28, "box"),
-        (4, 48, 48, 26, "box"),
-        (56, 48, 48, 26, "box"),
-        (108, 48, 48, 26, "warm"),
-        (4, 78, 152, 8, "line"),
+        _el("head", "Demo Event") + _el("head", "23:36") + _el("grid", _BOXES + _FOOD_BOX) + _TICKER
     ),
-    # The last call's final stretch: the big countdown, its bar, the names, the QR.
     "final": (
-        (8, 8, 40, 6, "lit"),
-        (8, 18, 96, 26, "warm"),
-        (8, 48, 96, 3, "lit"),
-        (8, 56, 28, 5, "line"),
-        (42, 56, 28, 5, "line"),
-        (76, 56, 28, 5, "line"),
-        (8, 66, 28, 5, "line"),
-        (42, 66, 28, 5, "line"),
-        (116, 18, 36, 36, "qr"),
+        _el("top", _el("chip", "Last chance") + "Sign-up closes 22:58")
+        + _el("clock", "22:53")
+        + _el("count", "04:49", "strong")
+        + _el("bar")
+        + _el("names", _NAMES)
+        + _QR
     ),
 }
 
 
-def _sketch(look: str, caption: str) -> str:
-    rects = "".join(
-        f'<rect class="canccu-previews__{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="2"/>'
-        for x, y, w, h, kind in _LOOKS[look]
-    )
+def _mini(look: str, caption: str) -> str:
+    # One picture to a screen reader: the caption names it, its words are the frame's dummy text.
     return (
-        f'<svg class="canccu-previews__sketch" viewBox="0 0 160 90" role="img" '
-        f'aria-label="{esc(caption)}">{rects}</svg>'
+        f'<div class="canccu-mini canccu-mini--{look}" role="img" aria-label="{esc(caption)}">'
+        f'<div class="canccu-mini__screen" aria-hidden="true">{_LOOKS[look]}</div></div>'
     )
 
 
 def previews_html(previews: tuple[tuple[str, str], ...]) -> str:
-    """The column of sketches with their captions, or nothing for a group without previews."""
+    """The card of mini screens with their captions above them, or nothing without previews."""
     if not previews:
         return ""
     figures = "".join(
-        f'<figure class="canccu-previews__item">{_sketch(look, caption)}'
-        f"<figcaption>{esc(caption)}</figcaption></figure>"
+        f'<figure class="canccu-previews__item"><figcaption>{esc(caption)}</figcaption>'
+        f"{_mini(look, caption)}</figure>"
         for caption, look in previews
     )
     return (
-        '<aside class="canccu-previews">'
-        f'<h3 class="canccu-previews__title">What the hall sees</h3>{figures}</aside>'
+        '<aside class="canccu-card canccu-previews">'
+        f'<h2 class="canccu-card__title">What the hall sees</h2>{figures}</aside>'
+    )
+
+
+def preview_button() -> str:
+    """ "Preview on a screen…" beside Save; on a phone "Preview…", so the bar keeps one row."""
+    # One span inside: a button is a flex box, whose gap would split the words apart.
+    return (
+        f'<a class="canccu-button canccu-button--ghost" href="{PREVIEW_HREF}" data-canccu-preview>'
+        '<span>Preview<span class="canccu-savebar__more"> on a screen</span>…</span></a>'
     )

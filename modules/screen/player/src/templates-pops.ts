@@ -22,13 +22,18 @@ export const PRINT: TreeNode[] = [
 
 export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // The number big, what it counts under it; the look rolls it in and celebrates by level. Its
-  // full screen (#1184, r5-03) adds the chip, the reached line, its bar, three facts and effects.
+  // full screen (#1184, r5-03) adds the chip, its clock, the reached line, its bar, three facts
+  // and effects.
   milestone: [
     FX,
     // The rings rippling out behind the number (r5-03), full screen only.
     sec("full", el("span", "rings", [], { "aria-hidden": [t("true")] })),
-    sec("full", el("p", "chip", [f("kicker")])),
-    el("p", "kicker", [t("Milestone"), not("full", el("span", "kicker-note", [t("New record")]))]),
+    // Its own date and clock top right, as the header it covers draws them (#1240): the player
+    // fills them from the device's clock (widget.ts, liveView).
+    sec("head_clock", el("p", "milestone-clock", [el("span", "milestone-clock-date", [f("date")]), el("span", "milestone-clock-time", [f("time")])])), // prettier-ignore
+    // The head: full screen the "New record" chip before the word, in its box the word at the
+    // box's start and "New record" at its end (r5-03, r5-04).
+    el("p", "kicker", [sec("full", el("span", "chip", [f("kicker")])), t("Milestone"), not("full", el("span", "kicker-note", [t("New record")]))]), // prettier-ignore
     el("p", "big", [f("value_text")]),
     not("full", el("p", "label", [f("label")]), sec("reached_text", el("p", "reached", [f("reached_text")]))), // prettier-ignore
     sec("full", el("p", "label", [f("label")]), el("p", "reached", [f("reached_text")])),

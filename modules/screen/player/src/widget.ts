@@ -185,8 +185,8 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
   // The arrived food card's "6 min ago" (#1184, r5-02): the device's, so no rebuild each minute.
   if (type === "food_status" && typeof view.arrived === "object" && view.arrived !== null)
     return { ...view, arrived: withAgo(view.arrived as View, nowMs) };
-  // A full-screen tournament stage's own clock (#1184, r5-09a): the device's, as the clock's.
-  if (type === "tournament" && view.head_clock === true)
+  // A full-screen stage's or milestone's own clock (r5-09a, r5-03): the device's, as the clock's.
+  if ((type === "tournament" || type === "milestone") && view.head_clock === true)
     return { ...view, head_clock: clockFields({}, nowMs, timeZone) };
   // The nearby content's clock is the device's, as the clock widget's is (#780).
   if (type === "announcement" && view.aside != null)

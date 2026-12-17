@@ -96,11 +96,16 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
           const big = rect(".canccu-widget__big");
           const reached = rect(".canccu-widget__reached");
           const bar = rect(".canccu-widget__drain");
-          return { left: b.left, right: b.right, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
+          const note = box.querySelector(".canccu-widget__kicker-note");
+          const noteFont = note === null ? 0 : parseFloat(getComputedStyle(note).fontSize);
+          return { left: b.left, right: b.right, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, noteHeight: rect(".canccu-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
         });
         const width = got.right - got.left;
         expect(got.head, JSON.stringify(got)).toBeGreaterThan(0.8 * width);
         expect(got.right - got.note, JSON.stringify(got)).toBeLessThan(0.1 * width);
+        // "New record" on one line (#1240, r5-04): two lines would stand two font sizes tall.
+        expect(got.noteHeight, JSON.stringify(got)).toBeLessThan(1.6 * got.noteFont);
+        expect(got.note, JSON.stringify(got)).toBeLessThanOrEqual(got.right);
         // As much room above the number as under its last line, within a tenth of the box.
         expect(Math.abs(got.above - got.below), JSON.stringify(got)).toBeLessThan(0.1 * width);
       } finally {
