@@ -84,10 +84,23 @@ function tieAtCut(rows: StandingRow[], size: number): string | null {
  * cut the chain's own places stay, so the hall sees who is in.
  */
 function shownRanks(rows: StandingRow[], size: number): number[] {
+  // One pass per points value, not per row: the standings are read on every screen poll.
+  const tied = new Map<number, { first: number; last: number; count: number }>();
+  rows.forEach((r, i) => {
+    const t = tied.get(r.points);
+    if (t === undefined) tied.set(r.points, { first: i, last: i, count: 1 });
+    else Object.assign(t, { first: Math.min(t.first, i), last: Math.max(t.last, i), count: t.count + 1 }); // prettier-ignore
+  });
+  const above = new Map<number, number>();
+  let higher = 0;
+  for (const p of [...tied.keys()].sort((a, b) => b - a)) {
+    above.set(p, higher);
+    higher += tied.get(p)?.count ?? 0;
+  }
   return rows.map((r) => {
-    const same = rows.flatMap((o, i) => (o.points === r.points ? [i] : []));
-    const straddles = same.some((i) => i < size) && same.some((i) => i >= size);
-    return straddles ? r.rank : 1 + rows.filter((o) => o.points > r.points).length;
+    const t = tied.get(r.points);
+    const straddles = t !== undefined && t.first < size && t.last >= size;
+    return straddles ? r.rank : 1 + (above.get(r.points) ?? 0);
   });
 }
 
@@ -124,6 +137,9 @@ async function standingsView(
   const gained = new Map((own as { user_id: string; points: number }[]).map((r) => [r.user_id, r.points])); // prettier-ignore
   const marks = await marksOf(c, l);
   const ranks = shownRanks(after, size);
+  // Once per read, not once per row.
+  const beforeRanks = shownRanks(before, size);
+  const wasRank = new Map(before.map((b, i) => [b.person.user_id, beforeRanks[i]]));
   return {
     final_size: size,
     final_at: finalAt,
@@ -131,13 +147,12 @@ async function standingsView(
     more: Math.max(0, after.length - 60),
     rows: after.slice(0, 60).map((r, i) => {
       const id = r.person.user_id ?? "";
-      const was = before.find((b) => b.person.user_id === id);
       return {
         rank: ranks[i],
         name: r.person.name,
         points: r.points,
         gained: gained.get(id) ?? 0,
-        before: moved && was !== undefined ? shownRanks(before, size)[before.indexOf(was)] : null,
+        before: moved ? (wasRank.get(id) ?? null) : null,
         awards: marks.get(id) ?? [],
       };
     }),
