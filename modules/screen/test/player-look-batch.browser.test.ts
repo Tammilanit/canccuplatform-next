@@ -6,7 +6,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright-core";
 import { timelineFields } from "../src/compose/timeline.js";
-import { GAME, VIEWS, entry, inBox, start, stateFor, stop } from "./box-fill-kit.js";
+import { GAME, VIEWS, entry, inBox, poolEntry, start, stateFor, stop } from "./box-fill-kit.js";
 import type { State } from "./box-fill-kit.js";
 import { aroundNow } from "./stack/day.mjs";
 import { unitsOf } from "./stack/coming-hours.mjs";
@@ -169,5 +169,29 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     // A step down while a note still shows is the bug: the names shrank for a note that could go.
     if (got.down !== "1") expect(got.notes).toEqual(["gone", "gone"]);
     expect(got.notes).toContain("gone");
+  });
+  it("a lone game's grown count line stays inside a narrow box", async () => {
+    const narrow = (state: State): void => {
+      const r = state.regions.find((x) => x.id === "right_now");
+      if (r !== undefined) r.area = { column: 5, row: 7, columns: 2, rows: 5 };
+    };
+    // A big event's hours: the count is wider than the box at the number step.
+    const games = poolEntry("top_games", 1) as { view: { games: Record<string, unknown>[] } };
+    games.view.games = games.view.games.map((g) => ({ ...g, hours: 12345 }));
+    for (const [type, held] of [
+      ["now_playing", poolEntry("now_playing", 1)],
+      ["top_games", games],
+    ] as const) {
+      const out = await inBox("Dashboard box", { entry: held }, (page) =>
+        page.$eval(`.canccu-region--right_now > .canccu-widget--${type}`, (w) => {
+          const box = w.getBoundingClientRect();
+          return [...w.querySelectorAll(".canccu-widget__row .canccu-widget__meta")]
+            .map((m) => m.getBoundingClientRect())
+            .filter((r) => r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1))
+            .map((r) => `${String(Math.round(r.left - box.left))}..${String(Math.round(r.right - box.left))} of ${String(Math.round(box.width))}`);
+        }),
+        "", narrow); // prettier-ignore
+      expect(out, type).toEqual([]);
+    }
   });
 });
