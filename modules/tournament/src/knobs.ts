@@ -68,6 +68,9 @@ export async function delaySession(
   return done.after;
 }
 
+/** The reason a removed session's run is cancelled with, which its players are shown. */
+export const SESSION_REMOVED = "The session was removed.";
+
 /** Cancelling a run that matches already cancelled is done, not an error (its event is on the way). */
 export async function cancelRun(
   deps: AppDeps,

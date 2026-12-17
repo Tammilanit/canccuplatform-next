@@ -7,6 +7,7 @@ import { demoCup, seedDemoCup } from "../src/dev-seed.js";
 import { MAX_FAILS } from "../src/test-run/driver.js";
 import { stepsOf } from "../src/test-run/scenarios.js";
 import { scaled } from "../src/test-run/ctx.js";
+import type { TestRun } from "../src/test-run/store.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -140,9 +141,17 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     expect(run.paused_at).not.toBeNull();
   });
 
-  test("a match: the players' shots go up, the crew starts scoring, settles and scores", async () => {
+  test("a match: the players' shots go up, the crew starts scoring, settles and scores", () =>
+    playS4Lobby({}));
+
+  // S4 signs up only simulated players, and the simulator takes its every step: a PO who stayed
+  // out of it gets no match to wait on, and no `next` is needed.
+  test("S4 under --crew me with the PO named: the simulator still scores it", () =>
+    playS4Lobby({ crew: "me", me: "u_p20" }));
+
+  async function playS4Lobby(o: Partial<TestRun>): Promise<void> {
     const d = driverOf(w, fakeDevSignIn());
-    await startRun(w, newRun({ scenario: "S4", phase: "lobby" }));
+    await startRun(w, newRun({ scenario: "S4", phase: "lobby", ...o }));
     let run = await tickAt(w, d, 0);
     for (let i = 0; i < 3; i++) run = await tickAt(w, d, 0);
     const s = (await pool.query(`SELECT id, run_id FROM tournament_sessions WHERE tournament_id = $1`, [run.tournament_id])).rows[0] as { id: string; run_id: string }; // prettier-ignore
@@ -167,7 +176,8 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     expect(status.status).toBe("finished");
     run = await tickAt(w, d, 9);
     expect(run.state).toBe("done");
-  });
+    expect(run.next_requested).toBe(false);
+  }
 
   test("the demo cup's reseed and a run beside it leave each other alone", async () => {
     const cup = await demoCup(new URL("../../../events/demo/", import.meta.url).pathname);

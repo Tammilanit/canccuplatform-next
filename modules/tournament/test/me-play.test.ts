@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import {
   DATABASE_URL,
   TRUNCATE,
+  at,
   createSession,
   errorCode,
   freshDatabase,
@@ -58,6 +59,25 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
       open_count: 0,
       closing_soon_count: 0,
     });
+  });
+
+  // #1253: between the close and the schedule's tick the session still says registration_open.
+  test("a session whose sign-up close has passed is not closing soon, last call or not", async () => {
+    const s = await createSession(w, {
+      starts_at: at(60).toISOString(),
+      registration_closes_at: at(5).toISOString(),
+    });
+    expect(json(await w.call("p9", "GET", "/api/tournament/me/summary"))).toMatchObject({
+      open_count: 1,
+      closing_soon_count: 1,
+    });
+    await pool.query(`UPDATE tournament_sessions SET last_call_at = $2 WHERE id = $1`, [
+      s.id,
+      at(0),
+    ]);
+    w.now = at(6);
+    const later = json(await w.call("p9", "GET", "/api/tournament/me/summary"));
+    expect(later).toMatchObject({ closing_soon_count: 0 });
   });
 
   test("my team and room once the teams are made, urgent once the match is called", async () => {

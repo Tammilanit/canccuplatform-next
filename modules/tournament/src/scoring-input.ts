@@ -71,7 +71,8 @@ function linksOf(v: unknown): Record<string, string | null> {
   return out;
 }
 
-function awardsOf(v: unknown): AwardGiven[] {
+/** `saved`: the sheet's awards so far, whose reasons may predate the cap (#1208). */
+function awardsOf(v: unknown, saved: AwardGiven[]): AwardGiven[] {
   if (!Array.isArray(v) || v.length > 64) throw invalid("awards", "must be a list of awards");
   return v.map((raw, i) => {
     const a = object(raw, `awards[${String(i)}]`);
@@ -84,10 +85,15 @@ function awardsOf(v: unknown): AwardGiven[] {
     if (id !== null && (typeof id !== "string" || id.length > 100))
       throw invalid(`awards[${String(i)}].award_id`, "must be an award type id or null");
     // The reveal's awards frame draws the reason on one line; 80 is the scoring page's maxlength.
+    // A reason saved before the cap on the same row stays as it is: the page sends the whole list
+    // back on every award tap, and the crew would be locked out of that match's awards (#1253).
+    const kept = saved.some((x) => x.key === a.key && x.reason === a.reason);
     const reason =
       a.reason === undefined || a.reason === null
         ? ""
-        : text(a.reason, `awards[${String(i)}].reason`, 0, 80);
+        : kept
+          ? (a.reason as string)
+          : text(a.reason, `awards[${String(i)}].reason`, 0, 80);
     return {
       key: a.key,
       award_id: id,
@@ -126,7 +132,7 @@ export function decisionsFrom(
       Object.entries(merged).filter((e): e is [string, string] => e[1] !== null),
     );
   }
-  if (b.awards !== undefined) next.awards = awardsOf(b.awards);
+  if (b.awards !== undefined) next.awards = awardsOf(b.awards, saved.awards);
   if (b.lead_screen !== undefined) {
     if (b.lead_screen !== null && typeof b.lead_screen !== "string")
       throw invalid("lead_screen", "must be a screenshot id or null");

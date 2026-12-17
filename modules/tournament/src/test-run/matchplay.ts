@@ -23,18 +23,26 @@ interface MatchMemo {
   order?: string[];
   screens?: string[];
   scoring?: string;
+  /** The readable shot is in; the extra unreadable one still has to go (play.ts). */
+  unreadable_due?: boolean;
 }
 
 /** Shots a match gets: one, or one per solo round. */
 const shotsOf = (s: Look): number =>
   s.mode === "solo_rounds" ? Math.max(1, s.settings.rounds) : 1;
 
-/** Is the PO a player of the match? */
+/**
+ * Is the match the PO's: one they play, or any of a run they did not sign up to where they score?
+ * Without the second the simulator would score a session the PO stayed out of, and their scoring
+ * step of it would count as done. S4 and a set-up's earlier sessions are the simulator's to score
+ * (tiny.ts, setup.ts), so there a run without the PO has no match of theirs.
+ */
 export function isMine(x: StepCtx, run: RunView, m: RunMatch): boolean {
   const me = x.run.people.me?.user_id;
   if (me === undefined) return false;
   const mine = run.entrants.find((e) => e.user_id === me)?.id;
-  return mine !== undefined && m.sides.some((side) => side.entrant_ids.includes(mine));
+  if (mine === undefined) return x.run.scenario !== "S4" && x.hurry !== true;
+  return m.sides.some((side) => side.entrant_ids.includes(mine));
 }
 
 /** Whether the crew's work on this match is the PO's (and nobody asked the simulator to do it). */
@@ -68,11 +76,10 @@ export async function advanceMatch(
   if (m.state === "scored") return false;
   const uploads = mm.uploads ?? [];
   const wanted = shotsOf(s);
-  if (uploads.length < wanted) {
+  if (mm.unreadable_due === true || uploads.length < wanted) {
     const due = scaled(x.run, 1 + 3 * uploads.length);
-    if (since(mm.seen) < due) return false;
+    if (mm.unreadable_due !== true && since(mm.seen) < due) return false;
     await uploadShot(x, s, run, m, mm);
-    mm.uploads = [...uploads, x.now.toISOString()];
     return true;
   }
   if (!crewMay) return false;

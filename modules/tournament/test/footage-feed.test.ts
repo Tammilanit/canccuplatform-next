@@ -235,6 +235,21 @@ describe.skipIf(!DATABASE_URL)("footage on the screens and from the bot", () => 
     });
   });
 
+  // #1253: `warn` is a clip neither codec step could read: it may play black behind the scores.
+  test("a clip the codec step could not read never reaches a screen", async () => {
+    const s = await startedSession(w);
+    const clip = (
+      await share(w, "p2", [
+        { name: "session_id", value: s.id },
+        fileOf("c.mp4", mp4(), "video/mp4"),
+      ])
+    ).json<{ footage: FootageJson }>().footage;
+    await w.call("mika", "PUT", `/api/tournament/footage/${clip.id}`, { state: "approved" });
+    await pool.query(`UPDATE tournament_footage SET codec = 'warn' WHERE id = $1`, [clip.id]);
+    await scoring(s);
+    expect((await feed()).phase).toMatchObject({ footage: null });
+  });
+
   test("#tournaments: a Discord clip lands in the queue, for the session started last", async () => {
     const s = await startedSession(w);
     w.now = at(100);

@@ -159,4 +159,31 @@ describe.skipIf(!DATABASE_URL)("the verbs", () => {
     await startCommand(d, "demo", START);
     expect((await cleanupCommand(d, "demo", "abc123")).clean).toBe(true);
   });
+
+  test("cleanup --force: a cleanup that keeps failing still ends the run, saying what is left", async () => {
+    await startRun(w, newRun({ tournament_id: "tt_1" }));
+    const d = deps({ cleanup: () => Promise.resolve({ text: "matches.runs: 1", clean: false }) });
+    const forced = await cleanupCommand(d, "demo", null, true);
+    expect(forced.clean).toBe(false);
+    expect(forced.text).toBe(
+      "matches.runs: 1\nadmin: 1 signed-in people ended\nforced: the run is cleaned; what is left above stays",
+    );
+    expect(await readActive(d, "demo")).toBeNull();
+    const row = (await pool.query(`SELECT me, people, memo FROM tournament_test_runs`)).rows[0] as { me: unknown; people: unknown; memo: unknown }; // prettier-ignore
+    expect(row).toEqual({ me: null, people: { sims: [], crew: "", me: null }, memo: {} });
+    await startCommand(d, "demo", START);
+  });
+
+  test("a cleaned run keeps nobody: the PO's id and name, the sims' ids in the memo and the ended sessions go", async () => {
+    const po = { user_id: "u_po", name: "Product Owner", session: "po-session" };
+    const people = { sims: [{ user_id: "u_p1", name: "Player 1", session: "p1" }], crew: "lead", me: po }; // prettier-ignore
+    const memo = { no_show: { s1: "u_p2" }, signed: { u_p3: 1 }, sessions: { crew: "sess_c" } };
+    await startRun(w, newRun({ tournament_id: "tt_1", crew: "me", me: "u_po", people, memo }));
+    const d = deps({ admin: fakeDevSignIn() });
+    const first = await cleanupCommand(d, "demo", null);
+    expect(first.clean).toBe(true);
+    const row = (await pool.query(`SELECT me, people, memo FROM tournament_test_runs`)).rows[0] as { me: unknown; people: unknown; memo: unknown }; // prettier-ignore
+    expect(row).toEqual({ me: null, people: { sims: [], crew: "", me: null }, memo: {} });
+    expect(JSON.stringify(row)).not.toMatch(/u_po|Product Owner|po-session|p1|u_p2|u_p3|sess_c/);
+  });
 });

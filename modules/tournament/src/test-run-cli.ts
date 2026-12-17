@@ -38,16 +38,21 @@ import { statusText } from "./test-run/status.js";
 
 const USAGE = `usage: node dist/test-run-cli.js <command> [--tenant <id>]
   start --scenario S1|S2|S3|S4 [--phase <phase>] [--crew me|sim] [--me <user id>] [--speed normal|fast]
-  status | next | pause | resume | cleanup [--run <id>]`;
+  status | next | pause | resume | cleanup [--run <id>] [--force]`;
 
 const urlOf = (module: string) =>
   process.env[`CANCCU_${module.toUpperCase()}_URL`] ?? `http://${module}:8080`;
 
-/** `--name value` pairs after the command. */
+/** `--name value` pairs after the command, and the `--force` flag. */
 function options(args: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (let i = 0; i < args.length; i += 2) {
     const k = args[i] ?? "";
+    if (k === "--force") {
+      out.force = "yes";
+      i -= 1;
+      continue;
+    }
     const v = args[i + 1];
     if (!k.startsWith("--") || v === undefined) throw new Usage(`unexpected ${k}`);
     out[k.slice(2)] = v;
@@ -126,7 +131,7 @@ async function run(command: string, o: Record<string, string>): Promise<boolean>
     else if (command === "pause") out(`run ${(await pauseCommand(d, tenant)).id}: paused`);
     else if (command === "resume") out(`run ${(await resumeCommand(d, tenant)).id}: running`);
     else if (command === "cleanup") {
-      const r = await cleanupCommand(d, tenant, o.run ?? null);
+      const r = await cleanupCommand(d, tenant, o.run ?? null, o.force === "yes");
       out(r.text);
       return r.clean;
     } else throw new Usage(`unknown command ${command}`);

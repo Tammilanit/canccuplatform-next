@@ -7,7 +7,7 @@ import {
   type TestRun,
   activeRun,
   insertRun,
-  lockRunningRun,
+  lockDrivenRun,
   logLine,
   pauseRun,
   resumeRun,
@@ -73,25 +73,28 @@ describe.skipIf(!DATABASE_URL)("the test run's row", () => {
     const held = new Promise<void>((r) => (release = r));
     const first = inDemo(() =>
       db().tenant(async (c) => {
-        const run = await lockRunningRun(c);
+        const run = await lockDrivenRun(c);
         await held;
         return run?.id;
       }),
     );
     await new Promise((r) => setTimeout(r, 100));
-    const second = await inDemo(() => db().tenant((c) => lockRunningRun(c)));
+    const second = await inDemo(() => db().tenant((c) => lockDrivenRun(c)));
     release();
     expect(await first).toBe(RUN.id);
     expect(second).toBeNull();
   });
 
-  test("a paused run is not taken; resume moves its clock by the pause", async () => {
+  test("a paused run is taken to hold its sessions; resume moves its clock by the pause", async () => {
     await inDemo(() => db().tenant((c) => insertRun(c, RUN, T0)));
     await inDemo(() => db().tenant((c) => pauseRun(c, at(10))));
-    expect(await inDemo(() => db().tenant((c) => lockRunningRun(c)))).toBeNull();
+    const taken = await inDemo(() => db().tenant((c) => lockDrivenRun(c)));
+    expect(taken?.state).toBe("paused");
     const resumed = await inDemo(() => db().tenant((c) => resumeRun(c, at(17))));
     expect(resumed.state).toBe("running");
     expect(resumed.t0.getTime()).toBe(at(7).getTime());
+    // The driver moves the sessions by the same pause (hold.ts).
+    expect(resumed.memo.resumed_ms).toBe(7 * 60_000);
   });
 
   test("the log keeps the last 50 lines", async () => {

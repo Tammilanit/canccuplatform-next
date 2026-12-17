@@ -87,6 +87,25 @@ async function restoreLeaderboard(deps: CleanupDeps): Promise<number> {
   return sent;
 }
 
+/** Moments dropped the Test Cup's standings (`owed`), or the default cup's were sent again. */
+async function oweStandings(deps: CleanupDeps, scope: TestScope, owed: boolean): Promise<void> {
+  await deps.db.tenant((c) =>
+    c.query(`UPDATE tournament_test_cleanups SET standings_owed = $2 WHERE tournament_id = $1`, [
+      scope.tournament_id,
+      owed,
+    ]),
+  );
+}
+
+async function standingsOwed(deps: CleanupDeps, tournamentId: string): Promise<boolean> {
+  const { rows } = await deps.db.tenant((c) =>
+    c.query(`SELECT standings_owed FROM tournament_test_cleanups WHERE tournament_id = $1`, [
+      tournamentId,
+    ]),
+  );
+  return (rows[0] as { standings_owed: boolean } | undefined)?.standings_owed === true;
+}
+
 /**
  * The Test Cup's scope, refused for the event's default tournament and for one not named
  * `Test Cup …` (H1 names it so): a mistyped id must never take the Demo Game Cup. A cup already
@@ -135,6 +154,7 @@ async function cleanModules(
     try {
       const answer = await cleaner.cleanup(tenant, scope);
       report.removed[module] = add(report.removed[module], answer.removed);
+      if ((answer.removed.leaderboard_source ?? 0) > 0) await oweStandings(deps, scope, true);
       if (answer.override_ids !== undefined) {
         scope = { ...scope, override_ids: [...new Set([...scope.override_ids, ...answer.override_ids])] }; // prettier-ignore
       }
@@ -192,10 +212,15 @@ export async function cleanTestRun(
     looked = again.length === 0;
   }
   // After the rounds: a later round's moments cleanup may be the one that drops the Test Cup's
-  // late standings.
-  if ((report.removed.moments?.leaderboard_source ?? 0) > 0) {
-    const sent = await restoreLeaderboard(deps);
-    if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
+  // late standings. The ledger owes them until sent, also to a rerun after a stop or a failure.
+  if (await standingsOwed(deps, tournamentId)) {
+    try {
+      const sent = await restoreLeaderboard(deps);
+      if (sent > 0) report.removed.tournament.leaderboard_sent = sent;
+      await oweStandings(deps, scope, false);
+    } catch (e) {
+      report.failed.tournament = `sending the default cup's standings again: ${message(e)}`;
+    }
   }
   report.clean = Object.keys(report.left).length === 0 && Object.keys(report.failed).length === 0;
   await deps.db.tenant((c) =>

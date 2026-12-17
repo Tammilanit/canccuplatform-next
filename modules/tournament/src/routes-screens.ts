@@ -22,6 +22,7 @@ import {
 } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { crewOk } from "./matches-client.js";
+import type { AsPerson } from "./matches-client.js";
 import { asPerson } from "./pages/kit.js";
 import { cleanPhoto, discardPhoto, readPhoto, writePhoto } from "./photos.js";
 import { ReaderFailed, ReaderKeyRejected } from "./reader.js";
@@ -70,6 +71,10 @@ async function uploader(deps: AppDeps, request: FastifyRequest<P>) {
 }
 
 export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
+  const decideShot = async (who: AsPerson, shot: string, decision: string, key: string) => {
+    crewOk(await deps.matches.asCrew(who, "POST", `${shot}/decide`, { decision }, key));
+  };
+
   app.post<P>(
     "/api/tournament/sessions/:session/matches/:match/score-screens",
     async (request, reply) => {
@@ -95,6 +100,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
         const id = newId("sc");
         const file = `${id}.${clean.ext}`;
         const base = `${ctx.run.id}/matches/${ctx.m.id}/screenshots`;
+        let shot: string | null = null;
         try {
           await writePhoto(deps, file, clean.image, "screens");
           const made = crewOk(
@@ -106,18 +112,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
               keyFor(request, "screenshot"),
             ),
           );
-          const shot = String(made.body.screenshot_id);
-          // Sent as the crew it counts at once; as a player it waits in the game master's queue.
-          if (isCrew)
-            crewOk(
-              await deps.matches.asCrew(
-                who,
-                "POST",
-                `${base}/${shot}/decide`,
-                { decision: "saved" },
-                keyFor(request, "decide"),
-              ),
-            );
+          shot = String(made.body.screenshot_id);
           const { rows } = await c.query(
             `INSERT INTO tournament_screens (id, session_id, match_id, screenshot_id, file, bytes, content_type, source,
                uploaded_by_user_id, uploaded_by_name, state, created_at)
@@ -137,8 +132,22 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
               deps.now(),
             ],
           );
+          // Sent as the crew it counts at once; as a player it waits in the game master's queue.
+          // Saved last: matches never keeps a saved screenshot whose file a failed write removed.
+          if (isCrew) await decideShot(who, `${base}/${shot}`, "saved", keyFor(request, "decide"));
           return { status: 201, body: { screen: screenView(rows[0] as unknown as ScreenRow) } };
         } catch (err) {
+          // A draft counts for nothing, but would name a file that is gone: the crew dismisses
+          // it. A player cannot (matches' decide needs the crew's right), so theirs stays a draft.
+          if (isCrew && shot !== null)
+            await decideShot(who, `${base}/${shot}`, "discarded", keyFor(request, "undo")).catch(
+              (e: unknown) => {
+                deps.log.warn(
+                  { err: e, shot },
+                  "dismissing a failed score screen in matches failed",
+                );
+              },
+            );
           await discardPhoto(deps, file, "screens");
           await releaseHeld(deps.storage, clean.image.length, deps.log);
           throw err;

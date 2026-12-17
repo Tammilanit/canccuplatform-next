@@ -109,6 +109,25 @@ describe.skipIf(!DATABASE_URL)("sign-up", () => {
     expect(w.typed("tournament.player.unregistered")[0]?.data).toMatchObject({ user_id: "u_p1" });
   });
 
+  test("I can't make it, and back, tells the screens: the lobby may have nobody coming (#1253)", async () => {
+    const s = await createSession(w, {
+      starts_at: at(30).toISOString(),
+      registration_closes_at: at(-1).toISOString(),
+    });
+    await crewPost(`sessions/${s.id}/players`, { user_id: "u_p1", name: "Player 1" });
+    const changes = () =>
+      w
+        .typed("tournament.session.changed")
+        .filter((e) => (e.data.changed as string[] | undefined)?.[0] === "registrations");
+    await me("p1", s.id, false);
+    expect(changes()).toHaveLength(1);
+    expect(changes()[0]?.data).toMatchObject({ session: { id: s.id }, actor_user_id: "u_p1" });
+    await me("p1", s.id, false);
+    expect(changes()).toHaveLength(1);
+    await me("p1", s.id, true);
+    expect(changes()).toHaveLength(2);
+  });
+
   test("latecomers by the crew until Lock; then the session is locked", async () => {
     const s = await createSession(w);
     await signUp(w, s.id, "p1", "p2");

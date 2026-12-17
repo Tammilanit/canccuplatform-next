@@ -179,6 +179,24 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect(p.standings.tie).toBe("ahead on wins");
   });
 
+  // #1253: a clip neither codec step could read (`warn`) may play black: the recap leaves it out.
+  test("the recap's clip is one the screens can play", async () => {
+    const s = await createSession(w, { label: "One" });
+    await signUp(w, s.id, ...players(4));
+    await w.matches.lock(s.run_id);
+    await w.matches.settle(s.run_id);
+    const clip = (id: string, codec: string, at: string) =>
+      pool.query(
+        `INSERT INTO tournament_footage (tenant_id, id, session_id, kind, source, state, file, codec, name, created_at)
+         VALUES ('demo', $1, $2, 'clip', 'hub', 'approved', $1 || '.mp4', $3, 'Player 1', $4)`,
+        [id, s.id, codec, at],
+      );
+    await clip("fo_ok", "ok", "2026-01-01T10:00:00Z");
+    await clip("fo_warn", "warn", "2026-01-01T11:00:00Z");
+    const recap = (await phase()).recap as { clip: { url: string } | null };
+    expect(recap.clip?.url).toContain("fo_ok");
+  });
+
   test("a reveal with no standings plays no standings frame", async () => {
     const s = await createSession(w, { label: "One" });
     await signUp(w, s.id, ...players(4));

@@ -40,6 +40,12 @@ export interface StepCtx {
   log(line: string): void;
   /** The set-up's earlier sessions: played with no waits between the steps. */
   hurry?: boolean;
+  /**
+   * Set by a write in the tick's own transaction (`c`): the tick ends after the step, since a
+   * route called before it commits would wait for that write's locks (the outbox's tenant row)
+   * while the tick waits for the route.
+   */
+  wrote?: boolean;
 }
 
 /** `fast` is the playbook's hour in ten minutes (Q3). */
@@ -54,13 +60,20 @@ export const atMinute = (x: Pick<StepCtx, "run">, minutes: number): Date =>
   new Date(x.run.t0.getTime() + scaled(x.run, minutes));
 
 /**
- * A session time at +minutes: whole minutes, since the schedule acts on the minute, and never in
- * the past for a time still ahead.
+ * A time still ahead is at least this far from now: a step that makes a session late (a set-up
+ * running past +0, or `fast`) signs its players up and closes it itself, before the schedule does.
+ */
+const AHEAD_MS = 60_000;
+
+/**
+ * A session time at +minutes: whole minutes, since the schedule acts on the minute, and for a time
+ * still ahead never closer than `AHEAD_MS`.
  */
 export function sessionTime(x: Pick<StepCtx, "run" | "now">, minutes: number): Date {
   const t = atMinute(x, minutes).getTime();
   const whole = Math.ceil(t / 60_000) * 60_000;
-  return new Date(minutes > 0 ? Math.max(whole, Math.ceil(x.now.getTime() / 60_000) * 60_000) : whole); // prettier-ignore
+  const soonest = Math.ceil((x.now.getTime() + AHEAD_MS) / 60_000) * 60_000;
+  return new Date(minutes > 0 ? Math.max(whole, soonest) : whole);
 }
 
 export const crewOf = (x: StepCtx): Actor => actorFor(x.stage, x.run.people.crew);

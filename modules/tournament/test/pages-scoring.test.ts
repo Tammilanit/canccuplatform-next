@@ -4,7 +4,15 @@
 import { pageProblems } from "@canccu/ui";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { DATABASE_URL, TRUNCATE, freshDatabase, json, world } from "./helpers.js";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  createSession,
+  freshDatabase,
+  json,
+  signUp,
+  world,
+} from "./helpers.js";
 import type { World } from "./helpers.js";
 import { lockRoster, lockedHeat, player, png, readerOn, sideOf, upload } from "./scoring-world.js";
 
@@ -141,6 +149,47 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
     expect(list.indexOf("Player 2")).toBeLessThan(list.indexOf("Player 1"));
     expect(list.indexOf("Player 1")).toBeLessThan(list.indexOf("Player 3"));
     expect(list.indexOf("2nd")).toBeLessThan(list.indexOf("took part"));
+  });
+
+  // #1253: a solo round's Save is enabled by the read's order, so it saves that order.
+  test("solo rounds: Save round with the read's order and no taps saves the read's order", async () => {
+    const heat = await lockedHeat(w, ["p1", "p2"], { mode: "solo_rounds", rounds: 2 });
+    lockRoster(w, heat.s, ["p1", "p2"]);
+    await readerOn(w);
+    w.reader.screen = { players: [player("Player 2", 1), player("Player 1", 2)], teams: [] };
+    const shot = json(await upload(w, "mika", `${heat.base}/score-screens`, await png()))
+      .screen as { id: string };
+    await w.call("mika", "POST", `/api/tournament/score-screens/${shot.id}/read`, {});
+    const url = `/crew/sessions/${heat.s.id}/score/${heat.match}`;
+    expect(json(await w.call("mika", "GET", `${heat.base}/scoring`)).order_from).toBe("read");
+    expect((await page("mika", url)).body).toMatch(/<button[^>]*>Save round 1</);
+    expect((await page("mika", url)).body).not.toMatch(/<button[^>]*disabled[^>]*>Save round 1</);
+    const saved = await post("mika", url, { op: "round" });
+    expect(decodeURIComponent(String(saved.headers.location))).not.toContain("error");
+    const sheet = json(await w.call("mika", "GET", `${heat.base}/scoring`));
+    expect(sheet.games).toEqual([[sideOf(w, heat.s, "p2"), sideOf(w, heat.s, "p1")]]);
+  });
+
+  // #1253: a bracket's session results come at its end; the page shows the match's own result.
+  test("a scored bracket match shows its own result, and says the standings move at the end", async () => {
+    const s = await createSession(w, { mode: "one_match", template: "single_elimination" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const m = w.matches.runs.get(s.run_id)?.matches[0];
+    if (m === undefined) throw new Error("no match");
+    const [a, b] = m.sides;
+    if (a === undefined || b === undefined) throw new Error("no sides");
+    const base = `/api/tournament/sessions/${s.id}/matches/${m.id}/scoring`;
+    await w.call("mika", "PUT", base, { games: [[b.side_id, a.side_id]] });
+    expect((await w.call("mika", "POST", `${base}/ready`, {})).statusCode).toBe(200);
+    const body = (await page("mika", `/crew/sessions/${s.id}/score/${m.id}`)).body;
+    expect(pageProblems(body)).toEqual([]);
+    const list = /<ol class="trn-sc__results">([\s\S]*?)<\/ol>/.exec(body)?.[1] ?? "";
+    expect(list).toMatch(new RegExp(`1st</span><b>${b.name}</b>`));
+    expect(list).toMatch(new RegExp(`2nd</span><b>${a.name}</b>`));
+    expect(body).toContain("the standings move when the bracket ends");
+    expect(body).not.toContain("the standings are updated");
+    expect(body).not.toContain(">History<");
   });
 
   test("a player's draft waits in the queue with its sender, until added or dismissed", async () => {

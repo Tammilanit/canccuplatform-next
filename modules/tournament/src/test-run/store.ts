@@ -107,10 +107,13 @@ export async function runById(c: SqlClient, id: string): Promise<TestRun | null>
   return (r.rows[0] as TestRun | undefined) ?? null;
 }
 
-/** The running run for this tick, unless another driver holds it (a replica, the last tick). */
-export async function lockRunningRun(c: SqlClient): Promise<TestRun | null> {
+/**
+ * The run for this tick, running or paused (a paused one's sessions are held, hold.ts), unless
+ * another driver holds it (a replica, the last tick).
+ */
+export async function lockDrivenRun(c: SqlClient): Promise<TestRun | null> {
   const r = await c.query(
-    `SELECT ${COLUMNS} FROM tournament_test_runs WHERE state = 'running'
+    `SELECT ${COLUMNS} FROM tournament_test_runs WHERE state IN ('running', 'paused')
      FOR UPDATE SKIP LOCKED`,
   );
   return (r.rows[0] as TestRun | undefined) ?? null;
@@ -158,14 +161,20 @@ export async function pauseRun(c: SqlClient, now: Date): Promise<TestRun> {
   return run;
 }
 
-/** Back to running; the scenario's clock skips the paused time, so no step comes due at once. */
+/**
+ * Back to running; the scenario's clock skips the paused time, so no step comes due at once. The
+ * driver moves the Test Cup's sessions by it too (`resumed_ms`, hold.ts): this command has no
+ * outbox for their events.
+ */
 export async function resumeRun(c: SqlClient, now: Date): Promise<TestRun> {
   const run = await mustActive(c);
   if (run.state !== "paused") return run;
   const paused = now.getTime() - (run.paused_at ?? now).getTime();
   const t0 = new Date(run.t0.getTime() + paused);
-  await saveRun(c, run.id, { state: "running", paused_at: null, t0, step_fails: 0, error: null });
-  return { ...run, state: "running", paused_at: null, t0 };
+  const before = typeof run.memo.resumed_ms === "number" ? run.memo.resumed_ms : 0;
+  const memo = { ...run.memo, resumed_ms: before + paused };
+  await saveRun(c, run.id, { state: "running", paused_at: null, t0, step_fails: 0, error: null, memo }); // prettier-ignore
+  return { ...run, state: "running", paused_at: null, t0, memo };
 }
 
 async function mustActive(c: SqlClient): Promise<TestRun> {

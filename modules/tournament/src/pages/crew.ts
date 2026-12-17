@@ -260,7 +260,8 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     (r) => [
       `/api/tournament/join-requests/${encodeURIComponent(r.params.request ?? "")}/decide`,
       "POST",
-      { decision: text(r, "decision") ?? "accept" },
+      // As sent: the API refuses a missing or unknown decision, and the page shows why.
+      { decision: text(r, "decision") ?? undefined },
     ],
     "Answered.",
   );

@@ -137,10 +137,12 @@ export async function mySummary(c: SqlClient, userId: string, now: Date) {
           },
     registered_count: mine.length,
     open_count: open.length,
+    // A close already passed is not soon: the status follows only at the schedule's tick (#1253).
     closing_soon_count: open.filter(
       (l) =>
-        l.s.last_call_at !== null ||
-        closes(l) - now.getTime() <= l.t.settings.last_call_minutes * MINUTE,
+        closes(l) > now.getTime() &&
+        (l.s.last_call_at !== null ||
+          closes(l) - now.getTime() <= l.t.settings.last_call_minutes * MINUTE),
     ).length,
   };
 }
