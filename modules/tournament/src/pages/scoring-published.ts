@@ -6,11 +6,13 @@ import { html } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { PREFIX, form } from "./kit.js";
 import { ordinal } from "./scoring-parts.js";
+import type { FullSheet } from "./scoring-views.js";
 
 export interface ResultJson {
   rank: number | null;
   name: string;
-  points: number;
+  /** None on a bracket match's own result: the points come at the bracket's end. */
+  points?: number;
   no_show?: boolean;
   people: { user_id: string | null; name: string }[];
   awards: { name: string; points: number }[];
@@ -56,6 +58,24 @@ const changes = (before: ResultJson[] | undefined, after: ResultJson[] | undefin
       : [`${now.name} ${old.place} → ${now.place}`];
   });
 };
+
+/**
+ * A bracket match's own result while its bracket runs (#1253): the session's results, with their
+ * points, come only at the bracket's end (settle.ts), so the match shows its winner and awards.
+ */
+export function matchResults(sheet: FullSheet): ResultJson[] {
+  const { sides, winner } = sheet.match;
+  return [...sides]
+    .sort((a, b) => Number(b.side_id === winner) - Number(a.side_id === winner))
+    .map((side) => ({
+      rank: winner === null ? null : side.side_id === winner ? 1 : 2,
+      name: side.name,
+      people: [],
+      awards: sheet.rows.filter((r) => r.side_id === side.side_id).flatMap((r) => r.awards),
+    }));
+}
+
+const pointsOf = (points: number): string => `${String(points)} ${points === 1 ? "pt" : "pts"}`;
 
 const clock = (at: string): string => at.slice(11, 16);
 
@@ -116,18 +136,18 @@ export function publishedBody(
   base: string,
   results: ResultJson[],
   versions: VersionJson[],
-  o: { lead: boolean; sessionName: string; correcting: boolean },
+  o: { lead: boolean; sessionName: string; correcting: boolean; bracketRuns?: boolean },
 ): Html {
   const canFix = o.lead && results.some((r) => r.people.some((p) => p.user_id !== null));
   return html`<div class="trn-sc trn-sc--done">
     <div class="trn-sc__main">
       <p class="canccu-notice canccu-notice--ok">
-        Scored. The reveal is on the hall screen and the standings are updated.
+        ${o.bracketRuns === true ? "Scored. The reveal is on the hall screen; the standings move when the bracket ends." : "Scored. The reveal is on the hall screen and the standings are updated."}
       </p>
       <section class="canccu-card trn-sc__card">
         <h2 class="trn-sc__h">The result</h2>
         <ol class="trn-sc__results">
-          ${byPlace(results).map((r) => html`<li><span class="trn-sc__place">${placeOf(r)}</span><b>${r.name}</b> <span>${String(r.points)} ${r.points === 1 ? "pt" : "pts"}</span>${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
+          ${byPlace(results).map((r) => html`<li><span class="trn-sc__place">${placeOf(r)}</span><b>${r.name}</b>${r.points === undefined ? "" : html` <span>${pointsOf(r.points)}</span>`}${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
         </ol>
         ${canFix && !o.correcting ? html`<p><a class="canccu-button canccu-button--secondary" href="${PREFIX}${base}?correct=1#trn-sc-fix">Correct the result</a></p>` : ""}
       </section>
