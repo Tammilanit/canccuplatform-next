@@ -185,3 +185,20 @@ describe("the box's background on older kiosks", () => {
     expect(inside).toMatch(/background:\s*color-mix\([^;]*--canccu-box-opacity/);
   });
 });
+
+describe("the milestone number's glow on older kiosks", () => {
+  const celebrate = read("celebrate.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const supports = /@supports\s*\(color:\s*oklch\(from [^{]*\)\s*\{/.exec(celebrate);
+
+  it("keeps the color-mix() glow outside the relative-colour @supports block", () => {
+    // A var()-bearing oklch(from …) cannot be dropped at parse time: outside @supports it would
+    // leave a kiosk without relative colours with no glow at all instead of the fallback.
+    expect(supports).not.toBeNull();
+    const at = supports?.index ?? 0;
+    const before = celebrate.slice(0, at);
+    const inside = celebrate.slice(at);
+    expect(before).toMatch(/text-shadow:[^;]*color-mix\(/);
+    expect(before).not.toMatch(/oklch\(\s*from/);
+    expect(inside).toMatch(/text-shadow:[^;]*oklch\(\s*from/);
+  });
+});
