@@ -248,7 +248,11 @@ export async function contentFacts(
     const counts = { online, hours: played };
     const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes));
     const card = milestoneView(reached, nowMs);
-    facts.milestone = card.view;
+    // The doors (the bot's statistics reset) and the top game, for the full screen's line and
+    // facts (#1184, r5-03).
+    const game = hours?.answer?.games[0];
+    const extra = { since: hours?.answer?.since ?? null, top_game: game === undefined ? null : { name: game.name, hours: Math.round(game.player_hours) } }; // prettier-ignore
+    facts.milestone = card.view === null ? null : { ...card.view, ...extra };
     if (card.changesAt !== null) changes.push(card.changesAt);
     if (hours?.changesAt != null) changes.push(hours.changesAt);
   }

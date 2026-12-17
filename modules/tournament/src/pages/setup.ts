@@ -16,7 +16,7 @@ import type { ReaderStatus } from "../reader-key.js";
 import { PREFIX, back, crewCtx, crewPage, form, formText, isLead, must, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 import { readerCard } from "./reader-views.js";
-import { cloneForm, newTournament, settingsForm } from "./settings-views.js";
+import { moreTournaments, settingsForm } from "./settings-views.js";
 import { sessionBody, sessionForm } from "./setup-form.js";
 import type { Preview } from "./setup-format.js";
 
@@ -167,9 +167,10 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
       tab: "settings",
       description:
         "Each tournament's points, finals and timings; a new tournament; the clone from the last event of the series.",
-      body: html`${switcher(all, t, "crew/settings")}
-        <div class="canccu-band">
-          ${t === undefined ? "" : settingsForm(t)}${newTournament()}${cloneForm(earlier)}${readerCard(reader, c)}
+      // The tournament's own settings in one wide card; the other two cards share the band below.
+      body: html`${switcher(all, t, "crew/settings")}${t === undefined ? "" : settingsForm(t)}
+        <div class="canccu-band trn-settings-band">
+          ${moreTournaments(earlier)}${readerCard(reader, c)}
         </div>`,
     });
   });

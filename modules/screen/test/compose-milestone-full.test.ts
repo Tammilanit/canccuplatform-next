@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_HOLDS } from "../src/compose/arc.js";
 import { milestoneClaim, milestoneTurn, withMilestone } from "../src/compose/milestone-full.js";
 import { milestoneView } from "../src/compose/milestones.js";
+import { viewOf } from "../src/compose/widgets.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 
 const REACHED = Date.parse("2026-12-11T21:07:00Z");
@@ -65,5 +66,30 @@ describe("the milestone's full screen", () => {
   it("names how many are online now when the zone counts them", () => {
     const claim = milestoneClaim(facts(5, { stats: { online: 218 } }));
     expect(claim?.content.full).toMatchObject({ tiles: [{ value: "218", label: "online now" }, { value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
+  });
+
+  it("draws the frame's three facts and the line since the doors opened (r5-03)", () => {
+    // The bot's statistics reset (the doors) and its top game, as content.ts adds them.
+    const m = { ...facts(0).milestone, since: "2026-12-11T14:00:00Z", top_game: { name: "Demo Game", hours: 412 } }; // prettier-ignore
+    const claim = milestoneClaim(facts(5, { milestone: m, stats: { online: 218 } }));
+    expect(claim?.content.full).toMatchObject({
+      reached_text: "since the doors opened Fri 16:00 · reached 23:07",
+      tiles: [
+        { value: "412 h", label: "Demo Game, the most" },
+        { value: "218", label: "online now" },
+        { value: "2,500 h", label: "the next mark" },
+      ],
+    });
+  });
+
+  it("in its box: the reached line and a bar draining over the rest of its 5 minutes (r5-04)", () => {
+    const m = { ...facts(0).milestone, since: "2026-12-11T14:00:00Z" };
+    const box = viewOf("milestone", {}, facts(120, { milestone: m }));
+    expect(box).toMatchObject({
+      reached_text: "reached 23:07 · since the doors",
+      drain: { at: at(300).toISOString(), end: at(540).toISOString(), stage: "hold" },
+    });
+    // While the full screen holds, the box draws no bar of its own.
+    expect(viewOf("milestone", {}, facts(10, { milestone: m }))).toMatchObject({ drain: null });
   });
 });

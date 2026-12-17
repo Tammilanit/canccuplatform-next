@@ -79,7 +79,7 @@ import {
   railShowsIdle,
   settle,
 } from "./screen-waits.mjs";
-import { ANNOUNCE_THEMES, ANNOUNCE_VIEWS, annSettled } from "./announce-levels.mjs";
+import { ANNOUNCE_VIEWS, announceViews, annSettled } from "./announce-levels.mjs";
 
 export { THEMES, planned } from "./screen-views.mjs";
 
@@ -148,7 +148,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           for (const [view, id] of DEFAULT_LAYOUT_VIEWS)
             await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
         // The announcement's levels (#780): handed as Screen places them, measured, then shot.
-        for (const v of ANNOUNCE_THEMES.includes(theme) ? ANNOUNCE_VIEWS : [])
+        for (const v of announceViews(theme))
           for (const size of v.sizes)
             await attempt(nameOf(theme, v.view, size), async () => {
               await saveZone(demo, "main", { layout_id: v.layout });

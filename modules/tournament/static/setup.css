@@ -261,44 +261,6 @@
   color: var(--canccu-ink-muted);
 }
 
-/* Settings: boxes for the numbers, the fixed rules as facts. */
-.trn-boxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-.trn-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 6rem;
-}
-.trn-box input {
-  width: 6rem;
-}
-/* The unit after a timing's box (r5-08b): "min", "s". */
-.trn-unit {
-  color: var(--canccu-ink-muted);
-}
-.trn-facts {
-  margin: 0.75rem 0;
-}
-.trn-fact {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.5rem 0;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
-}
-.trn-fact dt {
-  color: var(--canccu-ink-muted);
-}
-.trn-fact dd {
-  margin: 0;
-  font-weight: 600;
-}
-
 /* Standings: the cut line, trend arrows, ties and the photo tiles. */
 .trn-cut td {
   padding: 0.25rem 0.5rem;

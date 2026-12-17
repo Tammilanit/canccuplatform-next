@@ -2,7 +2,7 @@
  * "Pizza is here" on the full screen (#1184, frame r5-01; announce-poster.ts): the title across
  * the top with its hold's bar (drain.css) under it, the food art at the left, the counts, the
  * "Collect at" panel and the order's names as chips in the middle, the "Your order" QR at the
- * right. The effects layer (fx.css) lies over it. Sizes are the frame's pixels over 10.8 at
+ * right. The effects layer (fx.css) plays behind it. Sizes are the frame's pixels over 10.8 at
  * 1920 × 1080 (`--canccu-u` is 1 % of the region's short side). Nothing here moves: the motion is
  * the effects canvas's, which motion `none` stills.
  */
@@ -86,7 +86,7 @@
     padding: calc(1.6 * var(--canccu-u)) calc(3.6 * var(--canccu-u));
     border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-accent);
     border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+    background: var(--canccu-fx-ground);
   }
   .canccu-widget__poster-pickup-label {
     font-size: calc(3.2 * var(--canccu-u));
@@ -115,7 +115,7 @@
     padding: calc(0.5 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
     border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
     border-radius: calc(3 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+    background: var(--canccu-fx-ground);
     font-size: calc(3.2 * var(--canccu-u));
     font-weight: 700;
   }

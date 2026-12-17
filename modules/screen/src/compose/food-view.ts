@@ -31,7 +31,38 @@ export function foodView(
     open?.join_url == null
       ? null
       : { url: open.join_url, label: "Join the order", image_url: qrImage(open.join_url) };
-  return { ...view, join };
+  return { ...view, join, arrived: arrivedOf(orders, view, facts, names) };
+}
+
+const people = (n: number) => (n === 1 ? "1 person" : `${String(n)} people`);
+
+/**
+ * The quiet "arrived" card once "Pizza is here" has played (#1184, r5-02): where to collect, the
+ * counts, when it came (the device adds "N min ago", widget.ts) and the order's page as a QR.
+ */
+function arrivedOf(
+  orders: FoodOrder[],
+  view: Record<string, unknown>,
+  facts: ZoneFacts,
+  names: boolean,
+): Record<string, unknown> | null {
+  if (view.state !== "arrived") return null;
+  // The card takes the whole box: with another order shown, the box keeps every order's row.
+  if ((view.orders as unknown[]).length > 1) return null;
+  const x = orders.find((o) => o.state === "arrived" && o.seq === view.seq && o.pizzeria_name === view.pizzeria_name); // prettier-ignore
+  if (x === undefined) return null;
+  const place = x.pickup?.trim() ? x.pickup.trim() : null;
+  const url = joinUrl(facts, x.id);
+  const n = x.pizza_count;
+  return {
+    order_text: `Order ${String(x.seq)}`,
+    place,
+    holder: place === null && names ? x.holder_name : null,
+    counts_text: `${n === 1 ? "1 pizza" : `${String(n)} pizzas`} · ${people(x.people_count)}`,
+    arrived_text: x.arrived_at === null ? null : `arrived ${textOf(x.arrived_at, facts) ?? ""}`,
+    at: x.arrived_at,
+    qr: { url, image_url: qrImage(url) },
+  };
 }
 
 /**

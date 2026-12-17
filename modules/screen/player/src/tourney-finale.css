@@ -11,6 +11,8 @@
     content: "";
     position: absolute;
     inset: 0;
+    /* The ground, under the effects layer (fx.css, -1). */
+    z-index: -2;
     background: radial-gradient(
       ellipse at 27% 48%,
       color-mix(in srgb, var(--canccu-tourney-gold) 26%, transparent),

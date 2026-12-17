@@ -74,6 +74,7 @@ TYPES = ("string", "number", "integer", "boolean", "list")
 ITEM_TYPES = ("string", "integer")
 CHOICE_LISTS = ("timezones",)
 FORMATS = ("color", "url")
+PREVIEW_LOOKS = ("poster", "dashboard", "final")
 COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 # A scheme, then a host: what a browser opens as a page. javascript: and bare names are refused.
 URL_RE = re.compile(r"https?://[^\s/?#]+[^\s]*")
@@ -98,6 +99,9 @@ class Setting:
     example: str = ""
     choices_from: str = ""
     format: str = ""
+    # The form's small timing strip beside the field (#1184): each part's words, `{value}` the
+    # field's value with its unit, and whether it is the full-screen part (drawn lit).
+    strip: tuple[tuple[str, bool], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,6 +110,9 @@ class Group:
     label: str
     description: str
     keys: tuple[str, ...]
+    # "What the hall sees" beside the card (#1184): each preview's caption and its look, a sketch
+    # the form draws. The form's only: the settings answer's groups leave it out.
+    previews: tuple[tuple[str, str], ...] = ()
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -164,6 +171,7 @@ def _build(module: str, item: dict[str, Any]) -> Setting:
             raise DeclarationError(f"{where}: {name} only applies to string settings")
     if choices and choices_from:
         raise DeclarationError(f"{where}: either choices or choices_from, not both")
+    strip = _strip(where, item.get("strip", []))
     setting = Setting(
         key=item["key"],
         type=kind,
@@ -178,12 +186,36 @@ def _build(module: str, item: dict[str, Any]) -> Setting:
         example=item.get("example", ""),
         choices_from=choices_from,
         format=form,
+        strip=strip,
     )
     if setting.default is not None:
         problem = check_values([setting], {setting.key: setting.default})
         if problem:
             raise DeclarationError(f"{where}: default invalid: {problem}")
     return setting
+
+
+def _strip(where: str, raw: Any) -> tuple[tuple[str, bool], ...]:
+    """A field's timing strip: a list of parts, each `text` and an optional `full` flag."""
+    ok = isinstance(raw, list) and all(
+        isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"]
+        and isinstance(p.get("full", False), bool)
+        for p in raw
+    )  # fmt: skip
+    if not ok:
+        raise DeclarationError(f"{where}: strip must be a list of parts with text")
+    return tuple((p["text"], p.get("full", False)) for p in raw)
+
+
+def _previews(where: str, raw: Any) -> tuple[tuple[str, str], ...]:
+    """A group's previews: each a `caption` and a `look` the form can sketch."""
+    ok = isinstance(raw, list) and all(
+        isinstance(p, dict) and isinstance(p.get("caption"), str) and p.get("look") in PREVIEW_LOOKS
+        for p in raw
+    )  # fmt: skip
+    if not ok:
+        raise DeclarationError(f"{where}: previews need a caption and a look of {PREVIEW_LOOKS}")
+    return tuple((p["caption"], p["look"]) for p in raw)
 
 
 def _parse(module: str, raw: Any) -> list[Setting]:
@@ -214,7 +246,8 @@ def _groups(module: str, raw: Any, settings: list[Setting]) -> list[Group]:
             raise DeclarationError(f"{where}: needs a label, and a description that is text")
         if not isinstance(keys, list) or not keys or not all(isinstance(k, str) for k in keys):
             raise DeclarationError(f"{where}: needs a list of keys")
-        out.append(Group(item["id"], label, about, tuple(keys)))
+        previews = _previews(where, item.get("previews", []))
+        out.append(Group(item["id"], label, about, tuple(keys), previews))
     ids = [g.id for g in out]
     if len(set(ids)) != len(ids):
         raise DeclarationError(f"{module}: group ids must be unique")

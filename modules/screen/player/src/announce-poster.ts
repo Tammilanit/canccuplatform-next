@@ -2,7 +2,7 @@
  * "Pizza is here" on the full screen (#1184, decision 1 and 8; frame r5-01): the box's words grown
  * into a poster. The title across the top with the bar of its hold under it, the food art, the
  * counts and who ordered, the "Collect at" panel, the order's names as chips and the "Your order"
- * QR, with the celebration effects over it. Moments' Pizza is here carries the fields (its
+ * QR, with the celebration effects behind it. Moments' Pizza is here carries the fields (its
  * `names` mark it); `posterView` adds the words a template cannot work out.
  */
 import type { TreeNode } from "./tree.js";

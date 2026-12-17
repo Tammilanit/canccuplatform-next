@@ -10,7 +10,6 @@ import { DEFAULT_HOLDS, drainView } from "./arc.js";
 import type { Override } from "./claims.js";
 import { nextMark } from "./milestones.js";
 import type { MilestoneKind } from "./milestones.js";
-import { textOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 
 /** Over the rotation and the tournament outside its window (50), under a crew spotlight (70). */
@@ -20,6 +19,33 @@ const FULL_LABELS: Record<MilestoneKind, string> = {
   hours: "hours played together",
 };
 const thousands = (n: number) => n.toLocaleString("en-US");
+
+/** "23:07", or "Fri 16:00" with the day, in the event's time (no import of widgets.ts: a cycle). */
+function clock(ms: number, facts: ZoneFacts, day = false): string {
+  const o: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone }; // prettier-ignore
+  return new Intl.DateTimeFormat("en-GB", day ? { ...o, weekday: "short" } : o).format(ms).replace(",", ""); // prettier-ignore
+}
+
+/** The bot's statistics reset, when the doors opened (content.ts), or NaN. */
+const doorsOf = (m: Record<string, unknown>): number =>
+  typeof m.since === "string" ? Date.parse(m.since) : NaN;
+
+/**
+ * The card in its box after the full screen (r5-04): "reached 23:07 · since the doors" and a bar
+ * draining over the rest of its 5 minutes; while the full screen holds, no bar of its own.
+ */
+export function milestoneBox(facts: ZoneFacts): Record<string, unknown> | null {
+  const m = facts.milestone;
+  if (m == null) return null;
+  // The facts are loose JSON: an unreadable reached_at drops the line instead of throwing.
+  const reached = Date.parse(String(m.reached_at));
+  if (!Number.isFinite(reached)) return { ...m, reached_text: null, drain: null };
+  const doors = Number.isFinite(doorsOf(m)) ? " · since the doors" : "";
+  const from = reached + (facts.holds ?? DEFAULT_HOLDS).milestoneMs;
+  const until = Date.parse(String(m.until));
+  const boxed = facts.now.getTime() >= from && until > from;
+  return { ...m, reached_text: `reached ${clock(reached, facts)}${doors}`, drain: boxed ? drainView({ from, until }, "hold") : null }; // prettier-ignore
+}
 
 /** When the full screen ends, while it holds; else null. */
 function fullUntil(facts: ZoneFacts): number | null {
@@ -37,7 +63,10 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
   const reached = String(m.reached_at);
   const next = nextMark(kind, Number(m.value));
   const online = facts.stats?.online;
+  const top = m.top_game as { name?: unknown; hours?: unknown } | null | undefined;
+  const doors = doorsOf(m);
   const tiles = [
+    ...(typeof top?.name === "string" && typeof top.hours === "number" ? [{ value: `${thousands(top.hours)} h`, label: `${top.name}, the most` }] : []), // prettier-ignore
     ...(typeof online === "number" ? [{ value: thousands(online), label: "online now" }] : []),
     ...(next === null ? [] : [{ value: kind === "hours" ? `${thousands(next)} h` : thousands(next), label: "the next mark" }]), // prettier-ignore
   ];
@@ -52,7 +81,7 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
       full: {
         kicker: "New record",
         label: FULL_LABELS[kind],
-        reached_text: `reached ${textOf(reached, facts) ?? ""}`,
+        reached_text: `${Number.isFinite(doors) ? `since the doors opened ${clock(doors, facts, true)} · ` : ""}reached ${clock(Date.parse(reached), facts)}`, // prettier-ignore
         tiles: tiles.length === 0 ? null : tiles,
       },
       // The bar of its own minute (decision 3) and the celebration (effects, the player's fx.ts).

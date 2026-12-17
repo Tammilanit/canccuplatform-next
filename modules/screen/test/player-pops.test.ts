@@ -134,7 +134,7 @@ describe("the milestone and photo pop templates", () => {
     expect(el.querySelector(".canccu-widget__label")?.textContent).toBe("hours played");
   });
 
-  it("draws a photo pop as the photo with its caption and author", () => {
+  it("draws a photo pop as the frame's print (r5-05): the head, the print, the caption, who sent it", () => {
     const el = drawWidget("photo_pop", null, {
       url: "data:image/png;base64,iVBORw0KGgo=",
       caption: "The finals",
@@ -143,8 +143,18 @@ describe("the milestone and photo pop templates", () => {
       until: at(10_000),
     }, []); // prettier-ignore
     expect(el.querySelector("img.canccu-widget__image")).not.toBeNull();
-    expect(el.querySelector(".canccu-widget__caption")?.textContent).toBe(
-      "The finals · Player One",
-    );
+    expect(el.querySelector(".canccu-widget__pop-print > img.canccu-widget__image")).not.toBeNull();
+    expect(el.querySelector(".canccu-widget__pop-head")?.textContent).toBe("Just inPhoto wall");
+    expect(el.querySelector(".canccu-widget__pop-sparkles")).not.toBeNull();
+    expect(el.querySelector(".canccu-widget__caption")?.textContent).toBe("The finals");
+    expect(el.querySelector(".canccu-widget__pop-by")?.textContent).toBe("sent by Player One");
+  });
+
+  it("draws the wall's featured photo as the same print over the whole wall", () => {
+    const tile = { url: "/api/photos/p1/file", caption: "Team Echo", author_name: "Juno" };
+    const el = drawWidget("photo", null, { ...tile, featured: true, tiles: [tile] }, []);
+    const pop = el.querySelector(".canccu-widget__pop");
+    expect(pop?.querySelector(".canccu-widget__pop-print > img")?.getAttribute("src")).toBe("/api/photos/p1/file"); // prettier-ignore
+    expect(pop?.querySelector(".canccu-widget__pop-by")?.textContent).toBe("sent by Juno");
   });
 });

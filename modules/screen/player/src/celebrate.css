@@ -41,9 +41,10 @@
     font-size: calc(7.4 * var(--canccu-u));
     font-weight: 800;
   }
+  /* Never under the screens' type floor (2.5 % of the short side), in a small box too. */
   .canccu-widget--milestone .canccu-widget__reached {
     margin: 0;
-    font-size: calc(2.4 * var(--canccu-u));
+    font-size: max(2.5vmin, calc(2.4 * var(--canccu-u)));
     color: var(--canccu-color-text-muted, currentColor);
     opacity: 0.85;
   }
@@ -71,7 +72,7 @@
     padding: calc(1.6 * var(--canccu-u));
     border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
     border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: color-mix(in srgb, var(--canccu-color-background) 70%, transparent);
+    background: var(--canccu-fx-ground);
   }
   .canccu-widget--milestone > .canccu-widget__tiles strong {
     font-family: var(--canccu-font-display);
@@ -82,5 +83,64 @@
     font-size: calc(3 * var(--canccu-u));
     font-weight: 700;
     opacity: 0.85;
+  }
+
+  /* The rings rippling out from behind the number (r5-03): still at calm, none and reduced motion. */
+  .canccu-widget--milestone > .canccu-widget__rings {
+    position: absolute;
+    /* Under the words, with the effects (fx.css): the widget is their stacking context. */
+    z-index: -1;
+    left: 50%;
+    top: 38%;
+    width: calc(84 * var(--canccu-u));
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0 calc(8.4 * var(--canccu-u)),
+      color-mix(in srgb, var(--canccu-color-primary) 50%, transparent) calc(8.4 * var(--canccu-u))
+        calc(8.65 * var(--canccu-u))
+    );
+    mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:is(.canccu-motion--lively, .canccu-motion--party)
+      .canccu-widget--milestone
+      > .canccu-widget__rings {
+      animation: canccu-milestone-ripple calc(2400ms * var(--canccu-fx-speed, 1)) linear infinite;
+    }
+  }
+  @keyframes canccu-milestone-ripple {
+    from {
+      scale: 0.88;
+    }
+    to {
+      scale: 1.12;
+    }
+  }
+
+  /* In its box (r5-04): "New record" opposite the label across the box, the bar at the box's foot,
+     the number and its lines midway between them. The number keeps the type scale's number step
+     (type-scale.css, #1030), which every box's number has. */
+  .canccu-widget--milestone > .canccu-widget__kicker {
+    display: flex;
+    align-self: stretch;
+    justify-content: space-between;
+    gap: calc(1.6 * var(--canccu-u));
+  }
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
+    margin-top: auto;
+  }
+  .canccu-widget--milestone .canccu-widget__kicker-note {
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    opacity: 0.85;
+  }
+  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__drain {
+    margin-top: auto;
+    margin-bottom: 0;
   }
 }

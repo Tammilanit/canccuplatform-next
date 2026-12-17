@@ -229,3 +229,69 @@ def test_every_setting_is_in_exactly_one_group() -> None:
         groups({"id": "g", "keys": ["a", "b"]})
     with pytest.raises(DeclarationError, match="bad group"):
         groups({**both, "id": "Bad Id"})
+
+
+def test_a_timing_strip_beside_a_field_names_its_value() -> None:
+    """The small timing strip beside a hold's field (#1184, r5-08a): the full-screen part lit,
+    the value as the field holds it, then what follows."""
+    (s,) = _parse(
+        "screen",
+        {
+            "settings": [
+                {
+                    "key": "food_full_minutes",
+                    "type": "integer",
+                    "min": 0,
+                    "max": 30,
+                    "label": "Full screen for (minutes)",
+                    "default": 5,
+                    "strip": [
+                        {"text": "Full screen · {value}", "full": True},
+                        {"text": "then its food box, until collected"},
+                    ],
+                }
+            ]
+        },
+    )
+    out = field_html(s, 7, 5)
+    strip = re.search(r'<div class="canccu-strip"[^>]*>(.*?)</div>', out)
+    assert strip is not None
+    assert strip.group(1) == (
+        '<span class="canccu-strip__part canccu-strip__part--full">Full screen · '
+        '<span data-canccu-strip-value data-canccu-strip-unit="min">7 min</span></span>'
+        '<span class="canccu-strip__part">then its food box, until collected</span>'
+    )
+    with pytest.raises(DeclarationError, match="strip"):
+        _parse("screen", {"settings": [{"key": "x", "type": "integer", "strip": [{"full": True}]}]})
+
+
+def test_a_group_shows_what_the_hall_sees() -> None:
+    """Screens' big moments show, beside their fields, what the hall sees (#1184, r5-08a)."""
+    from pathlib import Path
+
+    from canccu_admin.declarations import load_declarations
+    from canccu_admin.settings_form import settings_form
+
+    screen = load_declarations(Path(__file__).resolve().parents[1] / "declarations")["screen"]
+    moments = next(g for g in screen.groups if g.id == "big_moments")
+    assert [p[1] for p in moments.previews] == ["poster", "dashboard", "final"]
+    by_key = {s.key: s for s in screen.settings}
+    for key in (
+        "food_full_minutes",
+        "milestone_full_seconds",
+        "photo_pop_seconds",
+        "takeover_opening_seconds",
+        "takeover_final_minutes",
+    ):
+        assert any(full for _, full in by_key[key].strip), key
+    html = settings_form(screen.settings, screen.groups, {}, {}, 1, "/settings/screen")
+    aside = re.search(r'<aside class="canccu-previews"[^>]*>(.*?)</aside>', html, re.S)
+    assert aside is not None
+    assert '<h3 class="canccu-previews__title">What the hall sees</h3>' in aside.group(1)
+    assert aside.group(1).count("<svg") == 3
+    assert "“Pizza is here”, first minute" in aside.group(1)
+    with pytest.raises(DeclarationError, match="previews"):
+        bad = [{"caption": "c", "look": "nope"}]
+        _groups(
+            "screen", {"groups": [{"id": "a", "label": "A", "keys": ["x"], "previews": bad}]}, []
+        )

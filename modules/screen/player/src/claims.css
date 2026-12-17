@@ -113,7 +113,8 @@
     visibility: hidden;
   }
 
-  /* A full-screen Info or Important keeps the ticker running under it (#780, keep_ticker). */
+  /* A full-screen Info or Important keeps the ticker running under it (#780, keep_ticker); the
+     player lifts it above `_full` (screen.ts). */
   .canccu-layout[data-takeover~="ticker"] > .canccu-region[data-role="ticker"] {
     visibility: visible;
   }

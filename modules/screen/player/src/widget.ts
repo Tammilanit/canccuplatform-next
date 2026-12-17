@@ -182,6 +182,9 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     const rest = Object.fromEntries(Object.entries(view).filter(([k]) => k !== "next_item"));
     return { ...rest, item: currentItem(view, nowMs) };
   }
+  // The arrived food card's "6 min ago" (#1184, r5-02): the device's, so no rebuild each minute.
+  if (type === "food_status" && typeof view.arrived === "object" && view.arrived !== null)
+    return { ...view, arrived: withAgo(view.arrived as View, nowMs) };
   // A full-screen tournament stage's own clock (#1184, r5-09a): the device's, as the clock's.
   if (type === "tournament" && view.head_clock === true)
     return { ...view, head_clock: clockFields({}, nowMs, timeZone) };
@@ -189,6 +192,14 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
   if (type === "announcement" && view.aside != null)
     return { ...view, aside_clock: clockFields({ qr: null }, nowMs, timeZone) };
   return type === "clock" ? clockFields(view, nowMs, timeZone) : view;
+}
+
+/** "6 min ago" from the view's `at`, whole minutes; "just now" in the first. */
+function withAgo(view: View, nowMs: number): View {
+  const at = typeof view.at === "string" ? Date.parse(view.at) : NaN;
+  if (!Number.isFinite(at)) return view;
+  const min = Math.max(0, Math.floor((nowMs - at) / 60_000));
+  return { ...view, ago_text: min === 0 ? "just now" : `${String(min)} min ago` };
 }
 
 const clockFields = (view: View, nowMs: number, timeZone: string): View => ({

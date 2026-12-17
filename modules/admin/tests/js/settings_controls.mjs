@@ -1,6 +1,7 @@
 // Runs settings.js against a small stand-in for the Settings form (test_settings_controls.py):
 // a quick pick and a stepper set their number, ticked chips count as a change and Undo puts them
-// back, a link's preview follows what is typed, and this device's time zone joins Suggested.
+// back, a link's preview follows what is typed, a timing strip names the number as it is typed
+// and goes back with Undo, and this device's time zone joins Suggested.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
@@ -23,13 +24,25 @@ globalThis.matchMedia = () => ({ matches: false });
 globalThis.addEventListener = () => {};
 globalThis.location = { pathname: "/admin/settings/screen" };
 
-// A field around a control, with its "Was" line.
+// A field around a control, with its "Was" line and its timing strip's value marks.
 function field(control) {
   const hint = { hidden: true };
   const preview = { hidden: true, href: "", textContent: "" };
+  const strip =
+    control.type === "number"
+      ? [
+          {
+            dataset: { canccuStripUnit: "min" },
+            textContent: `${control.value} min`,
+          },
+        ]
+      : [];
   const box = {
     hint,
     preview,
+    strip,
+    querySelectorAll: (sel) =>
+      sel === "[data-canccu-strip-value]" ? strip : [],
     querySelector: (sel) =>
       ({ "[data-canccu-was-hint]": hint, "[data-canccu-preview]": preview })[
         sel
@@ -170,6 +183,14 @@ assert.equal(offline.value, "121");
 click(button({ canccuStep: "-1", canccuFor: "canccu-field-offline" }));
 click(button({ canccuStep: "-1", canccuFor: "canccu-field-offline" }));
 assert.equal(offline.value, "119");
+assert.equal(fields[0].strip[0].textContent, "119 min");
+
+// A timing strip names the number as it is typed.
+offline.value = "7";
+let event = new Event("input");
+Object.defineProperty(event, "target", { value: offline });
+page.dispatchEvent(event);
+assert.equal(fields[0].strip[0].textContent, "7 min");
 
 // A ticked chip is a change of the list.
 chips[1].checked = true;
@@ -178,7 +199,7 @@ assert.equal(count.textContent, "2 changes not saved");
 
 // A link's preview opens what is typed, only once it is a web address.
 link.value = "example";
-let event = new Event("input");
+event = new Event("input");
 Object.defineProperty(event, "target", { value: link });
 page.dispatchEvent(event);
 assert.equal(fields[2].preview.hidden, true);
@@ -201,6 +222,7 @@ const undo = {
 };
 click(undo);
 assert.equal(offline.value, "45");
+assert.equal(fields[0].strip[0].textContent, "45 min");
 assert.deepEqual(
   chips.map((c) => c.checked),
   [true, false, true],

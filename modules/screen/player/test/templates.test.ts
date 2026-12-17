@@ -265,7 +265,9 @@ describe("the player's default templates", () => {
       author_name: "Sam",
     });
     expect(pop.querySelector(".canccu-widget__pop img")?.getAttribute("src")).toBe("/f/a.jpg");
-    expect(pop.querySelector(".canccu-widget__pop figcaption")?.textContent).toBe("a · Sam");
+    // The pop is the frame's print (#1184, r5-05): the caption, then who sent it.
+    expect(pop.querySelector(".canccu-widget__pop figcaption")?.textContent).toBe("a");
+    expect(pop.querySelector(".canccu-widget__pop .canccu-widget__pop-by")?.textContent).toBe("sent by Sam"); // prettier-ignore
   });
 
   it("puts the countdown's target in a <time> the player keeps counting", () => {

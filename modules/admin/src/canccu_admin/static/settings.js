@@ -81,6 +81,7 @@ function undo(form) {
         chip.checked = was.includes(chip.value);
     } else el.value = el.dataset.canccuWas;
     if (el.type === "url") preview(el);
+    if (el.type === "number") stripValue(el);
   }
   form.querySelector("[data-canccu-failed]")?.remove();
   form.querySelector("[data-canccu-unanswered]").hidden = true;
@@ -156,8 +157,17 @@ async function save(form) {
   }
 }
 
+/** A field's timing strip (#1184) names the value as it is typed: "7 min". */
+function stripValue(input) {
+  const field = input.closest?.(".canccu-field");
+  for (const mark of field?.querySelectorAll?.("[data-canccu-strip-value]") ??
+    [])
+    mark.textContent = `${input.value} ${mark.dataset.canccuStripUnit}`.trim();
+}
+
 document.addEventListener("input", (event) => {
   if (event.target?.type === "url") preview(event.target);
+  if (event.target?.type === "number") stripValue(event.target);
   refresh();
 });
 document.addEventListener("change", refresh);

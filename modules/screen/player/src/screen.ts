@@ -210,6 +210,14 @@ export class Screen {
     const rows = state.layout?.grid.rows ?? 12;
     const bar = barShown(state, now, takeover);
     placeRegions(this.root, drawns, rows, bar, this.merge.areas);
+    // A kept ticker draws above `_full` (contracts/screen.md, layer 12), so a celebration's
+    // effects never cross its words (#1230); inline, as each region's own layer is.
+    const keptTicker = takeover && full.keep_ticker === true;
+    for (const d of drawns) {
+      if (d.state.role !== "ticker") continue;
+      const z = String(keptTicker ? KEPT_LAYER : d.state.layer);
+      if (d.el.style.zIndex !== z) d.el.style.setProperty("z-index", z);
+    }
     const chosen = drawns.map((drawn) => this.choose(drawn, state, now, takeover));
     const zoneKey = state.zone?.key ?? "";
     const turnEnds = drawns.map((d) => shownAt(d.state, zoneKey, now).until);
@@ -378,6 +386,9 @@ export class Screen {
     return el;
   }
 }
+
+/** The layer of the regions a takeover keeps drawn above it (contracts/screen.md). */
+const KEPT_LAYER = 12;
 
 /** What a takeover leaves drawn: the ticker (#780), the header (#948), neither (""). */
 function keptBy(full: { keep_ticker?: true; keep_header?: true }): string {
