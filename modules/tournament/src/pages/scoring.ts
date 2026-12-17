@@ -231,9 +231,8 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
         request,
         "POST",
         `/api/tournament/score-screens/${encodeURIComponent(f("screen") ?? "")}/decide`,
-        {
-          decision: f("decision") === "discarded" ? "discarded" : "saved",
-        },
+        // As sent: the API refuses a missing or unknown decision, and the page shows why.
+        { decision: f("decision") ?? undefined },
       );
     else if (which === "correct") {
       const rank = f("rank");

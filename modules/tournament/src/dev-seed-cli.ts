@@ -12,13 +12,17 @@ import {
   TenantResolver,
   ValkeyStreamStore,
   createLogger,
+  eventFiles,
   loadConfig,
   serviceKeyFromEnv,
+  tenantsStorage,
   withTenant,
 } from "@canccu/kit";
 import { poolDb } from "./db.js";
 import { Refused, demoCup, seedDemoCup } from "./dev-seed.js";
 import { httpMatches } from "./matches-client.js";
+
+const FILES_DIR = "/files";
 
 async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
@@ -29,7 +33,8 @@ async function run(force: boolean): Promise<string[]> {
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
   const cup = await demoCup(process.env.CANCCU_DEMO_EVENT_DIR ?? "/repo/events/demo");
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const tenants = new TenantResolver({ tenantsUrl: process.env.CANCCU_TENANTS_URL ?? "", service });
+  const tenantsUrl = process.env.CANCCU_TENANTS_URL ?? "";
+  const tenants = new TenantResolver({ tenantsUrl, service });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
   const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
@@ -42,6 +47,11 @@ async function run(force: boolean): Promise<string[]> {
       outbox: new Outbox(bus, db, { log }),
       matches: httpMatches(process.env.CANCCU_MATCHES_URL ?? "", service),
       now: () => new Date(),
+      log,
+      // A removed session's art copy goes from the files volume, as main.ts keeps it.
+      filesDir: FILES_DIR,
+      files: eventFiles(tenantsUrl, service, { root: FILES_DIR, log }),
+      storage: tenantsStorage(tenantsUrl, service),
     };
     return await withTenant(DEMO_TENANT, () =>
       seedDemoCup(deps, DEMO_TENANT, cup, event.time_zone, force),

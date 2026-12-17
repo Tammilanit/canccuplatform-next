@@ -1,8 +1,9 @@
 /**
  * The test run's driver (#1041, Q1): a dev-only interval in the module's own process. Each tick
- * takes the running run's row (`FOR UPDATE SKIP LOCKED`: one driver at a time, a command waits
+ * takes the run's row (`FOR UPDATE SKIP LOCKED`: one driver at a time, a command waits
  * for the tick), notes the screen's phase, and runs the scenario's steps that are due, in order,
- * until one waits. What it did is saved with the row in the same transaction, step by step.
+ * until one waits. What it did is saved with the row in the same transaction, step by step. A
+ * paused run's tick only holds its sessions (hold.ts).
  */
 import type { FastifyInstance } from "fastify";
 import { withTenant } from "@canccu/kit";
@@ -11,8 +12,10 @@ import { screenFeed } from "../screen-feed.js";
 import { stageOf } from "./actor.js";
 import { type StepCtx, atMinute } from "./ctx.js";
 import type { AdminDev } from "./people.js";
+import { keepTimes } from "./hold.js";
 import { stepsOf } from "./scenarios.js";
-import { type TestRun, lockRunningRun, logLine, saveRun } from "./store.js";
+import type { Step } from "./steps.js";
+import { type TestRun, lockDrivenRun, logLine, saveRun } from "./store.js";
 
 /** A step that fails this often in a row pauses the run, with its error in `status`. */
 export const MAX_FAILS = 5;
@@ -30,7 +33,7 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
   if (ctx === null) return;
   await withTenant(tenant, () =>
     d.deps.db.tenant(async (c) => {
-      const run = await lockRunningRun(c);
+      const run = await lockDrivenRun(c);
       if (run === null) return;
       const lines: string[] = [];
       const x: StepCtx = {
@@ -45,8 +48,11 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
         stage: stageOf(ctx, d.app, d.deps.matches),
         log: (line) => lines.push(line),
       };
-      await noteScreen(x);
-      await runDue(x);
+      // Holding or putting back the sessions is the tick's work: it wrote in the transaction.
+      if (!(await keepTimes(x)) && run.state === "running") {
+        await noteScreen(x);
+        await runDue(x);
+      }
       await saveRun(c, run.id, {
         tournament_id: run.tournament_id,
         state: run.state,
@@ -64,19 +70,24 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
   );
 }
 
-/** The phase the hall screens show now, as Screen reads it, added to what the run has seen. */
+/**
+ * The phase the hall screens show now, as Screen reads it, added to what the run has seen when it
+ * is the Test Cup's: the demo cup's phases on the same screens prove nothing about the run.
+ */
 async function noteScreen(x: StepCtx): Promise<void> {
   const feed = await screenFeed(x.c, x.now);
   const kind = (feed.phase as { kind?: string } | null)?.kind;
-  if (kind !== undefined && !x.run.seen.includes(kind)) {
+  if (kind === undefined || x.run.seen.includes(kind)) return;
+  const session = (feed.phase as { session?: { id?: string } } | null)?.session?.id ?? "";
+  const r = await x.c.query(`SELECT 1 FROM tournament_sessions WHERE id = $1 AND tournament_id = $2`, [session, x.run.tournament_id]); // prettier-ignore
+  if (r.rows.length > 0) {
     x.run.seen = [...x.run.seen, kind];
     x.log(`screen: ${kind}`);
   }
 }
 
-async function runDue(x: StepCtx): Promise<void> {
+export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promise<void> {
   const run: TestRun = x.run;
-  const steps = stepsOf(run);
   while (run.step < steps.length) {
     const step = steps[run.step];
     if (step === undefined || x.now < atMinute(x, step.at)) return;
@@ -107,6 +118,7 @@ async function runDue(x: StepCtx): Promise<void> {
     run.step_fails = 0;
     run.error = null;
     run.next_requested = false;
+    if (x.wrote === true) return;
   }
   if (run.state === "running") {
     run.state = "done";
