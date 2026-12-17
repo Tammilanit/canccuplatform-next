@@ -82,8 +82,10 @@ const roleOf = (el: Element): string =>
 /**
  * Each holder's key, so a value is matched with its own before a redraw though the list grew or
  * its rows changed places (#1183): a named row's holders by the name and their place in the row.
- * The others by their classes: one whose text is as `before` had it keeps that key, so a row added
- * above rolls no unchanged number and flaps no unchanged time (#1256); the rest in their order.
+ * The others by their classes, in their order. Only when a class's count of holders changed (a row
+ * added or gone) does one whose text is as `before` had it take that key, so a row added above rolls
+ * no unchanged number and flaps no unchanged time (#1256); with the count unchanged the values
+ * changed in place, and pairing by text there would hand one holder another's old key.
  */
 export function holderKeys(
   box: Element,
@@ -97,10 +99,25 @@ export function holderKeys(
     if (row === null || name === undefined || name === "") free.push(el);
     else keys.set(`${name}\u0000${String([...row.querySelectorAll("*")].indexOf(el))}`, el);
   }
+  const counts = (roles: Iterable<string>) => {
+    const n = new Map<string, number>();
+    for (const r of roles) n.set(r, (n.get(r) ?? 0) + 1);
+    return n;
+  };
+  const now = counts(free.map((el) => `${roleOf(el)}#`));
+  const had = counts(
+    [...(before?.keys() ?? [])].flatMap((k) =>
+      k.includes("\u0000") ? [] : (/^.*#(?=\d+$)/.exec(k) ?? []),
+    ),
+  );
   const used = new Set<string>();
   const left: Element[] = [];
   for (const el of free) {
     const role = `${roleOf(el)}#`;
+    if (now.get(role) === (had.get(role) ?? 0)) {
+      left.push(el);
+      continue;
+    }
     const text = ownText(el);
     const same = [...(before ?? [])].find(
       ([key, was]) => was === text && key.startsWith(role) && !used.has(key),

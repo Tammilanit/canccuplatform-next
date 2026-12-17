@@ -280,7 +280,8 @@
     }
 
     /* The header and the ticker; the event-name card in a box is at title, with the clock. */
-    &.canccu-widget--logo:is([data-role="header"] > *) .canccu-widget__name,
+    &.canccu-widget--logo:is([data-role="header"] > *, [data-role="ticker"] > *)
+      .canccu-widget__name,
     &.canccu-widget--ticker :is(.canccu-widget__run, .canccu-widget__run *) {
       font-size: var(--canccu-type-band) !important;
     }
@@ -289,7 +290,6 @@
     &.canccu-widget--logo .canccu-widget__name[data-canccu-step="row"] {
       font-size: var(--canccu-type-row) !important;
     }
-
     &.canccu-widget--logo .canccu-widget__name[data-canccu-step="meta"] {
       font-size: var(--canccu-type-meta) !important;
     }

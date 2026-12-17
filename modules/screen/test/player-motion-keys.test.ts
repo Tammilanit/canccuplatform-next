@@ -39,4 +39,21 @@ describe("the motion layer's keys", () => {
     const changed = [...after].filter(([k, t]) => before.has(k) && before.get(k) !== t);
     expect(changed).toEqual([[expect.any(String), "13"]]);
   });
+
+  /** Each holder of the new box (by its place) with the text its key had before, if any. */
+  function wasOf(rows: [string, string][], next: [string, string][]): (string | undefined)[] {
+    const before = textsOf(holderKeys(box(rows)));
+    const el = box(next);
+    const keyOf = new Map([...holderKeys(el, before)].map(([k, h]) => [h, k]));
+    return [...el.querySelectorAll(".canccu-widget__count")].map((h) =>
+      before.get(keyOf.get(h) ?? ""),
+    );
+  }
+
+  it("rolls exactly the values that changed when same-role values change in place", () => {
+    // 12, 40 → 40, 41: both changed, so neither may take the other's old "40" and stand still.
+    expect(wasOf([["18:00", "12"], ["19:00", "40"]], [["18:00", "40"], ["19:00", "41"]])).toEqual(["12", "40"]); // prettier-ignore
+    // 0, 1 → 1, 1: only the first changed; the second keeps its own unchanged "1".
+    expect(wasOf([["18:00", "0"], ["19:00", "1"]], [["18:00", "1"], ["19:00", "1"]])).toEqual(["0", "1"]); // prettier-ignore
+  });
 });

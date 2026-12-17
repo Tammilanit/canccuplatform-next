@@ -217,6 +217,18 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       expect(size, box).toBeCloseTo(5.5, 1);
     }
   });
+  it("an idle logo in the ticker's one-row band keeps its name at the band step, as the header's", async () => {
+    const logo = entry("logo", { url: null, name: "Demo Event", zone_name: null });
+    const idle = (state: State): void => {
+      const t = state.regions.find((x) => x.id === "ticker");
+      if (t !== undefined) Object.assign(t, { widgets: [logo], order: [0], claim: null });
+    };
+    const size = await inBox("Pulse rail", { entry: logo }, async (page) => {
+      const u = await unitOf(page, "ticker");
+      return page.$eval(".canccu-region--ticker .canccu-widget__name", (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
+    }, "", idle); // prettier-ignore
+    expect(size).toBeCloseTo(4.4, 1);
+  });
   it("Arcade's hero countdown takes the player's fit, never a size the theme pins", async () => {
     const css = (await WIDE_FONT) + (await themeCss("arcade", ["arcade.css"]));
     // A narrow hero (a theme's own layout): the digits at a whole em a figure need a smaller step.
