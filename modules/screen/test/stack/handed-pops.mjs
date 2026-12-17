@@ -19,19 +19,28 @@ export const POP_VIEWS = [
   "milestone-party",
   "milestone-calm",
   "milestone-full",
+  "milestone-full-name",
   "photo-pop-over-hero",
   "next-chip",
   "food-arrived",
 ];
 
 /** The views whose rail a milestone holds, or covers full screen: no run of show to wait for. */
-export const RAIL_HELD = ["milestone-party", "milestone-calm", "milestone-full", "food-arrived"];
+export const RAIL_HELD = [
+  "milestone-party",
+  "milestone-calm",
+  "milestone-full",
+  "milestone-full-name",
+  "food-arrived",
+];
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
 export const POP_DRAWN = {
   "milestone-party": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
   "milestone-calm": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
   "milestone-full": ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
+  "milestone-full-name":
+    ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
   "photo-pop-over-hero": ".canccu-region--hero > .canccu-widget--photo_pop img",
   "food-arrived":
     ".canccu-region--rail > .canccu-widget--food_status .canccu-widget__arrived-qr img",
@@ -70,6 +79,19 @@ const MILESTONE_FULL = {
   },
   drain: { at: inMs(40_000), end: inMs(100_000) },
   fx: { kinds: "fireworks-confetti-sparkles", from: inMs(-20_000) },
+};
+
+// The same while the bot's window is shorter than the time since the doors (#1242): the top game
+// is named alone, as it has no hours since then.
+const MILESTONE_FULL_NAME = {
+  ...MILESTONE_FULL,
+  full: {
+    ...MILESTONE_FULL.full,
+    tiles: [
+      { value: "Demo Game", label: "the most played" },
+      ...MILESTONE_FULL.full.tiles.slice(1),
+    ],
+  },
 };
 
 /**
@@ -118,10 +140,12 @@ export function withPops(view) {
     const level =
       view === "milestone-calm" ? "calm" : view === "milestone-party" ? "party" : "lively";
     const regions = s.regions.map((r) => {
-      if (view === "milestone-full")
+      if (view === "milestone-full" || view === "milestone-full-name") {
+        const full = view === "milestone-full" ? MILESTONE_FULL : MILESTONE_FULL_NAME;
         return r.role === "full"
-          ? { ...r, claim: { ...claim("full", "milestone", MILESTONE_FULL), keep_ticker: true } }
+          ? { ...r, claim: { ...claim("full", "milestone", full), keep_ticker: true } }
           : r;
+      }
       if (view.startsWith("milestone") && r.role === "rail")
         return adding(r, entry("milestone", { ...MILESTONE, until: inMs(180_000) }), true);
       if (view === "food-arrived" && r.role === "rail")

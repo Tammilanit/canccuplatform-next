@@ -82,6 +82,18 @@ describe("the milestone's full screen", () => {
     });
   });
 
+  it("names the top game alone when its hours since the doors are unknown (#1242)", () => {
+    const m = { ...facts(0).milestone, top_game: { name: "Demo Game", hours: null } };
+    const claim = milestoneClaim(facts(5, { milestone: m, stats: { online: 218 } }));
+    expect(claim?.content.full).toMatchObject({
+      tiles: [
+        { value: "Demo Game", label: "the most played" },
+        { value: "218", label: "online now" },
+        { value: "2,500 h", label: "the next mark" },
+      ],
+    });
+  });
+
   it("in its box: the reached line and a bar draining over the rest of its 5 minutes (r5-04)", () => {
     const m = { ...facts(0).milestone, since: "2026-12-11T14:00:00Z" };
     const box = viewOf("milestone", {}, facts(120, { milestone: m }));
