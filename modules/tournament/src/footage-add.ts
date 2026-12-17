@@ -189,7 +189,8 @@ export async function addFootage(
             [
             id, session, kept?.kind ?? "link", inc.source, inc.source_ref,
             inc.source === "photos" ? "approved" : "pending", link,
-            link === null ? "none" : copy !== null ? "saved" : "failed",
+            // A link sent with its file needs no copy: nothing to ask the sender for (#1253).
+            link === null ? "none" : copy !== null ? "saved" : kept !== null ? "none" : "failed",
             name, kept?.type ?? null, kept?.bytes ?? 0, kept?.kind === "clip" ? "pending" : "ok",
             inc.sender.user_id, inc.sender.discord_user_id, inc.sender.name, JSON.stringify(tagged),
             inc.source === "photos" ? now : null, now,
