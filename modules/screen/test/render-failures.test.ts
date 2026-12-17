@@ -7,8 +7,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { withTenant } from "@canccu/kit";
-import type { Bus, SqlClient } from "@canccu/kit";
+import { KitError, withTenant } from "@canccu/kit";
+import type { Bus, EventFiles, SqlClient } from "@canccu/kit";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { recount } from "../src/assets/upkeep.js";
 import type { Db } from "../src/db.js";
@@ -109,6 +109,39 @@ describe.skipIf(!DATABASE_URL)("render dispatch failures", () => {
     expect(renderer.requests).toBe(0);
     expect((await jobOf(id))?.state).toBe("failed");
     expect(tmpFiles()).toEqual([]);
+  });
+
+  /** The harness's files, the deck's copy from storage failing once with `err`. */
+  const copyFailingOnce = (err: Error): EventFiles => {
+    let armed = true;
+    return new Proxy(h.files, {
+      get: (target, key, receiver) =>
+        key === "localCopy"
+          ? (path: string) => {
+              if (!armed) return target.localCopy(path);
+              armed = false;
+              return Promise.reject(err);
+            }
+          : (Reflect.get(target, key, receiver) as unknown),
+    });
+  };
+
+  it("puts a deck back at its place when storage is out, and renders it once it is back (#1257)", async () => {
+    const id = await addDeck();
+    const files = copyFailingOnce(new KitError("the bucket answered 503", { status: 503, code: "storage_unavailable" })); // prettier-ignore
+    await h.dispatch(renderer.path, { files });
+    const job = await jobOf(id);
+    expect(job).toMatchObject({ state: "queued", queue_position: 1 });
+    expect(await attempts(job?.id ?? "")).toBe(0);
+    expect(await h.dispatch(renderer.path)).toBe(true);
+    expect((await jobOf(id))?.state).toBe("succeeded");
+  });
+
+  it("fails a deck whose file is gone from storage", async () => {
+    const id = await addDeck();
+    const files = copyFailingOnce(new KitError("no such file", { status: 404, code: "not_found" }));
+    await h.dispatch(renderer.path, { files });
+    expect((await jobOf(id))?.state).toBe("failed");
   });
 
   it("still renders when announcing the start fails", async () => {

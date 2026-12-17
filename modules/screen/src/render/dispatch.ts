@@ -165,8 +165,16 @@ async function runJob(d: DispatchDeps, jobId: string): Promise<{ ran: boolean; s
   let deckPath = kept;
   try {
     await mkdir(tmp, { recursive: true });
-    // A deck in the event's own bucket is copied to the volume, where the renderer reads it.
-    deckPath = await d.files.localCopy(`files/${started.file}`);
+    // A deck in the event's own bucket is copied to the volume, where the renderer reads it. A
+    // storage outage is no fault of the deck: it goes back to its place and is tried again (#1257).
+    // Only a file gone from storage fails it.
+    deckPath = await d.files.localCopy(`files/${started.file}`).catch((err: unknown) => {
+      if (!(err instanceof KitError && err.code === "not_found")) {
+        d.log?.warn({ err, job_id: jobId }, "copying a deck from storage failed");
+        halt("requeue");
+      }
+      throw err;
+    });
     result = await renderDeck({
       socket,
       deckPath,
