@@ -280,3 +280,24 @@ async def test_a_change_to_the_setup_drops_the_kept_check(env: Env, change: str)
     else:
         assert (await create(env)).status_code == 200
     assert await env.keys.get(kept) is None
+
+
+async def test_the_intent_rows_name_the_channel_the_feature_is_bound_to(env: Env) -> None:
+    """#1258: Tournaments bound to another channel than one named #tournaments: the intent row
+    names that channel, so the check does not look misconfigured."""
+    await server(env, MANAGER | ADD_REACTIONS)
+    env.contexts["ev-a"]["flags"] = {"tournament.enabled": True, "screen.photos": True}
+    await create(env)
+    guild = env.discord.guilds[next(iter(env.discord.guilds))]
+    for c in guild.channels.values():
+        if c["name"] in ("tournaments", "photos"):
+            c["name"] = f"event-{c['name']}"
+    env.discord.applications[SHARED_ID].privileged = Intents.GUILD_MEMBERS
+    body = await run(env)
+    fixes = {
+        name: next(r["fix"] for r in feature(body, name)["rows"] if r["need"] == "intent")
+        for name in ("tournaments", "photos")
+    }
+    assert "posted in #event-tournaments does not" in fixes["tournaments"]
+    assert "a crew reaction in #event-photos puts" in fixes["photos"]
+    assert "#tournaments" not in fixes["tournaments"] and "#photos " not in fixes["photos"]
