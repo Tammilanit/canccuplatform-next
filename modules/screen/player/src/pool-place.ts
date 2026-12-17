@@ -8,7 +8,7 @@
  * no box changes mid-turn because another box turned.
  */
 import { idleOf } from "./idle.js";
-import { positionOf } from "./rotation.js";
+import { orderAt, positionOf } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
 import { identity } from "./widget.js";
@@ -95,9 +95,10 @@ export function placedOnce(
       continue;
     }
     const pos = positionOf(r, at, now);
-    const cycle = pos === -1 ? [...r.order] : [...r.order.slice(pos + 1), ...r.order.slice(0, pos)];
+    const order = orderAt(r, now);
+    const cycle = pos === -1 ? [...order] : [...order.slice(pos + 1), ...order.slice(0, pos)];
     // A turn outside the order has no turn before it; order[len - 2] would be an arbitrary one.
-    const before = pos === -1 ? undefined : r.order[(pos - 1 + r.order.length) % r.order.length];
+    const before = pos === -1 ? undefined : order[(pos - 1 + order.length) % order.length];
     const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
     const free = cycle.filter((j) => {
       const w = r.widgets[j];

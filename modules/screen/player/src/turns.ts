@@ -9,7 +9,7 @@ import { lowerThirdAt } from "./lower-third.js";
 import { newsTurns } from "./news.js";
 import { placedOnce } from "./pool-place.js";
 import { hoursPage, nextOnly } from "./run-of-show.js";
-import { shownAt } from "./rotation.js";
+import { orderAt, shownAt } from "./rotation.js";
 import type { Shown } from "./idle.js";
 import type { Region, ScreenState, WidgetState } from "./state.js";
 import type { View } from "./widget.js";
@@ -81,7 +81,9 @@ export function heldShown(
   now: number,
 ): Choice | undefined {
   const index = turnIndexOf(drawn);
-  if (index !== null) return r.order.includes(index) ? turnShown(r, index, state, now) : undefined;
+  // A pool box's graphs take part through the first's places (rotation.ts).
+  const takes = index !== null && (r.order.includes(index) || (r.graphs ?? []).includes(index));
+  if (index !== null) return takes ? turnShown(r, index, state, now) : undefined;
   return drawn.key.startsWith("idle:") ? idleOf(r, state) : undefined;
 }
 
@@ -167,11 +169,12 @@ function onePlace(
     if (!skipsQr && !same(c.type, c.view) && c.key !== heroClaim) return c;
     // A claim gives the box back to its rotation as the clock has it; a turn goes on to the next.
     const from = at ?? shownAt(r, zone, now).index;
-    const pos = from === null ? -1 : r.order.indexOf(from);
+    const order = orderAt(r, now);
+    const pos = from === null ? -1 : order.indexOf(from);
     const cycle =
       pos === -1
-        ? [...r.order]
-        : [...r.order.slice(at === null ? pos : pos + 1), ...r.order.slice(0, pos)];
+        ? [...order]
+        : [...order.slice(at === null ? pos : pos + 1), ...order.slice(0, pos)];
     const gone = (j: number) => {
       const w = r.widgets[j];
       return w === undefined || same(w.widget, w.view) || (heroQr && isHubQr(w));

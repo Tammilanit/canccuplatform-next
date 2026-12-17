@@ -38,6 +38,8 @@ export interface RegionView {
   layer: number;
   rotation: Rotation;
   order: number[];
+  /** A pool box's graphs, when more than one (#1257): `order` names the first for them all. */
+  graphs?: number[];
   cycle_started_at: string;
   /** How the screen shows the hero's turn (The Director). */
   indicator: Indicator;
@@ -76,6 +78,23 @@ const runDwell = (widget: string, facts: BuildInput["facts"]): number | undefine
 
 export const idleOf = (setting: Record<string, unknown>): Idle =>
   IDLES.includes(setting.idle as Idle) ? (setting.idle as Idle) : "logo";
+
+/**
+ * `order` with each graph place (the first graph's) on the graph of its turn in `cycle`: the
+ * graphs take their turns one after another, counted on the epoch (#1257), as the player counts
+ * them (player/src/rotation.ts).
+ */
+export function withGraphs(
+  region: Pick<RegionView, "graphs">,
+  order: readonly number[],
+  cycle: number,
+): number[] {
+  const graphs = region.graphs ?? [];
+  const slot = graphs[0];
+  if (graphs.length < 2 || slot === undefined) return [...order];
+  let k = cycle * order.filter((i) => i === slot).length;
+  return order.map((i) => (i === slot ? (graphs[k++ % graphs.length] as number) : i));
+}
 
 export function region(
   part: Part,
@@ -148,11 +167,6 @@ export function region(
     1000;
   const nowMs = input.facts.now.getTime();
   const cycle = cycleMs === 0 ? 0 : Math.floor(nowMs / cycleMs);
-  // Graph turns counted on the epoch: a weight of 2 brings two graphs a cycle, the next two after.
-  const turns = pooled?.filter((i) => i === graphs[0]).length ?? 0;
-  let k = cycle * turns;
-  const cycleOrder =
-    pooled?.map((i) => (i === graphs[0] ? (graphs[k++ % graphs.length] as number) : i)) ?? null;
   const idle = idleOf(setting);
   const next = idle === "next" ? countdownFields(input.facts) : null;
   return {
@@ -165,8 +179,11 @@ export function region(
       rotation === "shuffle"
         ? shuffled(sequence, `${input.zone.key}:${part.id}:${cycle}`)
         : rotation === "director"
-          ? (cycleOrder ?? directorOrder(widgets, sequence, Array.isArray(setting.widgets)))
+          ? (pooled ?? directorOrder(widgets, sequence, Array.isArray(setting.widgets)))
           : sequence,
+    // The graph each place plays is the player's to count on the epoch (rotation.ts), so `order`
+    // stays the same over the cycles and every screen of a zone agrees between pushes.
+    ...(graphs.length > 1 ? { graphs } : {}),
     cycle_started_at: new Date(cycle * cycleMs).toISOString(),
     indicator: INDICATORS.find((i) => i === setting.indicator) ?? "line",
     idle,
