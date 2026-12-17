@@ -5,8 +5,9 @@ The secret is sealed with the kit's SecretBox (aad `tenants:storage:<tenant>:<ta
 never leaves this module: no read, audit entry, event or error carries it. A stored secret goes
 only where it was tested: a setting that leaves `secret` out reuses the stored one only for the
 same endpoint, bucket, prefix and key id, so whoever can open the form cannot send the event's key
-to an address of their own, nor to another event's prefix in a shared bucket. A change retires the current target and inserts a new one (Q3 A): files
-already in the old bucket keep pointing at it until they are gone.
+to an address of their own, nor to another event's prefix in a shared bucket. A change retires the
+current target and inserts a new one (Q3 A): files already in the old bucket keep pointing at it
+until they are gone; files still waiting follow the change.
 """
 
 from __future__ import annotations
@@ -267,6 +268,7 @@ async def save(
             set_by,
             tested_at,
         )
+    await _redirect_waiting(conn, None if new is None else new["id"])
     revision = await conn.fetchval(
         "UPDATE tenants SET revision = revision + 1 WHERE id = $1 RETURNING revision", tenant_id
     )
@@ -282,6 +284,22 @@ async def save(
         tenant_id,
         "tenants.tenant.changed",
         {"changed": ["storage"], "revision": revision, "actor_user_id": actor_user_id},
+    )
+
+
+async def _redirect_waiting(conn: Any, target_id: int | None) -> None:
+    """Files still waiting have not reached the old bucket, so they follow the new setting: back
+    on the platform they stay where they are (their bytes were never released), and for a new
+    bucket they go there. A new generation makes an upload under way lose, as a module's call
+    does; one that was going to the old bucket then deletes what it wrote there."""
+    if target_id is None:
+        await conn.execute("DELETE FROM storage_items WHERE state = 'pending'")
+        return
+    await conn.execute(
+        "UPDATE storage_items SET target_id = $1, generation = generation + 1, attempts = 0,"
+        " next_try_at = now(), claimed_until = NULL, last_error = NULL, failing_since = NULL,"
+        " updated_at = now() WHERE state = 'pending'",
+        target_id,
     )
 
 
