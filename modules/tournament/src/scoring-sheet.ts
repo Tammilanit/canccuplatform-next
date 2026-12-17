@@ -155,7 +155,12 @@ export interface Sheet {
   suggestions: Suggestion[];
 }
 
-const lower = (s: string) => s.trim().toLowerCase();
+/**
+ * A screenshot name as the sheet keys it: links, remembered names and rows. Always lowercased here,
+ * never by SQL's lower(), which leaves non-ASCII capitals as they are under some collations.
+ */
+export const nameKey = (s: string) => s.trim().toLowerCase();
+const lower = nameKey;
 
 /**
  * D27: the saved screenshots' reads as one. The crew's chosen one leads, else the most complete

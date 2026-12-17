@@ -14,6 +14,7 @@ import { scoreReady } from "./score-ready.js";
 import { decisionsOf, gameKey, matchCtx, peopleOf, screensOf, scoringView } from "./scoring.js";
 import type { MatchCtx } from "./scoring.js";
 import { decisionsFrom } from "./scoring-input.js";
+import { nameKey } from "./scoring-sheet.js";
 import type { Decisions } from "./scoring-sheet.js";
 import { body } from "./validate.js";
 
@@ -30,7 +31,11 @@ async function saveSheet(c: SqlClient, ctx: MatchCtx, d: Decisions, userId: stri
   );
 }
 
-/** A new link is the person's name in this game from now on; the name is no one else's. */
+/**
+ * A new link is the person's name in this game from now on; the name is no one else's. A removed
+ * link was wrong: the name it remembered goes too, or the next screenshot matches them again.
+ * Names are compared by `nameKey` in JS, as the links are keyed, never by SQL's lower().
+ */
 async function rememberNames(
   c: SqlClient,
   ctx: MatchCtx,
@@ -41,14 +46,30 @@ async function rememberNames(
   const shown = new Map(
     (await screensOf(c, ctx.matchId))
       .flatMap((s) => s.read?.players ?? [])
-      .map((p) => [p.name.trim().toLowerCase(), p.name] as const),
+      .map((p) => [nameKey(p.name), p.name] as const),
   );
   const game = gameKey(ctx.l);
+  const { rows } = await c.query(
+    `SELECT user_id, name FROM tournament_game_names WHERE game_key = $1`,
+    [game],
+  );
+  const known = rows as { user_id: string; name: string }[];
+  const drop = async (users: string[]) => {
+    if (users.length > 0)
+      await c.query(
+        `DELETE FROM tournament_game_names WHERE game_key = $1 AND user_id = ANY($2::text[])`,
+        [game, users],
+      );
+  };
+  for (const [name, user] of Object.entries(before.links))
+    if (after.links[name] === undefined)
+      await drop(
+        known.filter((k) => k.user_id === user && nameKey(k.name) === name).map((k) => k.user_id),
+      );
   for (const [name, user] of Object.entries(after.links)) {
     if (before.links[name] === user) continue;
-    await c.query(
-      `DELETE FROM tournament_game_names WHERE game_key = $1 AND lower(name) = $2 AND user_id <> $3`,
-      [game, name, user],
+    await drop(
+      known.filter((k) => k.user_id !== user && nameKey(k.name) === name).map((k) => k.user_id),
     );
     await c.query(
       `INSERT INTO tournament_game_names (user_id, game_key, name, linked_at) VALUES ($1, $2, $3, $4)

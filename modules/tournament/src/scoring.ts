@@ -13,7 +13,7 @@ import { standingsOf } from "./points.js";
 import type { ExtraEntry } from "./points.js";
 import { readerAvailable } from "./reader-key.js";
 import { placeIn, roundPlaces, seriesWins } from "./scoring-modes.js";
-import { buildSheet, emptyDecisions } from "./scoring-sheet.js";
+import { buildSheet, emptyDecisions, nameKey } from "./scoring-sheet.js";
 import type {
   AwardGiven,
   Decisions,
@@ -194,7 +194,7 @@ export async function sheetOf(
 ): Promise<{ sheet: Sheet; screens: ScreenRow[] }> {
   const screens = await screensOf(c, ctx.matchId);
   const { rows } = await c.query(
-    `SELECT lower(name) AS name, user_id FROM tournament_game_names WHERE game_key = $1`,
+    `SELECT name, user_id FROM tournament_game_names WHERE game_key = $1`,
     [gameKey(ctx.l)],
   );
   const sheet = buildSheet({
@@ -211,7 +211,9 @@ export async function sheetOf(
       created_at: new Date(s.created_at),
       uploaded_by_name: s.uploaded_by_name,
     })),
-    names: new Map((rows as { name: string; user_id: string }[]).map((r) => [r.name, r.user_id])),
+    names: new Map(
+      (rows as { name: string; user_id: string }[]).map((r) => [nameKey(r.name), r.user_id]),
+    ),
     decisions,
   });
   return { sheet, screens };
