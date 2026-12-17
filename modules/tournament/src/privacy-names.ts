@@ -65,8 +65,56 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
   };
 }
 
+/** The name the person's in-game names become, by match id (`removedNamesOf`). */
+export type RemovedNames = Map<string, string>;
+
+/**
+ * A sheet's rows are a map keyed by the read's names (`s:<name>`): a second removed person in a
+ * match takes the next free "Removed player <n>", or their row would merge with the first one's
+ * and lose its decision. Read before `forgetReads` renames the reads.
+ */
+export async function removedNamesOf(c: SqlClient, names: GameNames): Promise<RemovedNames> {
+  if (names.all.size === 0) return new Map();
+  const used = new Map<string, Set<string>>();
+  const touched = new Set<string>();
+  const use = (match: string, name: string) =>
+    used.set(match, (used.get(match) ?? new Set<string>()).add(lower(name)));
+  const { rows: reads } = await c.query(
+    `SELECT match_id, session_id, read FROM tournament_screens
+     WHERE read IS NOT NULL AND jsonb_typeof(read->'players') = 'array'`,
+    [],
+  );
+  for (const r of reads as { match_id: string; session_id: string; read: ScreenRead }[]) {
+    const mine = names.of(r.match_id, r.session_id);
+    for (const p of r.read.players)
+      if (mine.has(lower(p.name))) touched.add(r.match_id);
+      else use(r.match_id, p.name);
+  }
+  const { rows: sheets } = await c.query(
+    `SELECT match_id, session_id, decisions->'rows' AS rows FROM tournament_sheets
+     WHERE match_id = ANY($1::text[]) OR decisions->'rows' ?| $2::text[]`,
+    [[...touched], [...names.all].map((n) => `s:${n}`)],
+  );
+  for (const r of sheets as { match_id: string; session_id: string; rows: unknown }[]) {
+    const mine = names.of(r.match_id, r.session_id);
+    touched.add(r.match_id);
+    for (const k of isMap(r.rows) ? Object.keys(r.rows) : [])
+      if (k.startsWith("s:") && !mine.has(k.slice(2))) use(r.match_id, k.slice(2));
+  }
+  const free = (taken = new Set<string>()) => {
+    let n = 1;
+    while (taken.has(lower(n === 1 ? REMOVED : `${REMOVED} ${n}`))) n += 1;
+    return n === 1 ? REMOVED : `${REMOVED} ${n}`;
+  };
+  return new Map([...touched].map((m) => [m, free(used.get(m))]));
+}
+
 /** A score screen's read names its players in-game; the row's place and stats stay. */
-export async function forgetReads(c: SqlClient, names: GameNames): Promise<void> {
+export async function forgetReads(
+  c: SqlClient,
+  names: GameNames,
+  removed: RemovedNames,
+): Promise<void> {
   if (names.all.size === 0) return;
   const { rows } = await c.query(
     `SELECT id, match_id, session_id, read FROM tournament_screens
@@ -82,7 +130,7 @@ export async function forgetReads(c: SqlClient, names: GameNames): Promise<void>
     const mine = names.of(r.match_id, r.session_id);
     if (!r.read.players.some((p) => mine.has(lower(p.name)))) continue;
     const players = r.read.players.map((p) =>
-      mine.has(lower(p.name)) ? { ...p, name: REMOVED } : p,
+      mine.has(lower(p.name)) ? { ...p, name: removed.get(r.match_id) ?? REMOVED } : p,
     );
     await c.query(`UPDATE tournament_screens SET read = $2 WHERE id = $1`, [
       r.id,
@@ -96,8 +144,8 @@ export async function forgetReads(c: SqlClient, names: GameNames): Promise<void>
  * the removed one, so its row's key and name become the removed one's too, and a decision on it
  * still meets its row.
  */
-export const unnameKey = (k: string, names: Set<string>): string =>
-  k.startsWith("s:") && names.has(k.slice(2)) ? `s:${lower(REMOVED)}` : k;
+export const unnameKey = (k: string, names: Set<string>, as = REMOVED): string =>
+  k.startsWith("s:") && names.has(k.slice(2)) ? `s:${lower(as)}` : k;
 
 /**
  * The person's in-game names as an answer ties them to their id: their sheet row's screen name and
