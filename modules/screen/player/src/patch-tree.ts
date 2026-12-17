@@ -4,12 +4,13 @@
  * and text, so it ends as a fresh draw would (refillSlot), but a node the update leaves stays the
  * same node: its CSS animations run on, so a phase's entrance never plays again. A node new to the
  * tree is marked `canccu-is-new`, and keeps the mark, and one whose classes changed
- * `canccu-is-changed`, for the look to move only those (a name that fades in, a voice disc that
+ * `canccu-is-changed` (`canccu-is-changed-again` when it changes at the next update too), for the look to move only those (a name that fades in, a voice disc that
  * pops).
  */
 
 export const NEW = "canccu-is-new";
 export const CHANGED = "canccu-is-changed";
+export const CHANGED_AGAIN = "canccu-is-changed-again";
 /**
  * Classes the clock's passes set on a node each tick (the page, card or frame on now,
  * tourney-motion.ts): kept, so a shown page is never off for a moment, which would start its
@@ -17,7 +18,7 @@ export const CHANGED = "canccu-is-changed";
  */
 const CLOCK = ["canccu-is-on"];
 /** The marks this patch sets: they say what an update did, not what the data is. */
-const MARKS = [NEW, CHANGED];
+const MARKS = [NEW, CHANGED, CHANGED_AGAIN];
 
 /**
  * The classes the data gives a node: without the clock's, the patch's marks and the motion
@@ -81,7 +82,10 @@ function patchAttributes(drawn: Element, fresh: Element, entered: boolean): bool
   }
   // The number it is given: a count still running for the old one stops (countUps).
   if (counted) drawn.setAttribute(COUNTED, fresh.textContent);
-  const classes = [...fresh.classList, ...kept, ...(changed ? [CHANGED] : [])].join(" ");
+  // Changed again at the next update: the other mark, whose pop is another animation's name, as
+  // the same name kept would never start over (tourney-quiet.css).
+  const mark = drawn.classList.contains(CHANGED) ? CHANGED_AGAIN : CHANGED;
+  const classes = [...fresh.classList, ...kept, ...(changed ? [mark] : [])].join(" ");
   if (drawn.getAttribute("class") !== classes) {
     if (classes === "") drawn.removeAttribute("class");
     else drawn.setAttribute("class", classes);
