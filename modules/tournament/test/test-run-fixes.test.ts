@@ -203,6 +203,14 @@ describe("the PO's matches under --crew me", () => {
     expect(isMine(x, without, match("e1", "e2"))).toBe(true);
   });
 
+  test("S4 and a set-up's earlier sessions without the PO are the simulator's", () => {
+    const without = { ...run, entrants: run.entrants.slice(0, 2) };
+    const s4 = { run: { ...x.run, scenario: "S4" } } as unknown as StepCtx;
+    expect(isMine(s4, without, match("e1", "e2"))).toBe(false);
+    expect(isMine({ ...x, hurry: true }, without, match("e1", "e2"))).toBe(false);
+    expect(isMine({ ...x, hurry: true }, run, match("e1", "e3"))).toBe(true);
+  });
+
   test("without --me no match is the PO's", () => {
     const sim = { run: newRun() } as unknown as StepCtx;
     expect(isMine(sim, run, match("e1", "e3"))).toBe(false);
