@@ -11,6 +11,7 @@ import {
   VIEWS,
   WIDE_FONT,
   entry,
+  filled,
   inBox,
   poolEntry,
   start,
@@ -20,7 +21,7 @@ import {
 import type { State } from "./box-fill-kit.js";
 import { aroundNow } from "./stack/day.mjs";
 import { unitsOf } from "./stack/coming-hours.mjs";
-import { draw, themeCss, tick } from "./player-browser.js";
+import { draw, synthwaveCss, themeCss, tick } from "./player-browser.js";
 
 const browser = await start();
 afterAll(stop);
@@ -232,5 +233,50 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     expect(got.wide, got.fit).toBe(false);
     // One of the fit's own steps (fit-text.ts), not a size the theme pins.
     expect([1, 0.85, 0.72, 0.6, 0.5]).toContain(Number(got.fit));
+  });
+  it("the hour by day's ring round the busiest hour is drawn whole, in the last row too", async () => {
+    // A week, the busiest hour in its last row, over the hours' labels.
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day_text, d) => ({
+      day_text,
+      cells: Array.from({ length: 24 }, (_, h) => ({ level: h % 10, state: d === 6 && h === 12 ? "peak" : "past" })), // prettier-ignore
+    }));
+    const view = { type: "hour_by_day", metric: "online", label: "Online · hour by day", meta: "busiest Sat 12:00", shape: "bars", days, scale: [], points: [] }; // prettier-ignore
+    for (const [box, css] of [
+      ["Pulse hero", ""],
+      ["Pulse rail", ""],
+      ["Dashboard box", ""],
+      ["Dashboard box", await synthwaveCss()],
+    ] as const) {
+      const out = await inBox(box, { entry: entry("activity_graph", view) }, (page) =>
+        page.$eval(".canccu-widget__cell--peak", (cell) => {
+          const s = getComputedStyle(cell);
+          const reach = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+          const r = cell.getBoundingClientRect();
+          // Every ancestor that clips: the ring must lie inside each.
+          const cut: string[] = [];
+          for (let el = cell.parentElement; el !== null; el = el.parentElement) {
+            const c = getComputedStyle(el);
+            if (c.overflow === "visible" && c.overflowY === "visible" && c.overflowX === "visible") continue;
+            const a = el.getBoundingClientRect();
+            if (r.bottom + reach > a.bottom + 0.5 || r.top - reach < a.top - 0.5 || r.left - reach < a.left - 0.5 || r.right + reach > a.right + 0.5)
+              cut.push(el.className);
+          }
+          return cut;
+        }),
+        css,
+      ); // prettier-ignore
+      expect(out, box).toEqual([]);
+    }
+  });
+  it("the hour by day over a day's window fills the Pulse hero as one centred group", async () => {
+    const days = ["Fri", "Sat"].map((day_text, d) => ({
+      day_text,
+      cells: Array.from({ length: 24 }, (_, h) => ({ level: h % 10, state: d === 1 && h === 12 ? "peak" : "past" })), // prettier-ignore
+    }));
+    const view = { type: "hour_by_day", metric: "online", label: "Online · hour by day", meta: "busiest Sat 12:00", shape: "bars", days, scale: [], points: [] }; // prettier-ignore
+    const f = await filled("Pulse hero", { entry: entry("activity_graph", view) });
+    // Two rows of a week's grid are this graph's sparse case: player-box-sparse's limit (0.43 before).
+    expect(f.emptyDown).toBeLessThanOrEqual(0.4);
+    expect(f.whole).toBe(true);
   });
 });

@@ -12,6 +12,9 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    /* A day's window draws two rows at their tallest: the rows and their hours as one group in
+       the middle of the box, never over an empty foot (#980; a third of the Pulse hero). */
+    justify-content: center;
     gap: calc(0.5 * var(--canccu-u));
     min-height: 0;
     padding-top: calc(1.5 * var(--canccu-u));
