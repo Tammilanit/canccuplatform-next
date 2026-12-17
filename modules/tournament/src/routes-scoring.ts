@@ -53,13 +53,16 @@ async function rememberNames(
     `SELECT user_id, name FROM tournament_game_names WHERE game_key = $1`,
     [game],
   );
-  const known = rows as { user_id: string; name: string }[];
+  // Kept in step with the table while the links are handled: one PUT may pass a name on and give
+  // its old holder a new one, and a stale row would then drop the name just saved.
+  let known = rows as { user_id: string; name: string }[];
   const drop = async (users: string[]) => {
-    if (users.length > 0)
-      await c.query(
-        `DELETE FROM tournament_game_names WHERE game_key = $1 AND user_id = ANY($2::text[])`,
-        [game, users],
-      );
+    if (users.length === 0) return;
+    await c.query(
+      `DELETE FROM tournament_game_names WHERE game_key = $1 AND user_id = ANY($2::text[])`,
+      [game, users],
+    );
+    known = known.filter((k) => !users.includes(k.user_id));
   };
   for (const [name, user] of Object.entries(before.links))
     if (after.links[name] === undefined)
@@ -71,11 +74,13 @@ async function rememberNames(
     await drop(
       known.filter((k) => k.user_id !== user && nameKey(k.name) === name).map((k) => k.user_id),
     );
+    const shownName = shown.get(name) ?? name;
     await c.query(
       `INSERT INTO tournament_game_names (user_id, game_key, name, linked_at) VALUES ($1, $2, $3, $4)
        ON CONFLICT (tenant_id, user_id, game_key) DO UPDATE SET name = EXCLUDED.name, linked_at = EXCLUDED.linked_at`,
-      [user, game, shown.get(name) ?? name, now],
+      [user, game, shownName, now],
     );
+    known = [...known.filter((k) => k.user_id !== user), { user_id: user, name: shownName }];
   }
 }
 

@@ -82,6 +82,20 @@ describe.skipIf(!DATABASE_URL)("in-game names with non-ASCII capitals (C collati
     expect(second.find((r) => r.key === "s:äijä")).toMatchObject({ state: "suspicious" });
   });
 
+  test("two links in one PUT: a name passed on does not wipe the name just saved", async () => {
+    const { base } = await heatShowing(w, ["p1", "p2"], ["Bar", "Player 2"], "One");
+    await w.call("mika", "PUT", `${base}/scoring`, { links: { bar: "u_p1" } });
+    const next = await heatShowing(w, ["p1", "p2"], ["Foo", "Bar"], "Two");
+    const both = await w.call("mika", "PUT", `${next.base}/scoring`, {
+      links: { foo: "u_p1", bar: "u_p2" },
+    });
+    expect(both.statusCode).toBe(200);
+    expect(await namesInDb()).toEqual([
+      ["u_p1", "Foo"],
+      ["u_p2", "Bar"],
+    ]);
+  });
+
   test("removing a link keeps the person's other name in the game", async () => {
     const { base } = await heatShowing(w, ["p1", "p2"], ["NOVA_x", "Player 2"], "One");
     await w.call("mika", "PUT", `${base}/scoring`, { links: { nova_x: "u_p1" } });
