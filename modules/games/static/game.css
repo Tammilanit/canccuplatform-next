@@ -280,17 +280,10 @@
   font-size: var(--canccu-text-xs);
 }
 
-/* More games people play here: a computer's foot only (sheet 03), counts only. */
+/* More games people play here: a computer's foot only (sheet 03), counts only. Its list is the
+   small .canccu-grid, five across in the 64rem page. */
 .games-more-games {
   display: none;
-}
-.games-more-games__list {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .games-tile {
   display: flex;
@@ -336,6 +329,7 @@
 @media (min-width: 60rem) {
   .games-game {
     display: grid;
+    /* canccu-grid: fixed master-detail — the cover and links beside the follow and players */
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
     gap: 1.5rem;

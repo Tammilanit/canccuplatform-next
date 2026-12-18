@@ -93,7 +93,7 @@ function moreGames(rows: Row[]): Slot {
   if (rows.length === 0) return "";
   return html`<section class="games-card games-more-games" aria-labelledby="games-more-title">
     <h2 class="games-card__title" id="games-more-title">More games people play here</h2>
-    <ul class="games-more-games__list">
+    <ul class="canccu-grid canccu-grid--small">
       ${rows.map(
         (r) =>
           html`<li>
