@@ -217,6 +217,51 @@ describe.skipIf(browser === undefined)(
       }
     });
 
+    // The product owner's note on the r6 shots: a sparkle sat on "at" in "up from 3 at 20:40".
+    it("keeps every sparkle off the words, the count and the faces, in both frames", async () => {
+      for (const view of [LARGE, SMALL]) {
+        for (const size of [[1920, 1080], [2560, 1440]] as [number, number][]) {
+          const page = await open(view, size, { motion: "none" });
+          try {
+            const hits = await page.$eval(HOT, (box) => {
+              const art = box.querySelector(":scope > .canccu-widget__art") as HTMLElement;
+              const a = art.getBoundingClientRect();
+              const s = getComputedStyle(art, "::before");
+              const sizes = s.backgroundSize.split(",").map((v) => parseFloat(v));
+              const xs = s.backgroundPositionX.split(",").map((v) => parseFloat(v) / 100);
+              const ys = s.backgroundPositionY.split(",").map((v) => parseFloat(v) / 100);
+              // A sparkle's star is the middle of its square: its points reach the edges' middles.
+              const sparks = sizes.map((d, i) => {
+                const left = a.left + (a.width - d) * (xs[i] ?? 0);
+                const top = a.top + (a.height - d) * (ys[i] ?? 0);
+                return { i, left: left + d / 4, top: top + d / 4, right: left + (3 * d) / 4, bottom: top + (3 * d) / 4 }; // prettier-ignore
+              });
+              const words: { what: string; r: DOMRect }[] = [];
+              const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+              for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+                if ((n.textContent ?? "").trim() === "") continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                for (const r of range.getClientRects()) words.push({ what: n.textContent ?? "", r });
+              }
+              for (const el of box.querySelectorAll(".canccu-widget__avatar, .canccu-widget__hot-players, img")) {
+                if (el.closest(".canccu-widget__art") !== null) continue;
+                words.push({ what: el.className || el.tagName, r: el.getBoundingClientRect() });
+              }
+              return sparks.flatMap((k) =>
+                words
+                  .filter(({ r }) => r.width > 0 && k.left < r.right && k.right > r.left && k.top < r.bottom && k.bottom > r.top) // prettier-ignore
+                  .map((w) => `spark ${k.i} on ${JSON.stringify(w.what)}`),
+              );
+            });
+            expect(hits, `${view} ${size.join("x")}`).toEqual([]);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    });
+
     it("draws the frames' flame, a pointed drop, on the chip and on Playing now's hot row", async () => {
       const page = await open(SMALL, [1920, 1080]);
       try {

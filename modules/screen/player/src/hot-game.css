@@ -91,8 +91,10 @@
     }
   }
 
-  /* The hot game's wow (r6-01, r6-02): still gold sparkles around the count and the title where
-     the frames' fx layer draws them, as fractions of the box; over the scrim, under the text. */
+  /* The hot game's wow (r6-01, r6-02): still gold sparkles around the count and the title, as
+     fractions of the box; over the scrim, under the text. Each sits in a gap the layout keeps
+     whatever the name or the count (the left gutter, right of since when, between the title and
+     the QR, right of the rise, above the bars), never on a word or a face (the product owner). */
   @container (height >= 64vmin) and (width >= 96vmin) {
     .canccu-region[data-role="hero"] > .canccu-widget--hot_game > .canccu-widget__art::before {
       content: "";
@@ -100,16 +102,17 @@
       inset: 0;
       z-index: 1;
       background:
-        var(--canccu-hot-spark) 22.8% 0.5% / calc(5 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 4% 21% / calc(3 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark-gold) 80.6% 23% / calc(5 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark-gold) 74% 38% / calc(4.6 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 82% 37% / calc(2.8 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 64% 49.5% / calc(2 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 61% 53% / calc(1.4 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 34.7% 57% / calc(3 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark) 4.7% 53% / calc(5 * var(--canccu-u)) no-repeat,
-        var(--canccu-hot-spark-gold) 10% 50% / calc(2.2 * var(--canccu-u)) no-repeat;
+        var(--canccu-hot-spark-gold) 92.9% 2.6% / calc(5 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 78.2% 7.5% / calc(3 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark-gold) 80.7% 34.4% / calc(4.6 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 88.7% 31.2% / calc(2.8 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 95.2% 40.2% / calc(2 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 64% 49.4% / calc(2 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 61% 52.9% / calc(1.4 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark-gold) 0.9% 50.6% / calc(2.2 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 0.5% 57.7% / calc(3 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 59.1% 71.1% / calc(3 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 0.9% 19.7% / calc(2.2 * var(--canccu-u)) no-repeat;
       filter: drop-shadow(0 0 calc(1.4 * var(--canccu-u)) rgb(255 240 200 / 95%));
       pointer-events: none;
     }
