@@ -261,12 +261,14 @@
   content: "★";
 }
 
-/* The hot game: the picture as its ground, the name and the count big. */
-.games-top {
+/* Stacked on a phone; the desktop layout below sets them side by side. */
+.games-top,
+.games-columns {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
+/* The hot game: the picture as its ground, the name and the count big. */
 .games-hot {
   position: relative;
   display: flex;
@@ -536,9 +538,6 @@
   .games-top > *,
   .games-columns > * {
     flex: 1 1 0;
-  }
-  .games-columns {
-    display: flex;
   }
   .games-game__main {
     flex: 3 1 0;
