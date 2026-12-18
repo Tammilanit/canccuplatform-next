@@ -1,5 +1,7 @@
 /** Start games: config, migrations as the migration role, then serve as the app role. */
 import pg from "pg";
+import sharp from "sharp";
+import { pictures, readArtLink } from "@canccu/kit/art";
 import {
   AdminClient,
   Bus,
@@ -9,8 +11,13 @@ import {
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
+  FILES_ROOT,
   createHealth,
   createLogger,
+  httpStatus,
+  resolveHost,
+  tenantsStorage,
+  withTenant,
   loadConfig,
   postgresCheck,
   runMigrations,
@@ -18,18 +25,24 @@ import {
   valkeyCheck,
 } from "@canccu/kit";
 import { buildApp } from "./app.js";
+import { sweepArt } from "./art.js";
 import { tenantsAudit } from "./audit.js";
 import { ValkeyCache } from "./cache.js";
 import { handleBotEvent, handlePlatformEvent, handleTenantEvent } from "./consumer.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
+import { everySessionIsMember } from "./http.js";
 import { discordSource, fileSource } from "./list.js";
 import { httpReads } from "./reads.js";
 import { REFRESH_MS, RETRY_MS, refresh } from "./refresh.js";
+import { runWikiChecks } from "./wiki-check.js";
 
 const PORT = 8080;
 /** pg_advisory_lock key of the games migrations; each module has its own. */
 const MIGRATION_LOCK = 0x6a3e5;
 const OUTBOX_RETRY_MS = 2000;
+/** How often the art sweep and the wiki check look for work (a check runs daily per event). */
+const ART_SWEEP_MS = 60_000;
+const WIKI_TICK_MS = 5 * 60_000;
 
 function env(name: string): string {
   const value = process.env[name];
@@ -79,13 +92,14 @@ async function main(): Promise<void> {
   const listener = new Bus(listenStore, config.module, log);
   const cache = ValkeyCache.fromUrl(config.valkeyUrl);
   const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const platformHosts = [
+    process.env.CANCCU_SIGNIN_HOSTNAME,
+    process.env.CANCCU_SUPERADMIN_HOSTNAME,
+  ].filter((h): h is string => !!h);
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
-    platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
-    ].filter((h): h is string => !!h),
+    platformHosts,
     ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
@@ -109,6 +123,15 @@ async function main(): Promise<void> {
       log,
     }),
     cache,
+    files: { dir: FILES_ROOT, storage: tenantsStorage(tenantsUrl, service) },
+    art: { fetch: (url: string) => readArtLink(url), pictures: pictures(sharp) },
+    outbound: {
+      resolve: resolveHost,
+      status: httpStatus,
+      refusedHosts: platformHosts,
+      sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+    },
+    members: everySessionIsMember,
     log,
     now,
     health: createHealth({
@@ -158,8 +181,37 @@ async function main(): Promise<void> {
   void runRefresh();
   resend.unref();
 
+  // One round at a time: a slow source or wiki never stacks rounds up.
+  const every = (ms: number, round: () => Promise<void>): NodeJS.Timeout => {
+    let busy = false;
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      round()
+        .catch((err: unknown) => {
+          log.warn({ err }, "a games round failed");
+        })
+        .finally(() => {
+          busy = false;
+        });
+    }, ms);
+    timer.unref();
+    return timer;
+  };
+  const artTimer = every(ART_SWEEP_MS, async () => {
+    const { rows } = await db.global((c) => c.query(`SELECT tenant_id FROM games_tenants`, []));
+    for (const { tenant_id } of rows as { tenant_id: string }[]) {
+      await withTenant(tenant_id, () => sweepArt(deps)).catch((err: unknown) => {
+        log.warn({ err, tenant: tenant_id }, "the art sweep failed");
+      });
+    }
+  });
+  const wikiTimer = every(WIKI_TICK_MS, () => runWikiChecks(deps));
+
   const stop = async (): Promise<void> => {
     clearInterval(resend);
+    clearInterval(artTimer);
+    clearInterval(wikiTimer);
     if (next !== undefined) clearTimeout(next);
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.

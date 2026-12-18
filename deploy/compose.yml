@@ -318,8 +318,11 @@ services:
       CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
       # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
       CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+    # The games' art copies, per event (`/files/<tenant>/games/art/`, contracts/games.md, Art).
+    volumes:
+      - files:/files
     depends_on:
-      <<: *after-db
+      <<: [*after-db, *after-files]
     healthcheck:
       <<: *health-timing
       test:

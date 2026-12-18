@@ -3,7 +3,9 @@ import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
 import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
 import type { AppDeps } from "./http.js";
+import { artRoutes } from "./art.js";
 import { routes } from "./routes.js";
+import { linkRoutes } from "./routes-links.js";
 import { internalRoutes } from "./routes-internal.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
@@ -19,6 +21,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   void app.register((event, _opts, done) => {
     installTenancy(event, deps.tenants);
     routes(event, deps);
+    linkRoutes(event, deps);
+    artRoutes(event, deps);
     done();
   });
   return app;

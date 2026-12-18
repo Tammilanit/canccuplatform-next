@@ -9,6 +9,8 @@ import type { AppDeps } from "./http.js";
 import { keyOf, listGame } from "./list.js";
 import { gameView, listIdOf } from "./model.js";
 import type { Entry, Game } from "./model.js";
+import type { StoreLink } from "./stores.js";
+import { noteTenant } from "./db.js";
 import { bump, entry, entryOrEnter } from "./store.js";
 
 export interface Change {
@@ -32,6 +34,8 @@ export async function change<T>(
   actor: Session,
   fn: (w: Change) => Promise<T>,
 ): Promise<T> {
+  // The sweeps (art, the wiki check) find the events games serves here.
+  await noteTenant(deps.db, tenant);
   const out = await deps.db.tenant(async (c) => {
     let v: number | null = null;
     const w: Change = {
@@ -58,7 +62,7 @@ export async function change<T>(
 }
 
 /** The game `id` as an entry, entering a listed game; `games.game.added` names who brought it in. */
-async function entered(w: Change, id: string): Promise<Entry> {
+export async function entered(w: Change, id: string): Promise<Entry> {
   const got = await entryOrEnter(w.c, id, w.now);
   if (got === null) throw notFound("game");
   if (got.added) {
@@ -71,7 +75,22 @@ async function entered(w: Change, id: string): Promise<Entry> {
   return got.entry;
 }
 
-const reread = async (c: SqlClient, id: string): Promise<Entry> => (await entry(c, id)) as Entry;
+export const reread = async (c: SqlClient, id: string): Promise<Entry> =>
+  (await entry(c, id)) as Entry;
+
+/**
+ * `games.game.changed` for `game`. A hidden game's event never carries the game, so an entry a
+ * moderator removed is not broadcast again.
+ */
+export async function emitChanged(w: Change, game: Game, changed: string[]): Promise<void> {
+  const base = { changed, catalogue_version: await w.version(), actor_user_id: w.actor.userId };
+  await w.emit(
+    "games.game.changed",
+    game.status === "hidden"
+      ? { ...base, game_id: game.id, status: game.status }
+      : { ...base, game },
+  );
+}
 
 /** Main games: the whole ordered list, no cap (U9 B). A listed game not entered yet enters. */
 export async function setFeatured(w: Change, ids: string[]): Promise<void> {
@@ -138,6 +157,8 @@ export interface Edit {
   revision: number;
   name?: string;
   store_ids?: Record<string, string>;
+  /** The organiser's own store links; null brings back the list's. */
+  store_links?: StoreLink[] | null;
   discord?: { application_ids: string[]; name_aliases: string[] };
 }
 
@@ -175,6 +196,13 @@ export async function edit(w: Change, id: string, b: Edit): Promise<Game> {
   if (b.store_ids !== undefined) {
     changes.store_ids = { old: before.store_ids, new: b.store_ids };
     await w.c.query(`UPDATE games_entries SET store_ids = $2 WHERE id = $1`, [id, b.store_ids]);
+  }
+  if (b.store_links !== undefined) {
+    changes.store_links = { old: e.store_links, new: b.store_links };
+    await w.c.query(`UPDATE games_entries SET store_links = $2 WHERE id = $1`, [
+      id,
+      b.store_links === null ? null : JSON.stringify(b.store_links),
+    ]);
   }
   if (b.discord !== undefined) {
     const ids = b.discord.application_ids.filter((a) => !e.application_ids.includes(a));

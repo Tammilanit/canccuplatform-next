@@ -28,7 +28,13 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
     const cur = (await w.call("admin", "GET", "/api/games/wiki", undefined, host)).json<{
       revision: number;
     }>();
-    const r = await w.call("admin", "PUT", "/api/games/wiki", { revision: cur.revision, ...body }, host);
+    const r = await w.call(
+      "admin",
+      "PUT",
+      "/api/games/wiki",
+      { revision: cur.revision, ...body },
+      host,
+    );
     expect(r.statusCode).toBe(200);
     return r.json<{ lan: boolean; lan_approved: boolean }>();
   };
@@ -53,7 +59,11 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
   it("a 200 keeps the page; a 404 or a 410 falls back to the main page", async () => {
     w.pages.set(PAGE("Space_Pilots"), 404);
     await check();
-    expect(await wiki(RACING)).toEqual({ url: PAGE("Racing_League"), source: "pattern", lan: false });
+    expect(await wiki(RACING)).toEqual({
+      url: PAGE("Racing_League"),
+      source: "pattern",
+      lan: false,
+    });
     expect(await wiki(PILOTS)).toEqual({ url: MAIN, source: "main", lan: false });
     w.pages.set(PAGE("Space_Pilots"), 410);
     w.pages.set(PAGE("Racing_League"), 410);
@@ -95,7 +105,9 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
 
   it("an overridden game and a game with no wiki page are not asked", async () => {
     await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/wiki`, { none: true });
-    await w.call("crew", "PUT", `/api/games/catalogue/${PILOTS}/wiki`, { url: "https://x.example.org/p" });
+    await w.call("crew", "PUT", `/api/games/catalogue/${PILOTS}/wiki`, {
+      url: "https://x.example.org/p",
+    });
     await check();
     expect(w.asked).toEqual([]);
   });
@@ -145,7 +157,10 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
 
   it("the approval is for that exact hostname: another LAN name is not fetched", async () => {
     w.hosts.set("other.lan.example.org", ["10.0.0.6"]);
-    await setWiki({ main_url: MAIN, pattern: "https://other.lan.example.org/{Game_Name}" }, "lan.test");
+    await setWiki(
+      { main_url: MAIN, pattern: "https://other.lan.example.org/{Game_Name}" },
+      "lan.test",
+    );
     await check("lan");
     expect(w.asked).toEqual([]);
   });

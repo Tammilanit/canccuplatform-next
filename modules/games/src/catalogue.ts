@@ -12,6 +12,7 @@ import { keyOf, listGame, listVersion } from "./list.js";
 import { gameView, listIdOf, listView } from "./model.js";
 import type { Entry, Game } from "./model.js";
 import { ordered } from "./order.js";
+import type { WikiSetting } from "./wiki.js";
 import { entries, entry, snapshot, version } from "./store.js";
 
 export interface Catalogue {
@@ -108,8 +109,9 @@ export async function search(
       [likeEscaped(needle), o.limit + 1, o.offset, o.includeHidden, needle],
     );
     const found = (rows as { id: string }[]).map((r) => r.id);
+    const wiki = await wikiSetting(c);
     const games: Game[] = [];
-    for (const id of found.slice(0, o.limit)) games.push(await gameOfList(c, id));
+    for (const id of found.slice(0, o.limit)) games.push(await gameOfList(c, id, wiki));
     return {
       catalogue_version: ids.v,
       games,
@@ -120,12 +122,22 @@ export async function search(
   return page;
 }
 
-async function gameOfList(c: SqlClient, listId: string): Promise<Game> {
+/** The event's wiki setting, for listed games that have no entry to carry it. */
+async function wikiSetting(c: SqlClient): Promise<WikiSetting> {
+  const { rows } = await c.query(
+    `SELECT wiki_main AS main, wiki_pattern AS pattern, wiki_lan AS lan FROM games_event`,
+    [],
+  );
+  return (rows[0] as WikiSetting | undefined) ?? { main: null, pattern: null, lan: false };
+}
+
+async function gameOfList(c: SqlClient, listId: string, wiki: WikiSetting): Promise<Game> {
   const { rows } = await c.query(`SELECT id FROM games_entries WHERE list_id = $1`, [listId]);
   const id = (rows[0] as { id: string } | undefined)?.id;
   const have = id === undefined ? null : await entry(c, id);
   if (have !== null) return gameView(have);
-  return listView((await listGame(c, listId)) as NonNullable<Awaited<ReturnType<typeof listGame>>>);
+  const g = (await listGame(c, listId)) as NonNullable<Awaited<ReturnType<typeof listGame>>>;
+  return listView(g, wiki);
 }
 
 /** One game: the event's entry, or a listed game nobody has brought in yet; null for neither. */
@@ -134,5 +146,5 @@ export async function oneGame(c: SqlClient, gameId: string): Promise<Game | null
   if (have !== null) return gameView(have);
   const listId = listIdOf(gameId);
   const g = listId === null ? null : await listGame(c, listId);
-  return g === null ? null : listView(g);
+  return g === null ? null : listView(g, await wikiSetting(c));
 }

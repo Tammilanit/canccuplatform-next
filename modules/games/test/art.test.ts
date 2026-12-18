@@ -79,7 +79,7 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     ]);
   });
 
-  const sweep = (tenant = "demo") => withTenant(tenant, () => sweepArt(w.deps, tenant));
+  const sweep = (tenant = "demo") => withTenant(tenant, () => sweepArt(w.deps));
   const game = async (id: string, host = "demo.test") =>
     (await w.call(null, "GET", `/api/games/catalogue/${id}`, undefined, host)).json<G>();
   const files = (tenant = "demo") => {
@@ -148,12 +148,17 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     // A file where the event's folder would be: the write fails after the reserve committed.
     w.deps.files.dir = join(STAND_IN, "nowhere");
     await sweep();
-    expect(await scalar(pool, "SELECT count(*)::int FROM games_art WHERE state = 'writing'")).toBe(1);
+    // Every copy of the round failed after its reserve: five rows wait for the cleanup.
+    expect(await scalar(pool, "SELECT count(*)::int FROM games_art WHERE state = 'writing'")).toBe(
+      5,
+    );
     expect(w.quota.used).toBeGreaterThan(0);
     w.deps.files.dir = dir;
     w.now = new Date(w.now.getTime() + 20 * 60_000);
     await sweep();
-    expect(await scalar(pool, "SELECT count(*)::int FROM games_art WHERE state <> 'ready'")).toBe(0);
+    expect(await scalar(pool, "SELECT count(*)::int FROM games_art WHERE state <> 'ready'")).toBe(
+      0,
+    );
     expect((await game(RACING)).cover_url).not.toBeNull();
     const ready = Number(await scalar(pool, "SELECT coalesce(sum(bytes), 0)::int FROM games_art"));
     expect(w.quota.used).toBe(ready);
@@ -166,7 +171,11 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     const r = await w.app.inject({
       method: "PUT",
       url: `/api/games/catalogue/${RACING}/cover`,
-      headers: { host: "demo.test", cookie: "canccu_session=moderator", "content-type": "image/jpeg" },
+      headers: {
+        host: "demo.test",
+        cookie: "canccu_session=moderator",
+        "content-type": "image/jpeg",
+      },
       payload: png,
     });
     expect(r.statusCode).toBe(200);
@@ -174,7 +183,10 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     expect(after.art.cover).toMatchObject({ width: 800, height: 450 });
     expect(after.cover_url).not.toBe(before.cover_url);
     expect((await w.call(null, "GET", before.cover_url as string)).statusCode).toBe(404);
-    expect(w.events().at(-1)).toMatchObject({ type: "games.game.changed", data: { changed: ["cover_url"] } });
+    expect(w.events().at(-1)).toMatchObject({
+      type: "games.game.changed",
+      data: { changed: ["cover_url"] },
+    });
     expect(w.audit.at(-1)).toMatchObject({ action: "games.game.changed", target: { id: RACING } });
     await w.call(null, "GET", "/api/games/catalogue");
     await sweep();

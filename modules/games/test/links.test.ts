@@ -6,7 +6,16 @@ import { withTenant } from "@canccu/kit";
 import type { Event } from "@canccu/kit";
 import { handleTenantEvent } from "../src/consumer.js";
 import { derivePattern, wikiName } from "../src/wiki.js";
-import { BLOCKS, DATABASE_URL, PILOTS, RACING, STAND_IN, TRUNCATE, freshDatabase, world } from "./helpers.js";
+import {
+  BLOCKS,
+  DATABASE_URL,
+  PILOTS,
+  RACING,
+  STAND_IN,
+  TRUNCATE,
+  freshDatabase,
+  world,
+} from "./helpers.js";
 import type { World } from "./helpers.js";
 
 interface Link {
@@ -79,9 +88,9 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
     });
 
     it("a search result carries the list's links too", async () => {
-      const page = (
-        await w.call(null, "GET", "/api/games/catalogue?q=racing")
-      ).json<{ games: G[] }>();
+      const page = (await w.call(null, "GET", "/api/games/catalogue?q=racing")).json<{
+        games: G[];
+      }>();
       expect(page.games[0]?.store_links[0]?.url).toBe("https://store.steampowered.com/app/1000001");
     });
 
@@ -176,7 +185,13 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
     });
 
     it("an archived event's notes are read-only", async () => {
-      const r = await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/note`, { note: "x" }, "archived.test");
+      const r = await w.call(
+        "crew",
+        "PUT",
+        `/api/games/catalogue/${RACING}/note`,
+        { note: "x" },
+        "archived.test",
+      );
       expect(r.statusCode).toBe(409);
     });
   });
@@ -190,8 +205,12 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
       expect(derivePattern("https://wiki.example.org/wiki/Racing_League", "Racing League")).toBe(
         "https://wiki.example.org/wiki/{Game_Name}",
       );
-      expect(derivePattern("https://wiki.example.org/index.php?title=Space%20Pilots&x=1", "Space Pilots"))
-        .toBe("https://wiki.example.org/index.php?title={Game_Name}&x=1");
+      expect(
+        derivePattern(
+          "https://wiki.example.org/index.php?title=Space%20Pilots&x=1",
+          "Space Pilots",
+        ),
+      ).toBe("https://wiki.example.org/index.php?title={Game_Name}&x=1");
       expect(derivePattern("https://wiki.example.org/wiki/Main_Page", "Racing League")).toBeNull();
     });
 
@@ -207,7 +226,11 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         example_game_id: RACING,
       });
       expect(r.statusCode).toBe(200);
-      expect(r.json()).toMatchObject({ pattern: "https://wiki.example.org/wiki/{Game_Name}", pattern_typed: false, lan: false });
+      expect(r.json()).toMatchObject({
+        pattern: "https://wiki.example.org/wiki/{Game_Name}",
+        pattern_typed: false,
+        lan: false,
+      });
       expect((await game(PILOTS, null)).wiki).toEqual({
         url: "https://wiki.example.org/wiki/Space_Pilots",
         source: "pattern",
@@ -229,7 +252,9 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         pattern: "https://wiki.example.org/games/{Game_Name}.html",
       });
       expect(typed.json()).toMatchObject({ pattern_typed: true });
-      expect((await game(BLOCKS, null)).wiki?.url).toBe("https://wiki.example.org/games/Block_Builders.html");
+      expect((await game(BLOCKS, null)).wiki?.url).toBe(
+        "https://wiki.example.org/games/Block_Builders.html",
+      );
       const bad = await setWiki({ pattern: "https://wiki.example.org/games/" });
       expect(bad.statusCode).toBe(400);
     });
@@ -246,7 +271,9 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         main_url: "https://wiki.example.org/wiki/Main_Page",
         pattern: "https://wiki.example.org/wiki/{Game_Name}",
       });
-      const none = await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/wiki`, { none: true });
+      const none = await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/wiki`, {
+        none: true,
+      });
       expect(none.statusCode).toBe(200);
       expect(none.json<G>()).toMatchObject({
         wiki_choice: "none",
@@ -266,15 +293,23 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         wiki_choice: "own",
         wiki: { url: "https://other.example.org/pilots", source: "own" },
       });
-      expect(w.audit.at(-1)).toMatchObject({ action: "games.game.changed", target: { id: PILOTS } });
+      expect(w.audit.at(-1)).toMatchObject({
+        action: "games.game.changed",
+        target: { id: PILOTS },
+      });
       const back = await w.call("crew", "DELETE", `/api/games/catalogue/${PILOTS}/wiki`);
       expect(back.json<G>().wiki_choice).toBe("pattern");
-      expect((await w.call("member", "PUT", `/api/games/catalogue/${PILOTS}/wiki`, { none: true })).statusCode).toBe(403);
+      expect(
+        (await w.call("member", "PUT", `/api/games/catalogue/${PILOTS}/wiki`, { none: true }))
+          .statusCode,
+      ).toBe(403);
     });
 
     it("the setting is read and written under the settings rights", async () => {
       expect((await w.call("crew", "GET", "/api/games/wiki")).statusCode).toBe(403);
-      expect((await setWiki({ main_url: "https://wiki.example.org/" }, "crew")).statusCode).toBe(403);
+      expect((await setWiki({ main_url: "https://wiki.example.org/" }, "crew")).statusCode).toBe(
+        403,
+      );
       expect((await setWiki({ main_url: "ftp://wiki.example.org/" })).statusCode).toBe(400);
     });
 
@@ -312,9 +347,17 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
     } as unknown as Event;
     await withTenant("two", () => handleTenantEvent(w.deps, e));
     const racing = await game(RACING, "admin", "two.test");
-    expect(racing.store_links).toEqual([{ store: "other", url: "https://shop.example.org/racing" }]);
+    expect(racing.store_links).toEqual([
+      { store: "other", url: "https://shop.example.org/racing" },
+    ]);
     expect(racing.has_note).toBe(true);
-    const note = await w.call("member", "GET", `/api/games/catalogue/${RACING}/note`, undefined, "two.test");
+    const note = await w.call(
+      "member",
+      "GET",
+      `/api/games/catalogue/${RACING}/note`,
+      undefined,
+      "two.test",
+    );
     expect(note.json()).toMatchObject({ note: "Bring a pad" });
     expect((await game(PILOTS, "admin", "two.test")).wiki_choice).toBe("none");
     expect((await game(BLOCKS, "admin", "two.test")).wiki?.url).toBe(
