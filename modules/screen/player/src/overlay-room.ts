@@ -85,7 +85,8 @@ export function placeRegions(
 /**
  * Grows the band's row to fit what the bar holds (a call with two named teams is a third line),
  * never past the layout's own room; the floor is overlay.css'. Call after the regions are drawn.
- * The row only grows while a claim shows and falls back to the floor when it ends.
+ * The row only grows while a claim shows and falls back to the floor when it ends; a new text or
+ * size in the bar measures again from the floor, so a shorter call after a tall one shrinks it.
  */
 export function fitBand(root: HTMLElement): void {
   const bar = root.hasAttribute("data-bar-room")
@@ -93,7 +94,14 @@ export function fitBand(root: HTMLElement): void {
     : null;
   if (bar === null) {
     root.style.removeProperty("--canccu-overlay-grow");
+    delete root.dataset.bandFit;
     return;
+  }
+  // Measured once per text and screen size: the fits run every tick.
+  const key = `${String(root.clientWidth)}x${String(root.clientHeight)}:${bar.textContent}`;
+  if (root.dataset.bandFit !== key) {
+    root.style.removeProperty("--canccu-overlay-grow");
+    root.dataset.bandFit = key;
   }
   // The border sits outside the scrollable height but inside the row.
   const need = bar.scrollHeight + bar.offsetHeight - bar.clientHeight;

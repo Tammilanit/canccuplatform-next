@@ -216,7 +216,8 @@
     font-weight: 700;
     color: var(--tr-cyan);
   }
-  /* A solo match's score under the name, at the points' place (a bracket match has none). */
+  /* A solo match's score under the name, at the points' place; a finished solo final has both,
+     checked on a portrait screen (player-tourney-slam-portrait.browser.test.ts). */
   .canccu-widget .canccu-widget__tr-slam-words > .canccu-widget__tr-score {
     font-size: calc(9.7 * var(--canccu-u));
     line-height: 1.1;

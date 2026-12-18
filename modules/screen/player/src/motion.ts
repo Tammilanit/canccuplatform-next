@@ -75,19 +75,67 @@ function holders(box: Element): Element[] {
 const ROW = ".canccu-widget__row, .canccu-widget__tw-race-row";
 const NAME = ".canccu-widget__name, .canccu-widget__tw-bar-name";
 
+/** A holder's own classes: not the motion's (a value still rolling) nor the marks of an update. */
+const roleOf = (el: Element): string =>
+  [...el.classList].filter((c) => !c.startsWith("canccu-fx") && !c.startsWith("canccu-is-")).join(" "); // prettier-ignore
+
 /**
  * Each holder's key, so a value is matched with its own before a redraw though the list grew or
- * its rows changed places (#1183): a named row's holders by the name and their place in the row,
- * the others by their order.
+ * its rows changed places (#1183): a named row's holders by the name and their place in the row.
+ * The others by their classes, in their order. Only when a class's count of holders changed (a row
+ * added or gone) does one whose text is as `before` had it take that key, so a row added above rolls
+ * no unchanged number and flaps no unchanged time (#1256); with the count unchanged the values
+ * changed in place, and pairing by text there would hand one holder another's old key.
  */
-function keyed(els: Element[]): Map<string, Element> {
+export function holderKeys(
+  box: Element,
+  before?: ReadonlyMap<string, string>,
+): Map<string, Element> {
   const keys = new Map<string, Element>();
-  let free = 0;
-  for (const el of els) {
+  const free: Element[] = [];
+  for (const el of holders(box)) {
     const row = el.closest(ROW);
     const name = row?.querySelector(NAME)?.textContent.trim();
-    if (row === null || name === undefined || name === "") keys.set(`#${String(free++)}`, el);
+    if (row === null || name === undefined || name === "") free.push(el);
     else keys.set(`${name}\u0000${String([...row.querySelectorAll("*")].indexOf(el))}`, el);
+  }
+  const counts = (roles: Iterable<string>) => {
+    const n = new Map<string, number>();
+    for (const r of roles) n.set(r, (n.get(r) ?? 0) + 1);
+    return n;
+  };
+  const now = counts(free.map((el) => `${roleOf(el)}#`));
+  const had = counts(
+    [...(before?.keys() ?? [])].flatMap((k) =>
+      k.includes("\u0000") ? [] : (/^.*#(?=\d+$)/.exec(k) ?? []),
+    ),
+  );
+  const used = new Set<string>();
+  const left: Element[] = [];
+  for (const el of free) {
+    const role = `${roleOf(el)}#`;
+    if (now.get(role) === (had.get(role) ?? 0)) {
+      left.push(el);
+      continue;
+    }
+    const text = ownText(el);
+    const same = [...(before ?? [])].find(
+      ([key, was]) => was === text && key.startsWith(role) && !used.has(key),
+    );
+    if (same === undefined) left.push(el);
+    else {
+      used.add(same[0]);
+      keys.set(same[0], el);
+    }
+  }
+  const next = new Map<string, number>();
+  for (const el of left) {
+    const role = `${roleOf(el)}#`;
+    let n = next.get(role) ?? 0;
+    while (used.has(`${role}${String(n)}`)) n += 1;
+    next.set(role, n + 1);
+    used.add(`${role}${String(n)}`);
+    keys.set(`${role}${String(n)}`, el);
   }
   return keys;
 }
@@ -178,9 +226,9 @@ export class MotionLayer {
 
   /** A box drawn again with new data: rolls and flaps on the changed values, a sweep queued. */
   private changes(box: Element, level: Level, style: MotionStyle, at: number): void {
-    const now = keyed(holders(box));
-    const texts = new Map([...now].map(([key, el]) => [key, ownText(el)]));
     const before = this.seen.get(box);
+    const now = holderKeys(box, before);
+    const texts = new Map([...now].map(([key, el]) => [key, ownText(el)]));
     this.seen.set(box, texts);
     if (before === undefined || LIVE.has(typeOf(box))) return;
     const flat = (m: Map<string, string>) => [...m.values()].join("\u0000");

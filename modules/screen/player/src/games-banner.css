@@ -146,12 +146,15 @@
       );
       /* The count's side thickens with the ground's lightness: generated art is a dark sky, so a
          light theme's dark count fell under 3:1 over the thin end (Daylight); a dark theme's
-         ground keeps about the 20 % above. */
-      background: linear-gradient(
-        100deg,
-        color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
-        oklch(from var(--canccu-color-background) l c h / calc(0.2 + 0.6 * l * l))
-      );
+         ground keeps about the 20 % above. Behind @supports: with a var() in it, a relative
+         colour Chromium 111–118 cannot read made the whole backing transparent. */
+      @supports (color: oklch(from red l c h)) {
+        background: linear-gradient(
+          100deg,
+          color-mix(in srgb, var(--canccu-color-background) 78%, transparent) 25%,
+          oklch(from var(--canccu-color-background) l c h / calc(0.2 + 0.6 * l * l))
+        );
+      }
     }
 
     /* The grow step's facts (a game's own: since when, its peak): only where the box has the room

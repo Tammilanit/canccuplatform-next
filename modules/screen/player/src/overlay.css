@@ -78,6 +78,16 @@
     font-size: calc(4.4 * var(--canccu-u));
   }
 
+  /* A pizza rule put in the band: food.css's muted note, sized for a box, would read small and
+     grey on the band's colour, so it takes the band's words as the rest of the line does. */
+  .canccu-region--_overlay
+    > .canccu-widget--food_status
+    .canccu-widget__row
+    .canccu-widget__detail {
+    font-size: calc(4.4 * var(--canccu-u));
+    color: inherit;
+  }
+
   /* One sentence on one line: "Team Alpha vs Team Gamma · Go to Stage 2 · Voice: Match 7". */
   .canccu-layout:not([data-portrait])
     .canccu-region--_overlay

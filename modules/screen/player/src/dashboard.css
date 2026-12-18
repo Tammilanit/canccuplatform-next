@@ -183,13 +183,14 @@
       .canccu-widget__row:nth-child(n + 2),
     .canccu-layout--dashboard
       .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__where {
+      .canccu-widget__where:not(.canccu-widget__slot *) {
       display: none;
     }
 
+    /* Not the coming hours' slots: their name and place wrap as one text (timeline.css). */
     .canccu-layout--dashboard
       .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__name {
+      .canccu-widget__name:not(.canccu-widget__slot *) {
       display: block;
       min-width: 0;
       overflow: clip;
@@ -271,6 +272,10 @@
       .canccu-widget__count {
       grid-area: count;
       margin-top: 0;
+      /* box-fill.css stacks "Starts in" over the digits in a box; a strip has room for one line. */
+      flex-direction: row;
+      align-items: baseline;
+      gap: calc(1 * var(--canccu-u));
       white-space: nowrap;
       font-size: calc(3.4 * var(--canccu-u));
     }

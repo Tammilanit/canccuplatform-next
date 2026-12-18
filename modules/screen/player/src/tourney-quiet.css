@@ -20,6 +20,15 @@
     animation: canccu-tw-pop 450ms ease-out;
   }
 
+  /* Changed at the next update too (patch-tree.ts): another name, so the pop plays again. */
+  .canccu-layout:not([data-motion="none"])
+    :is(
+      .canccu-widget__tw-slot.canccu-is-changed-again,
+      .canccu-widget__tw-member.canccu-is-changed-again > .canccu-widget__tw-voice
+    ) {
+    animation: canccu-tw-pop-again 450ms ease-out;
+  }
+
   /* The team cards: dealt one after another, the in-voice discs popping as their card lands. */
   .canccu-widget__tw-teams > li {
     --canccu-tw-deal: 0ms;
@@ -52,7 +61,9 @@
   .canccu-layout:not([data-motion="none"])
     .canccu-widget__tw-teams
     > li
-    .canccu-widget__tw-voice--in:not(.canccu-widget__tw-member.canccu-is-changed > *) {
+    .canccu-widget__tw-voice--in:not(
+      .canccu-widget__tw-member:is(.canccu-is-changed, .canccu-is-changed-again) > *
+    ) {
     animation: canccu-tw-pop 450ms ease-out calc(var(--canccu-tw-deal) + 450ms) both;
   }
 
@@ -75,6 +86,11 @@
     }
   }
   @keyframes canccu-tw-pop {
+    50% {
+      transform: scale(1.2);
+    }
+  }
+  @keyframes canccu-tw-pop-again {
     50% {
       transform: scale(1.2);
     }

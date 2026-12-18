@@ -193,6 +193,24 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
     }
   });
 
+  it("pops a disc again when the same player changes in the next update too", async () => {
+    const { page, state } = await open("pvb-tourney-r2-04-teams-revealed");
+    const pike = (voice: string) => (o: Own) => ({ ...o, teams: (o.teams as { members: Own[] }[]).map((t) => ({ ...t, members: t.members.map((m) => (m.name === "Pike" ? { ...m, voice } : m)) })) }); // prettier-ignore
+    try {
+      await settle(page);
+      const joined = await update(page, state, pike("in"));
+      await settle(page);
+      await update(page, joined, pike("out"));
+      const now = await running(page);
+      expect(
+        now.filter((a) => a.target.includes("tw-voice")),
+        JSON.stringify(now),
+      ).toHaveLength(1);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("grows the race's bars from the left, and slides the rows on a rank change", async () => {
     const { page, state } = await open("pvb-tourney-r4-06c-race-tip");
     try {

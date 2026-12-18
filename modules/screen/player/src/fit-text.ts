@@ -44,7 +44,7 @@ export function fitAnnouncements(root: ParentNode): void {
     // Not laid out yet (a layout before the player mounts it): it waits for a tick on the page.
     if (box.clientHeight === 0) continue;
     // Measured once per text, box size and font set; the player's tick brings a fresh measure.
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${box.textContent}`;
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${fitText(box)}`;
     if (box.dataset.fit === key) continue;
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("canccu-widget--announcement");
@@ -88,6 +88,19 @@ export function fitAnnouncements(root: ParentNode): void {
     if (clamps) clampLines(box, over);
     box.dataset.fit = key;
   }
+}
+
+/**
+ * What a box's fit depends on besides its size. A countdown's digits as their shape only: the tick
+ * rewrites them every second (widget.ts), which fitted it again each second and could flick its
+ * size between steps; a new length ("1:00:00" to "59:59") still fits it again. Right now's trend
+ * arrows are drawn by class, with no text, and take room beside the numbers.
+ */
+function fitText(box: HTMLElement): string {
+  const text = box.textContent;
+  if (box.classList.contains("canccu-widget--countdown")) return text.replace(/\d/g, "0");
+  const trends = [...box.querySelectorAll(".canccu-widget__trend")].map((t) => t.className);
+  return trends.length === 0 ? text : `${text}:${trends.join(",")}`;
 }
 
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
@@ -232,8 +245,9 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
       lines -= 1;
       el.style.setProperty("-webkit-line-clamp", String(lines));
     }
-    // The body gives way whole before the title loses a line; the title keeps one at least.
-    if (over() && i === 0) el.dataset.clamp = "gone";
+    // The body gives way whole before the title loses a line; the title keeps one at least. Every
+    // pickup note of the food box may go, each before the pizzerias' names step down.
+    if (over() && (i === 0 || box.matches(FOOD))) el.dataset.clamp = "gone";
   }
 }
 

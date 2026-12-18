@@ -41,6 +41,16 @@ export const WINNER_DUEL = {
   line: { lead: null, strong: "", to: "→ the final", tail: null },
 }; // prettier-ignore
 
+/**
+ * A finished solo final (#1256): the winner's slam carries both the cup points and the match's
+ * score, which no other frame has together.
+ */
+export const WINNER_FINAL = {
+  kicker: "Demo Duel 1v1 · Final", name: "Kestrel", initial: "K", team: null, solo: true,
+  place_text: "1st", points_text: "+3 cup points", members: [], others: [], score: { winner: 3, other: 2 },
+  line: { lead: "then", strong: "2nd Nova", to: null, tail: null },
+}; // prettier-ignore
+
 /** 08s2 and 09a: the podium 2-1-3, then who took part. */
 export const PODIUM = {
   steps: [

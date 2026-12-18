@@ -15,8 +15,9 @@ const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
 const FEW = 2;
 
 /**
- * A name cut at its end or broken over more lines than it may take: a grown row says all of it,
- * on one line, or on two for two top games or two voice rooms (sparse-lists.css).
+ * A name cut at its end or broken over more lines than it may take, or a count past its row: a
+ * grown row says all of it, on one line, or on two for two top games or two voice rooms
+ * (sparse-lists.css).
  */
 function cut(box: HTMLElement, lines: number): boolean {
   // One layout px as drawn: the rects below are drawn at the box's scale (fit.ts `scaleOf`).
@@ -32,6 +33,16 @@ function cut(box: HTMLElement, lines: number): boolean {
     text.selectNodeContents(name);
     const tops = new Set([...text.getClientRects()].map((r) => Math.round(r.top)));
     if (tops.size > lines) return true;
+  }
+  // A lone row's count at the number step (sparse-lists.css) is centred and as wide as its text:
+  // a long count in a narrow box ran out at both sides.
+  for (const meta of box.querySelectorAll<HTMLElement>(
+    ".canccu-widget__row .canccu-widget__meta",
+  )) {
+    const row = meta.closest(".canccu-widget__row")?.getBoundingClientRect();
+    const own = meta.getBoundingClientRect();
+    if (row === undefined || own.width === 0) continue;
+    if (own.left < row.left - px || own.right > row.right + px) return true;
   }
   return false;
 }
