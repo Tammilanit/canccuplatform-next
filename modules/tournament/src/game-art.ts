@@ -10,7 +10,8 @@
  * transaction (`readArts`, #1145): a slow one never holds the session rows or the quota's lock.
  */
 import type { FastifyInstance } from "fastify";
-import { cleanArt } from "@canccu/kit/art";
+import sharp from "sharp";
+import { pictures } from "@canccu/kit/art";
 import { holdCount, releaseHeld } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { notFound } from "./errors.js";
@@ -23,7 +24,8 @@ export const ART_PATH = "/api/tournament/art/";
 const FILE = /^ga_[0-9a-f-]{36}\.webp$/;
 
 // One implementation of reading and cleaning art for every module (contracts/games.md, Art).
-export { cleanArt, readArtLink } from "@canccu/kit/art";
+export { readArtLink } from "@canccu/kit/art";
+export const { cleanArt } = pictures(sharp);
 
 /** The session's art as kept: the URL shown, and the copy behind it, if any. */
 export interface StoredArt {

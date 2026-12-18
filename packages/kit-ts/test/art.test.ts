@@ -1,6 +1,8 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { MAX_UPSCALE, artOrder, cleanArt, cleanPicture, fitsWidth } from "../src/art.js";
+import { MAX_UPSCALE, artOrder, fitsWidth, pictures } from "../src/art.js";
+
+const { clean: cleanPicture, cleanArt } = pictures(sharp);
 
 const ID = "100000000000000001";
 

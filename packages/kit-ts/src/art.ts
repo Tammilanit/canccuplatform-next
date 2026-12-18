@@ -1,14 +1,15 @@
 /**
  * Game art (contracts/games.md, Art; the Games track's L3 note), one implementation for every
  * module that copies art: the art order, reading a picture behind a link, and re-encoding it.
- * Imported as `@canccu/kit/art`, so only the modules that copy art need `sharp`.
+ * Imported as `@canccu/kit/art`. The kit is linked into a module and pruned to its own
+ * dependencies, so it never imports `sharp` itself: the module hands in its own (`pictures`).
  *
  * Screens and pages read images only from the event's hostname (`img-src 'self'`), so art is
  * always copied to the event's files: what a link answers is only ever kept as a re-encoded
  * picture, never shown as it came.
  */
 import { isIP } from "node:net";
-import sharp from "sharp";
+import type Sharp from "sharp";
 
 /** A picture is used only where it is drawn at most this many times its own width (L3). */
 export const MAX_UPSCALE = 1.5;
@@ -153,26 +154,31 @@ export interface CleanPicture {
   height: number;
 }
 
-/**
- * The picture upright, without metadata, within `edge` px, as WebP (a logo keeps its alpha),
- * with its own size; null: no picture.
- */
-export async function cleanPicture(bytes: Buffer, edge: number): Promise<CleanPicture | null> {
-  try {
-    const meta = await sharp(bytes, { limitInputPixels: false }).metadata();
-    if (!ART_FORMATS.has(meta.format) || meta.width * meta.height > MAX_ART_PIXELS) return null;
-    const { data, info } = await sharp(bytes, { limitInputPixels: MAX_ART_PIXELS })
-      .rotate()
-      .resize({ width: edge, height: edge, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 85 })
-      .toBuffer({ resolveWithObject: true });
-    return { data, width: info.width, height: info.height };
-  } catch {
-    return null;
-  }
+export interface Pictures {
+  /**
+   * The picture upright, without metadata, within `edge` px, as WebP (a logo keeps its alpha),
+   * with its own size; null: no picture.
+   */
+  clean: (bytes: Buffer, edge: number) => Promise<CleanPicture | null>;
+  /** Tournament's form: within 1280 px, the bytes only. */
+  cleanArt: (bytes: Buffer) => Promise<Buffer | null>;
 }
 
-/** Tournament's form: within 1280 px, the bytes only. */
-export async function cleanArt(bytes: Buffer): Promise<Buffer | null> {
-  return (await cleanPicture(bytes, ART_EDGE))?.data ?? null;
+/** Cleaning with the module's own `sharp`. */
+export function pictures(sharp: typeof Sharp): Pictures {
+  const clean = async (bytes: Buffer, edge: number): Promise<CleanPicture | null> => {
+    try {
+      const meta = await sharp(bytes, { limitInputPixels: false }).metadata();
+      if (!ART_FORMATS.has(meta.format) || meta.width * meta.height > MAX_ART_PIXELS) return null;
+      const { data, info } = await sharp(bytes, { limitInputPixels: MAX_ART_PIXELS })
+        .rotate()
+        .resize({ width: edge, height: edge, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer({ resolveWithObject: true });
+      return { data, width: info.width, height: info.height };
+    } catch {
+      return null;
+    }
+  };
+  return { clean, cleanArt: async (bytes) => (await clean(bytes, ART_EDGE))?.data ?? null };
 }
