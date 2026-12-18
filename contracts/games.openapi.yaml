@@ -713,6 +713,7 @@ components:
           type: boolean
           description: Whether `store_links` are the organiser's own.
         wiki:
+          description: The game's wiki link; answered only to a signed-in member of the event, `null` to anyone else (#1267).
           oneOf:
             - $ref: "#/components/schemas/WikiLink"
             - type: "null"
