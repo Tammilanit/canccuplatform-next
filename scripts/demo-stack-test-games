@@ -123,9 +123,11 @@ if want games tournament; then
       -d "{\"game_ids\": [\"$GAMES_MAIN\"]}"
     status_is 200 || return 1
     call GET /games/ -H "cookie: $COOKIE"
-    status_is 200 || return 1
-    [ "$(grep -o 'data-game="[^"]*"' "$TMP/body" | head -1)" = "data-game=\"$GAMES_MAIN\"" ] ||
-      return 1
+    status_is 200 && grep -qF 'class="games-columns"' "$TMP/body" || return 1
+    # The event's lists, past the hot card and Following: the organiser follows the surging game
+    # since the surge test, and the person's own list comes first.
+    [ "$(tr -d '\n' <"$TMP/body" | sed 's/.*class="games-columns"//' |
+      grep -o 'data-game="[^"]*"' | head -1)" = "data-game=\"$GAMES_MAIN\"" ] || return 1
     call GET /tournament/crew/new -H "cookie: $COOKIE"
     status_is 200 || return 1
     [ "$(grep -oE 'value="g_[0-9]+"' "$TMP/body" | head -1)" = "value=\"$GAMES_MAIN\"" ]
