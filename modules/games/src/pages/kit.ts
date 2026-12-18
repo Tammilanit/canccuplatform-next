@@ -143,6 +143,7 @@ export async function gamesPage(
     surface: "admin",
     cssHref: `${PREFIX}static/ui.css`,
     head: html`<link rel="stylesheet" href="${PREFIX}static/games.css" />
+      <link rel="stylesheet" href="${PREFIX}static/games-hot.css" />
       <script src="${PREFIX}static/games.js" defer></script>`,
     event: await eventOf(request, deps),
     session: { userName: c.session.userName, rights: c.session.rights },
@@ -203,6 +204,7 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
 const TYPES: Record<string, string> = {
   "ui.css": "text/css; charset=utf-8",
   "games.css": "text/css; charset=utf-8",
+  "games-hot.css": "text/css; charset=utf-8",
   "games.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();

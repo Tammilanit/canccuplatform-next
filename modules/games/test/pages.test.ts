@@ -104,6 +104,18 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.body).toMatch(/class="gms-grip"[^>]*>⠿</);
     });
 
+    it("marks the words a phone's narrow row drops: playing now is now, Ignored by is by", async () => {
+      await setFeatured([BLOCKS]);
+      await w.counted("demo", [
+        { application_id: "100000000000000003", name: "Block Builders", players: 4 },
+      ]);
+      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
+      const r = await open(w, "admin", "/crew");
+      expect(r.body).toContain('4<span class="gms-wide"> playing</span> now');
+      expect(r.body).toContain('<span class="gms-wide">Ignored </span>by crew');
+      expect(text(r)).toContain("Block Builders 4 playing now");
+    });
+
     it("ranks Most played here by player-time, a main game marked", async () => {
       await setFeatured([RACING]);
       await w.counted("demo", [
@@ -289,10 +301,12 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
     expect(decodeURIComponent(location(r))).toContain("archived");
   });
 
-  it("serves its stylesheet and script", async () => {
-    for (const f of ["ui.css", "games.css", "games.js"]) {
+  it("serves its stylesheets and script, and links them on its pages", async () => {
+    for (const f of ["ui.css", "games.css", "games-hot.css", "games.js"]) {
       const r = await open(w, null, `/static/${f}`);
       expect(r.statusCode).toBe(200);
     }
+    const page = (await open(w, "admin", "/crew/hot")).body;
+    expect(page).toContain('href="/games/static/games-hot.css"');
   });
 });

@@ -246,7 +246,7 @@ export function ignoredCard(
                 <span class="canccu-list__main"
                   ><span class="canccu-list__title">${r.name}</span
                   ><span class="canccu-list__meta"
-                    >${r.by === null ? "Ignored" : `Ignored by ${r.by}`}${r.at === null ? "" : ` · ${whenLabel(r.at, zone)}`}</span
+                    >${r.by === null ? "Ignored" : html`<span class="gms-wide">Ignored </span>by ${r.by}`}${r.at === null ? "" : ` · ${whenLabel(r.at, zone)}`}</span
                   ></span
                 >
                 <span class="canccu-list__end"

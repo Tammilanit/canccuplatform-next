@@ -217,8 +217,8 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       });
     /** The pictures a part of the page draws: the art's file, or the letter tile. */
     const pics = (part: string) =>
-      [...part.matchAll(/<img class="gms-icon"[^>]*src="([^"]+)"|data-initial="(\w)"/g)].map(
-        (m) => (m[1] === undefined ? `letter ${m[2]}` : "art"),
+      [...part.matchAll(/<img class="gms-icon"[^>]*src="([^"]+)"|data-initial="(\w)"/g)].map((m) =>
+        m[1] === undefined ? `letter ${m[2]}` : "art",
       );
     const between = (body: string, from: string, to: string) =>
       body.slice(body.indexOf(from), to === "" ? undefined : body.indexOf(to));

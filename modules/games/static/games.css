@@ -80,7 +80,9 @@
   .canccu-card .canccu-list__main > .canccu-list__meta {
     display: block;
   }
+  /* min-width: a row's one-line text would otherwise widen it past its list (a grid item). */
   .gms-panel .canccu-list__row {
+    min-width: 0;
     padding-inline: 0.25rem;
   }
   /* Every row's name and line on one line each, so the rows stay even (the plan). */
@@ -227,211 +229,14 @@
     align-items: center;
     gap: 0.75rem;
   }
-  .gms-hot {
-    max-width: 48rem;
-  }
-  .gms-hot fieldset {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .gms-range {
-    width: 100%;
-    accent-color: var(--canccu-color-primary);
-  }
-  .gms-range__ends {
-    display: flex;
-    justify-content: space-between;
-  }
-  .gms-hot__value {
-    font-weight: 700;
-  }
-  .gms-preview {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1rem;
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-tint, var(--canccu-color-background));
-  }
-  .gms-preview__title {
-    margin: 0;
-    font-size: var(--canccu-text-sm);
-    color: var(--canccu-ink-muted);
-  }
-  .gms-preview__count {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: 0;
-  }
-  /* The plan's big number in the text's colour, its words beside it. */
-  .gms-preview__n {
-    font-size: calc(var(--canccu-text-2xl) * 1.75);
-    font-weight: 400;
-    line-height: 1;
-    color: var(--canccu-color-text);
-  }
-  .gms-preview__words {
-    display: grid;
-  }
-  .gms-preview__what {
-    font-size: var(--canccu-text-lg);
-  }
-  /* The day as one line: each hot game a dot at its hour, its time and name under it. */
-  .gms-day {
-    position: relative;
-    min-height: 3.5rem;
-    margin: 0.5rem 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 2px solid var(--canccu-color-border);
-  }
-  .gms-day__mark {
-    position: absolute;
-    top: -0.4rem;
-    display: grid;
-    justify-items: start;
-    max-width: 8rem;
-    font-size: var(--canccu-text-xs);
-    color: var(--canccu-ink-muted);
-  }
-  .gms-day__dot {
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: 50%;
-    background: var(--canccu-color-accent);
-  }
-  .gms-day__tick {
-    position: absolute;
-    top: 0;
-    translate: -50% 0;
-    padding-top: 0.5rem;
-    font-size: var(--canccu-text-xs);
-    color: var(--canccu-ink-muted);
-  }
-  .gms-day__tick::before {
-    content: "";
-    position: absolute;
-    top: -0.3rem;
-    left: 50%;
-    width: 2px;
-    height: 0.6rem;
-    background: var(--canccu-color-border);
-  }
-  .gms-tick-0 {
-    left: 0%;
-    translate: 0 0;
-  }
-  .gms-tick-0::before {
-    left: 0;
-  }
-  .gms-tick-6 {
-    left: 25%;
-  }
-  .gms-tick-12 {
-    left: 50%;
-  }
-  .gms-tick-18 {
-    left: 75%;
-  }
-  .gms-tick-24 {
-    left: 100%;
-    translate: -100% 0;
-  }
-  .gms-tick-24::before {
-    left: auto;
-    right: 0;
-  }
-  .gms-day__game {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    max-width: 7rem;
-  }
-  .gms-day__mark:nth-child(even) .gms-day__game {
-    display: none;
-  }
-  .gms-at-0 {
-    left: 0%;
-  }
-  .gms-at-1 {
-    left: 4.167%;
-  }
-  .gms-at-2 {
-    left: 8.333%;
-  }
-  .gms-at-3 {
-    left: 12.5%;
-  }
-  .gms-at-4 {
-    left: 16.667%;
-  }
-  .gms-at-5 {
-    left: 20.833%;
-  }
-  .gms-at-6 {
-    left: 25%;
-  }
-  .gms-at-7 {
-    left: 29.167%;
-  }
-  .gms-at-8 {
-    left: 33.333%;
-  }
-  .gms-at-9 {
-    left: 37.5%;
-  }
-  .gms-at-10 {
-    left: 41.667%;
-  }
-  .gms-at-11 {
-    left: 45.833%;
-  }
-  .gms-at-12 {
-    left: 50%;
-  }
-  .gms-at-13 {
-    left: 54.167%;
-  }
-  .gms-at-14 {
-    left: 58.333%;
-  }
-  .gms-at-15 {
-    left: 62.5%;
-  }
-  .gms-at-16 {
-    left: 66.667%;
-  }
-  .gms-at-17 {
-    left: 70.833%;
-  }
-  .gms-at-18 {
-    left: 75%;
-  }
-  .gms-at-19 {
-    left: 79.167%;
-  }
-  .gms-at-20 {
-    left: 83.333%;
-  }
-  .gms-at-21 {
-    left: 87.5%;
-  }
-  .gms-at-22 {
-    left: 91.667%;
-  }
-  .gms-at-23 {
-    left: 95.833%;
-  }
   @media (max-width: 40rem) {
-    .gms-day__game {
-      display: none;
-    }
-    /* A phone's row keeps the name its room (the plan's 390 px frame): no grip, which a touch
-       screen does not drag, and no Main game badge; Move up and down stay, tighter. */
+    /* A phone's row keeps the name and its one line their room (the plan's 390 px frame): no
+       grip, which a touch screen does not drag, no place number or Main game badge, and the
+       words a narrow line drops (data.ts, views.ts); Move up and down stay, tighter. */
     .gms-grip,
     .gms-badge,
-    .gms-main .gms-place {
+    .gms-main .gms-place,
+    .gms-wide {
       display: none;
     }
     .canccu-card .canccu-list__row {

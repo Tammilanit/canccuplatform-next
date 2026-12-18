@@ -74,7 +74,9 @@ function previewPart(p: Preview | "unread" | null, unsaved: boolean, zone: strin
       ? ""
       : [0, 6, 12, 18, 24].map(
           (h) =>
-            html`<li class="gms-day__tick gms-tick-${h}" aria-hidden="true">${clock(from + (h / 24) * span)}</li>`,
+            html`<li class="gms-day__tick gms-tick-${h}" aria-hidden="true">
+              ${clock(from + (h / 24) * span)}
+            </li>`,
         );
   return html`<section class="gms-preview" aria-labelledby="gms-preview-title">
     <h3 class="gms-preview__title" id="gms-preview-title">The last 24 hours with these settings</h3>

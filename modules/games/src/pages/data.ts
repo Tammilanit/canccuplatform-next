@@ -5,6 +5,8 @@
  */
 import { catalogue, oneGame, search } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
+import { html } from "@canccu/ui";
+import type { Html } from "@canccu/ui";
 import type { Game } from "../model.js";
 
 export interface Row {
@@ -113,10 +115,15 @@ export function hoursHere(minutes: number): string {
 /** Short, so every row's line stays on one line at 390 px (the plan's rows are even). */
 export const NOT_PLAYED = "Not played here yet";
 
-/** Main games' line: "9 playing now · 41 h here". */
-export function mainLine(r: Row): string {
-  const parts = [r.now > 0 ? `${r.now} playing now` : "", hoursHere(r.minutes)].filter(Boolean);
-  return parts.length ? parts.join(" · ") : NOT_PLAYED;
+/**
+ * Main games' line: "9 playing now · 41 h here"; a phone's row, beside Move up and Move down,
+ * drops "playing" (games.css, `.gms-wide`) to keep it on one line.
+ */
+export function mainLine(r: Row): Html {
+  const now = r.now > 0 ? html`${r.now}<span class="gms-wide"> playing</span> now` : "";
+  const hours = hoursHere(r.minutes);
+  if (now === "" && hours === "") return html`${NOT_PLAYED}`;
+  return html`${now}${now !== "" && hours !== "" ? " · " : ""}${hours}`;
 }
 
 /** Most played here's line: "41 h here · 9 now". */
