@@ -13,7 +13,7 @@ import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
 import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, synthwaveCss } from "./player-browser.js";
+import { bundle, draw, launch, screenPage, synthwaveCss, tick } from "./player-browser.js";
 import { PVB_HOT } from "./stack/pvb-hot-game.mjs";
 
 interface State {
@@ -125,6 +125,29 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
       await small.close();
     } finally {
       await Promise.all([sharp, stretched].map((p) => p.close()));
+    }
+  });
+
+  it("keeps its picture once the drift has grown it past 1.5 × its own width", async () => {
+    // The drift scales the ground up to 1.06 ×; the choice is the box's size at rest, so a
+    // picture that just fits stays, never flipping with the generated art at each redraw.
+    const ART = `${HOT} > .canccu-widget__art`;
+    const probe = await open(LARGE, [1920, 1080]);
+    const rest = await probe.$eval(ART, (el) => (el as HTMLElement).offsetWidth * devicePixelRatio);
+    await probe.close();
+    const page = await open(LARGE, [1920, 1080], { own: Math.ceil((rest / 1.5) * 1.02) });
+    const art = () => page.$eval(HOT, (box) => (box as HTMLElement).dataset.art);
+    try {
+      expect(await art()).toBe("picture");
+      await page.$eval(ART, (el) => {
+        for (const a of el.getAnimations()) a.finish();
+      });
+      const grown = await page.$eval(ART, (el) => el.getBoundingClientRect().width * devicePixelRatio); // prettier-ignore
+      expect(grown).toBeGreaterThan(rest * 1.03);
+      await tick(page, 1_000);
+      expect(await art()).toBe("picture");
+    } finally {
+      await page.close();
     }
   });
 

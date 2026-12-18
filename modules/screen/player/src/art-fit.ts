@@ -44,7 +44,9 @@ export function fitArt(root: ParentNode): void {
     // A folded-away row is chosen for when it shows again.
     if (el.getClientRects().length === 0) continue;
     const own = el.dataset.artWidth === undefined ? null : Number(el.dataset.artWidth);
-    const fits = fitsWidth(own, el.getBoundingClientRect().width * dpr);
+    // The width at rest: the hot game's drift scales its ground up to 1.06 ×, and a rect that
+    // counted it would flip a picture that just fits to the generated art and back at each redraw.
+    const fits = fitsWidth(own, el.offsetWidth * dpr);
     const url = fits ? el.dataset.artOwn : el.dataset.artFallback;
     if (url !== undefined) show(el, url, !fits);
   }
