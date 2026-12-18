@@ -24,10 +24,10 @@ const PAINTER = "g_100000000000000006";
 const DELVERS = "g_100000000000000007";
 const SESSION_ID = "<session>";
 
-/** [name, path, viewport, cookie]: before the feed, then after it; a phone shot gets its desk twin. */
+/** [name, path, viewport, cookie, options]: before the feed, then after it; a phone shot gets its desk twin. */
 const BEFORE = [
   ["games-empty-phone", "/games/", PHONE, SESSION],
-  ["games-down-phone", "/games/?state=down", PHONE, SESSION],
+  ["games-down-phone", "/games/?state=down", PHONE, SESSION, { status: 503 }],
 ];
 const MAIN_ONLY = [["games-main-only-phone", "/games/", PHONE, SESSION]];
 const AFTER = [
@@ -37,7 +37,7 @@ const AFTER = [
   ["games-followed-phone", `/games/?followed=${DELVERS}`, PHONE, SESSION],
   ["games-game-phone", `/games/${PILOTS}`, PHONE, SESSION],
   ["games-game-guest-phone", `/games/${PILOTS}`, PHONE, GUEST],
-  ["games-not-listed-phone", `/games/${PAINTER}`, PHONE, SESSION],
+  ["games-not-listed-phone", `/games/${PAINTER}`, PHONE, SESSION, { status: 404 }],
   ["games-tournament-my-sessions-phone", "/tournament/", PHONE, PLAYER],
   ["games-tournament-session-phone", `/tournament/crew/sessions/${SESSION_ID}`, PHONE, SESSION],
 ];
@@ -127,13 +127,13 @@ async function seed() {
     }),
     "Tournament's session",
   );
-  return s.id;
+  return s.session.id;
 }
 
 export async function gamesShots({ shot, fail }) {
   const take = async (list, at = (p) => p) => {
-    for (const [name, path, viewport, cookie] of twins(list))
-      await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
+    for (const [name, path, viewport, cookie, o = {}] of twins(list))
+      await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE, ...o });
   };
   await take(BEFORE);
   try {

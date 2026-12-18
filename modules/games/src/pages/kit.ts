@@ -33,7 +33,7 @@ function frame(event: string, ctx: TenantContext | null, signedIn: boolean, back
     <nav class="games-hubbar" aria-label="The hub">
       <a class="games-hubbar__item" href="/">${icon("pulse")}<span>Now</span></a>
       <a class="games-hubbar__item" href="${PREFIX}" aria-current="page"
-        >${icon("flag")}<span>Games</span></a
+        >${icon("monitor")}<span>Games</span></a
       >
       <button class="games-hubbar__item" type="button" popovertarget="games-more">
         ${icon("more")}<span>More</span>

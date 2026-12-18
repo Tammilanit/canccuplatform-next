@@ -5,6 +5,7 @@
  * person's cookie on the event's hostname, so its rules (members only, the follow limit) are its
  * own and games keeps no list of who follows what (contracts/games.md, Following a game).
  */
+import { request } from "node:http";
 import type { Logger } from "@canccu/kit";
 
 /** The page's request: the event's hostname and the person's cookie. */
@@ -31,45 +32,74 @@ export interface PersonReads {
 
 const TIMEOUT_MS = 3000;
 
-export function httpPerson(
-  o: { botUrl: string; notifyUrl: string; log: Logger },
-  fetchFn: typeof fetch = fetch,
-): PersonReads {
+function parsed(chunks: Buffer[]): unknown {
+  if (chunks.length === 0) return null;
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+interface Answer {
+  ok: boolean;
+  body: unknown;
+}
+
+/**
+ * One call on the event's hostname. node:http, not fetch: fetch sets its own Host, and Notify and
+ * the bot know the event only by it. Null when the module does not answer.
+ */
+function call(url: string, a: Asker, method: string): Promise<Answer | null> {
+  return new Promise((resolve) => {
+    const req = request(
+      url,
+      { method, headers: { host: a.host, cookie: a.cookie }, timeout: TIMEOUT_MS },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () => {
+          const ok = (res.statusCode ?? 500) < 300;
+          resolve({ ok, body: parsed(chunks) });
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", () => {
+      resolve(null);
+    });
+    req.end();
+  });
+}
+
+export function httpPerson(o: { botUrl: string; notifyUrl: string; log: Logger }): PersonReads {
   const base = (u: string) => u.replace(/\/+$/, "");
-  const call = async (a: Asker, url: string, method = "GET"): Promise<Response | null> => {
-    try {
-      return await fetchFn(url, {
-        method,
-        headers: { host: a.host, cookie: a.cookie },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-    } catch (err) {
-      o.log.warn({ err, url }, "a Games page read failed: the page goes on without it");
-      return null;
-    }
+  const ask = async (a: Asker, url: string, method = "GET"): Promise<Answer | null> => {
+    const res = await call(url, a, method);
+    if (res === null) o.log.warn({ url }, "a Games page read failed: the page goes on without it");
+    return res;
   };
   const follows = (id = "") =>
     `${base(o.notifyUrl)}/api/notify/me/follows${id === "" ? "" : `/game/${encodeURIComponent(id)}`}`;
   return {
     follows: async (a) => {
-      const res = await call(a, follows());
-      if (res === null || !res.ok) return null;
-      const body = (await res.json().catch(() => ({}))) as { follows?: unknown };
-      if (!Array.isArray(body.follows)) return null;
-      const ids = (body.follows as { topic?: unknown; entity_id?: unknown }[])
+      const res = await ask(a, follows());
+      const list = (res?.body as { follows?: unknown } | null)?.follows;
+      if (res === null || !res.ok || !Array.isArray(list)) return null;
+      const ids = (list as { topic?: unknown; entity_id?: unknown }[])
         .filter((f) => f.topic === "game" && typeof f.entity_id === "string")
         .map((f) => f.entity_id as string);
       return new Set(ids);
     },
     follow: async (a, gameId, on) => {
-      const res = await call(a, follows(gameId), on ? "PUT" : "DELETE");
+      const res = await ask(a, follows(gameId), on ? "PUT" : "DELETE");
       return res !== null && res.ok;
     },
     players: async (a, gameId) => {
       const url = `${base(o.botUrl)}/api/bot/presence/playing?game_id=${encodeURIComponent(gameId)}`;
-      const res = await call(a, url);
+      const res = await ask(a, url);
       if (res === null || !res.ok) return null;
-      const body = (await res.json().catch(() => ({}))) as {
+      const body = (res.body ?? {}) as {
         available?: unknown;
         games?: { game_id?: unknown; player_count?: unknown; players?: { name?: unknown }[] }[];
       };
