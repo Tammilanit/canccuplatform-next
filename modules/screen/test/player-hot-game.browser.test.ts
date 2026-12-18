@@ -220,7 +220,10 @@ describe.skipIf(browser === undefined)(
     // The product owner's note on the r6 shots: a sparkle sat on "at" in "up from 3 at 20:40".
     it("keeps every sparkle off the words, the count and the faces, in both frames", async () => {
       for (const view of [LARGE, SMALL]) {
-        for (const size of [[1920, 1080], [2560, 1440]] as [number, number][]) {
+        for (const size of [
+          [1920, 1080],
+          [2560, 1440],
+        ] as [number, number][]) {
           const page = await open(view, size, { motion: "none" });
           try {
             const hits = await page.$eval(HOT, (box) => {
@@ -242,15 +245,25 @@ describe.skipIf(browser === undefined)(
                 if ((n.textContent ?? "").trim() === "") continue;
                 const range = document.createRange();
                 range.selectNodeContents(n);
-                for (const r of range.getClientRects()) words.push({ what: n.textContent ?? "", r });
+                for (const r of range.getClientRects())
+                  words.push({ what: n.textContent ?? "", r });
               }
-              for (const el of box.querySelectorAll(".canccu-widget__avatar, .canccu-widget__hot-players, img")) {
+              for (const el of box.querySelectorAll(
+                ".canccu-widget__avatar, .canccu-widget__hot-players, img",
+              )) {
                 if (el.closest(".canccu-widget__art") !== null) continue;
                 words.push({ what: el.className || el.tagName, r: el.getBoundingClientRect() });
               }
               return sparks.flatMap((k) =>
                 words
-                  .filter(({ r }) => r.width > 0 && k.left < r.right && k.right > r.left && k.top < r.bottom && k.bottom > r.top) // prettier-ignore
+                  .filter(
+                    ({ r }) =>
+                      r.width > 0 &&
+                      k.left < r.right &&
+                      k.right > r.left &&
+                      k.top < r.bottom &&
+                      k.bottom > r.top,
+                  ) // prettier-ignore
                   .map((w) => `spark ${k.i} on ${JSON.stringify(w.what)}`),
               );
             });

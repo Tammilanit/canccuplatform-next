@@ -27,6 +27,7 @@ import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { readGames } from "./games-read.js";
 import { hotOf, playingWithGames } from "./hot-game.js";
+import type { GameRead } from "./hot-game.js";
 import { readMessages } from "./messages.js";
 import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
 import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
@@ -290,7 +291,7 @@ export async function contentFacts(
     const wants = { entries: true, surges: true };
     const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
     // A surge outlives its game's ignore or merge in games; the entries say so first.
-    const entries = games.entries ?? new Map();
+    const entries = games.entries ?? new Map<string, GameRead>();
     facts.surges = games.surges?.filter((s) => (entries.get(s.game.id)?.status ?? "active") === "active") ?? null; // prettier-ignore
     if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, entries, hotOf(facts.surges ?? [])); // prettier-ignore
     if (games.changesAt !== null) changes.push(games.changesAt);
