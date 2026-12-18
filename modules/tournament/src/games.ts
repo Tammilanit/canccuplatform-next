@@ -14,9 +14,21 @@ export interface CatalogueGame {
   cover_url: string | null;
 }
 
+/**
+ * A catalogue game's store link, wiki link and the crew's note (#1267, Q5), as the person reading
+ * them may: the games API answers the wiki link and the note to members of the event only.
+ */
+export interface GameLinks {
+  store: { store: string; url: string } | null;
+  wiki: { url: string; source: string; lan: boolean } | null;
+  note: string | null;
+}
+
 /** The event's active catalogue games; null when the games module does not answer. */
 export interface Games {
   catalogue(host: string, q?: string): Promise<CatalogueGame[] | null>;
+  /** One game's links and note, read with the person's cookie; null when games does not answer. */
+  links(host: string, cookie: string, gameId: string): Promise<GameLinks | null>;
   /** Cover art for a game the catalogue lacks: from a pasted link, else found by `name`; null: none found. */
   art(name: string, link: string | null): Promise<string | null>;
   /** The bytes behind an art link, for the session's copy (game-art.ts); null: it cannot be read. */
@@ -38,46 +50,69 @@ export function artFromLink(link: string): string | null {
   }
 }
 
+/** A games read on the event's hostname (the Host header, which fetch cannot set); null unless 200. */
+function getJson(url: string, headers: Record<string, string>): Promise<unknown> {
+  return new Promise((resolve) => {
+    const req = httpRequest(url, { headers, timeout: 3000 }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c: Buffer) => chunks.push(c));
+      res.on("end", () => {
+        try {
+          resolve(
+            res.statusCode === 200 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null,
+          );
+        } catch {
+          resolve(null);
+        }
+      });
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", () => {
+      resolve(null);
+    });
+    req.end();
+  });
+}
+
 export function httpGames(gamesUrl: string, fetchFn: typeof fetch = fetch): Games {
   const base = gamesUrl.replace(/\/+$/, "");
   return {
-    catalogue: (host, q) =>
-      base === ""
-        ? Promise.resolve(null)
-        : new Promise((resolve) => {
-            const url = `${base}/api/games/catalogue${q === undefined || q === "" ? "" : `?q=${encodeURIComponent(q)}`}`;
-            const req = httpRequest(url, { headers: { host }, timeout: 3000 }, (res) => {
-              const chunks: Buffer[] = [];
-              res.on("data", (c: Buffer) => chunks.push(c));
-              res.on("end", () => {
-                try {
-                  const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
-                    games?: { id?: unknown; name?: unknown; cover_url?: unknown }[];
-                  };
-                  if (res.statusCode !== 200) {
-                    resolve(null);
-                    return;
-                  }
-                  resolve(
-                    (body.games ?? [])
-                      .filter((g) => typeof g.id === "string" && typeof g.name === "string")
-                      .map((g) => ({
-                        id: g.id as string,
-                        name: g.name as string,
-                        cover_url: typeof g.cover_url === "string" ? g.cover_url : null,
-                      })),
-                  );
-                } catch {
-                  resolve(null);
-                }
-              });
-            });
-            req.on("timeout", () => req.destroy(new Error("timeout")));
-            req.on("error", () => {
-              resolve(null);
-            });
-            req.end();
-          }),
+    catalogue: async (host, q) => {
+      if (base === "") return null;
+      const url = `${base}/api/games/catalogue${q === undefined || q === "" ? "" : `?q=${encodeURIComponent(q)}`}`;
+      const body = (await getJson(url, { host })) as {
+        games?: { id?: unknown; name?: unknown; cover_url?: unknown }[];
+      } | null;
+      if (body === null) return null;
+      return (body.games ?? [])
+        .filter((g) => typeof g.id === "string" && typeof g.name === "string")
+        .map((g) => ({
+          id: g.id as string,
+          name: g.name as string,
+          cover_url: typeof g.cover_url === "string" ? g.cover_url : null,
+        }));
+    },
+    links: async (host, cookie, id) => {
+      if (base === "") return null;
+      const url = `${base}/api/games/catalogue/${encodeURIComponent(id)}`;
+      const [game, note] = await Promise.all([
+        getJson(url, { host, cookie }) as Promise<{
+          store_links?: { store?: unknown; url?: unknown }[];
+          wiki?: GameLinks["wiki"] | null;
+        } | null>,
+        getJson(`${url}/note`, { host, cookie }) as Promise<{ note?: unknown } | null>,
+      ]);
+      if (game === null) return null;
+      const store = (game.store_links ?? []).find(
+        (l) => typeof l.store === "string" && typeof l.url === "string",
+      );
+      return {
+        store:
+          store === undefined ? null : { store: store.store as string, url: store.url as string },
+        wiki: game.wiki ?? null,
+        note: typeof note?.note === "string" && note.note.trim() !== "" ? note.note : null,
+      };
+    },
     art: async (name, link) => {
       if (link !== null && link !== "") return artFromLink(link);
       try {

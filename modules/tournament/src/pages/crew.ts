@@ -17,6 +17,8 @@ import { opOf } from "./ops.js";
 import { teamMaker } from "./teams-views.js";
 import type { TeamMaker } from "./teams-views.js";
 import { sessionList, STATUS } from "./sessions-list.js";
+import { gameLinksOf } from "./game-links.js";
+import { gameLinksView } from "./game-links-view.js";
 import { howToPlay } from "./my-sessions-view.js";
 import { runnerCard, timeline } from "./timeline-views.js";
 
@@ -117,6 +119,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       );
       return (rows as { place: string }[]).map((r) => r.place);
     });
+    const links = await gameLinksOf(deps, request, c.session.userId, [l.s.game_id]);
     const s = l.s.settings;
     const format =
       s.template === null
@@ -140,15 +143,16 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
             >`
           : ""
       }`,
-      body: html`<div class="trn-desk">
-        <div class="trn-desk__main">${timeline(l, run, c.zone, c.session.userId)}</div>
-        ${knobs(l, run, {
-          joins,
-          rosters: rosters.status === 200 ? ((rosters.body.rosters ?? []) as Roster[]) : [],
-          now: deps.now(),
-          places,
-        })}
-      </div>`,
+      body: html`${gameLinksView(links.get(l.s.game_id ?? ""))}
+        <div class="trn-desk">
+          <div class="trn-desk__main">${timeline(l, run, c.zone, c.session.userId)}</div>
+          ${knobs(l, run, {
+            joins,
+            rosters: rosters.status === 200 ? ((rosters.body.rosters ?? []) as Roster[]) : [],
+            now: deps.now(),
+            places,
+          })}
+        </div>`,
     });
   });
 

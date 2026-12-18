@@ -9,6 +9,7 @@ import type { SqlClient } from "@canccu/kit";
 import { emptyState, html } from "@canccu/ui";
 import { SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { gameLinksOf } from "./game-links.js";
 import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
@@ -59,6 +60,12 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       ] as const;
     });
     const items = daysList.flatMap((d) => d.sessions as Mine[]);
+    const links = await gameLinksOf(
+      deps,
+      request,
+      session?.userId ?? null,
+      items.map((m) => m.session.game.id),
+    );
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));
     const body =
       items.length === 0
@@ -82,7 +89,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
                   </div>`
                 : ""
             }
-            ${days(daysList, zone, names, session !== null, sample)}
+            ${days(daysList, zone, names, session !== null, sample, links)}
             <p class="trn-links">
               <a href="${PREFIX}standings">Standings</a> ·
               <a href="${PREFIX}footage">Share a moment</a> ·

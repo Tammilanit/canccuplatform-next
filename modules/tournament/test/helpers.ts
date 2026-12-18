@@ -21,7 +21,7 @@ import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@cancc
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
-import type { CatalogueGame, Games } from "../src/games.js";
+import type { CatalogueGame, GameLinks, Games } from "../src/games.js";
 import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
@@ -211,6 +211,9 @@ export interface World {
   artBytes: Buffer | null;
   /** Null: the games module does not answer. */
   catalogue: CatalogueGame[] | null;
+  /** The catalogue entries' store and wiki links and notes, as a member reads them (#1267). */
+  gameLinks: Map<string, GameLinks>;
+  linksAsked: { id: string; cookie: string }[];
   now: Date;
   /** The series of the event cloned into: source event id → whether the caller is its admin. */
   series: Record<string, boolean>;
@@ -257,9 +260,15 @@ export async function world(pool: pg.Pool): Promise<World> {
     artRead: [],
     artBytes: await artImage(460, 215),
     catalogue: FAKE_CATALOGUE,
+    gameLinks: new Map(),
+    linksAsked: [],
   } as unknown as World;
   const games: Games = {
     catalogue: () => Promise.resolve(w.catalogue),
+    links: (_host, cookie, id) => {
+      w.linksAsked.push({ id, cookie });
+      return Promise.resolve(w.gameLinks.get(id) ?? null);
+    },
     art: (name, link) => {
       w.artAsked.push(name);
       return Promise.resolve(
@@ -352,7 +361,16 @@ export async function world(pool: pg.Pool): Promise<World> {
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
   } satisfies Omit<
     World,
-    "now" | "reserved" | "series" | "inSeries" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+    | "now"
+    | "reserved"
+    | "series"
+    | "inSeries"
+    | "artAsked"
+    | "artRead"
+    | "artBytes"
+    | "catalogue"
+    | "gameLinks"
+    | "linksAsked"
   >);
 }
 

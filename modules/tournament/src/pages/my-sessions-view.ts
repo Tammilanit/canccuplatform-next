@@ -7,7 +7,9 @@
 import { dayLabel, html, icon, timeLabel } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { SIGN_IN } from "../http.js";
+import type { GameLinks } from "../games.js";
 import type { SessionView } from "../views.js";
+import { gameLinksView } from "./game-links-view.js";
 import { PREFIX, form, formKey } from "./kit.js";
 
 export interface Mine {
@@ -183,6 +185,7 @@ export function row(
   names: Map<string, string>,
   signedIn: boolean,
   sample: ReadonlySet<string>,
+  links?: ReadonlyMap<string, GameLinks>,
 ): Html {
   const s = m.session;
   const c = control(m, zone, signedIn);
@@ -210,6 +213,7 @@ export function row(
       </p>
       <p class="trn-row__meta">${meta.join(" · ")}</p>
       ${s.instructions_url === null ? "" : html`<p>${howToPlay(s.instructions_url, "trn-row__how")}</p>`}
+      ${s.game.id === null ? "" : gameLinksView(links?.get(s.game.id))}
       <p class="trn-row__state">${c.state}</p>
       ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
       ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample.has(s.id)) : ""}
@@ -224,6 +228,7 @@ export function days(
   names: Map<string, string>,
   signedIn: boolean,
   sample: ReadonlySet<string>,
+  links?: ReadonlyMap<string, GameLinks>,
 ): Html {
   const label = (d: { date: string; sessions: unknown[] }) =>
     dayLabel((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`, zone);
@@ -236,7 +241,7 @@ export function days(
           html`<section class="trn-day" id="day-${d.date}">
             <h2 class="trn-day__title">${label(d)}</h2>
             <ul class="trn-rows">
-              ${(d.sessions as Mine[]).map((m) => row(m, zone, names, signedIn, sample))}
+              ${(d.sessions as Mine[]).map((m) => row(m, zone, names, signedIn, sample, links))}
             </ul>
           </section>`,
       )}
