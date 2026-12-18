@@ -28,11 +28,12 @@ import {
 import { buildApp } from "./app.js";
 import { sweepArt } from "./art.js";
 import { tenantsAudit } from "./audit.js";
+import { httpPerson } from "./person.js";
 import { ValkeyCache } from "./cache.js";
 import { handleBotEvent, handlePlatformEvent, handleTenantEvent } from "./consumer.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { everySessionIsMember } from "./http.js";
-import { discordSource, fileSource } from "./list.js";
+import { discordSource, fileArt, fileSource } from "./list.js";
 import { httpReads } from "./reads.js";
 import { REFRESH_MS, RETRY_MS, refresh } from "./refresh.js";
 import { ruleOf } from "./surges.js";
@@ -113,6 +114,8 @@ async function main(): Promise<void> {
   // The demo's stand-in for Discord's list (O5): CI's stack never fetches the real one.
   const listFile = process.env.CANCCU_GAMES_LIST_FILE;
   const source = listFile ? fileSource(listFile) : discordSource();
+  const botUrl = process.env.CANCCU_BOT_URL ?? "http://bot:8080";
+  const notifyUrl = process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080";
   const deps = {
     db,
     outbox,
@@ -120,18 +123,13 @@ async function main(): Promise<void> {
     tenants,
     service,
     audit: tenantsAudit(tenantsUrl, service),
-    reads: httpReads({
-      botUrl: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
-      notifyUrl: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
-      service,
-      log,
-    }),
+    reads: httpReads({ botUrl, notifyUrl, service, log }),
+    person: httpPerson({ botUrl, notifyUrl, log }),
     cache,
     files: { dir: FILES_ROOT, storage: tenantsStorage(tenantsUrl, service) },
     art: {
-      // The stand-in's games are invented and their ids fake (O5): a fake Steam id may be a real
-      // game's, so a stand-in stack never fetches art (and CI never reaches out).
-      fetch: (url: string) => (listFile ? Promise.resolve(null) : readArtLink(url)),
+      // A stand-in stack never reaches out (and CI never does): its art is the demo's own.
+      fetch: listFile ? fileArt(listFile) : readArtLink,
       pictures: pictures(sharp),
     },
     outbound: {
@@ -141,6 +139,7 @@ async function main(): Promise<void> {
       sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
     },
     members: everySessionIsMember,
+    shotStates: process.env.CANCCU_GAMES_SHOT_STATES === "1",
     surgeRule: (tenant: string) =>
       withTenant(tenant, async () => {
         await settings.ensure();

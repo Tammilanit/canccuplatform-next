@@ -15,9 +15,11 @@ PRIMARY = "canccu-button canccu-button--primary canccu-button--lg canccu-button-
 # The attendees' pages that exist, each with the flag that switches its module off (#745: one
 # `<module>.enabled` per module, on by default). The run of show and venue info
 # have no attendee page yet; each joins this list with its page. Play is the hub's own tab (#948).
+# Games is a card here until the App track's tab bar makes it the third tab (#1267, Q4).
 PUBLIC_PAGES = (
     ("pizza", "/pizza/", "food", "Food", "Group orders, and when the food is here"),
     ("tournament", "/notify/play", "flag", "Play", "Your matches, your team and where to go"),
+    ("games", "/games/", "monitor", "Games", "What people play here, and the games you follow"),
 )
 
 

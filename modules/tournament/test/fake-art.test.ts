@@ -8,6 +8,7 @@ import type { Games } from "../src/games.js";
 
 const real: Games = {
   catalogue: () => Promise.resolve([{ id: "g_1", name: "Demo Game", cover_url: null }]),
+  links: () => Promise.resolve(null),
   art: () => Promise.reject(new Error("asked the store")),
   fetchArt: () => Promise.reject(new Error("asked the network")),
 };

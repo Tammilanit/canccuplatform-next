@@ -305,3 +305,28 @@ details[open] > summary::before {
 .trn-corrections small {
   color: var(--canccu-ink-muted);
 }
+
+/* A session's game links and the crew's notes (#1267): a quiet row under the session, the notes
+   folded until opened, so a list of sessions stays a list. */
+.trn-game-links {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0;
+  font-size: var(--canccu-text-sm);
+}
+.trn-game-links__row {
+  margin: 0;
+}
+.trn-game-links__row small {
+  color: var(--canccu-ink-muted);
+}
+.trn-game-notes summary {
+  color: var(--canccu-ink-primary);
+  cursor: pointer;
+}
+.trn-game-notes__body {
+  padding: 0.25rem 0 0 1rem;
+}
+.trn-game-notes__body > :first-child {
+  margin-top: 0.25rem;
+}

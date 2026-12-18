@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { withTenant } from "@canccu/kit";
 import { sweepArt } from "../src/art.js";
+import { fileArt } from "../src/list.js";
 import {
   BLOCKS,
   DATABASE_URL,
@@ -220,5 +221,25 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     } as never);
     expect(files()).toEqual([]);
     expect(await scalar(pool, "SELECT count(*)::int FROM games_art")).toBe(0);
+  });
+});
+
+describe("the stand-in's art", () => {
+  const art = fileArt(STAND_IN);
+  it("reads a Discord link's picture from the demo's own files, by its hash", async () => {
+    const icon = await art(`${DISCORD}/100000000000000002/space_pilots_icon.png?size=256`);
+    expect(icon?.subarray(1, 4).toString()).toBe("PNG");
+    const cover = await art(`${DISCORD}/100000000000000002/space_pilots_cover.png?size=1024`);
+    expect(cover?.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+  });
+
+  it("answers nothing for Steam, an unknown hash or any other link", async () => {
+    for (const link of [
+      `${STEAM}/1000002/library_hero.jpg`,
+      `${DISCORD}/100000000000000002/nope.png?size=256`,
+      `${DISCORD}/100000000000000002/..%2Fgames-list.png`,
+      "https://example.org/space_pilots_icon.png",
+    ])
+      expect(await art(link)).toBeNull();
   });
 });

@@ -1,0 +1,320 @@
+/* The hub's Games pages (#1267; plan-hub-games, the pack's sheets 02, 03, 04 and 10): the hub's
+   frame is hub.css; here a ranked list (L2 A: the order is the information), the hot
+   card, the follow's confirmation and the states; one game's page is game.css. Phone first, one
+   column; on a desktop the hot card and Following share the top and the lists sit side by side
+   (amendment 5: equal on PC and phone). Colours from ui.css's tokens, so the pages take the
+   event's theme; the star alone is gold in every theme, as the plan draws it. */
+:root {
+  --games-gold: #fbbf24;
+}
+
+/* The search: one field and its button; the results take the page under it. */
+.games-search {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+}
+.games-search .canccu-input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2.25rem;
+}
+.games-search__clear {
+  position: absolute;
+  right: 6.5rem;
+  align-self: center;
+  color: var(--canccu-ink-muted);
+  text-decoration: none;
+}
+
+.games-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.games-section__title {
+  margin: 0 0 0.25rem;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.games-section__note,
+.games-empty {
+  margin: 0.25rem 0 0;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+
+/* The ranked list: one line per game, parted by a hairline, never framed. */
+.games-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.games-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.games-row:first-child {
+  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.games-row__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.5rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+.games-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.games-row__text b,
+.games-row__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.games-row__text small {
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.games-thumb {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--canccu-radius);
+  object-fit: cover;
+}
+.games-thumb--letters {
+  font-variant-caps: all-small-caps;
+  display: grid;
+  place-items: center;
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+  font-size: var(--canccu-text-sm);
+  font-weight: 700;
+}
+
+/* The follow star: one tap, gold, filled when followed, on a dark round so it reads on art. */
+.games-star {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+.games-star__button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--games-gold);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.games-star__button::before {
+  content: "☆";
+}
+.games-star__button--on::before {
+  content: "★";
+}
+
+/* Stacked on a phone; the desktop layout below sets them side by side. */
+.games-top,
+.games-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* The badge on a hot game's picture. */
+.games-badge {
+  position: relative;
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--games-gold);
+  color: #1c1917;
+  font-size: var(--canccu-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* A count drawn big: the number, then its words. */
+.games-count {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin: 0;
+  line-height: 1.15;
+}
+.games-count b {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hot game: the picture as its ground, the badge and the star on top, the name and the
+   count big at its foot. */
+.games-hot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 13rem;
+  padding: 1rem;
+  overflow: hidden;
+  border-radius: calc(var(--canccu-radius) * 2);
+  background: var(--canccu-color-surface);
+  color: #fff;
+}
+.games-hot__ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.games-hot::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.6));
+  content: "";
+}
+.games-hot > .games-star {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+}
+.games-hot__icon {
+  position: absolute;
+  top: 1rem;
+  right: 4.25rem;
+  z-index: 1;
+  max-width: 30%;
+  height: auto;
+  border-radius: var(--canccu-radius);
+}
+.games-hot:has(.games-hot__icon) {
+  min-height: 18rem;
+}
+.games-hot > .games-badge,
+.games-hot__text {
+  z-index: 1;
+}
+.games-hot__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.games-hot__name {
+  color: inherit;
+  font-size: var(--canccu-text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  text-decoration: none;
+}
+/* The whole card opens the game; the star keeps its own tap above it. */
+.games-hot__name::after {
+  position: absolute;
+  inset: -100vh -100vw;
+  content: "";
+}
+
+.games-signin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: calc(var(--canccu-radius) * 1.5);
+  background: var(--canccu-tint);
+}
+.games-signin p {
+  margin: 0;
+}
+
+/* The states (sheet 10): a mark in a circle, a title and a sentence, centred in the page. */
+.games-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.games-state h1,
+.games-state h2,
+.games-state p {
+  margin: 0;
+}
+.games-state h1,
+.games-state h2 {
+  font-size: var(--canccu-text-xl);
+}
+.games-state p {
+  max-width: 22rem;
+  color: var(--canccu-ink-muted);
+}
+.games-state__mark {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  font-size: 2.25rem;
+  font-weight: 700;
+}
+.games-state__mark--quiet {
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+}
+.games-state__mark--quiet .canccu-i {
+  width: 2rem;
+  height: 2rem;
+}
+.games-state__mark--unknown {
+  background: var(--canccu-ink-muted);
+  color: var(--canccu-color-background);
+}
+.games-state__mark--down {
+  background: var(--canccu-color-status-down);
+  color: #fff;
+}
+
+@media (min-width: 60rem) {
+  .games-search {
+    max-width: 32rem;
+  }
+  /* The hot game and the games you follow share the top row (sheet 03). */
+  .games-top,
+  .games-columns {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+  }
+  .games-top > *,
+  .games-columns > * {
+    flex: 1 1 0;
+  }
+}

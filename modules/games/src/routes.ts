@@ -11,11 +11,13 @@ import {
   crew,
   guestRead,
   holds,
+  isMember,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { change, edit, ignore, merge, setFeatured, unignore } from "./moderation.js";
 import type { Edit } from "./moderation.js";
 import { listIdOf } from "./model.js";
+import type { Game } from "./model.js";
 import { previewRoutes } from "./preview.js";
 import { STORES } from "./stores.js";
 import type { StoreLink } from "./stores.js";
@@ -133,6 +135,13 @@ function readEdit(b: Body): Edit {
 
 export { bodyOf, gameId };
 
+/**
+ * A game as its reader may see it: the wiki link only to a signed-in member of the event, like
+ * the note (#1267; the Games track's plan). The cached catalogue is shared, so it is cut per read.
+ */
+export const asSeen = (game: Game, member: boolean): Game =>
+  member ? game : { ...game, wiki: null };
+
 export function routes(app: FastifyInstance, deps: AppDeps): void {
   previewRoutes(app, deps);
   app.get("/api/games/catalogue", async (request) => {
@@ -144,13 +153,17 @@ export function routes(app: FastifyInstance, deps: AppDeps): void {
     if (includeHidden && !holds(session, request, MODERATE) && !holds(session, request, IGNORE))
       throw missingRight(MODERATE);
     const q = query.q;
-    if (q === undefined) return catalogue(deps, ctx.tenant_id, includeHidden);
-    if (q.length > 60) throw invalid("q", "must be at most 60 characters");
-    return search(deps, q, {
-      limit: intOf(query.limit, "limit", 1, PAGE_MAX, PAGE),
-      offset: intOf(query.offset, "offset", 0, 100_000, 0),
-      includeHidden,
-    });
+    const member = await isMember(deps, request, session);
+    if (q !== undefined && q.length > 60) throw invalid("q", "must be at most 60 characters");
+    const found =
+      q === undefined
+        ? await catalogue(deps, ctx.tenant_id, includeHidden)
+        : await search(deps, q, {
+            limit: intOf(query.limit, "limit", 1, PAGE_MAX, PAGE),
+            offset: intOf(query.offset, "offset", 0, 100_000, 0),
+            includeHidden,
+          });
+    return { ...found, games: found.games.map((g) => asSeen(g, member)) };
   });
 
   app.get<IdParams>("/api/games/catalogue/:game_id", async (request) => {
@@ -160,7 +173,7 @@ export function routes(app: FastifyInstance, deps: AppDeps): void {
     const game = await deps.db.tenant((c) => oneGame(c, gameId(request.params.game_id)));
     const sees = holds(session, request, MODERATE) || holds(session, request, IGNORE);
     if (game === null || (game.status === "hidden" && !sees)) throw notFound("game");
-    return game;
+    return asSeen(game, await isMember(deps, request, session));
   });
 
   app.put("/api/games/featured", async (request) => {

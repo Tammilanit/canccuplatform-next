@@ -94,3 +94,43 @@ fi
 if want games moments notify screen; then
   check "${TESTS[46]}" games_surge_reaches
 fi
+
+# The hub's Games pages (#1267): routed under /games/ as pizza's are, the bare prefix with its
+# query, and nothing but the pages under the prefix.
+if want games; then
+  # shellcheck disable=SC2329
+  games_pages_routed() {
+    local p
+    call GET /games/ -H "cookie: $COOKIE"
+    status_is 200 && grep -qF 'class="games-hub__title">Games</h1>' "$TMP/body" || return 1
+    call GET "/games?q=racing" -D "$TMP/headers"
+    status_is 308 && grep -qiF 'location: /games/?q=racing'$'\r' "$TMP/headers" || return 1
+    for p in /games/api/games/catalogue /games/health /games/internal/games/list; do
+      call GET "$p"
+      status_is 404 || return 1
+    done
+  }
+  check "${TESTS[47]}" games_pages_routed
+fi
+
+# The exit criteria: a main game leads the hub's list and Tournament's picker. Kart Party is
+# played by nobody in the demo's feed, so only Main games can put it first.
+GAMES_MAIN=g_100000000000000005
+if want games tournament; then
+  # shellcheck disable=SC2329
+  main_game_leads() {
+    call PUT /api/games/featured -H "cookie: $COOKIE" -H 'content-type: application/json' \
+      -d "{\"game_ids\": [\"$GAMES_MAIN\"]}"
+    status_is 200 || return 1
+    call GET /games/ -H "cookie: $COOKIE"
+    status_is 200 && grep -qF 'class="games-columns"' "$TMP/body" || return 1
+    # The event's lists, past the hot card and Following: the organiser follows the surging game
+    # since the surge test, and the person's own list comes first.
+    [ "$(tr -d '\n' <"$TMP/body" | sed 's/.*class="games-columns"//' |
+      grep -o 'data-game="[^"]*"' | head -1)" = "data-game=\"$GAMES_MAIN\"" ] || return 1
+    call GET /tournament/crew/new -H "cookie: $COOKIE"
+    status_is 200 || return 1
+    [ "$(grep -oE 'value="g_[0-9]+"' "$TMP/body" | head -1)" = "value=\"$GAMES_MAIN\"" ]
+  }
+  check "${TESTS[48]}" main_game_leads
+fi
