@@ -103,6 +103,7 @@ async def test_the_owner_reads_every_preset_as_the_contract_shapes_it(
             "screen.ticker.write",
             "agenda.items.write",
             "agenda.crew.read",
+            "games.ignore.write",
         ],
     }
     assert by_id["moments_crew"]["rights"] == [
@@ -110,7 +111,11 @@ async def test_the_owner_reads_every_preset_as_the_contract_shapes_it(
         "moments.announce",
         "moments.take",
         "moments.scenes.take",
+        "games.ignore.write",
     ]
+    # Every crew preset ignores what is no game at a LAN (contracts/games.md, Ignore; #1262).
+    crew = ("screen_crew", "moments_crew", "tournament_crew")
+    assert all("games.ignore.write" in by_id[p]["rights"] for p in crew)
 
 
 async def test_the_presets_need_the_right_to_grant(

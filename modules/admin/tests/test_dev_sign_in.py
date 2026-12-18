@@ -20,8 +20,10 @@ INTERNAL_REVOKE = "/internal/admin/dev/runs/r1/revoke"
 TAILNET = {"x-forwarded-for": "100.101.102.103"}
 TAILNET_V6 = {"x-forwarded-for": "fd7a:115c:a1e0::1"}
 INTERNET = {"x-forwarded-for": "203.0.113.9"}
-CREW = {"tournament.crew.manage", "matches.run.read", "matches.run.manage"}
-LEAD = CREW | {"tournament.settings.write"}
+TOURNAMENT = {"tournament.crew.manage", "matches.run.read", "matches.run.manage"}
+# The crew preset also ignores what is no game at a LAN (#1262); the lead's preset does not.
+CREW = TOURNAMENT | {"games.ignore.write"}
+LEAD = TOURNAMENT | {"tournament.settings.write"}
 
 
 def rights_events(world: World) -> list[dict[str, Any]]:
