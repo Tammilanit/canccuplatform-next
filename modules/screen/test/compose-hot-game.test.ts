@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { barsOf, hotGameFields, playingWithGames } from "../src/compose/hot-game.js";
+import { qrImage } from "../src/compose/widgets.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
 
 const MIN = 60_000;
@@ -39,6 +40,7 @@ const opts = {
   origin: "https://demo.example",
   holdMs: 90_000,
   time: (s: string) => s.slice(11, 16),
+  qr: qrImage,
 };
 
 describe("the hot game's view-model", () => {

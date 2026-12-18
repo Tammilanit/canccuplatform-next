@@ -76,6 +76,13 @@ describe("the stage", () => {
     expect(tintAsked(v, NOW - 20_000)).toBeNull();
   });
 
+  it("holds the tint as long as the hot game's hold_until, the event's setting (#1265)", () => {
+    const view = { ...hot("g_1", NOW - 10_000), hold_until: iso(NOW + 80_000) };
+    const v = views([region("hero", { claim: claimOf("hot_game", view) })]);
+    expect(tintAsked(v, NOW + 79_000)?.until).toBe(NOW + 80_000);
+    expect(tintAsked(v, NOW + 80_000)).toBeNull();
+  });
+
   // Review note on #812: an item the organiser switched off (#787 D3) asks for nothing.
   it("takes no tint from a hot game switched off in its list", () => {
     const off = (enabled?: false) => ({

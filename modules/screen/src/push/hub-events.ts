@@ -4,6 +4,7 @@
  */
 import type { Event } from "@canccu/kit";
 import { keepVoice, playingMoved, voiceOf } from "../compose/bot-live.js";
+import { gamesMoved } from "../compose/games-read.js";
 import { keepMessages, messagesOf } from "../compose/messages.js";
 import { checkinsMoved, keepPresence, presenceOf } from "../compose/stats.js";
 import type { Kv } from "../kv.js";
@@ -61,8 +62,10 @@ export async function keepCount(kv: Kv, tenant: string, event: Event): Promise<C
     const count = presenceOf(event.data);
     if (count === null) return [];
     await keepPresence(kv, tenant, count);
-    // Players per game come with the presence feed: the bot's minute moved them too.
+    // Players per game come with the presence feed: the bot's minute moved them too, and the
+    // hot game's players and bars with them (games-read.ts).
     await playingMoved(kv, tenant);
+    await gamesMoved(kv, tenant, event.type);
     return ["presence", "playing"];
   }
   if (event.type === "bot.voice.counted") {

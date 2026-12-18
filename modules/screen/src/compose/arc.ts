@@ -12,6 +12,8 @@ export interface Holds {
   popMs: number;
   openingMs: number;
   finalMs: number;
+  /** How long a new surge's hot game holds its region (#1265; #1222: no constant). */
+  hotMs: number;
 }
 
 /** The product owner's defaults (r5-08a; decisions 5 and 7). */
@@ -20,6 +22,7 @@ export const DEFAULT_HOLDS: Holds = {
   popMs: 45_000,
   openingMs: 90_000,
   finalMs: 300_000,
+  hotMs: 60_000,
 };
 
 type Get = (key: string, fallback: number) => unknown;
@@ -37,6 +40,7 @@ export function holdsOf(get: Get): Holds {
     popMs: whole(get, "photo_pop_seconds", 30, 120, 45) * 1000,
     openingMs: whole(get, "takeover_opening_seconds", 0, 300, 90) * 1000,
     finalMs: whole(get, "takeover_final_minutes", 0, 15, 5) * 60_000,
+    hotMs: whole(get, "hot_game_seconds", 15, 300, 60) * 1000,
   };
 }
 

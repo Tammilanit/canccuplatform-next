@@ -390,7 +390,8 @@ export function countsOf(used: ReadonlySet<string>): CountSource[] {
     [used.has("stats"), "checkins"],
     [used.has("activity_graph"), "messages"],
     [used.has("voice_rooms"), "voice"],
-    [used.has("now_playing"), "playing"],
+    // A counted minute moves the hot game's players and bars too (hot-game.ts).
+    [used.has("now_playing") || used.has("hot_game"), "playing"],
   ];
   return reads.filter(([read]) => read).map(([, source]) => source);
 }

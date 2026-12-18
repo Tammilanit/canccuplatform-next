@@ -10,7 +10,7 @@ import type { RegionView } from "./build.js";
 import type { MotionPhase } from "./motion.js";
 import type { AgendaNow, View } from "./widgets.js";
 
-/** A box's tint holds this long from its surge's `since`. */
+/** A box's tint holds this long from its surge's `since`, where its view names no `hold_until`. */
 export const TINT_MS = 60_000;
 /**
  * A surge stamped this far ahead of Screen's clock counts as now: the modules' clocks may differ a
@@ -75,14 +75,17 @@ export function tintAsked(views: Views, nowMs: number): TintAsk | null {
   let bestSince = Number.NEGATIVE_INFINITY;
   for (const { region_id, view } of hotGames(views)) {
     const since = typeof view.since === "string" ? Date.parse(view.since) : NaN;
-    if (Number.isNaN(since) || since > nowMs + SKEW_MS || nowMs >= since + TINT_MS) continue;
+    // The event's `hot_game_seconds` (#1265), as the Director holds the surge.
+    const held = typeof view.hold_until === "string" ? Date.parse(view.hold_until) : NaN;
+    const until = Number.isFinite(held) ? held : since + TINT_MS;
+    if (Number.isNaN(since) || since > nowMs + SKEW_MS || nowMs >= until) continue;
     // Ties keep the first found: the landscape view's region, the same on every screen.
     if (since > bestSince) {
       bestSince = since;
       best = {
         region_id,
         widget: "hot_game",
-        until: since + TINT_MS,
+        until,
         cover_url: objectOr(view.game)?.cover_url ?? null,
       };
     }

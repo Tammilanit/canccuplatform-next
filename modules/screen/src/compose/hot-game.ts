@@ -5,7 +5,6 @@
  * how long it holds the region (the event's `hot_game_seconds`). Also each Playing now game's large
  * picture from the catalogue. Pure: the reads are games-read.ts's.
  */
-import { qrImage } from "./widgets.js";
 
 /** A picture of the art order with its own size (contracts/games.md, Art). */
 export interface Picture {
@@ -85,14 +84,20 @@ export interface HotOptions {
   holdMs: number;
   /** A time in the event's zone, "22:31". */
   time: (iso: string) => string | null;
+  /** The QR's image of a URL (widgets.ts, qrImage). */
+  qr: (url: string) => string;
 }
+
+/** The surge a screen draws: the newest, never two (contracts/screen.md, `hot_game`). */
+export const hotOf = (surges: readonly LiveSurge[]): LiveSurge | undefined =>
+  [...surges].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0];
 
 /** The `hot_game` view-model's fields, or null with no surge on. */
 export function hotGameFields(
   surges: readonly LiveSurge[],
   o: HotOptions,
 ): Record<string, unknown> | null {
-  const s = [...surges].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0];
+  const s = hotOf(surges);
   if (s === undefined) return null;
   const since = Date.parse(s.started_at);
   const by = s.from === null ? 0 : s.players - s.from.players;
@@ -103,7 +108,7 @@ export function hotGameFields(
     since: s.started_at,
     rise: s.from === null ? null : { from: s.from.players, ...(by > 0 ? { by } : {}), at: s.from.at, at_text: o.time(s.from.at) }, // prettier-ignore
     bars: barsOf(s.minutes, since),
-    follow: { url, label: "Follow it", image_url: qrImage(url) },
+    follow: { url, label: "Follow it", image_url: o.qr(url) },
     hold_until: new Date(since + o.holdMs).toISOString(),
   };
 }
