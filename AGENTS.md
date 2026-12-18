@@ -19,6 +19,7 @@ Monorepo for CanccuPlatform (working name; renamed `canccuplatform` at the switc
 - No editing on the VMs: code reaches them only through a merge to main and the deploy that follows.
 - A change that alters a module's behaviour updates its `contracts/<module>.md` in the same PR (what the screen player draws is `contracts/screen.md`). A change to what CI runs or how a check behaves (`.github/`, `scripts/ci-*`) updates `docs/ci.md` in the same PR.
 - When you change what a contract says about something, search the whole contract for other sentences about it and update them in the same PR.
+- A write that spans two places (our database and another service, file store or module) is never undone inline. Commit our side first with a state that says the other side is pending, then do the other side as a retried, idempotent step (a sweep or a retry on the next call) that finishes or cleans up. Test the failure between the two steps. The reference pattern is #1274: the tournament's `registering` score screens (`modules/tournament/src/screen-register.ts`) and the file-drop sweep (`modules/tournament/src/file-drops.ts`).
 
 ## Comment rule
 Comment the why (reasons, invariants, contracts, traps, links to decisions), never the what the code already shows. A comment that only restates the next line goes.
