@@ -178,6 +178,10 @@ const TYPES: Record<string, string> = {
   "hub.css": "text/css; charset=utf-8",
   "games.css": "text/css; charset=utf-8",
   "game.css": "text/css; charset=utf-8",
+  // The organiser's Games page (#1266, crew-kit.ts).
+  "games-crew.css": "text/css; charset=utf-8",
+  "games-hot.css": "text/css; charset=utf-8",
+  "games.js": "text/javascript; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();
 

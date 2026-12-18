@@ -8,6 +8,7 @@ import {
   withTenant,
 } from "@canccu/kit";
 import type {
+  AdminClient,
   Health,
   Logger,
   Outbox,
@@ -42,6 +43,8 @@ export const GAMES_FLAG = "games.enabled";
 export interface AppDeps {
   db: Db;
   outbox: Outbox;
+  /** Admin's API as the person: the Games page reads and saves the hot games settings there. */
+  admin: AdminClient;
   rights: RightsChecker;
   tenants: TenantResolver;
   /** Verifies the modules that call /internal/games/. */

@@ -18,7 +18,8 @@ export const GROUPS = [
   "tournament",
   // The bot's pages: the Discord page (#765) and the bind's result on the sign-in host (#761).
   "bot",
-  // The hub's Games pages (#1267), with Tournament's session links they share.
+  // The hub's Games pages (#1267), with Tournament's session links they share, and the organiser's
+  // Games page (#1266).
   "games",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
   "dev-seed",

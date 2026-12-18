@@ -121,9 +121,9 @@ export async function ignore(w: Change, id: string): Promise<Game> {
   if (e.status === "merged") throw conflict("game_merged", "A merged game cannot be ignored.");
   if (e.status === "hidden") return gameView(e);
   await w.c.query(
-    `UPDATE games_entries SET status = 'hidden', ignored_at = $2,
-       featured_position = NULL, revision = revision + 1 WHERE id = $1`,
-    [id, w.now],
+    `UPDATE games_entries SET status = 'hidden', ignored_at = $2, ignored_by = $3,
+       ignored_by_name = $4, featured_position = NULL, revision = revision + 1 WHERE id = $1`,
+    [id, w.now, w.actor.userId, w.actor.userName],
   );
   const v = await w.version();
   await w.audit("games.game.ignored", id, { status: { old: "active", new: "hidden" } });
@@ -140,8 +140,8 @@ export async function unignore(w: Change, id: string): Promise<Game> {
   if (e.status === "merged") throw conflict("game_merged", "A merged game cannot be changed.");
   if (e.status === "active") return gameView(e);
   await w.c.query(
-    `UPDATE games_entries SET status = 'active', ignored_at = NULL,
-       revision = revision + 1 WHERE id = $1`,
+    `UPDATE games_entries SET status = 'active', ignored_at = NULL, ignored_by = NULL,
+       ignored_by_name = NULL, revision = revision + 1 WHERE id = $1`,
     [id],
   );
   const v = await w.version();

@@ -30,9 +30,19 @@ describe("menuFor", () => {
   it("lists only the pages the rights open and drops empty groups", () => {
     const groups = menuFor(new Set(["agenda.crew.read", "admin.settings.read"]));
     expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
-      ["Run the event", ["home", "agenda"]],
+      // The settings right opens Games too: its Wiki panel and Hot games settings (#1266).
+      ["Run the event", ["home", "agenda", "games"]],
       ["Admin", ["settings", "health"]],
     ]);
+  });
+  it("opens Games under Run the event with any games right (#1266)", () => {
+    for (const right of ["games.catalogue.moderate", "games.ignore.write", "games.notes.write"]) {
+      const groups = menuFor(new Set([right]));
+      expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+        ["Run the event", ["home", "games"]],
+      ]);
+      expect(groups[0]?.items[1]).toMatchObject({ href: "/games/crew", icon: "gamepad" });
+    }
   });
   // #782: the admin home opens to whoever may open any other page, and leads the menu.
   it("opens Home to whoever may open another page, and to no one else", () => {

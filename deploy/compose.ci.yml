@@ -20,7 +20,7 @@
 #   studio; the Theme studio's screen preview reads a zone's screens to draw it with the draft's
 #   look), and the rights of the Theme studio (all three, as an event admin holds them), the agenda
 #   and the notify pages and the check-in code, the bot's connection, the games rights (the Games pages' shots set Main games, a note
-#   and the wiki, #1267), and every Moments right
+#   and the wiki, #1267; the organiser's Games page shows them, #1266), and every Moments right
 #   (the moment latency check starts a crew spotlight; the screenshots show On air, Priorities and
 #   History), which scripts/demo-screenshots shows. Holding rights makes it a member for tenants, so the Screen
 #   studio's Content page reads the event's storage use; it holds no tenants right and is no event
@@ -134,7 +134,7 @@ services:
         	}
         	handle @event_admin {
         		header Content-Type application/json
-        		respond `{"user": {"id": "u_demo_ea", "name": "Demo Event Admin"}, "rights": ["admin.settings.read", "admin.settings.write", "admin.profile.read", "admin.profile.write", "admin.rights.write", "screen.content.read", "screen.content.write", "screen.devices.read", "screen.devices.pair", "screen.devices.write", "screen.push.write", "screen.ticker.write", "screen.zones.write", "screen.bundle.write", "theming.theme.write", "theming.embeds.write", "theming.sync.write", "agenda.items.write", "agenda.crew.read", "notify.topics.write", "notify.stats.read", "notify.checkin.display", "moments.read", "moments.announce", "moments.take", "moments.scenes.take", "moments.emergency", "moments.settings.write", "pizza.order.open", "pizza.order.manage", "pizza.menu.write", "pizza.record.read", "admin.integrations.write", "bot.connection.read", "tenants.event.write", "matches.run.read", "matches.run.manage", "tournament.settings.write", "tournament.crew.manage", "tenants.venue_info.write", "tenants.flags.write"], "expires_at": "2099-01-01T00:00:00Z"}` 200
+        		respond `{"user": {"id": "u_demo_ea", "name": "Demo Event Admin"}, "rights": ["admin.settings.read", "admin.settings.write", "admin.profile.read", "admin.profile.write", "admin.rights.write", "screen.content.read", "screen.content.write", "screen.devices.read", "screen.devices.pair", "screen.devices.write", "screen.push.write", "screen.ticker.write", "screen.zones.write", "screen.bundle.write", "theming.theme.write", "theming.embeds.write", "theming.sync.write", "agenda.items.write", "agenda.crew.read", "notify.topics.write", "notify.stats.read", "notify.checkin.display", "moments.read", "moments.announce", "moments.take", "moments.scenes.take", "moments.emergency", "moments.settings.write", "pizza.order.open", "pizza.order.manage", "pizza.menu.write", "pizza.record.read", "admin.integrations.write", "bot.connection.read", "tenants.event.write", "matches.run.read", "matches.run.manage", "tournament.settings.write", "tournament.crew.manage", "games.catalogue.moderate", "games.ignore.write", "games.notes.write", "tenants.venue_info.write", "tenants.flags.write"], "expires_at": "2099-01-01T00:00:00Z"}` 200
         	}
         	@no_role {
         		path /api/admin/session
@@ -298,12 +298,13 @@ services:
 
   # CI never fetches Discord's list: the demo event's stand-in serves instead (O5). The shots
   # draw Games down through the module's knob (#1267: /games/?state=down), which no shot can cause.
+  # The hub's Games pages (#1267) and the organiser's (#1266) are shown as the CI sessions, so
+  # games asks the stub, as tournament does below.
   games:
     environment:
+      CANCCU_ADMIN_URL: http://session-stub:8080
       CANCCU_GAMES_LIST_FILE: /repo/events/demo/games-list.json
       CANCCU_GAMES_SHOT_STATES: "1"
-      # The Games pages' and the shots' sessions (#1267), as for tournament below.
-      CANCCU_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy

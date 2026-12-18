@@ -119,6 +119,7 @@ async function main(): Promise<void> {
   const deps = {
     db,
     outbox,
+    admin: new AdminClient(config.adminUrl),
     rights,
     tenants,
     service,

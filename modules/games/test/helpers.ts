@@ -106,7 +106,12 @@ export const TENANTS: Record<string, TenantContext> = {
 const RIGHTS: Record<string, string[]> = {
   admin: [MODERATE, IGNORE, NOTES, SETTINGS_READ, SETTINGS_WRITE],
   moderator: [MODERATE],
+  /** Tries surge settings in the preview but saves none (#1266). */
+  previewer: [MODERATE, SETTINGS_READ],
   crew: [IGNORE, NOTES],
+  /** The Games page's narrow crew (#1266): the ignore right alone, the notes right alone. */
+  ignorer: [IGNORE],
+  noter: [NOTES],
   member: [],
   /** Signed in, but a member of another event only. */
   other: [],
@@ -120,7 +125,41 @@ function fakeTenants(url: string | URL | Request): Promise<Response> {
   return Promise.resolve(found ? Response.json(found) : new Response("{}", { status: 404 }));
 }
 
-function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
+/** Admin's settings of games per event, as `PUT /api/admin/settings/games` keeps them. */
+export const ADMIN_SETTINGS: {
+  version: number;
+  values: Record<string, unknown>;
+  puts: unknown[];
+  down: boolean;
+} = { version: 0, values: {}, puts: [], down: false };
+
+function fakeSettings(method: string, init?: RequestInit): Promise<Response> {
+  if (ADMIN_SETTINGS.down) return Promise.resolve(new Response("{}", { status: 503 }));
+  if (method === "PUT") {
+    const body = JSON.parse(init?.body as string) as {
+      settings_version: number;
+      values: Record<string, unknown>;
+    };
+    ADMIN_SETTINGS.puts.push(body);
+    if (body.settings_version !== ADMIN_SETTINGS.version)
+      return Promise.resolve(
+        Response.json({ error: { code: "version_conflict", message: "stale" } }, { status: 409 }),
+      );
+    ADMIN_SETTINGS.version += 1;
+    ADMIN_SETTINGS.values = body.values;
+  }
+  return Promise.resolve(
+    Response.json({
+      module: "games",
+      settings_version: ADMIN_SETTINGS.version,
+      values: ADMIN_SETTINGS.values,
+      groups: [],
+    }),
+  );
+}
+
+function fakeAdmin(url: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const path = new URL(url instanceof Request ? url.url : url).pathname;
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
   const id = cookie.replace("canccu_session=", "");
   if (RIGHTS[id] === undefined) {
@@ -128,6 +167,7 @@ function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Re
       Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
     );
   }
+  if (path === "/api/admin/settings/games") return fakeSettings(init?.method ?? "GET", init);
   return Promise.resolve(
     Response.json({
       user: { id: `u_${id}`, name: id },
@@ -214,10 +254,13 @@ export async function world(pool: pg.Pool): Promise<World> {
   } as unknown as World;
   const cache = new MemoryCache(() => w.now.getTime());
   const service = new ServiceIdentity({ module: "games", key: SERVICE_KEY });
+  const admin = new AdminClient("http://admin", { fetch: fakeAdmin });
+  Object.assign(ADMIN_SETTINGS, { version: 0, values: {}, puts: [], down: false });
   const deps: AppDeps = {
     db,
     outbox,
-    rights: new RightsChecker(new AdminClient("http://admin", { fetch: fakeAdmin })),
+    admin,
+    rights: new RightsChecker(admin),
     tenants: new TenantResolver({ tenantsUrl: "http://tenants", fetch: fakeTenants }),
     service,
     audit: (e) => {

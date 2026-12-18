@@ -320,6 +320,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     // Only the Screen studio's own pages: a page named like it stays admin's.
     assert.equal(groupOf("/admin/screenshots"), "admin");
     assert.equal(groupOf("/games/g_100000000000000002"), "games");
+    assert.equal(groupOf("/games/crew"), "games");
     assert.throws(() => groupOf("/cast/"), /no screenshot group/);
   });
   check(

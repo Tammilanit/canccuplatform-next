@@ -15,6 +15,7 @@ import { askerOf, counts, lists, row, today } from "./data.js";
 import type { Counts } from "./data.js";
 import { gamePage } from "./game-view.js";
 import type { Note } from "./game-view.js";
+import { crewRoutes } from "./crew-routes.js";
 import { PREFIX, hubPage, pageError, signInTo, state, staticFile } from "./kit.js";
 import { HEARING_DEFAULTS } from "../person.js";
 import {
@@ -75,6 +76,8 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get<{ Params: { name: string } }>("/static/:name", (request, reply) =>
     staticFile(request.params.name, reply),
   );
+  // The organiser's Games page (#1266), /crew and below, with its own refusals and forms.
+  crewRoutes(app, deps);
 
   app.get<Q>("/", async (request, reply) => {
     const ctx = checkOn(request);

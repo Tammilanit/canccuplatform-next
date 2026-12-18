@@ -24,3 +24,11 @@ code=$(curl -sS -o "$t/i.json" -w '%{http_code}' -X PUT "$base/api/games/catalog
 echo "-- the internal API is never routed from outside"
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/internal/games/list")
 [ "$code" != 200 ] || { echo "the internal API answered through Caddy"; exit 1; }
+echo "-- the organiser's Games page sends a guest to sign in and back (#1266)"
+curl -sS -o /dev/null -D "$t/h.txt" "$base/games/crew"
+grep -qE '^HTTP/[0-9.]+ 303' "$t/h.txt" || { echo "expected 303"; cat "$t/h.txt"; exit 1; }
+grep -qiF 'location: /admin/sign-in?next=%2Fgames%2Fcrew' "$t/h.txt" || { cat "$t/h.txt"; exit 1; }
+echo "-- its stylesheet is served, and the strip is no second way into the API"
+curl -fsS -o /dev/null "$base/games/static/games-crew.css"
+code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/games/api/games/catalogue")
+[ "$code" = 404 ] || { echo "expected 404, got $code"; exit 1; }

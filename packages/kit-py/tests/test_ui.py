@@ -61,7 +61,8 @@ def test_the_menu_is_packages_ui_s_own() -> None:
 def test_menu_lists_only_pages_the_rights_open() -> None:
     groups = menu_for(Viewer("agenda.crew.read", "admin.settings.read"))
     assert [(g["label"], [i["id"] for i in g["items"]]) for g in groups] == [
-        ("Run the event", ["home", "agenda"]),
+        # The settings right opens Games too: its Wiki panel and Hot games settings (#1266).
+        ("Run the event", ["home", "agenda", "games"]),
         ("Admin", ["settings", "health"]),
     ]
 
