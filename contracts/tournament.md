@@ -15,7 +15,7 @@ The reader's provider key needs admin's `admin.integrations.write`, as pizza's (
 
 **Presets** (a name for a list of rights, as `screen_crew`, [admin.md](admin.md#granting-rights)):
 - `tournament_lead`: `tournament.settings.write`, `tournament.crew.manage`, `matches.run.read`, `matches.run.manage`.
-- `tournament_crew`: `tournament.crew.manage`, `matches.run.read`, `matches.run.manage`.
+- `tournament_crew`: `tournament.crew.manage`, `matches.run.read`, `matches.run.manage`, `games.ignore.write` (the crew ignores what is no game at a LAN, [games.md](games.md#ignore)).
 
 A crew right counts only where admin may be reached (the event's admin access, as in pizza). Reading tournaments, sessions, standings and the champions needs no sign-in (U15); signing up needs a member (below).
 

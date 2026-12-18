@@ -72,6 +72,8 @@ Emitter: `games`. Audience: event-wide, `public`. Payloads: [games.md](games.md#
 | `games.game.added` | A game of Discord's list entered the event's catalogue | screen |
 | `games.game.changed` | A game was edited, hidden or shown again | screen |
 | `games.game.merged` | A game was merged into another | notify (moves the follows), screen |
+| `games.game.ignored` | A game was ignored: left out of every count, list and surge (additive, #1262) | screen |
+| `games.game.unignored` | An ignored game was un-ignored (additive, #1262) | screen |
 | `games.surge.started` | Players on one game reached the event's threshold | notify (`game` topic), screen (hot-game banner), bot |
 | `games.surge.ended` | A surge ended | screen |
 
@@ -319,7 +321,7 @@ Emitter: `bot` (roadmap step 6). Bot events report what the bot sees on Discord,
 
 | Type | Meaning | Audience | Consumers | `data` |
 |---|---|---|---|---|
-| `bot.activities.counted` | The guild members' "playing" activities, counted every minute: counts only, never who ([games.md](games.md#surges)). **Adopted by [bot.md](bot.md#counts)** | system | games (surges) | `counted_at` (string, time), `interval_seconds` (integer), `activities` (list of object: `application_id` (string or null), `name` (string), `players` (integer)) |
+| `bot.activities.counted` | The guild members' "playing" activities, counted every minute: counts only, never who, and listed games only, never an ignored one ([games.md](games.md#surges)). **Adopted by [bot.md](bot.md#counts)** | system | games (surges) | `counted_at` (string, time), `interval_seconds` (integer), `activities` (list of object: `application_id` (string or null), `name` (string), `players` (integer)) |
 | `bot.presence.counted` | Members online and in voice, counted every minute. **Adopted by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (stats), moments | `counted_at` (string, time), `interval_seconds` (integer), `members` (integer), `online` (integer), `idle` (integer), `dnd` (integer), `in_voice` (integer) |
 | `bot.voice.counted` | The public voice rooms with people in them, counted every minute: counts only, never who. **Added by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (`voice_rooms`) | `counted_at` (string, time), `interval_seconds` (integer), `rooms` (list of object: `channel_id` (string), `name` (string), `member_count` (integer)) |
 | `bot.messages.counted` | The messages of one hour in the channels everyone can read, once the hour ends: a count only, never who or what. **Added by [bot.md](bot.md#counts)** | event-wide, `public` (counts only) | screen (chat activity) | `counted_at` (string, time: the hour's start), `interval_seconds` (integer, 3600), `messages` (integer) |

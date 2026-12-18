@@ -8,10 +8,11 @@ rows (`bot_counts_minute`, kept 48 hours) carry the hour not folded yet and the 
 the window or the reset cuts through, so the window moves by the minute and the reset holds to the
 minute. Nothing is deleted: the reset only moves where counting starts.
 
-Names follow #916: a game of the event's catalogue by its name; while no catalogue game claims it,
-an activity Discord detected as a game (it carries an `application_id`) by its own name, keyed by
-that id; a hidden game's activities are left out entirely; free text (no application id) is never
-named and counts in `others`."""
+Games follow the catalogue (catalogue.py): a listed game by its entry's or Discord's name; an
+ignored game's minutes are left out entirely, and kept, so an un-ignore brings them back; an
+activity that is no game counts nowhere (contracts/bot.md, Counts). Before the bot holds a copy
+of the catalogue, #916's rule: an activity Discord detected (it carries an `application_id`) by
+its own name, keyed by that id."""
 
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from typing import Any
 
 from canccu_kit import require_tenant
 
-from .catalogue import HIDDEN, place
+from .catalogue import HIDDEN, Catalogue
 from .counts import HOUR
 from .deps import Deps
 from .game_places import last_places
@@ -119,18 +120,16 @@ class Tally:
     """Most player-minutes first: `key`, `game_id`, `application_id`, `name`, `minutes`, `peak`
     (the most players at once of any one spelling: two spellings played in one minute are two
     activities the bot cannot tell apart from two minutes)."""
-    others: int = 0
-    """Player-minutes of activities never named (free text)."""
 
 
-def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
+def tally(rows: list[Any], cat: Catalogue) -> Tally:
     named: dict[str, dict[str, Any]] = {}
     spelled: dict[str, dict[str, int]] = {}
     out = Tally()
     for row in rows:
         name, app_id, minutes = str(row["name"]), row["application_id"], int(row["minutes"])
         peak = int(row.get("peak") or 0)
-        game = place(name, app_id, games)
+        game = cat.place(name, app_id)
         if game == HIDDEN:
             continue
         if isinstance(game, dict):
@@ -146,7 +145,7 @@ def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
                 },
             )
             entry["name"] = str(game["name"])
-        elif app_id and not games:
+        elif app_id and cat.interim:
             key = f"app:{app_id}"
             entry = named.setdefault(
                 key,
@@ -156,7 +155,6 @@ def tally(rows: list[Any], games: list[dict[str, Any]]) -> Tally:
             spelling = spelled.setdefault(key, {})
             spelling[name.strip()] = spelling.get(name.strip(), 0) + minutes
         else:
-            out.others += minutes
             continue
         entry["minutes"] += minutes
         entry["peak"] = max(entry["peak"], peak)
@@ -172,7 +170,7 @@ async def played(d: Deps, tenant: str, start: datetime, end: datetime) -> Tally:
         return Tally()
     async with d.db.tenant(tenant) as conn:
         rows = list(await conn.fetch(_PLAYED, start, end))
-    return tally(rows, await d.catalogue(tenant) if rows else [])
+    return tally(rows, await d.catalogue(tenant) if rows else Catalogue())
 
 
 EVER = datetime(1970, 1, 1, tzinfo=UTC)
@@ -180,11 +178,11 @@ EVER = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 async def played_since(d: Deps, tenant: str, w: Window, end: datetime) -> int:
-    """Every player-minute from the reset on (from the first count without one), named or not,
+    """Every listed game's player-minutes from the reset on (from the first count without one),
     the window aside: Screen's `hours` milestone, which a window shorter than the event would
     hold back (contracts/bot.md, For the screens; #960)."""
     total = await played(d, tenant, w.since or EVER, end)
-    return total.others + sum(int(g["minutes"]) for g in total.games)
+    return sum(int(g["minutes"]) for g in total.games)
 
 
 def hours_of(minutes: int) -> float:
@@ -201,8 +199,8 @@ async def top_games(
     last_place: bool = False,
 ) -> tuple[list[dict[str, Any]], int]:
     """The top games of the window ending at `end`, each with its rank an hour earlier
-    (`previous_rank`, None when it had no minutes then), and the player-minutes of every other
-    game, those past the top and those never named, which a screen shows as "Other games".
+    (`previous_rank`, None when it had no minutes then), and the player-minutes of the listed
+    games past the top, which a screen shows as "Other games".
     `last_place`: the screens' read, whose `previous_rank` is the rank before the game's last
     change of place instead (game_places.py, #1108). A defaulted window's list is one no screen
     shows (it drops the answer), so it holds every game in its place and leaves the kept places
@@ -227,4 +225,4 @@ async def top_games(
         entry["previous_rank"] = ranks.get(g["key"])
         top.append(entry)
     rest = sum(g["minutes"] for g in now.games[TOP_GAMES:])
-    return top, now.others + rest
+    return top, rest

@@ -18,17 +18,8 @@ settings:
     label: Surge cooldown (minutes)
     help: "After a surge, the same game can surge again only after this."
     default: 15
-  - key: attendee_additions
-    type: boolean
-    label: Members may add games
-    help: "Off: only moderators add games to the list."
-    default: true
 groups:
   - id: surges
     label: Surges
     description: When many players start the same game, the screens say so.
     keys: [surges, surge_threshold, surge_cooldown_minutes]
-  - id: members
-    label: Games members add
-    description: Games that are not on the list yet.
-    keys: [attendee_additions]

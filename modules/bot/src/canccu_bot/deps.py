@@ -10,7 +10,7 @@ from typing import Any
 
 from canccu_kit import Outbox, SecretBox
 
-from .catalogue import games_catalogue
+from .catalogue import Catalogue, no_games
 from .components import ComponentKeys
 from .config import Hosts, SharedApp
 from .db import Db
@@ -65,7 +65,7 @@ class Deps:
     held: Callable[[str], Any] = lambda application_id: None
     """The client this container holds for an application (pool.Pool.client), or None: the
     run-of-show posts and the DMs go through its queue."""
-    catalogue: Callable[[str], Awaitable[list[dict[str, Any]]]] = games_catalogue
-    """catalogue.games_catalogue: the event's games, for the stats' top games."""
+    catalogue: Callable[[str], Awaitable[Catalogue]] = no_games
+    """catalogue.GamesReader: Discord's list and the event's entries, for every count and read."""
     dev: bool = False
     """A dev host (`CANCCU_VERSION` `dev`): DMs only to the event's dev allowlist (dev_dms.py)."""

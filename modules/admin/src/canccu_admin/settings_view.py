@@ -19,7 +19,7 @@ from .forms import _words, label_parts
 GROUPS: dict[str, tuple[str, str]] = {
     "admin": ("Time zone, language", "{timezone} · {language}"),
     "agenda": ("Reminders, notification channels", "Reminders {reminder_leads_minutes} min before"),
-    "games": ("Surges, games members add", "Surges {surges} · {surge_threshold} players"),
+    "games": ("Surges", "Surges {surges} · {surge_threshold} players"),
     "notify": ("Topics, push limits, check-in codes", "{hourly_cap} pushes an hour"),
     "screen": (
         "Heartbeat, offline mark, web pages, ticker",

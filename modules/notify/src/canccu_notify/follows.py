@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from canccu_kit import KitError
+from canccu_kit import KitError, ServiceForbidden, is_tenant_id, tenant_scope
 from canccu_kit.rights import Session
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -21,6 +21,9 @@ from .registry import bad
 from .subscriptions import sign_in_required
 
 LIMIT = 200
+COUNTED = {"game": "games"}
+"""The topics whose follower counts a module reads, and that module: the game topic's for the
+games module's order (contracts/notify.md, Follower counts)."""
 ENTITY_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
@@ -153,8 +156,31 @@ async def listing(request: Request) -> Response:
     return JSONResponse({"follows": [view(r) for r in rows]})
 
 
+async def follower_counts(request: Request) -> Response:
+    """Followers per entity of one topic, counts only: who follows stays with the person."""
+    topic = request.query_params.get("topic", "")
+    caller = request.state.service
+    if COUNTED.get(topic) != caller:
+        raise ServiceForbidden(f"module {caller} may not read the follower counts of {topic!r}")
+    d = deps(request)
+    tenant_id = request.query_params.get("tenant_id", "")
+    ctx = await d.tenants.by_id(tenant_id) if is_tenant_id(tenant_id) else None
+    if ctx is None:
+        raise KitError("no such event", status=404, code="not_found")
+    with tenant_scope(ctx["tenant_id"]):
+        async with d.db.tenant() as conn:
+            rows = await conn.fetch(
+                "SELECT entity_id, count(*)::int AS n FROM notify_follows WHERE topic = $1"
+                " GROUP BY entity_id ORDER BY entity_id",
+                topic,
+            )
+    counts = [{"entity_id": r["entity_id"], "followers": r["n"]} for r in rows]
+    return JSONResponse({"topic": topic, "counts": counts})
+
+
 ROUTES = [
     Route("/api/notify/me/follows", listing, methods=["GET"]),
     Route("/api/notify/me/follows/{topic}/{entity_id}", follow, methods=["PUT"]),
     Route("/api/notify/me/follows/{topic}/{entity_id}", unfollow, methods=["DELETE"]),
 ]
+INTERNAL_ROUTES = [Route("/internal/notify/follows/counts", follower_counts, methods=["GET"])]

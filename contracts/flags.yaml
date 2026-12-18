@@ -12,5 +12,7 @@ flags:
   bot.members: {default: true}
   bot.voice: {default: true}
   bot.messages: {default: true}
+  # contracts/games.md, Feature flags
+  games.enabled: {default: true}
   # contracts/tournament.md, Feature flags
   tournament.enabled: {default: true}

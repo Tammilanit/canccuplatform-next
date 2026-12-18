@@ -28,15 +28,35 @@ paths:
       operationId: listGames
       summary: The event's catalogue
       description: |
-        The event's active games: the games of Discord's list that entered its catalogue. With right
-        `games.catalogue.moderate`, `include_hidden=true` adds hidden and merged games.
+        The event's active games: the games of Discord's list that entered its catalogue, in the order
+        (Main games, player-time, followers, the clone's snapshot, the name; contracts/games.md, The order).
+        With right `games.catalogue.moderate` or `games.ignore.write`, `include_hidden=true` adds hidden and
+        merged games. With `q`, a page of a search over Discord's list instead (`SearchPage`).
       parameters:
         - name: q
           in: query
-          description: Only games whose name or an alias contains this text, case-insensitively.
+          description: |
+            Search Discord's list: games whose name or an alias contains this text, case-insensitively, the
+            closest names first; listed games that have not entered the event too.
           schema:
             type: string
             maxLength: 60
+        - name: limit
+          in: query
+          description: With `q`, the page's size.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          description: With `q`, where the page starts (a `next_offset`).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000
+            default: 0
         - name: include_hidden
           in: query
           description: Also hidden and merged games; needs right `games.catalogue.moderate`.
@@ -45,15 +65,112 @@ paths:
             default: false
       responses:
         "200":
-          description: The catalogue.
+          description: The catalogue, or with `q` a page of the search.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Catalogue"
+                  - $ref: "#/components/schemas/SearchPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/games/featured:
+    put:
+      tags: [moderation]
+      operationId: setFeatured
+      summary: Set Main games
+      description: |
+        Needs right `games.catalogue.moderate`. The whole ordered list of Main games, no cap, replacing the one
+        before. A listed game not in the event's catalogue enters it. Audited.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_ids]
+              properties:
+                game_ids:
+                  type: array
+                  maxItems: 5000
+                  uniqueItems: true
+                  items:
+                    $ref: "#/components/schemas/GameId"
+      responses:
+        "200":
+          description: The catalogue after the change.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Catalogue"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/games/catalogue/{game_id}/ignored:
+    parameters:
+      - $ref: "#/components/parameters/GameId"
+    put:
+      tags: [moderation]
+      operationId: ignoreGame
+      summary: Ignore a game
+      description: |
+        Needs right `games.ignore.write` or `games.catalogue.moderate`. The game keeps `status: hidden` and is left
+        out of every count, list and surge. A listed game not in the event's catalogue enters it ignored.
+        Emits `games.game.ignored` and `games.game.changed`; audited.
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The ignored game.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [moderation]
+      operationId: unignoreGame
+      summary: Un-ignore a game
+      description: |
+        Needs right `games.ignore.write` or `games.catalogue.moderate`. The game is active again, its past
+        player-time included. Emits `games.game.unignored` and `games.game.changed`; audited.
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The game, active again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /api/games/catalogue/{game_id}:
     parameters:
       - $ref: "#/components/parameters/GameId"
@@ -61,7 +178,10 @@ paths:
       tags: [catalogue]
       operationId: getGame
       summary: Read one game
-      description: Also a merged game, so a client follows `merged_into`. A hidden game is 404 `not_found` without right `games.catalogue.moderate`.
+      description: |
+        Also a merged game, so a client follows `merged_into`, and a listed game that has not entered the event
+        (as it would enter). A hidden game is 404 `not_found` without right `games.catalogue.moderate` or
+        `games.ignore.write`.
       responses:
         "200":
           description: The game.
@@ -78,7 +198,8 @@ paths:
       operationId: editGame
       summary: Edit, hide or show a game
       description: |
-        Needs right `games.catalogue.moderate`. Changes hold at this event only. Identifier lists given replace
+        Needs right `games.catalogue.moderate`; a change of `status` alone (with `revision`) also right
+        `games.ignore.write`, and is the same as ignoring or un-ignoring. Changes hold at this event only. Identifier lists given replace
         the identifiers added at this event; those Discord's list has stay. A merged game is 409 `game_merged`. Emits `games.game.changed` (for a hide, without the game); audited.
       security:
         - session: []
@@ -226,9 +347,9 @@ components:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     Conflict:
       description: |
-        `version_conflict` (stale `revision`), `identifier_taken`, `game_not_active` (merging into a hidden or
-        merged game), `game_merged` (editing or merging a merged game; merging is final) or `event_archived` (the
-        event is read-only).
+        `version_conflict` (stale `revision`), `identifier_taken`, `game_not_active` (merging into, or making a
+        Main game of, a hidden or merged game), `game_merged` (editing, ignoring or merging a merged game; merging
+        is final), `catalogue_full` (the event holds 5,000 entries) or `event_archived` (the event is read-only).
       content:
         application/json:
           schema:
@@ -236,8 +357,10 @@ components:
   schemas:
     GameId:
       type: string
+      description: |
+        `g_` and the game's application id on Discord's list: the same at every event, played or not.
       pattern: "^[A-Za-z0-9_-]{1,64}$"
-      examples: [g_42]
+      examples: [g_100000000000000001]
     Snowflake:
       type: string
       description: A Discord id, as a string.
@@ -330,7 +453,27 @@ components:
           type: integer
           minimum: 0
           description: +1 on every change of the event's catalogue.
+        featured:
+          type: array
+          description: Main games' ids, in their order (additive).
+          items:
+            $ref: "#/components/schemas/GameId"
         games:
           type: array
           items:
             $ref: "#/components/schemas/Game"
+    SearchPage:
+      type: object
+      required: [catalogue_version, games, next_offset]
+      properties:
+        catalogue_version:
+          type: integer
+          minimum: 0
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/Game"
+        next_offset:
+          type: [integer, "null"]
+          minimum: 0
+          description: The next page's `offset`; null on the last page.

@@ -92,7 +92,7 @@ A module's settings live with the module, as a Settings tab on its own page; adm
 | How strong and fast each motion level is; the motion pack (Standard, Broadcast, Arcade) | Theme studio → Advanced |
 | Reminder lead times and channels of run-of-show items | Run of show → Settings |
 | Topics offered, push limits, check-in code rotation | Notifications → Settings |
-| Surges and games members add | Games → Settings |
+| Surges | Games → Settings |
 | The Food AI reader's provider key (a secret) | Admin → Integrations |
 
 ## Open points for the leads

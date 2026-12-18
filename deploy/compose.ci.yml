@@ -295,6 +295,11 @@ services:
       session-stub:
         condition: service_healthy
 
+  # CI never fetches Discord's list: the demo event's stand-in serves instead (O5).
+  games:
+    environment:
+      CANCCU_GAMES_LIST_FILE: /repo/events/demo/games-list.json
+
   tournament:
     environment:
       CANCCU_ADMIN_URL: http://session-stub:8080

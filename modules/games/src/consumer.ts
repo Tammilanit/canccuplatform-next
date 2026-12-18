@@ -1,0 +1,148 @@
+/**
+ * What games consumes (contracts/games.md, Consumes): the bot's counts, which bring listed games
+ * into the event's catalogue, and the tenants module's clone and delete. Events come at least
+ * once and to every container, so each handler is idempotent.
+ */
+import { withTenant } from "@canccu/kit";
+import type { Event, SqlClient } from "@canccu/kit";
+import { orderedEntries } from "./catalogue.js";
+import { asTenant, noteTenant } from "./db.js";
+import { gamesOn } from "./http.js";
+import type { AppDeps } from "./http.js";
+import { keyOf, listGame, matchList } from "./list.js";
+import type { ListGame } from "./list.js";
+import { gameView } from "./model.js";
+import { bump, enter, entryByIdentifiers } from "./store.js";
+
+type Deps = Pick<AppDeps, "db" | "outbox" | "tenants" | "reads" | "log" | "now">;
+
+const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
+
+interface Activity {
+  application_id: string | null;
+  name: string;
+}
+
+function activitiesOf(e: Event): Activity[] {
+  const raw = e.data.activities;
+  if (!Array.isArray(raw)) return [];
+  return (raw as Record<string, unknown>[])
+    .filter((a) => typeof a.name === "string")
+    .map((a) => ({
+      application_id: typeof a.application_id === "string" ? a.application_id : null,
+      name: a.name as string,
+    }));
+}
+
+/**
+ * A listed game enters when an activity at the event first matches it (contracts/games.md, The
+ * catalogue). An entry the activity already names, ignored or not, stays as it is (E4); an
+ * activity not on the list is not a game and leaves nothing behind.
+ */
+export async function handleBotEvent(deps: Deps, e: Event): Promise<void> {
+  if (e.source !== "bot" || e.type !== "bot.activities.counted" || e.tenant === undefined) return;
+  const ctx = await deps.tenants.byId(e.tenant);
+  if (ctx === null || ctx.status === "archived" || !gamesOn(ctx)) return;
+  const activities = activitiesOf(e);
+  if (activities.length === 0) return;
+  await noteTenant(deps.db, e.tenant);
+  await deps.db.tenant(async (c) => {
+    for (const a of activities) {
+      const g = await newListedGame(c, a);
+      if (g === null) continue;
+      const made = await enter(c, g, deps.now());
+      if (made === null) {
+        deps.log.warn({ tenant: e.tenant }, "the event's catalogue is full: no game enters");
+        return;
+      }
+      if (!made.added) continue;
+      await deps.outbox.add(
+        c,
+        "games.game.added",
+        { game: gameView(made.entry), catalogue_version: await bump(c), actor_user_id: null },
+        { version: 1 },
+      );
+    }
+  });
+  await deps.outbox.flush();
+}
+
+/**
+ * The listed game an activity brings in, or null when an entry already has it or it is no game.
+ * The order is the bot's (`Catalogue.place`, contracts/games.md, The catalogue): the application
+ * id on the entries, then on the list, and only then the name. Discord's list has many games that
+ * share a name, so an entry found by name first would keep out the game the bot counts by id.
+ */
+async function newListedGame(c: SqlClient, a: Activity): Promise<ListGame | null> {
+  if (a.application_id !== null) {
+    if ((await entryByIdentifiers(c, a.application_id, null)) !== null) return null;
+    const byId = await listGame(c, a.application_id);
+    if (byId !== null) return byId;
+  }
+  const key = keyOf(a.name);
+  if (key === "" || (await entryByIdentifiers(c, null, key)) !== null) return null;
+  const listId = await matchList(c, null, a.name);
+  return listId === null ? null : listGame(c, listId);
+}
+
+/** A tenants event of one event: the clone (D6 A). */
+export async function handleTenantEvent(deps: Deps, e: Event): Promise<void> {
+  if (e.tenant === undefined || e.source !== "tenants") return;
+  if (e.type !== "tenants.tenant.cloned") return;
+  const source = e.data.source_tenant_id;
+  if (typeof source === "string" && TENANT_ID.test(source) && source !== e.tenant) {
+    await cloneFrom(deps, source, e.tenant);
+  }
+}
+
+/** A platform event of the tenants module: a deleted event's rows go (E9). */
+export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
+  if (e.source !== "tenants" || e.type !== "tenants.tenant.deleted") return;
+  const tenant = e.data.tenant_id;
+  if (typeof tenant !== "string") return;
+  await deps.db.global(async (c) => {
+    // The app role is bound by RLS: a deleted event's rows go with the tenant set to it.
+    await asTenant(c, tenant);
+    for (const t of ["games_entries", "games_event", "games_outbox"]) {
+      await c.query(`DELETE FROM ${t}`, []);
+    }
+    await c.query(`DELETE FROM games_tenants WHERE tenant_id = $1`, [tenant]);
+    await c.query(`DELETE FROM games_outbox_tenants WHERE tenant_id = $1`, [tenant]);
+  });
+}
+
+const COPIED = `id, list_id, name, own_name, application_ids, name_aliases, added_application_ids,
+  added_aliases, steam_sku, store_ids, status, merged_into, featured_position, ignored_at,
+  revision, created_at`;
+
+/**
+ * Clone with the series (tenants.md, Series and clone; D6 A): the source's entries with Main
+ * games, the ignore list and merges, and a snapshot of its order, into an event that has no
+ * entries yet. The tenants module checked the series and the caller before it emitted
+ * `tenants.tenant.cloned`.
+ */
+async function cloneFrom(deps: Deps, source: string, target: string): Promise<void> {
+  const order = await withTenant(source, () =>
+    orderedEntries(deps as AppDeps, source, false).catch(() => null),
+  );
+  await noteTenant(deps.db, target);
+  await deps.db.global(async (c: SqlClient) => {
+    await asTenant(c, target);
+    const has = await c.query(`SELECT 1 FROM games_entries LIMIT 1`, []);
+    if (has.rows.length > 0) return;
+    await asTenant(c, source);
+    const { rows } = await c.query(`SELECT ${COPIED} FROM games_entries`, []);
+    await asTenant(c, target);
+    await c.query(
+      `INSERT INTO games_entries (${COPIED})
+       SELECT ${COPIED} FROM jsonb_populate_recordset(NULL::games_entries, $1::jsonb)`,
+      [JSON.stringify(rows)],
+    );
+    await c.query(
+      `INSERT INTO games_event (catalogue_version, snapshot, cloned_from) VALUES (1, $1, $2)
+       ON CONFLICT (tenant_id) DO UPDATE SET catalogue_version = games_event.catalogue_version + 1,
+         snapshot = EXCLUDED.snapshot, cloned_from = EXCLUDED.cloned_from`,
+      [order?.games.map((g) => g.id) ?? [], source],
+    );
+  });
+}

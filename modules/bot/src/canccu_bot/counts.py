@@ -3,6 +3,10 @@ live state's counts and the minute's message counter go to `bot_counts_minute` w
 events; once an hour ends its minutes are folded into `bot_counts_hour` and `bot_activity_hour`
 (player-minutes) with `bot.messages.counted`.
 
+Only listed games are kept (contracts/bot.md, Counts): an activity that is no game is neither
+stored, counted nor published. An ignored game's minutes are stored and left out of every read,
+so an un-ignore brings its hours back; `bot.activities.counted` never carries it.
+
 Each minute and hour is written once (its primary key), and its events go in the same
 transaction through the outbox, so a second container after a lease handover, or a tick that
 runs twice, neither counts nor publishes anything twice. A message is counted in Valkey the moment
@@ -18,6 +22,7 @@ from typing import Any
 
 from canccu_kit import tenant_scope
 
+from .catalogue import HIDDEN, Catalogue
 from .deps import Deps
 
 MINUTE = timedelta(minutes=1)
@@ -49,6 +54,21 @@ async def _messages(d: Deps, tenant: str, minute: datetime) -> int | None:
     return None if found is None else int(found)
 
 
+def listed_only(activities: list[dict[str, Any]], cat: Catalogue) -> tuple[list[Any], list[Any]]:
+    """The minute's activities to store (listed games, ignored ones too) and to publish (the
+    listed games not ignored). Before the bot holds a catalogue, #916's rule: those Discord
+    detected (an application id)."""
+    kept, shown = [], []
+    for a in activities:
+        game = cat.place(str(a["name"]), a.get("application_id"))
+        if game is None and not (cat.interim and a.get("application_id")):
+            continue
+        kept.append(a)
+        if game != HIDDEN:
+            shown.append(a)
+    return kept, shown
+
+
 async def record(
     d: Deps, tenant: str, snap: dict[str, Any], flags: Mapping[str, bool], now: datetime
 ) -> None:
@@ -75,6 +95,9 @@ async def record(
     # feed about the members is on.
     members = snap["members"] if presence or flags.get("bot.members", False) else None
     on = {"presence": presence, "voice": voice}
+    activities = snap["activities"] if presence else []
+    cat = await d.catalogue(tenant) if activities else Catalogue()
+    kept, shown = listed_only(activities, cat)
     with tenant_scope(tenant):
         async with d.db.tenant(tenant) as conn:
             for at, count in missed:
@@ -95,10 +118,10 @@ async def record(
                 snap["dnd"] if presence else None,
                 snap["in_voice"] if voice else None,
                 messages,
-                json.dumps(snap["activities"] if presence else []),
+                json.dumps(kept),
             )
             if written is not None:
-                await _publish(d, conn, snap, on, iso(now))
+                await _publish(d, conn, {**snap, "activities": shown}, on, iso(now))
     await d.outbox.flush(tenant)
 
 

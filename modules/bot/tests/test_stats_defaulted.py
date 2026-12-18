@@ -15,10 +15,12 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from canccu_kit import ServiceIdentity
 from conftest import Env
 from fakes import FakeSettings
 from test_guild import bound
 from test_pages import page, ready, words
+from test_presence_paths import KEY
 from test_stats import HOUR, hour, played
 from test_stats_window import internal, stats
 
@@ -112,6 +114,15 @@ async def screens(env: Env) -> dict[str, Any]:
     return body
 
 
+async def played_for_games(env: Env) -> dict[str, Any]:
+    headers = ServiceIdentity("games", KEY).headers("bot")
+    async with env.client("bot:8080") as c:
+        r = await c.get("/internal/bot/games/played?tenant_id=ev-a", headers=headers)
+    assert r.status_code == 200, r.text
+    body: dict[str, Any] = r.json()
+    return body
+
+
 Read = Callable[[Env], Awaitable[dict[str, Any]]]
 
 # Per answer: how to read it, and its whole body with the event's own window and with the default.
@@ -157,6 +168,22 @@ TABLE: dict[str, tuple[Read, dict[str, Any], dict[str, Any]]] = {
                 screen_hour(8, "Trial Game", 10.0, True),
                 screen_hour(4, "Mid Game", 2.0, False),
                 screen_hour(1, "Rocket Game", 1.0, True),
+            ],
+        },
+    ),
+    "GET /internal/bot/games/played": (
+        played_for_games,
+        {
+            "since": "2026-11-27T05:00:00Z",
+            "window_defaulted": False,
+            "games": [{"game_id": "g_800", "minutes": 120}, {"game_id": "g_900", "minutes": 60}],
+        },
+        {
+            "window_defaulted": True,
+            "games": [
+                {"game_id": "g_700", "minutes": 600},
+                {"game_id": "g_800", "minutes": 120},
+                {"game_id": "g_900", "minutes": 60},
             ],
         },
     ),

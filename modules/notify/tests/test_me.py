@@ -6,7 +6,8 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from conftest import Env
+from canccu_kit import ServiceIdentity
+from conftest import KEY, Env
 from test_checkin import code
 from topics import game, play, schedule, surge
 
@@ -95,6 +96,32 @@ async def test_at_most_200_follows_per_person(env: Env) -> None:
     r = await call(env, "PUT", "/api/notify/me/follows/game/g_new", "u_a")
     assert r.status_code == 409 and r.json()["error"]["code"] == "follow_limit"
     assert (await call(env, "PUT", "/api/notify/me/follows/game/g_1", "u_a")).status_code == 200
+
+
+async def test_games_reads_follower_counts_per_game_and_names_nobody(env: Env) -> None:
+    await env.register(game())
+    for who, gid in (("u_a", "g_1"), ("u_b", "g_1"), ("u_b", "g_2")):
+        assert (await call(env, "PUT", f"/api/notify/me/follows/game/{gid}", who)).is_success
+    url = "/internal/notify/follows/counts"
+    params = {"tenant_id": "ev-a", "topic": "game"}
+    async with env.internal() as c:
+        r = await c.get(url, params=params, headers=ServiceIdentity("games", KEY).headers("notify"))
+        assert r.status_code == 200
+        assert r.json() == {
+            "topic": "game",
+            "counts": [
+                {"entity_id": "g_1", "followers": 2},
+                {"entity_id": "g_2", "followers": 1},
+            ],
+        }
+        assert "u_a" not in r.text
+        other = ServiceIdentity("screen", KEY).headers("notify")
+        assert (await c.get(url, params=params, headers=other)).status_code == 403
+        gone = {"tenant_id": "ev-gone", "topic": "game"}
+        games = ServiceIdentity("games", KEY).headers("notify")
+        assert (await c.get(url, params=gone, headers=games)).status_code == 404
+        schedule = {"tenant_id": "ev-a", "topic": "schedule"}
+        assert (await c.get(url, params=schedule, headers=games)).status_code == 403
 
 
 async def test_followers_get_the_entitys_notifications(env: Env) -> None:

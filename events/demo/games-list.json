@@ -1,0 +1,10 @@
+[
+  {"id": "100000000000000001", "name": "Racing League", "aliases": ["Racing League Online"], "icon_hash": null, "cover_image_hash": null, "third_party_skus": [{"distributor": "steam", "id": "1000001", "sku": "1000001"}]},
+  {"id": "100000000000000002", "name": "Space Pilots", "aliases": ["SpacePilots"], "icon_hash": null, "cover_image_hash": null, "third_party_skus": [{"distributor": "steam", "id": "1000002", "sku": "1000002"}]},
+  {"id": "100000000000000003", "name": "Block Builders", "aliases": [], "icon_hash": null, "cover_image_hash": null, "third_party_skus": []},
+  {"id": "100000000000000004", "name": "Tactical Arena", "aliases": ["Tactical Arena 2"], "icon_hash": null, "cover_image_hash": null, "third_party_skus": [{"distributor": "steam", "id": "1000004", "sku": "1000004"}]},
+  {"id": "100000000000000005", "name": "Kart Party", "aliases": [], "icon_hash": null, "cover_image_hash": null, "third_party_skus": []},
+  {"id": "100000000000000006", "name": "Pixel Painter", "aliases": ["Pixel Painter Studio"], "icon_hash": null, "cover_image_hash": null, "third_party_skus": []},
+  {"id": "100000000000000007", "name": "Dungeon Delvers", "aliases": [], "icon_hash": null, "cover_image_hash": null, "third_party_skus": [{"distributor": "steam", "id": "1000007", "sku": "1000007"}]},
+  {"id": "100000000000000008", "name": "Rhythm Rush", "aliases": [], "icon_hash": null, "cover_image_hash": null, "third_party_skus": []}
+]
