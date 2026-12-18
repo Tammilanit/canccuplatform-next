@@ -3,9 +3,14 @@
  * at once after a surge or a game's change, and again after a counted minute at most every 30 s.
  */
 import { withTenant } from "@canccu/kit";
+import type { TenantContext } from "@canccu/kit";
 import { describe, expect, it } from "vitest";
 import { gamesMoved, gamesReads, readGames } from "../src/compose/games-read.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
+import { contentFacts } from "../src/compose/content.js";
+import type { ContentDeps } from "../src/compose/content.js";
+import { noSources } from "../src/compose/sources.js";
+import type { BotPlaying } from "../src/compose/sources.js";
 import { MemoryKv } from "../src/kv.js";
 
 const T0 = Date.parse("2026-12-11T21:00:00Z");
@@ -84,5 +89,41 @@ describe("the games reads", () => {
     const reads = gamesReads((path) => Promise.resolve(bodies[path] ?? null));
     expect(await reads.gamesEntries("alpha")).toEqual([game]);
     expect(await reads.gamesSurges("alpha")).toBeNull();
+  });
+});
+
+// "An ignored game is in no box" (#1265): the bot still counts a game the crew ignored a moment
+// ago, and the surges answer only active games; the zone's facts carry it nowhere.
+describe("an ignored game", () => {
+  const ctx = { tenant_id: "alpha", flags: {}, time_zone: "UTC" } as unknown as TenantContext;
+  const ignored: GameRead = { id: "g_2", name: "Demo Ignored", status: "ignored", cover_url: null };
+  const playing: BotPlaying = {
+    available: true,
+    as_of: new Date(T0).toISOString(),
+    games: [
+      { game_id: "g_2", name: "Demo Ignored", player_count: 12 },
+      { game_id: "g_1", name: "Starfall Rally", player_count: 5 },
+    ],
+  };
+  const deps = (surges: LiveSurge[]): ContentDeps =>
+    ({
+      kv: new MemoryKv(() => T0),
+      sources: {
+        ...noSources,
+        botPlaying: () => Promise.resolve(playing),
+        gamesEntries: () => Promise.resolve([game, ignored]),
+        gamesSurges: () => Promise.resolve(surges),
+      },
+    }) as unknown as ContentDeps;
+  const facts = (d: ContentDeps) =>
+    withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["now_playing", "hot_game"]), [], T0, true)); // prettier-ignore
+
+  it("is in no box: Playing now leaves it out and the hot game is another's", async () => {
+    const { facts: f } = await facts(deps([surge]));
+    const shown = JSON.stringify(f);
+    expect(shown).not.toContain("g_2");
+    expect(shown).not.toContain("Demo Ignored");
+    expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
+    expect(f.surges?.map((s) => s.game.id)).toEqual(["g_1"]);
   });
 });
