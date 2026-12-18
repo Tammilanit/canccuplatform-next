@@ -88,6 +88,8 @@ if [ "$dry" = 1 ]; then
     for part in "${SEEDS[@]}"; do echo "  $part${flag:+ $flag}"; done
     printf '%s\n' "$listed"
   fi
+  listed=$(node scripts/demo-screenshots-games.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT") || exit 1
+  [ -z "$listed" ] || printf '%s\n' "$listed"
   echo "then, after scripts/demo-screenshots-front.sql seeds people, three more events and a Discord server:"
   exec node scripts/demo-screenshots-front.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
 fi
@@ -169,6 +171,18 @@ if takes demo-screenshots-dev-seed.mjs '\.png '; then
     fi
   done
   if [ "$seeded" = 1 ]; then shoot demo-screenshots-dev-seed.mjs || status=1; else status=1; fi
+fi
+# The Games page (#1266) on the play time its plan draws, which no API of the CI stack makes: the
+# seed's minute counts run only minutes past now, so its pass follows at once. After the passes
+# whose screens and pages would show the seeded hours, before the front pass binds the demo
+# event's Discord.
+if takes demo-screenshots-games.mjs '\.png '; then
+  if "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+    < scripts/demo-screenshots-games.sql; then
+    shoot demo-screenshots-games.mjs || status=1
+  else
+    echo "error: could not seed the Games page's play time" >&2; status=1
+  fi
 fi
 if ! takes demo-screenshots-front.mjs '\.png '; then exit "$status"; fi
 # The second pass needs people, a session without a role and events before, after and away from

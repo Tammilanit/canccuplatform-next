@@ -29,6 +29,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     "demo-screenshots.mjs",
     "demo-screenshots-front.mjs",
     "demo-screenshots-dev-seed.mjs",
+    "demo-screenshots-games.mjs",
   ]) {
     check(
       `the shards of ${script} take every shot of the full run, each once`,
