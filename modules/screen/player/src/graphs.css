@@ -11,9 +11,17 @@
   .canccu-widget--activity_graph {
     --canccu-game-1: var(--canccu-color-primary);
     --canccu-game-2: var(--canccu-color-accent);
-    --canccu-game-3: oklch(from var(--canccu-color-primary) l c calc(h + 120));
-    --canccu-game-4: oklch(from var(--canccu-color-primary) l c calc(h + 240));
+    --canccu-game-3: color-mix(in srgb, var(--canccu-color-primary), var(--canccu-color-accent));
+    --canccu-game-4: var(--canccu-color-text);
     --canccu-game-5: var(--canccu-color-text-muted);
+  }
+
+  /* Where relative colours read (Chromium 119): before, the two showed no colour at all. */
+  @supports (color: oklch(from red l c h)) {
+    .canccu-widget--activity_graph {
+      --canccu-game-3: oklch(from var(--canccu-color-primary) l c calc(h + 120));
+      --canccu-game-4: oklch(from var(--canccu-color-primary) l c calc(h + 240));
+    }
   }
 
   /*

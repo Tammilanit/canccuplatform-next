@@ -98,7 +98,8 @@
     > .canccu-widget--countdown:not(.canccu-is-claim):has(
       > .canccu-widget__band:not(.canccu-widget__band--theme)
     )
-    > :last-child {
+    /* The last part but the motion's layers, which motion.ts appends (the tracing ring). */
+    > :not(.canccu-fx-layer):not(:has(~ :not(.canccu-fx-layer))) {
     margin-bottom: auto;
   }
 

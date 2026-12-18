@@ -212,6 +212,31 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
     }
   });
 
+  it("a shorter call after a tall one takes the shorter band", async () => {
+    const tall = {
+      label: "The Wandering Thunderbolts of Northern Finland vs The Midnight Sun Marmots",
+      game_name: "Go to Stage 2 · Voice: Match 7",
+      teams: [
+        { name: "The Wandering Thunderbolts of Northern Finland", names: [] },
+        { name: "The Midnight Sun Marmots", names: [] },
+      ],
+    };
+    const band = (page: Page) => rectOf(page, ".canccu-region--_overlay");
+    const page = await open([1080, 1920], matchCalled(PULSE.portrait, tall));
+    const grown = await band(page);
+    await page.evaluate((s) => {
+      (window as unknown as { canccuScreen: { draw(s: unknown): void } }).canccuScreen.draw(s);
+    }, matchCalled(PULSE.portrait));
+    await tick(page, 0);
+    const after = await band(page);
+    await page.close();
+    const fresh = await open([1080, 1920], matchCalled(PULSE.portrait));
+    const short = await band(fresh);
+    await fresh.close();
+    expect(grown.bottom - grown.top).toBeGreaterThan(short.bottom - short.top + 1);
+    expect(after.bottom - after.top).toBeCloseTo(short.bottom - short.top, 0);
+  });
+
   it("gives the boxes their room back when it ends", async () => {
     const page = await open([1920, 1080], matchCalled(PULSE.landscape));
     const shrunk = await rectOf(page, ".canccu-region--hero");

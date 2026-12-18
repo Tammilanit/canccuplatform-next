@@ -10,7 +10,7 @@ import { inZone } from "./handed-tourney-window.mjs";
 import * as F from "./reveal-fixtures.mjs";
 
 /** The reveal's claim with `own` as its section: full bleed while `bleed`, else in the zone. */
-function hand(session, own, { bleed = true, footage = false } = {}) {
+export function hand(session, own, { bleed = true, footage = false } = {}) {
   const change = (s) => {
     inZone(s.tenant?.time_zone);
     const content = {
@@ -63,7 +63,7 @@ export const PVB_REVEAL_DRAWN = Object.fromEntries(
  * No text past its box or under the stage's foot, the phase no taller than its stage, and only
  * nicks may end in "…" (the fit check of #1088 for the reveal's frames).
  */
-async function revealFits(page) {
+export async function revealFits(page) {
   if ((await page.$(".canccu-widget__footage-media")) !== null)
     await page.waitForFunction(() => {
       const img = document.querySelector(".canccu-widget__footage-media");

@@ -245,6 +245,19 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
     expect(scale(await problems(sized(31), "", "canccu-layout--ambient"))).toEqual([]);
   });
 
+  // #1256: a hero claim drawn at hero size keeps its own sizes on purpose; no theme could fix it.
+  const heroClaim = (type: string) =>
+    `<div class="canccu-region canccu-region--hero" data-role="hero" style="left:0;top:0;width:900px;height:600px"><div class="canccu-widget canccu-widget--${type} canccu-is-claim canccu-is-active" style="--canccu-u:10px"><p style="font-size:230px;margin:0">GO</p></div></div>`; // prettier-ignore
+
+  it("leaves the hero claims that keep their own large sizes off the scale", async () => {
+    for (const type of ["sting", "title_card", "photo", "qr", "countdown", "tournament"])
+      expect(scale(await problems(heroClaim(type))), type).toEqual([]);
+  });
+
+  it("still holds a hero announcement, which steps on the scale, to it", async () => {
+    expect(scale(await problems(heroClaim("announcement")))).toHaveLength(1);
+  });
+
   it("checks no size where the box has no unit (a page that is not a screen)", async () => {
     expect(scale(await problems(box("top_games", 0, 0, "top_games", TOP)))).toEqual([]);
   });

@@ -4,7 +4,7 @@
  * datetime="<when it began>">` (a template holds no canvas); here each gets its canvas, drawn on
  * the screen's frame loop from the server clock (fx-draw.ts). The zone's motion level, written on
  * each tick, sets how lively they are; at `none` (and with reduced motion) the canvas holds one
- * still print and is not drawn again until its size changes.
+ * still print and is not drawn again until its size or the theme changes.
  */
 import { EFFECTS, drawEffects } from "./fx-draw.js";
 import type { Ctx, Effect } from "./fx-draw.js";
@@ -27,9 +27,27 @@ export function effectsOf(el: Element, level: Level = "lively"): Effect[] {
   return EFFECTS.filter((e) => names.includes(e) || (party && e === "fireworks"));
 }
 
-/** Each tick: the zone's level on every layer, for the frame loop to read. */
+/** What a frame draws a layer with, as the last tick read it. */
+interface Look {
+  w: number;
+  h: number;
+  light: boolean;
+  palette: string[];
+}
+const looks = new WeakMap<Element, Look>();
+
+/**
+ * Each tick: the zone's level on every layer, and its size and the theme's ground and colours, for
+ * the frame loop to read. Read here, once a second, not on every frame: each read forces style
+ * and layout, for a whole champion hold on a signage PC (#1256).
+ */
 export function syncEffects(root: ParentNode, level: Level): void {
-  for (const el of root.querySelectorAll<HTMLElement>(LAYER)) el.dataset.canccuLevel = level;
+  for (const el of root.querySelectorAll<HTMLElement>(LAYER)) {
+    el.dataset.canccuLevel = level;
+    const { width, height } = el.getBoundingClientRect();
+    const light = lightGround(el);
+    looks.set(el, { w: Math.round(width), h: Math.round(height), light, palette: paletteOf(el, light) }); // prettier-ignore
+  }
 }
 
 /** The theme's ground is light (Daylight): darker pieces, no additive glow. */
@@ -55,21 +73,21 @@ export function fxFrame(root: ParentNode, nowMs: number): void {
   for (const el of root.querySelectorAll<HTMLElement>(LAYER)) {
     const level = LEVELS.find((l) => l === el.dataset.canccuLevel) ?? "none";
     const from = Date.parse(el.getAttribute("datetime") ?? "");
-    const { width, height } = el.getBoundingClientRect();
-    if (!Number.isFinite(from) || width < 1 || height < 1) continue;
+    const look = looks.get(el);
+    if (!Number.isFinite(from) || look === undefined || look.w < 1 || look.h < 1) continue;
+    const { w, h, light, palette } = look;
     let canvas = el.querySelector("canvas");
     if (canvas === null) {
       canvas = document.createElement("canvas");
       el.append(canvas);
     }
-    const [w, h] = [Math.round(width), Math.round(height)];
-    const still = `${String(w)}x${String(h)}`;
+    // The theme too: a switch to Daylight at none prints the still in its colours.
+    const still = `${String(w)}x${String(h)}:${String(light)}:${palette.join(",")}`;
     if (level === "none" && canvas.dataset.canccuStill === still) continue;
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
     const ctx = canvas.getContext("2d") as unknown as Ctx | null;
     if (ctx === null) continue;
-    const light = lightGround(el);
-    const scene = { ctx, w, h, level, palette: paletteOf(el, light), light };
+    const scene = { ctx, w, h, level, palette, light };
     drawEffects(scene, effectsOf(el, level), (nowMs - from) / 1000);
     if (level === "none") canvas.dataset.canccuStill = still;
     else delete canvas.dataset.canccuStill;
