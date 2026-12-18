@@ -36,6 +36,9 @@ def test_shipped_declarations_load_with_contract_defaults() -> None:
     assert notify["schedule_lead_minutes"].min is None
     games = {s.key: s for s in d["games"]}
     assert (games["surge_threshold"].min, games["surge_threshold"].max) == (2, 500)
+    # The rising rule (#1263, U4 B): off, +2 or +4 within 10 minutes, +2 by default.
+    rise = games["surge_rise"]
+    assert (rise.type, rise.choices, rise.default) == ("string", ("off", "2", "4"), "2")
 
 
 def test_screen_declaration_matches_the_contract() -> None:

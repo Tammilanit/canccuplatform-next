@@ -11,6 +11,12 @@ settings:
     label: Players on one game that start a surge
     help: "A game surges when this many people play it at once."
     default: 4
+  - key: surge_rise
+    type: string
+    choices: ["off", "2", "4"]
+    label: Rise that makes it a surge
+    help: "Players a game must gain within 10 minutes to surge; off counts the threshold alone."
+    default: "2"
   - key: surge_cooldown_minutes
     type: integer
     min: 1
@@ -22,4 +28,4 @@ groups:
   - id: surges
     label: Surges
     description: When many players start the same game, the screens say so.
-    keys: [surges, surge_threshold, surge_cooldown_minutes]
+    keys: [surges, surge_threshold, surge_rise, surge_cooldown_minutes]
