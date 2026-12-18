@@ -293,6 +293,9 @@ An event admin adds a topic of the event's own by narrowing a registered one, wi
 - On the type's `merged` event Notify moves the follows to the entity merged into (one follow when a person followed both); on its `removed` event it deletes them.
 - Channels and follows are personal data: they are in the export and gone with `DELETE /api/notify/me` (The hub, Privacy).
 
+### Follower counts
+`GET /internal/notify/follows/counts?tenant_id=&topic=` (additive, #1262) → `{topic, counts}`: per followed entity of the topic, `{entity_id, followers}`, ordered by `entity_id`; an entity nobody follows is not listed. Counts only: who follows stays with the person. Only the module named for the topic may call it, today the games module for `game`, for the catalogue's order ([games.md](games.md#the-order)); any other caller, or any other topic, gets 403 `service_forbidden`. An unknown `tenant_id` is 404 `not_found`. Internal network only.
+
 ## Web Push
 - Standard Web Push: subscriptions from the browser's Push API, VAPID ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)) and encrypted payloads (`aes128gcm`, [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)). The VAPID key pair is one per platform; the private key is a secret in the environment (`CANCCU_NOTIFY_VAPID_PRIVATE_KEY`), never in a setting or the database.
 - `GET /api/notify/push-key` → the public key the hub passes to `PushManager.subscribe`.
