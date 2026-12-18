@@ -289,8 +289,10 @@ export async function contentFacts(
     // Playing now is read beside a hot game too (its names), so its rows are always the catalogue's.
     const wants = { entries: true, surges: true };
     const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
-    facts.surges = games.surges;
-    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, games.entries ?? new Map(), hotOf(games.surges ?? [])); // prettier-ignore
+    // A surge outlives its game's ignore or merge in games; the entries say so first.
+    const entries = games.entries ?? new Map();
+    facts.surges = games.surges?.filter((s) => (entries.get(s.game.id)?.status ?? "active") === "active") ?? null; // prettier-ignore
+    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, entries, hotOf(facts.surges ?? [])); // prettier-ignore
     if (games.changesAt !== null) changes.push(games.changesAt);
   }
   const future = changes.filter((t) => Number.isFinite(t) && t > nowMs);

@@ -52,9 +52,10 @@ describe("the games reads", () => {
     w.answers.surges = [];
     expect((await w.read(T0 + 6_000)).surges).toEqual([]);
     expect(w.reads).toEqual({ entries: 1, surges: 2 });
+    // A game's change drops the surges too: an ignored game's surge must leave the hero at once.
     await gamesMoved(w.kv, "alpha", "games.game.ignored");
     await w.read(T0 + 7_000);
-    expect(w.reads).toEqual({ entries: 2, surges: 2 });
+    expect(w.reads).toEqual({ entries: 2, surges: 3 });
   });
 
   it("reads the surges again after a counted minute, never sooner than 30 s", async () => {
@@ -90,6 +91,13 @@ describe("the games reads", () => {
     expect(await reads.gamesEntries("alpha")).toEqual([game]);
     expect(await reads.gamesSurges("alpha")).toBeNull();
   });
+
+  it("drops a surge whose `from` is not null or a count with its time", async () => {
+    const bad = [{ players: "3", at: "x" }, { players: 3 }, "3", 3, []].map((from) => ({ ...surge, from })); // prettier-ignore
+    const good = { ...surge, from: { players: 3, at: "2026-12-11T20:40:00Z" } };
+    const reads = gamesReads(() => Promise.resolve({ surges: [...bad, good, surge] }));
+    expect(await reads.gamesSurges("alpha")).toEqual([good, surge]);
+  });
 });
 
 // "An ignored game is in no box" (#1265): the bot still counts a game the crew ignored a moment
@@ -124,6 +132,26 @@ describe("an ignored game", () => {
     expect(shown).not.toContain("g_2");
     expect(shown).not.toContain("Demo Ignored");
     expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
+    expect(f.surges?.map((s) => s.game.id)).toEqual(["g_1"]);
+  });
+
+  it("leaves the hero at once when the crew ignores it during its surge", async () => {
+    const entries = [game, { ...ignored, status: "active" }];
+    const d = {
+      kv: new MemoryKv(() => T0),
+      sources: {
+        ...noSources,
+        botPlaying: () => Promise.resolve(playing),
+        gamesEntries: () => Promise.resolve(entries),
+        // The games module keeps the surge on after the ignore (no games.surge.ended).
+        gamesSurges: () => Promise.resolve([surge, { ...surge, game: { ...ignored, status: "active" }, started_at: new Date(T0 + 60_000).toISOString() }]), // prettier-ignore
+      },
+    } as unknown as ContentDeps;
+    expect((await facts(d)).facts.surges?.map((s) => s.game.id)).toEqual(["g_1", "g_2"]);
+    entries[1] = ignored;
+    await gamesMoved(d.kv, "alpha", "games.game.ignored");
+    const { facts: f } = await facts(d);
+    expect(JSON.stringify(f)).not.toContain("g_2");
     expect(f.surges?.map((s) => s.game.id)).toEqual(["g_1"]);
   });
 

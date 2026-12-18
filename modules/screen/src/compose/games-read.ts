@@ -30,8 +30,11 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const isGame = (g: unknown): g is GameRead =>
   isObject(g) && typeof g.id === "string" && typeof g.name === "string" && typeof g.status === "string"; // prettier-ignore
+// `from` is read during compose (the rise): a bad one would throw there, so it is checked here.
+const isFrom = (f: unknown): boolean =>
+  f === null || (isObject(f) && typeof f.players === "number" && typeof f.at === "string");
 const isSurge = (s: unknown): s is LiveSurge =>
-  isObject(s) && isGame(s.game) && typeof s.started_at === "string" && typeof s.players === "number" && Array.isArray(s.minutes); // prettier-ignore
+  isObject(s) && isGame(s.game) && typeof s.started_at === "string" && typeof s.players === "number" && isFrom(s.from) && Array.isArray(s.minutes); // prettier-ignore
 
 /** `get` reads a path of the games module as a module, answering its body or null. */
 export function gamesReads(get: (path: string) => Promise<unknown>): Required<GamesSource> {
@@ -52,12 +55,13 @@ export function gamesReads(get: (path: string) => Promise<unknown>): Required<Ga
 
 /**
  * What an event of the games or the bot's stream moves: a surge drops the kept surges, a game's
- * change the kept entries (its art, an ignore), a counted minute marks the surges to be read again.
+ * change the kept entries and surges (its art, an ignore), a counted minute marks the surges to be read again.
  */
 export async function gamesMoved(kv: Kv, tenant: string, type: string): Promise<boolean> {
   return withTenant(tenant, async () => {
     if (type.startsWith("games.surge.")) await kv.del(surgesKey());
-    else if (type.startsWith("games.game.")) await kv.del(entriesKey());
+    // A game ignored or merged keeps its surge on in games: the kept surges go with the entries.
+    else if (type.startsWith("games.game.")) await kv.del(entriesKey(), surgesKey());
     else if (type === "bot.presence.counted") await kv.set(staleKey(), "1", MARK_MS);
     else return false;
     return true;

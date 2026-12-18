@@ -200,6 +200,7 @@ async function main(): Promise<void> {
       notify: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
       bot: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
       tournament: process.env.CANCCU_TOURNAMENT_URL ?? "http://tournament:8080",
+      games: process.env.CANCCU_GAMES_URL ?? "http://games:8080",
     },
     service,
     log,
