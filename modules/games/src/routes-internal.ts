@@ -33,10 +33,13 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
     );
   });
 
-  app.get<{ Querystring: { tenant_id?: string } }>("/internal/games/surges/live", async (request) => {
-    serviceOf(request, "screen");
-    return inTenant(deps, request, () =>
-      deps.db.tenant(async (c) => ({ surges: await liveSurges(c) })),
-    );
-  });
+  app.get<{ Querystring: { tenant_id?: string } }>(
+    "/internal/games/surges/live",
+    async (request) => {
+      serviceOf(request, "screen");
+      return inTenant(deps, request, () =>
+        deps.db.tenant(async (c) => ({ surges: await liveSurges(c) })),
+      );
+    },
+  );
 }
