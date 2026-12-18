@@ -76,6 +76,7 @@ Every game carries art that holds up wherever it is drawn (the L3 note, D7; addi
 - **Copied once** to the event's files (`<tenant>/games/art/`), re-encoded as WebP (the large picture within 2560 px, the icon within 512 px), counted on the event's quota ([tenants.md](tenants.md#event-storage)), served at `/api/games/art/<file>` from the event's hostname, since screens and pages read images only from it. A game's art is looked for when it enters; a source that answers nothing is tried again later, a few times, and a full quota or a failed write again once it is cleaned up. A copy is written in steps (the row with its bytes reserved, then the file, then the row ready), and a copy left behind by a failure, or replaced, is removed and its bytes given back by the module's sweep.
 - **The organiser replaces** a game's large picture with `PUT …/cover` ([Moderation](#moderation)); the sweep never replaces it.
 - A search result for a listed game that has not entered the event has no art (`art` both `null`): only the event's entries are copied.
+- A stack on a stand-in list (the demo's `events/demo/games-list.json`, invented games with fake ids) fetches no art: a fake Steam id may be a real game's.
 
 ## Links and notes
 Additive, #1264.

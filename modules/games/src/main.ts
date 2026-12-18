@@ -124,7 +124,12 @@ async function main(): Promise<void> {
     }),
     cache,
     files: { dir: FILES_ROOT, storage: tenantsStorage(tenantsUrl, service) },
-    art: { fetch: (url: string) => readArtLink(url), pictures: pictures(sharp) },
+    art: {
+      // The stand-in's games are invented and their ids fake (O5): a fake Steam id may be a real
+      // game's, so a stand-in stack never fetches art (and CI never reaches out).
+      fetch: (url: string) => (listFile ? Promise.resolve(null) : readArtLink(url)),
+      pictures: pictures(sharp),
+    },
     outbound: {
       resolve: resolveHost,
       status: httpStatus,
