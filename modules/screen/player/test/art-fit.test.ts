@@ -14,6 +14,8 @@ const ICON = "/api/games/art/i1.webp";
 function laidOut(el: HTMLElement, width: number): void {
   el.getBoundingClientRect = () => ({ width, height: 100, top: 0, left: 0, right: width, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }); // prettier-ignore
   el.getClientRects = () => [el.getBoundingClientRect()] as unknown as DOMRectList;
+  // fitArt reads the width at rest (offsetWidth), not the rect a transform scales.
+  Object.defineProperty(el, "offsetWidth", { configurable: true, get: () => width });
 }
 
 describe("the player's choice of art", () => {
