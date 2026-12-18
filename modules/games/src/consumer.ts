@@ -10,6 +10,7 @@ import { asTenant, noteTenant } from "./db.js";
 import { gamesOn } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { keyOf, listGame, matchList } from "./list.js";
+import type { ListGame } from "./list.js";
 import { gameView } from "./model.js";
 import { bump, enter, entryByIdentifiers } from "./store.js";
 
@@ -47,9 +48,7 @@ export async function handleBotEvent(deps: Deps, e: Event): Promise<void> {
   await noteTenant(deps.db, e.tenant);
   await deps.db.tenant(async (c) => {
     for (const a of activities) {
-      if ((await entryByIdentifiers(c, a.application_id, keyOf(a.name))) !== null) continue;
-      const listId = await matchList(c, a.application_id, a.name);
-      const g = listId === null ? null : await listGame(c, listId);
+      const g = await newListedGame(c, a);
       if (g === null) continue;
       const made = await enter(c, g, deps.now());
       if (made === null) {
@@ -66,6 +65,24 @@ export async function handleBotEvent(deps: Deps, e: Event): Promise<void> {
     }
   });
   await deps.outbox.flush();
+}
+
+/**
+ * The listed game an activity brings in, or null when an entry already has it or it is no game.
+ * The order is the bot's (`Catalogue.place`, contracts/games.md, The catalogue): the application
+ * id on the entries, then on the list, and only then the name. Discord's list has many games that
+ * share a name, so an entry found by name first would keep out the game the bot counts by id.
+ */
+async function newListedGame(c: SqlClient, a: Activity): Promise<ListGame | null> {
+  if (a.application_id !== null) {
+    if ((await entryByIdentifiers(c, a.application_id, null)) !== null) return null;
+    const byId = await listGame(c, a.application_id);
+    if (byId !== null) return byId;
+  }
+  const key = keyOf(a.name);
+  if (key === "" || (await entryByIdentifiers(c, null, key)) !== null) return null;
+  const listId = await matchList(c, null, a.name);
+  return listId === null ? null : listGame(c, listId);
 }
 
 /** A tenants event of one event: the clone (D6 A). */

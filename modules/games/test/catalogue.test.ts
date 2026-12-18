@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import {
@@ -8,6 +9,7 @@ import {
   KART,
   PILOTS,
   RACING,
+  STAND_IN,
   freshDatabase,
   scalar,
   types,
@@ -73,6 +75,20 @@ describe.skipIf(!DATABASE_URL)("the event's catalogue", () => {
     // A second count of the same games changes nothing.
     await w.counted("demo", [{ application_id: "100000000000000001", name: "Racing League" }]);
     expect((await list()).catalogue_version).toBe(2);
+  });
+
+  it("enters a listed game by its application id though an entry has its name", async () => {
+    // Discord's list has many games that share a name; the bot counts by the id first.
+    const standIn = JSON.parse(await readFile(STAND_IN, "utf8")) as unknown[];
+    const twin = { id: "100000000000000099", name: "Racing League", aliases: [] };
+    await w.refresh(() => Promise.resolve([...standIn, { ...twin, third_party_skus: [] }]));
+    await w.counted("demo", [{ application_id: "100000000000000001", name: "Racing League" }]);
+    await w.counted("demo", [{ application_id: twin.id, name: "Racing League" }]);
+    expect(ids((await list()).games).sort()).toEqual([RACING, `g_${twin.id}`].sort());
+    expect(types(w.events())).toEqual(["games.game.added", "games.game.added"]);
+    // A name alone still finds the entry that has it, and enters nothing.
+    await w.counted("demo", [{ application_id: null, name: "racing league" }]);
+    expect(w.events()).toHaveLength(2);
   });
 
   it("gives a game the same id at two events and before its first play", async () => {

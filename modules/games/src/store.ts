@@ -89,18 +89,18 @@ export async function entryOrEnter(
   return made;
 }
 
-/** The entry an activity's identifiers already name at this event (any status), if any. */
+/** The entry an identifier already names at this event (any status), if any; null skips one. */
 export async function entryByIdentifiers(
   c: SqlClient,
   applicationId: string | null,
-  key: string,
+  key: string | null,
 ): Promise<Entry | null> {
   const { rows } = await c.query(
     `SELECT ${COLUMNS} FROM games_entries
      WHERE status <> 'merged' AND (
        ($1::text IS NOT NULL AND $1 = ANY(application_ids || added_application_ids))
-       OR EXISTS (SELECT 1 FROM unnest(name_aliases || added_aliases) a
-                  WHERE lower(regexp_replace(btrim(a), '\\s+', ' ', 'g')) = $2))
+       OR ($2::text IS NOT NULL AND EXISTS (SELECT 1 FROM unnest(name_aliases || added_aliases) a
+                  WHERE lower(regexp_replace(btrim(a), '\\s+', ' ', 'g')) = $2)))
      ORDER BY ($1::text IS NOT NULL AND $1 = ANY(application_ids || added_application_ids)) DESC,
        (status = 'hidden') DESC, id
      LIMIT 1`,
