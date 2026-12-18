@@ -180,7 +180,12 @@ export interface World {
   hosts: Map<string, string[]>;
   asked: { url: string; address: string }[];
   slept: number[];
+  /** Notify's follows per user id (null: Notify does not answer) and the bot's players per game. */
+  follows: Map<string, Set<string> | null>;
+  players: Map<string, { names: string[]; count: number }>;
 }
+
+const userOf = (cookie: string): string => `u_${cookie.replace("canccu_session=", "")}`;
 
 export async function world(pool: pg.Pool): Promise<World> {
   const db = poolDb(pool);
@@ -200,6 +205,8 @@ export async function world(pool: pg.Pool): Promise<World> {
     hosts: new Map(),
     asked: [],
     slept: [],
+    follows: new Map(),
+    players: new Map(),
   } as unknown as World;
   const cache = new MemoryCache(() => w.now.getTime());
   const service = new ServiceIdentity({ module: "games", key: SERVICE_KEY });
@@ -257,6 +264,23 @@ export async function world(pool: pg.Pool): Promise<World> {
         w.slept.push(ms);
         return Promise.resolve();
       },
+    },
+    person: {
+      follows: (a) => {
+        const had = w.follows.get(userOf(a.cookie));
+        return Promise.resolve(had === null ? null : new Set(had ?? []));
+      },
+      follow: (a, gameId, on) => {
+        const user = userOf(a.cookie);
+        const had = w.follows.get(user);
+        if (had === null) return Promise.resolve(false);
+        const set = new Set(had ?? []);
+        if (on) set.add(gameId);
+        else set.delete(gameId);
+        w.follows.set(user, set);
+        return Promise.resolve(true);
+      },
+      players: (_a, gameId) => Promise.resolve(w.players.get(gameId) ?? null),
     },
     // Sessions are bound to one event; `other` is a member of another one.
     members: (_tenant, session) => Promise.resolve(session.userId !== "u_other"),
