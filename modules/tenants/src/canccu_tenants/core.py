@@ -237,6 +237,8 @@ def _patch_values(body: Mapping[str, Any]) -> dict[str, Any]:
         out["storage_quota_bytes"] = model.check_storage_bytes(
             body["storage_quota_bytes"], "storage_quota_bytes"
         )
+    if "wiki_lan_hostname" in body:
+        out["wiki_lan_hostname"] = model.check_lan_hostname(body["wiki_lan_hostname"])
     if "series_id" in body:
         out["series_id"] = (
             None if body["series_id"] is None else model.check_id(body["series_id"], "series_id")

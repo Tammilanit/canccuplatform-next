@@ -49,6 +49,9 @@ class TenantContext(TypedDict):
     venue_ip_check: VenueIpCheck
     flags_version: int
     flags: dict[str, bool]
+    # The one LAN hostname a superadmin approved for the event's wiki check (contracts/tenants.md,
+    # Approved LAN hostnames); absent or None: none.
+    wiki_lan_hostname: NotRequired[str | None]
 
 
 DEFAULT_TAILSCALE_CIDRS: tuple[str, ...] = ("100.64.0.0/10", "fd7a:115c:a1e0::/48")

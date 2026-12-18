@@ -220,6 +220,7 @@ def tenant(row: Mapping[str, Any], primary: str | None, now: datetime) -> dict[s
         "storage_quota_bytes": row["storage_quota_bytes"],
         "admin_access": row["admin_access"],
         "screen_access": row["screen_access"],
+        "wiki_lan_hostname": row["wiki_lan_hostname"],
         "venue_ip_check": ip_check(row, now),
         "archived_at": iso(row["archived_at"]),
         "presence_delete_at": iso(row["presence_delete_at"]),
@@ -253,7 +254,18 @@ def context(
         "venue_ip_check": ip_check(row, now),  # type: ignore[typeddict-item]
         "flags_version": row["flags_version"],
         "flags": flags,
+        "wiki_lan_hostname": row["wiki_lan_hostname"],
     }
+
+
+def check_lan_hostname(value: object) -> str | None:
+    """A plain DNS name (no scheme, port, wildcard or IP address), lower-cased; None removes it."""
+    if value is None:
+        return None
+    name = value.strip().lower().rstrip(".") if isinstance(value, str) else ""
+    if not HOSTNAME_RE.match(name):
+        raise bad_request("wiki_lan_hostname must be a hostname such as wiki.example.org")
+    return name
 
 
 def own_hostname(row: Mapping[str, Any]) -> dict[str, Any]:
