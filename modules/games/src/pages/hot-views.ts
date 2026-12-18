@@ -105,7 +105,9 @@ export function hotBody(o: {
   if (o.version === null)
     return notice({ kind: "down", title: "The hot games settings can't be read right now", text: "Try again in a minute. Hot games keep the settings they have." }); // prettier-ignore
   const t = o.tried;
-  const off = !o.write;
+  // The preview replays what the controls send, so whoever may preview (the moderate right) may
+  // move them; only saving takes the write right. Disabled controls would send nothing.
+  const off = !o.write && o.preview === null;
   const max = Math.max(SLIDER_MAX, t.threshold);
   const cooldowns: [string, string][] = COOLDOWNS.some(([m]) => m === t.cooldown)
     ? COOLDOWNS.map(([m, l]) => [String(m), l])
@@ -149,14 +151,7 @@ export function hotBody(o: {
       </fieldset>
       ${previewPart(o.preview, o.unsaved, o.zone)}
       <div class="canccu-cluster">
-        <button
-          class="canccu-button canccu-button--secondary"
-          type="submit"
-          formmethod="get"
-          formaction="${PREFIX}crew/hot"
-        >
-          Show the last 24 hours
-        </button>
+        ${off ? "" : html`<button class="canccu-button canccu-button--secondary" type="submit" formmethod="get" formaction="${PREFIX}crew/hot">Show the last 24 hours</button>`}
         ${o.write ? html`<button class="canccu-button canccu-button--primary" type="submit">Save</button>` : ""}
       </div>
     </form>

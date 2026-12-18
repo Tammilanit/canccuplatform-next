@@ -89,6 +89,19 @@ describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
     expect(switchTag(on.body)).toMatch(/\bchecked\b/);
   });
 
+  it("lets a moderator without the write right try settings in the preview, never save", async () => {
+    await aSurge();
+    const r = await open(w, "previewer", "/crew/hot");
+    expect(r.statusCode).toBe(200);
+    expect(r.body).not.toMatch(/<input[^>]*name="surge_threshold"[^>]*disabled/);
+    expect(r.body).not.toMatch(/<input[^>]*id="gms-surges"[^>]*disabled/);
+    expect(r.body).not.toMatch(/type="submit">\s*Save/);
+    expect(text(r)).toMatch(/1 hot game/);
+    const tried = await open(w, "previewer", "/crew/hot?surges=off&surges=on&surge_threshold=9");
+    expect(text(tried)).toMatch(/0 hot games/);
+    expect(text(tried)).toContain("Not saved yet");
+  });
+
   it("saves through admin's settings API with the version read", async () => {
     Object.assign(ADMIN_SETTINGS, { version: 2, values: { surges: true, surge_threshold: 4 } });
     const r = await post(w, "admin", "/crew/hot", {

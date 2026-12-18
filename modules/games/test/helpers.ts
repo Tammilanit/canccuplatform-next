@@ -105,6 +105,8 @@ export const TENANTS: Record<string, TenantContext> = {
 const RIGHTS: Record<string, string[]> = {
   admin: [MODERATE, IGNORE, NOTES, SETTINGS_READ, SETTINGS_WRITE],
   moderator: [MODERATE],
+  /** Tries surge settings in the preview but saves none (#1266). */
+  previewer: [MODERATE, SETTINGS_READ],
   crew: [IGNORE, NOTES],
   /** The Games page's narrow crew (#1266): the ignore right alone, the notes right alone. */
   ignorer: [IGNORE],

@@ -4,7 +4,7 @@
  * under the settings rights, saved with `admin.settings.write` through `PUT /api/games/wiki`.
  */
 import type { FastifyInstance } from "fastify";
-import { attrs, html } from "@canccu/ui";
+import { attrs, html, notice } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
@@ -104,14 +104,21 @@ export function wikiCard(s: WikiOut, games: Game[], write: boolean, advanced: bo
   </section>`;
 }
 
-/** The setting, or null while it cannot be read (the panel then says so). */
+/** The setting, or "unread" while it cannot be read (the panel then says so, `wikiUnread`). */
 export async function readWiki(
   app: FastifyInstance,
   request: Parameters<typeof viaApi>[1],
-): Promise<WikiOut | null> {
+): Promise<WikiOut | "unread"> {
   const a = await viaApi(app, request, "GET", "/api/games/wiki");
-  return a.status < 400 ? (a.body as unknown as WikiOut) : null;
+  return a.status < 400 ? (a.body as unknown as WikiOut) : "unread";
 }
+
+/** The panel while the setting cannot be read: the games keep the links they have. */
+export const wikiUnread = (): Html =>
+  html`<section class="canccu-card gms-panel gms-wiki" id="gms-wiki" aria-labelledby="gms-wiki-title">
+    <h2 class="canccu-card__title" id="gms-wiki-title">Wiki</h2>
+    ${notice({ kind: "down", title: "The wiki setting can't be read right now", text: "Try again in a minute. Games keep the wiki links they have." })}
+  </section>`; // prettier-ignore
 
 export function wikiRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post("/crew/wiki", async (request, reply) => {

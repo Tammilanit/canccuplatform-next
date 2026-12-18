@@ -51,6 +51,8 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
     (await w.call("admin", "GET", `/api/games/catalogue/${id}`)).json<G>();
   const note = async (id: string) =>
     (await w.call("admin", "GET", `/api/games/catalogue/${id}/note`)).json<{ note: string }>().note;
+  /** The revision a dialog's form carries: the one the person saw. */
+  const seen = (body: string) => /name="revision" value="(\d+)"/.exec(body)?.[1] ?? "";
   const setWiki = () =>
     w.call("admin", "PUT", "/api/games/wiki", {
       revision: 0,
@@ -135,6 +137,25 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect(r.body).toMatch(/name="note"/);
     });
 
+    it("refuses a store link over a change made after the dialog opened", async () => {
+      const dialog = await open(w, "admin", `/crew/games/${RACING}`);
+      const revision = seen(dialog.body);
+      expect(revision).toMatch(/^\d+$/);
+      await w.call("admin", "PATCH", `/api/games/catalogue/${RACING}`, {
+        revision: Number(revision),
+        store_links: [{ store: "other", url: "https://shop.example.org/racing" }],
+      });
+      const r = await post(w, "admin", `/crew/games/${RACING}`, {
+        revision,
+        store_url: "https://store.steampowered.com/app/4242",
+      });
+      expect(location(r)).toMatch(new RegExp(`^/games/crew/games/${RACING}\\?error=`));
+      expect(decodeURIComponent(location(r))).toContain("changed meanwhile");
+      expect((await game(RACING)).store_links).toEqual([
+        { store: "other", url: "https://shop.example.org/racing" },
+      ]);
+    });
+
     it("puts an API refusal on the dialog in words", async () => {
       const r = await post(w, "admin", `/crew/games/${RACING}`, {
         wiki: "own",
@@ -200,6 +221,34 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect(g.status).toBe("merged");
       expect(g.merged_into).toBe(RACING);
       expect(w.audit.map((a) => a.action)).toContain("games.game.merged");
+    });
+
+    it("refuses a merge over a change made after the dialog opened, on the dialog", async () => {
+      const confirm = await open(w, "admin", `/crew/games/${ARENA}/merge?into=${RACING}`);
+      const revision = seen(confirm.body);
+      expect(revision).toMatch(/^\d+$/);
+      await w.call("admin", "PATCH", `/api/games/catalogue/${ARENA}`, {
+        revision: Number(revision),
+        store_links: [{ store: "other", url: "https://shop.example.org/arena" }],
+      });
+      const r = await post(w, "admin", `/crew/games/${ARENA}/merge`, { into: RACING, revision });
+      expect(location(r)).toContain("error=");
+      expect((await game(ARENA)).status).toBe("active");
+      const back = await open(w, "admin", location(r).replace(/^\/games/, ""));
+      expect(back.statusCode).toBe(200);
+      expect(text(back)).toContain("changed meanwhile");
+      expect(text(back)).toContain("can't be undone");
+    });
+
+    it("returns to the dialog with the refusal when the target is no longer active", async () => {
+      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/ignored`);
+      const r = await post(w, "admin", `/crew/games/${ARENA}/merge`, { into: RACING });
+      expect(location(r)).toContain("error=");
+      const back = await open(w, "admin", location(r).replace(/^\/games/, ""));
+      expect(back.statusCode).toBe(200);
+      expect(text(back)).toContain("That did not work");
+      expect(back.body).toMatch(/id="gms-merge-q"/);
+      expect((await game(ARENA)).status).toBe("active");
     });
 
     it("never offers the game itself", async () => {
@@ -281,6 +330,21 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect(text(await open(w, "admin", "/crew"))).toContain(
         "Your wiki is on the event's LAN: pages aren't checked",
       );
+    });
+
+    it("shows the panel with a notice in words when the wiki can't be read", async () => {
+      await pool.query("ALTER TABLE games_event RENAME COLUMN wiki_revision TO wiki_revision_off");
+      let r;
+      try {
+        r = await open(w, "admin", "/crew");
+      } finally {
+        await pool.query(
+          "ALTER TABLE games_event RENAME COLUMN wiki_revision_off TO wiki_revision",
+        );
+      }
+      expect(r.statusCode).toBe(200);
+      expect(r.body).toMatch(/id="gms-wiki"/);
+      expect(text(r)).toContain("The wiki setting can't be read right now");
     });
 
     it("is read only without the settings write right", async () => {

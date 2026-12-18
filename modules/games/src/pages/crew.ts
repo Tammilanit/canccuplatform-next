@@ -10,9 +10,9 @@ import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
 import { found, ignored, played } from "./data.js";
 import type { Played } from "./data.js";
-import { back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./kit.js";
+import { PREFIX, back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./kit.js";
 import { ignoreDialog, ignoredCard, mainGamesCard, mostPlayedCard } from "./views.js";
-import { readWiki, wikiCard } from "./wiki-panel.js";
+import { readWiki, wikiCard, wikiUnread } from "./wiki-panel.js";
 import type { WikiOut } from "./wiki-panel.js";
 import { gameOf } from "./game.js";
 
@@ -49,6 +49,9 @@ export function reordered(list: string[], op: string, id: string, order: string)
 }
 
 export function crewPages(app: FastifyInstance, deps: AppDeps): void {
+  // Caddy sends the bare `/games` here; the module has no other page at its root.
+  app.get("/", (_request, reply) => reply.redirect(`${PREFIX}crew`, 303));
+
   app.get<{ Querystring: Q }>("/crew", async (request, reply) => {
     const c = await pageCtx(deps, request);
     const q = request.query;
@@ -77,12 +80,14 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     const wikiPanel =
       wiki === null
         ? ""
-        : wikiCard(
-            wiki,
-            await exampleGames(deps, p, wiki),
-            c.can.settingsWrite,
-            q.advanced === "1",
-          );
+        : wiki === "unread"
+          ? wikiUnread()
+          : wikiCard(
+              wiki,
+              await exampleGames(deps, p, wiki),
+              c.can.settingsWrite,
+              q.advanced === "1",
+            );
     return gamesPage(request, reply, deps, c, {
       title: "Games",
       description: "What people play on the event's Discord. Only games Discord knows are counted.",
@@ -96,6 +101,8 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     const c = await pageCtx(deps, request);
     if (!c.can.moderate) throw missingRight();
     const cat = await viaApi(app, request, "GET", "/api/games/catalogue");
+    // The new list is built from this read: an empty one would clear or replace the whole order.
+    if (cat.status >= 400) return back(reply, "crew", cat);
     const list = (cat.body.featured as string[] | undefined) ?? [];
     const next = reordered(list, formText(request, "op"), formText(request, "game_id"), formText(request, "order")); // prettier-ignore
     if (next === null)

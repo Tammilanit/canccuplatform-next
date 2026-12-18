@@ -128,6 +128,7 @@ ${note}</textarea>
       </div>
     </div>
     <form method="post" action="${gamePath(g.id)}" class="canccu-form">
+      <input type="hidden" name="revision" value="${g.revision}" />
       ${storePart(g, can)}${wikiPart(g, can)}${notes}
       <div class="canccu-dialog__actions">
         <a class="canccu-button canccu-button--ghost" href="${back}">Cancel</a>
@@ -206,6 +207,7 @@ export function mergeDialog(
       </p>
       <form method="post" action="${gamePath(g.id, "/merge")}">
         <input type="hidden" name="into" value="${into.id}" />
+        <input type="hidden" name="revision" value="${g.revision}" />
         <div class="canccu-dialog__actions">
           <a class="canccu-button canccu-button--ghost" href="${back}">Cancel</a>
           <button class="canccu-button canccu-button--danger" type="submit">Merge</button>

@@ -1,5 +1,5 @@
 /** The organiser's Games page (#1266, G6): Main games, Most played here, Ignored, who sees what. */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type pg from "pg";
 import type { Event } from "@canccu/kit";
 import { withTenant } from "@canccu/kit";
@@ -58,6 +58,12 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.headers["content-type"]).toContain("text/html");
       expect(r.body).toMatch(/<a[^>]*href="\/games\/crew"[^>]*aria-current="page"/);
       expect(r.headers["content-security-policy"]).toContain("nonce-");
+    });
+
+    it("sends the bare page to the Games page", async () => {
+      const r = await open(w, "admin", "/");
+      expect(r.statusCode).toBe(303);
+      expect(location(r)).toBe("/games/crew");
     });
 
     it("answers Not found where Games are off", async () => {
@@ -184,6 +190,27 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(await featured()).toEqual([PILOTS, RACING]);
       await post(w, "admin", "/crew/featured", { op: "order", order: `${RACING},${PILOTS}` });
       expect(await featured()).toEqual([RACING, PILOTS]);
+    });
+
+    it("changes nothing when the list can't be read, and says so", async () => {
+      await setFeatured([RACING, PILOTS]);
+      const before = w.audit.length;
+      // Valkey failing for a moment: the catalogue read answers 500.
+      const down = vi.spyOn(w.cache, "get").mockRejectedValue(new Error("valkey down"));
+      try {
+        for (const fields of [
+          { op: "remove", game_id: RACING },
+          { op: "add", game_id: BLOCKS },
+          { op: "order", order: `${PILOTS},${RACING}` },
+        ]) {
+          const r = await post(w, "admin", "/crew/featured", fields);
+          expect(location(r)).toMatch(/^\/games\/crew\?error=/);
+        }
+      } finally {
+        down.mockRestore();
+      }
+      expect(await featured()).toEqual([RACING, PILOTS]);
+      expect(w.audit.length).toBe(before);
     });
 
     it("refuses an order that is not the list's own games", async () => {
