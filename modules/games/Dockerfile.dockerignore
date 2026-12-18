@@ -4,5 +4,6 @@
 !packages/ui
 !modules/games
 !events/demo/games-list.json
+!events/demo/games-art
 **/node_modules
 **/dist

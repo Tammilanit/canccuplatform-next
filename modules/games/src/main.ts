@@ -33,7 +33,7 @@ import { ValkeyCache } from "./cache.js";
 import { handleBotEvent, handlePlatformEvent, handleTenantEvent } from "./consumer.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { everySessionIsMember } from "./http.js";
-import { discordSource, fileSource } from "./list.js";
+import { discordSource, fileArt, fileSource } from "./list.js";
 import { httpReads } from "./reads.js";
 import { REFRESH_MS, RETRY_MS, refresh } from "./refresh.js";
 import { ruleOf } from "./surges.js";
@@ -128,9 +128,8 @@ async function main(): Promise<void> {
     cache,
     files: { dir: FILES_ROOT, storage: tenantsStorage(tenantsUrl, service) },
     art: {
-      // The stand-in's games are invented and their ids fake (O5): a fake Steam id may be a real
-      // game's, so a stand-in stack never fetches art (and CI never reaches out).
-      fetch: (url: string) => (listFile ? Promise.resolve(null) : readArtLink(url)),
+      // A stand-in stack never reaches out (and CI never does): its art is the demo's own.
+      fetch: listFile ? fileArt(listFile) : readArtLink,
       pictures: pictures(sharp),
     },
     outbound: {

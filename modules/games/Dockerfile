@@ -35,6 +35,7 @@ COPY --from=build /repo/modules/games/static modules/games/static
 COPY --from=build /repo/modules/games/node_modules modules/games/node_modules
 # The demo event's stand-in for Discord's list, read only where CANCCU_GAMES_LIST_FILE names it (CI).
 COPY events/demo/games-list.json /repo/events/demo/games-list.json
+COPY events/demo/games-art /repo/events/demo/games-art
 WORKDIR /repo/modules/games
 USER nobody
 EXPOSE 8080
