@@ -121,7 +121,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           sec("hot", el("span", "hot-flame", [], { "aria-hidden": [t("true")] })),
           el("strong", "name", [f("name")]),
           // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).
-          el("span", "meta", [f("players"), trend("trend"), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
+          // The hot row's rise beside its arrow, the hero's (r6-01's "9 ▲6"; hot-game-follow.css).
+          el("span", "meta", [f("players"), trend("trend"), sec("rise_by", el("span", "rise-by", [f("rise_by")])), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
           // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
           // where the view carries it; the facts draw only in a box with room (games-banner.css).
           sec("facts", el("p", "fact", [f("text")])),

@@ -74,6 +74,47 @@
     }
   }
 
+  /* The frames' gaps under "up from", over the faces and over the bars, in the hero with their
+     room; a smaller box keeps its lines close, as one composition. The region's selector also
+     outweighs screen.css's `.canccu-widget p` reset, which eats a one-class margin. */
+  @container (height >= 64vmin) and (width >= 96vmin) {
+    .canccu-region[data-role="hero"] > .canccu-widget--hot_game {
+      .canccu-widget__hot-now {
+        padding-block-end: calc(1 * var(--canccu-u));
+      }
+      .canccu-widget__hot-who {
+        margin-block-start: calc(2.6 * var(--canccu-u) * var(--hot-fit));
+      }
+      .canccu-widget__bars-label {
+        margin-block-end: calc(0.8 * var(--canccu-u));
+      }
+    }
+  }
+
+  /* The hot game's wow (r6-01, r6-02): still gold sparkles around the count and the title where
+     the frames' fx layer draws them, as fractions of the box; over the scrim, under the text. */
+  @container (height >= 64vmin) and (width >= 96vmin) {
+    .canccu-region[data-role="hero"] > .canccu-widget--hot_game > .canccu-widget__art::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        var(--canccu-hot-spark) 22.8% 0.5% / calc(5 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 4% 21% / calc(3 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark-gold) 80.6% 23% / calc(5 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark-gold) 74% 38% / calc(4.6 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 82% 37% / calc(2.8 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 64% 49.5% / calc(2 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 61% 53% / calc(1.4 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 34.7% 57% / calc(3 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark) 4.7% 53% / calc(5 * var(--canccu-u)) no-repeat,
+        var(--canccu-hot-spark-gold) 10% 50% / calc(2.2 * var(--canccu-u)) no-repeat;
+      filter: drop-shadow(0 0 calc(1.4 * var(--canccu-u)) rgb(255 240 200 / 95%));
+      pointer-events: none;
+    }
+  }
+
   /* The frame's scrim: dark where the text stands, the picture clear on the right. */
   .canccu-widget--hot_game > .canccu-widget__art::after {
     opacity: 1;
@@ -107,16 +148,17 @@
     background: var(--canccu-hot);
     color: var(--canccu-color-background);
   }
-  /* The frame's flame: a drop, as on Playing now's hot row (hot-game-follow.css). */
+  /* The frames' flame, a pointed drop that reads as one across the hall (a rounded square read
+     as a dot), as on Playing now's hot row (hot-game-follow.css). */
   .canccu-widget__hot-chip::before {
     content: "";
     display: inline-block;
-    width: 0.6em;
-    height: 0.6em;
-    margin-inline: 0.1em 0.6em;
-    border-radius: 50% 0 50% 50%;
+    width: 0.45em;
+    height: 0.7em;
+    margin-inline: 0.05em 0.55em;
+    vertical-align: -0.06em;
     background: currentcolor;
-    transform: translateY(-0.05em) rotate(-45deg);
+    mask: var(--canccu-hot-flame) center / 100% 100% no-repeat;
   }
   .canccu-widget--hot_game .canccu-widget__since {
     overflow: hidden;
@@ -200,7 +242,6 @@
   .canccu-widget__hot-now {
     min-width: 0;
     margin: 0;
-    padding-block-end: calc(1 * var(--canccu-u));
     display: flex;
     flex-direction: column;
   }
@@ -232,7 +273,6 @@
     align-items: center;
     gap: calc(1.2 * var(--canccu-u));
     min-width: 0;
-    margin: calc(2.6 * var(--canccu-u) * var(--hot-fit)) 0 0;
     font-weight: 700;
     font-size: var(--hot-type-who);
     white-space: nowrap;
@@ -274,7 +314,6 @@
     padding-block-start: calc(1.6 * var(--canccu-u));
   }
   .canccu-widget__bars-label {
-    margin: 0 0 calc(0.8 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
     font-size: var(--hot-type-small);
     white-space: nowrap;

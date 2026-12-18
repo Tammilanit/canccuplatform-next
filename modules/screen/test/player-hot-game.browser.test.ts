@@ -171,3 +171,113 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
     }
   });
 });
+
+// The frames' drawing details the product owner held the shots against (PR #1299, needs work).
+describe.skipIf(browser === undefined)(
+  "the hot game as frames r6-01 and r6-02 draw it",
+  { timeout: 120_000 },
+  () => {
+    it("draws its generated ground for the hero's own shape, its stars small and sharp", async () => {
+      const page = await open(SMALL, [1920, 1080]);
+      try {
+        const got = await page.$eval(`${HOT} > .canccu-widget__art`, (el) => {
+          const svg = atob(
+            /base64,([^"')]+)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? "",
+          );
+          const [, , w = 0, h = 0] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? "")
+            .split(" ")
+            .map(Number);
+          const box = el.getBoundingClientRect();
+          // `slice`: the picture takes the larger of the two scales.
+          const scale = Math.max(box.width / w, box.height / h);
+          const radii = [...svg.matchAll(/<circle[^>]* r="([\d.]+)"/g)].map((m) => Number(m[1]));
+          return { scale, star: Math.max(...radii) * scale, stars: radii.length };
+        });
+        expect(got.stars, JSON.stringify(got)).toBeGreaterThan(10);
+        expect(got.star, JSON.stringify(got)).toBeLessThanOrEqual(3);
+      } finally {
+        await page.close();
+      }
+    });
+
+    it("sparkles in gold around the count and the title, still, in both frames", async () => {
+      for (const view of [LARGE, SMALL]) {
+        const page = await open(view, [1920, 1080], { motion: "none" });
+        try {
+          const layer = await page.$eval(`${HOT} > .canccu-widget__art`, (el) => {
+            const s = getComputedStyle(el, "::before");
+            return { image: s.backgroundImage, z: s.zIndex };
+          });
+          expect(layer.image.match(/url\(/g)?.length ?? 0, view).toBeGreaterThanOrEqual(8);
+          // Over the scrim, under the text: the art's own stacking.
+          expect(layer.z).toBe("1");
+        } finally {
+          await page.close();
+        }
+      }
+    });
+
+    it("draws the frames' flame, a pointed drop, on the chip and on Playing now's hot row", async () => {
+      const page = await open(SMALL, [1920, 1080]);
+      try {
+        const flames = await page.evaluate(() =>
+          [
+            document.querySelector(".canccu-widget--hot_game .canccu-widget__hot-chip"),
+            document.querySelector(".canccu-widget--now_playing .canccu-widget__row:has(> .canccu-widget__hot-flame) .canccu-widget__name"), // prettier-ignore
+          ].map((el) => {
+            if (el === null) return null;
+            const s = getComputedStyle(el, "::before");
+            return { mask: s.maskImage, radius: s.borderRadius, width: parseFloat(s.width), height: parseFloat(s.height) }; // prettier-ignore
+          }),
+        );
+        for (const f of flames) {
+          expect(f?.mask, JSON.stringify(f)).toContain("M12 2c1 4");
+          expect(f?.radius).toBe("0px");
+          // The frame's drop at 1920 (12.5 × 20 px): taller than wide, never a round dot.
+          expect(f?.width).toBeGreaterThan(10);
+          expect((f?.height ?? 0) / (f?.width ?? 1)).toBeGreaterThan(1.4);
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
+    it("shows the hot row's rise beside its count, as the frames' 9 ▲6", async () => {
+      const page = await open(SMALL, [1920, 1080]);
+      try {
+        const got = await page.$eval(
+          ".canccu-widget--now_playing .canccu-widget__row:has(> .canccu-widget__hot-flame)",
+          (row) => {
+            const by = row.querySelector(".canccu-widget__rise-by");
+            const arrow = row.querySelector(".canccu-widget__trend--up");
+            return {
+              text: by?.textContent,
+              width: by?.getBoundingClientRect().width ?? 0,
+              after: (by?.getBoundingClientRect().left ?? 0) - (arrow?.getBoundingClientRect().right ?? Infinity), // prettier-ignore
+            };
+          },
+        );
+        expect(got.text).toBe("6");
+        expect(got.width).toBeGreaterThan(0);
+        expect(got.after).toBeGreaterThanOrEqual(-1);
+      } finally {
+        await page.close();
+      }
+    });
+
+    it('leaves the frames\' clear gap between "up from" and the faces', async () => {
+      const page = await open(SMALL, [1920, 1080]);
+      try {
+        const got = await page.$eval(HOT, (box) => {
+          const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+          const from = box.querySelector(".canccu-widget__rise-from")?.getBoundingClientRect();
+          const who = box.querySelector(".canccu-widget__hot-who")?.getBoundingClientRect();
+          return { u, gap: (who?.top ?? 0) - (from?.bottom ?? 0) };
+        });
+        expect(got.gap, JSON.stringify(got)).toBeGreaterThanOrEqual(2.6 * got.u);
+      } finally {
+        await page.close();
+      }
+    });
+  },
+);

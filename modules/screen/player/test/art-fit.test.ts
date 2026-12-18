@@ -62,7 +62,7 @@ describe("the player's choice of art", () => {
     expect(el.dataset.art).toBe("picture");
     laidOut(art, 1900);
     fitArt(el);
-    expect(art.style.backgroundImage).toContain(gameArt("Starfall Rally").slice(0, 40));
+    expect(art.style.backgroundImage).toContain(gameArt("Starfall Rally", "hero"));
     expect(el.dataset.art).toBe("generated");
     el.remove();
   });

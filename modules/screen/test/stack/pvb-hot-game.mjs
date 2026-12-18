@@ -54,7 +54,7 @@ function hotGame(s, large) {
 /** Playing now in the rail: the hot game on top in gold, then two games with no picture. */
 function playing(large) {
   const games = [
-    { game_id: GAME.id, name: GAME.name, players: 9, trend: "up", names: PLAYERS.slice(0, 4), hot: true, ...(large ? { art_url: KEY_ART, art_width: 3840 } : {}) }, // prettier-ignore
+    { game_id: GAME.id, name: GAME.name, players: 9, trend: "up", names: PLAYERS.slice(0, 4), hot: true, rise_by: 6, ...(large ? { art_url: KEY_ART, art_width: 3840 } : {}) }, // prettier-ignore
     { game_id: "g_quest", name: "Demo Quest", players: 5, trend: "up", names: ["Kestrel", "Vex", "Moth", "Sable", "Rain"] }, // prettier-ignore
     { game_id: "g_racer", name: "Demo Racer", players: 4, trend: "down", names: ["Talon", "Echo", "Rune", "Brine"] }, // prettier-ignore
   ];
