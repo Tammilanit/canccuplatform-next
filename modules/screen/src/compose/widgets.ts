@@ -14,7 +14,7 @@ import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
-import { hotGameFields } from "./hot-game.js";
+import { hotGameFields, namesOf } from "./hot-game.js";
 import type { LiveSurge } from "./hot-game.js";
 import type { Holds } from "./arc.js";
 import type { TourneyFeed } from "./tourney.js";
@@ -346,7 +346,8 @@ function fields(
       const holdMs = facts.holds?.hotMs ?? 60_000;
       const time = (iso: string) => textOf(iso, facts);
       const nowMs = facts.now.getTime();
-      return hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
+      const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
+      return hot === null || props.show_names !== true ? hot : { ...hot, ...namesOf(hot, facts.playing) }; // prettier-ignore
     }
     case "photo_pop":
       return facts.photoPop ?? null;

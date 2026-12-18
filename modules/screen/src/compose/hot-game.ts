@@ -142,3 +142,17 @@ export function playingWithGames(
   if (rows.length === 0 && view.others === undefined) return null;
   return { ...view, games: rows };
 }
+
+/**
+ * The hot game's players by name (`hot_game`, `names`): its Playing now row's, where it has them.
+ * Asked only where the zone opts in, as for Playing now (contracts/screen.md, Names on a screen).
+ */
+export function namesOf(
+  hot: Record<string, unknown>,
+  playing: Record<string, unknown> | null | undefined,
+): { names?: unknown[] } {
+  if (!Array.isArray(playing?.games)) return {};
+  const id = (hot.game as { id: string }).id;
+  const row = (playing.games as Record<string, unknown>[]).find((g) => g.game_id === id);
+  return Array.isArray(row?.names) ? { names: row.names } : {};
+}

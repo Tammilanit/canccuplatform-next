@@ -126,4 +126,10 @@ describe("an ignored game", () => {
     expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
     expect(f.surges?.map((s) => s.game.id)).toEqual(["g_1"]);
   });
+
+  it("reads Playing now for a hot game alone, whose names are its row's", async () => {
+    const d = deps([surge]);
+    const { facts: f } = await withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["hot_game"]), [], T0, true)); // prettier-ignore
+    expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
+  });
 });

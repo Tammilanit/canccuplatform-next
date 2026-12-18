@@ -278,14 +278,16 @@ export async function contentFacts(
     facts.voice = voice.view;
     if (voice.changesAt !== null) changes.push(voice.changesAt);
   }
-  if (used.has("now_playing")) {
+  // The hot game names its players from its Playing now row (`names`).
+  if (used.has("now_playing") || used.has("hot_game")) {
     const playing = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs);
     facts.playing = playing.view;
     if (playing.changesAt !== null) changes.push(playing.changesAt);
   }
   // The hot game, and Playing now's art and hot row, from the games module (#1265).
   if (used.has("hot_game") || used.has("now_playing")) {
-    const wants = { entries: used.has("now_playing"), surges: true };
+    // Playing now is read beside a hot game too (its names), so its rows are always the catalogue's.
+    const wants = { entries: true, surges: true };
     const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
     facts.surges = games.surges;
     if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, games.entries ?? new Map(), hotOf(games.surges ?? [])?.game.id ?? null); // prettier-ignore

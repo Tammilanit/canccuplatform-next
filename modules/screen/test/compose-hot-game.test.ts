@@ -6,7 +6,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { barsOf, hotGameFields, playingWithGames } from "../src/compose/hot-game.js";
-import { qrImage } from "../src/compose/widgets.js";
+import { qrImage, viewOf } from "../src/compose/widgets.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+import { guestView } from "../src/compose/now-view.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
 
 const MIN = 60_000;
@@ -124,5 +126,35 @@ describe("Playing now with the catalogue's art", () => {
   it("is empty once only ignored games are left", () => {
     const only = { available: true, games: [{ game_id: "g_3", name: "Demo Tool", players: 2 }] };
     expect(playingWithGames(only, games, null)).toBeNull();
+  });
+});
+
+// The frames' avatars with names (r6-01): the hot game's players as its Playing now row names
+// them, only where the zone opts in, and never for a guest of the hub (contracts/screen.md, Names
+// on a screen; One source, two surfaces).
+describe("the hot game's names", () => {
+  const playing = {
+    available: true,
+    games: [
+      { game_id: "g_2", name: "Demo Quest", players: 5, names: ["Demo Bea"] },
+      { game_id: "g_1", name: "Starfall Rally", players: 9, names: ["Demo Ada", "Demo Cy"] },
+    ],
+  };
+  const facts = (p: Record<string, unknown> | null) =>
+    ({ now: new Date(LAST), timeZone: "UTC", origin: "https://demo.example", surges: [surge()], playing: p }) as unknown as ZoneFacts; // prettier-ignore
+
+  it("takes its Playing now row's names with show_names, none without", () => {
+    expect(viewOf("hot_game", { show_names: true }, facts(playing)).names).toEqual(["Demo Ada", "Demo Cy"]); // prettier-ignore
+    expect(viewOf("hot_game", {}, facts(playing))).not.toHaveProperty("names");
+    expect(viewOf("hot_game", { show_names: true }, facts(null))).not.toHaveProperty("names");
+  });
+
+  it("goes to a signed-in member only in the hub's view", () => {
+    const w = {
+      widget: "hot_game",
+      view: viewOf("hot_game", { show_names: true }, facts(playing)),
+    };
+    expect(guestView(w).view.names).toBeUndefined();
+    expect(guestView(w).view.players).toBe(9);
   });
 });
