@@ -25,6 +25,9 @@ import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
+import { readGames } from "./games-read.js";
+import { hotOf, playingWithGames } from "./hot-game.js";
+import type { GameRead } from "./hot-game.js";
 import { readMessages } from "./messages.js";
 import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
 import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
@@ -276,10 +279,22 @@ export async function contentFacts(
     facts.voice = voice.view;
     if (voice.changesAt !== null) changes.push(voice.changesAt);
   }
-  if (used.has("now_playing")) {
+  // The hot game names its players from its Playing now row (`names`).
+  if (used.has("now_playing") || used.has("hot_game")) {
     const playing = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs);
     facts.playing = playing.view;
     if (playing.changesAt !== null) changes.push(playing.changesAt);
+  }
+  // The hot game, and Playing now's art and hot row, from the games module (#1265).
+  if (used.has("hot_game") || used.has("now_playing")) {
+    // Playing now is read beside a hot game too (its names), so its rows are always the catalogue's.
+    const wants = { entries: true, surges: true };
+    const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
+    // A surge outlives its game's ignore or merge in games; the entries say so first.
+    const entries = games.entries ?? new Map<string, GameRead>();
+    facts.surges = games.surges?.filter((s) => (entries.get(s.game.id)?.status ?? "active") === "active") ?? null; // prettier-ignore
+    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, entries, hotOf(facts.surges ?? [])); // prettier-ignore
+    if (games.changesAt !== null) changes.push(games.changesAt);
   }
   const future = changes.filter((t) => Number.isFinite(t) && t > nowMs);
   return { facts, changesAt: future.length === 0 ? null : Math.min(...future) };

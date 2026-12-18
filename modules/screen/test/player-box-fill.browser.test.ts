@@ -4,7 +4,7 @@
  * real: no band of a box's inner area over a quarter of its height left empty (the clear-screen
  * rule of test/stack/clear.mjs, here for every box and without counting the glow band behind the
  * text), none over two fifths of its width (a left-aligned title's ragged right is no void), and each widget's main thing the largest: the countdown's
- * digits, the hot game's cover and name, a trend arrow at its number's size.
+ * digits, the hot game's count and name, a trend arrow at its number's size.
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { GAME, VIEWS, WIDE_FONT, claim, filled, partsOf, start, stop } from "./box-fill-kit.js";
@@ -39,7 +39,6 @@ function overlaps(f: Filled): string[] {
   return out;
 }
 
-const area = (p: Part): number => (p.right - p.left) * (p.bottom - p.top);
 const largest = (parts: Part[]): number => Math.max(0, ...parts.map((p) => p.size));
 
 describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000 }, () => {
@@ -72,50 +71,54 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
     },
   );
 
+  // The hot game as frames r6-01 and r6-02 draw it (#1265): its card art is the box's ground
+  // (widget.ts), its count the largest thing in it and its name large, at the frames' sizes in the
+  // hero and on the type scale in any other box.
   it.each<Box>(["Pulse hero", "Pulse rail", "Dashboard box", "Dashboard hero"])(
-    "gives the hot game's cover the room in the %s, and its name large",
+    "draws the hot game as one composition in the %s, its count the largest and its name large",
     async (box) => {
       const f = await filled(box, { entry: VIEWS.hot_game() });
       balanced(f, box);
       expect(f.whole, "nothing runs out of the box").toBe(true);
-      const [cover] = partsOf(f, "image");
-      expect(cover, "the cover is drawn").toBeDefined();
-      const share = box === "Pulse hero" ? 0.3 : 0.2;
-      expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(share);
-      const [name] = partsOf(f, "big");
-      // The hero's name grows past its old 9.3 units; a Dashboard box beside its cover keeps at
-      // least the catalogue's 46 px (widgets.md), the rail more. #1030: the type scale has no
-      // 4.4u name, so above the Dashboard hero's turn marks, where the title step (5.5u) runs
-      // past the foot, the name takes the row step (4u) and the box the title step.
-      const floor = { "Pulse hero": 10, "Pulse rail": 5.5, "Dashboard hero": 4 }[box as string] ?? 4.4; // prettier-ignore
+      const [count] = partsOf(f, "hot-players");
+      const [name] = partsOf(f, "hot-title");
+      expect(count, "the count is drawn").toBeDefined();
+      expect(name, "the name is drawn").toBeDefined();
+      const others = f.parts.filter((p) => p !== count && !p.classes.includes("image"));
+      expect(count?.size).toBeGreaterThanOrEqual(largest(others));
+      const floor = { "Pulse hero": 10 }[box as string] ?? 4;
       expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(floor);
     },
   );
 
-  it("draws Moments' surging game in the hero as the widget is drawn: its cover large", async () => {
+  it("draws Moments' surging game in the hero as the widget is drawn: its name at the frame's size", async () => {
     const content = { game: GAME, players: 14, since: new Date(Date.now()).toISOString() };
     const f = await filled("Pulse hero", { claim: claim("hero", "hot_game", content) });
     balanced(f, "the hero's claim");
-    const [cover] = partsOf(f, "image");
-    expect(area(cover as Part) / (f.width * f.height)).toBeGreaterThanOrEqual(0.3);
+    const [name] = partsOf(f, "hot-title");
+    expect((name?.size ?? 0) / f.unit).toBeGreaterThanOrEqual(10);
   });
 
-  // The hero is a box (#1030): a claim there keeps the type scale, its label the box's heading.
-  it.each<[Box, string]>([
-    ["Pulse hero", "hot_game"],
-    ["Dashboard hero", "hot_game"],
-    ["Dashboard hero", "announcement"],
-  ])("draws a claim in the %s (%s) on the type scale", async (box, template) => {
-    const content =
-      template === "hot_game"
-        ? { game: GAME, players: 14, since: new Date(Date.now()).toISOString() }
-        : { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
-    const f = await filled(box, { claim: claim("hero", template, content) });
-    const off = f.parts
+  /** The parts of `f` off the type scale's steps, art aside. */
+  const offScale = (f: Filled): string[] =>
+    f.parts
       .filter((p) => !p.classes.includes("image") && p.size > 0)
       .filter((p) => ![3.4, 4, 4.4, 5.5, 8, 16].some((s) => Math.abs(p.size - s * f.unit) <= 0.5))
       .map((p) => `${p.classes} ${(p.size / f.unit).toFixed(2)}u`);
-    expect(off).toEqual([]);
+
+  // Out of the hero the hot game keeps the type scale (#1030), a whole step down where it is short
+  // of room; in the hero it draws its frames' sizes (#1265, the layout guard lets it).
+  it.each<Box>(["Pulse rail", "Dashboard box"])("draws the hot game in the %s on the type scale", async (box) => {
+    const f = await filled(box, { entry: VIEWS.hot_game() });
+    expect(offScale(f)).toEqual([]);
+  }); // prettier-ignore
+
+  // The hero is a box (#1030): an announcement there keeps the type scale, its label the box's
+  // heading.
+  it("draws an announcement in the Dashboard hero on the type scale", async () => {
+    const content = { title: "Dinner is served", body: "Café, until 19:15", level: "info" };
+    const f = await filled("Dashboard hero", { claim: claim("hero", "announcement", content) });
+    expect(offScale(f)).toEqual([]);
     const kicker = f.parts.find((p) => p.classes.includes("kicker") || p.classes.includes("label-text")); // prettier-ignore
     expect(((kicker?.size ?? 0) / f.unit).toFixed(2)).toBe("4.00");
   });

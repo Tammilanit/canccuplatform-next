@@ -49,9 +49,9 @@ describe("the arc's stages", () => {
   it("reads the event's settings, the defaults for a bad value", () => {
     const get = (values: Record<string, unknown>) => (key: string, fallback: unknown) => values[key] ?? fallback; // prettier-ignore
     expect(holdsOf(get({}))).toEqual(DEFAULT_HOLDS);
-    expect(DEFAULT_HOLDS).toEqual({ milestoneMs: 60_000, popMs: 45_000, openingMs: 90_000, finalMs: 300_000 }); // prettier-ignore
-    expect(holdsOf(get({ milestone_full_seconds: 30, photo_pop_seconds: 120, takeover_opening_seconds: 0, takeover_final_minutes: 15 }))).toEqual({ milestoneMs: 30_000, popMs: 120_000, openingMs: 0, finalMs: 900_000 }); // prettier-ignore
-    expect(holdsOf(get({ photo_pop_seconds: 5, takeover_final_minutes: "x" }))).toMatchObject({ popMs: 45_000, finalMs: 300_000 }); // prettier-ignore
+    expect(DEFAULT_HOLDS).toEqual({ milestoneMs: 60_000, popMs: 45_000, openingMs: 90_000, finalMs: 300_000, hotMs: 60_000 }); // prettier-ignore
+    expect(holdsOf(get({ milestone_full_seconds: 30, photo_pop_seconds: 120, takeover_opening_seconds: 0, takeover_final_minutes: 15, hot_game_seconds: 90 }))).toEqual({ milestoneMs: 30_000, popMs: 120_000, openingMs: 0, finalMs: 900_000, hotMs: 90_000 }); // prettier-ignore
+    expect(holdsOf(get({ photo_pop_seconds: 5, takeover_final_minutes: "x", hot_game_seconds: 5 }))).toMatchObject({ popMs: 45_000, finalMs: 300_000, hotMs: 60_000 }); // prettier-ignore
   });
 });
 

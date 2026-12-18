@@ -25,6 +25,15 @@ export const NOW_TYPES = new Set([
   "now_playing",
 ]);
 
+/**
+ * A widget as a guest sees it: Playing now's and the hot game's names go to signed-in members only
+ * (the bot gives them to no guest).
+ */
+export function guestView<W extends { widget: string; view: Record<string, unknown> }>(w: W): W {
+  const named = w.widget === "now_playing" || w.widget === "hot_game";
+  return named ? { ...w, view: { ...w.view, names: undefined } } : w;
+}
+
 export async function nowView(
   deps: ComposeDeps,
   ctx: TenantContext,
@@ -40,10 +49,7 @@ export async function nowView(
     return {
       ...r,
       order: r.order.flatMap((i) => (index.has(i) ? [index.get(i) as number] : [])),
-      widgets: kept.map(({ w }) =>
-        // `now_playing` names go to signed-in members only (the bot gives them to no guest).
-        w.widget === "now_playing" && !member ? { ...w, view: { ...w.view, names: undefined } } : w,
-      ),
+      widgets: kept.map(({ w }) => (member ? w : guestView(w))),
     };
   });
   return {

@@ -68,6 +68,17 @@ describe("the hub's rebuilds", () => {
     expect(await built()).toEqual(["foyer", "lobby", "stage"]);
   });
 
+  it("composes every zone again on a surge or a game's change, nothing on another games event (#1265)", async () => {
+    hub.handleEvent(event("games", "games.surge.started", { game: { id: "g_1" }, players: 5 }));
+    expect(await built()).toEqual(["foyer", "lobby", "stage"]);
+    builds = [];
+    hub.handleEvent(event("games", "games.game.ignored", { game_id: "g_1" }));
+    expect(await built()).toEqual(["foyer", "lobby", "stage"]);
+    builds = [];
+    hub.handleEvent(event("games", "games.catalogue.other", {}));
+    expect(await built()).toEqual([]);
+  });
+
   it("composes every zone again once the event's screen settings changed", async () => {
     hub.settingsChanged(TENANT);
     expect(await built()).toEqual(["foyer", "lobby", "stage"]);

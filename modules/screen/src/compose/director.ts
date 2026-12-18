@@ -84,8 +84,11 @@ function jumpOf(
   }
   if (!director) return null;
   if (widget === "hot_game") {
-    const until = timeOf(view.since) + SURGE_JUMP_MS;
-    return until - SURGE_JUMP_MS <= nowMs && nowMs < until ? until : null;
+    // The event's `hot_game_seconds` (#1265): the view's `hold_until`, else the default minute.
+    const since = timeOf(view.since);
+    const held = timeOf(view.hold_until);
+    const until = Number.isFinite(held) ? held : since + SURGE_JUMP_MS;
+    return since <= nowMs && nowMs < until ? until : null;
   }
   if (widget === "photo" && view.featured === true) {
     const until = timeOf(view.featured_until);

@@ -49,7 +49,8 @@ describe("a game's generated art", () => {
     ["tournament", { session: { game: { id: "g_1", name: "Demo Quest", art_url: null } } }],
   ])("puts the game's art behind a %s card with no cover", (type, view) => {
     const art = drawWidget(type, null, view, undefined).querySelector<HTMLElement>(".canccu-widget__art"); // prettier-ignore
-    expect(art?.style.backgroundImage).toContain(gameArt("Demo Quest"));
+    // The hot game's ground is drawn for its hero's shape (frame r6-02), the others' as a strip.
+    expect(art?.style.backgroundImage).toContain(gameArt("Demo Quest", type === "hot_game" ? "hero" : "banner")); // prettier-ignore
   });
 
   it("keeps the card_art Screen read, and draws none for a card with no game", () => {

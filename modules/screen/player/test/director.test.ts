@@ -104,6 +104,19 @@ describe("the turn indicator", () => {
     const dots = [...(marks?.querySelectorAll(".canccu-rotation__dot") ?? [])];
     expect(dots.map((d) => d.classList.contains("canccu-is-active"))).toEqual([false, true]);
   });
+
+  it("holds the surge as long as the event's setting, its hold_until (#1265)", () => {
+    const since = new Date(T0 - 86_000).toISOString();
+    const hold_until = new Date(T0 + 34_000).toISOString();
+    const hero = region("hero", {
+      order: [0, 1],
+      widgets: [ticker("a"), widget("hot_game", { game: { name: "Demo Game" }, players: 14, since, hold_until })], // prettier-ignore
+    });
+    const root = new Screen(host).draw(state([hero]));
+    expect(root.querySelector(".canccu-region--hero .canccu-widget--hot_game")).not.toBeNull();
+    const marks = root.querySelector<HTMLElement>(".canccu-rotation");
+    expect(marks?.style.getPropertyValue("--canccu-progress")).toBe("0.75");
+  });
 });
 
 describe("the choreographer", () => {

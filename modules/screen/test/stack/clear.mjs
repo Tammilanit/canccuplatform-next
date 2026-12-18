@@ -73,7 +73,7 @@ async function surgingSince(page) {
   const text = await page.evaluate(
     () => document.querySelector(".canccu-widget--hot_game .canccu-widget__since")?.textContent,
   );
-  if (!/^surging since \d\d:\d\d$/.test(text ?? ""))
+  if (!/^Surging since \d\d:\d\d$/.test(text ?? ""))
     throw new Error(`the hot game says ${JSON.stringify(text)}, not since when it surges`);
 }
 

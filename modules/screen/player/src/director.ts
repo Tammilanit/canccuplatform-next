@@ -35,8 +35,11 @@ function jumpOf(
   }
   if (!director) return null;
   if (widget === "hot_game") {
-    const until = timeOf(view.since) + SURGE_JUMP_MS;
-    return until - SURGE_JUMP_MS <= nowMs && nowMs < until ? until : null;
+    // The event's `hot_game_seconds` (#1265): the view's `hold_until`, else the default minute.
+    const since = timeOf(view.since);
+    const held = timeOf(view.hold_until);
+    const until = Number.isFinite(held) ? held : since + SURGE_JUMP_MS;
+    return since <= nowMs && nowMs < until ? until : null;
   }
   if (widget === "photo" && view.featured === true) {
     // The server ends a pop slot while the photo is under 2 minutes old (src/compose/photos.ts,
@@ -64,8 +67,9 @@ export function jumpAt(
     const until = jumpOf(w.widget, w.view, nowMs, director);
     const surge = w.widget === "hot_game";
     const span = surge ? SURGE_JUMP_MS : (ANY_ROTATION[w.widget] ?? POP_MS);
-    // A pop names its slot's start (the event's `photo_pop_seconds`, #1184): the indicator fills over it.
-    const since = timeOf(w.widget === "photo" ? w.view.featured_since : w.widget === "photo_pop" ? w.view.since : null); // prettier-ignore
+    // A pop names its slot's start (the event's `photo_pop_seconds`, #1184), a surge its own: the
+    // indicator fills over it.
+    const since = timeOf(w.widget === "photo" ? w.view.featured_since : w.widget === "photo_pop" || surge ? w.view.since : null); // prettier-ignore
     const from = until === null ? 0 : Number.isFinite(since) ? since : until - span;
     if (until !== null && (best === null || Number(!surge) < best.rank))
       best = { index, from, until, rank: Number(!surge) };

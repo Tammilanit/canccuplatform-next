@@ -125,6 +125,13 @@ describe("queue jumps", () => {
     expect(jumpAt(widgets, [0, 1], NOW - 30_000)).toBeNull();
   });
 
+  it("holds the surge for the event's setting, its view's hold_until (#1265)", () => {
+    const hold_until = new Date(Date.parse(since) + 120_000).toISOString();
+    const widgets = [feature("playlist"), feature("hot_game", { since, hold_until })];
+    expect(jumpAt(widgets, [0, 1], NOW + 50_000)).toEqual({ index: 1, until: NOW + 100_000 });
+    expect(jumpAt(widgets, [0, 1], NOW + 100_000)).toBeNull();
+  });
+
   it("gives a new photo the turn while it pops in large", () => {
     const until = new Date(NOW + 6000).toISOString();
     const widgets = [

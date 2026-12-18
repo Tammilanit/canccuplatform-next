@@ -254,6 +254,17 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
       expect(scale(await problems(heroClaim(type))), type).toEqual([]);
   });
 
+  // #1265: the hot game in the hero draws its frames' sizes (r6-01, r6-02), claimed or not; in
+  // any other box it keeps to the scale.
+  it("leaves the hot game in the hero off the scale, and holds it to the scale in a box", async () => {
+    expect(scale(await problems(heroClaim("hot_game")))).toEqual([]);
+    expect(scale(await problems(heroClaim("hot_game").replace(" canccu-is-claim", "")))).toEqual(
+      [],
+    );
+    const inBox = heroClaim("hot_game").replace(/hero/g, "rail");
+    expect(scale(await problems(inBox))).toHaveLength(1);
+  });
+
   it("still holds a hero announcement, which steps on the scale, to it", async () => {
     expect(scale(await problems(heroClaim("announcement")))).toHaveLength(1);
   });

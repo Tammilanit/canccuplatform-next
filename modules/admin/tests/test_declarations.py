@@ -55,6 +55,7 @@ def test_screen_declaration_matches_the_contract() -> None:
         "photo_pop_seconds": (30, 120, 45),
         "takeover_opening_seconds": (0, 300, 90),
         "takeover_final_minutes": (0, 15, 5),
+        "hot_game_seconds": (15, 300, 60),
     }
     for key, (low, high, default) in bounded.items():
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)

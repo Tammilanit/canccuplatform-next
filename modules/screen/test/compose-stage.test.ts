@@ -76,6 +76,13 @@ describe("the stage", () => {
     expect(tintAsked(v, NOW - 20_000)).toBeNull();
   });
 
+  it("holds the tint as long as the hot game's hold_until, the event's setting (#1265)", () => {
+    const view = { ...hot("g_1", NOW - 10_000), hold_until: iso(NOW + 80_000) };
+    const v = views([region("hero", { claim: claimOf("hot_game", view) })]);
+    expect(tintAsked(v, NOW + 79_000)?.until).toBe(NOW + 80_000);
+    expect(tintAsked(v, NOW + 80_000)).toBeNull();
+  });
+
   // Review note on #812: an item the organiser switched off (#787 D3) asks for nothing.
   it("takes no tint from a hot game switched off in its list", () => {
     const off = (enabled?: false) => ({
@@ -139,6 +146,13 @@ describe("the stage", () => {
     expect(covers).toEqual([`/games/covers/g_1.webp=${INFO.id}`]);
   });
 
+  it("names the hot game's large picture's own width on its card art (#1265)", async () => {
+    const view = { ...hot("g_1", NOW - 10_000), game: { ...game("g_1"), cover_width: 2560 } };
+    const v = views([region("hero", { claim: claimOf("hot_game", view) })]);
+    await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
+    expect(v.landscape.regions[0]?.claim?.content.card_art).toMatchObject({ url: "/games/covers/g_1.webp", width: 2560 }); // prettier-ignore
+  });
+
   it("keeps the tint's colours without art while the event switches it off, and the card art stays", async () => {
     const v = views([region("hero", { claim: claimOf("hot_game", hot("g_1", NOW - 10_000)) })]);
     const { stage } = await stageOf({
@@ -198,9 +212,9 @@ describe("the stage", () => {
     expect(v.landscape.regions[0]?.widgets[0]?.view.card_art).toBeUndefined();
   });
 
-  it("gives each Playing now game the art of its own cover, where it can be read", async () => {
+  it("gives each Playing now game its own large picture with its width, where it can be read (#1265)", async () => {
     const games = [
-      { name: "Quest", players: 5, cover_url: "/games/covers/g_1.webp" },
+      { name: "Quest", players: 5, cover_url: "/games/covers/g_1.webp", cover_width: 616 },
       { name: "Racer", players: 4, cover_url: "/games/covers/missing.webp" },
       { name: "Kart", players: 2 },
     ];
@@ -209,7 +223,9 @@ describe("the stage", () => {
     ]);
     const { covers } = await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
     const drawn = v.landscape.regions[0]?.widgets[0]?.view.games as Record<string, unknown>[];
-    expect(drawn[0]?.art_url).toBe(`/api/screen/art/${INFO.id}.webp`);
+    // The picture itself, sharp, as the frames draw the banner (r6-01), and its own width.
+    expect(drawn[0]).toMatchObject({ art_url: "/games/covers/g_1.webp", art_width: 616 });
+    expect(drawn[0]).not.toHaveProperty("cover_width");
     // No art for a cover that cannot be read, and none for a game with no cover: the player draws its own.
     expect(drawn[1]).not.toHaveProperty("art_url");
     expect(drawn[2]).not.toHaveProperty("art_url");
