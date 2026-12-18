@@ -63,6 +63,21 @@ describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
     expect(t).toContain("Not saved yet");
   });
 
+  /** The switch's own input tag, to read whether it is drawn ticked. */
+  const switchTag = (body: string) => /<input[^>]*id="gms-surges"[^>]*>/.exec(body)?.[0] ?? "";
+
+  it("keeps the switch as tried while the preview reloads", async () => {
+    Object.assign(ADMIN_SETTINGS, { version: 1, values: { surges: true } });
+    const off = await open(w, "admin", "/crew/hot?surges=off&surge_threshold=6");
+    expect(switchTag(off.body)).not.toBe("");
+    expect(switchTag(off.body)).not.toMatch(/\bchecked\b/);
+    const offOnly = await open(w, "admin", "/crew/hot?surges=off&surge_threshold=4");
+    expect(text(offOnly)).toContain("Not saved yet");
+    // The hidden "off" comes first and the ticked switch's "on" after it: the last one wins.
+    const on = await open(w, "admin", "/crew/hot?surges=off&surges=on&surge_threshold=6");
+    expect(switchTag(on.body)).toMatch(/\bchecked\b/);
+  });
+
   it("saves through admin's settings API with the version read", async () => {
     Object.assign(ADMIN_SETTINGS, { version: 2, values: { surges: true, surge_threshold: 4 } });
     const r = await post(w, "admin", "/crew/hot", {

@@ -19,6 +19,10 @@ type IdParams = { Params: { game_id: string } };
 const GAME_ID = /^g_[0-9]{17,20}$/;
 /** The API's own limit on a cover (contracts/games.md, Moderation): 2 MB. */
 const MAX_UPLOAD = 2 * 1024 * 1024;
+const UPLOAD_REFUSALS: Partial<Record<string, string>> = {
+  FST_REQ_FILE_TOO_LARGE: "A picture is at most 2 MB.",
+  FST_INVALID_MULTIPART_CONTENT_TYPE: "Pick a picture file to upload.",
+};
 
 /** A game of the event or of Discord's list; a merged one is final, so its dialogs are gone. */
 export async function gameOf(deps: AppDeps, id: string): Promise<Game> {
@@ -159,8 +163,10 @@ export function gamePages(app: FastifyInstance, deps: AppDeps): void {
       const data = file === undefined ? Buffer.alloc(0) : await file.toBuffer();
       a = await viaApi(app, request, "PUT", api(g.id, "/cover"), data, file?.mimetype ?? "application/octet-stream"); // prettier-ignore
     } catch (err) {
-      if (!(err instanceof Error) || !/size|limit|multipart/i.test(err.message)) throw err;
-      a = { status: 400, body: { error: { message: "A picture is at most 2 MB." } } };
+      // @fastify/multipart's errors carry a code; their messages are not ours to show.
+      const words = UPLOAD_REFUSALS[(err as { code?: unknown } | null)?.code as string];
+      if (words === undefined) throw err;
+      a = { status: 400, body: { error: { message: words } } };
     }
     // The API takes only pictures; anything else is its refusal in words, never a 415 page.
     if (a.status === 415)

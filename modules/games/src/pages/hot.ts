@@ -12,7 +12,7 @@ import { PREFIX, formText, gamesPage, missingRight, pageCtx, viaApi } from "./ki
 
 const PATH = "/api/admin/settings/games";
 type Values = Record<string, unknown>;
-type Q = Record<string, string | undefined>;
+type Q = Record<string, string | string[] | undefined>;
 
 /** The contract's defaults (contracts/games.md, Settings). */
 export const DEFAULTS: Tried = { surges: true, threshold: 4, rise: "2", cooldown: 15 };
@@ -35,11 +35,18 @@ const intIn = (raw: unknown, min: number, max: number): number | null => {
 
 /** Settings as admin keeps them over the defaults; any value out of bounds keeps the default. */
 export function triedOf(values: Values, over: Q = {}): Tried {
-  const pick = (k: string) => over[k] ?? values[k];
+  // A repeated field (the switch's hidden "off", then "on" when ticked) counts its last value.
+  const last = (k: string) => {
+    const v = over[k];
+    return Array.isArray(v) ? v.at(-1) : v;
+  };
+  const pick = (k: string) => last(k) ?? values[k];
   const raw = pick("surge_rise");
   const rise = typeof raw === "string" ? raw : DEFAULTS.rise;
+  const on = last("surges");
+  const saved = typeof values.surges === "boolean" ? values.surges : DEFAULTS.surges;
   return {
-    surges: typeof values.surges === "boolean" ? values.surges : DEFAULTS.surges,
+    surges: on === "on" ? true : on === "off" ? false : saved,
     threshold: intIn(pick("surge_threshold"), 2, 500) ?? DEFAULTS.threshold,
     rise: RISES.includes(rise) ? rise : DEFAULTS.rise,
     cooldown: intIn(pick("surge_cooldown_minutes"), 1, 1440) ?? DEFAULTS.cooldown,
@@ -97,6 +104,7 @@ export function hotPages(app: FastifyInstance, deps: AppDeps): void {
       body: hotBody({
         tried,
         unsaved:
+          tried.surges !== saved.surges ||
           tried.threshold !== saved.threshold ||
           tried.rise !== saved.rise ||
           tried.cooldown !== saved.cooldown,

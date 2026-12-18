@@ -149,6 +149,25 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       });
       expect(location(r)).toContain("error=");
     });
+
+    it("refuses a picture over 2 MB in words, not an error page", async () => {
+      const r = await upload(w, "admin", `/crew/games/${RACING}/art`, {
+        name: "cover",
+        type: "image/jpeg",
+        data: Buffer.alloc(2 * 1024 * 1024 + 1, 1),
+      });
+      expect(r.statusCode).toBe(303);
+      expect(decodeURIComponent(location(r))).toContain("A picture is at most 2 MB.");
+      expect((await game(RACING)).art.cover).toBeNull();
+    });
+
+    it("asks for a picture file when the form is not an upload", async () => {
+      const r = await post(w, "admin", `/crew/games/${RACING}/art`, { cover: "art" });
+      expect(r.statusCode).toBe(303);
+      const to = decodeURIComponent(location(r));
+      expect(to).toContain("Pick a picture file to upload.");
+      expect(to).not.toContain("2 MB");
+    });
   });
 
   describe("Merge", () => {
