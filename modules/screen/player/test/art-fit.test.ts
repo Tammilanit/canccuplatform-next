@@ -69,6 +69,6 @@ describe("the player's choice of art", () => {
     const view = { game: { id: "g_1", name: "Starfall Rally", cover_url: null, icon_url: ICON, icon_width: 128 }, players: 9 }; // prettier-ignore
     const el = drawWidget("hot_game", null, view, undefined);
     expect(el.dataset.art).toBe("generated");
-    expect(el.querySelector("img.canccu-widget__icon")?.getAttribute("src")).toBe(ICON);
+    expect(el.querySelector("img.canccu-widget__game-icon")?.getAttribute("src")).toBe(ICON);
   });
 });

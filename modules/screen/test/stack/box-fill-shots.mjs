@@ -19,7 +19,7 @@ const entry = (widget, view) => ({
 }); // prettier-ignore
 
 /** A QR code's look: its three finders and a fixed scatter of modules, 21 × 21, on white. */
-const CODE = (() => {
+export const CODE = (() => {
   const on = (x, y) => {
     const finder = (fx, fy) => {
       const [dx, dy] = [x - fx, y - fy];

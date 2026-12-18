@@ -202,7 +202,7 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     if (Number.isNaN(since)) return view;
     const at = format(since, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     // Who plays, where the view names them: five avatars, the first nicks and "+N" (r6-01).
-    return { ...withWho(view, HOT_AVATARS), since_text: at };
+    return { ...withWho(view, HOT_AVATARS), since_text: at, since_line: `Surging since ${at}` };
   }
   if (type === "now_playing") return withPlayers(view);
   if (type === "playlist") {

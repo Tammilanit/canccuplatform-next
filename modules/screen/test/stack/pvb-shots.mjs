@@ -17,6 +17,7 @@ import { PVB_TOURNEY, PVB_TOURNEY_CHECKS, PVB_TOURNEY_DRAWN } from "./pvb-tourne
 import { PVB_REVEAL, PVB_REVEAL_CHECKS, PVB_REVEAL_DRAWN } from "./pvb-reveal.mjs";
 import { FRAME_CHECKS, runOfShow } from "./redesign-frames.mjs";
 import { REDESIGN_CHECKS, withChips } from "./redesign-shots.mjs";
+import { PVB_HOT, PVB_HOT_DRAWN } from "./pvb-hot-game.mjs";
 
 /** The theme the frames are drawn in; the others follow once Synthwave matches. */
 export const PVB_THEME = "synthwave";
@@ -76,6 +77,8 @@ const PVB = {
   ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, ["pulse", lobby(n)]])), // prettier-ignore
   ...PVB_TOURNEY,
   ...PVB_REVEAL,
+  // The hot game in the hero (#1265, r6-01, r6-02).
+  ...PVB_HOT,
   "pvb-r5-03-milestone-full": ["pulse", withPops("pvb-r5-03-milestone-full")],
   "pvb-r5-04-milestone-box": ["pulse", (s) => withPops("pvb-r5-04-milestone-box")(pulseBoxes("pvb-r5-04", { hero: { widget: playing(3, [5, 4, 2]) } })(s))], // prettier-ignore
 };
@@ -104,6 +107,7 @@ export const PVB_DRAWN = {
   ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--lobby"])), // prettier-ignore
   ...PVB_TOURNEY_DRAWN,
   ...PVB_REVEAL_DRAWN,
+  ...PVB_HOT_DRAWN,
   "pvb-r2-10d-pulse-rail-8-games": ".canccu-region--rail .canccu-widget--now_playing .canccu-widget__row",
   "pvb-r5-03-milestone-full": POP_DRAWN["milestone-full"],
   "pvb-r5-04-milestone-box": `.canccu-layout:has(${ROWS}) ${POP_DRAWN["milestone-party"]}`,

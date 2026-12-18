@@ -53,12 +53,13 @@ const WHO: TreeNode = sec(
 const HOT_GAME: readonly TreeNode[] = [
   el("p", "hot-head", [
     el("span", "hot-chip", [t("Hot right now")]),
-    sec("since_text", el("span", "since", [t("Surging since "), f("since_text")])),
+    // One run of text: two would be cut apart by the ellipsis in a narrow box.
+    sec("since_line", el("span", "since", [f("since_line")])),
   ]),
   sec(
     "game",
     el("div", "hot-name", [
-      sec("icon_url", img("icon_url", "icon")),
+      sec("icon_url", img("icon_url", "game-icon")),
       el("p", "hot-title", [f("name")]),
     ]),
   ),

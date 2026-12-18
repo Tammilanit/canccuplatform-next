@@ -187,9 +187,10 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     // The type scale holds in boxes: not over the layout, not in the stage, not on Ambient (its
     // large type over the background is no box), not in a hero claim drawn at hero size on purpose
     // (Screen's hero.css, tourney.css: no theme could fix it, #1256; a hero announcement steps on
-    // the scale), and only where the box has a unit (a screen).
+    // the scale), not in the hot game in the hero, drawn at its frames' sizes (#1265, hot-game.css),
+    // and only where the box has a unit (a screen).
     const unit = parseFloat(css(box.widget).getPropertyValue("--canccu-u"));
-    const ownSize = role === "hero" && box.widget.classList.contains("canccu-is-claim") && /\bcanccu-widget--(sting|title_card|photo|qr|countdown|tournament)\b/.test(box.widget.className); // prettier-ignore
+    const ownSize = role === "hero" && ((box.widget.classList.contains("canccu-is-claim") && /\bcanccu-widget--(sting|title_card|photo|qr|countdown|tournament)\b/.test(box.widget.className)) || box.widget.classList.contains("canccu-widget--hot_game")); // prettier-ignore
     const scaled = !over && role !== "backdrop" && unit > 0 && !layout.classList.contains("canccu-layout--ambient") && !ownSize; // prettier-ignore
     let edgeHit: Element | undefined;
     // A list's items ending in "…": one nick too wide at the floor may (rule 7, #1088), no more.

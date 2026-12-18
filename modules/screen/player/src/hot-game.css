@@ -12,6 +12,16 @@
   .canccu-region > .canccu-widget--hot_game {
     --canccu-hot: var(--canccu-color-status-degraded);
     --hot-fit: var(--canccu-fit, 1);
+    /* In a box, the type scale's steps (layout guard), a whole step down at each of fit-text.ts's
+       steps (`data-canccu-down`); the hero's own sizes below. */
+    --hot-type-players: var(--canccu-type-number);
+    --hot-type-title: var(--canccu-type-title);
+    --hot-type-follow: var(--canccu-type-band);
+    --hot-type-meta: var(--canccu-type-row);
+    --hot-type-who: var(--canccu-type-row);
+    --hot-type-head: var(--canccu-type-meta);
+    --hot-type-from: var(--canccu-type-meta);
+    --hot-type-small: var(--canccu-type-meta);
     container-type: size;
     display: flex;
     flex-direction: column;
@@ -20,9 +30,48 @@
     gap: 0;
     text-align: start;
     padding: calc(3.2 * var(--canccu-u)) calc(4.4 * var(--canccu-u)) calc(2.6 * var(--canccu-u));
-    box-shadow:
-      inset 0 0 0 calc(0.25 * var(--canccu-u)) var(--canccu-hot),
-      inset 0 0 calc(3 * var(--canccu-u)) color-mix(in srgb, var(--canccu-hot) 35%, transparent);
+  }
+
+  .canccu-region > .canccu-widget--hot_game[data-canccu-down="1"] {
+    --hot-type-players: var(--canccu-type-title);
+    --hot-type-title: var(--canccu-type-row);
+    --hot-type-follow: var(--canccu-type-row);
+    --hot-type-meta: var(--canccu-type-meta);
+    --hot-type-who: var(--canccu-type-meta);
+  }
+  .canccu-region > .canccu-widget--hot_game[data-canccu-down="2"] {
+    --hot-type-players: var(--canccu-type-row);
+    --hot-type-title: var(--canccu-type-meta);
+    --hot-type-follow: var(--canccu-type-meta);
+    --hot-type-meta: var(--canccu-type-meta);
+    --hot-type-who: var(--canccu-type-meta);
+  }
+  .canccu-region > .canccu-widget--hot_game:is([data-canccu-down="3"], [data-canccu-down="4"]) {
+    --hot-type-players: var(--canccu-type-meta);
+    --hot-type-title: var(--canccu-type-meta);
+    --hot-type-follow: var(--canccu-type-meta);
+    --hot-type-meta: var(--canccu-type-meta);
+    --hot-type-who: var(--canccu-type-meta);
+  }
+
+  /* A hero with the frames' room (the Pulse hero; the size at which the facts and the QR stand
+     side by side, hot-game-follow.css) draws the frames' sizes, past the scale's display step on
+     purpose (the layout guard lets the hero's hot game off the scale), the frames' px over 10. A
+     smaller hero keeps the type scale. Set on its parts: a container query cannot style its box. */
+  @container (height >= 64vmin) and (width >= 96vmin) {
+    .canccu-region[data-role="hero"] > .canccu-widget--hot_game > * {
+      --hot-type-players: max(calc(25 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-title: max(calc(11.8 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-follow: max(calc(4.6 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-meta: max(calc(6 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-who: max(calc(4 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-head: max(calc(3 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-from: max(calc(3.6 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-small: max(calc(3.3 * var(--canccu-u) * var(--hot-fit)), var(--hot-floor));
+      --hot-type-initial: max(0.9em, var(--hot-floor));
+      /* The hall's floor (the stack's readability check): a smaller hero steps down to it, no lower. */
+      --hot-floor: 2.5vmin;
+    }
   }
 
   /* The frame's scrim: dark where the text stands, the picture clear on the right. */
@@ -37,17 +86,19 @@
     );
   }
 
+  /* Since when goes under the chip where the box is too narrow for both on one line. */
   .canccu-widget__hot-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: calc(2.2 * var(--canccu-u));
+    gap: calc(1 * var(--canccu-u)) calc(2.2 * var(--canccu-u));
     min-width: 0;
     margin: 0;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     white-space: nowrap;
-    font-size: calc(3 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-head);
   }
   .canccu-widget__hot-chip {
     flex: none;
@@ -56,16 +107,28 @@
     background: var(--canccu-hot);
     color: var(--canccu-color-background);
   }
+  /* The frame's flame: a drop, as on Playing now's hot row (hot-game-follow.css). */
   .canccu-widget__hot-chip::before {
-    content: "▲ ";
-    font-size: 0.7em;
-    vertical-align: 0.1em;
+    content: "";
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-inline: 0.1em 0.6em;
+    border-radius: 50% 0 50% 50%;
+    background: currentcolor;
+    transform: translateY(-0.05em) rotate(-45deg);
   }
   .canccu-widget--hot_game .canccu-widget__since {
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--canccu-hot);
     text-shadow: 0 0 0.5em color-mix(in srgb, var(--canccu-hot) 50%, transparent);
+  }
+  /* A narrow box keeps the chip alone on its line: since when stays in "up from 3 at 22:31". */
+  @container (width < 70vmin) {
+    .canccu-widget--hot_game .canccu-widget__since {
+      display: none;
+    }
   }
 
   .canccu-widget__hot-name {
@@ -76,7 +139,7 @@
     margin-block-start: calc(2 * var(--canccu-u));
   }
   /* The small icon at its real size, never upscaled (Q1): only where the art is generated. */
-  .canccu-widget__icon {
+  .canccu-widget__game-icon {
     display: none;
     flex: none;
     max-width: calc(13 * var(--canccu-u) * var(--hot-fit));
@@ -88,18 +151,17 @@
       0 0 calc(2.6 * var(--canccu-u)) color-mix(in srgb, var(--canccu-hot) 55%, transparent);
     image-rendering: pixelated;
   }
-  .canccu-widget--hot_game[data-art="generated"] .canccu-widget__icon {
+  .canccu-widget--hot_game[data-art="generated"] .canccu-widget__game-icon {
     display: block;
   }
+  /* A long name wraps between words, never cut nor clipped (a clip drew its glow as a dark box):
+     fit-text.ts steps the box down while it runs past its foot. */
   .canccu-widget__hot-title {
+    text-wrap: balance;
     flex: 1;
     min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-family: var(--canccu-font-display, inherit);
-    font-size: calc(11.8 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-title);
     line-height: 1.05;
     text-shadow:
       0 0 0.3em color-mix(in srgb, var(--canccu-hot) 55%, transparent),
@@ -128,7 +190,7 @@
   .canccu-widget__hot-players {
     flex: none;
     font-family: var(--canccu-font-numbers, var(--canccu-font-display, inherit));
-    font-size: calc(25 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-players);
     line-height: 0.86;
     color: var(--canccu-hot);
     text-shadow:
@@ -145,7 +207,7 @@
   .canccu-widget__hot-meta {
     white-space: nowrap;
     font-weight: 700;
-    font-size: calc(6 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-meta);
     line-height: 1.05;
   }
   .canccu-widget__hot-meta > .canccu-widget__rise {
@@ -161,7 +223,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--canccu-color-text-muted);
-    font-size: calc(3.6 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-from);
   }
 
   /* Who plays: five letter avatars, the first nicks and "+N" (playing-people.ts). */
@@ -172,7 +234,7 @@
     min-width: 0;
     margin: calc(2.6 * var(--canccu-u) * var(--hot-fit)) 0 0;
     font-weight: 700;
-    font-size: calc(4 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-who);
     white-space: nowrap;
   }
   .canccu-widget__hot-who > .canccu-widget__avatars {
@@ -188,7 +250,7 @@
     border-radius: 50%;
     border: 0.08em solid color-mix(in srgb, var(--canccu-color-text) 70%, transparent);
     background: color-mix(in srgb, var(--canccu-color-primary) 35%, var(--canccu-color-surface));
-    font-size: 0.9em;
+    font-size: var(--hot-type-initial, 1em);
   }
   .canccu-widget__hot-who .canccu-widget__avatar:first-child {
     margin-inline-start: 0;
@@ -214,7 +276,7 @@
   .canccu-widget__bars-label {
     margin: 0 0 calc(0.8 * var(--canccu-u));
     color: var(--canccu-color-text-muted);
-    font-size: calc(3.3 * var(--canccu-u) * var(--hot-fit));
+    font-size: var(--hot-type-small);
     white-space: nowrap;
   }
   .canccu-widget__bars {
@@ -272,102 +334,5 @@
   }
   .canccu-widget__hot-bar--10 {
     --hot-level: 10;
-  }
-
-  /* "Follow it": the QR to the game's hub page (L1 A), a push when it is hot. */
-  .canccu-widget__follow {
-    flex: none;
-    align-self: flex-end;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: calc(0.8 * var(--canccu-u));
-    width: calc(30 * var(--canccu-u) * var(--hot-fit));
-    margin: 0;
-    padding: calc(2 * var(--canccu-u)) calc(2 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border-radius: calc(2 * var(--canccu-u));
-    border: calc(0.2 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-accent) 65%, transparent);
-    background: color-mix(in srgb, var(--canccu-color-background) 84%, transparent);
-    box-shadow: 0 0 calc(3 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-accent) 30%, transparent);
-  }
-  .canccu-widget__follow-code {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    padding: calc(1 * var(--canccu-u));
-    border-radius: calc(1.2 * var(--canccu-u));
-    background: #fff;
-  }
-  .canccu-widget__follow-label {
-    font-weight: 700;
-    font-size: calc(4.6 * var(--canccu-u) * var(--hot-fit));
-    line-height: 1.1;
-    color: var(--canccu-color-accent);
-    white-space: nowrap;
-  }
-  .canccu-widget__follow-sub {
-    margin: 0;
-    color: var(--canccu-color-text-muted);
-    font-size: calc(3.3 * var(--canccu-u) * var(--hot-fit));
-    line-height: 1.1;
-    white-space: nowrap;
-  }
-
-  .canccu-widget--hot_game > .canccu-widget__drain {
-    flex: none;
-    margin-block: calc(1.6 * var(--canccu-u)) 0;
-  }
-  .canccu-widget--hot_game > .canccu-widget__drain > .canccu-widget__bar {
-    height: calc(0.8 * var(--canccu-u));
-    background:
-      linear-gradient(90deg, var(--canccu-hot), color-mix(in srgb, var(--canccu-hot) 70%, #ff6a3d))
-        0 0 / calc((1 - var(--canccu-progress, 0)) * 100%) 100% no-repeat,
-      color-mix(in srgb, var(--canccu-color-border) 60%, transparent);
-  }
-
-  /*
-   * A smaller box (the rail, a Dashboard box): the facts and the QR take turns as two views
-   * (PO 2026-12-13), each with the whole width; in the hero at 1920 and 2560 both fit.
-   */
-  @container (height < 64vmin) or (width < 96vmin) {
-    .canccu-widget--hot_game[data-hot-page="follow"] .canccu-widget__hot-facts,
-    .canccu-widget--hot_game:not([data-hot-page="follow"]) .canccu-widget__follow {
-      display: none;
-    }
-    .canccu-widget--hot_game .canccu-widget__follow {
-      align-self: center;
-      flex-direction: row;
-      width: auto;
-      height: 100%;
-      gap: calc(2.4 * var(--canccu-u));
-    }
-    .canccu-widget--hot_game .canccu-widget__follow-code {
-      width: auto;
-      height: 100%;
-    }
-  }
-}
-
-/* The gold box around the hot game (r6-01): its region's border while it shows. */
-@layer canccu-base {
-  .canccu-region:has(> .canccu-widget--hot_game:is(.canccu-is-active, .canccu-is-claim)) {
-    border-color: var(--canccu-color-status-degraded);
-  }
-}
-
-/* The large picture drifts slowly while the hold lasts; still at "none" and with reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  body:is(.canccu-motion--calm, .canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--hot_game[data-art="picture"]
-    > .canccu-widget__art {
-    animation: canccu-hot-drift calc(60s / var(--canccu-fx-speed, 1)) linear both;
-    transform-origin: 70% 60%;
-  }
-}
-@keyframes canccu-hot-drift {
-  to {
-    transform: scale(1.06) translate(-1%, -0.8%);
   }
 }
