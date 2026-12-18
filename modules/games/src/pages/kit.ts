@@ -1,0 +1,179 @@
+/**
+ * What the Games pages share (#1267): the hub's frame and look (the event's theme through
+ * theming's tokens.css for the `hub` surface, as the Food and Play pages), the static files, and
+ * the pages' answers when something is refused or down. Until the App track's tab bar exists the
+ * pages are linked from the hub's front page (Q4); the bar here holds only pages that exist.
+ */
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { KitError, eventPageCsp, newNonce } from "@canccu/kit";
+import type { TenantContext } from "@canccu/kit";
+import { html, icon } from "@canccu/ui";
+import type { Html, Slot } from "@canccu/ui";
+import type { AppDeps } from "../http.js";
+
+export const SIGN_IN = "/admin/sign-in";
+/** Caddy strips this prefix, so the module's own page paths start at `/`. */
+export const PREFIX = "/games/";
+const STATIC = new URL("../../static/", import.meta.url);
+
+/** Where a guest signs in to come back to `path` (a path under the Games pages). */
+export const signInTo = (path = PREFIX): string => `${SIGN_IN}?next=${encodeURIComponent(path)}`;
+
+/** The hub's bar: Now and Games, the other pages behind More (Food and Play when they are on). */
+function frame(event: string, ctx: TenantContext | null, signedIn: boolean, back: string): Html {
+  const on = (m: string) => ctx?.flags[`${m}.enabled`] !== false;
+  return html`<header class="games-frame">
+    <a class="games-frame__event" href="/"
+      ><img class="games-frame__logo" src="/theming/logo" alt="" /><span class="games-frame__name"
+        >${event}</span
+      ></a
+    >
+    <nav class="games-hubbar" aria-label="The hub">
+      <a class="games-hubbar__item" href="/">${icon("pulse")}<span>Now</span></a>
+      <a class="games-hubbar__item" href="${PREFIX}" aria-current="page"
+        >${icon("flag")}<span>Games</span></a
+      >
+      <button class="games-hubbar__item" type="button" popovertarget="games-more">
+        ${icon("more")}<span>More</span>
+      </button>
+      <div class="games-more" id="games-more" popover>
+        ${on("pizza") ? html`<a href="/pizza/">Food</a>` : ""}
+        ${on("tournament") ? html`<a href="/notify/play">Play</a>` : ""}
+        <a href="/notify/privacy">Privacy</a>
+        ${
+          signedIn
+            ? html`<form method="post" action="/admin/sign-out">
+                <button type="submit">Sign out</button>
+              </form>`
+            : html`<a href="${signInTo(back)}">Sign in</a>`
+        }
+      </div>
+    </nav>
+  </header>`;
+}
+
+export interface PageOptions {
+  title: string;
+  /** What the page is about, under its title. */
+  lead?: Slot;
+  back?: { href: string; label: string };
+  body: Slot;
+  signedIn: boolean;
+  status?: number;
+}
+
+/** A Games page in the hub's frame. */
+export async function hubPage(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  deps: AppDeps,
+  o: PageOptions,
+): Promise<FastifyReply> {
+  const nonce = newNonce();
+  const event = await deps.tenants
+    .event(request.headers.host, request.headers.cookie)
+    .catch(() => null);
+  const back = o.back
+    ? html`<a class="games-back" href="${o.back.href}">‹ ${o.back.label}</a>`
+    : "";
+  const doc = html`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>${o.title}${event?.name ? ` · ${event.name}` : ""}</title>
+        <link rel="stylesheet" href="${PREFIX}static/ui.css" />
+        <link rel="stylesheet" href="/theming/current/tokens.css" />
+        <link rel="stylesheet" href="${PREFIX}static/games.css" />
+      </head>
+      <body class="canccu-page canccu-surface canccu-surface--hub games-hub">
+        ${frame(event?.name ?? "Event", request.tenant, o.signedIn, `${PREFIX}${request.url.replace(/^\//, "")}`)}
+        <main class="games-hub__main">
+          ${back}
+          <h1 class="games-hub__title">${o.title}</h1>
+          ${o.lead ? html`<p class="games-hub__lead">${o.lead}</p>` : ""} ${o.body}
+        </main>
+      </body>
+    </html>`;
+  return reply
+    .type("text/html; charset=utf-8")
+    .header("content-security-policy", eventPageCsp(nonce, request.hostname, { page: "surface" }))
+    .header("cache-control", "no-store")
+    .header("x-content-type-options", "nosniff")
+    .status(o.status ?? 200)
+    .send(doc.toString());
+}
+
+/** A state in place of a page's content: a mark, a title, a sentence and maybe an action. */
+export const state = (mark: string, title: string, text: Slot, action: Slot = ""): Html =>
+  html`<div class="games-state">
+    <span class="games-state__mark" aria-hidden="true">${mark}</span>
+    <h2>${title}</h2>
+    <p>${text}</p>
+    ${action}
+  </div>`;
+
+/** Games is down (E2, sheet 10): the page says so plainly; nothing else breaks. */
+export const downState = (): Html =>
+  state(
+    "!",
+    "Games can't be shown",
+    "Try again in a minute. Your follows are safe and alerts still arrive.",
+    html`<a class="canccu-button canccu-button--primary" href="${PREFIX}">Try again</a>`,
+  );
+
+/** The pages' refusals: off at this event, a guest kept out, or down. */
+export async function pageError(
+  err: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  deps: AppDeps,
+): Promise<FastifyReply> {
+  const signedIn = request.headers.cookie?.includes("canccu_session=") === true;
+  if (err instanceof KitError && (err.status === 401 || err.status === 403))
+    return reply.redirect(signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`), 303);
+  if (err instanceof KitError && err.status === 404)
+    return hubPage(request, reply, deps, {
+      title: "Games",
+      signedIn,
+      status: 404,
+      body: state("?", "Games are not at this event", "The organisers have not switched Games on."),
+    });
+  deps.log.error({ err }, "a Games page failed");
+  return hubPage(request, reply, deps, {
+    title: "Games",
+    signedIn,
+    status: 503,
+    body: downState(),
+  });
+}
+
+const TYPES: Record<string, string> = {
+  "ui.css": "text/css; charset=utf-8",
+  "games.css": "text/css; charset=utf-8",
+};
+const files = new Map<string, Promise<Buffer>>();
+
+/** ui.css is packages/ui's own, so these pages look like every other platform page. */
+export async function staticFile(name: string, reply: FastifyReply): Promise<FastifyReply> {
+  const type = TYPES[name];
+  if (type === undefined) throw new KitError(undefined, { status: 404, code: "not_found" });
+  let bytes = files.get(name);
+  if (bytes === undefined) {
+    const path =
+      name === "ui.css"
+        ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+        : new URL(name, STATIC);
+    bytes = readFile(path).catch((err: unknown) => {
+      files.delete(name);
+      throw err;
+    });
+    files.set(name, bytes);
+  }
+  return reply
+    .type(type)
+    .header("cache-control", "no-cache")
+    .send(await bytes);
+}

@@ -1,0 +1,549 @@
+/* The hub's Games pages (#1267; plan-hub-games, the pack's sheets 02, 03, 04 and 10): the hub's
+   frame as the Food pages draw it, a ranked list (L2 A: the order is the information), the hot
+   card and a game's hero. Phone first, one column; on a desktop the hot card and Following share
+   the top, the lists sit side by side, and a game's page puts the follow and the notes at its
+   right (amendment 5: equal on PC and phone). Colours only from ui.css's tokens, so the pages
+   take the event's theme. */
+
+.games-hub {
+  margin: 0;
+  min-height: 100vh;
+  padding-bottom: 4.5rem;
+}
+
+/* The event's header: its logo and name lead back to the front door. */
+.games-frame {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.games-frame__event {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.games-frame__logo {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--canccu-radius);
+  object-fit: contain;
+}
+.games-frame__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The hub's bar: at a phone's foot. */
+.games-hubbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-around;
+  padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom));
+  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  background: var(--canccu-color-surface);
+}
+.games-hubbar__item {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  min-width: 4rem;
+  min-height: 3rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--canccu-radius);
+  background: none;
+  color: var(--canccu-ink-muted);
+  font: inherit;
+  font-size: var(--canccu-text-xs);
+  text-decoration: none;
+  cursor: pointer;
+}
+.games-hubbar__item[aria-current="page"] {
+  color: var(--canccu-ink-primary);
+  font-weight: 600;
+}
+.games-hubbar__item:focus-visible,
+.games-star__button:focus-visible,
+.games-row__link:focus-visible {
+  outline: 2px solid var(--canccu-color-primary);
+  outline-offset: 2px;
+}
+.games-more {
+  inset: auto 0.5rem 4.25rem auto;
+  margin: 0;
+  min-width: 12rem;
+  padding: 0.5rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: calc(var(--canccu-radius) * 1.5);
+  background: var(--canccu-color-surface);
+  color: var(--canccu-color-text);
+}
+.games-more a,
+.games-more button {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.games-more form {
+  margin: 0;
+}
+
+.games-hub__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+}
+.games-hub__title {
+  margin: 0;
+  font-size: var(--canccu-text-xl);
+  font-weight: 700;
+}
+.games-hub__lead {
+  margin: -0.5rem 0 0;
+  color: var(--canccu-ink-muted);
+}
+.games-back {
+  color: var(--canccu-ink-primary);
+  font-size: var(--canccu-text-sm);
+  text-decoration: none;
+}
+.games-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The search: one field and its button; the results take the page under it. */
+.games-search {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+}
+.games-search .canccu-input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2.25rem;
+}
+.games-search__clear {
+  position: absolute;
+  right: 6.5rem;
+  align-self: center;
+  color: var(--canccu-ink-muted);
+  text-decoration: none;
+}
+
+.games-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.games-section__title {
+  margin: 0 0 0.25rem;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.games-section__note,
+.games-empty {
+  margin: 0.25rem 0 0;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+
+/* The ranked list: one line per game, parted by a hairline, never framed. */
+.games-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.games-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.games-row:first-child {
+  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+}
+.games-row__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.5rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+.games-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.games-row__text b,
+.games-row__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.games-row__text small {
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.games-thumb {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--canccu-radius);
+  object-fit: cover;
+}
+.games-thumb--letters {
+  display: grid;
+  place-items: center;
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+  font-size: var(--canccu-text-sm);
+  font-weight: 700;
+}
+
+/* The follow star: one tap, its state in its shape and colour. */
+.games-star {
+  margin: 0;
+}
+.games-star__button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--canccu-ink-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.games-star__button::before {
+  content: "☆";
+}
+.games-star__button--on {
+  color: var(--canccu-color-accent);
+}
+.games-star__button--on::before {
+  content: "★";
+}
+
+/* The hot game: the picture as its ground, the name and the count big. */
+.games-top {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.games-hot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 11rem;
+  overflow: hidden;
+  border-radius: calc(var(--canccu-radius) * 2);
+  background: linear-gradient(
+    135deg,
+    var(--canccu-color-primary),
+    color-mix(in srgb, var(--canccu-color-accent) 70%, var(--canccu-color-primary))
+  );
+  color: #fff;
+  text-decoration: none;
+}
+.games-hot__ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.games-hot__ground--blur img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(24px) saturate(1.4);
+  opacity: 0.6;
+  mix-blend-mode: luminosity;
+}
+.games-hot__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 1rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+}
+.games-hot__kicker {
+  font-size: var(--canccu-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.games-hot__name {
+  font-size: var(--canccu-text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.games-hot__count b {
+  font-size: var(--canccu-text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.games-signin,
+.games-follow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: calc(var(--canccu-radius) * 1.5);
+  background: var(--canccu-tint);
+}
+.games-signin p,
+.games-follow p {
+  margin: 0;
+}
+.games-follow {
+  justify-content: flex-start;
+}
+
+/* The states (sheet 10): a mark, a title and a sentence, centred in the page. */
+.games-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.games-state h2,
+.games-state p {
+  margin: 0;
+}
+.games-state p {
+  max-width: 22rem;
+  color: var(--canccu-ink-muted);
+}
+.games-state__mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+  font-size: var(--canccu-text-xl);
+  font-weight: 700;
+}
+
+/* One game: the hero, the count, the store and the wiki; then the follow, who plays, the notes. */
+.games-game,
+.games-game__main,
+.games-game__side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.games-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border-radius: calc(var(--canccu-radius) * 2);
+  background: linear-gradient(
+    135deg,
+    var(--canccu-color-primary),
+    color-mix(in srgb, var(--canccu-color-accent) 70%, var(--canccu-color-primary))
+  );
+}
+.games-hero__cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.games-hero__blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.4);
+  opacity: 0.55;
+  mix-blend-mode: luminosity;
+}
+/* The icon at its real size, never upscaled (the L3 note). */
+.games-hero__icon {
+  position: relative;
+  max-width: 50%;
+  max-height: 70%;
+  width: auto;
+  height: auto;
+  border-radius: calc(var(--canccu-radius) * 1.5);
+}
+.games-game__count {
+  margin: -0.25rem 0 0;
+  color: var(--canccu-ink-muted);
+}
+.games-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.games-links__lan {
+  margin: -0.25rem 0 0;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-sm);
+}
+.games-players__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.games-players__names li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--canccu-tint);
+  font-size: var(--canccu-text-sm);
+}
+.games-players__names .games-players__more {
+  background: none;
+  color: var(--canccu-ink-muted);
+}
+.games-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-radius: calc(var(--canccu-radius) * 1.5);
+}
+.games-notes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+}
+.games-notes__title {
+  font-weight: 700;
+}
+.games-notes__tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--canccu-tint);
+  color: var(--canccu-ink-primary);
+  font-size: var(--canccu-text-xs);
+}
+.games-notes__body > :first-child {
+  margin-top: 0;
+}
+.games-notes__body > :last-child {
+  margin-bottom: 0;
+}
+.games-notes__body h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--canccu-text-lg);
+}
+.games-notes__foot {
+  margin: 0;
+  color: var(--canccu-ink-muted);
+  font-size: var(--canccu-text-xs);
+}
+
+@media (min-width: 60rem) {
+  .games-hub {
+    padding-bottom: 2rem;
+  }
+  .games-frame {
+    padding: 0.75rem 2rem;
+  }
+  .games-hubbar {
+    position: static;
+    margin-left: auto;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .games-hubbar__item {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    font-size: var(--canccu-text-sm);
+  }
+  .games-hubbar__item[aria-current="page"] {
+    background: var(--canccu-tint);
+  }
+  .games-more {
+    inset: 3.5rem 2rem auto auto;
+  }
+  .games-hub__main {
+    max-width: 64rem;
+    padding: 1.5rem 2rem 2rem;
+  }
+  .games-search {
+    max-width: 32rem;
+  }
+  /* The hot game and the games you follow share the top row (sheet 03). */
+  .games-top,
+  .games-columns,
+  .games-game {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+  }
+  .games-top > *,
+  .games-columns > * {
+    flex: 1 1 0;
+  }
+  .games-columns {
+    display: flex;
+  }
+  .games-game__main {
+    flex: 3 1 0;
+  }
+  .games-game__side {
+    flex: 2 1 0;
+  }
+}

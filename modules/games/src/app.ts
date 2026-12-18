@@ -7,11 +7,20 @@ import { artRoutes } from "./art.js";
 import { routes } from "./routes.js";
 import { linkRoutes } from "./routes-links.js";
 import { internalRoutes } from "./routes-internal.js";
+import { pageRoutes } from "./pages/index.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
   const app = Fastify({ logger: false, trustProxy: (_address: string, hop: number) => hop === 0 });
   install(app, { health: deps.health });
+  // The Games pages' follow stars are plain forms; they carry nothing but their address.
+  app.addContentTypeParser(
+    "application/x-www-form-urlencoded",
+    { parseAs: "string", bodyLimit: 4096 },
+    (_request, _body, done) => {
+      done(null, {});
+    },
+  );
   // Internal paths name their tenant in `tenant_id`: the Host is the module's own, never an event's.
   void app.register((internal, _opts, done) => {
     installServiceIdentity(internal, deps.service);
@@ -23,6 +32,11 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     routes(event, deps);
     linkRoutes(event, deps);
     artRoutes(event, deps);
+    // Their own scope, so a page's refusal is a page and the API's stays JSON.
+    void event.register((pages, _o, next) => {
+      pageRoutes(pages, deps);
+      next();
+    });
     done();
   });
   return app;

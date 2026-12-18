@@ -28,6 +28,7 @@ import {
 import { buildApp } from "./app.js";
 import { sweepArt } from "./art.js";
 import { tenantsAudit } from "./audit.js";
+import { httpPerson } from "./person.js";
 import { ValkeyCache } from "./cache.js";
 import { handleBotEvent, handlePlatformEvent, handleTenantEvent } from "./consumer.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
@@ -113,6 +114,8 @@ async function main(): Promise<void> {
   // The demo's stand-in for Discord's list (O5): CI's stack never fetches the real one.
   const listFile = process.env.CANCCU_GAMES_LIST_FILE;
   const source = listFile ? fileSource(listFile) : discordSource();
+  const botUrl = process.env.CANCCU_BOT_URL ?? "http://bot:8080";
+  const notifyUrl = process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080";
   const deps = {
     db,
     outbox,
@@ -120,12 +123,8 @@ async function main(): Promise<void> {
     tenants,
     service,
     audit: tenantsAudit(tenantsUrl, service),
-    reads: httpReads({
-      botUrl: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
-      notifyUrl: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
-      service,
-      log,
-    }),
+    reads: httpReads({ botUrl, notifyUrl, service, log }),
+    person: httpPerson({ botUrl, notifyUrl, log }),
     cache,
     files: { dir: FILES_ROOT, storage: tenantsStorage(tenantsUrl, service) },
     art: {

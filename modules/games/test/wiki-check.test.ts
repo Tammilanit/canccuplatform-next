@@ -39,8 +39,9 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
     return r.json<{ lan: boolean; lan_approved: boolean }>();
   };
   const check = (tenant = "demo") => withTenant(tenant, () => runWikiCheck(w.deps, tenant));
+  // As a member reads it: a guest gets no wiki link (#1267).
   const wiki = async (id: string, host = "demo.test") =>
-    (await w.call(null, "GET", `/api/games/catalogue/${id}`, undefined, host)).json<G>().wiki;
+    (await w.call("member", "GET", `/api/games/catalogue/${id}`, undefined, host)).json<G>().wiki;
 
   beforeEach(async () => {
     await pool.query(`${TRUNCATE}, games_list`);

@@ -42,7 +42,8 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
 
   const get = async (who: string | null, url: string, host = "demo.test") => {
     const r = await w.call(who, "GET", url, undefined, host);
-    return { status: r.statusCode, page: r.body, headers: r.headers };
+    // The text as a browser shows it: the page escapes an apostrophe in a slot.
+    return { status: r.statusCode, page: r.body.replaceAll("&#39;", "'"), headers: r.headers };
   };
   const form = (who: string | null, url: string) =>
     w.app.inject({
@@ -66,7 +67,13 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
   describe("the list", () => {
     beforeEach(async () => {
       await minute(["Racing League", 2], ["Space Pilots", 1], ["Pixel Painter", 1]);
-      w.played.set("demo", new Map([[RACING, 41 * 60], [PILOTS, 120]]));
+      w.played.set(
+        "demo",
+        new Map([
+          [RACING, 41 * 60],
+          [PILOTS, 120],
+        ]),
+      );
     });
 
     it("Main games lead in their order, then the most played here", async () => {
@@ -222,7 +229,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(status).toBe(200);
       expect(page).toContain("Dungeon Delvers");
       expect(page).toContain("Not played here yet");
-      expect(page).toContain(`action="/games/${DELVERS}/follow"`);
+      expect(page).toContain(`action="/games/${DELVERS}/follow?back=game"`);
     });
 
     it("an ignored game is 'not listed here' and never named", async () => {
@@ -237,9 +244,9 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
 
     it("a merged game opens the game it went into, with one line that says so", async () => {
       await minute(["Space Pilots", 1]);
-      const { revision } = (
-        await w.call("admin", "GET", `/api/games/catalogue/${PILOTS}`)
-      ).json<{ revision: number }>();
+      const { revision } = (await w.call("admin", "GET", `/api/games/catalogue/${PILOTS}`)).json<{
+        revision: number;
+      }>();
       await w.call("admin", "POST", `/api/games/catalogue/${PILOTS}/merge`, {
         into: RACING,
         revision,

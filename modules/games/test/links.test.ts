@@ -231,7 +231,7 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         pattern_typed: false,
         lan: false,
       });
-      expect((await game(PILOTS, null)).wiki).toEqual({
+      expect((await game(PILOTS, "member")).wiki).toEqual({
         url: "https://wiki.example.org/wiki/Space_Pilots",
         source: "pattern",
         lan: false,
@@ -252,7 +252,7 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         pattern: "https://wiki.example.org/games/{Game_Name}.html",
       });
       expect(typed.json()).toMatchObject({ pattern_typed: true });
-      expect((await game(BLOCKS, null)).wiki?.url).toBe(
+      expect((await game(BLOCKS, "member")).wiki?.url).toBe(
         "https://wiki.example.org/games/Block_Builders.html",
       );
       const bad = await setWiki({ pattern: "https://wiki.example.org/games/" });
@@ -260,9 +260,9 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
     });
 
     it("no pattern, or no wiki page: the main page; no main page: no link", async () => {
-      expect((await game(RACING, null)).wiki).toBeNull();
+      expect((await game(RACING, "member")).wiki).toBeNull();
       await setWiki({ main_url: "https://wiki.example.org/wiki/Main_Page" });
-      expect((await game(RACING, null)).wiki).toEqual({
+      expect((await game(RACING, "member")).wiki).toEqual({
         url: "https://wiki.example.org/wiki/Main_Page",
         source: "main",
         lan: false,
@@ -280,8 +280,8 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         wiki: { url: "https://wiki.example.org/wiki/Main_Page", source: "main" },
       });
       await setWiki({ main_url: null, pattern: "https://wiki.example.org/wiki/{Game_Name}" });
-      expect((await game(RACING, null)).wiki).toBeNull();
-      expect((await game(PILOTS, null)).wiki?.source).toBe("pattern");
+      expect((await game(RACING, "member")).wiki).toBeNull();
+      expect((await game(PILOTS, "member")).wiki?.source).toBe("pattern");
     });
 
     it("the crew replaces a game's link, and takes the change back", async () => {
@@ -320,7 +320,7 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         pattern: "http://wiki.lan.example.org/wiki/{Game_Name}",
       });
       expect(r.json()).toMatchObject({ lan: true, lan_approved: false });
-      expect((await game(RACING, null)).wiki?.lan).toBe(true);
+      expect((await game(RACING, "member")).wiki?.lan).toBe(true);
     });
   });
 
