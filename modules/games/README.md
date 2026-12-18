@@ -13,6 +13,7 @@ The games module serves [contracts/games.md](../../contracts/games.md): the even
 - **The wiki link** (`wiki.ts`, `wiki-check.ts`): the event's wiki setting under the settings rights, the pattern found from an example page, each game's link and the crew's choice, and the daily check of each generated link through kit-ts `checkOutbound` (public addresses only, unless a superadmin approved the LAN hostname), one page a second, no redirect followed, the status only.
 - **Surges** (`surge-rule.ts`, `surges.ts`, `preview.ts`; #1263, G4): each `bot.activities.counted` minute's players per active game are kept for 48 hours (`games_minutes`) and run once through the rising rule (U4 B): at least `surge_threshold` players and up by `surge_rise` within 10 minutes, then the cool-down; two counted minutes below end it. The settings come from admin (`games` module settings). `GET /api/games/surges/preview` replays the last 24 hours under given settings (O2).
 - **The `game` topic** (`topic.ts`): registered with Notify at start, so a game's followers hear "<game> is hot"; it expires when the surge ends or after 30 minutes.
+- **The organiser's Games page** (`src/pages/`, `static/`; #1266, G6, [contracts/games.md](../../contracts/games.md#the-organisers-page)): `/games/crew` in the organiser shell (packages/ui), with Main games, Most played here, Ignored and the Wiki panel (`crew.ts`, `views.ts`, `wiki-panel.ts`), a game's Links and notes, Change art and Merge as pages of their own (`game.ts`, `game-views.ts`), and the Hot games tab (`hot.ts`, `hot-views.ts`) with admin's settings and the 24-hour preview. Every action is a plain form sent on to the API as the person (`kit.ts`, `viaApi`), or to admin's settings API for the hot games settings; `static/games.js` only adds drag to order and the preview on change. Each part shows only to whoever holds its right. Who ignored a game (`ignored_by`, its name then) is the module's one piece of personal data: a user's deletion and the event's personal retention clear it.
 - **The bot's reads** (`routes-internal.ts`): the list by version, and the event's entries with their status.
 - **Lifecycle** (`consumer.ts`): clone copies entries, Main games, the ignore list, merges, store links, notes, wiki choices, the wiki setting and a snapshot of the order (D6 A), and the new event copies its art again; a deleted event's rows and art go (E9); an archived event is read-only (409 `event_archived`); `games.enabled` off answers 404 and takes no new entries.
 
@@ -22,10 +23,10 @@ The games module serves [contracts/games.md](../../contracts/games.md): the even
 npm ci && npm run lint && npm run typecheck && npm test
 ```
 
-Run `npm ci` in `packages/kit-ts` first (`scripts/check-module games` does it all). The tests need Postgres: `CANCCU_DATABASE_URL` naming a database whose name ends in `_test`; without it they are skipped.
+Run `npm ci` in `packages/kit-ts` and `packages/ui` first (`scripts/check-module games` does it all). The tests need Postgres: `CANCCU_DATABASE_URL` naming a database whose name ends in `_test`; without it they are skipped.
 
 ## Environment
 
 `CANCCU_DATABASE_URL`, `CANCCU_MIGRATE_DATABASE_URL` (the migration role), `CANCCU_TENANTS_URL`, plus the kit's `CANCCU_MODULE`, `CANCCU_VERSION`, `CANCCU_VALKEY_URL`, `CANCCU_ADMIN_URL`, `CANCCU_SERVICE_KEY`. The shared files volume at `/files` (art copies). Optional: `CANCCU_BOT_URL` and `CANCCU_NOTIFY_URL` (default the stack's), `CANCCU_GAMES_LIST_FILE` (a stand-in for Discord's list), `CANCCU_SIGNIN_HOSTNAME`, `CANCCU_SUPERADMIN_HOSTNAME`, `CANCCU_IP_MODE=demo` (only with version `dev`).
 
-Through Caddy: `/api/games/health` and the contract's `/api/games/…` paths. `/internal/games/…` is reached only on the stack's network.
+Through Caddy: `/api/games/health`, the contract's `/api/games/…` paths and the Games page under `/games/` (prefix stripped). `/internal/games/…` is reached only on the stack's network.

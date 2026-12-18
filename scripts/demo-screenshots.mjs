@@ -89,6 +89,7 @@ import {
 import { gridsListed, gridsShots } from "./demo-screenshots-grids.mjs";
 import { pizzaListed, pizzaShots } from "./demo-screenshots-pizza.mjs";
 import { tournamentListed, tournamentShots } from "./demo-screenshots-tournament.mjs";
+import { gamesListed, gamesShots } from "./demo-screenshots-games.mjs";
 import {
   DEVICE_PAGES,
   devicesShots,
@@ -205,7 +206,7 @@ if (opts["dry-run"]) {
           ...gridsListed(at),
         ]
       : []),
-    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []),
+    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), ...(want("games") ? gamesListed(at) : []), // prettier-ignore
     ...(want("guard") ? guardListed(guardThemes(part)) : []), ...(want("fit") ? guardListed(undefined, true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {
@@ -380,6 +381,7 @@ try {
   // The Food pages (step 5), on an order they take from open to done.
   if (want("pizza")) await pizzaShots(run);
   if (want("tournament")) await tournamentShots(run);
+  if (want("games")) await gamesShots(run); // #1266: on the Main games, ignore and note it makes
 } finally {
   await browser.close();
   await removeMade(demo, fail);

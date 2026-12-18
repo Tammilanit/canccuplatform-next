@@ -18,6 +18,8 @@ export const GROUPS = [
   "tournament",
   // The bot's pages: the Discord page (#765) and the bind's result on the sign-in host (#761).
   "bot",
+  // The organiser's Games page (#1266).
+  "games",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
   "dev-seed",
   // Not a surface: the layout guard's checks of every shipped theme, no shot (#1007).
@@ -44,6 +46,7 @@ const PAGE_GROUPS = [
   ["/moments/", "moments"],
   ["/pizza/", "pizza"],
   ["/tournament/", "tournament"],
+  ["/games/", "games"],
   ["/screen/", "screens"],
   ["/api/bot/", "bot"],
   ["/bot/", "bot"],
@@ -67,7 +70,7 @@ export function groupOf(path) {
 export const SHARDS = [
   {
     shard: "pages",
-    groups: ["admin", "agenda", "notify", "theming", "moments", "bot"],
+    groups: ["admin", "agenda", "notify", "theming", "moments", "bot", "games"],
   },
   { shard: "screens", groups: ["screens"] },
   { shard: "studio", groups: ["screen-studio"] },
@@ -130,6 +133,7 @@ const MAP = [
   ["modules/screen/player/*", ["screens", "guard", "fit"]],
   ["modules/screen/*", ["screens", "screen-studio"]],
   ["modules/bot/*", ["bot"]],
+  ["modules/games/*", ["games"]],
   ["modules/*", []],
 ];
 
