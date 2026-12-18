@@ -115,8 +115,8 @@ export function gamePages(app: FastifyInstance, deps: AppDeps): void {
       reply,
       deps,
       c,
-      "Links and notes",
-      `The store link, the wiki link and the crew's note for ${g.name}.`,
+      g.name,
+      "Its store link, its wiki link and the crew's note.",
       linksDialog(g, note, c.can),
     );
   });
@@ -143,8 +143,8 @@ export function gamePages(app: FastifyInstance, deps: AppDeps): void {
       reply,
       deps,
       c,
-      "Change art",
-      `${g.name}'s large picture: heroes, cards and banners.`,
+      g.name,
+      "Its large picture: heroes, cards and banners.",
       artDialog(g),
     );
   });
@@ -185,8 +185,8 @@ export function gamePages(app: FastifyInstance, deps: AppDeps): void {
         reply,
         deps,
         c,
-        "Merge",
-        `${g.name} is the same game as another: merge it there.`,
+        g.name,
+        "The same game as another: merge it there.",
         mergeDialog(g, q, hits, into),
       );
     },

@@ -200,7 +200,7 @@ export function mostPlayedCard(p: Played, can: Can, all: boolean, discordSetup: 
                     ><span class="canccu-list__meta">${playedLine(r)}</span></span
                   >
                   <span class="canccu-list__end"
-                    >${r.featured ? html`<span class="canccu-badge canccu-badge--primary">Main game</span>` : ""}${menu(r, can)}</span
+                    >${r.featured ? html`<span class="canccu-badge canccu-badge--primary gms-badge">Main game</span>` : ""}${menu(r, can)}</span
                   >
                 </li>`,
             )}
