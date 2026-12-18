@@ -1,0 +1,51 @@
+/**
+ * The player's choice of a game's art by the width it is drawn at (#1265; contracts/games.md,
+ * Art, L3): a picture is used only where its drawn width, in device pixels, is at most 1.5 times
+ * its own width, so nothing upscales a small picture into a blur; else the game's generated art
+ * (game-art.ts). The hot game then shows its small icon at its real size beside the name
+ * (hot-game.css, `data-art`). Chosen after each layout, so a box that grows or shrinks chooses again.
+ */
+
+/** The art order's limit (kit-ts `@canccu/kit/art`, MAX_UPSCALE): the same rule as the server's. */
+export const MAX_UPSCALE = 1.5;
+
+export const fitsWidth = (own: number | null, drawn: number): boolean =>
+  own !== null && Number.isFinite(own) && drawn <= own * MAX_UPSCALE;
+
+/** Marks an art element for the choice: its picture, the picture's own width, the generated art. */
+export function markArt(el: HTMLElement, own: string, width: unknown, fallback: string): void {
+  el.dataset.artOwn = own;
+  if (typeof width === "number") el.dataset.artWidth = String(width);
+  el.dataset.artFallback = fallback;
+}
+
+/** The generated art's veil over a card (game-art.ts), where the card's own was the picture's. */
+const GENERATED_VEIL = "0.72";
+
+function show(el: HTMLElement, url: string, generated: boolean): void {
+  if (el instanceof HTMLImageElement) {
+    if (el.getAttribute("src") !== url) el.setAttribute("src", url);
+  } else {
+    el.style.backgroundImage = `url("${url.replace(/["\\]/g, "\\$&")}")`;
+    if (generated) el.style.setProperty("--canccu-card-veil", GENERATED_VEIL);
+    else if (el.dataset.artVeil !== undefined) el.style.setProperty("--canccu-card-veil", el.dataset.artVeil); // prettier-ignore
+  }
+  el.dataset.artChosen = generated ? "generated" : "picture";
+  // A card's ground tells its widget, which shows the icon beside the name on generated art.
+  if (el.classList.contains("canccu-widget__art")) {
+    const widget = el.closest<HTMLElement>(".canccu-widget");
+    if (widget !== null) widget.dataset.art = generated ? "generated" : "picture";
+  }
+}
+
+export function fitArt(root: ParentNode): void {
+  const dpr = (root instanceof Node ? root.ownerDocument?.defaultView : null)?.devicePixelRatio ?? 1; // prettier-ignore
+  for (const el of root.querySelectorAll<HTMLElement>("[data-art-fallback]")) {
+    // A folded-away row is chosen for when it shows again.
+    if (el.getClientRects().length === 0) continue;
+    const own = el.dataset.artWidth === undefined ? null : Number(el.dataset.artWidth);
+    const fits = fitsWidth(own, el.getBoundingClientRect().width * dpr);
+    const url = fits ? el.dataset.artOwn : el.dataset.artFallback;
+    if (url !== undefined) show(el, url, !fits);
+  }
+}

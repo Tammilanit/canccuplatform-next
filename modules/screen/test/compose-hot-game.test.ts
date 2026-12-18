@@ -41,6 +41,7 @@ const opts = {
   holdMs: 90_000,
   time: (s: string) => s.slice(11, 16),
   qr: qrImage,
+  nowMs: LAST,
 };
 
 describe("the hot game's view-model", () => {
@@ -63,6 +64,10 @@ describe("the hot game's view-model", () => {
     expect(follow.label).toBe("Follow it");
     expect(follow.image_url).toMatch(/^data:image\/svg\+xml;base64,/);
     expect((v?.bars as unknown[]).length).toBe(10);
+    // Ten minutes in, past the 90 s hold: no bar left to drain.
+    expect(v?.drain).toBeNull();
+    const early = hotGameFields([surge()], { ...opts, nowMs: LAST - 10 * MIN + 30_000 });
+    expect(early?.drain).toEqual({ at: iso(LAST - 10 * MIN + 90_000), end: iso(LAST - 10 * MIN + 180_000), stage: "hold" }); // prettier-ignore
   });
 
   it("answers null with no surge on", () => {

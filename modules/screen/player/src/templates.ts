@@ -182,13 +182,6 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("p", "count", [t("Starts in "), el("time", "big", [], { datetime: [f("target_at")] })]),
     bar("target_at", 3600),
   ],
-  hot_game: [
-    el("p", "kicker", [t("Hot right now")]),
-    sec("game", sec("cover_url", img("cover_url", "image")), el("p", "big", [f("name")])),
-    el("p", "meta", [f("players"), t(" playing now")]),
-    sec("since_text", el("p", "since", [t("surging since "), f("since_text")])),
-    QR,
-  ],
   bracket: [
     FROM_CREW,
     title("title"),

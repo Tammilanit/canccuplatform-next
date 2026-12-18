@@ -9,14 +9,18 @@ import { currentItem, drawMedia } from "./media.js";
 import { skipVideo, videoItem, videoPosition } from "./story-video.js";
 import type { MediaOptions } from "./media.js";
 import { ASIDE_QR, CARD_URL, announceView } from "./announce-template.js";
-import { withPlayers } from "./playing-people.js";
+import { withPlayers, withWho } from "./playing-people.js";
 import { withGameArt } from "./game-art.js";
+import { markArt } from "./art-fit.js";
 import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
 import { setGlide } from "./glide.js";
 import { drawFootage } from "./tourney-footage.js";
 
 export type View = Record<string, unknown>;
+
+/** The hot game's avatars (#1265, frame r6-01). */
+const HOT_AVATARS = 5;
 
 /**
  * The `embed` widget is theming's, drawn only by the platform's own component (plan L4):
@@ -62,7 +66,11 @@ export function drawWidget(
     if (type === "announcement") el.append(...drawAside(view, themeTemplates));
   }
   const art = cardArt(view);
-  if (art !== null) el.prepend(art);
+  if (art !== null) {
+    el.prepend(art);
+    el.dataset.art = (view.card_art as { generated?: unknown }).generated === true ? "generated" : "picture"; // prettier-ignore
+  }
+  if (type === "now_playing") markRowArt(el, view);
   const footage = type === "tournament" ? drawFootage(view, media) : null;
   // The scoring frame's card or the live cycle's page holds it (#1089, r2-07, q7); elsewhere it
   // fills the phase behind.
@@ -124,8 +132,22 @@ function drawStoryVideo(view: View, media: MediaOptions): HTMLElement[] {
  * The card's own ground (contracts/theming.md, The two backgrounds): its art under a veil of the
  * theme's `surface` at the server's `veil`, so the box's text reads on any image.
  */
+/** Each Playing now banner's picture, for the choice by its drawn width (art-fit.ts). */
+function markRowArt(el: HTMLElement, view: View): void {
+  const games = Array.isArray(view.games) ? (view.games as View[]) : [];
+  const covers = el.querySelectorAll<HTMLElement>("img.canccu-widget__cover");
+  games
+    .filter((g) => typeof g.art_url === "string")
+    .forEach((g, i) => {
+      const img = covers[i];
+      if (img !== undefined && typeof g.art_fallback === "string")
+        markArt(img, g.art_url as string, g.art_width, g.art_fallback);
+    });
+}
+
 function cardArt(view: View): HTMLElement | null {
-  const given = view.card_art as { url?: unknown; veil?: unknown } | null | undefined;
+  const given = view.card_art as
+    { url?: unknown; veil?: unknown; width?: unknown; fallback?: unknown } | null | undefined;
   const url = given?.url;
   const veil = given?.veil;
   if (typeof url !== "string" || !CARD_URL.test(url) || typeof veil !== "number") return null;
@@ -134,6 +156,10 @@ function cardArt(view: View): HTMLElement | null {
   art.setAttribute("aria-hidden", "true");
   art.style.backgroundImage = `url("${url.replace(/["\\]/g, "\\$&")}")`;
   art.style.setProperty("--canccu-card-veil", String(Math.min(1, Math.max(0.5, veil))));
+  if (typeof given?.fallback === "string") {
+    markArt(art, url, given.width, given.fallback);
+    art.dataset.artVeil = String(Math.min(1, Math.max(0.5, veil)));
+  }
   return art;
 }
 
@@ -175,7 +201,8 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
     const since = typeof view.since === "string" ? Date.parse(view.since) : NaN;
     if (Number.isNaN(since)) return view;
     const at = format(since, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    return { ...view, since_text: at };
+    // Who plays, where the view names them: five avatars, the first nicks and "+N" (r6-01).
+    return { ...withWho(view, HOT_AVATARS), since_text: at };
   }
   if (type === "now_playing") return withPlayers(view);
   if (type === "playlist") {

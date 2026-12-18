@@ -57,7 +57,9 @@ function gameOf(type: string, view: View): unknown {
 /**
  * The view with the generated art wherever a game's art would show and Screen read no cover:
  * each Playing now banner's `art_url`, and the card's `card_art` of a hot game, a countdown's
- * game, Top games' leader and a tournament session's game.
+ * game, Top games' leader and a tournament session's game. A picture whose own width the view
+ * names keeps the generated art beside it (`art_fallback`, `fallback`) for where it would be drawn
+ * too wide (art-fit.ts); generated art says so (`generated`).
  */
 export function withGameArt(type: string, view: View): View {
   if (type === "now_playing") {
@@ -65,13 +67,22 @@ export function withGameArt(type: string, view: View): View {
     const games = (view.games as unknown[]).map((g) => {
       const game = objectOr(g);
       const name = nameOf(game);
-      return game === null || name === null || typeof game.art_url === "string"
-        ? g
+      if (game === null || name === null) return g;
+      return typeof game.art_url === "string"
+        ? { ...game, art_fallback: gameArt(name) }
         : { ...game, art_url: gameArt(name) };
     });
     return { ...view, games };
   }
-  if (view.card_art != null) return view;
   const name = nameOf(gameOf(type, view));
-  return name === null ? view : { ...view, card_art: { url: gameArt(name), veil: VEIL } };
+  const given = objectOr(view.card_art);
+  if (given !== null) {
+    return name === null || typeof given.width !== "number"
+      ? view
+      : { ...view, card_art: { ...given, fallback: gameArt(name) } };
+  }
+  if (view.card_art != null) return view;
+  return name === null
+    ? view
+    : { ...view, card_art: { url: gameArt(name), veil: VEIL, generated: true } };
 }

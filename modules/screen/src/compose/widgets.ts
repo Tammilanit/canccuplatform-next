@@ -345,7 +345,8 @@ function fields(
     case "hot_game": {
       const holdMs = facts.holds?.hotMs ?? 60_000;
       const time = (iso: string) => textOf(iso, facts);
-      return hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage });
+      const nowMs = facts.now.getTime();
+      return hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
     }
     case "photo_pop":
       return facts.photoPop ?? null;

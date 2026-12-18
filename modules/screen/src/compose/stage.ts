@@ -117,15 +117,16 @@ const gamesOf = (view: Record<string, unknown>): Record<string, unknown>[] =>
     : [];
 
 /**
- * Each `now_playing` game's row art (contracts/screen.md, `now_playing`): the blurred art of its
- * `cover_url`, as the stage's own, where the cover could be read. A game without one gets the
- * player's own art (player/src/game-art.ts).
+ * Each `now_playing` game's row art (contracts/screen.md, `now_playing`): its large picture itself
+ * (#1265, the art order's), with its own width for the player's choice by the drawn width, where
+ * the cover could be read. A game without one gets the player's own art (player/src/game-art.ts).
  */
 function withGameArt<V extends Record<string, unknown>>(view: V, art: Art): V {
   if (gamesOf(view).every((g) => g.cover_url === undefined)) return view;
-  const games = gamesOf(view).map(({ cover_url, ...game }) => {
-    const info = typeof cover_url === "string" ? art.get(cover_url) : undefined;
-    return info === undefined ? game : { ...game, art_url: `/api/screen/art/${info.id}.webp` };
+  const games = gamesOf(view).map(({ cover_url, cover_width, ...game }) => {
+    const read = typeof cover_url === "string" && art.has(cover_url);
+    const width = typeof cover_width === "number" ? { art_width: cover_width } : {};
+    return read ? { ...game, art_url: cover_url, ...width } : game;
   });
   return { ...view, games };
 }
@@ -186,7 +187,9 @@ function withCard<V extends Record<string, unknown>>(
   const url = coverOf(type, view);
   const info = typeof url === "string" ? art.get(url) : undefined;
   if (typeof url !== "string" || info === undefined) return view;
-  return { ...view, card_art: { url, veil: veilOf(colors, info.cover) } };
+  // The large picture's own width, for the player's choice by the drawn width (#1265).
+  const width = objectOr(view.game)?.cover_width;
+  return { ...view, card_art: { url, veil: veilOf(colors, info.cover), ...(typeof width === "number" ? { width } : {}) } }; // prettier-ignore
 }
 
 /** A template and its content, as a claim and each of its steps carry them. */

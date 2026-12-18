@@ -6,6 +6,8 @@
  * picture from the catalogue. Pure: the reads are games-read.ts's.
  */
 
+import { drainView } from "./arc.js";
+
 /** A picture of the art order with its own size (contracts/games.md, Art). */
 export interface Picture {
   url: string;
@@ -86,6 +88,8 @@ export interface HotOptions {
   time: (iso: string) => string | null;
   /** The QR's image of a URL (widgets.ts, qrImage). */
   qr: (url: string) => string;
+  /** Screen's clock: the hold's bar drains only while the hold lasts. */
+  nowMs: number;
 }
 
 /** The surge a screen draws: the newest, never two (contracts/screen.md, `hot_game`). */
@@ -110,6 +114,8 @@ export function hotGameFields(
     bars: barsOf(s.minutes, since),
     follow: { url, label: "Follow it", image_url: o.qr(url) },
     hold_until: new Date(since + o.holdMs).toISOString(),
+    // The hold's bar (r6-01), as the big moments' (arc.ts): full at the start, empty at its end.
+    drain: o.nowMs < since + o.holdMs ? drainView({ from: since, until: since + o.holdMs }, "hold") : null, // prettier-ignore
   };
 }
 

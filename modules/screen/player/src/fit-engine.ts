@@ -18,6 +18,8 @@ import { contentEnd, fitAgendaRows, fitGameRows, overflows } from "./rows-fit.js
 import { growRows } from "./rows-grow.js";
 import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitWho } from "./who-fit.js";
+import { fitArt } from "./art-fit.js";
+import { turnHot } from "./hot-fit.js";
 
 /** A page is held 8 s (the PO's rq2). */
 export const PAGE_MS = 8000;
@@ -261,6 +263,9 @@ export function fitAll(root: HTMLElement, now: number): void {
   fitGameRows(root);
   growRows(root);
   fitWho(root);
+  // After the rows' fits: a banner's or a card's drawn width chooses its art (#1265).
+  fitArt(root);
+  turnHot(root, now);
   fitAgendaRows(root);
   fitLists(root, now);
 }
