@@ -69,9 +69,9 @@ Emitter: `games`. Audience: event-wide, `public`. Payloads: [games.md](games.md#
 
 | Type | Meaning | Consumers |
 |---|---|---|
-| `games.game.added` | A game was added to the event's catalogue | screen |
+| `games.game.added` | A game of Discord's list entered the event's catalogue | screen |
 | `games.game.changed` | A game was edited, hidden or shown again | screen |
-| `games.game.merged` | An event's game was merged into another | notify (moves the follows), screen |
+| `games.game.merged` | A game was merged into another | notify (moves the follows), screen |
 | `games.surge.started` | Players on one game reached the event's threshold | notify (`game` topic), screen (hot-game banner), bot |
 | `games.surge.ended` | A surge ended | screen |
 
