@@ -96,6 +96,9 @@ export interface HotOptions {
 export const hotOf = (surges: readonly LiveSurge[]): LiveSurge | undefined =>
   [...surges].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0];
 
+/** How many players the surge rose by since its count before the start; 0 without one. */
+const riseOf = (s: LiveSurge): number => (s.from === null ? 0 : s.players - s.from.players);
+
 /** The `hot_game` view-model's fields, or null with no surge on. */
 export function hotGameFields(
   surges: readonly LiveSurge[],
@@ -104,7 +107,7 @@ export function hotGameFields(
   const s = hotOf(surges);
   if (s === undefined) return null;
   const since = Date.parse(s.started_at);
-  const by = s.from === null ? 0 : s.players - s.from.players;
+  const by = riseOf(s);
   const url = `${o.origin}/games/${encodeURIComponent(s.game.id)}`;
   return {
     game: { id: s.game.id, name: s.game.name, ...artOf(s.game) },
@@ -121,22 +124,25 @@ export function hotGameFields(
 
 /**
  * Playing now with the catalogue (#1265): each game's large picture and its width, where it has
- * one, for the player's choice of art; the hot game marked; an ignored or merged game left out
- * (the bot's read already leaves ignored ones out, #1262). Null once nothing is left to draw.
+ * one, for the player's choice of art; the hot game marked, with the hero's rise beside its count
+ * (r6-01's "9 ▲6"); an ignored or merged game left out (the bot's read already leaves ignored ones
+ * out, #1262). Null once nothing is left to draw.
  */
 export function playingWithGames(
   view: Record<string, unknown> | null,
   games: ReadonlyMap<string, GameRead>,
-  hotId: string | null,
+  hot: LiveSurge | undefined,
 ): Record<string, unknown> | null {
   if (view === null || !Array.isArray(view.games)) return view;
+  const by = hot === undefined ? 0 : riseOf(hot);
+  const mark = { hot: true, ...(by > 0 ? { rise_by: by } : {}) };
   const rows = (view.games as Record<string, unknown>[]).flatMap((row) => {
     const g = typeof row.game_id === "string" ? games.get(row.game_id) : undefined;
     if (g !== undefined && g.status !== "active") return [];
     const { cover_url, cover_width } = g === undefined ? {} : artOf(g);
     const cover = typeof cover_url === "string" ? { cover_url, ...(cover_width === undefined ? {} : { cover_width }) } : {}; // prettier-ignore
     return [
-      { ...row, ...cover, ...(hotId !== null && row.game_id === hotId ? { hot: true } : {}) },
+      { ...row, ...cover, ...(hot !== undefined && row.game_id === hot.game.id ? mark : {}) },
     ];
   });
   if (rows.length === 0 && view.others === undefined) return null;

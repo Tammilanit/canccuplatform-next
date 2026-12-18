@@ -114,10 +114,10 @@ describe("Playing now with the catalogue's art", () => {
     ["g_3", { ...game("g_3"), status: "hidden" }],
   ]);
 
-  it("gives each game its large picture with its width, marks the hot one, drops ignored ones", () => {
-    const out = playingWithGames(view, games, "g_1");
+  it("gives each game its large picture with its width, marks the hot one with its rise, drops ignored ones", () => {
+    const out = playingWithGames(view, games, surge());
     expect(out?.games).toEqual([
-      { game_id: "g_1", name: "Starfall Rally", players: 9, cover_url: COVER.url, cover_width: 2560, hot: true }, // prettier-ignore
+      { game_id: "g_1", name: "Starfall Rally", players: 9, cover_url: COVER.url, cover_width: 2560, hot: true, rise_by: 6 }, // prettier-ignore
       { game_id: "g_2", name: "Demo Quest", players: 5 },
       { game_id: null, application_id: "42", name: "Detected", players: 1 },
     ]);
@@ -125,7 +125,18 @@ describe("Playing now with the catalogue's art", () => {
 
   it("is empty once only ignored games are left", () => {
     const only = { available: true, games: [{ game_id: "g_3", name: "Demo Tool", players: 2 }] };
-    expect(playingWithGames(only, games, null)).toBeNull();
+    expect(playingWithGames(only, games, undefined)).toBeNull();
+  });
+
+  it("marks the hot row without a rise where the surge has no count before it or none above it", () => {
+    for (const s of [
+      surge({ from: null }),
+      surge({ from: { players: 9, at: iso(LAST - 10 * MIN) } }),
+    ]) {
+      const hot = (playingWithGames(view, games, s)?.games as Record<string, unknown>[])[0];
+      expect(hot).toMatchObject({ game_id: "g_1", hot: true });
+      expect(hot).not.toHaveProperty("rise_by");
+    }
   });
 });
 

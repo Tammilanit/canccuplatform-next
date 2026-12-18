@@ -290,7 +290,7 @@ export async function contentFacts(
     const wants = { entries: true, surges: true };
     const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
     facts.surges = games.surges;
-    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, games.entries ?? new Map(), hotOf(games.surges ?? [])?.game.id ?? null); // prettier-ignore
+    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, games.entries ?? new Map(), hotOf(games.surges ?? [])); // prettier-ignore
     if (games.changesAt !== null) changes.push(games.changesAt);
   }
   const future = changes.filter((t) => Number.isFinite(t) && t > nowMs);
