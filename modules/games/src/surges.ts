@@ -53,7 +53,7 @@ export async function countMinute(
   rule: SurgeRule | null,
 ): Promise<void> {
   // One minute at a time per event, across containers: the state below is read, then written.
-  await c.query(`SELECT pg_advisory_xact_lock(hashtext('games:surges:' || current_setting('canccu.tenant')))`, []); // prettier-ignore
+  await c.query(`SELECT pg_advisory_xact_lock(hashtext('games_surges/' || current_setting('canccu.tenant')))`, []); // prettier-ignore
   const kept = await c.query(
     `INSERT INTO games_minutes (counted_at, counts) VALUES ($1, $2)
      ON CONFLICT DO NOTHING RETURNING 1`,
