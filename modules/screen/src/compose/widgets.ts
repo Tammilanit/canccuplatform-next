@@ -14,6 +14,8 @@ import type { Props } from "./layouts.js";
 import type { PlaylistView } from "./playing.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
+import { hotGameFields, namesOf } from "./hot-game.js";
+import type { LiveSurge } from "./hot-game.js";
 import type { Holds } from "./arc.js";
 import type { TourneyFeed } from "./tourney.js";
 
@@ -49,6 +51,8 @@ export interface ZoneFacts extends FeatureFacts {
   /** The `voice_rooms` and `now_playing` view-models' fields (bot-live.ts); null: none to show. */
   voice?: Record<string, unknown> | null;
   playing?: Record<string, unknown> | null;
+  /** The games module's surges on now (hot-game.ts); null: not read. */
+  surges?: LiveSurge[] | null;
   /** The `top_games` view-model's fields (top-games.ts); null: nothing played in the window. */
   topGames?: Record<string, unknown> | null;
   /** The photo in its pop slot (photos.ts, photoPop) and the milestone card (milestones.ts). */
@@ -338,6 +342,13 @@ function fields(
       return facts.playing ?? null;
     case "top_games":
       return facts.topGames ?? null;
+    case "hot_game": {
+      const holdMs = facts.holds?.hotMs ?? 60_000;
+      const time = (iso: string) => textOf(iso, facts);
+      const nowMs = facts.now.getTime();
+      const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
+      return hot === null || props.show_names !== true ? hot : { ...hot, ...namesOf(hot, facts.playing) }; // prettier-ignore
+    }
     case "photo_pop":
       return facts.photoPop ?? null;
     case "milestone":

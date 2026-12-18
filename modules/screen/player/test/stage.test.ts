@@ -352,8 +352,8 @@ describe("the promoted hot game (sheet 15)", () => {
       return new Screen(host).draw(s).querySelector(".canccu-widget--hot_game .canccu-widget__since")?.textContent;
     };
     const asWidget = { widgets: [{ widget: "hot_game", template: null, dwell_seconds: 10, view: hot }] };
-    expect(surging(asWidget)).toBe("surging since 23:00");
-    expect(surging({ claim })).toBe("surging since 23:00");
+    expect(surging(asWidget)).toBe("Surging since 23:00");
+    expect(surging({ claim })).toBe("Surging since 23:00");
   }); // prettier-ignore
 
   it("leaves the line out without a since", () => {

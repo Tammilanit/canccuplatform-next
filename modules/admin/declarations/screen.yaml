@@ -98,6 +98,15 @@ settings:
     help: "The screens' food box names who holds each order, as in \"collect from …\"."
     short: Holder names
     default: true
+  # How long a new surge's hot game holds its box (#1265; #1222: no constant).
+  - key: hot_game_seconds
+    type: integer
+    min: 15
+    max: 300
+    label: "A hot game: first in its box for (seconds)"
+    short: Hot game
+    help: "When many start one game at once, it jumps to the front of its box (the hero, never full screen) for this long, then takes its turns."
+    default: 60
   # The big moments' holds and the takeover arc (#1184, frame r5-08a). Moments reads
   # food_full_minutes for "Pizza is here"; Screen the rest.
   - key: food_full_minutes
@@ -168,6 +177,7 @@ groups:
       - ticker_pixels_per_second
       - progress_bars
       - burn_in_drift
+      - hot_game_seconds
   - id: motion
     label: Motion
     description: How lively the screens move, unless a zone pins its own level.

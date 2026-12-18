@@ -4,6 +4,7 @@
  * rows the box holds and folds the rest into "Other games".
  */
 import type { TreeNode } from "./tree.js";
+import { DRAIN } from "./templates-window.js";
 import { el, f, img, not, sec, t, trend } from "./tree-build.js";
 
 /** The QR handoff any widget may carry (contracts/screen.md, QR handoff). */
@@ -31,7 +32,73 @@ const MOVE: readonly TreeNode[] = [
   ),
 ];
 
+/** Who plays: the letter avatars, the first nicks and "+N" (playing-people.ts). */
+const WHO: TreeNode = sec(
+  "nicks",
+  el("p", "hot-who", [
+    el("span", "avatars", [sec("avatars", el("span", "avatar", [f("letter")]))]),
+    el("span", "nicks", [f("nicks")]),
+    sec("more", el("span", "more", [t("+"), f("more")])),
+  ]),
+);
+
+/**
+ * The hot game (#1265, frames r6-01 and r6-02, the product owner's OK of 2026-12-18): the gold
+ * "Hot right now" chip and since when, the name (beside the game's small icon where its large
+ * picture is not its ground), the players now with their rise, who plays, the bars of the last
+ * 30 minutes, the "Follow it" QR to the game's hub page and the hold's draining bar. Its ground is
+ * the card art (widget.ts): the large picture, or the generated art (game-art.ts). In a box too
+ * small for the facts and the QR together they take turns as two views (hot-game.css, hot-fit.ts).
+ */
+const HOT_GAME: readonly TreeNode[] = [
+  el("p", "hot-head", [
+    el("span", "hot-chip", [t("Hot right now")]),
+    // One run of text: two would be cut apart by the ellipsis in a narrow box.
+    sec("since_line", el("span", "since", [f("since_line")])),
+  ]),
+  sec(
+    "game",
+    el("div", "hot-name", [
+      sec("icon_url", img("icon_url", "game-icon")),
+      el("p", "hot-title", [f("name")]),
+    ]),
+  ),
+  el("div", "hot-body", [
+    el("div", "hot-facts", [
+      el("div", "hot-count", [
+        el("span", "hot-players", [f("players")]),
+        el("p", "hot-now", [
+          el("span", "hot-meta", [t("playing now"), sec("rise", sec("by", el("span", "rise", [f("by")])))]), // prettier-ignore
+          sec("rise", el("span", "rise-from", [t("up from "), f("from"), t(" at "), f("at_text")])),
+        ]),
+      ]),
+      WHO,
+      el("div", "hot-bars", [
+        el("p", "bars-label", [t("players · last 30 min")]),
+        el("p", "bars", [
+          sec(
+            "bars",
+            el("span", null, [], {
+              class: [t("canccu-widget__hot-bar canccu-widget__hot-bar--"), f("level"), sec("hot", t(" canccu-widget__hot-bar--hot"))], // prettier-ignore
+            }),
+          ),
+        ]),
+      ]),
+    ]),
+    sec(
+      "follow",
+      el("figure", "follow", [
+        img("image_url", "follow-code"),
+        el("figcaption", "follow-label", [f("label")]),
+        el("p", "follow-sub", [t("a push when it's hot")]),
+      ]),
+    ),
+  ]),
+  DRAIN,
+];
+
 export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
+  hot_game: HOT_GAME,
   now_playing: [
     el("p", "title", [t("Playing now")]),
     // Beside the heading (frames r3-10a, r2-10c): a hero's "5 games · 16 players", a box's
@@ -50,9 +117,12 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           // The game's own art behind the row: its cover where Screen read one (stage.ts,
           // withGameArt), else the player's own (game-art.ts).
           sec("art_url", img("art_url", "cover")),
+          // The hot game's row in gold with a flame (#1265, r6-01; games-banner.css).
+          sec("hot", el("span", "hot-flame", [], { "aria-hidden": [t("true")] })),
           el("strong", "name", [f("name")]),
           // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).
-          el("span", "meta", [f("players"), trend("trend"), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
+          // The hot row's rise beside its arrow, the hero's (r6-01's "9 ▲6"; hot-game-follow.css).
+          el("span", "meta", [f("players"), trend("trend"), sec("rise_by", el("span", "rise-by", [f("rise_by")])), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
           // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
           // where the view carries it; the facts draw only in a box with room (games-banner.css).
           sec("facts", el("p", "fact", [f("text")])),

@@ -15,6 +15,7 @@ import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
 import type { TourneySource } from "./tourney.js";
 import { tourneyRead } from "./sources-tourney.js";
+import { gamesReads, type GamesSource } from "./games-read.js";
 
 export interface ThemeNow {
   revision: number;
@@ -94,7 +95,7 @@ export interface BotGameHours {
 }
 
 /** Every read answers `null` when its module is down or refuses, so a screen never goes blank. */
-export interface Sources extends TourneySource {
+export interface Sources extends TourneySource, GamesSource {
   agendaNow(tenantId: string, zoneKey: string): Promise<AgendaNow | null>;
   /** The event's whole run of show, read each time: the Studio's "what plays at…" (#267). */
   agendaItems(tenantId: string): Promise<AgendaItem[] | null>;
@@ -131,6 +132,7 @@ export interface SourceUrls {
   notify: string;
   bot: string;
   tournament?: string;
+  games?: string;
 }
 
 const READ_TIMEOUT_MS = 1500;
@@ -213,8 +215,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       return null;
     }
   };
-  const read = (base: string, path: string, headers: Record<string, string>) =>
-    readOr(base, path, headers, false);
+  const read = (base: string, path: string, headers: Record<string, string>) => readOr(base, path, headers, false); // prettier-ignore
   // The whole agenda, per event, for `agenda_now`'s `later`: read again only when now and next
   // say the agenda moved (contracts/screen.md, Reading other modules as a module), so the 10 s zone
   // refresh of every zone costs one small read, not the event's whole agenda. Keyed by the version,
@@ -332,9 +333,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
         service.headers("bot"),
       )) as BotPlaying | null;
       // Every entry checked, as the voice rooms are: one without its count would add up to NaN.
-      return body === null || !Array.isArray(body.games) || !body.games.every(playingEntry)
-        ? null
-        : body;
+      return body === null || !Array.isArray(body.games) || !body.games.every(playingEntry) ? null : body; // prettier-ignore
     },
     botVoice: async (tenantId) => {
       const body = (await read(
@@ -365,6 +364,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
       if (ok && body.hours !== undefined) body.hours = botHoursOf(body.hours);
       return ok ? body : null;
     },
+    ...gamesReads((path) => read(urls.games ?? "http://games:8080", path, service.headers("games"))), // prettier-ignore
     tournamentScreen: tourneyRead((path) => read(urls.tournament ?? "http://tournament:8080", path, service.headers("tournament"))), // prettier-ignore
     event: async (host) => {
       const body = (await read(urls.tenants, "/api/tenants/current", {

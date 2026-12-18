@@ -10,6 +10,7 @@ import { POOL_HANDS } from "./pool-shots.mjs";
 import { FILL_VIEWS } from "./box-fill-shots.mjs";
 import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
+import { PVB_HOT_WIDE } from "./pvb-hot-game.mjs";
 import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
 
 export const THEMES = [
@@ -147,7 +148,7 @@ const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboar
 export const WIDE_VIEWS = {
   ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
   // And the milestone's full screen and its box against their frames (#1240, r5-03; #1248, r5-04).
-  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]]], // prettier-ignore
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]]], // prettier-ignore
   // The milestone's full screen and its box on the light theme (#1184, r5-03b; #1248).
   daylight: [...HEADER_WIDE, ["milestone-full", HD[0]], ["milestone-party", HD[0]]],
 };

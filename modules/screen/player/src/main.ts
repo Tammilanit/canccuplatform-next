@@ -77,6 +77,8 @@ import "./header-chips.css";
 import "./run-of-show.css";
 import "./run-of-show-next.css";
 import "./games-banner.css";
+import "./hot-game.css";
+import "./hot-game-follow.css";
 import "./games-folded.css";
 import "./games-who.css";
 import "./polish.css";

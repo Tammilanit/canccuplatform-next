@@ -12,6 +12,7 @@ import { refreshZone } from "./device-state.js";
 import type { CountSource } from "./store.js";
 import type { Feed, StreamDeps } from "./feed.js";
 import { ENDS, RECHECKS, keepCount, rebuilds } from "./hub-events.js";
+import { gamesMoved } from "../compose/games-read.js";
 
 export const COALESCE_MS = 100;
 /**
@@ -95,6 +96,10 @@ export class PushHub {
       void this.countsMoved(tenant, event);
       return;
     }
+    if (tenant !== undefined && event.source === "games") {
+      void this.gamesChanged(tenant, event);
+      return;
+    }
     const streams = tenant === undefined ? undefined : this.streams.get(tenant);
     if (tenant === undefined || streams === undefined) return;
     const deviceId = event.data.device_id;
@@ -146,6 +151,20 @@ export class PushHub {
         this.schedule(tenant, key);
       }
     }
+  }
+
+  /**
+   * A surge or a game's change (#1265): the kept games read it moves is dropped by every container,
+   * also one without a stream of the event; then the zones shown here are built again.
+   */
+  private async gamesChanged(tenant: string, event: Event): Promise<void> {
+    try {
+      if (!(await gamesMoved(this.deps.kv, tenant, event.type))) return;
+    } catch (err) {
+      this.deps.log?.warn({ err, tenant_id: tenant, type: event.type }, "dropping a games read failed"); // prettier-ignore
+      return;
+    }
+    for (const key of this.zonesOf(tenant)) this.schedule(tenant, key);
   }
 
   /**

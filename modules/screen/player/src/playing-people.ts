@@ -18,29 +18,35 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const letterOf = (name: string): string =>
   graphemes.segment(name.trim())[Symbol.iterator]().next().value?.segment.toUpperCase() ?? "";
 
+/**
+ * A game with `avatars`, `nicks` and `more` where it names its players; the hot game draws five
+ * avatars (#1265, r6-01), a banner four.
+ */
+export function withWho(game: View, avatars = AVATARS): View {
+  const named = Array.isArray(game.names)
+    ? (game.names as unknown[]).filter((n): n is string => typeof n === "string" && n.trim() !== "") // prettier-ignore
+    : [];
+  if (named.length === 0) return game;
+  const players = typeof game.players === "number" ? game.players : named.length;
+  // Only the names drawn count as shown: a game naming fewer players than NICKS counts the rest.
+  const more = players - Math.min(NICKS, named.length);
+  // The folded form's "+N": every player but the first nick, never fewer than the names given.
+  const foldedMore = Math.max(players, named.length) - 1;
+  return {
+    ...game,
+    avatars: named.slice(0, avatars).map((n) => ({ letter: letterOf(n) })),
+    nicks: named.slice(0, NICKS).join(", "),
+    ...(more > 0 ? { more } : {}),
+    // The line with the second nick folded into "+N", for a banner too narrow for both whole
+    // (who-fit.ts): a nick is never cut.
+    ...(named.length >= NICKS && foldedMore > 0 ? { folded: { nick: named[0], more: foldedMore } } : {}), // prettier-ignore
+  };
+}
+
 /** The view with `avatars`, `nicks` and `more` on each game that names its players. */
 export function withPlayers(view: View): View {
   if (!Array.isArray(view.games)) return view;
-  const games = (view.games as View[]).map((game) => {
-    const named = Array.isArray(game.names)
-      ? (game.names as unknown[]).filter((n): n is string => typeof n === "string" && n.trim() !== "") // prettier-ignore
-      : [];
-    if (named.length === 0) return game;
-    const players = typeof game.players === "number" ? game.players : named.length;
-    // Only the names drawn count as shown: a game naming fewer players than NICKS counts the rest.
-    const more = players - Math.min(NICKS, named.length);
-    // The folded form's "+N": every player but the first nick, never fewer than the names given.
-    const foldedMore = Math.max(players, named.length) - 1;
-    return {
-      ...game,
-      avatars: named.slice(0, AVATARS).map((n) => ({ letter: letterOf(n) })),
-      nicks: named.slice(0, NICKS).join(", "),
-      ...(more > 0 ? { more } : {}),
-      // The line with the second nick folded into "+N", for a banner too narrow for both whole
-      // (who-fit.ts): a nick is never cut.
-      ...(named.length >= NICKS && foldedMore > 0 ? { folded: { nick: named[0], more: foldedMore } } : {}), // prettier-ignore
-    };
-  });
+  const games = (view.games as View[]).map((game) => withWho(game));
   const players = (view.games as View[]).reduce((sum, g) => sum + (typeof g.players === "number" ? g.players : 0), 0) + othersOf(view); // prettier-ignore
   const count = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`; // prettier-ignore
   return {

@@ -152,7 +152,8 @@ describe("the built-in templates", () => {
       ),
     ).toBe("Info");
     const hot = draw("hot_game", { game: { name: "Demo Game", cover_url: null }, players: 14 });
-    expect(textOf(hot, "kicker")).toBe("Hot right now");
+    // The gold chip of the redesign (#1265, r6-01), not a kicker.
+    expect(textOf(hot, "hot-chip")).toBe("Hot right now");
   });
 });
 

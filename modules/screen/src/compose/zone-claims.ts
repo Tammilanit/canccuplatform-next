@@ -52,7 +52,7 @@ export function placeZone(
   const build = (showcase?: "grow" | "keep") =>
     buildRegions({ ...input, ...(showcase === undefined ? {} : { showcase }) });
   const overrides = mainHero(
-    given.map((o) => announceClaim(o, input.facts)),
+    given.map((o) => hotClaim(announceClaim(o, input.facts), input.facts)),
     build,
     input.zone.regions,
   );
@@ -70,6 +70,24 @@ export function placeZone(
   const plain = once();
   if (!isShowcase(plain.regions)) return plain;
   return once(mode);
+}
+
+const idOf = (game: unknown): unknown =>
+  typeof game === "object" && game !== null ? (game as { id?: unknown }).id : undefined;
+
+/**
+ * Moments' hot game (its `hot_game` rule) drawn as Screen draws its own (#1265): Screen's fields
+ * for the same game (its art, the rise, the bars, the "Follow it" QR, the hold) over the claim's,
+ * and the claim covers the `hot_game` widget, so the screen shows one hot game, never two.
+ */
+export function hotClaim(o: Override, facts: ZoneFacts): Override {
+  if (o.template !== "hot_game") return o;
+  const covers = o.covers.includes("hot_game") ? o.covers : [...o.covers, "hot_game"];
+  const view = viewOf("hot_game", {}, facts);
+  // The view's own marks stay out: the claim's are its own (claims.ts).
+  const own = Object.fromEntries(Object.entries(view).filter(([k]) => !["qr", "stale", "empty"].includes(k))); // prettier-ignore
+  const same = !view.empty && idOf(o.content.game) === idOf(own.game);
+  return { ...o, covers, content: same ? { ...o.content, ...own } : o.content };
 }
 
 /** A hero this big is the layout's main box (Pulse 0.56, Split 0.49; Dashboard's is 0.14). */
