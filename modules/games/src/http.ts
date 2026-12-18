@@ -62,6 +62,11 @@ export interface AppDeps {
     refusedHosts: string[];
     sleep: (ms: number) => Promise<void>;
   };
+  /**
+   * The CI stack's knob (`CANCCU_GAMES_SHOT_STATES`): `/games/?state=down` draws Games down for its
+   * screenshot, which no shot can cause on a running stack. Never set in production.
+   */
+  shotStates?: boolean;
   /** The Games pages' reads as the person who opened them: follows, who plays. */
   person: PersonReads;
   /** Whether the signed-in caller is a member of the event (contracts/tenants.md, Members). */

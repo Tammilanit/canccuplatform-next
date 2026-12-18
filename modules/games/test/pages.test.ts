@@ -277,6 +277,14 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(page).toContain("Your follows are safe");
     });
 
+    it("the CI stack's knob shows the down state for its shot, and only with the knob", async () => {
+      expect((await get("member", "/?state=down")).status).toBe(200);
+      w.deps.shotStates = true;
+      const { status, page } = await get("member", "/?state=down");
+      expect(status).toBe(503);
+      expect(page).toContain("Games can't be shown");
+    });
+
     it("Games off at the event: not here", async () => {
       const { status, page } = await get("member", "/", "off.test");
       expect(status).toBe(404);

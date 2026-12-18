@@ -295,10 +295,12 @@ services:
       session-stub:
         condition: service_healthy
 
-  # CI never fetches Discord's list: the demo event's stand-in serves instead (O5).
+  # CI never fetches Discord's list: the demo event's stand-in serves instead (O5). The shots
+  # draw Games down through the module's knob (#1267: /games/?state=down), which no shot can cause.
   games:
     environment:
       CANCCU_GAMES_LIST_FILE: /repo/events/demo/games-list.json
+      CANCCU_GAMES_SHOT_STATES: "1"
 
   tournament:
     environment:

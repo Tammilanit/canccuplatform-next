@@ -319,7 +319,8 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     assert.equal(groupOf("/?x=1"), "notify");
     // Only the Screen studio's own pages: a page named like it stays admin's.
     assert.equal(groupOf("/admin/screenshots"), "admin");
-    assert.throws(() => groupOf("/games/"), /no screenshot group/);
+    assert.equal(groupOf("/games/g_100000000000000002"), "games");
+    assert.throws(() => groupOf("/cast/"), /no screenshot group/);
   });
   check(
     "every group sits in exactly one shard, and the map names only groups",

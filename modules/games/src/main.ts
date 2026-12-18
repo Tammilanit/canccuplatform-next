@@ -140,6 +140,7 @@ async function main(): Promise<void> {
       sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
     },
     members: everySessionIsMember,
+    shotStates: process.env.CANCCU_GAMES_SHOT_STATES === "1",
     surgeRule: (tenant: string) =>
       withTenant(tenant, async () => {
         await settings.ensure();

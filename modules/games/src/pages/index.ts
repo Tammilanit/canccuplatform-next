@@ -62,6 +62,8 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.get<Q>("/", async (request, reply) => {
     const ctx = checkOn(request);
+    if (deps.shotStates === true && request.query.state === "down")
+      throw new Error("Games down, drawn for the CI stack's shot");
     const session = await caller(deps, request);
     guestRead(request, session);
     const signedIn = session !== null;

@@ -18,6 +18,8 @@ export const GROUPS = [
   "tournament",
   // The bot's pages: the Discord page (#765) and the bind's result on the sign-in host (#761).
   "bot",
+  // The hub's Games pages (#1267), with Tournament's session links they share.
+  "games",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
   "dev-seed",
   // Not a surface: the layout guard's checks of every shipped theme, no shot (#1007).
@@ -44,6 +46,7 @@ const PAGE_GROUPS = [
   ["/moments/", "moments"],
   ["/pizza/", "pizza"],
   ["/tournament/", "tournament"],
+  ["/games/", "games"],
   ["/screen/", "screens"],
   ["/api/bot/", "bot"],
   ["/bot/", "bot"],
@@ -76,6 +79,8 @@ export const SHARDS = [
   { shard: "food", groups: ["pizza"] },
   // The tournament's sessions send events the screens follow: kept from the other shards' shots.
   { shard: "tournament", groups: ["tournament"] },
+  // The Games pages make Space Pilots surge, which reaches the screens: kept from the others.
+  { shard: "games", groups: ["games"] },
   // The dev seed's run of show, order and story would change every other shard's pages.
   { shard: "dev-seed", groups: ["dev-seed"] },
   // Every shipped theme in three sizes, about 20 minutes: no other shard has room for it.
@@ -120,7 +125,8 @@ const MAP = [
   ["modules/moments/*", ["moments"]],
   ["modules/pizza/*", ["pizza"]],
   ["modules/tournament/src/dev-seed*", ["tournament", "dev-seed"]],
-  ["modules/tournament/*", ["tournament"]],
+  // Its session pages show the games catalogue's links and notes, shot with the Games pages.
+  ["modules/tournament/*", ["tournament", "games"]],
   // The crew page shows the runs and presses their buttons.
   ["modules/matches/*", ["tournament"]],
   ["modules/screen-render/*", ["screens"]],
@@ -130,6 +136,7 @@ const MAP = [
   ["modules/screen/player/*", ["screens", "guard", "fit"]],
   ["modules/screen/*", ["screens", "screen-studio"]],
   ["modules/bot/*", ["bot"]],
+  ["modules/games/*", ["games"]],
   ["modules/*", []],
 ];
 
