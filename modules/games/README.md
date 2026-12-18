@@ -1,6 +1,6 @@
 # games
 
-The games module serves [contracts/games.md](../../contracts/games.md): the event's game catalogue, which is Discord's list of detectable applications and nothing else, its Main games, the ignore list and the order the hub, Tournament's picker and the organiser read (#1262, the [Games track plan](../../docs/briefs/track-games.md#plan), G2 and G3).
+The games module serves [contracts/games.md](../../contracts/games.md): the event's game catalogue, which is Discord's list of detectable applications and nothing else, its Main games, the ignore list and the order the hub, Tournament's picker and the organiser read, and surges (#1262, #1263, the [Games track plan](../../docs/briefs/track-games.md#plan), G2 and G3).
 
 ## How it works
 
@@ -11,6 +11,8 @@ The games module serves [contracts/games.md](../../contracts/games.md): the even
 - **Art** (`art.ts`, kit-ts `@canccu/kit/art`): the art order (Discord's icon for lists; Steam's `library_hero`, then its capsule, then Discord's cover for heroes and cards), copied once per entry to `/files/<tenant>/games/art/`, re-encoded, on the event's quota, served at `/api/games/art/<file>` with each picture's own size. A sweep every minute copies what entries still want and removes copies that were replaced or that a failure left behind (the row is committed with its bytes reserved before the file is written). `PUT …/cover` replaces a game's large picture.
 - **Links and notes** (`stores.ts`, `routes-links.ts`): store links from the list's skus (Steam, Xbox, Google Play; the organiser's own replace them), and a Markdown note per game (`games.notes.write`) read only by signed-in members through its own route, never in a `Game` or an event.
 - **The wiki link** (`wiki.ts`, `wiki-check.ts`): the event's wiki setting under the settings rights, the pattern found from an example page, each game's link and the crew's choice, and the daily check of each generated link through kit-ts `checkOutbound` (public addresses only, unless a superadmin approved the LAN hostname), one page a second, no redirect followed, the status only.
+- **Surges** (`surge-rule.ts`, `surges.ts`, `preview.ts`; #1263, G4): each `bot.activities.counted` minute's players per active game are kept for 48 hours (`games_minutes`) and run once through the rising rule (U4 B): at least `surge_threshold` players and up by `surge_rise` within 10 minutes, then the cool-down; two counted minutes below end it. The settings come from admin (`games` module settings). `GET /api/games/surges/preview` replays the last 24 hours under given settings (O2).
+- **The `game` topic** (`topic.ts`): registered with Notify at start, so a game's followers hear "<game> is hot"; it expires when the surge ends or after 30 minutes.
 - **The bot's reads** (`routes-internal.ts`): the list by version, and the event's entries with their status.
 - **Lifecycle** (`consumer.ts`): clone copies entries, Main games, the ignore list, merges, store links, notes, wiki choices, the wiki setting and a snapshot of the order (D6 A), and the new event copies its art again; a deleted event's rows and art go (E9); an archived event is read-only (409 `event_archived`); `games.enabled` off answers 404 and takes no new entries.
 

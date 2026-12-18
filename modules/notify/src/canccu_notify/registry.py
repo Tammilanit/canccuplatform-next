@@ -190,12 +190,26 @@ def _trigger(i: int, t: Any, reg: dict[str, Any], params: set[str]) -> None:
         _template(t.get(field), field, where, params)
     if "url" in t:
         _template(t["url"], "url", where, params)
+    if "expires_on" in t:
+        _expires_on(t["expires_on"], where, reg["owner"], scope)
     minutes = t.get("expires_after_minutes")
     if minutes is not None and (not _is_int(minutes) or not 1 <= minutes <= 10080):
         raise bad(f"{where}.expires_after_minutes: 1 to 10080")
     if part == "event" and "expires_at" not in t and minutes is None:
         # contracts/notify.md: "an event-wide trigger names one"; 12 hours is the personal default.
         raise bad(f"{where}: an event-wide trigger names expires_at or expires_after_minutes")
+
+
+def _expires_on(spec: Any, where: str, owner: str, scope: str) -> None:
+    """The owner's event that ends what an entity-scoped trigger announced, and the path to the
+    entity's id in it (Topic types, `expires_on`)."""
+    if scope != "entity":
+        raise bad(f"{where}.expires_on: only for an entity-scoped trigger")
+    if not isinstance(spec, dict) or not EVENT_RE.fullmatch(str(spec.get("event", ""))):
+        raise bad(f"{where}.expires_on.event: an event type")
+    if spec["event"].split(".")[0] != owner:
+        raise bad(f"{where}.expires_on.event: one of the owner's own events")
+    _path(spec.get("entity_field"), f"{where}.expires_on.entity_field")
 
 
 def validate(key: str, reg: dict[str, Any]) -> dict[str, Any]:

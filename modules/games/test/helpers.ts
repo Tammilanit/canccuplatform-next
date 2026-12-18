@@ -31,6 +31,8 @@ import { IGNORE, MODERATE, NOTES, SETTINGS_READ, SETTINGS_WRITE } from "../src/h
 import type { AppDeps } from "../src/http.js";
 import { fileSource, refreshList } from "../src/list.js";
 import type { ListSource } from "../src/list.js";
+import { DEFAULT_RULE } from "../src/surges.js";
+import type { SurgeRule } from "../src/surge-rule.js";
 
 export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 
@@ -43,6 +45,8 @@ const TABLES = [
   "games_outbox",
   "games_outbox_tenants",
   "games_tenants",
+  "games_minutes",
+  "games_surges",
   "games_migrations",
 ];
 
@@ -71,7 +75,7 @@ export async function freshDatabase(): Promise<pg.Pool> {
 }
 
 /** Every table but the ledger and the list, which a test keeps or refreshes itself. */
-export const TRUNCATE = `TRUNCATE games_entries, games_event, games_outbox, games_outbox_tenants, games_tenants, games_art`;
+export const TRUNCATE = `TRUNCATE games_entries, games_event, games_outbox, games_outbox_tenants, games_tenants, games_art, games_minutes, games_surges`;
 
 const ctx = (id: string, o: Partial<TenantContext> = {}): TenantContext => ({
   tenant_id: id,
@@ -147,6 +151,8 @@ export interface World {
   /** The bot's player-minutes and Notify's followers per event; null: the module does not answer. */
   played: Map<string, Map<string, number> | null>;
   followers: Map<string, Map<string, number> | null>;
+  /** The event's surge settings as admin answers them; null: admin does not; absent: defaults. */
+  rule: Map<string, SurgeRule | null>;
   now: Date;
   call(
     who: string | null,
@@ -185,6 +191,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     now: T0,
     played: new Map(),
     followers: new Map(),
+    rule: new Map(),
     art: new Map(),
     fetched: [],
     quota: { used: 0, refuse: false },
@@ -253,6 +260,12 @@ export async function world(pool: pg.Pool): Promise<World> {
     },
     // Sessions are bound to one event; `other` is a member of another one.
     members: (_tenant, session) => Promise.resolve(session.userId !== "u_other"),
+    surgeRule: (t) => {
+      const r = w.rule.has(t) ? w.rule.get(t) : DEFAULT_RULE;
+      return r === null || r === undefined
+        ? Promise.reject(new Error("admin is down"))
+        : Promise.resolve(r);
+    },
     health: createHealth({ module: "games", version: "dev", checks: {} }),
     log: createLogger("games"),
     now: () => w.now,

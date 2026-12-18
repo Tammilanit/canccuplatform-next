@@ -1,0 +1,12 @@
+{
+  "about": "A recorded feed of the bot's minute counts (bot.activities.counted) for the demo event: Space Pilots rises from 1 to 6 players and surges at the fifth minute (threshold 4, up by at least 2 within 10 minutes); Racing League stays at 5 all along, a level that never surges; Pixel Painter is a tool; Launcher Helper is not on the list. Counts only, invented games.",
+  "interval_seconds": 60,
+  "minutes": [
+    [{"application_id": "100000000000000001", "name": "Racing League", "players": 5}, {"application_id": "100000000000000002", "name": "Space Pilots", "players": 1}, {"application_id": null, "name": "Launcher Helper", "players": 3}],
+    [{"application_id": "100000000000000001", "name": "Racing League", "players": 5}, {"application_id": "100000000000000002", "name": "Space Pilots", "players": 2}, {"application_id": "100000000000000006", "name": "Pixel Painter", "players": 1}],
+    [{"application_id": "100000000000000001", "name": "Racing League", "players": 5}, {"application_id": "100000000000000002", "name": "Space Pilots", "players": 2}, {"application_id": null, "name": "Launcher Helper", "players": 3}],
+    [{"application_id": "100000000000000001", "name": "Racing League", "players": 5}, {"application_id": "100000000000000002", "name": "Space Pilots", "players": 3}],
+    [{"application_id": "100000000000000002", "name": "Space Pilots", "players": 5}, {"application_id": "100000000000000001", "name": "Racing League", "players": 5}, {"application_id": "100000000000000006", "name": "Pixel Painter", "players": 1}],
+    [{"application_id": "100000000000000002", "name": "Space Pilots", "players": 6}, {"application_id": "100000000000000001", "name": "Racing League", "players": 5}]
+  ]
+}

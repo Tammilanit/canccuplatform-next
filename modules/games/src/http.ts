@@ -26,6 +26,7 @@ import type { Cache } from "./cache.js";
 import type { Db } from "./db.js";
 import { invalid, notFound } from "./errors.js";
 import type { Reads } from "./reads.js";
+import type { SurgeRule } from "./surge-rule.js";
 
 export const MODERATE = "games.catalogue.moderate";
 export const IGNORE = "games.ignore.write";
@@ -62,6 +63,8 @@ export interface AppDeps {
   };
   /** Whether the signed-in caller is a member of the event (contracts/tenants.md, Members). */
   members: (tenant: string, session: Session) => Promise<boolean>;
+  /** The event's surge rule from admin's settings; rejects while they cannot be read. */
+  surgeRule: (tenant: string) => Promise<SurgeRule>;
   health: Health;
   log: Logger;
   now: () => Date;

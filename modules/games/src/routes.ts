@@ -16,6 +16,7 @@ import type { AppDeps } from "./http.js";
 import { change, edit, ignore, merge, setFeatured, unignore } from "./moderation.js";
 import type { Edit } from "./moderation.js";
 import { listIdOf } from "./model.js";
+import { previewRoutes } from "./preview.js";
 import { STORES } from "./stores.js";
 import type { StoreLink } from "./stores.js";
 import { KitError } from "@canccu/kit";
@@ -133,6 +134,7 @@ function readEdit(b: Body): Edit {
 export { bodyOf, gameId };
 
 export function routes(app: FastifyInstance, deps: AppDeps): void {
+  previewRoutes(app, deps);
   app.get("/api/games/catalogue", async (request) => {
     const ctx = checkOn(request);
     const session = await caller(deps, request);

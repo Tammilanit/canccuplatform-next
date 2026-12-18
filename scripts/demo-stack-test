@@ -81,6 +81,8 @@ TESTS=(
   "pizza takes the bot's acting token as its person's, and refuses it from another module"
   "screen takes the bot's acting token as its person's, and refuses it from another module"
   "theming takes the bot's acting token as its person's, and refuses it from another module"
+  "Notify offers the Games you follow topic games registers at start"
+  "the demo's recorded feed makes a surge: Moments' hot game is on the main zone and a follower's phone gets the push"
 )
 # Whose test each is, in TESTS' order: `platform` always runs; a test of several modules runs
 # for any of them.
@@ -89,7 +91,7 @@ TAGS=(
   platform platform platform notify notify agenda screen "agenda notify" "agenda notify" screen
   platform screen soak admin platform platform "agenda notify" "agenda notify"
   moments moments platform "pizza notify" "pizza screen notify" platform moments bot bot bot
-  "moments bot" "pizza bot" "screen bot" "theming bot"
+  "moments bot" "pizza bot" "screen bot" "theming bot" "games notify" "games moments notify screen"
 )
 # TAGS pairs with TESTS by position: a test added without its tag would run every later one under
 # its neighbour's module.
@@ -376,6 +378,8 @@ check "${TESTS[33]}" health_timing
 
 # shellcheck source=scripts/demo-stack-test-food
 . scripts/demo-stack-test-food
+# shellcheck source=scripts/demo-stack-test-games
+. scripts/demo-stack-test-games
 
 # shellcheck source=scripts/demo-stack-test-bot
 . scripts/demo-stack-test-bot

@@ -97,14 +97,21 @@ Additive, #1264 (round 3). No wiki software is assumed and no wiki API is used.
 Following is a Notify follow on the `game` topic, `PUT /api/notify/me/follows/game/{game_id}` ([notify.md](notify.md#per-person-channels-and-follows)), of any listed game, played at the event or not: since a game's id is fixed by Discord's list, a follow of a game nobody has played yet matches it once it is counted, and does not bring it into the event's catalogue. The games module keeps no list of who follows what, so a person's follows live with their other notification choices, are exported and deleted with them, and need no second privacy path. The hub lists the catalogue from this API and the follows from Notify.
 
 ## Surges
-A surge is the moment many people at the event start the same game. It feeds the `game` topic in Notify (people who follow the game) and the screen's hot-game banner.
+A surge is the moment many people at the event start the same game. It feeds the `game` topic in Notify (people who follow the game) and the hall's hot game (Moments' `hot_game` rule, [moments.md](moments.md)).
 
-- **Input:** the bot module reports the "playing" activities of the event's Discord members as counts per activity (application id, name, players), every interval; the bot contract fixes the event (provisional: `bot.activities.counted`). Counts only, never who: every member but bots is counted.
-- The module matches each activity to a game and adds up the players per game.
-- **Start:** when a game's players reach `surge_threshold` and the game is not cooling down, the module emits `games.surge.started` and the game's cool-down of `surge_cooldown_minutes` begins: no new surge for that game until it ends.
-- **End:** when the players stay below the threshold for two intervals in a row, the module emits `games.surge.ended`.
-- Hidden and merged games never surge, nor does an activity that is not a game.
+- **Input:** the bot reports the "playing" activities of the event's Discord members as counts per activity (application id, name, players) every minute, `bot.activities.counted` ([bot.md](bot.md#counts)). Counts only, never who: every member but bots is counted.
+- The module matches each activity to a game as [The catalogue](#the-catalogue) says and adds up the players per active game. Each counted minute is kept for 48 hours, counts only: the rise's ground and [the preview](#the-preview). A minute counts once, also when it comes twice or to two containers.
+- **Start, the rising rule** (U4 B, #1263): a game starts a surge when its players reach `surge_threshold` **and** rose by at least `surge_rise` within the last 10 minutes (from the fewest players of the minutes counted in that window, a game absent from a minute at 0), and it is not cooling down. With `surge_rise` off, the threshold alone starts it. With nothing counted in the last 10 minutes (the first minute, or after a gap), or the game counted in none of them (just un-ignored, say), there is nothing to rise from, so nothing starts unless `surge_rise` is off. The module emits `games.surge.started`, and the game's cool-down of `surge_cooldown_minutes` begins at the start: no new surge for that game while it surges or until the cool-down ends.
+- **End:** when the players stay below the threshold for two counted minutes in a row, the module emits `games.surge.ended`. A gap in the counts (the bot or Discord down, E3) neither starts nor ends a surge: it ends only once counts come back low.
+- `surges` off: nothing new starts; a surge on still ends by the rule. While admin's settings cannot be read the minute is kept and nothing starts or ends.
+- Hidden (ignored) and merged games never surge, nor does an activity that is not a game (E3, E4).
 - Surge events carry counts only. Who plays the game is read from the bot's read API with the game's id ([bot.md](bot.md#who-plays-what)), by callers allowed to see it.
+
+### The game topic
+The module registers Notify's `game` topic at start (D11; the registration in full: [notify.md](notify.md#topics-and-sources)): entity `game`, whose follows move on `games.game.merged`. On `games.surge.started` the game's followers among the event's members (U5) get "<game> is hot", "<n> playing right now. Join them?", as text (Notify shows no images, L4), linking to the game's page in the hub, `/games/{game_id}` (the Games pages serve it). Since a game's id is fixed by Discord's list, this includes people who follow it from the search without it ever being played here. Guests and other events' people never get it. It expires when the surge ends (`games.surge.ended`) or after 30 minutes, whichever is first (U6), so quiet hours and the hourly cap never deliver a stale "is hot".
+
+### The preview
+`GET /api/games/surges/preview` (O2, #1263; right `games.catalogue.moderate`) answers which games would have surged in the last 24 hours under given settings, for the organiser page: the minutes kept are replayed through the rule. Query `threshold` (2–500), `rise` (`off`, `2` or `4`) and `cooldown_minutes` (1–1440), each optional: a missing one is the event's own setting; surges count as on. → `{"from", "to", "threshold", "rise", "cooldown_minutes", "games", "surges"}`: `games` lists each game that would have surged with its `surges` count (most first, then by name); `surges` each surge in time order, `{"game": {"id", "name"}, "started_at", "ended_at" (null while it would still be on), "players"}`. A game ignored since is left out, as the rule would. A value out of range is 400 `invalid_request`; when the event's own settings are needed and admin cannot be read, 503 `admin_unavailable`.
 
 ## Settings
 Per event, through the admin settings API (module `games`). Everything here is optional per event.
@@ -113,6 +120,7 @@ Per event, through the admin settings API (module `games`). Everything here is o
 |---|---|---|---|
 | `surges` | boolean | `true` | Detect surges at all |
 | `surge_threshold` | integer, 2–500 | `4` | Players on one game that start a surge |
+| `surge_rise` | string: `off`, `2` or `4` | `2` | Players a game must gain within 10 minutes to surge (additive, #1263; U4 B); `off` is the threshold alone |
 | `surge_cooldown_minutes` | integer, 1–1440 | `15` | Minutes after a surge starts before that game can surge again |
 
 ## Feature flags
@@ -121,7 +129,7 @@ Per event, through the admin settings API (module `games`). Everything here is o
 ## Lifecycle
 - **Clone with the series** (D6 A, [tenants.md](tenants.md#series-and-clone)): on `tenants.tenant.cloned`, an event with no entries yet gets the source's entries with their names, identifiers, Main games, the ignore list and merges, the organiser's store links, the notes, each game's wiki choice and the wiki setting (additive, #1264; the new event's art is copied again, onto its own files and quota), and a **snapshot of the source's order** (its games as `GET /api/games/catalogue` ordered them, player-time included), which orders the new event before anyone plays. It reads the source in the source's tenant context and writes the new one's; no read crosses events afterwards. Delivered at least once: a second delivery copies nothing.
 - **The statistics' reset** (E8): see [The order](#the-order).
-- **Archive and delete** (E9): an archived event's catalogue is read-only (409 `event_archived`); on `tenants.tenant.deleted` the event's entries, its version and snapshot, its art copies and its unsent events go. The module holds no personal data: entries and counts; who changed what is in the tenants audit log.
+- **Archive and delete** (E9): an archived event's catalogue is read-only (409 `event_archived`) and no minute is counted; on `tenants.tenant.deleted` the event's entries, its version and snapshot, its art copies, its kept minutes and surges and its unsent events go. The module holds no personal data: entries and counts; who changed what is in the tenants audit log.
 - **Games down** (E2): the bot keeps its last copy of the list and the entries ([bot.md](bot.md#counts)); Tournament's picker answers as it does without a catalogue ([tournament.md](tournament.md)); surges wait.
 
 ## For the bot
@@ -130,10 +138,10 @@ Internal, with the service identity of the bot alone (`/internal/games/…` is n
 - `GET /internal/games/catalogue?tenant_id=` → `{"catalogue_version", "games"}`: every entry of the event, each status, as `GET /api/games/catalogue/{game_id}` returns it, so the bot leaves ignored games out and counts merged ones where they went.
 
 ## Consumes
-`bot.activities.counted` on the event's stream (a listed game an activity names enters; [The catalogue](#the-catalogue)); `tenants.tenant.cloned` on the event's stream; `tenants.tenant.deleted` on the platform stream.
+`bot.activities.counted` on the event's stream (a listed game an activity names enters, [The catalogue](#the-catalogue); its players count for [surges](#surges)); `admin.settings.changed` on the event's stream (the surge settings); `tenants.tenant.cloned` on the event's stream; `tenants.tenant.deleted` on the platform stream.
 
 ## Rights
-`games.catalogue.moderate` (edit, hide, merge, identifiers, cover art, Main games, see hidden games). `games.ignore.write` (additive, #1262: ignore and un-ignore, see ignored games; [Ignore](#ignore)). `games.notes.write` (additive, #1264: each game's note and wiki choice; event admins hold it through their role, and the crew presets `screen_crew`, `moments_crew` and `tournament_crew` carry it beside `games.ignore.write`; [Links and notes](#links-and-notes)).
+`games.catalogue.moderate` (edit, hide, merge, identifiers, cover art, Main games, see hidden games, the surge preview). `games.ignore.write` (additive, #1262: ignore and un-ignore, see ignored games; [Ignore](#ignore)). `games.notes.write` (additive, #1264: each game's note and wiki choice; event admins hold it through their role, and the crew presets `screen_crew`, `moments_crew` and `tournament_crew` carry it beside `games.ignore.write`; [Links and notes](#links-and-notes)).
 
 ## Events (version 1)
 Envelope, naming and transport: [admin.md](admin.md#events). Listed in the catalog: [events.md](events.md).
@@ -145,7 +153,7 @@ Envelope, naming and transport: [admin.md](admin.md#events). Listed in the catal
 | `games.game.merged` | A game was merged into another | event-wide, `public` | `game_id`, `into_game_id`, `catalogue_version`, `actor_user_id` |
 | `games.game.ignored` | A game was ignored (additive, #1262) | event-wide, `public` | `game_id`, `catalogue_version`, `actor_user_id`; never the game |
 | `games.game.unignored` | An ignored game was un-ignored (additive, #1262) | event-wide, `public` | `game`, `catalogue_version`, `actor_user_id` |
-| `games.surge.started` | Players on one game reached the threshold | event-wide, `public` | `game` (`id`, `name`, `cover_url`), `players`, `threshold` |
+| `games.surge.started` | Players on one game reached the threshold and rose by `surge_rise` ([Surges](#surges)) | event-wide, `public` | `game` (`id`, `name`, `cover_url`: `null` while the game has none), `players`, `threshold` |
 | `games.surge.ended` | A surge ended | event-wide, `public` | `game` (`id`, `name`), `players` |
 
 `game` is the whole game as `GET /api/games/catalogue/{game_id}` returns it: never a note's text (`has_note` at most). `changed` may also name `cover_url`, `store_links`, `note` and `wiki` (additive, #1264). The audience of these events is `public` because the game is; consumers never show `actor_user_id` to people.

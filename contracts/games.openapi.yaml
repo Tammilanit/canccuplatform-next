@@ -20,6 +20,8 @@ tags:
     description: Editing, hiding and merging games.
   - name: links
     description: Each game's note and wiki link, and the event's wiki setting (additive, #1264).
+  - name: surges
+    description: The surge preview.
 security:
   - {}
   - session: []
@@ -547,6 +549,48 @@ paths:
                 format: binary
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/games/surges/preview:
+    get:
+      tags: [surges]
+      operationId: previewSurges
+      summary: Which games would have surged in the last 24 hours
+      description: |
+        Additive (#1263, O2). Needs right `games.catalogue.moderate`. Replays the minute counts the module keeps
+        through the surge rule with the given settings; a setting left out is the event's own, and surges count
+        as on. A game ignored since is left out.
+      security:
+        - session: []
+      parameters:
+        - name: threshold
+          in: query
+          schema: { type: integer, minimum: 2, maximum: 500 }
+        - name: rise
+          in: query
+          schema: { type: string, enum: ["off", "2", "4"] }
+        - name: cooldown_minutes
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1440 }
+      responses:
+        "200":
+          description: The surges the last 24 hours would have made.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurgePreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          description: "`admin_unavailable`: a setting not given is the event's own, and admin cannot be read."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
 components:
   securitySchemes:
     session:
@@ -837,3 +881,58 @@ components:
           type: [integer, "null"]
           minimum: 0
           description: The next page's `offset`; null on the last page.
+    SurgePreview:
+      type: object
+      required: [from, to, threshold, rise, cooldown_minutes, games, surges]
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        threshold:
+          type: integer
+        rise:
+          type: string
+          enum: ["off", "2", "4"]
+        cooldown_minutes:
+          type: integer
+        games:
+          type: array
+          description: Each game that would have surged, most surges first, then by name.
+          items:
+            type: object
+            required: [game, surges]
+            properties:
+              game:
+                $ref: "#/components/schemas/SurgeGame"
+              surges:
+                type: integer
+                minimum: 1
+        surges:
+          type: array
+          description: Each surge, in time order.
+          items:
+            type: object
+            required: [game, started_at, ended_at, players]
+            properties:
+              game:
+                $ref: "#/components/schemas/SurgeGame"
+              started_at:
+                type: string
+                format: date-time
+              ended_at:
+                type: [string, "null"]
+                format: date-time
+                description: Null while it would still be on.
+              players:
+                type: integer
+    SurgeGame:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: "#/components/schemas/GameId"
+        name:
+          type: string
