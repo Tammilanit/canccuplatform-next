@@ -46,3 +46,8 @@ matches matches_tenants every event matches served, a plain tenant reference, so
 tournament tournament_migrations which migration files ran (created by runMigrations before the files); no event data
 tournament tournament_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
 tournament tournament_tenants every event the tournament served, a plain tenant reference, so the scheduler and the upkeep find each one without a tenant set
+games games_migrations which migration files ran (created by runMigrations before the files); no event data
+games games_list        Discord's list of detectable applications, one list for the platform (contracts/games.md, Tenancy); no event data
+games games_list_state  the list's version and its last refresh; no event data
+games games_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
+games games_tenants     every event games served, a plain tenant reference, so the daily refresh renames each one's entries without a tenant set

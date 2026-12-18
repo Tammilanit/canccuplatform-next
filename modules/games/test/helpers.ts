@@ -1,0 +1,248 @@
+/** The games app on a real Postgres (RLS needs one), with the bus in memory and fakes for the rest. */
+import pg from "pg";
+import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from "fastify";
+import {
+  AdminClient,
+  Bus,
+  Outbox,
+  RightsChecker,
+  ServiceIdentity,
+  TenantResolver,
+  createHealth,
+  createLogger,
+  runMigrations,
+  withTenant,
+} from "@canccu/kit";
+import type { Event, SqlClient, TenantContext } from "@canccu/kit";
+import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { buildApp } from "../src/app.js";
+import type { AuditEntry } from "../src/audit.js";
+import { MemoryCache } from "../src/cache.js";
+import { handleBotEvent } from "../src/consumer.js";
+import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
+import type { Db } from "../src/db.js";
+import { IGNORE, MODERATE } from "../src/http.js";
+import type { AppDeps } from "../src/http.js";
+import { fileSource, refreshList } from "../src/list.js";
+import type { ListSource } from "../src/list.js";
+
+export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+
+const TABLES = [
+  "games_list",
+  "games_list_state",
+  "games_entries",
+  "games_event",
+  "games_outbox",
+  "games_outbox_tenants",
+  "games_tenants",
+  "games_migrations",
+];
+
+/** The demo event's stand-in for Discord's list (events/demo/games-list.json, O5). */
+export const STAND_IN = new URL("../../../events/demo/games-list.json", import.meta.url).pathname;
+export const RACING = "g_100000000000000001";
+export const PILOTS = "g_100000000000000002";
+export const BLOCKS = "g_100000000000000003";
+export const ARENA = "g_100000000000000004";
+export const KART = "g_100000000000000005";
+/** The stand-in's tool, the one to ignore. */
+export const PAINTER = "g_100000000000000006";
+export const DELVERS = "g_100000000000000007";
+
+export async function freshDatabase(): Promise<pg.Pool> {
+  const admin = new pg.Client({ connectionString: DATABASE_URL });
+  await admin.connect();
+  try {
+    await requireTestDatabase(admin);
+    await admin.query(`DROP TABLE IF EXISTS ${TABLES.join(", ")} CASCADE`);
+    await runMigrations(admin, MIGRATIONS_DIR, { ledger: "games_migrations", lock: 6 });
+  } finally {
+    await admin.end();
+  }
+  return new pg.Pool({ connectionString: DATABASE_URL, max: 20 });
+}
+
+/** Every table but the ledger and the list, which a test keeps or refreshes itself. */
+export const TRUNCATE = `TRUNCATE games_entries, games_event, games_outbox, games_outbox_tenants, games_tenants`;
+
+const ctx = (id: string, o: Partial<TenantContext> = {}): TenantContext => ({
+  tenant_id: id,
+  status: "live",
+  primary_hostname: `${id}.test`,
+  time_zone: "Europe/Helsinki",
+  info_page_mode: "public",
+  membership: "open",
+  admin_access: "internet",
+  venue: { id: "v_1", name: "Demo Hall", addresses: ["10.0.0.0/24"] },
+  venue_ip_check: { enabled: true, disabled_until: null, reason: null },
+  flags_version: 1,
+  flags: {},
+  ...o,
+});
+
+export const TENANTS: Record<string, TenantContext> = {
+  "demo.test": ctx("demo"),
+  "two.test": ctx("two"),
+  "closed.test": ctx("closed", { info_page_mode: "sign_in" }),
+  "archived.test": ctx("archived", { status: "archived" }),
+  "off.test": ctx("off", { flags: { "games.enabled": false } }),
+};
+
+const RIGHTS: Record<string, string[]> = {
+  admin: [MODERATE, IGNORE],
+  moderator: [MODERATE],
+  crew: [IGNORE],
+  member: [],
+};
+
+function fakeTenants(url: string | URL | Request): Promise<Response> {
+  const parsed = new URL(url instanceof Request ? url.url : url);
+  const byId = /^\/internal\/tenants\/tenants\/([a-z0-9-]+)$/.exec(parsed.pathname)?.[1];
+  const host = parsed.searchParams.get("host") ?? "";
+  const found = byId ? Object.values(TENANTS).find((t) => t.tenant_id === byId) : TENANTS[host];
+  return Promise.resolve(found ? Response.json(found) : new Response("{}", { status: 404 }));
+}
+
+function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
+  const id = cookie.replace("canccu_session=", "");
+  if (RIGHTS[id] === undefined) {
+    return Promise.resolve(
+      Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
+    );
+  }
+  return Promise.resolve(
+    Response.json({
+      user: { id: `u_${id}`, name: id },
+      rights: RIGHTS[id],
+      superadmin: false,
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    }),
+  );
+}
+
+export const T0 = new Date("2026-12-18T16:00:00Z");
+export const SERVICE_KEY = "test-service-key-for-games-0123456789";
+
+export interface World {
+  pool: pg.Pool;
+  db: Db;
+  app: FastifyInstance;
+  deps: AppDeps;
+  store: MemoryStreamStore;
+  audit: AuditEntry[];
+  cache: MemoryCache;
+  /** The bot's player-minutes and Notify's followers per event; null: the module does not answer. */
+  played: Map<string, Map<string, number> | null>;
+  followers: Map<string, Map<string, number> | null>;
+  now: Date;
+  call(
+    who: string | null,
+    method: InjectOptions["method"],
+    url: string,
+    body?: unknown,
+    host?: string,
+  ): Promise<LightMyRequestResponse>;
+  /** The bot's minute counts reach games, as `bot.activities.counted` on the event's stream. */
+  counted(
+    tenant: string,
+    activities: { application_id: string | null; name: string; players?: number }[],
+  ): Promise<void>;
+  events(tenant?: string): Event[];
+  tx<T>(tenant: string, fn: (c: SqlClient) => Promise<T>): Promise<T>;
+  refresh(source?: ListSource): Promise<unknown>;
+}
+
+export async function world(pool: pg.Pool): Promise<World> {
+  const db = poolDb(pool);
+  const store = new MemoryStreamStore();
+  const outbox = new Outbox(new Bus(store, "games"), db);
+  const audit: AuditEntry[] = [];
+  const w = { now: T0, played: new Map(), followers: new Map() } as World;
+  const cache = new MemoryCache(() => w.now.getTime());
+  const service = new ServiceIdentity({ module: "games", key: SERVICE_KEY });
+  const deps: AppDeps = {
+    db,
+    outbox,
+    rights: new RightsChecker(new AdminClient("http://admin", { fetch: fakeAdmin })),
+    tenants: new TenantResolver({ tenantsUrl: "http://tenants", fetch: fakeTenants }),
+    service,
+    audit: (e) => {
+      audit.push(e);
+      return Promise.resolve();
+    },
+    reads: {
+      played: (t) => Promise.resolve(w.played.has(t) ? (w.played.get(t) ?? null) : new Map()),
+      followers: (t) =>
+        Promise.resolve(w.followers.has(t) ? (w.followers.get(t) ?? null) : new Map()),
+    },
+    cache,
+    health: createHealth({ module: "games", version: "dev", checks: {} }),
+    log: createLogger("games"),
+    now: () => w.now,
+  };
+  const app = buildApp(deps);
+  await app.ready();
+  let seq = 0;
+  return Object.assign(w, {
+    pool,
+    db,
+    app,
+    deps,
+    store,
+    audit,
+    cache,
+    call: (
+      who: string | null,
+      method: InjectOptions["method"],
+      url: string,
+      body?: unknown,
+      host = "demo.test",
+    ) => {
+      const headers: Record<string, string> = { host };
+      if (who !== null) headers.cookie = `canccu_session=${who}`;
+      if (body !== undefined) headers["content-type"] = "application/json";
+      return app.inject({
+        method: method ?? "GET",
+        url,
+        headers,
+        ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+      });
+    },
+    counted: async (
+      tenant: string,
+      activities: { application_id: string | null; name: string; players?: number }[],
+    ) => {
+      seq += 1;
+      const e = {
+        id: `e${seq}`,
+        type: "bot.activities.counted",
+        source: "bot",
+        tenant,
+        data: {
+          counted_at: w.now.toISOString(),
+          interval_seconds: 60,
+          activities: activities.map((a) => ({ players: 1, ...a })),
+        },
+      } as unknown as Event;
+      await withTenant(tenant, () => handleBotEvent(deps, e));
+    },
+    events: (tenant = "demo") =>
+      (store.streams.get(`t:${tenant}:events:games`) ?? []).map(
+        ([, fields]) => JSON.parse(fields.event ?? "{}") as Event,
+      ),
+    tx: <T>(tenant: string, fn: (c: SqlClient) => Promise<T>) =>
+      withTenant(tenant, () => db.tenant(fn)),
+    refresh: (source: ListSource = fileSource(STAND_IN)) =>
+      refreshList((fn) => db.global(fn), source, w.now),
+  });
+}
+
+export const types = (events: Event[]): string[] => events.map((e) => e.type);
+
+/** One number a test reads straight from Postgres. */
+export async function scalar(pool: pg.Pool, sql: string): Promise<unknown> {
+  const { rows } = await pool.query<Record<string, unknown>>(sql);
+  return Object.values(rows[0] ?? {})[0];
+}

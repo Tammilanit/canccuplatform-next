@@ -1,0 +1,144 @@
+/** What the routes share: the app's dependencies, who the caller is, and the event's state. */
+import {
+  KitError,
+  NotSignedIn,
+  checkAdminAccess,
+  checkInfoAccess,
+  isTenantId,
+  withTenant,
+} from "@canccu/kit";
+import type {
+  Health,
+  Logger,
+  Outbox,
+  RightsChecker,
+  ServiceIdentity,
+  Session,
+  TenantContext,
+  TenantResolver,
+} from "@canccu/kit";
+import type { FastifyRequest } from "fastify";
+import type { Audit } from "./audit.js";
+import type { Cache } from "./cache.js";
+import type { Db } from "./db.js";
+import { invalid, notFound } from "./errors.js";
+import type { Reads } from "./reads.js";
+
+export const MODERATE = "games.catalogue.moderate";
+export const IGNORE = "games.ignore.write";
+export const GAMES_FLAG = "games.enabled";
+
+export interface AppDeps {
+  db: Db;
+  outbox: Outbox;
+  rights: RightsChecker;
+  tenants: TenantResolver;
+  /** Verifies the modules that call /internal/games/. */
+  service: ServiceIdentity;
+  audit: Audit;
+  /** The order's reads from the bot and Notify; each answers null while its module does not. */
+  reads: Reads;
+  cache: Cache;
+  health: Health;
+  log: Logger;
+  now: () => Date;
+}
+
+export const tenantOf = (request: FastifyRequest): TenantContext => {
+  const t = request.tenant;
+  if (t === null) throw new KitError("no event", { status: 404, code: "not_found" });
+  return t;
+};
+
+/** Games at this event (#745): a flag never set is on. Off, its API answers "not at this event". */
+export const gamesOn = (ctx: TenantContext): boolean => ctx.flags[GAMES_FLAG] !== false;
+
+export function checkOn(request: FastifyRequest): TenantContext {
+  const ctx = tenantOf(request);
+  if (!gamesOn(ctx))
+    throw new KitError("Games are not at this event.", { status: 404, code: "not_found" });
+  return ctx;
+}
+
+const header = (request: FastifyRequest, name: string): string | undefined => {
+  const value = request.headers[name];
+  return typeof value === "string" ? value : undefined;
+};
+
+/** The caller, if signed in; null for a guest. */
+export async function caller(deps: AppDeps, request: FastifyRequest): Promise<Session | null> {
+  try {
+    return await deps.rights.fromHeaders((name) => header(request, name));
+  } catch (err) {
+    if (err instanceof NotSignedIn) return null;
+    throw err;
+  }
+}
+
+/** A read by a guest follows the event's info-page mode (tenants.md, Info-page mode). */
+export function guestRead(request: FastifyRequest, session: Session | null): void {
+  if (session !== null) return;
+  checkInfoAccess(tenantOf(request), { clientIp: request.ip, viewer: "guest" });
+}
+
+/** True when the signed-in caller holds `right` from where admin may be reached. */
+export function holds(session: Session | null, request: FastifyRequest, right: string): boolean {
+  if (session === null || !session.rights.has(right)) return false;
+  try {
+    checkAdminAccess(tenantOf(request), request.ip);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A crew member with one of `rights`, from where admin may be reached. */
+export async function crew(
+  deps: AppDeps,
+  request: FastifyRequest,
+  ...rights: [string, ...string[]]
+): Promise<Session> {
+  const session = await deps.rights.fromHeaders((name) => header(request, name));
+  const held = rights.find((r) => session.rights.has(r));
+  // The kit's check answers the one right's 403 `missing_right`.
+  if (held === undefined)
+    await deps.rights.checkHeaders((name) => header(request, name), rights[0]);
+  checkAdminAccess(tenantOf(request), request.ip);
+  return session;
+}
+
+/** A person's write on an event's hostname: the event must not be archived (E9). */
+export function checkWritable(request: FastifyRequest): void {
+  if (tenantOf(request).status === "archived") {
+    throw new KitError("The event is archived: its catalogue is read-only.", {
+      status: 409,
+      code: "event_archived",
+    });
+  }
+}
+
+/** An internal call names its event in `tenant_id`; the work then runs inside that tenant. */
+export async function inTenant<T>(
+  deps: AppDeps,
+  request: FastifyRequest<{ Querystring: { tenant_id?: string } }>,
+  fn: (ctx: TenantContext) => Promise<T>,
+): Promise<T> {
+  const tenant = request.query.tenant_id;
+  if (tenant === undefined || !isTenantId(tenant)) throw invalid("tenant_id", "is required");
+  const ctx = await deps.tenants.byId(tenant);
+  if (ctx === null) throw notFound("event");
+  return withTenant(tenant, () => fn(ctx));
+}
+
+/** The calling module, which must be one of `allowed`. */
+export function serviceOf(request: FastifyRequest, ...allowed: string[]): string {
+  const service = request.service;
+  if (service === null) throw new NotSignedIn("a module's call only");
+  if (!allowed.includes(service)) {
+    throw new KitError(`module ${service} may not read this`, {
+      status: 403,
+      code: "missing_right",
+    });
+  }
+  return service;
+}

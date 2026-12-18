@@ -1,0 +1,180 @@
+/** Start games: config, migrations as the migration role, then serve as the app role. */
+import pg from "pg";
+import {
+  AdminClient,
+  Bus,
+  Outbox,
+  RightsChecker,
+  ServiceIdentity,
+  TenantResolver,
+  ValkeyStreamStore,
+  checkLoginRole,
+  createHealth,
+  createLogger,
+  loadConfig,
+  postgresCheck,
+  runMigrations,
+  serviceKeyFromEnv,
+  valkeyCheck,
+} from "@canccu/kit";
+import { buildApp } from "./app.js";
+import { tenantsAudit } from "./audit.js";
+import { ValkeyCache } from "./cache.js";
+import { handleBotEvent, handlePlatformEvent, handleTenantEvent } from "./consumer.js";
+import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
+import { discordSource, fileSource } from "./list.js";
+import { httpReads } from "./reads.js";
+import { REFRESH_MS, RETRY_MS, refresh } from "./refresh.js";
+
+const PORT = 8080;
+/** pg_advisory_lock key of the games migrations; each module has its own. */
+const MIGRATION_LOCK = 0x6a3e5;
+const OUTBOX_RETRY_MS = 2000;
+
+function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`missing environment variable(s): ${name}`);
+  return value;
+}
+
+async function migrate(url: string, loginRole: string): Promise<void> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await runMigrations(client, MIGRATIONS_DIR, {
+      ledger: "games_migrations",
+      lock: MIGRATION_LOCK,
+      appRole: APP_ROLE,
+      grantTo: loginRole,
+    });
+  } finally {
+    await client.end();
+  }
+}
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const log = createLogger(config.module);
+  const databaseUrl = env("CANCCU_DATABASE_URL");
+  await migrate(
+    env("CANCCU_MIGRATE_DATABASE_URL"),
+    decodeURIComponent(new URL(databaseUrl).username),
+  );
+
+  const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 1500 });
+  pool.on("error", (err) => {
+    log.warn({ err }, "postgres connection lost");
+  });
+  const first = await pool.connect();
+  try {
+    await checkLoginRole(first);
+  } finally {
+    first.release();
+  }
+
+  const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
+  const store = ValkeyStreamStore.fromUrl(config.valkeyUrl);
+  // Subscriptions block in XREAD on their connection; the health check's PING gets its own.
+  const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
+  const listener = new Bus(listenStore, config.module, log);
+  const cache = ValkeyCache.fromUrl(config.valkeyUrl);
+  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const tenants = new TenantResolver({
+    tenantsUrl,
+    service,
+    platformHosts: [
+      process.env.CANCCU_SIGNIN_HOSTNAME,
+      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+    ].filter((h): h is string => !!h),
+    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+  });
+  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const db = poolDb(pool);
+  const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
+  const now = () => new Date();
+  // The demo's stand-in for Discord's list (O5): CI's stack never fetches the real one.
+  const listFile = process.env.CANCCU_GAMES_LIST_FILE;
+  const source = listFile ? fileSource(listFile) : discordSource();
+  const deps = {
+    db,
+    outbox,
+    rights,
+    tenants,
+    service,
+    audit: tenantsAudit(tenantsUrl, service),
+    reads: httpReads({
+      botUrl: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
+      notifyUrl: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
+      service,
+      log,
+    }),
+    cache,
+    log,
+    now,
+    health: createHealth({
+      module: config.module,
+      version: config.version,
+      checks: { valkey: valkeyCheck(store), postgres: postgresCheck(() => pool.query("SELECT 1")) },
+    }),
+  };
+  listener.subscribe(["tenants", "admin"], async (event) => {
+    if (event.source === "tenants") {
+      tenants.handleEvent(event);
+      await handlePlatformEvent(deps, event);
+    } else rights.handleEvent(event);
+  });
+  listener.subscribeTenants(["tenants", "bot"], async (event) => {
+    if (event.source === "bot") await handleBotEvent(deps, event);
+    else await handleTenantEvent(deps, event);
+  });
+
+  const app = buildApp(deps);
+  await app.listen({ host: "0.0.0.0", port: PORT });
+  log.info({ port: PORT, version: config.version }, "games started");
+
+  const resend = setInterval(() => {
+    outbox.flushAll().catch((err: unknown) => {
+      log.warn({ err }, "sending the outbox failed");
+    });
+  }, OUTBOX_RETRY_MS);
+  let next: NodeJS.Timeout | undefined;
+  const runRefresh = async (): Promise<void> => {
+    let wait = REFRESH_MS;
+    try {
+      const r = await refresh(deps, source);
+      if (r.ok) log.info({ version: r.version, changed: r.changed }, "Discord's list refreshed");
+      else {
+        log.warn({ error: r.error }, "Discord's list not refreshed: the last good list stays");
+        wait = RETRY_MS;
+      }
+    } catch (err) {
+      log.warn({ err }, "Discord's list not refreshed: the last good list stays");
+      wait = RETRY_MS;
+    }
+    next = setTimeout(() => void runRefresh(), wait);
+    next.unref();
+  };
+  // At once: a new install has no list until the first refresh.
+  void runRefresh();
+  resend.unref();
+
+  const stop = async (): Promise<void> => {
+    clearInterval(resend);
+    if (next !== undefined) clearTimeout(next);
+    await app.close();
+    // A dependency that is down may never answer; do not let it hold the exit.
+    const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
+    await Promise.race([
+      Promise.allSettled([store.close(), listenStore.close(), cache.close(), pool.end()]),
+      grace,
+    ]);
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void stop());
+  process.once("SIGINT", () => void stop());
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+  process.exit(1);
+});
