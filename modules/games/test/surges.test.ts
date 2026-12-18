@@ -59,7 +59,7 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
   });
 
   it("ends after two counted minutes below the threshold, and only then", async () => {
-    await minute(racing(0));
+    await minute(racing(1));
     await minute(racing(6));
     await minute(racing(2));
     await minute(racing(5));
@@ -80,20 +80,29 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
 
   it("never surges an ignored game", async () => {
     expect((await w.call("crew", "PUT", `/api/games/catalogue/${PAINTER}/ignored`)).statusCode).toBe(200); // prettier-ignore
-    await minute(painter(0));
+    await minute(painter(1));
+    await minute(painter(9));
+    expect(surges()).toEqual([]);
+  });
+
+  it("does not surge a game just un-ignored: its first counted minute is no rise", async () => {
+    const path = `/api/games/catalogue/${PAINTER}/ignored`;
+    expect((await w.call("crew", "PUT", path)).statusCode).toBe(200);
+    await minute(painter(9));
+    expect((await w.call("crew", "DELETE", path)).statusCode).toBe(200);
     await minute(painter(9));
     expect(surges()).toEqual([]);
   });
 
   it("never surges an activity that is not on the list", async () => {
-    await minute({ application_id: null, name: "Not A Listed Game", players: 0 });
+    await minute({ application_id: null, name: "Not A Listed Game", players: 1 });
     await minute({ application_id: null, name: "Not A Listed Game", players: 9 });
     expect(surges()).toEqual([]);
   });
 
   it("follows the event's settings: surges off, the threshold and surge_rise off", async () => {
     w.rule.set("demo", { on: false, threshold: 4, rise: 2, cooldownMinutes: 15 });
-    await minute(racing(0));
+    await minute(racing(1));
     await minute(racing(8));
     expect(surges()).toEqual([]);
     w.rule.set("demo", { on: true, threshold: 6, rise: 0, cooldownMinutes: 15 });
@@ -105,17 +114,17 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
 
   it("keeps the minute but starts nothing while admin's settings cannot be read", async () => {
     w.rule.set("demo", null);
-    await minute(racing(0));
+    await minute(racing(1));
     await minute(racing(6));
     expect(surges()).toEqual([]);
     w.rule.delete("demo");
     await minute(racing(6));
-    // The kept minutes are the rise's ground: 0 two minutes back.
+    // The kept minutes are the rise's ground: 1 two minutes back.
     expect(surges().map((e) => e.type)).toEqual(["games.surge.started"]);
   });
 
   it("counts a minute once, also when it comes twice or to two containers", async () => {
-    await minute(racing(0));
+    await minute(racing(1));
     await w.counted("demo", [racing(6)]);
     await w.counted("demo", [racing(6)]);
     expect(surges()).toHaveLength(1);
@@ -130,7 +139,7 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
   });
 
   it("drops the event's minutes and surges when the event is deleted", async () => {
-    await minute(racing(0));
+    await minute(racing(1));
     await minute(racing(6));
     const e = { type: "tenants.tenant.deleted", source: "tenants", data: { tenant_id: "demo" } };
     await withTenant("demo", () => handlePlatformEvent(w.deps, e as unknown as Event));
@@ -175,11 +184,24 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
     it("needs games.catalogue.moderate, and takes only the settings' values", async () => {
       expect((await preview(null)).statusCode).toBe(401);
       expect((await preview("member")).statusCode).toBe(403);
-      for (const q of ["?threshold=1", "?rise=3", "?cooldown_minutes=0", "?threshold=x"]) {
+      const bad = ["?threshold=1", "?rise=3", "?cooldown_minutes=0", "?threshold=x"];
+      // Names every object has are no value either.
+      bad.push("?rise=constructor", "?rise=toString", "?rise=__proto__");
+      for (const q of bad) {
         const r = await preview("admin", q);
         expect(r.statusCode, q).toBe(400);
         expect(r.json<{ error: { code: string } }>().error.code).toBe("invalid_request");
       }
+    });
+
+    it("answers 503 when the event's own settings cannot be read", async () => {
+      w.rule.set("demo", null);
+      const r = await preview("admin", "?threshold=4");
+      expect(r.statusCode).toBe(503);
+      expect(r.json<{ error: { code: string } }>().error.code).toBe("admin_unavailable");
+      // With every setting given, the event's own are not needed.
+      const all = await preview("admin", "?threshold=4&rise=2&cooldown_minutes=15");
+      expect(all.statusCode).toBe(200);
     });
   });
 });

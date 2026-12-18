@@ -46,7 +46,8 @@ export interface StepResult {
 /**
  * One minute through the rule. `history` is the minutes counted before `now` (only those of the
  * last 10 minutes are read). A gap in the counts (E3) neither starts nor ends anything: the end
- * needs counted minutes below, and with no minute to rise from nothing starts.
+ * needs counted minutes below, and with no minute to rise from (none counted, or none counting
+ * the game) nothing starts.
  */
 export function step(
   rule: SurgeRule,
@@ -77,7 +78,9 @@ export function step(
       );
       if (cooling) continue;
       if (rule.rise > 0) {
-        if (window.length === 0) continue;
+        // A game counted in none of these minutes (just un-ignored, say) has nothing to rise
+        // from: its first counted minute is no rise, so no false "is hot" push.
+        if (!window.some((m) => m.counts.has(game))) continue;
         const low = Math.min(...window.map((m) => m.counts.get(game) ?? 0));
         if (players - low < rule.rise) continue;
       }

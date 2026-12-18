@@ -2,6 +2,7 @@
  * The 24-hour preview (contracts/games.md, The preview; O2): the event's kept minute counts
  * replayed through the surge rule with the settings the organiser is trying, before they save.
  */
+import { AdminUnavailable } from "@canccu/kit";
 import type { FastifyInstance } from "fastify";
 import { invalid } from "./errors.js";
 import { MODERATE, checkOn, crew } from "./http.js";
@@ -25,11 +26,14 @@ function intOf(raw: string | undefined, field: string, min: number, max: number)
 async function tried(deps: AppDeps, tenant: string, q: Q): Promise<SurgeRule> {
   const threshold = intOf(q.threshold, "threshold", 2, 500);
   const cooldown = intOf(q.cooldown_minutes, "cooldown_minutes", 1, 1440);
-  if (q.rise !== undefined && RISES[q.rise] === undefined)
+  // Own keys only: `constructor` and the like are on every object, and no value.
+  if (q.rise !== undefined && !Object.hasOwn(RISES, q.rise))
     throw invalid("rise", "must be off, 2 or 4");
   const own =
     threshold === null || cooldown === null || q.rise === undefined
-      ? await deps.surgeRule(tenant)
+      ? await deps.surgeRule(tenant).catch((err: unknown) => {
+          throw new AdminUnavailable(`the event's surge settings are unread: ${String(err)}`);
+        })
       : null;
   return {
     on: true,

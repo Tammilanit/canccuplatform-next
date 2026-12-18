@@ -348,6 +348,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "503":
+          description: "`admin_unavailable`: a setting not given is the event's own, and admin cannot be read."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
 components:
   securitySchemes:
     session:

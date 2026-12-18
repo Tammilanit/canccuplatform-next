@@ -45,6 +45,14 @@ describe("the rising rule", () => {
     expect(run(RULE, minutes({ a: 9 }))).toEqual([]);
   });
 
+  it("needs the game counted in the last 10 minutes: one just un-ignored does not start", () => {
+    // Other games were counted, this one never was: nothing to rise from, no false "is hot".
+    expect(run(RULE, minutes({ b: 1 }, { b: 1 }, { a: 6, b: 1 }))).toEqual([]);
+    // Once counted in the window, its rise counts from there.
+    expect(run(RULE, minutes({ b: 1 }, { a: 2, b: 1 }, { a: 4, b: 1 }))).toEqual(["2 start a 4"]);
+    expect(run({ ...RULE, rise: 0 }, minutes({ b: 1 }, { a: 6, b: 1 }))).toEqual(["1 start a 6"]);
+  });
+
   it("surge_rise +4 needs a rise of four", () => {
     const rule = { ...RULE, rise: 4 };
     expect(run(rule, minutes({ a: 2 }, { a: 5 }))).toEqual([]);
@@ -110,7 +118,7 @@ describe("the end and the cool-down", () => {
 
 describe("replay (the 24-hour preview)", () => {
   it("lists the surges the minutes would have made under the given rule", () => {
-    const ms = minutes({ a: 0 }, { a: 6 }, { a: 1 }, { a: 1 }, { b: 9 });
+    const ms = minutes({ a: 0, b: 0 }, { a: 6 }, { a: 1 }, { a: 1 }, { b: 9 });
     expect(replay(RULE, ms)).toEqual([
       { game_id: "a", started_at: T0 + MIN, ended_at: T0 + 3 * MIN, players: 6 },
       { game_id: "b", started_at: T0 + 4 * MIN, ended_at: null, players: 9 },
