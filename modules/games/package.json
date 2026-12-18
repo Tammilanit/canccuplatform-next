@@ -19,7 +19,8 @@
     "@canccu/kit": "file:../../packages/kit-ts",
     "fastify": "5.12.8",
     "iovalkey": "0.4.0",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

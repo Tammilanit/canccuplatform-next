@@ -29,6 +29,7 @@ EVENT_ADMIN_RIGHTS = frozenset(
         # games
         "games.catalogue.moderate",
         "games.ignore.write",
+        "games.notes.write",
         # moments
         "moments.read",
         "moments.announce",

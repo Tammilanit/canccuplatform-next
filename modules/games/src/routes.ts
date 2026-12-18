@@ -16,6 +16,8 @@ import type { AppDeps } from "./http.js";
 import { change, edit, ignore, merge, setFeatured, unignore } from "./moderation.js";
 import type { Edit } from "./moderation.js";
 import { listIdOf } from "./model.js";
+import { STORES } from "./stores.js";
+import type { StoreLink } from "./stores.js";
 import { KitError } from "@canccu/kit";
 
 type Body = Record<string, unknown>;
@@ -64,6 +66,32 @@ function strings(v: unknown, field: string, max: number, pattern?: RegExp, len =
   return out;
 }
 
+/** An https address of at most 500 characters, or a 400 for `field`. */
+export function httpsUrl(v: unknown, field: string, http = false): string {
+  let url: URL | null;
+  try {
+    url = typeof v === "string" && v.length <= 500 ? new URL(v) : null;
+  } catch {
+    url = null;
+  }
+  const ok = url !== null && (url.protocol === "https:" || (http && url.protocol === "http:"));
+  if (!ok || url === null || url.username !== "" || url.password !== "")
+    throw invalid(field, http ? "must be an http or https address" : "must be an https address");
+  return url.href;
+}
+
+function readStoreLinks(v: unknown): StoreLink[] | null {
+  if (v === null) return null;
+  if (!Array.isArray(v) || v.length > 5)
+    throw invalid("store_links", "must be a list of at most 5");
+  return v.map((raw, i) => {
+    const l = (raw ?? {}) as Body;
+    if (typeof l.store !== "string" || !STORES.includes(l.store))
+      throw invalid(`store_links[${i}].store`, `must be one of ${STORES.join(", ")}`);
+    return { store: l.store, url: httpsUrl(l.url, `store_links[${i}].url`) };
+  });
+}
+
 function readEdit(b: Body): Edit {
   if (typeof b.revision !== "number" || !Number.isInteger(b.revision) || b.revision < 1)
     throw invalid("revision", "is required");
@@ -90,6 +118,7 @@ function readEdit(b: Body): Edit {
     }
     out.store_ids = ids;
   }
+  if (b.store_links !== undefined) out.store_links = readStoreLinks(b.store_links);
   if (b.discord !== undefined) {
     const d = b.discord as Body | null;
     if (typeof d !== "object" || d === null) throw invalid("discord", "must be an object");
@@ -100,6 +129,8 @@ function readEdit(b: Body): Edit {
   }
   return out;
 }
+
+export { bodyOf, gameId };
 
 export function routes(app: FastifyInstance, deps: AppDeps): void {
   app.get("/api/games/catalogue", async (request) => {

@@ -10,7 +10,7 @@ import { refreshList } from "./list.js";
 import type { ListSource, RefreshResult } from "./list.js";
 import { gameView } from "./model.js";
 import type { Entry } from "./model.js";
-import { bump } from "./store.js";
+import { bump, entry } from "./store.js";
 
 export const REFRESH_MS = 24 * 3600_000;
 /** After a failed refresh, the next try comes sooner; the last good list serves meanwhile. */
@@ -36,12 +36,13 @@ export async function refresh(
              AND (e.name <> l.name OR e.steam_sku IS DISTINCT FROM l.steam_sku
                OR NOT (e.name_aliases @> (ARRAY[l.name] || l.aliases)
                        AND (ARRAY[l.name] || l.aliases) @> e.name_aliases))
-           RETURNING e.*`,
+           RETURNING e.id`,
           [],
         );
         if (renamed.length === 0) return;
         const v = await bump(c);
-        for (const e of renamed as unknown as Entry[]) {
+        for (const { id } of renamed as { id: string }[]) {
+          const e = (await entry(c, id)) as Entry;
           if (e.status !== "active") continue;
           await deps.outbox.add(
             c,

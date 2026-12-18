@@ -147,6 +147,8 @@ async def _registry_write(request: Request, action: str) -> Response:
                     "venue_id",
                     "series_id",
                     "storage_quota_bytes",
+                    # The superadmin's alone, like the event's private storage endpoint.
+                    "wiki_lan_hostname",
                 }
             )
             # patch_tenant locks the row and checks `revision`, which covers `storage` too.

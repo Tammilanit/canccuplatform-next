@@ -11,6 +11,8 @@ import type {
   Health,
   Logger,
   Outbox,
+  Resolve,
+  StorageQuota,
   RightsChecker,
   ServiceIdentity,
   Session,
@@ -18,6 +20,7 @@ import type {
   TenantResolver,
 } from "@canccu/kit";
 import type { FastifyRequest } from "fastify";
+import type { Pictures } from "@canccu/kit/art";
 import type { Audit } from "./audit.js";
 import type { Cache } from "./cache.js";
 import type { Db } from "./db.js";
@@ -26,6 +29,12 @@ import type { Reads } from "./reads.js";
 
 export const MODERATE = "games.catalogue.moderate";
 export const IGNORE = "games.ignore.write";
+/** Game notes and each game's wiki choice (#1264): event admins and the crew presets. */
+export const NOTES = "games.notes.write";
+/** The module's settings rights (contracts/admin.md, Settings): the wiki setting is one. */
+export const SETTINGS_READ = "admin.settings.read";
+export const OWN_SETTINGS_READ = "games.settings.read";
+export const SETTINGS_WRITE = "admin.settings.write";
 export const GAMES_FLAG = "games.enabled";
 
 export interface AppDeps {
@@ -39,9 +48,42 @@ export interface AppDeps {
   /** The order's reads from the bot and Notify; each answers null while its module does not. */
   reads: Reads;
   cache: Cache;
+  /** The event's files and its quota: art copies live in `<dir>/<tenant>/games/art/`. */
+  files: { dir: string; storage: StorageQuota };
+  /** Reading art from the art order's links, and cleaning it with the module's own sharp. */
+  art: { fetch: (url: string) => Promise<Buffer | null>; pictures: Pictures };
+  /** The wiki check's outbound side: the guard's lookups, a page's status, the rate limit. */
+  outbound: {
+    resolve: Resolve;
+    status: (url: URL, address: string, o: { timeoutMs: number }) => Promise<number | null>;
+    /** The platform's own hostnames: never a wiki. */
+    refusedHosts: string[];
+    sleep: (ms: number) => Promise<void>;
+  };
+  /** Whether the signed-in caller is a member of the event (contracts/tenants.md, Members). */
+  members: (tenant: string, session: Session) => Promise<boolean>;
   health: Health;
   log: Logger;
   now: () => Date;
+}
+
+/**
+ * Until the tenants module serves membership (#150), every signed-in session on the event's
+ * hostname counts as a member: sessions are bound to one event (Tournament, Pizza and Notify do the
+ * same). This is the one place to change when the membership read answers.
+ */
+export const everySessionIsMember = (): Promise<boolean> => Promise.resolve(true);
+
+/** A signed-in member of the event; a guest is 401 `not_signed_in`, anyone else 403 `not_a_member`. */
+export async function member(deps: AppDeps, request: FastifyRequest): Promise<Session> {
+  const session = await deps.rights.fromHeaders((name) => header(request, name));
+  if (!(await deps.members(tenantOf(request).tenant_id, session))) {
+    throw new KitError("Only the event's members read this.", {
+      status: 403,
+      code: "not_a_member",
+    });
+  }
+  return session;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

@@ -1,8 +1,14 @@
 /** The games app on a real Postgres (RLS needs one), with the bus in memory and fakes for the rest. */
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pg from "pg";
+import sharp from "sharp";
+import { pictures } from "@canccu/kit/art";
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from "fastify";
 import {
   AdminClient,
+  KitError,
   Bus,
   Outbox,
   RightsChecker,
@@ -21,7 +27,7 @@ import { MemoryCache } from "../src/cache.js";
 import { handleBotEvent } from "../src/consumer.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import type { Db } from "../src/db.js";
-import { IGNORE, MODERATE } from "../src/http.js";
+import { IGNORE, MODERATE, NOTES, SETTINGS_READ, SETTINGS_WRITE } from "../src/http.js";
 import type { AppDeps } from "../src/http.js";
 import { fileSource, refreshList } from "../src/list.js";
 import type { ListSource } from "../src/list.js";
@@ -31,6 +37,7 @@ export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
 const TABLES = [
   "games_list",
   "games_list_state",
+  "games_art",
   "games_entries",
   "games_event",
   "games_outbox",
@@ -64,7 +71,7 @@ export async function freshDatabase(): Promise<pg.Pool> {
 }
 
 /** Every table but the ledger and the list, which a test keeps or refreshes itself. */
-export const TRUNCATE = `TRUNCATE games_entries, games_event, games_outbox, games_outbox_tenants, games_tenants`;
+export const TRUNCATE = `TRUNCATE games_entries, games_event, games_outbox, games_outbox_tenants, games_tenants, games_art`;
 
 const ctx = (id: string, o: Partial<TenantContext> = {}): TenantContext => ({
   tenant_id: id,
@@ -87,13 +94,17 @@ export const TENANTS: Record<string, TenantContext> = {
   "closed.test": ctx("closed", { info_page_mode: "sign_in" }),
   "archived.test": ctx("archived", { status: "archived" }),
   "off.test": ctx("off", { flags: { "games.enabled": false } }),
+  // A superadmin approved its LAN wiki's hostname (contracts/tenants.md, Approved LAN hostnames).
+  "lan.test": ctx("lan", { wiki_lan_hostname: "wiki.lan.example.org" }),
 };
 
 const RIGHTS: Record<string, string[]> = {
-  admin: [MODERATE, IGNORE],
+  admin: [MODERATE, IGNORE, NOTES, SETTINGS_READ, SETTINGS_WRITE],
   moderator: [MODERATE],
-  crew: [IGNORE],
+  crew: [IGNORE, NOTES],
   member: [],
+  /** Signed in, but a member of another event only. */
+  other: [],
 };
 
 function fakeTenants(url: string | URL | Request): Promise<Response> {
@@ -152,6 +163,17 @@ export interface World {
   events(tenant?: string): Event[];
   tx<T>(tenant: string, fn: (c: SqlClient) => Promise<T>): Promise<T>;
   refresh(source?: ListSource): Promise<unknown>;
+  /** What an art link answers (a missing link answers nothing), and the links asked. */
+  art: Map<string, Buffer>;
+  fetched: string[];
+  /** The quota: what is reserved now, and whether it refuses. */
+  quota: { used: number; refuse: boolean };
+  filesDir: string;
+  /** A wiki page's status by URL (null: a timeout), the addresses per host, the pages asked. */
+  pages: Map<string, number | null>;
+  hosts: Map<string, string[]>;
+  asked: { url: string; address: string }[];
+  slept: number[];
 }
 
 export async function world(pool: pg.Pool): Promise<World> {
@@ -159,7 +181,19 @@ export async function world(pool: pg.Pool): Promise<World> {
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "games"), db);
   const audit: AuditEntry[] = [];
-  const w = { now: T0, played: new Map(), followers: new Map() } as World;
+  const w = {
+    now: T0,
+    played: new Map(),
+    followers: new Map(),
+    art: new Map(),
+    fetched: [],
+    quota: { used: 0, refuse: false },
+    filesDir: mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "games-files-")),
+    pages: new Map(),
+    hosts: new Map(),
+    asked: [],
+    slept: [],
+  } as unknown as World;
   const cache = new MemoryCache(() => w.now.getTime());
   const service = new ServiceIdentity({ module: "games", key: SERVICE_KEY });
   const deps: AppDeps = {
@@ -178,6 +212,47 @@ export async function world(pool: pg.Pool): Promise<World> {
         Promise.resolve(w.followers.has(t) ? (w.followers.get(t) ?? null) : new Map()),
     },
     cache,
+    files: {
+      dir: w.filesDir,
+      storage: {
+        module: "games",
+        reserve: (bytes) => {
+          if (w.quota.refuse) {
+            return Promise.reject(
+              new KitError("over the quota", { status: 413, code: "storage_quota_exceeded" }),
+            );
+          }
+          w.quota.used += bytes;
+          return Promise.resolve();
+        },
+        release: (bytes) => {
+          w.quota.used -= bytes;
+          return Promise.resolve();
+        },
+        repair: () => Promise.resolve(),
+      },
+    },
+    art: {
+      fetch: (url) => {
+        w.fetched.push(url);
+        return Promise.resolve(w.art.get(url) ?? null);
+      },
+      pictures: pictures(sharp),
+    },
+    outbound: {
+      resolve: (host) => Promise.resolve(w.hosts.get(host) ?? ["93.184.215.14"]),
+      status: (url, address) => {
+        w.asked.push({ url: url.href, address });
+        return Promise.resolve(w.pages.has(url.href) ? (w.pages.get(url.href) ?? null) : 200);
+      },
+      refusedHosts: ["signin.example.test"],
+      sleep: (ms) => {
+        w.slept.push(ms);
+        return Promise.resolve();
+      },
+    },
+    // Sessions are bound to one event; `other` is a member of another one.
+    members: (_tenant, session) => Promise.resolve(session.userId !== "u_other"),
     health: createHealth({ module: "games", version: "dev", checks: {} }),
     log: createLogger("games"),
     now: () => w.now,
@@ -240,6 +315,12 @@ export async function world(pool: pg.Pool): Promise<World> {
 }
 
 export const types = (events: Event[]): string[] => events.map((e) => e.type);
+
+/** A picture of `width` × `height` as a source would send it. */
+export const picture = (width: number, height: number): Promise<Buffer> =>
+  sharp({ create: { width, height, channels: 3, background: "#336699" } })
+    .jpeg()
+    .toBuffer();
 
 /** One number a test reads straight from Postgres. */
 export async function scalar(pool: pg.Pool, sql: string): Promise<unknown> {
