@@ -24,7 +24,6 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   valkeyCheck,
-  withTenant,
 } from "@canccu/kit";
 import { buildApp } from "./app.js";
 import { sweepArt } from "./art.js";
