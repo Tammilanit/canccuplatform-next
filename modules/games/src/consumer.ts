@@ -12,15 +12,18 @@ import type { AppDeps } from "./http.js";
 import { keyOf, listGame, matchList } from "./list.js";
 import type { ListGame } from "./list.js";
 import { gameView } from "./model.js";
+import type { Entry } from "./model.js";
 import { bump, enter, entryByIdentifiers } from "./store.js";
+import { countMinute } from "./surges.js";
 
-type Deps = Pick<AppDeps, "db" | "outbox" | "tenants" | "reads" | "log" | "now">;
+type Deps = Pick<AppDeps, "db" | "outbox" | "tenants" | "reads" | "log" | "now" | "surgeRule">;
 
 const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
 
 interface Activity {
   application_id: string | null;
   name: string;
+  players: number;
 }
 
 function activitiesOf(e: Event): Activity[] {
@@ -31,29 +34,37 @@ function activitiesOf(e: Event): Activity[] {
     .map((a) => ({
       application_id: typeof a.application_id === "string" ? a.application_id : null,
       name: a.name as string,
+      players: typeof a.players === "number" && a.players > 0 ? Math.floor(a.players) : 0,
     }));
 }
 
 /**
  * A listed game enters when an activity at the event first matches it (contracts/games.md, The
  * catalogue). An entry the activity already names, ignored or not, stays as it is (E4); an
- * activity not on the list is not a game and leaves nothing behind.
+ * activity not on the list is not a game and leaves nothing behind. Then the minute's players
+ * per active game go through the surge rule (surges.ts), an empty minute too: it can end one.
  */
 export async function handleBotEvent(deps: Deps, e: Event): Promise<void> {
   if (e.source !== "bot" || e.type !== "bot.activities.counted" || e.tenant === undefined) return;
   const ctx = await deps.tenants.byId(e.tenant);
   if (ctx === null || ctx.status === "archived" || !gamesOn(ctx)) return;
+  const at = new Date(typeof e.data.counted_at === "string" ? e.data.counted_at : e.time);
+  if (Number.isNaN(at.getTime())) return;
   const activities = activitiesOf(e);
-  if (activities.length === 0) return;
-  await noteTenant(deps.db, e.tenant);
+  const tenant = e.tenant;
+  const rule = await deps.surgeRule(tenant).catch((err: unknown) => {
+    deps.log.warn({ err, tenant }, "the event's settings are unread: no surge this minute");
+    return null;
+  });
+  await noteTenant(deps.db, tenant);
   await deps.db.tenant(async (c) => {
     for (const a of activities) {
       const g = await newListedGame(c, a);
       if (g === null) continue;
       const made = await enter(c, g, deps.now());
       if (made === null) {
-        deps.log.warn({ tenant: e.tenant }, "the event's catalogue is full: no game enters");
-        return;
+        deps.log.warn({ tenant }, "the event's catalogue is full: no game enters");
+        break;
       }
       if (!made.added) continue;
       await deps.outbox.add(
@@ -63,8 +74,26 @@ export async function handleBotEvent(deps: Deps, e: Event): Promise<void> {
         { version: 1 },
       );
     }
+    const counts = new Map<string, number>();
+    for (const a of activities) {
+      const found = await entryOf(c, a);
+      // Ignored (hidden) and merged games never surge; an activity on no entry is no game.
+      if (found === null || found.status !== "active" || a.players === 0) continue;
+      counts.set(found.id, (counts.get(found.id) ?? 0) + a.players);
+    }
+    await countMinute(c, deps.outbox, at, counts, rule);
   });
   await deps.outbox.flush();
+}
+
+/** The entry an activity counts for: by its application id first, then by its name. */
+async function entryOf(c: SqlClient, a: Activity): Promise<Entry | null> {
+  if (a.application_id !== null) {
+    const byId = await entryByIdentifiers(c, a.application_id, null);
+    if (byId !== null) return byId;
+  }
+  const key = keyOf(a.name);
+  return key === "" ? null : entryByIdentifiers(c, null, key);
 }
 
 /**
@@ -103,7 +132,13 @@ export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
   await deps.db.global(async (c) => {
     // The app role is bound by RLS: a deleted event's rows go with the tenant set to it.
     await asTenant(c, tenant);
-    for (const t of ["games_entries", "games_event", "games_outbox"]) {
+    for (const t of [
+      "games_entries",
+      "games_event",
+      "games_outbox",
+      "games_minutes",
+      "games_surges",
+    ]) {
       await c.query(`DELETE FROM ${t}`, []);
     }
     await c.query(`DELETE FROM games_tenants WHERE tenant_id = $1`, [tenant]);

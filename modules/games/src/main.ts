@@ -6,6 +6,7 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -16,6 +17,7 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   valkeyCheck,
+  withTenant,
 } from "@canccu/kit";
 import { buildApp } from "./app.js";
 import { tenantsAudit } from "./audit.js";
@@ -25,6 +27,8 @@ import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { discordSource, fileSource } from "./list.js";
 import { httpReads } from "./reads.js";
 import { REFRESH_MS, RETRY_MS, refresh } from "./refresh.js";
+import { ruleOf } from "./surges.js";
+import { registerTopic } from "./topic.js";
 
 const PORT = 8080;
 /** pg_advisory_lock key of the games migrations; each module has its own. */
@@ -89,6 +93,7 @@ async function main(): Promise<void> {
     ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const settings = new SettingsClient(new AdminClient(config.adminUrl), config.module, { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const now = () => new Date();
@@ -109,6 +114,11 @@ async function main(): Promise<void> {
       log,
     }),
     cache,
+    surgeRule: (tenant: string) =>
+      withTenant(tenant, async () => {
+        await settings.ensure();
+        return ruleOf((key, fallback) => settings.get(key, fallback));
+      }),
     log,
     now,
     health: createHealth({
@@ -123,8 +133,9 @@ async function main(): Promise<void> {
       await handlePlatformEvent(deps, event);
     } else rights.handleEvent(event);
   });
-  listener.subscribeTenants(["tenants", "bot"], async (event) => {
+  listener.subscribeTenants(["tenants", "bot", "admin"], async (event) => {
     if (event.source === "bot") await handleBotEvent(deps, event);
+    else if (event.source === "admin") await settings.handleEvent(event);
     else await handleTenantEvent(deps, event);
   });
 
@@ -154,6 +165,8 @@ async function main(): Promise<void> {
     next = setTimeout(() => void runRefresh(), wait);
     next.unref();
   };
+  // Without it Notify knows no `game` topic: a follow has nothing to deliver.
+  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
   // At once: a new install has no list until the first refresh.
   void runRefresh();
   resend.unref();

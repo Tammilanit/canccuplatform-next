@@ -233,6 +233,23 @@ The `tournament` registration in full, as the tournament module sends it (D11, #
 ]}
 ```
 
+The `game` registration in full, as the games module sends it (D11, U5, U6, L4, #1263; [games.md](games.md#surges)). The push is text: Notify shows no images. Its link is the game's page in the hub (`/games/{id}`, served by the Games pages). It expires after 30 minutes, or at once when the surge ends (`expires_on`), so a push held back by quiet hours or the cap never says "is hot" about a game that went cold:
+
+```json
+{"key": "game", "owner": "games", "title": "Games you follow",
+ "description": "When a game you follow gets hot at the event",
+ "parts": {"personal": {"scope": "entity", "channels": ["push", "discord_dm"],
+                        "defaults": {"push": true, "discord_dm": false},
+                        "entity": {"type": "game",
+                                   "merged": {"event": "games.game.merged", "from": "data.game_id", "into": "data.into_game_id"}}}},
+ "triggers": [
+  {"event": "games.surge.started", "part": "personal", "audience": {"value": "attendees"},
+   "recipients": {"entity_field": "data.game.id"},
+   "title": "{data.game.name} is hot", "body": "{data.players} playing right now. Join them?",
+   "url": "/games/{data.game.id}", "expires_after_minutes": 30,
+   "expires_on": {"event": "games.surge.ended", "entity_field": "data.game.id"}}]}
+```
+
 **Quiet hours** are not a topic: Notify follows `agenda.item.added`, `.changed`, `.delayed`, `.cancelled` and `.removed` of `quiet_hours` items, and `agenda.items.cloned`, to time them (Delivery rules), whether or not the change was announced (`data.announce`).
 
 ## Topic registry

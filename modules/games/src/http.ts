@@ -23,6 +23,7 @@ import type { Cache } from "./cache.js";
 import type { Db } from "./db.js";
 import { invalid, notFound } from "./errors.js";
 import type { Reads } from "./reads.js";
+import type { SurgeRule } from "./surge-rule.js";
 
 export const MODERATE = "games.catalogue.moderate";
 export const IGNORE = "games.ignore.write";
@@ -39,6 +40,8 @@ export interface AppDeps {
   /** The order's reads from the bot and Notify; each answers null while its module does not. */
   reads: Reads;
   cache: Cache;
+  /** The event's surge rule from admin's settings; rejects while they cannot be read. */
+  surgeRule: (tenant: string) => Promise<SurgeRule>;
   health: Health;
   log: Logger;
   now: () => Date;
