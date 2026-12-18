@@ -1,7 +1,8 @@
 """The screens' hourly series (contracts/bot.md, For the screens; #987): each hour of the last
 week, from the statistics' reset on, with its highest online and in-voice counts, its chat, its
 player-hours and its most played game, for Screen's activity graphs over the whole event, by the
-hour and by day, and each bar in the colour of the hour's top game.
+hour and by day, and each bar in the colour of the hour's top game. Its player-hours are the
+listed games' only: an ignored game and an activity that is no game are in no hour.
 
 The highest counts, not the averages: Screen's 24-hour bars are each hour's highest (#918), so a
 graph over the whole event agrees with them. Folded hours carry everything older than the current
@@ -15,6 +16,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any
 
+from .catalogue import Catalogue
 from .counts import iso
 from .deps import Deps
 from .play_time import MAX_WINDOW_HOURS, Window, tally
@@ -65,12 +67,12 @@ async def hourly(d: Deps, tenant: str, w: Window, end: datetime) -> list[dict[st
     by_hour: dict[datetime, list[Any]] = defaultdict(list)
     for row in played:
         by_hour[row["hour"]].append(row)
-    catalogue = await d.catalogue(tenant) if played else []
+    catalogue = await d.catalogue(tenant) if played else Catalogue()
     rows = {c["hour"]: c for c in counts}
     out = []
     for at in sorted(set(rows) | set(by_hour)):
         games = tally(by_hour.get(at, []), catalogue)
-        minutes = games.others + sum(int(g["minutes"]) for g in games.games)
+        minutes = sum(int(g["minutes"]) for g in games.games)
         c = rows.get(at)
         out.append(
             {

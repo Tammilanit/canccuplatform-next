@@ -1,64 +1,151 @@
-"""Matching an activity to the event's games catalogue by the games contract's rule
-(contracts/games.md, The catalogue): the application id first, then the name aliases; a hidden
-or merged game never matches."""
+"""Matching an activity to the games catalogue (contracts/games.md, The catalogue): the event's
+entries first, the application id before the names; then Discord's list. A hidden game is left
+out, a merged one counts where it was merged, and nothing unlisted is a game."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.catalogue import HIDDEN, games_catalogue, match, place
+import httpx
+from canccu_kit import ServiceIdentity
+
+from canccu_bot.catalogue import HIDDEN, Catalogue, GamesReader, ListCopy, no_games
+
+DEMO_QUEST, BLOCKS, ROCKET = "100000000000000001", "100000000000000002", "100000000000000003"
 
 
-def entry(gid: str, name: str, apps: list[str], aliases: list[str], status: str = "active") -> Any:
+def entry(
+    gid: str, name: str, apps: list[str], aliases: list[str], status: str = "active", **o: Any
+) -> dict[str, Any]:
     return {
         "id": gid,
         "name": name,
         "status": status,
         "discord": {"application_ids": apps, "name_aliases": aliases},
+        **o,
     }
 
 
-GAMES = [
-    entry("g1", "Demo Quest", ["700"], ["Demo Quest", "DQ"]),
-    entry("g2", "Block Builder", [], ["Block Builder"]),
-    entry("g3", "Hidden Game", ["900"], ["Hidden Game"], status="hidden"),
-    entry("g4", "Old Copy", ["800"], ["Old Copy"], status="merged"),
-]
+LIST = ListCopy.of(
+    3,
+    [
+        {"id": DEMO_QUEST, "name": "Demo Quest", "aliases": ["DQ"]},
+        {"id": BLOCKS, "name": "Block Builder", "aliases": []},
+        {"id": ROCKET, "name": "Rocket Game", "aliases": ["Rocket"]},
+    ],
+)
 
 
-def test_the_application_id_comes_first() -> None:
-    found = match("Something Else", "700", GAMES)
-    assert found is not None and found["id"] == "g1"
+def test_a_listed_game_counts_by_its_id_or_name_before_it_is_an_entry() -> None:
+    cat = Catalogue([], LIST)
+    assert cat.place("anything", BLOCKS) == {"id": f"g_{BLOCKS}", "name": "Block Builder"}
+    assert cat.place("  dq ", None) == {"id": f"g_{DEMO_QUEST}", "name": "Demo Quest"}
+    assert cat.place("ROCKET", "199999999999999999") == {"id": f"g_{ROCKET}", "name": "Rocket Game"}
 
 
-def test_then_a_name_alias_trimmed_and_without_case() -> None:
-    found = match("  dq ", None, GAMES)
-    assert found is not None and found["id"] == "g1"
-    found = match("block builder", "123", GAMES)
-    assert found is not None and found["id"] == "g2"
+def test_nothing_unlisted_is_a_game() -> None:
+    cat = Catalogue([], LIST)
+    assert cat.place("My homebrew thing", None) is None
+    assert cat.place("Not On The List", "199999999999999999") is None
+    assert not cat.interim
 
 
-def test_hidden_and_merged_games_never_match() -> None:
-    assert match("Hidden Game", "900", GAMES) is None
-    assert match("Old Copy", "800", GAMES) is None
+def test_an_entry_wins_with_its_own_name_and_an_ignored_game_is_left_out() -> None:
+    renamed = entry(f"g_{DEMO_QUEST}", "Quest (LAN)", [DEMO_QUEST], ["Demo Quest", "DQ"])
+    ignored = entry(f"g_{BLOCKS}", "Block Builder", [BLOCKS], ["Block Builder"], status=HIDDEN)
+    cat = Catalogue([renamed, ignored], LIST)
+    assert cat.place("Demo Quest", DEMO_QUEST) == renamed
+    assert cat.place("Block Builder", None) is HIDDEN
+    assert cat.place("x", BLOCKS) is HIDDEN
 
 
-def test_nothing_matches_an_unknown_activity() -> None:
-    assert match("Unknown", None, GAMES) is None
-
-
-async def test_the_seam_answers_the_empty_catalogue_until_the_games_module_serves_it() -> None:
-    assert await games_catalogue("ev-a") == []
+def test_a_merged_game_counts_where_it_was_merged() -> None:
+    into = entry(f"g_{DEMO_QUEST}", "Demo Quest", [DEMO_QUEST], ["Demo Quest"])
+    into["discord"]["application_ids"].append(ROCKET)
+    merged = entry(f"g_{ROCKET}", "Rocket Game", [], [], status="merged", merged_into=into["id"])
+    cat = Catalogue([into, merged], LIST)
+    assert cat.place("Rocket Game", ROCKET) == into
+    # Even where the merged identifiers are not on the target, the merge is followed.
+    cat = Catalogue([entry(into["id"], "Demo Quest", [DEMO_QUEST], []), merged], LIST)
+    assert cat.place("Rocket Game", ROCKET)["id"] == into["id"]  # type: ignore[index]
 
 
 def test_an_active_games_application_id_outranks_a_hidden_games_name() -> None:
-    """games.md checks the application id first: a hidden game's alias that happens to match
-    the activity's name never hides an activity whose id is an active game's."""
     games = [
         entry("g1", "Demo Quest", ["700"], ["Demo Quest"]),
         entry("g3", "Hidden Game", [], ["Demo Quest Beta"], status="hidden"),
     ]
-    assert place("Demo Quest Beta", "700", games) == games[0]
-    assert place("Demo Quest Beta", None, games) is HIDDEN
-    assert place("Demo Quest", "900", [entry("g3", "H", ["900"], [], "hidden"), *games]) is HIDDEN
-    assert place("Nothing known", None, games) is None
+    cat = Catalogue(games, None)
+    assert cat.place("Demo Quest Beta", "700") == games[0]
+    assert cat.place("Demo Quest Beta", None) is HIDDEN
+    hidden_id = Catalogue([entry("g3", "H", ["900"], [], "hidden"), *games], None)
+    assert hidden_id.place("Demo Quest", "900") is HIDDEN
+    assert cat.place("Nothing known", None) is None
+
+
+async def test_without_games_the_interim_rule_holds() -> None:
+    assert (await no_games("ev-a")).interim
+
+
+class Games:
+    """A games module that answers, or not, and counts what it was asked."""
+
+    def __init__(self) -> None:
+        self.up = True
+        self.version = 1
+        self.entries: list[dict[str, Any]] = []
+        self.asked: list[str] = []
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.asked.append(f"{request.url.path}?{request.url.query.decode()}")
+        if not self.up:
+            return httpx.Response(503)
+        if request.url.path == "/internal/games/list":
+            if request.url.params.get("since_version") == str(self.version):
+                return httpx.Response(200, json={"version": self.version, "unchanged": True})
+            games = [{"id": DEMO_QUEST, "name": f"Demo Quest v{self.version}", "aliases": []}]
+            return httpx.Response(200, json={"version": self.version, "games": games})
+        return httpx.Response(200, json={"catalogue_version": 1, "games": self.entries})
+
+
+def reader(games: Games, now: list[float]) -> GamesReader:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(games.handler))
+    identity = ServiceIdentity("bot", b"test-service-key-0123456789abcdef")
+    return GamesReader("http://games:8080", identity, http, clock=lambda: now[0])
+
+
+async def test_the_reader_keeps_the_list_by_version_and_its_last_copy_while_games_is_down() -> None:
+    games, now = Games(), [0.0]
+    read = reader(games, now)
+    assert (await read("ev-a")).place("Demo Quest v1", None) is not None
+    now[0] += 400
+    assert (await read("ev-a")).place("Demo Quest v1", None) is not None
+    assert games.asked.count("/internal/games/list?since_version=1") == 1
+    games.version, now[0] = 2, now[0] + 400
+    assert (await read("ev-a")).place("Demo Quest v2", None) is not None
+    games.up, now[0] = False, now[0] + 400
+    cat = await read("ev-a")
+    assert cat.listed is not None and cat.place("Demo Quest v2", None) is not None
+
+
+async def test_the_entries_are_read_again_soon_and_kept_while_games_is_down() -> None:
+    games, now = Games(), [0.0]
+    read = reader(games, now)
+    games.entries = [entry(f"g_{DEMO_QUEST}", "Demo Quest", [DEMO_QUEST], [], status=HIDDEN)]
+    assert (await read("ev-a")).place("x", DEMO_QUEST) is HIDDEN
+    games.entries = []
+    now[0] += 10
+    assert (await read("ev-a")).place("x", DEMO_QUEST) is HIDDEN
+    now[0] += 30
+    assert (await read("ev-a")).place("x", DEMO_QUEST) != HIDDEN
+    games.entries = [entry(f"g_{DEMO_QUEST}", "Demo Quest", [DEMO_QUEST], [], status=HIDDEN)]
+    now[0] += 31
+    assert (await read("ev-a")).place("x", DEMO_QUEST) is HIDDEN
+    games.up, now[0] = False, now[0] + 31
+    assert (await read("ev-a")).place("x", DEMO_QUEST) is HIDDEN
+
+
+async def test_before_the_first_copy_the_interim_rule_holds() -> None:
+    games, now = Games(), [0.0]
+    games.up = False
+    assert (await reader(games, now)("ev-a")).interim

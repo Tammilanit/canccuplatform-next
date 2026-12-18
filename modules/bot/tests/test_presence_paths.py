@@ -11,6 +11,7 @@ import pytest
 from canccu_kit import ServiceIdentity
 from conftest import NOW, SHARED_ID, Env
 
+from canccu_bot.catalogue import Catalogue
 from canccu_bot.live import GuildLive
 
 KEY = b"k" * 32
@@ -112,8 +113,8 @@ async def get(env: Env, path: str, tenant: str = "ev-a", module: str = "screen")
 
 @pytest.fixture
 def catalogue(env: Env) -> None:
-    async def games(tenant: str) -> list[dict[str, Any]]:
-        return CATALOGUE
+    async def games(tenant: str) -> Catalogue:
+        return Catalogue(CATALOGUE)
 
     env.deps.catalogue = games
 
@@ -128,9 +129,7 @@ async def test_playing_counts_players_per_game_and_names_nobody(env: Env, catalo
         "as_of": "2026-11-27T10:00:00Z",
         "games": [
             {"game_id": "g_arena", "name": "Demo Arena", "player_count": 2},
-            # Unmatched free text is one entry, never named; the hidden game's player is left out
-            # of it entirely, but their other, unmatched activity still counts there.
-            {"game_id": None, "name": None, "player_count": 2},
+            # What is no game, and the ignored game, are left out: no `game_id: null` entry.
             {"game_id": "g_racer", "name": "Space Racer", "player_count": 1},
         ],
     }
@@ -145,7 +144,6 @@ async def test_without_a_catalogue_discord_detected_games_are_named(env: Env) ->
     await serving(env)
     body = (await get(env, "playing")).json()
     assert body["games"] == [
-        {"game_id": None, "name": None, "player_count": 4},
         {"game_id": None, "application_id": "700", "name": "Demo Arena", "player_count": 2},
         {"game_id": None, "application_id": "800", "name": "Hidden Thing", "player_count": 1},
     ]
@@ -169,23 +167,21 @@ async def test_a_detected_game_takes_the_spelling_most_players_carry(env: Env) -
     body = (await get(env, "playing")).json()
     assert body["games"] == [
         {"game_id": None, "application_id": "700", "name": "Demo Arena", "player_count": 3},
-        # A detected game with no name to show is counted, never named.
-        {"game_id": None, "name": None, "player_count": 2},
+        # A detected game with no name to show, and free text, are not counted.
     ]
 
 
 async def test_with_a_catalogue_its_names_win_and_unmatched_ids_stay_unnamed(env: Env) -> None:
     renamed = [{**CATALOGUE[0], "name": "Arena of the Catalogue"}]
 
-    async def games(tenant: str) -> list[dict[str, Any]]:
-        return renamed
+    async def games(tenant: str) -> Catalogue:
+        return Catalogue(renamed)
 
     env.deps.catalogue = games
     await serving(env)
     body = (await get(env, "playing")).json()
-    # The catalogue is there, so an id it does not know ("800") is unmatched, never named.
+    # The catalogue is there, so an id it does not know ("800") is no game: not counted.
     assert body["games"] == [
-        {"game_id": None, "name": None, "player_count": 3},
         {"game_id": "g_arena", "name": "Arena of the Catalogue", "player_count": 2},
     ]
     assert "Hidden Thing" not in json.dumps(body)

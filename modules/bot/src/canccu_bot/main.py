@@ -39,6 +39,7 @@ from .access import SeriesReader, TenantsAudit, UsersReader
 from .acting import ActingClient, module_url
 from .app import create_app
 from .board import AgendaNow
+from .catalogue import GamesReader
 from .checks import discord_checks
 from .client import DiscordClient
 from .components import ComponentKeys
@@ -137,6 +138,8 @@ async def serve() -> None:
         http=outside,
         settings=SettingsClient(AdminClient(config.admin_url), config.module, service=identity),
         agenda=AgendaNow(module_url("agenda"), identity, outside),
+        # Discord's list and the event's entries, the last good copy kept while games is down.
+        catalogue=GamesReader(module_url("games"), identity, outside),
         dev=config.version == "dev",
         footage=TournamentFootage(module_url("tournament"), identity, outside),
     )

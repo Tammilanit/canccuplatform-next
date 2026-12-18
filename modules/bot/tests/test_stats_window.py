@@ -16,6 +16,7 @@ from fakes import FakeSettings
 from test_presence_paths import screen
 from test_stats import catalogue, hour, played
 
+from canccu_bot.catalogue import Catalogue
 from canccu_bot.counts import iso
 from canccu_bot.play_time import tally
 
@@ -130,7 +131,7 @@ async def test_detected_games_are_named_only_while_there_is_no_catalogue(env: En
     ]
 
 
-async def test_with_a_catalogue_an_unknown_application_id_counts_in_others(env: Env) -> None:
+async def test_with_a_catalogue_an_unknown_application_id_counts_nowhere(env: Env) -> None:
     env.deps.catalogue = catalogue(
         [
             {
@@ -148,9 +149,10 @@ async def test_with_a_catalogue_an_unknown_application_id_counts_in_others(env: 
     assert body["top_games"] == []
     out = tally(
         [{"name": "Rocket Game", "application_id": "900", "minutes": 100}],
-        [{"id": "g9", "name": "Hidden Game", "status": "hidden"}],
+        Catalogue([{"id": "g9", "name": "Hidden Game", "status": "hidden"}]),
     )
-    assert out.games == [] and out.others == 100
+    assert out.games == []
+    assert (await internal(env)).json()["others_hours"] == 0
 
 
 async def test_the_rank_an_hour_ago_is_kept(env: Env) -> None:
@@ -178,7 +180,8 @@ async def internal(env: Env, tenant: str = "ev-a", module: str = "screen") -> An
         return await c.get(f"/internal/bot/stats/games?tenant_id={tenant}", headers=screen(module))
 
 
-async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: Env) -> None:
+async def test_the_screens_read_the_top_games_and_leave_out_what_is_no_game(env: Env) -> None:
+    # Free text stored before #1262 counts nowhere: not in others, an hour or the total.
     settings(env, stats_window_hours=48, stats_since="2026-11-27T05:00:00Z")
     await played(env, HOUR - timedelta(hours=1), "Rocket Game", "900", 90)
     await played(env, HOUR - timedelta(hours=1), "Someone's Free Text", None, 30)
@@ -199,7 +202,7 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
                 "previous_rank": 1,
             }
         ],
-        "others_hours": 0.5,
+        "others_hours": 0.0,
         "counts_from": None,
         "hours": [
             {
@@ -207,11 +210,11 @@ async def test_the_screens_read_the_top_games_and_the_minutes_left_unnamed(env: 
                 "online": None,
                 "in_voice": None,
                 "messages": None,
-                "player_hours": 2.0,
+                "player_hours": 1.5,
                 "top_game": "Rocket Game",
             }
         ],
-        "total_hours": 2.0,
+        "total_hours": 1.5,
     }
 
 
@@ -223,8 +226,8 @@ async def test_the_screens_read_every_player_hour_from_the_reset_past_the_window
     await played(env, HOUR - timedelta(hours=1), "Rocket Game", "900", 60)
     await played(env, HOUR - timedelta(hours=1), "Someone's Free Text", None, 30)
     body = (await internal(env)).json()
-    assert body["games"][0]["player_hours"] == 1.0 and body["others_hours"] == 0.5
-    assert body["total_hours"] == 11.5
+    assert body["games"][0]["player_hours"] == 1.0 and body["others_hours"] == 0.0
+    assert body["total_hours"] == 11.0
 
 
 async def test_only_the_screen_module_reads_the_top_games(env: Env) -> None:

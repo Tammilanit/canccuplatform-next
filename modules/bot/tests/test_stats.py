@@ -8,6 +8,8 @@ from typing import Any
 
 from conftest import NOW, Env
 
+from canccu_bot.catalogue import Catalogue, ListCopy
+
 HOUR = NOW.replace(minute=0)
 
 
@@ -34,9 +36,9 @@ async def played(env: Env, at: datetime, name: str, app: str | None, minutes: in
     )
 
 
-def catalogue(games: list[dict[str, Any]]) -> Any:
-    async def read(tenant: str) -> list[dict[str, Any]]:
-        return games
+def catalogue(games: list[dict[str, Any]], listed: ListCopy | None = None) -> Any:
+    async def read(tenant: str) -> Catalogue:
+        return Catalogue(games, listed)
 
     return read
 

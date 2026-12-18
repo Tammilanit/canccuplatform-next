@@ -25,14 +25,14 @@ async def test_each_hour_says_its_highest_counts_its_chat_and_its_player_hours(e
     await hour(env, at, 4.5, 12)  # online_max 3, in_voice_max 2 (test_stats.hour)
     await played(env, at, "Rocket Game", "900", 90)
     await played(env, at, "Demo Quest", "700", 30)
-    await played(env, at, "Someone's Free Text", None, 60)
+    await played(env, at, "Someone's Free Text", None, 60)  # no game: in no hour (#1262)
     assert await series(env) == [
         {
             "hour": "2026-11-27T08:00:00Z",
             "online": 3,
             "in_voice": 2,
             "messages": 12,
-            "player_hours": 3.0,
+            "player_hours": 2.0,
             "top_game": "Rocket Game",
         }
     ]
@@ -69,12 +69,12 @@ async def test_a_folded_hour_never_counts_its_kept_minutes_again(env: Env) -> No
     assert folded["player_hours"] == 1.0 and folded["top_game"] == "Rocket Game"
 
 
-async def test_an_hour_of_free_text_only_has_no_top_game(env: Env) -> None:
+async def test_an_hour_of_free_text_only_has_no_top_game_and_no_player_hours(env: Env) -> None:
     at = HOUR - timedelta(hours=1)
     await hour(env, at, 1.0, None)
     await played(env, at, "Someone's Free Text", None, 120)
     [only] = await series(env)
-    assert only["top_game"] is None and only["player_hours"] == 2.0
+    assert only["top_game"] is None and only["player_hours"] == 0.0
     assert only["messages"] is None
 
 

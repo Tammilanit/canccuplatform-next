@@ -7,6 +7,8 @@
 - `GET /internal/bot/stats/games?tenant_id=`: the same top games for the screens' `top_games`,
   with the minutes never named, the reset and the oldest count kept, which Screen's peaks and
   graphs follow too, and the last week by the hour for the activity graphs (hourly.py).
+- `GET /internal/bot/games/played?tenant_id=`: player-minutes per listed game from the reset on,
+  the window aside, for the games module's order (contracts/games.md, The order; D4 A).
 - `POST` and `DELETE /api/bot/stats/since`: "Start the statistics from now" and its undo, the
   event admin's, kept as the bot's setting `stats_since` in admin's settings (play_time.py)."""
 
@@ -21,10 +23,20 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .access import client_ip, deps, event_admin, is_member, tenant_of
+from .catalogue import game_id_of
 from .counts import iso
 from .deps import Deps
 from .hourly import hourly
-from .play_time import MAX_WINDOW_HOURS, Window, hours_of, played_since, top_games, window
+from .play_time import (
+    EVER,
+    MAX_WINDOW_HOURS,
+    Window,
+    hours_of,
+    played,
+    played_since,
+    top_games,
+    window,
+)
 from .presence_paths import screen_event
 
 
@@ -131,6 +143,23 @@ async def screen_games(request: Request) -> Response:
     return JSONResponse(body)
 
 
+async def games_played(request: Request) -> Response:
+    """Player-time per game for games' order: every listed game, as the catalogue folds it (a
+    merged game's minutes count for the game it went into, an ignored one's nowhere). Before the
+    bot holds a catalogue, a detected game by the id its application id fixes. A defaulted window
+    knows no reset and says so (#990): its minutes count from the first."""
+    d = deps(request)
+    tenant = (await screen_event(request, "games"))["tenant_id"]
+    with tenant_scope(tenant):
+        w = await window(d)
+    total = await played(d, tenant, w.since or EVER, d.now())
+    games = [
+        {"game_id": g["game_id"] or game_id_of(g["application_id"]), "minutes": int(g["minutes"])}
+        for g in total.games
+    ]
+    return JSONResponse({**_said(w), "games": games})
+
+
 async def write_settings(d: Deps, values: dict[str, Any], actor: str) -> None:
     """Write some of the bot's settings (`stats_since`, the dev DM allowlist); an organiser's
     change to another bot setting meanwhile makes the version stale, and these do not depend on
@@ -163,4 +192,7 @@ ROUTES = [
     Route("/api/bot/stats", get_stats, methods=["GET"]),
     Route("/api/bot/stats/since", set_since, methods=["POST", "DELETE"]),
 ]
-INTERNAL = [Route("/internal/bot/stats/games", screen_games, methods=["GET"])]
+INTERNAL = [
+    Route("/internal/bot/stats/games", screen_games, methods=["GET"]),
+    Route("/internal/bot/games/played", games_played, methods=["GET"]),
+]
