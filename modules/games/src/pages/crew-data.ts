@@ -117,7 +117,7 @@ export const NOT_PLAYED = "Not played here yet";
 
 /**
  * Main games' line: "9 playing now · 41 h here"; a phone's row, beside Move up and Move down,
- * drops "playing" (games.css, `.gms-wide`) to keep it on one line.
+ * drops "playing" (`static/games-crew.css`, `.gms-wide`) to keep it on one line.
  */
 export function mainLine(r: Row): Html {
   const now = r.now > 0 ? html`${r.now}<span class="gms-wide"> playing</span> now` : "";
