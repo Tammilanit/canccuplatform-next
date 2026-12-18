@@ -1,15 +1,7 @@
 /** The Games page's dialogs (#1266): Links and notes, Change art, Merge, and the Wiki panel. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import {
-  ARENA,
-  DATABASE_URL,
-  RACING,
-  TRUNCATE,
-  freshDatabase,
-  picture,
-  world,
-} from "./helpers.js";
+import { ARENA, DATABASE_URL, RACING, TRUNCATE, freshDatabase, picture, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 import { location, open, post, text, upload } from "./page-helpers.js";
 
@@ -60,7 +52,9 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
   describe("Links and notes", () => {
     it("shows the store link as automatic, the wiki line from the pattern and the note", async () => {
       await setWiki();
-      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/note`, { note: "Server: racing.example.org" });
+      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/note`, {
+        note: "Server: racing.example.org",
+      });
       const t = text(await open(w, "admin", `/crew/games/${RACING}`));
       expect(t).toContain("Links and notes");
       expect(t).toContain("Automatic");
@@ -82,7 +76,9 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect(r.statusCode).toBe(303);
       expect(location(r)).not.toContain("error=");
       const g = await game(RACING);
-      expect(g.store_links).toEqual([{ store: "steam", url: "https://store.steampowered.com/app/4242" }]);
+      expect(g.store_links).toEqual([
+        { store: "steam", url: "https://store.steampowered.com/app/4242" },
+      ]);
       expect(g.store_links_own).toBe(true);
       expect(g.wiki_choice).toBe("none");
       expect(await note(RACING)).toBe("Password: ask at the info desk");

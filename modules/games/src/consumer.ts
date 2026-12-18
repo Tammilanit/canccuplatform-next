@@ -119,9 +119,16 @@ async function newListedGame(c: SqlClient, a: Activity): Promise<ListGame | null
   return listId === null ? null : listGame(c, listId);
 }
 
-/** A tenants event of one event: the clone (D6 A). */
+/** Who ignored a game is the module's only personal data (#1266): these clear it. */
+const FORGET_IGNORER = `UPDATE games_entries SET ignored_by = NULL, ignored_by_name = NULL`;
+
+/** A tenants event of one event: the clone (D6 A), the event's personal retention. */
 export async function handleTenantEvent(deps: Deps, e: Event): Promise<void> {
   if (e.tenant === undefined || e.source !== "tenants") return;
+  if (e.type === "tenants.retention.reached" && e.data.data_class === "personal") {
+    await deps.db.tenant((c) => c.query(`${FORGET_IGNORER} WHERE ignored_by IS NOT NULL`, []));
+    return;
+  }
   if (e.type !== "tenants.tenant.cloned") return;
   const source = e.data.source_tenant_id;
   if (typeof source === "string" && TENANT_ID.test(source) && source !== e.tenant) {
@@ -129,9 +136,22 @@ export async function handleTenantEvent(deps: Deps, e: Event): Promise<void> {
   }
 }
 
-/** A platform event of the tenants module: a deleted event's rows go (E9). */
+/** A platform event of the tenants module: a deleted user is forgotten, a deleted event's rows go (E9). */
 export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
-  if (e.source !== "tenants" || e.type !== "tenants.tenant.deleted") return;
+  if (e.source !== "tenants") return;
+  if (e.type === "tenants.user.deleted" && typeof e.data.user_id === "string") {
+    const user = e.data.user_id;
+    const { rows } = await deps.db.global((c) =>
+      c.query(`SELECT tenant_id FROM games_tenants`, []),
+    );
+    for (const { tenant_id } of rows as { tenant_id: string }[]) {
+      await withTenant(tenant_id, () =>
+        deps.db.tenant((c) => c.query(`${FORGET_IGNORER} WHERE ignored_by = $1`, [user])),
+      );
+    }
+    return;
+  }
+  if (e.type !== "tenants.tenant.deleted") return;
   const tenant = e.data.tenant_id;
   if (typeof tenant !== "string") return;
   await deps.db.global(async (c) => {

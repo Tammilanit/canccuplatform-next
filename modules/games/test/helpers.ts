@@ -133,7 +133,7 @@ export const ADMIN_SETTINGS: {
 function fakeSettings(method: string, init?: RequestInit): Promise<Response> {
   if (ADMIN_SETTINGS.down) return Promise.resolve(new Response("{}", { status: 503 }));
   if (method === "PUT") {
-    const body = JSON.parse(String(init?.body)) as {
+    const body = JSON.parse(init?.body as string) as {
       settings_version: number;
       values: Record<string, unknown>;
     };

@@ -63,7 +63,7 @@ export const upload = (
 };
 
 /** Where a form's 303 goes, with its query. */
-export const location = (r: LightMyRequestResponse): string => String(r.headers.location ?? "");
+export const location = (r: LightMyRequestResponse): string => r.headers.location ?? "";
 
 /** The page's text without tags, spaces folded: what a reader sees. */
 export const text = (r: LightMyRequestResponse): string =>

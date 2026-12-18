@@ -7,6 +7,7 @@ import { artRoutes } from "./art.js";
 import { routes } from "./routes.js";
 import { linkRoutes } from "./routes-links.js";
 import { internalRoutes } from "./routes-internal.js";
+import { pageRoutes } from "./pages/index.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
@@ -23,6 +24,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     routes(event, deps);
     linkRoutes(event, deps);
     artRoutes(event, deps);
+    pageRoutes(event, deps);
     done();
   });
   return app;

@@ -185,8 +185,8 @@
 		}
 	}
 
-	# The games contract's paths are /api/games/...; its pages come with the Games pages, and
-	# /internal/games/ is never routed here. One block with the health rewrite inside, as for pizza.
+	# The games contract's paths are /api/games/...; /internal/games/ is never routed here. One
+	# block with the health rewrite inside, as for pizza.
 	handle /api/games/* {
 		@games-health path /api/games/health
 		handle @games-health {
@@ -195,6 +195,26 @@
 		}
 
 		handle {
+			import proxy games:8080
+		}
+	}
+
+	# The Games pages: the organiser's (/games/crew, #1266), as for pizza.
+	@games-pages path /games /games/*
+	handle @games-pages {
+		# As for pizza: the strip would pass these on as a second way into /api/games/.
+		@games-hidden path /games/internal/* /games/api/* /games/health
+		handle @games-hidden {
+			respond "not found" 404
+		}
+
+		@games-bare path /games
+		handle @games-bare {
+			redir * /games/{?query} 308
+		}
+
+		handle {
+			uri strip_prefix /games
 			import proxy games:8080
 		}
 	}

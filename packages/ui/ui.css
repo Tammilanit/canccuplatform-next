@@ -2370,6 +2370,9 @@
   .canccu-i--flag {
     --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");
   }
+  .canccu-i--gamepad {
+    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 8h11a4 4 0 0 1 3.9 4.8l-.9 4a2.4 2.4 0 0 1-4.1 1.1L14.5 16h-5l-1.9 1.9a2.4 2.4 0 0 1-4.1-1.1l-.9-4A4 4 0 0 1 6.5 8z'/%3E%3Cpath d='M8 10.5v3M6.5 12h3'/%3E%3Ccircle cx='15.5' cy='11' r='.5'/%3E%3Ccircle cx='17' cy='13' r='.5'/%3E%3C/svg%3E");
+  }
 
   /* A hold's timing strip beside its field (#1184, r5-08a): the full-screen part lit, the rest
      quiet, so the organiser reads what the value does at a glance. */

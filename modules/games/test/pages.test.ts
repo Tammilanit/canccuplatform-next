@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import type { Event } from "@canccu/kit";
-import { handlePlatformEvent } from "../src/consumer.js";
+import { withTenant } from "@canccu/kit";
+import { handlePlatformEvent, handleTenantEvent } from "../src/consumer.js";
 import {
   ARENA,
   BLOCKS,
@@ -68,14 +69,23 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
   describe("an event admin", () => {
     it("sees Main games, Most played here, Ignored and the Wiki, and no typed names", async () => {
       await setFeatured([RACING, PILOTS]);
-      await w.counted("demo", [{ application_id: "100000000000000003", name: "Block Builders", players: 4 }]);
-      w.played.set("demo", new Map([[BLOCKS, 27 * 60], [RACING, 41 * 60]]));
+      await w.counted("demo", [
+        { application_id: "100000000000000003", name: "Block Builders", players: 4 },
+      ]);
+      w.played.set(
+        "demo",
+        new Map([
+          [BLOCKS, 27 * 60],
+          [RACING, 41 * 60],
+        ]),
+      );
       const t = text(await open(w, "admin", "/crew"));
       for (const part of ["Main games", "Most played here", "Ignored", "Wiki", "Hot games"])
         expect(t).toContain(part);
       expect(t).toMatch(/1 Racing League/);
-      expect(t).toContain("41 h here");
-      expect(t).toContain("4 playing now");
+      // Main games say who plays now first; Most played here ranks by the hours.
+      expect(t).toContain("Racing League 41 h here");
+      expect(t).toContain("Block Builders 27 h here · 4 now");
       for (const gone of ["New on the list", "Show now", "word list", "Type a name"])
         expect(t).not.toContain(gone);
     });
@@ -86,7 +96,14 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
         { application_id: "100000000000000003", name: "Block Builders" },
         { application_id: "100000000000000004", name: "Tactical Arena" },
       ]);
-      w.played.set("demo", new Map([[ARENA, 300], [BLOCKS, 900], [RACING, 60]]));
+      w.played.set(
+        "demo",
+        new Map([
+          [ARENA, 300],
+          [BLOCKS, 900],
+          [RACING, 60],
+        ]),
+      );
       const body = (await open(w, "admin", "/crew")).body;
       const played = body.slice(body.indexOf("Most played here"));
       const at = (name: string) => played.indexOf(name);
@@ -116,7 +133,10 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       const found = text(await open(w, "admin", "/crew?add_q=kart"));
       expect(found).toContain("Kart Party");
       expect(found).toContain("Not played here yet");
-      const r = await post(w, "admin", "/crew/featured", { op: "add", game_id: "g_100000000000000005" });
+      const r = await post(w, "admin", "/crew/featured", {
+        op: "add",
+        game_id: "g_100000000000000005",
+      });
       expect(r.statusCode).toBe(303);
       expect(location(r)).toMatch(/^\/games\/crew/);
       expect(await featured()).toEqual(["g_100000000000000005"]);
@@ -142,7 +162,10 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
 
     it("refuses an order that is not the list's own games", async () => {
       await setFeatured([RACING, PILOTS]);
-      const r = await post(w, "admin", "/crew/featured", { op: "order", order: `${RACING},${ARENA}` });
+      const r = await post(w, "admin", "/crew/featured", {
+        op: "order",
+        order: `${RACING},${ARENA}`,
+      });
       expect(location(r)).toContain("error=");
       expect(await featured()).toEqual([RACING, PILOTS]);
     });
@@ -177,8 +200,31 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
         source: "tenants",
         data: { user_id: "u_crew" },
       } as unknown as Event);
-      expect(await scalar(pool, "SELECT count(*)::int FROM games_entries WHERE ignored_by IS NOT NULL")).toBe(0);
+      expect(
+        await scalar(pool, "SELECT count(*)::int FROM games_entries WHERE ignored_by IS NOT NULL"),
+      ).toBe(0);
       expect(text(await open(w, "admin", "/crew"))).toMatch(/Pixel Painter Ignored · Fri 18:00/);
+    });
+
+    it("forgets who ignored a game when the event's personal retention is reached", async () => {
+      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
+      const e = {
+        id: "e2",
+        type: "tenants.retention.reached",
+        source: "tenants",
+        tenant: "demo",
+        data: { data_class: "personal" },
+      } as unknown as Event;
+      await withTenant("demo", () => handleTenantEvent(w.deps, e));
+      expect(
+        await scalar(
+          pool,
+          "SELECT count(*)::int FROM games_entries WHERE ignored_by_name IS NOT NULL",
+        ),
+      ).toBe(0);
+      expect(
+        await scalar(pool, "SELECT count(*)::int FROM games_entries WHERE status = 'hidden'"),
+      ).toBe(1);
     });
   });
 
@@ -192,7 +238,14 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       const t = text(await open(w, "ignorer", "/crew"));
       expect(t).toContain("Ignore");
       expect(t).toContain("Un-ignore");
-      for (const gone of ["Main games", "Links and notes", "Merge", "Change art", "Add to main games", "Wiki main page"])
+      for (const gone of [
+        "Main games",
+        "Links and notes",
+        "Merge",
+        "Change art",
+        "Add to main games",
+        "Wiki main page",
+      ])
         expect(t).not.toContain(gone);
     });
 
@@ -211,7 +264,13 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
   });
 
   it("refuses changes on an archived event in words", async () => {
-    const r = await post(w, "admin", "/crew/featured", { op: "add", game_id: RACING }, "archived.test");
+    const r = await post(
+      w,
+      "admin",
+      "/crew/featured",
+      { op: "add", game_id: RACING },
+      "archived.test",
+    );
     expect(location(r)).toContain("error=");
     expect(decodeURIComponent(location(r))).toContain("archived");
   });
