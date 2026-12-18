@@ -51,7 +51,7 @@ export async function liveSurges(c: SqlClient): Promise<LiveSurge[]> {
     `SELECT counted_at, counts FROM games_minutes WHERE counted_at >= $1 ORDER BY counted_at`,
     [new Date(from)],
   );
-  const minutes = rows as MinuteRow[];
+  const minutes = rows as unknown as MinuteRow[];
   const out: LiveSurge[] = [];
   for (const r of on) {
     const id = r.game_id as string;
