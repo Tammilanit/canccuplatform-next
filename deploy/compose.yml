@@ -312,6 +312,8 @@ services:
       # The order's reads: player-time from the bot, followers from Notify (contracts/games.md).
       CANCCU_BOT_URL: http://bot:8080
       CANCCU_NOTIFY_URL: http://notify:8080
+      # Empty reads Discord's list; CI names the demo's stand-in the image carries (O5).
+      CANCCU_GAMES_LIST_FILE: ${CANCCU_GAMES_LIST_FILE:-}
       CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
       CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
       # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
