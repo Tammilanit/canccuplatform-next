@@ -9,9 +9,8 @@
  * copy, and the next save of the session tries again. A link is read before the write's
  * transaction (`readArts`, #1145): a slow one never holds the session rows or the quota's lock.
  */
-import { isIP } from "node:net";
 import type { FastifyInstance } from "fastify";
-import sharp from "sharp";
+import { cleanArt } from "@canccu/kit/art";
 import { holdCount, releaseHeld } from "@canccu/kit";
 import type { SqlClient } from "@canccu/kit";
 import { notFound } from "./errors.js";
@@ -21,108 +20,10 @@ import { newId } from "./store.js";
 import type { SessionRow } from "./types.js";
 
 export const ART_PATH = "/api/tournament/art/";
-/** Larger than any card or stage shows it (the screen blurs it at 640 px). */
-const ART_EDGE = 1280;
-/** One picture; the screen's own cover limit (modules/screen/src/stage/art.ts). */
-const MAX_ART_BYTES = 8 * 1024 * 1024;
-const MAX_ART_PIXELS = 40_000_000;
-const ART_FORMATS = new Set(["jpeg", "png", "webp"]);
-/** The whole read, redirects included: the session's save waits for it. */
-const READ_DEADLINE_MS = 5000;
-const MAX_REDIRECTS = 3;
 const FILE = /^ga_[0-9a-f-]{36}\.webp$/;
 
-/**
- * Whether the module may ask `url` for art. A crew member pastes the link and the server fetches
- * it, so only https on the default port of a named, dotted host: never an IP address, `localhost`
- * or a one-label name such as the stack's own services. What comes back is only ever kept as a
- * re-encoded picture, never shown as it came.
- */
-function mayAsk(url: URL): boolean {
-  const host = url.hostname
-    .toLowerCase()
-    .replace(/^\[|\]$/g, "")
-    .replace(/\.$/, "");
-  return (
-    url.protocol === "https:" &&
-    url.port === "" &&
-    url.username === "" &&
-    isIP(host) === 0 &&
-    host.includes(".") &&
-    host !== "localhost" &&
-    !host.endsWith(".localhost")
-  );
-}
-
-async function capped(body: ReadableStream<Uint8Array>): Promise<Buffer | null> {
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return Buffer.concat(chunks);
-    size += value.length;
-    if (size > MAX_ART_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-}
-
-/** The bytes behind an art link; null for a link the module may not ask, or anything but a 200. */
-export async function readArtLink(
-  link: string,
-  fetchFn: typeof fetch = fetch,
-): Promise<Buffer | null> {
-  let url: URL;
-  try {
-    url = new URL(link);
-  } catch {
-    return null;
-  }
-  const signal = AbortSignal.timeout(READ_DEADLINE_MS);
-  try {
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!mayAsk(url)) return null;
-      // Redirects by hand: each hop is checked as the first link was.
-      const res = await fetchFn(url, {
-        redirect: "manual",
-        signal,
-        headers: { accept: "image/*" },
-      });
-      const to = res.headers.get("location");
-      if (res.status >= 300 && res.status < 400 && to !== null) {
-        await res.body?.cancel();
-        url = new URL(to, url);
-        continue;
-      }
-      if (res.status !== 200 || res.body === null) {
-        await res.body?.cancel();
-        return null;
-      }
-      return await capped(res.body);
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/** The picture upright, without metadata, within 1280 px, as WebP (a logo keeps its alpha); null: no picture. */
-export async function cleanArt(bytes: Buffer): Promise<Buffer | null> {
-  try {
-    const meta = await sharp(bytes, { limitInputPixels: false }).metadata();
-    if (!ART_FORMATS.has(meta.format) || meta.width * meta.height > MAX_ART_PIXELS) return null;
-    return await sharp(bytes, { limitInputPixels: MAX_ART_PIXELS })
-      .rotate()
-      .resize({ width: ART_EDGE, height: ART_EDGE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 85 })
-      .toBuffer();
-  } catch {
-    return null;
-  }
-}
+// One implementation of reading and cleaning art for every module (contracts/games.md, Art).
+export { cleanArt, readArtLink } from "@canccu/kit/art";
 
 /** The session's art as kept: the URL shown, and the copy behind it, if any. */
 export interface StoredArt {
