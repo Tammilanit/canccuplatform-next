@@ -122,3 +122,12 @@ export const followedNote = (name: string, here: boolean, event: string): Html =
       </p>
     </div>
   </div>`;
+
+/** A follow or unfollow Notify refused (the follow limit) or did not answer: nothing changed. */
+export const notSavedNote = (name: string, on: boolean): Html =>
+  html`<div class="canccu-notice canccu-notice--warn games-followed" role="alert">
+    <div class="canccu-notice__body">
+      <p class="canccu-notice__title">Couldn't ${on ? "follow" : "unfollow"} ${name}</p>
+      <p>Nothing changed. Try again in a minute.</p>
+    </div>
+  </div>`;

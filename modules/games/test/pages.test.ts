@@ -122,6 +122,27 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(w.follows.get("u_member")?.has(PILOTS)).toBe(false);
     });
 
+    it("a follow Notify refuses never says it was saved", async () => {
+      w.follows.set("u_member", null);
+      const r = await form("member", `/${DELVERS}/follow?q=dungeon`);
+      expect(r.statusCode).toBe(303);
+      expect(r.headers.location).toBe(`/games/?q=dungeon&notfollowed=${DELVERS}`);
+      const after = await get("member", `/?q=dungeon&notfollowed=${DELVERS}`);
+      expect(after.page).not.toContain("You follow");
+      expect(after.page).toContain("Couldn't follow Dungeon Delvers");
+      const g = await form("member", `/${PILOTS}/unfollow?back=game`);
+      expect(g.headers.location).toBe(`/games/${PILOTS}?notunfollowed=${PILOTS}`);
+      expect((await get("member", `/${PILOTS}?notunfollowed=${PILOTS}`)).page).toContain(
+        "Couldn't unfollow Space Pilots",
+      );
+    });
+
+    it("a followed link for a game the person does not follow says nothing", async () => {
+      w.follows.set("u_member", new Set());
+      const { page } = await get("member", `/?followed=${DELVERS}`);
+      expect(page).not.toContain("You follow");
+    });
+
     it("a guest's star goes to sign-in", async () => {
       const r = await form(null, `/${RACING}/follow`);
       expect(r.statusCode).toBe(303);

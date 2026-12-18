@@ -19,6 +19,7 @@ import { PREFIX, hubPage, pageError, signInTo, state, staticFile } from "./kit.j
 import {
   followedNote,
   hotCard,
+  notSavedNote,
   listOf,
   rowView,
   searchForm,
@@ -28,6 +29,13 @@ import {
 
 type Q = { Querystring: Record<string, string | undefined> };
 type P = { Params: { game: string } } & Q;
+
+/**
+ * The star's redirect after Notify refused or did not answer: which way it failed (true: a follow),
+ * or null. A `followed` id alone never says a follow was saved; the page checks the person's follows.
+ */
+const notSaved = (query: Q["Querystring"], id: string): boolean | null =>
+  query.notfollowed === id ? true : query.notunfollowed === id ? false : null;
 
 const GAME_ID = /^g_[0-9]{17,20}$/;
 const SEARCH_PAGE = 20;
@@ -86,8 +94,9 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
         "Following a game is just for you; it does not add it to the event's lists.",
       );
     }
-    const done = request.query.followed;
+    const done = request.query.followed ?? request.query.notfollowed ?? request.query.notunfollowed;
     const doneGame = done === undefined ? null : await listed(deps, done);
+    const failed = doneGame === null ? null : notSaved(request.query, doneGame.id);
     const event = await deps.tenants.event(request.headers.host).catch(() => null);
     const mine = await following(deps, c, follows);
     const empty = featured.length === 0 && most.length === 0;
@@ -95,7 +104,11 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       ${
         doneGame === null
           ? ""
-          : followedNote(doneGame.name, c.games.has(doneGame.id), event?.name ?? "the event")
+          : failed !== null
+            ? notSavedNote(doneGame.name, failed)
+            : follows?.has(doneGame.id) === true
+              ? followedNote(doneGame.name, c.games.has(doneGame.id), event?.name ?? "the event")
+              : ""
       }
       <div class="games-top">
         ${c.hot === null ? "" : hotCard(c.hot)}
@@ -169,7 +182,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       title: g.name,
       back: { href: PREFIX, label: "Games" },
       signedIn,
-      body: gamePage({
+      body: html`${failedNote(g)}${gamePage({
         row: row(c, g),
         member,
         signedIn,
@@ -178,8 +191,13 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
         note,
         zone: ctx.time_zone,
         moved: request.query.moved === "1",
-      }),
+      })}`,
     });
+
+    function failedNote(game: Game): Html | "" {
+      const on = notSaved(request.query, game.id);
+      return on === null ? "" : notSavedNote(game.name, on);
+    }
   });
 
   const star = (on: boolean) => async (request: FastifyRequest<P>, reply: FastifyReply) => {
@@ -191,9 +209,11 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     const session = await caller(deps, request);
     if (session === null) return reply.redirect(signInTo(here), 303);
     if ((await listed(deps, id)) === null) return notListed(request, reply, true);
-    await deps.person.follow(askerOf(request.headers), id, on);
-    if (!on || fromGame) return reply.redirect(here, 303);
+    const saved = await deps.person.follow(askerOf(request.headers), id, on);
     const sep = here.includes("?") ? "&" : "?";
+    // Notify's follow limit (409) or Notify not answering: say so, never "You follow".
+    if (!saved) return reply.redirect(`${here}${sep}not${on ? "" : "un"}followed=${id}`, 303);
+    if (!on || fromGame) return reply.redirect(here, 303);
     return reply.redirect(`${here}${sep}followed=${id}`, 303);
   };
   app.post<P>("/:game/follow", star(true));
