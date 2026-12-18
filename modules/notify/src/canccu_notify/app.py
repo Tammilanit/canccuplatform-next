@@ -50,7 +50,9 @@ def create_app(
 ) -> ASGIApp:
     """`dev_tools`: a dev server's (`CANCCU_VERSION=dev`), with the test-run cleanup's paths."""
     dev = dev_cleanup.ROUTES if dev_tools else []
-    private = Starlette(routes=registry.ROUTES + checkin.INTERNAL_ROUTES + dev)
+    private = Starlette(
+        routes=registry.ROUTES + checkin.INTERNAL_ROUTES + follows.INTERNAL_ROUTES + dev
+    )
     private.state.deps = d
     install(private)
     install_service_identity(private, service)
