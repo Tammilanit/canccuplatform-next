@@ -61,9 +61,11 @@ export async function runWikiCheck(deps: Deps, tenant: string): Promise<number> 
   let lan: boolean | null = null;
   let changed = false;
   for (const g of rows as { id: string; name: string }[]) {
+    // wikiView compares the raw link: URL's href may re-encode it (' → %27, an upper-case host).
+    const link = wikiLink(pattern, g.name);
     let url: URL;
     try {
-      url = new URL(wikiLink(pattern, g.name));
+      url = new URL(link);
     } catch {
       continue;
     }
@@ -94,7 +96,7 @@ export async function runWikiCheck(deps: Deps, tenant: string): Promise<number> 
         `UPDATE games_entries SET wiki_found = $2, wiki_checked_url = $3
          WHERE id = $1 AND (wiki_found IS DISTINCT FROM $2 OR wiki_checked_url IS DISTINCT FROM $3)
          RETURNING id`,
-        [g.id, found, url.href],
+        [g.id, found, link],
       ),
     );
     changed ||= r.rows.length > 0;

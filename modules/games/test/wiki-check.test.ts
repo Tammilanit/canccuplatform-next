@@ -72,6 +72,33 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
     expect((await wiki(RACING))?.source).toBe("main");
   });
 
+  // The address asked is the URL's normalised form; the 404 must still reach the link shown.
+  it("a 404 falls back on a query-style pattern and a name with an apostrophe", async () => {
+    await pool.query(
+      "UPDATE games_entries SET own_name = $1 WHERE id = $2 AND tenant_id = 'demo'",
+      ["Tom's Rally", PILOTS],
+    );
+    await setWiki({
+      main_url: MAIN,
+      pattern: "https://wiki.example.org/index.php?title={Game_Name}",
+    });
+    w.pages.set("https://wiki.example.org/index.php?title=Tom%27s_Rally", 404);
+    await check();
+    expect(w.asked.map((a) => a.url)).toContain(
+      "https://wiki.example.org/index.php?title=Tom%27s_Rally",
+    );
+    expect(await wiki(PILOTS)).toEqual({ url: MAIN, source: "main", lan: false });
+    expect((await wiki(RACING))?.source).toBe("pattern");
+  });
+
+  it("a 404 falls back on a typed pattern with an upper-case host and :443", async () => {
+    await setWiki({ main_url: MAIN, pattern: "https://WIKI.Example.org:443/wiki/{Game_Name}" });
+    w.pages.set(PAGE("Space_Pilots"), 404);
+    await check();
+    expect(await wiki(PILOTS)).toEqual({ url: MAIN, source: "main", lan: false });
+    expect((await wiki(RACING))?.source).toBe("pattern");
+  });
+
   it("a 500, a timeout or a refused connection is unknown: the last result stays", async () => {
     w.pages.set(PAGE("Space_Pilots"), 404);
     await check();
