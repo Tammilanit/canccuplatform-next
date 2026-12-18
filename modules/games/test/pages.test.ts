@@ -296,8 +296,8 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(status).toBe(303);
     });
 
-    it("serves its stylesheet and ui.css", async () => {
-      for (const name of ["games.css", "ui.css"]) {
+    it("serves its stylesheets and ui.css", async () => {
+      for (const name of ["hub.css", "games.css", "ui.css"]) {
         const r = await get(null, `/static/${name}`);
         expect(r.status).toBe(200);
         expect(r.headers["content-type"]).toMatch(/text\/css/);

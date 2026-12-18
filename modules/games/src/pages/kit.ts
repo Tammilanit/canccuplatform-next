@@ -86,6 +86,7 @@ export async function hubPage(
         <title>${o.title}${event?.name ? ` · ${event.name}` : ""}</title>
         <link rel="stylesheet" href="${PREFIX}static/ui.css" />
         <link rel="stylesheet" href="/theming/current/tokens.css" />
+        <link rel="stylesheet" href="${PREFIX}static/hub.css" />
         <link rel="stylesheet" href="${PREFIX}static/games.css" />
       </head>
       <body class="canccu-page canccu-surface canccu-surface--hub games-hub">
@@ -152,6 +153,7 @@ export async function pageError(
 
 const TYPES: Record<string, string> = {
   "ui.css": "text/css; charset=utf-8",
+  "hub.css": "text/css; charset=utf-8",
   "games.css": "text/css; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();
