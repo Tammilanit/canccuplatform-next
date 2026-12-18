@@ -1,7 +1,17 @@
 /** The Games page's dialogs (#1266): Links and notes, Change art, Merge, and the Wiki panel. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { ARENA, DATABASE_URL, RACING, TRUNCATE, freshDatabase, picture, world } from "./helpers.js";
+import {
+  ARENA,
+  BLOCKS,
+  DATABASE_URL,
+  PAINTER,
+  RACING,
+  TRUNCATE,
+  freshDatabase,
+  picture,
+  world,
+} from "./helpers.js";
 import type { World } from "./helpers.js";
 import { location, open, post, text, upload } from "./page-helpers.js";
 
@@ -63,6 +73,14 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect(t).toContain("wiki.example.org/wiki/Racing_League");
       expect(t).toContain("Server: racing.example.org");
       expect(t).toContain("Never on the screens");
+    });
+
+    it("offers the own address only with Change", async () => {
+      await setWiki();
+      const pattern = (await open(w, "admin", `/crew/games/${RACING}`)).body;
+      // The field sits in the part games.css hides unless Change is picked.
+      expect(pattern).toMatch(/<div class="gms-own">[\s\S]*?id="gms-wiki-url"/);
+      expect(text(await open(w, "admin", `/crew/games/${RACING}`))).not.toContain("(with Change)");
     });
 
     it("saves a fixed store link, no wiki page and the note, each audited", async () => {
@@ -190,6 +208,38 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
     });
   });
 
+  describe("game pictures (the art order's, #1264)", () => {
+    const cover = async (id: string) =>
+      upload(w, "admin", `/crew/games/${id}/art`, {
+        name: "cover",
+        type: "image/jpeg",
+        data: await picture(1280, 720),
+      });
+    /** The pictures a part of the page draws: the art's file, or the letter tile. */
+    const pics = (part: string) =>
+      [...part.matchAll(/<img class="gms-icon"[^>]*src="([^"]+)"|data-initial="(\w)"/g)].map(
+        (m) => (m[1] === undefined ? `letter ${m[2]}` : "art"),
+      );
+    const between = (body: string, from: string, to: string) =>
+      body.slice(body.indexOf(from), to === "" ? undefined : body.indexOf(to));
+
+    it("draws the art in Main games, Most played here, Ignored and the search, a letter only without art", async () => {
+      await cover(RACING);
+      await cover(PAINTER);
+      await w.call("admin", "PUT", "/api/games/featured", { game_ids: [RACING, BLOCKS] });
+      await w.call("admin", "PUT", `/api/games/catalogue/${PAINTER}/ignored`);
+      const body = (await open(w, "admin", "/crew?add_q=racing&ignore_q=racing")).body;
+      const main = between(body, 'id="gms-main-title"', 'id="gms-played-title"');
+      // The search's result, then the list: Racing League's art, Block Builders' letter.
+      expect(pics(main)).toEqual(["art", "art", "letter B"]);
+      const played = between(body, 'id="gms-played-title"', 'id="gms-ignored-title"');
+      expect(pics(played).slice(0, 1)).toEqual(["art"]);
+      const gone = between(body, 'id="gms-ignored-title"', 'id="gms-wiki"');
+      // Pixel Painter, ignored, with its art; then the search's Racing League.
+      expect(pics(gone)).toEqual(["art", "art"]);
+    });
+  });
+
   describe("the Wiki panel", () => {
     it("finds the pattern from an example page, audited", async () => {
       const r = await post(w, "admin", "/crew/wiki", {
@@ -204,6 +254,10 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       const t = text(await open(w, "admin", "/crew"));
       expect(t).toContain("Pattern found");
       expect(t).toContain("wiki.example.org/wiki/{Game_Name}");
+      // The plan's green-bordered field, not a line of code.
+      expect((await open(w, "admin", "/crew")).body).toMatch(
+        /<output[^>]*class="gms-found"[^>]*>wiki\.example\.org\/wiki\/\{Game_Name\}<\/output>/,
+      );
     });
 
     it("opens the advanced field when the example holds no name", async () => {

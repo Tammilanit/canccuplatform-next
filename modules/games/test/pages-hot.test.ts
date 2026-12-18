@@ -54,6 +54,21 @@ describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
     );
   });
 
+  it("draws no hot game as the big 0 on the day's line, its hours marked, no dots", async () => {
+    const r = await open(w, "admin", "/crew/hot");
+    const t = text(r);
+    expect(t).toMatch(/0 hot games none in the last 24 hours/);
+    expect(r.body).not.toContain("gms-day__dot");
+    // Four hour ticks with their times in the event's zone, then now (T0 is 18:00 in Helsinki).
+    expect([...r.body.matchAll(/class="gms-day__tick[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual([
+      "18:00",
+      "00:00",
+      "06:00",
+      "12:00",
+      "18:00",
+    ]);
+  });
+
   it("previews other settings before they are saved", async () => {
     await aSurge();
     const t = text(

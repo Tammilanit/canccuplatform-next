@@ -62,12 +62,17 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       c.can.ignore ? ignored(deps) : Promise.resolve([]),
       c.can.settingsRead ? readWiki(app, request) : Promise.resolve(null),
     ]);
-    const panels = [
-      c.can.moderate ? mainGamesCard(p, addQ, addHits) : "",
+    // The plan's two columns: Main games, and Most played here over Ignored, so neither leaves
+    // a gap beside it. The band puts the second column under the first on a phone.
+    const column = [
       games
         ? mostPlayedCard(p, c.can, q.all === "1", c.session.rights.has("bot.connection.read"))
         : "",
       c.can.ignore ? ignoredCard(gone, c.t.time_zone, ignoreQ, ignoreHits) : "",
+    ];
+    const panels = [
+      c.can.moderate ? mainGamesCard(p, addQ, addHits) : "",
+      html`<div class="gms-column">${column}</div>`,
     ];
     const wikiPanel =
       wiki === null

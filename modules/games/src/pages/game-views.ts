@@ -92,15 +92,17 @@ function wikiPart(g: Game, can: Can): Html {
     <div class="canccu-chips">
       ${radio("pattern", "From the pattern")}${radio("own", "Change")}${radio("none", "No wiki page")}
     </div>
-    <label class="canccu-field__label" for="gms-wiki-url">Your own address (with Change)</label>
-    <input
-      class="canccu-input"
-      id="gms-wiki-url"
-      name="wiki_url"
-      type="url"
-      value="${g.wiki_choice === "own" ? (g.wiki?.url ?? "") : ""}"
-      placeholder="https://"
-    />
+    <div class="gms-own">
+      <label class="canccu-field__label" for="gms-wiki-url">Your own address</label>
+      <input
+        class="canccu-input"
+        id="gms-wiki-url"
+        name="wiki_url"
+        type="url"
+        value="${g.wiki_choice === "own" ? (g.wiki?.url ?? "") : ""}"
+        placeholder="https://"
+      />
+    </div>
     <p class="canccu-field__hint">From the event's pattern. Change it, or set no wiki page.</p>
   </fieldset>`;
 }

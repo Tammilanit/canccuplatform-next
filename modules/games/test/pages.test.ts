@@ -90,6 +90,20 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
         expect(t).not.toContain(gone);
     });
 
+    it("puts Ignored under Most played here, beside Main games, rows on one short line", async () => {
+      await setFeatured([RACING]);
+      const r = await open(w, "admin", "/crew");
+      // Two columns (the plan): Main games, then one column of Most played here over Ignored.
+      expect(r.body).toMatch(
+        /gms-main-title[\s\S]*<div class="gms-column">\s*<section[^>]*gms-played-title[\s\S]*gms-ignored-title[\s\S]*<\/div>/,
+      );
+      const t = text(r);
+      expect(t).toContain("Racing League Not played here yet");
+      expect(t).not.toContain("Not played yet at this event");
+      // The plan's grip, which a mouse drags.
+      expect(r.body).toMatch(/class="gms-grip"[^>]*>⠿</);
+    });
+
     it("ranks Most played here by player-time, a main game marked", async () => {
       await setFeatured([RACING]);
       await w.counted("demo", [

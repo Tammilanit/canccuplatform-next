@@ -35,10 +35,11 @@ function state(s: WikiOut): Html {
   if (s.pattern === null)
     return html`<p class="canccu-muted">No pattern: every game links to the wiki's main page.</p>
       ${lan}`;
-  return html`<p class="gms-pattern">
-      <span class="canccu-field__label">${s.pattern_typed ? "Pattern typed" : "Pattern found"}</span
-      ><code>${bare(s.pattern)}</code>
-    </p>
+  return html`<div class="canccu-field gms-pattern">
+      <span class="canccu-field__label" id="gms-found-label"
+        >${s.pattern_typed ? "Pattern typed" : "Pattern found"}</span
+      ><output class="gms-found" aria-labelledby="gms-found-label">${bare(s.pattern)}</output>
+    </div>
     ${lan}`;
 }
 

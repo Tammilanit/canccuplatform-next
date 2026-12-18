@@ -3,7 +3,7 @@
  * from the bot (the order's own read) and its players this minute from the kept minute counts,
  * and the ignore list with who ignored each game and when.
  */
-import { catalogue, search } from "../catalogue.js";
+import { catalogue, oneGame, search } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
 
@@ -81,21 +81,27 @@ export async function found(
 export interface IgnoredRow {
   id: string;
   name: string;
+  /** The game with its art; null only for an entry gone meanwhile. */
+  game: Game | null;
   at: Date | null;
   /** Who ignored it; null once that person was deleted or the event's retention passed. */
   by: string | null;
 }
 
 export async function ignored(deps: AppDeps): Promise<IgnoredRow[]> {
-  const { rows } = await deps.db.tenant((c) =>
-    c.query(
+  return deps.db.tenant(async (c) => {
+    const { rows } = await c.query(
       `SELECT id, coalesce(own_name, name) AS name, ignored_at AS at, ignored_by_name AS by
        FROM games_entries WHERE status = 'hidden'
        ORDER BY ignored_at DESC NULLS LAST, lower(coalesce(own_name, name))`,
       [],
-    ),
-  );
-  return rows as unknown as IgnoredRow[];
+    );
+    const out: IgnoredRow[] = [];
+    // The ignore list is short (what is not a game here), so one read per row for its art.
+    for (const r of rows as unknown as Omit<IgnoredRow, "game">[])
+      out.push({ ...r, game: await oneGame(c, r.id) });
+    return out;
+  });
 }
 
 /** "41 h here": whole hours, and under one hour said so. */
@@ -104,16 +110,19 @@ export function hoursHere(minutes: number): string {
   return minutes < 60 ? "under 1 h here" : `${Math.round(minutes / 60)} h here`;
 }
 
+/** Short, so every row's line stays on one line at 390 px (the plan's rows are even). */
+export const NOT_PLAYED = "Not played here yet";
+
 /** Main games' line: "9 playing now · 41 h here". */
 export function mainLine(r: Row): string {
   const parts = [r.now > 0 ? `${r.now} playing now` : "", hoursHere(r.minutes)].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "Not played yet at this event";
+  return parts.length ? parts.join(" · ") : NOT_PLAYED;
 }
 
 /** Most played here's line: "41 h here · 9 now". */
 export function playedLine(r: Row): string {
   const parts = [hoursHere(r.minutes), r.now > 0 ? `${r.now} now` : ""].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "Not played yet at this event";
+  return parts.length ? parts.join(" · ") : NOT_PLAYED;
 }
 
 /** "Fri 18:42" in the event's zone. */

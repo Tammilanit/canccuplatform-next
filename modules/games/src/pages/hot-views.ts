@@ -55,27 +55,39 @@ function previewPart(p: Preview | "unread" | null, unsaved: boolean, zone: strin
   const n = p.surges.length;
   const from = Date.parse(p.from);
   const span = Date.parse(p.to) - from;
-  const rate = n === 0 ? "None in the last 24 hours" : n === 1 ? "one in the last 24 hours" : `about one every ${Math.max(1, Math.round(24 / n))} hours`; // prettier-ignore
+  const rate = n === 0 ? "none in the last 24 hours" : n === 1 ? "one in the last 24 hours" : `about one every ${Math.max(1, Math.round(24 / n))} hours`; // prettier-ignore
+  const clock = (at: number) => whenLabel(new Date(at), zone).split(" ")[1];
+  // One of 24 places along the day (games.css): no inline style passes the page's CSP.
+  const place = (at: number) =>
+    Math.min(23, Math.floor(Math.min(1, Math.max(0, (at - from) / span)) * 24));
   const marks = p.surges.map((s) => {
-    const at = Math.min(100, Math.max(0, ((Date.parse(s.started_at) - from) / span) * 100));
-    // One of 24 places along the day (games.css): no inline style passes the page's CSP.
-    return html`<li class="gms-day__mark gms-at-${Math.min(23, Math.floor((at / 100) * 24))}">
+    const at = Date.parse(s.started_at);
+    return html`<li class="gms-day__mark gms-at-${place(at)}">
       <span class="gms-day__dot" aria-hidden="true"></span
-      ><span class="gms-day__time">${whenLabel(new Date(s.started_at), zone).split(" ")[1]}</span
+      ><span class="gms-day__time">${clock(at)}</span
       ><span class="gms-day__game">${s.game.name}</span>
     </li>`;
   });
+  // A quiet day still reads as a day (the plan's empty preview): its hours every 6 h, no dots.
+  const ticks =
+    n > 0
+      ? ""
+      : [0, 6, 12, 18, 24].map(
+          (h) =>
+            html`<li class="gms-day__tick gms-tick-${h}" aria-hidden="true">${clock(from + (h / 24) * span)}</li>`,
+        );
   return html`<section class="gms-preview" aria-labelledby="gms-preview-title">
     <h3 class="gms-preview__title" id="gms-preview-title">The last 24 hours with these settings</h3>
     ${unsaved ? html`<p class="canccu-badge canccu-badge--late">Not saved yet</p>` : ""}
     <p class="gms-preview__count">
       <span class="canccu-num gms-preview__n">${n}</span>
-      <span
-        >${n === 1 ? "hot game" : "hot games"}<br /><span class="canccu-muted">${rate}</span></span
+      <span class="gms-preview__words"
+        ><span class="gms-preview__what">${n === 1 ? "hot game" : "hot games"}</span
+        ><span class="canccu-muted canccu-small">${rate}</span></span
       >
     </p>
     <ol class="gms-day" aria-label="When games got hot">
-      ${marks}
+      ${marks}${ticks}
     </ol>
   </section>`;
 }

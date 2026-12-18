@@ -14,15 +14,22 @@ import type { Can } from "./kit.js";
 const CREW = `${PREFIX}crew`;
 const gamePath = (id: string, tail = "") => `${CREW}/games/${encodeURIComponent(id)}${tail}`;
 
-/** A game's square icon, or its initial on the panel's ground (lists use the icon, L3). */
+/** The letter tile: only for a game with no art at all (a listed game not entered here). */
+const letterTile = (name: string): Html =>
+  html`<span
+    class="gms-icon gms-icon--none"
+    data-initial="${name.slice(0, 1)}"
+    aria-hidden="true"
+  ></span>`;
+
+/**
+ * A game's picture in a list: the art order's square icon (L3), else its large picture cut to the
+ * square (an uploaded cover, or a game whose sources gave no icon), else the letter tile.
+ */
 export function gameIcon(g: Game): Html {
-  const pic = g.art.icon;
+  const pic = g.art.icon ?? g.art.cover;
   return pic === null
-    ? html`<span
-        class="gms-icon gms-icon--none"
-        data-initial="${g.name.slice(0, 1)}"
-        aria-hidden="true"
-      ></span>`
+    ? letterTile(g.name)
     : html`<img class="gms-icon" src="${pic.url}" alt="" width="40" height="40" />`;
 }
 
@@ -70,8 +77,9 @@ function results(
   return html`<ul class="canccu-list gms-results" aria-label="From Discord's list">
     ${hits.map(
       ({ game, row }) =>
+        // The event's entry carries the art copies; the list's own game has none.
         html`<li class="canccu-list__row">
-          ${gameIcon(game)}<span class="canccu-list__main"
+          ${gameIcon(row?.game ?? game)}<span class="canccu-list__main"
             ><span class="canccu-list__title">${game.name}</span
             ><span class="canccu-list__meta">${line(game, row)}</span></span
           ><span class="canccu-list__end">${end(game, row)}</span>
@@ -92,7 +100,7 @@ export function mainGamesCard(
   const rows = p.featured.map(
     (r, i) =>
       html`<li class="canccu-list__row gms-main__row" data-game="${r.game.id}">
-        <span class="gms-grip" aria-hidden="true">⋮⋮</span>
+        <span class="gms-grip" aria-hidden="true">⠿</span>
         <span class="gms-place canccu-num">${i + 1}</span>${gameIcon(r.game)}
         <span class="canccu-list__main"
           ><span class="canccu-list__title">${r.game.name}</span
@@ -234,6 +242,7 @@ export function ignoredCard(
           ${rows.map(
             (r) =>
               html`<li class="canccu-list__row">
+                ${r.game === null ? letterTile(r.name) : gameIcon(r.game)}
                 <span class="canccu-list__main"
                   ><span class="canccu-list__title">${r.name}</span
                   ><span class="canccu-list__meta"
