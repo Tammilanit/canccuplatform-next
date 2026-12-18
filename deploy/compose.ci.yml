@@ -13,15 +13,16 @@
 # - fake-discord (canccu_kit.testing.discord) stands in for Discord: the bot's shared client
 #   connects to it, so the bot is healthy and its stack tests run without a real guild or token.
 # - session-stub stands in for Discord sign-in, which CI cannot run: the rights checks of admin,
-#   screen, theming, agenda, notify, moments, pizza, bot, games and tenants ask it, not admin, for GET
+#   screen, theming, agenda, notify, moments, pizza, bot, tenants and games ask it, not admin, for GET
 #   /api/admin/session. The cookie canccu_session=demo-ci is a session with every admin right,
 #   screen's content, device (read, pair, write), ticker and zone rights (the push latency test
 #   pairs a screen and changes the ticker; the screenshots set the demo zones up and show the Screen
 #   studio; the Theme studio's screen preview reads a zone's screens to draw it with the draft's
 #   look), and the rights of the Theme studio (all three, as an event admin holds them), the agenda
-#   and the notify pages and the check-in code, the bot's connection, and every Moments right
+#   and the notify pages and the check-in code, the bot's connection, the games rights (the Games pages' shots set Main games, a note
+#   and the wiki, #1267; the organiser's Games page shows them, #1266), and every Moments right
 #   (the moment latency check starts a crew spotlight; the screenshots show On air, Priorities and
-#   History) and the Games page's three (#1266), which scripts/demo-screenshots shows. Holding rights makes it a member for tenants, so the Screen
+#   History), which scripts/demo-screenshots shows. Holding rights makes it a member for tenants, so the Screen
 #   studio's Content page reads the event's storage use; it holds no tenants right and is no event
 #   admin, so tenants takes no change from it. The cookie canccu_session=demo-no-role is the
 #   signed-in person without a role that scripts/demo-screenshots-front.sql adds to admin: the stub
@@ -295,12 +296,15 @@ services:
       session-stub:
         condition: service_healthy
 
-  # CI never fetches Discord's list: the demo event's stand-in serves instead (O5).
-  # The Games page (#1266) is shown as the CI session, so games asks the stub too.
+  # CI never fetches Discord's list: the demo event's stand-in serves instead (O5). The shots
+  # draw Games down through the module's knob (#1267: /games/?state=down), which no shot can cause.
+  # The hub's Games pages (#1267) and the organiser's (#1266) are shown as the CI sessions, so
+  # games asks the stub, as tournament does below.
   games:
     environment:
       CANCCU_ADMIN_URL: http://session-stub:8080
       CANCCU_GAMES_LIST_FILE: /repo/events/demo/games-list.json
+      CANCCU_GAMES_SHOT_STATES: "1"
     depends_on:
       session-stub:
         condition: service_healthy

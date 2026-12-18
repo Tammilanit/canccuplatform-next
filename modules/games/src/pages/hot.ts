@@ -8,7 +8,7 @@ import { AdminUnavailable, KitError } from "@canccu/kit";
 import type { AppDeps } from "../http.js";
 import { hotBody } from "./hot-views.js";
 import type { Preview, Tried } from "./hot-views.js";
-import { PREFIX, formText, gamesPage, missingRight, pageCtx, viaApi } from "./kit.js";
+import { PREFIX, formText, gamesPage, missingRight, pageCtx, viaApi } from "./crew-kit.js";
 
 const PATH = "/api/admin/settings/games";
 type Values = Record<string, unknown>;

@@ -4,6 +4,7 @@
  * transaction, so a fetch or a write that fails leaves the last good list as it was.
  */
 import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { SqlClient } from "@canccu/kit";
 
 /** Discord's detectable list: no auth, about 25,800 entries and 13.5 MB (checked 2026-12-17). */
@@ -80,6 +81,30 @@ export const fileSource =
   (path: string): ListSource =>
   async () =>
     JSON.parse(await readFile(path, "utf8")) as unknown;
+
+/** A Discord icon or cover link of the art order: its application id and the picture's hash. */
+const DISCORD_ART =
+  /^https:\/\/cdn\.discordapp\.com\/app-icons\/[0-9]{17,20}\/([A-Za-z0-9_]{1,64})\.png(\?|$)/;
+
+/**
+ * The stand-in list's art: its games are invented and their ids fake (O5), and a fake Steam id
+ * may be a real game's, so nothing is fetched. A Discord icon or cover link reads the demo's own
+ * invented picture named by its hash (`games-art/<hash>.png` or `.jpg` beside the list); every
+ * other link, Steam's among them, answers nothing, as a source with no such picture would.
+ */
+export const fileArt =
+  (listPath: string) =>
+  async (url: string): Promise<Buffer | null> => {
+    const hash = DISCORD_ART.exec(url)?.[1];
+    if (hash === undefined) return null;
+    for (const ext of [".png", ".jpg"]) {
+      const bytes = await readFile(join(dirname(listPath), "games-art", `${hash}${ext}`)).catch(
+        () => null,
+      );
+      if (bytes !== null) return bytes;
+    }
+    return null;
+  };
 
 export interface RefreshResult {
   ok: boolean;

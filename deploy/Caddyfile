@@ -185,8 +185,9 @@
 		}
 	}
 
-	# The games contract's paths are /api/games/...; /internal/games/ is never routed here. One
-	# block with the health rewrite inside, as for pizza.
+	# The games contract's paths are /api/games/...; its pages (the hub's Games pages and the
+	# organiser's) are under /games/, and /internal/games/ is never routed here. One block with the
+	# health rewrite inside, as for pizza.
 	handle /api/games/* {
 		@games-health path /api/games/health
 		handle @games-health {
@@ -199,10 +200,13 @@
 		}
 	}
 
-	# The Games pages: the organiser's (/games/crew, #1266), as for pizza.
+	# The hub's Games pages (#1267), one game's page, which the `game` topic's push opens
+	# (/games/<game id>), and the organiser's (/games/crew, #1266), in one block as for pizza; the
+	# module's own paths start at /.
 	@games-pages path /games /games/*
 	handle @games-pages {
-		# As for pizza: the strip would pass these on as a second way into /api/games/.
+		# As for pizza: the strip below would pass these on as games' internal paths or as a second
+		# way into what /api/games/ above already serves.
 		@games-hidden path /games/internal/* /games/api/* /games/health
 		handle @games-hidden {
 			respond "not found" 404

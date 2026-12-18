@@ -18,7 +18,8 @@ export const GROUPS = [
   "tournament",
   // The bot's pages: the Discord page (#765) and the bind's result on the sign-in host (#761).
   "bot",
-  // The organiser's Games page (#1266).
+  // The hub's Games pages (#1267), with Tournament's session links they share, and the organiser's
+  // Games page (#1266).
   "games",
   // Not a surface: the dev server's demo content, seeded as setup/deploy does and then shot (#715).
   "dev-seed",
@@ -70,7 +71,7 @@ export function groupOf(path) {
 export const SHARDS = [
   {
     shard: "pages",
-    groups: ["admin", "agenda", "notify", "theming", "moments", "bot", "games"],
+    groups: ["admin", "agenda", "notify", "theming", "moments", "bot"],
   },
   { shard: "screens", groups: ["screens"] },
   { shard: "studio", groups: ["screen-studio"] },
@@ -79,6 +80,8 @@ export const SHARDS = [
   { shard: "food", groups: ["pizza"] },
   // The tournament's sessions send events the screens follow: kept from the other shards' shots.
   { shard: "tournament", groups: ["tournament"] },
+  // The Games pages make Space Pilots surge, which reaches the screens: kept from the others.
+  { shard: "games", groups: ["games"] },
   // The dev seed's run of show, order and story would change every other shard's pages.
   { shard: "dev-seed", groups: ["dev-seed"] },
   // Every shipped theme in three sizes, about 20 minutes: no other shard has room for it.
@@ -123,7 +126,8 @@ const MAP = [
   ["modules/moments/*", ["moments"]],
   ["modules/pizza/*", ["pizza"]],
   ["modules/tournament/src/dev-seed*", ["tournament", "dev-seed"]],
-  ["modules/tournament/*", ["tournament"]],
+  // Its session pages show the games catalogue's links and notes, shot with the Games pages.
+  ["modules/tournament/*", ["tournament", "games"]],
   // The crew page shows the runs and presses their buttons.
   ["modules/matches/*", ["tournament"]],
   ["modules/screen-render/*", ["screens"]],

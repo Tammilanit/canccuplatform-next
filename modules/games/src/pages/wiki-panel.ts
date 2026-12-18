@@ -8,7 +8,7 @@ import { attrs, html, notice } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
-import { PREFIX, back, formText, missingRight, pageCtx, viaApi } from "./kit.js";
+import { PREFIX, back, formText, missingRight, pageCtx, viaApi } from "./crew-kit.js";
 
 export interface WikiOut {
   main_url: string | null;

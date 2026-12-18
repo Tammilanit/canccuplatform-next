@@ -1,25 +1,30 @@
-/** The organiser's Games page (#1266, G6): Main games, Most played here, Ignored, who sees what. */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+/** The hub's Games pages (#1267, G5): the list, the search, the follow, one game's page, the states. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
-import { withTenant } from "@canccu/kit";
-import { handlePlatformEvent, handleTenantEvent } from "../src/consumer.js";
 import {
-  ARENA,
   BLOCKS,
   DATABASE_URL,
+  DELVERS,
   PAINTER,
   PILOTS,
   RACING,
   TRUNCATE,
   freshDatabase,
-  scalar,
   world,
 } from "./helpers.js";
 import type { World } from "./helpers.js";
-import { location, open, post, text } from "./page-helpers.js";
 
-describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
+const MIN = 60_000;
+
+/** The game ids of a section's rows, in their order. */
+function rows(page: string, section: string): string[] {
+  const start = page.indexOf(`id="${section}"`);
+  if (start < 0) return [];
+  const end = page.indexOf("</section>", start);
+  return [...page.slice(start, end).matchAll(/data-game="([^"]+)"/g)].map((m) => m[1] ?? "");
+}
+
+describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
   let pool: pg.Pool;
   let w: World;
   beforeAll(async () => {
@@ -29,311 +34,298 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
     await pool.end();
   });
   beforeEach(async () => {
-    await pool.query(TRUNCATE);
+    await pool.query(`${TRUNCATE}, games_list`);
+    await pool.query("UPDATE games_list_state SET version = 0");
     w = await world(pool);
     await w.refresh();
   });
 
-  const featured = async () =>
-    (await w.call("admin", "GET", "/api/games/catalogue")).json<{ featured: string[] }>().featured;
-  const setFeatured = (ids: string[]) =>
-    w.call("admin", "PUT", "/api/games/featured", { game_ids: ids });
-
-  describe("who opens it", () => {
-    it("sends a guest to sign in and back here", async () => {
-      const r = await open(w, null, "/crew");
-      expect(r.statusCode).toBe(303);
-      expect(location(r)).toMatch(/sign-in\?next=%2Fgames%2Fcrew/);
+  const get = async (who: string | null, url: string, host = "demo.test") => {
+    const r = await w.call(who, "GET", url, undefined, host);
+    // The text as a browser shows it: the page escapes an apostrophe in a slot.
+    return { status: r.statusCode, page: r.body.replaceAll("&#39;", "'"), headers: r.headers };
+  };
+  const form = (who: string | null, url: string) =>
+    w.app.inject({
+      method: "POST",
+      url,
+      headers: {
+        host: "demo.test",
+        "content-type": "application/x-www-form-urlencoded",
+        ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+      },
+      payload: "",
     });
-
-    it("refuses a member without a games right with the No access page", async () => {
-      const r = await open(w, "member", "/crew");
-      expect(r.statusCode).toBe(403);
-      expect(text(r)).toContain("No access");
-    });
-
-    it("draws the shell with Games current in the menu", async () => {
-      const r = await open(w, "admin", "/crew");
-      expect(r.statusCode).toBe(200);
-      expect(r.headers["content-type"]).toContain("text/html");
-      expect(r.body).toMatch(/<a[^>]*href="\/games\/crew"[^>]*aria-current="page"/);
-      expect(r.headers["content-security-policy"]).toContain("nonce-");
-    });
-
-    it("sends the bare page to the Games page", async () => {
-      const r = await open(w, "admin", "/");
-      expect(r.statusCode).toBe(303);
-      expect(location(r)).toBe("/games/crew");
-    });
-
-    it("answers Not found where Games are off", async () => {
-      const r = await open(w, "admin", "/crew", "off.test");
-      expect(r.statusCode).toBe(404);
-    });
-  });
-
-  describe("an event admin", () => {
-    it("sees Main games, Most played here, Ignored and the Wiki, and no typed names", async () => {
-      await setFeatured([RACING, PILOTS]);
-      await w.counted("demo", [
-        { application_id: "100000000000000003", name: "Block Builders", players: 4 },
-      ]);
-      w.played.set(
-        "demo",
-        new Map([
-          [BLOCKS, 27 * 60],
-          [RACING, 41 * 60],
-        ]),
-      );
-      const t = text(await open(w, "admin", "/crew"));
-      for (const part of ["Main games", "Most played here", "Ignored", "Wiki", "Hot games"])
-        expect(t).toContain(part);
-      expect(t).toMatch(/1 Racing League/);
-      // Main games say who plays now first; Most played here ranks by the hours.
-      expect(t).toContain("Racing League 41 h here");
-      expect(t).toContain("Block Builders 27 h here · 4 now");
-      for (const gone of ["New on the list", "Show now", "word list", "Type a name"])
-        expect(t).not.toContain(gone);
-    });
-
-    it("puts Ignored under Most played here, beside Main games, rows on one short line", async () => {
-      await setFeatured([RACING]);
-      const r = await open(w, "admin", "/crew");
-      // Two columns (the plan): Main games, then one column of Most played here over Ignored.
-      expect(r.body).toMatch(
-        /gms-main-title[\s\S]*<div class="gms-column">\s*<section[^>]*gms-played-title[\s\S]*gms-ignored-title[\s\S]*<\/div>/,
-      );
-      const t = text(r);
-      expect(t).toContain("Racing League Not played here yet");
-      expect(t).not.toContain("Not played yet at this event");
-      // The plan's grip, which a mouse drags.
-      expect(r.body).toMatch(/class="gms-grip"[^>]*>⠿</);
-    });
-
-    it("marks the words a phone's narrow row drops: playing now is now, Ignored by is by", async () => {
-      await setFeatured([BLOCKS]);
-      await w.counted("demo", [
-        { application_id: "100000000000000003", name: "Block Builders", players: 4 },
-      ]);
-      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      const r = await open(w, "admin", "/crew");
-      expect(r.body).toContain('4<span class="gms-wide"> playing</span> now');
-      expect(r.body).toContain('<span class="gms-wide">Ignored </span>by crew');
-      expect(text(r)).toContain("Block Builders 4 playing now");
-    });
-
-    it("ranks Most played here by player-time, a main game marked", async () => {
-      await setFeatured([RACING]);
-      await w.counted("demo", [
-        { application_id: "100000000000000003", name: "Block Builders" },
-        { application_id: "100000000000000004", name: "Tactical Arena" },
-      ]);
-      w.played.set(
-        "demo",
-        new Map([
-          [ARENA, 300],
-          [BLOCKS, 900],
-          [RACING, 60],
-        ]),
-      );
-      const body = (await open(w, "admin", "/crew")).body;
-      const played = body.slice(body.indexOf("Most played here"));
-      const at = (name: string) => played.indexOf(name);
-      expect(at("Block Builders")).toBeLessThan(at("Tactical Arena"));
-      expect(at("Tactical Arena")).toBeLessThan(at("Racing League"));
-      expect(text(await open(w, "admin", "/crew"))).toContain("Main game");
-    });
-
-    it("says when nobody has played yet, and points to Discord", async () => {
-      const t = text(await open(w, "admin", "/crew"));
-      expect(t).toContain("Nobody has played yet");
-      expect(t).toContain("No main games yet");
-      expect(t).toContain("Nothing is ignored");
-    });
-
-    it("says so when the player-time cannot be read, and still lists the games", async () => {
-      await w.counted("demo", [{ application_id: "100000000000000003", name: "Block Builders" }]);
-      w.played.set("demo", null);
-      const t = text(await open(w, "admin", "/crew"));
-      expect(t).toContain("Play time can't be read right now");
-      expect(t).toContain("Block Builders");
-    });
-  });
-
-  describe("Main games", () => {
-    it("adds a game found on Discord's list, audited", async () => {
-      const found = text(await open(w, "admin", "/crew?add_q=kart"));
-      expect(found).toContain("Kart Party");
-      expect(found).toContain("Not played here yet");
-      const r = await post(w, "admin", "/crew/featured", {
-        op: "add",
-        game_id: "g_100000000000000005",
-      });
-      expect(r.statusCode).toBe(303);
-      expect(location(r)).toMatch(/^\/games\/crew/);
-      expect(await featured()).toEqual(["g_100000000000000005"]);
-      expect(w.audit.at(-1)?.action).toBe("games.featured.set");
-    });
-
-    it("marks a search result that is already a main game", async () => {
-      await setFeatured([RACING]);
-      expect(text(await open(w, "admin", "/crew?add_q=racing"))).toContain("Already a main game");
-    });
-
-    it("removes, moves and reorders", async () => {
-      await setFeatured([RACING, PILOTS, BLOCKS]);
-      await post(w, "admin", "/crew/featured", { op: "down", game_id: RACING });
-      expect(await featured()).toEqual([PILOTS, RACING, BLOCKS]);
-      await post(w, "admin", "/crew/featured", { op: "up", game_id: BLOCKS });
-      expect(await featured()).toEqual([PILOTS, BLOCKS, RACING]);
-      await post(w, "admin", "/crew/featured", { op: "remove", game_id: BLOCKS });
-      expect(await featured()).toEqual([PILOTS, RACING]);
-      await post(w, "admin", "/crew/featured", { op: "order", order: `${RACING},${PILOTS}` });
-      expect(await featured()).toEqual([RACING, PILOTS]);
-    });
-
-    it("changes nothing when the list can't be read, and says so", async () => {
-      await setFeatured([RACING, PILOTS]);
-      const before = w.audit.length;
-      // Valkey failing for a moment: the catalogue read answers 500.
-      const down = vi.spyOn(w.cache, "get").mockRejectedValue(new Error("valkey down"));
-      try {
-        for (const fields of [
-          { op: "remove", game_id: RACING },
-          { op: "add", game_id: BLOCKS },
-          { op: "order", order: `${PILOTS},${RACING}` },
-        ]) {
-          const r = await post(w, "admin", "/crew/featured", fields);
-          expect(location(r)).toMatch(/^\/games\/crew\?error=/);
-        }
-      } finally {
-        down.mockRestore();
-      }
-      expect(await featured()).toEqual([RACING, PILOTS]);
-      expect(w.audit.length).toBe(before);
-    });
-
-    it("refuses an order that is not the list's own games", async () => {
-      await setFeatured([RACING, PILOTS]);
-      const r = await post(w, "admin", "/crew/featured", {
-        op: "order",
-        order: `${RACING},${ARENA}`,
-      });
-      expect(location(r)).toContain("error=");
-      expect(await featured()).toEqual([RACING, PILOTS]);
-    });
-  });
-
-  describe("Ignore", () => {
-    it("asks first, then ignores; Ignored says who and when, and Un-ignore brings it back", async () => {
-      const ask = await open(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      expect(ask.statusCode).toBe(200);
-      expect(text(ask)).toContain("Ignore Pixel Painter?");
-      const r = await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      expect(r.statusCode).toBe(303);
-      expect(w.audit.map((a) => a.action)).toContain("games.game.ignored");
-      const t = text(await open(w, "admin", "/crew"));
-      // T0 is Friday 18:00 in Helsinki.
-      expect(t).toMatch(/Pixel Painter Ignored by crew · Fri 18:00/);
-      await post(w, "crew", `/crew/games/${PAINTER}/unignore`);
-      expect(w.audit.map((a) => a.action)).toContain("games.game.unignored");
-      expect(text(await open(w, "admin", "/crew"))).toContain("Nothing is ignored");
-    });
-
-    it("finds a game to ignore on Discord's list", async () => {
-      const t = text(await open(w, "ignorer", "/crew?ignore_q=pixel"));
-      expect(t).toContain("Pixel Painter");
-    });
-
-    it("forgets who ignored a game when that person is deleted", async () => {
-      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      await handlePlatformEvent(w.deps, {
-        id: "e1",
-        type: "tenants.user.deleted",
-        source: "tenants",
-        data: { user_id: "u_crew" },
-      } as unknown as Event);
-      expect(
-        await scalar(pool, "SELECT count(*)::int FROM games_entries WHERE ignored_by IS NOT NULL"),
-      ).toBe(0);
-      expect(text(await open(w, "admin", "/crew"))).toMatch(/Pixel Painter Ignored · Fri 18:00/);
-    });
-
-    it("forgets who ignored a game when the event's personal retention is reached", async () => {
-      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      const e = {
-        id: "e2",
-        type: "tenants.retention.reached",
-        source: "tenants",
-        tenant: "demo",
-        data: { data_class: "personal" },
-      } as unknown as Event;
-      await withTenant("demo", () => handleTenantEvent(w.deps, e));
-      expect(
-        await scalar(
-          pool,
-          "SELECT count(*)::int FROM games_entries WHERE ignored_by_name IS NOT NULL",
-        ),
-      ).toBe(0);
-      expect(
-        await scalar(pool, "SELECT count(*)::int FROM games_entries WHERE status = 'hidden'"),
-      ).toBe(1);
-    });
-  });
-
-  describe("narrow crew", () => {
-    beforeEach(async () => {
-      await w.counted("demo", [{ application_id: "100000000000000003", name: "Block Builders" }]);
-      await w.call("admin", "PUT", `/api/games/catalogue/${PAINTER}/ignored`);
-    });
-
-    it("with only the ignore right sees only Ignore and Un-ignore", async () => {
-      const t = text(await open(w, "ignorer", "/crew"));
-      expect(t).toContain("Ignore");
-      expect(t).toContain("Un-ignore");
-      for (const gone of [
-        "Main games",
-        "Links and notes",
-        "Merge",
-        "Change art",
-        "Add to main games",
-        "Wiki main page",
-      ])
-        expect(t).not.toContain(gone);
-    });
-
-    it("with only the notes right sees only Links and notes", async () => {
-      const t = text(await open(w, "noter", "/crew"));
-      expect(t).toContain("Links and notes");
-      for (const gone of ["Un-ignore", "Ignore a game", "Main games", "Merge", "Change art"])
-        expect(t).not.toContain(gone);
-      expect(t).not.toMatch(/\bIgnore\b/);
-    });
-
-    it("refuses a write the person's right does not cover", async () => {
-      const r = await post(w, "ignorer", "/crew/featured", { op: "add", game_id: RACING });
-      expect(r.statusCode).toBe(403);
-    });
-  });
-
-  it("refuses changes on an archived event in words", async () => {
-    const r = await post(
-      w,
-      "admin",
-      "/crew/featured",
-      { op: "add", game_id: RACING },
-      "archived.test",
+  const minute = async (...games: [string, number][]) => {
+    await w.counted(
+      "demo",
+      games.map(([name, players]) => ({ application_id: null, name, players })),
     );
-    expect(location(r)).toContain("error=");
-    expect(decodeURIComponent(location(r))).toContain("archived");
+    w.now = new Date(w.now.getTime() + MIN);
+  };
+
+  describe("the list", () => {
+    beforeEach(async () => {
+      await minute(["Racing League", 2], ["Space Pilots", 1], ["Pixel Painter", 1]);
+      w.played.set(
+        "demo",
+        new Map([
+          [RACING, 41 * 60],
+          [PILOTS, 120],
+        ]),
+      );
+    });
+
+    it("Main games lead in their order, then the most played here", async () => {
+      await w.call("admin", "PUT", "/api/games/featured", { game_ids: [BLOCKS, PILOTS] });
+      const { status, page } = await get("member", "/");
+      expect(status).toBe(200);
+      expect(page).toContain("Main games");
+      expect(rows(page, "main-games")).toEqual([BLOCKS, PILOTS]);
+      expect(rows(page, "most-played")[0]).toBe(RACING);
+      expect(page).toContain("2 playing now · 41 h here");
+      expect(page).toContain("Nobody playing yet");
+    });
+
+    it("an ignored game never appears", async () => {
+      await w.call("admin", "PUT", `/api/games/catalogue/${PAINTER}/ignored`);
+      const { page } = await get("member", "/");
+      expect(page).not.toContain("Pixel Painter");
+      expect((await get("member", "/?q=pixel")).page).not.toContain("Pixel Painter");
+    });
+
+    it("a surge shows the hot card with its count", async () => {
+      for (const n of [1, 3, 5]) await minute(["Space Pilots", n]);
+      const { page } = await get("member", "/");
+      expect(page).toContain("Hot now");
+      expect(page).toMatch(/games-hot[\s\S]*Space Pilots[\s\S]*5[\s\S]*playing right now/);
+    });
+
+    it("a guest sees the counts and a sign-in card, never a star", async () => {
+      const { status, page } = await get(null, "/");
+      expect(status).toBe(200);
+      expect(page).toContain("Follow games you like");
+      expect(page).toContain("2 playing now");
+      expect(page).not.toContain("/follow");
+    });
+
+    it("a member's stars follow and unfollow through Notify", async () => {
+      w.follows.set("u_member", new Set([PILOTS]));
+      const { page } = await get("member", "/");
+      expect(page).toContain(`action="/games/${RACING}/follow"`);
+      expect(page).toContain(`action="/games/${PILOTS}/unfollow"`);
+      const r = await form("member", `/${RACING}/follow`);
+      expect(r.statusCode).toBe(303);
+      expect(r.headers.location).toBe(`/games/?followed=${RACING}`);
+      expect(w.follows.get("u_member")?.has(RACING)).toBe(true);
+      await form("member", `/${PILOTS}/unfollow`);
+      expect(w.follows.get("u_member")?.has(PILOTS)).toBe(false);
+    });
+
+    it("a follow Notify refuses never says it was saved", async () => {
+      w.follows.set("u_member", null);
+      const r = await form("member", `/${DELVERS}/follow?q=dungeon`);
+      expect(r.statusCode).toBe(303);
+      expect(r.headers.location).toBe(`/games/?q=dungeon&notfollowed=${DELVERS}`);
+      const after = await get("member", `/?q=dungeon&notfollowed=${DELVERS}`);
+      expect(after.page).not.toContain("You follow");
+      expect(after.page).toContain("Couldn't follow Dungeon Delvers");
+      const g = await form("member", `/${PILOTS}/unfollow?back=game`);
+      expect(g.headers.location).toBe(`/games/${PILOTS}?notunfollowed=${PILOTS}`);
+      expect((await get("member", `/${PILOTS}?notunfollowed=${PILOTS}`)).page).toContain(
+        "Couldn't unfollow Space Pilots",
+      );
+    });
+
+    it("a followed link for a game the person does not follow says nothing", async () => {
+      w.follows.set("u_member", new Set());
+      const { page } = await get("member", `/?followed=${DELVERS}`);
+      expect(page).not.toContain("You follow");
+    });
+
+    it("a guest's star goes to sign-in", async () => {
+      const r = await form(null, `/${RACING}/follow`);
+      expect(r.statusCode).toBe(303);
+      expect(r.headers.location).toMatch(/^\/admin\/sign-in\?next=/);
+    });
+
+    it("with Notify down the list stands, without stars", async () => {
+      w.follows.set("u_member", null);
+      const { status, page } = await get("member", "/");
+      expect(status).toBe(200);
+      expect(rows(page, "most-played")[0]).toBe(RACING);
+      expect(page).not.toContain("/follow");
+    });
   });
 
-  it("serves its stylesheets and script, and links them on its pages", async () => {
-    for (const f of ["ui.css", "games.css", "games-hot.css", "games.js"]) {
-      const r = await open(w, null, `/static/${f}`);
-      expect(r.statusCode).toBe(200);
-    }
-    const page = (await open(w, "admin", "/crew/hot")).body;
-    expect(page).toContain('href="/games/static/games-hot.css"');
+  describe("the search and Following", () => {
+    it("finds any listed game; one nobody played here says so, and stays off the lists", async () => {
+      const { page } = await get("member", "/?q=dungeon");
+      expect(rows(page, "search")).toEqual([DELVERS]);
+      expect(page).toContain("Not played here yet");
+      await form("member", `/${DELVERS}/follow?q=dungeon`);
+      expect(w.follows.get("u_member")?.has(DELVERS)).toBe(true);
+      const after = await get("member", `/?followed=${DELVERS}`);
+      expect(after.page).toContain("You follow Dungeon Delvers");
+      expect(rows(after.page, "following")).toEqual([DELVERS]);
+      expect(after.page).toMatch(/id="following"[\s\S]*Not played here yet/);
+      expect(rows(after.page, "most-played")).not.toContain(DELVERS);
+      expect(
+        (await w.call("member", "GET", "/api/games/catalogue")).json<{ games: unknown[] }>().games,
+      ).toEqual([]);
+    });
+
+    it("a search that finds nothing says so", async () => {
+      const { page } = await get("member", "/?q=zzzz");
+      expect(page).toContain("No game on Discord's list is called that");
+    });
+  });
+
+  describe("one game's page", () => {
+    beforeEach(async () => {
+      await minute(["Racing League", 3]);
+      w.played.set("demo", new Map([[RACING, 120]]));
+      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/note`, {
+        note: "**Server:** racing.example.org\n- Team size 5",
+      });
+      const cur = (await w.call("admin", "GET", "/api/games/wiki")).json<{ revision: number }>();
+      await w.call("admin", "PUT", "/api/games/wiki", {
+        revision: cur.revision,
+        main_url: "https://wiki.example.org/wiki/Main_Page",
+        example_url: "https://wiki.example.org/wiki/Racing_League",
+        example_game_id: RACING,
+      });
+      w.players.set(RACING, { names: ["nightowl", "PixelFox"], count: 3 });
+    });
+
+    it("a member sees the count, who plays, the store, the wiki and the crew's notes", async () => {
+      const { status, page } = await get("member", `/${RACING}`);
+      expect(status).toBe(200);
+      expect(page).toContain("Racing League");
+      expect(page).toMatch(/games-count">\s*<b>3<\/b>\s*<span>playing<br \/>right now/);
+      expect(page).toContain("2 h played here");
+      expect(page).toContain("nightowl");
+      expect(page).toContain("and 1 more");
+      expect(page).toContain('href="https://store.steampowered.com/app/1000001"');
+      expect(page).toContain('href="https://wiki.example.org/wiki/Racing_League"');
+      expect(page).toContain("<strong>Server:</strong> racing.example.org");
+      expect(page).toContain("<li>Team size 5</li>");
+    });
+
+    it("a guest and a non-member get neither the notes nor the wiki link, nor names", async () => {
+      for (const who of [null, "other"]) {
+        const { status, page } = await get(who, `/${RACING}`);
+        expect(status).toBe(200);
+        expect(page).toMatch(/games-count">\s*<b>3<\/b>/);
+        expect(page).not.toContain("wiki.example.org");
+        expect(page).not.toContain("racing.example.org");
+        expect(page).not.toContain("nightowl");
+        expect(page).toContain('href="https://store.steampowered.com/app/1000001"');
+      }
+      expect((await get(null, `/${RACING}`)).page).toContain("Sign in");
+    });
+
+    it("the API answers the wiki link to members only", async () => {
+      const wiki = async (who: string | null, url: string) =>
+        (await w.call(who, "GET", url)).json<{ wiki?: unknown; games?: { wiki: unknown }[] }>();
+      expect((await wiki("member", `/api/games/catalogue/${RACING}`)).wiki).not.toBeNull();
+      for (const who of [null, "other"]) {
+        expect((await wiki(who, `/api/games/catalogue/${RACING}`)).wiki).toBeNull();
+        expect((await wiki(who, "/api/games/catalogue")).games?.[0]?.wiki).toBeNull();
+        expect((await wiki(who, "/api/games/catalogue?q=racing")).games?.[0]?.wiki).toBeNull();
+      }
+    });
+
+    it("no main page, no wiki row; no wiki page of its own, 'Our wiki'", async () => {
+      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/wiki`, { none: true });
+      expect((await get("member", `/${RACING}`)).page).toContain("Our wiki");
+      const cur = (await w.call("admin", "GET", "/api/games/wiki")).json<{ revision: number }>();
+      await w.call("admin", "PUT", "/api/games/wiki", { revision: cur.revision, main_url: null });
+      const { page } = await get("member", `/${RACING}`);
+      expect(page).not.toContain("Our wiki");
+      expect(page).not.toContain("Wiki page");
+    });
+
+    it("a game nobody played here yet has its page, to follow", async () => {
+      const { status, page } = await get("member", `/${DELVERS}`);
+      expect(status).toBe(200);
+      expect(page).toContain("Dungeon Delvers");
+      expect(page).toContain("Not played here yet");
+      expect(page).toContain(`action="/games/${DELVERS}/follow?back=game"`);
+    });
+
+    it("an ignored game is 'not listed here' and never named", async () => {
+      await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/ignored`);
+      for (const id of [RACING, "g_1", "nope"]) {
+        const { status, page } = await get("member", `/${id}`);
+        expect(status).toBe(404);
+        expect(page).toContain("Not listed here");
+        expect(page).not.toContain("Racing League");
+      }
+    });
+
+    it("a merged game opens the game it went into, with one line that says so", async () => {
+      await minute(["Space Pilots", 1]);
+      const { revision } = (await w.call("admin", "GET", `/api/games/catalogue/${PILOTS}`)).json<{
+        revision: number;
+      }>();
+      await w.call("admin", "POST", `/api/games/catalogue/${PILOTS}/merge`, {
+        into: RACING,
+        revision,
+      });
+      const r = await get("member", `/${PILOTS}`);
+      expect(r.status).toBe(303);
+      expect(r.headers.location).toBe(`/games/${RACING}?moved=1`);
+      expect((await get("member", `/${RACING}?moved=1`)).page).toContain(
+        "This game is now listed as Racing League",
+      );
+    });
+  });
+
+  describe("the states", () => {
+    it("before anyone plays: the empty list says so", async () => {
+      const { page } = await get("member", "/");
+      expect(page).toContain("Nobody is playing yet");
+      // A real icon in its circle (sheet 10), not a typed mark.
+      expect(page).toMatch(/games-state__mark--quiet[^>]*><span class="canccu-i canccu-i--users"/);
+    });
+
+    it("Games down: the page says so plainly, with Try again", async () => {
+      w.deps.db = {
+        ...w.deps.db,
+        tenant: () => Promise.reject(new Error("the database is down")),
+      };
+      const { status, page } = await get("member", "/");
+      expect(status).toBe(503);
+      expect(page).toContain("Games can't be shown");
+      expect(page).toContain("Your follows are safe");
+    });
+
+    it("the CI stack's knob shows the down state for its shot, and only with the knob", async () => {
+      expect((await get("member", "/?state=down")).status).toBe(200);
+      w.deps.shotStates = true;
+      const { status, page } = await get("member", "/?state=down");
+      expect(status).toBe(503);
+      expect(page).toContain("Games can't be shown");
+    });
+
+    it("Games off at the event: not here", async () => {
+      const { status, page } = await get("member", "/", "off.test");
+      expect(status).toBe(404);
+      expect(page).toContain("Games are not at this event");
+    });
+
+    it("the info-page mode keeps a guest out, as every hub page", async () => {
+      const { status } = await get(null, "/", "closed.test");
+      expect(status).toBe(303);
+    });
+
+    it("serves its stylesheets and ui.css", async () => {
+      for (const name of ["hub.css", "games.css", "game.css", "ui.css"]) {
+        const r = await get(null, `/static/${name}`);
+        expect(r.status).toBe(200);
+        expect(r.headers["content-type"]).toMatch(/text\/css/);
+      }
+    });
   });
 });

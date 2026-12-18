@@ -170,6 +170,7 @@ async function addSessions(
   // The demo runs offline: its games are names, with no catalogue and no art search.
   const offline: Games = {
     catalogue: () => Promise.resolve(null),
+    links: () => Promise.resolve(null),
     art: () => Promise.resolve(null),
     fetchArt: () => Promise.resolve(null),
   };

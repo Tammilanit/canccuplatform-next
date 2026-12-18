@@ -83,6 +83,14 @@ async def test_a_switched_off_module_is_not_linked(env: Env) -> None:
     assert 'href="/pizza/"' not in text and "Crew & organisers" in text
 
 
+async def test_the_front_door_links_games_while_it_is_on(env: Env) -> None:
+    # The hub's Games pages (#1267, Q4): a card here until the App track's tab bar exists.
+    text = text_of(await front(env))
+    assert '<a class="canccu-front-door__link" href="/games/">' in text and "Games" in text
+    env.contexts["ev-a"]["flags"] = {"games.enabled": False}
+    assert 'href="/games/"' not in text_of(await front(env))
+
+
 async def test_venue_only_shows_a_guest_away_from_the_venue_only_where_to_open_it(
     env: Env,
 ) -> None:

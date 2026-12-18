@@ -90,6 +90,8 @@ if [ "$dry" = 1 ]; then
   fi
   listed=$(node scripts/demo-screenshots-games.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT") || exit 1
   [ -z "$listed" ] || printf '%s\n' "$listed"
+  listed=$(node scripts/demo-screenshots-games-crew.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT") || exit 1
+  [ -z "$listed" ] || printf '%s\n' "$listed"
   echo "then, after scripts/demo-screenshots-front.sql seeds people, three more events and a Discord server:"
   exec node scripts/demo-screenshots-front.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
 fi
@@ -123,6 +125,8 @@ mkdir -p "$work/modules/screen/src/compose" \
 # The Theme studio's draft takes the demo logo, and the black one for the plate shots, as an organiser would upload them.
 cp events/demo/assets/logo.svg "$work/events/demo/assets/" \
   && mkdir -p "$work/events/demo/images" && cp events/demo/images/logo-black.svg "$work/events/demo/images/" || exit 2
+# The Games pages' shots play the demo's recorded feed (demo-screenshots-games.mjs, #1267).
+cp events/demo/games-feed.json "$work/events/demo/" || exit 2
 # The Content page's library uploads a video and a sound (content-fixture.mjs).
 cp "$MEDIA/clip-h264-aac.mp4" "$MEDIA/sound.ogg" "$work/$MEDIA/" || exit 2
 # Premiere on the demo event plays the demo film (demo-screenshots-stories.mjs).
@@ -172,14 +176,24 @@ if takes demo-screenshots-dev-seed.mjs '\.png '; then
   done
   if [ "$seeded" = 1 ]; then shoot demo-screenshots-dev-seed.mjs || status=1; else status=1; fi
 fi
-# The Games page (#1266) on the play time its plan draws, which no API of the CI stack makes: the
-# seed's minute counts run only minutes past now, so its pass follows at once. After the passes
-# whose screens and pages would show the seeded hours, before the front pass binds the demo
-# event's Discord.
+# The Games pages (#1267) need hours played at the event, which only the bot counts from Discord:
+# demo-screenshots-games.sql gives them, after the main pass, so no screen shot sees them.
 if takes demo-screenshots-games.mjs '\.png '; then
   if "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
     < scripts/demo-screenshots-games.sql; then
     shoot demo-screenshots-games.mjs || status=1
+  else
+    echo "error: could not seed the Games pages' hours played" >&2; status=1
+  fi
+fi
+# The organiser's Games page (#1266) on the play time its plan draws, which no API of the CI stack
+# makes: after the hub's pass, whose states before anyone plays the seed would spoil; the seed's
+# minute counts run only minutes past now, so its pass follows at once. Before the front pass
+# binds the demo event's Discord.
+if takes demo-screenshots-games-crew.mjs '\.png '; then
+  if "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+    < scripts/demo-screenshots-games-crew.sql; then
+    shoot demo-screenshots-games-crew.mjs || status=1
   else
     echo "error: could not seed the Games page's play time" >&2; status=1
   fi

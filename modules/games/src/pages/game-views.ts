@@ -2,11 +2,11 @@
 import { attrs, html } from "@canccu/ui";
 import type { Html, Slot } from "@canccu/ui";
 import type { Game } from "../model.js";
-import { playedLine } from "./data.js";
-import type { Row } from "./data.js";
-import { PREFIX } from "./kit.js";
-import type { Can } from "./kit.js";
-import { gameIcon } from "./views.js";
+import { playedLine } from "./crew-data.js";
+import type { Row } from "./crew-data.js";
+import { PREFIX } from "./crew-kit.js";
+import type { Can } from "./crew-kit.js";
+import { gameIcon } from "./crew-views.js";
 
 const STORE_NAMES: Record<string, string> = {
   steam: "Steam",

@@ -14,14 +14,13 @@ import {
   TenantResolver,
   createHealth,
   createLogger,
-  runMigrations,
 } from "@canccu/kit";
 import type { Event, TenantContext } from "@canccu/kit";
-import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { MemoryEventFiles, MemoryStreamStore } from "@canccu/kit/testing";
 import { buildApp } from "../src/app.js";
-import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
+import { poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
-import type { CatalogueGame, Games } from "../src/games.js";
+import type { CatalogueGame, GameLinks, Games } from "../src/games.js";
 import { artFromLink } from "../src/games.js";
 import type { AppDeps } from "../src/http.js";
 import type { AuditEntry } from "../src/audit.js";
@@ -32,81 +31,7 @@ import { FakeMatches } from "./fake-matches.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
-
-const TABLES = [
-  "tournament_file_drops",
-  "tournament_test_runs",
-  "tournament_test_cleanups",
-  "tournament_footage_settings",
-  "tournament_footage",
-  "tournament_dev_readings",
-  "tournament_reads",
-  "tournament_reader",
-  "tournament_result_versions",
-  "tournament_game_names",
-  "tournament_sheets",
-  "tournament_screens",
-  "tournament_seen",
-  "tournament_history",
-  "tournament_photos",
-  "tournament_finalists",
-  "tournament_points",
-  "tournament_matches",
-  "tournament_join_requests",
-  "tournament_interests",
-  "tournament_registrations",
-  "tournament_sessions",
-  "tournament_tournaments",
-  "tournament_idempotency",
-  "tournament_outbox",
-  "tournament_outbox_tenants",
-  "tournament_tenants",
-  "tournament_migrations",
-];
-
-export const TRUNCATE = `TRUNCATE ${TABLES.filter((t) => t !== "tournament_migrations").join(", ")}`;
-
-/**
- * The tests' database beside `*_test`, named `*_c_test`, whose default collation is C: there
- * Postgres's `lower()` leaves a non-ASCII letter as it is, so a name lowercased in JS and one
- * lowercased in SQL no longer meet (#1021). Made once, like the test database itself.
- */
-async function cCollated(): Promise<string> {
-  const admin = new pg.Client({ connectionString: DATABASE_URL });
-  await admin.connect();
-  try {
-    await requireTestDatabase(admin);
-    const { rows } = await admin.query(
-      `SELECT regexp_replace(current_database(), '_test$', '_c_test') AS name`,
-    );
-    const name = (rows[0] as { name: string }).name;
-    const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
-    if (made.rowCount === 0)
-      await admin.query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'`);
-    const url = new URL(DATABASE_URL ?? "");
-    url.pathname = `/${name}`;
-    return url.toString();
-  } finally {
-    await admin.end();
-  }
-}
-
-/** `collation: "C"` runs on the C-collated database (`cCollated`) instead of the test one. */
-export async function freshDatabase(o: { collation?: "C" } = {}): Promise<pg.Pool> {
-  const url = o.collation === "C" ? await cCollated() : DATABASE_URL;
-  const admin = new pg.Client({ connectionString: url });
-  await admin.connect();
-  try {
-    await requireTestDatabase(admin);
-    await admin.query(`DROP TABLE IF EXISTS ${TABLES.join(", ")} CASCADE`);
-    await runMigrations(admin, MIGRATIONS_DIR, { ledger: "tournament_migrations", lock: 11 });
-  } finally {
-    await admin.end();
-  }
-  return new pg.Pool({ connectionString: url, max: 20 });
-}
+export { DATABASE_URL, TRUNCATE, freshDatabase } from "./database.js";
 
 const ctx = (id: string, o: Partial<TenantContext> = {}): TenantContext => ({
   tenant_id: id,
@@ -211,6 +136,9 @@ export interface World {
   artBytes: Buffer | null;
   /** Null: the games module does not answer. */
   catalogue: CatalogueGame[] | null;
+  /** The catalogue entries' store and wiki links and notes, as a member reads them (#1267). */
+  gameLinks: Map<string, GameLinks>;
+  linksAsked: { id: string; cookie: string }[];
   now: Date;
   /** The series of the event cloned into: source event id → whether the caller is its admin. */
   series: Record<string, boolean>;
@@ -257,9 +185,15 @@ export async function world(pool: pg.Pool): Promise<World> {
     artRead: [],
     artBytes: await artImage(460, 215),
     catalogue: FAKE_CATALOGUE,
+    gameLinks: new Map(),
+    linksAsked: [],
   } as unknown as World;
   const games: Games = {
     catalogue: () => Promise.resolve(w.catalogue),
+    links: (_host, cookie, id) => {
+      w.linksAsked.push({ id, cookie });
+      return Promise.resolve(w.gameLinks.get(id) ?? null);
+    },
     art: (name, link) => {
       w.artAsked.push(name);
       return Promise.resolve(
@@ -352,7 +286,16 @@ export async function world(pool: pg.Pool): Promise<World> {
     typed: (type, tenant = "demo") => events(tenant).filter((e) => e.type === type),
   } satisfies Omit<
     World,
-    "now" | "reserved" | "series" | "inSeries" | "artAsked" | "artRead" | "artBytes" | "catalogue"
+    | "now"
+    | "reserved"
+    | "series"
+    | "inSeries"
+    | "artAsked"
+    | "artRead"
+    | "artBytes"
+    | "catalogue"
+    | "gameLinks"
+    | "linksAsked"
   >);
 }
 

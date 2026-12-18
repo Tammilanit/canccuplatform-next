@@ -1,146 +1,144 @@
 /**
- * What the Games page reads (#1266): the catalogue as the hub reads it, each game's player-time
- * from the bot (the order's own read) and its players this minute from the kept minute counts,
- * and the ignore list with who ignored each game and when.
+ * What the Games pages show (#1267): the event's games in the catalogue's order (Main games first,
+ * then the most played here), each with its players now and its hours here, the hot game while a
+ * surge is on, and the person's follows. Counts only: who plays is read on one game's page.
  */
-import { catalogue, oneGame, search } from "../catalogue.js";
+import type { SqlClient } from "@canccu/kit";
+import { catalogue } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
 import type { Game } from "../model.js";
+import type { Asker } from "../person.js";
+
+/** A minute older than this is not "now": the bot or Discord stopped counting (E3). */
+const NOW_MS = 3 * 60_000;
 
 export interface Row {
   game: Game;
-  /** Player-minutes since the statistics' reset; 0 when the bot's read did not answer. */
-  minutes: number;
-  /** Players in the last counted minute. */
+  /** Players in the last counted minute; 0 when nobody, or when nothing was counted lately. */
   now: number;
-  featured: boolean;
+  /** Player-hours here since the statistics' reset (whole hours). */
+  hours: number;
+  /** Whether the game has entered the event: played here, a Main game, or ignored. */
+  here: boolean;
 }
 
-export interface Played {
-  /** Main games, in their order. */
-  featured: Row[];
-  /** Every active game, most player-time first, then in the catalogue's order. */
-  ranked: Row[];
-  /** False while the bot's player-time does not answer (E2): the list keeps the catalogue's order. */
-  playedOk: boolean;
+export interface Counts {
+  /** The event's active games by id, in the order. */
+  games: Map<string, Game>;
+  featured: string[];
+  now: Map<string, number>;
+  hours: Map<string, number>;
+  /** The games a surge is on for (the hot badge). */
+  hot: Set<string>;
 }
 
-/** A minute counted longer ago than this is not "now": the bot or Discord went quiet. */
-const NOW_MS = 3 * 60_000;
-
-async function playingNow(deps: AppDeps): Promise<Map<string, number>> {
-  const since = new Date(deps.now().getTime() - NOW_MS);
-  const { rows } = await deps.db.tenant((c) =>
-    c.query(
-      `SELECT counts FROM games_minutes WHERE counted_at >= $1 ORDER BY counted_at DESC LIMIT 1`,
-      [since],
-    ),
+async function nowCounts(c: SqlClient, at: Date): Promise<Map<string, number>> {
+  const { rows } = await c.query(
+    `SELECT counts FROM games_minutes WHERE counted_at > $1 ORDER BY counted_at DESC LIMIT 1`,
+    [new Date(at.getTime() - NOW_MS)],
   );
   const counts = (rows[0] as { counts: Record<string, number> } | undefined)?.counts ?? {};
   return new Map(Object.entries(counts));
 }
 
-export async function played(deps: AppDeps, tenant: string): Promise<Played> {
-  const [cat, minutes, now] = await Promise.all([
+/** The games a surge is on for, the latest first. */
+async function surging(c: SqlClient): Promise<{ id: string; players: number }[]> {
+  const { rows } = await c.query(
+    `SELECT game_id AS id, players FROM games_surges WHERE ended_at IS NULL
+     ORDER BY started_at DESC`,
+    [],
+  );
+  return rows as { id: string; players: number }[];
+}
+
+export async function counts(
+  deps: AppDeps,
+  tenant: string,
+): Promise<Counts & { hotRow: Row | null }> {
+  const [cat, live, played] = await Promise.all([
     catalogue(deps, tenant, false),
+    deps.db.tenant(async (c) => ({ now: await nowCounts(c, deps.now()), hot: await surging(c) })),
     deps.reads.played(tenant),
-    playingNow(deps),
   ]);
-  const main = new Set(cat.featured);
-  const rows = cat.games.map((game) => ({
-    game,
-    minutes: minutes?.get(game.id) ?? 0,
-    now: now.get(game.id) ?? 0,
-    featured: main.has(game.id),
-  }));
-  const byId = new Map(rows.map((r) => [r.game.id, r]));
+  const hours = new Map(
+    [...(played ?? new Map<string, number>())].map(([id, m]) => [id, Math.floor(m / 60)]),
+  );
+  const games = new Map(cat.games.map((g) => [g.id, g]));
+  // An ignored or merged game's surge is not shown: it is gone from the event's lists.
+  const hot = live.hot.filter((h) => games.has(h.id));
+  const base = {
+    games,
+    featured: cat.featured,
+    now: live.now,
+    hours,
+    hot: new Set(hot.map((h) => h.id)),
+  };
+  const first = hot[0];
+  const hotGame = first === undefined ? undefined : games.get(first.id);
+  const hotRow =
+    hotGame === undefined || first === undefined
+      ? null
+      : row(base, hotGame, live.now.get(hotGame.id) ?? first.players);
+  return { ...base, hotRow };
+}
+
+/** "Players today": the last hours, oldest first, each its highest counted minute. */
+export const TODAY_HOURS = 12;
+const HOUR_MS = 3600_000;
+
+export interface Today {
+  /** One per hour, oldest first, the hour going on last; 0 where nobody played or nothing was counted. */
+  hours: number[];
+  /** The most players at once over those hours. */
+  peak: number;
+}
+
+/** One game's hours today, from the minutes games keeps (48 hours, contracts/games.md). */
+export async function today(deps: AppDeps, gameId: string): Promise<Today> {
+  const at = deps.now().getTime();
+  const start = Math.floor(at / HOUR_MS) * HOUR_MS - (TODAY_HOURS - 1) * HOUR_MS;
+  const { rows } = await deps.db.tenant((c) =>
+    c.query(
+      `SELECT floor(extract(epoch FROM counted_at) * 1000 / $3)::bigint AS hour,
+         max(coalesce((counts->>$1)::int, 0)) AS players
+       FROM games_minutes WHERE counted_at >= $2 GROUP BY 1`,
+      [gameId, new Date(start), HOUR_MS],
+    ),
+  );
+  const hours = Array.from({ length: TODAY_HOURS }, () => 0);
+  for (const r of rows as { hour: string; players: number }[]) {
+    const i = Number(r.hour) - start / HOUR_MS;
+    if (i >= 0 && i < TODAY_HOURS) hours[i] = r.players;
+  }
+  return { hours, peak: Math.max(0, ...hours) };
+}
+
+export function row(c: Counts, game: Game, now?: number): Row {
   return {
-    featured: cat.featured.flatMap((id) => byId.get(id) ?? []),
-    // A stable sort: equal player-time keeps the catalogue's order.
-    ranked: [...rows].sort((a, b) => b.minutes - a.minutes),
-    playedOk: minutes !== null,
+    game,
+    now: now ?? c.now.get(game.id) ?? 0,
+    hours: c.hours.get(game.id) ?? 0,
+    here: c.games.has(game.id),
   };
 }
 
-/** Discord's list searched for the Add and Ignore fields; each found game with its row. */
-export async function found(
-  deps: AppDeps,
-  q: string,
-  p: Played,
-): Promise<{ game: Game; row: Row | undefined }[]> {
-  if (q.trim() === "") return [];
-  const page = await search(deps, q.trim().slice(0, 60), {
-    limit: 8,
-    offset: 0,
-    includeHidden: false,
-  });
-  const byId = new Map(p.ranked.map((r) => [r.game.id, r]));
-  return page.games.map((game) => ({ game, row: byId.get(game.id) }));
+/** Main games in their order, then the rest of the event's games, most played first. */
+export function lists(c: Counts): { featured: Row[]; most: Row[] } {
+  const main = new Set(c.featured);
+  return {
+    featured: c.featured.flatMap((id) => {
+      const g = c.games.get(id);
+      return g === undefined ? [] : [row(c, g)];
+    }),
+    most: [...c.games.values()].filter((g) => !main.has(g.id)).map((g) => row(c, g)),
+  };
 }
 
-export interface IgnoredRow {
-  id: string;
-  name: string;
-  /** The game with its art; null only for an entry gone meanwhile. */
-  game: Game | null;
-  at: Date | null;
-  /** Who ignored it; null once that person was deleted or the event's retention passed. */
-  by: string | null;
-}
-
-export async function ignored(deps: AppDeps): Promise<IgnoredRow[]> {
-  return deps.db.tenant(async (c) => {
-    const { rows } = await c.query(
-      `SELECT id, coalesce(own_name, name) AS name, ignored_at AS at, ignored_by_name AS by
-       FROM games_entries WHERE status = 'hidden'
-       ORDER BY ignored_at DESC NULLS LAST, lower(coalesce(own_name, name))`,
-      [],
-    );
-    const out: IgnoredRow[] = [];
-    // The ignore list is short (what is not a game here), so one read per row for its art.
-    for (const r of rows as unknown as Omit<IgnoredRow, "game">[])
-      out.push({ ...r, game: await oneGame(c, r.id) });
-    return out;
-  });
-}
-
-/** "41 h here": whole hours, and under one hour said so. */
-export function hoursHere(minutes: number): string {
-  if (minutes <= 0) return "";
-  return minutes < 60 ? "under 1 h here" : `${Math.round(minutes / 60)} h here`;
-}
-
-/** Short, so every row's line stays on one line at 390 px (the plan's rows are even). */
-export const NOT_PLAYED = "Not played here yet";
-
-/**
- * Main games' line: "9 playing now · 41 h here"; a phone's row, beside Move up and Move down,
- * drops "playing" (games.css, `.gms-wide`) to keep it on one line.
- */
-export function mainLine(r: Row): Html {
-  const now = r.now > 0 ? html`${r.now}<span class="gms-wide"> playing</span> now` : "";
-  const hours = hoursHere(r.minutes);
-  if (now === "" && hours === "") return html`${NOT_PLAYED}`;
-  return html`${now}${now !== "" && hours !== "" ? " · " : ""}${hours}`;
-}
-
-/** Most played here's line: "41 h here · 9 now". */
-export function playedLine(r: Row): string {
-  const parts = [hoursHere(r.minutes), r.now > 0 ? `${r.now} now` : ""].filter(Boolean);
-  return parts.length ? parts.join(" · ") : NOT_PLAYED;
-}
-
-/** "Fri 18:42" in the event's zone. */
-export function whenLabel(at: Date, timeZone: string): string {
-  const f = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  }).formatToParts(at);
-  const part = (t: string) => f.find((p) => p.type === t)?.value ?? "";
-  return `${part("weekday")} ${part("hour")}:${part("minute")}`;
-}
+/** The request as the person who sent it, for their follows and who plays. */
+export const askerOf = (headers: {
+  host?: string | undefined;
+  cookie?: string | undefined;
+}): Asker => ({
+  host: headers.host ?? "",
+  cookie: headers.cookie ?? "",
+});

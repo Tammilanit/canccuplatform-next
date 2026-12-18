@@ -8,10 +8,10 @@ import { html } from "@canccu/ui";
 import { oneGame } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
-import { found, ignored, played } from "./data.js";
-import type { Played } from "./data.js";
-import { PREFIX, back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./kit.js";
-import { ignoreDialog, ignoredCard, mainGamesCard, mostPlayedCard } from "./views.js";
+import { found, ignored, played } from "./crew-data.js";
+import type { Played } from "./crew-data.js";
+import { back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./crew-kit.js";
+import { ignoreDialog, ignoredCard, mainGamesCard, mostPlayedCard } from "./crew-views.js";
 import { readWiki, wikiCard, wikiUnread } from "./wiki-panel.js";
 import type { WikiOut } from "./wiki-panel.js";
 import { gameOf } from "./game.js";
@@ -49,9 +49,6 @@ export function reordered(list: string[], op: string, id: string, order: string)
 }
 
 export function crewPages(app: FastifyInstance, deps: AppDeps): void {
-  // Caddy sends the bare `/games` here; the module has no other page at its root.
-  app.get("/", (_request, reply) => reply.redirect(`${PREFIX}crew`, 303));
-
   app.get<{ Querystring: Q }>("/crew", async (request, reply) => {
     const c = await pageCtx(deps, request);
     const q = request.query;

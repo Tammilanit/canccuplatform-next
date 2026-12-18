@@ -23,6 +23,7 @@ import type {
 import type { FastifyRequest } from "fastify";
 import type { Pictures } from "@canccu/kit/art";
 import type { Audit } from "./audit.js";
+import type { PersonReads } from "./person.js";
 import type { Cache } from "./cache.js";
 import type { Db } from "./db.js";
 import { invalid, notFound } from "./errors.js";
@@ -64,6 +65,13 @@ export interface AppDeps {
     refusedHosts: string[];
     sleep: (ms: number) => Promise<void>;
   };
+  /**
+   * The CI stack's knob (`CANCCU_GAMES_SHOT_STATES`): `/games/?state=down` draws Games down for its
+   * screenshot, which no shot can cause on a running stack. Never set in production.
+   */
+  shotStates?: boolean;
+  /** The Games pages' reads as the person who opened them: follows, who plays. */
+  person: PersonReads;
   /** Whether the signed-in caller is a member of the event (contracts/tenants.md, Members). */
   members: (tenant: string, session: Session) => Promise<boolean>;
   /** The event's surge rule from admin's settings; rejects while they cannot be read. */
@@ -121,6 +129,15 @@ export async function caller(deps: AppDeps, request: FastifyRequest): Promise<Se
     if (err instanceof NotSignedIn) return null;
     throw err;
   }
+}
+
+/** Whether the caller is a signed-in member of the event: only they read a note or a wiki link. */
+export async function isMember(
+  deps: AppDeps,
+  request: FastifyRequest,
+  session: Session | null,
+): Promise<boolean> {
+  return session !== null && (await deps.members(tenantOf(request).tenant_id, session));
 }
 
 /** A read by a guest follows the event's info-page mode (tenants.md, Info-page mode). */

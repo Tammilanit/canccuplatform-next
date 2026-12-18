@@ -1,8 +1,8 @@
 /** The Hot games tab's card (the pack's sheet 06): a slider and chips, no typed numbers, and the preview. */
 import { attrs, html, notice } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
-import { whenLabel } from "./data.js";
-import { PREFIX } from "./kit.js";
+import { whenLabel } from "./crew-data.js";
+import { PREFIX } from "./crew-kit.js";
 
 export interface Tried {
   surges: boolean;

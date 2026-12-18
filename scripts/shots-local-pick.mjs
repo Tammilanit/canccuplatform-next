@@ -18,14 +18,15 @@ import { screensFor, viewWords, wordOf } from "./demo-stack-shots.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const run = promisify(execFile);
 
-// The passes of scripts/demo-screenshots and the groups each can take; the dev-seed pass takes its
-// own group only, the games pass the games. The main pass alone takes the screens, so it alone
-// knows `--strips`.
+// The passes of scripts/demo-screenshots and the groups each can take; the dev-seed and the two
+// Games passes take their own group only. The main pass alone takes the screens, so it alone knows
+// `--strips`.
 const PASSES = [
   ["demo-screenshots.mjs", GROUPS.filter((g) => g !== "dev-seed"), ["--strips"]],
   ["demo-screenshots-front.mjs", GROUPS.filter((g) => g !== "dev-seed"), []],
   ["demo-screenshots-dev-seed.mjs", ["dev-seed"], []],
   ["demo-screenshots-games.mjs", ["games"], []],
+  ["demo-screenshots-games-crew.mjs", ["games"], []],
 ];
 
 /**

@@ -11,10 +11,10 @@ import { oneGame } from "../catalogue.js";
 import { notFound } from "../errors.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
-import { found, played } from "./data.js";
+import { found, played } from "./crew-data.js";
 import { artDialog, linksDialog, mergeDialog } from "./game-views.js";
-import { back, formText, gamesPage, missingRight, must, pageCtx, viaApi } from "./kit.js";
-import type { ApiAnswer, PageCtx } from "./kit.js";
+import { back, formText, gamesPage, missingRight, must, pageCtx, viaApi } from "./crew-kit.js";
+import type { ApiAnswer, PageCtx } from "./crew-kit.js";
 
 type IdParams = { Params: { game_id: string } };
 const GAME_ID = /^g_[0-9]{17,20}$/;

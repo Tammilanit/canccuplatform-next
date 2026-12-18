@@ -68,9 +68,12 @@ async function tenantOf() {
   return [...found][0];
 }
 
-/** A `bot.*` event of the event's tenant, as the bot module sends it. */
-export async function sendAsBot(type, data) {
-  const tenant = await tenantOf();
+/**
+ * A `bot.*` event of the event's tenant, as the bot module sends it. A shard with no tournament
+ * run (no matches stream to find the tenant by) names its tenant: the demo event's is `demo`.
+ */
+export async function sendAsBot(type, data, tenantId) {
+  const tenant = tenantId ?? (await tenantOf());
   const event = { id: randomUUID(), type, version: 1, time: new Date().toISOString(), source: "bot", tenant, data };
   await command("XADD", `t:${tenant}:events:bot`, "*", "event", JSON.stringify(event));
 }

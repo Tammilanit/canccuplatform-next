@@ -26,7 +26,7 @@ COPY --from=build /repo/packages/kit-ts/dist packages/kit-ts/dist
 COPY --from=build /repo/packages/kit-ts/node_modules packages/kit-ts/node_modules
 COPY --from=build /repo/packages/ui/package.json packages/ui/
 COPY --from=build /repo/packages/ui/dist packages/ui/dist
-# The Games page serves packages/ui's own stylesheet (src/pages/kit.ts).
+# The Games pages serve packages/ui's own stylesheet (src/pages/kit.ts).
 COPY --from=build /repo/packages/ui/ui.css packages/ui/ui.css
 COPY --from=build /repo/modules/games/package.json modules/games/
 COPY --from=build /repo/modules/games/dist modules/games/dist
@@ -35,6 +35,7 @@ COPY --from=build /repo/modules/games/static modules/games/static
 COPY --from=build /repo/modules/games/node_modules modules/games/node_modules
 # The demo event's stand-in for Discord's list, read only where CANCCU_GAMES_LIST_FILE names it (CI).
 COPY events/demo/games-list.json /repo/events/demo/games-list.json
+COPY events/demo/games-art /repo/events/demo/games-art
 WORKDIR /repo/modules/games
 USER nobody
 EXPOSE 8080
