@@ -1,6 +1,6 @@
 # Finals contract (provisional: the provider stub)
 
-**Provisional.** This file holds only the **finals provider interface**: what a finals provider offers the bot's `/finals` commands (season status, individual sign-up by Discord user, cancel, and a page link). The Finals track writes the full contract when it starts, with the external-app interface of the Apps track (#193) ([roadmap](../docs/roadmap.md#finals)). Until then, nothing here is final.
+**Provisional.** This file holds only the **finals provider interface**: what a finals provider offers the bot's `/finals` commands (season status, individual sign-up by Discord user, cancel, and a page link). The Finals track writes the full contract when it starts, with the external-app interface of the Apps track (#193) ([roadmap](../docs/roadmap.md#9-finals)). Until then, nothing here is final.
 
 **Superseded in part by [0030](../docs/decisions/0030-finals-integrated-one-tourney-core.md).** There is no platform `finals` module (the one [0025](../docs/decisions/0025-finals-and-games-modules.md) planned): the Finals app is an external app that each event connects with its address and its secret (this contract's bearer secret, held encrypted and write-only), and the platform is a caller of this contract, never a provider. The passages below marked *superseded by 0030* describe that module as a provider; they no longer hold and stay only until the Finals track's contract work rewrites this file. The shapes are unchanged.
 

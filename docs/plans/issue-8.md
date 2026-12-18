@@ -111,5 +111,5 @@ The criterion now reads "Ready to use by the admin pages (#10, #11); tick it whe
 - A Python `themeCss` helper.
 - Profile-configurable radius (D9).
 - Light/dark switching.
-- Finnish and the full theme work (step 8).
+- Finnish and the full theme work (step 14).
 - Any change to `contracts/` or `events/demo/`.

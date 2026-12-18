@@ -121,7 +121,7 @@ Every feature of the per-repo inventories, one table per repo, in the order of t
 | Signage admin login link `/adminlink` | — | — | drop | The central sign-in replaces it |
 | `/platform status` **(new)** | admin | 8 | rebuild | Reads the admin status view: tenant view for event admins, stack view for the superadmin |
 | Manager alerts and Acknowledge | bot, admin | 8 | rebuild | Alerts become events the bot consumes; ack and mute through admin |
-| Manager heartbeat watcher | — | — | drop | The outside watchdog covers it; it raised false alarms (the step 10 watchdog) |
+| Manager heartbeat watcher | — | — | drop | The outside watchdog covers it; it raised false alarms (the step 14 watchdog) |
 | Bot health endpoint | bot | 6 | rebuild | On the kit's health contract |
 | `/help` | — | — | drop | Discord lists the registered commands |
 | `/stream` stubs | — | — | drop | Never worked; Cast brings its own commands |
@@ -135,7 +135,7 @@ Every feature of the per-repo inventories, one table per repo, in the order of t
 | Mini-tourney watcher posts and finals summary **(new)** | finals, bot | Finals, 6 | reuse with changes | `finals` publishes season events ([0025](../decisions/0025-finals-and-games-modules.md); games at the first read; since [0030](../decisions/0030-finals-integrated-one-tourney-core.md) the external Finals app, through the Apps track's interface); the bot posts them; announced ids become rows. Refresh: the posts now carry no link and point to `/finals` |
 | `/finals`: status, Register, Withdraw, the page link **(new at the refresh)** | bot, finals | 6, Finals | reuse with changes | One command against one provider contract ([contracts/finals.md](../../contracts/finals.md)); keep the one ephemeral reply, the buttons, the withdraw confirm and the nickname cleaning; on the platform the link is a sign-in link to the hub ([canccubot](canccubot.md#port-recommendation-per-feature)) |
 | Mention and link guard on messages built from names **(new at the refresh)** | bot | 6 | reuse with changes | No pings and only own-host links in any post built from what people type, for every bot post |
-| Finals cards **(new)** | moments, screen | 4, 9 | reuse with changes | The phases, hold windows and card content are reused as the spec; `finals` events (Games events at the first read; since [0030](../decisions/0030-finals-integrated-one-tourney-core.md) the external Finals app's, keeping its own graphics and theming) drive a Moments takeover (step 4) and a Screen widget draws the card (step 9), without the site detour |
+| Finals cards **(new)** | moments, screen | 4, 9 | reuse with changes | The phases, hold windows and card content are reused as the spec; `finals` events (Games events at the first read; since [0030](../decisions/0030-finals-integrated-one-tourney-core.md) the external Finals app's, keeping its own graphics and theming) drive a Moments takeover (step 4) and a Screen widget draws the card (step 12), without the site detour |
 | Roster nick backfill | — | — | drop | A one-off repair |
 | Signup-site API client | — | — | drop | Each call becomes a contract endpoint or a bus event |
 | Validators and formatters (the surviving parts) | bot | 6 | reuse | Pure and tested |
@@ -172,10 +172,10 @@ Registration and the site itself stay outside the platform ([0005](../decisions/
 | D7 polls | — | — | drop | Polls are dropped |
 | D8 presence, voice and game snapshots | bot | 6 | reuse with changes | Bot-owned tables and events |
 | D9–D10 stats fold and snapshot retention | bot | 6 | rebuild | Workarounds for a hosting quota; Postgres keeps raw samples and aggregates with SQL |
-| D11 announce and finals cards | moments, screen | 4, 9 | reuse with changes | Become Moments takeovers from bot or Games events (step 4), drawn by Screen widgets (step 9); the card content is the spec |
+| D11 announce and finals cards | moments, screen | 4, 9 | reuse with changes | Become Moments takeovers from bot or Games events (step 4), drawn by Screen widgets (step 12); the card content is the spec |
 | D12 browser trend state | — | — | drop | An unauthenticated public write; trends are computed on the server |
 | D13 polls RSS | — | — | drop | No ticker needs it |
-| D14 manager heartbeat | — | — | drop | Dead-man's switch dropped; its alert-once and recover-once rule is reused by admin alerts (step 8) and the watchdog (step 10) |
+| D14 manager heartbeat | — | — | drop | Dead-man's switch dropped; its alert-once and recover-once rule is reused by admin alerts (step 10) and the watchdog (step 14) |
 | D15 health | — | — | drop | The kit health contract replaces it (the kit, done in step 1) |
 | D16 LAN reset | admin | 8 | reuse with changes | A per-tenant admin action |
 | R1–R6 registration, home page, terminal, music, Snake, site admin, e-mail | — | — | drop | Registration stays outside, with no sync ([0005](../decisions/0005-signup-site-stays-outside.md)) |
@@ -199,7 +199,7 @@ Registration and the site itself stay outside the platform ([0005](../decisions/
 | F5, F16 status and heartbeat API | admin | 8 | reuse with changes | The shapes are a fair start for the admin contract |
 | Kiosk display restart and the `screen-poll` trigger | screen, admin | 3, 8 | rebuild | A device command on paired screens, not an ssh script |
 | Live-cast guard | admin | 8, Cast | reuse with changes | The idea stays; the facts come from Cast and Moments events |
-| F15 heartbeat push to the signup site | — | — | drop | The outside watchdog replaces it (the step 10 watchdog) |
+| F15 heartbeat push to the signup site | — | — | drop | The outside watchdog replaces it (the step 14 watchdog) |
 | Hosted worker log source | — | — | drop | The signup site stays outside |
 | Cast relay subsystem entry and its seeded mute | — | — | drop | Cast brings its own health |
 | Bearer tokens and `X-Caller` | — | — | drop | Any token could restart anything; replaced by sign-in and kit service auth |
@@ -241,7 +241,7 @@ Everything here waits for its author's OK; licence and attribution are kept (AGE
 | P1–P3, P12–P13 public pages: season list, bracket, hover tracing, toasts, dialogs | games, ui | Games | rebuild | New frontend on the theme; the per-format layouts and connector routing are the visual spec |
 | Admin, team builder and settings pages | games, admin | Games, 8 | rebuild | Inside the admin UI |
 | P11 champions page and trophy ranking | games | Games | reuse with changes | Read from finished seasons per tenant |
-| Bracket on the big screen and finals cards | moments, screen | 4, 9 | reuse with changes | Games events drive a Moments takeover (step 4) and Screen widgets for the bracket and the card (step 9) |
+| Bracket on the big screen and finals cards | moments, screen | 4, 9 | reuse with changes | Games events drive a Moments takeover (step 4) and Screen widgets for the bracket and the card (step 12) |
 | README systemd example, agent tool config | — | — | drop | Host and agent tool config, not product |
 
 ### canccuplatform
@@ -267,7 +267,7 @@ Everything here waits for its author's OK; licence and attribution are kept (AGE
 | X5 hot-game banner | bot, moments | 6, 4; wired in 9 | reuse with changes | The bot publishes, Moments decides; no direct screen calls |
 | X6, photo carousel part | bot, screen | 6, 3 | reuse with changes | Tenant files and a Screen playlist |
 | X6, spotlight part | bot, moments | 6, 4 | reuse with changes | A Moments takeover with a TTL |
-| X7 finals cards | moments, screen | 4, 9 | reuse with changes | The phases, hold windows and card content are reused as the spec; Games events drive a Moments takeover (step 4) and a Screen widget draws the card (step 9), without the site detour |
+| X7 finals cards | moments, screen | 4, 9 | reuse with changes | The phases, hold windows and card content are reused as the spec; Games events drive a Moments takeover (step 4) and a Screen widget draws the card (step 12), without the site detour |
 | X8 LAN display page | screen | 9 | rebuild | Screen widgets fed by events |
 | X9 `postMessage` protocol | — | — | drop | [0010](../decisions/0010-scope.md) |
 | X10 catch-up cues | moments | 4 | rebuild | The rule becomes Moments policy on the server |
@@ -278,10 +278,10 @@ Everything here waits for its author's OK; licence and attribution are kept (AGE
 | X14, stats snapshots part | bot | 6 | reuse with changes | As D8: bot-owned tables and bot events |
 | X15 tourney read API and SSE | finals | Finals | rebuild | Storage and API rebuilt; SSE becomes events. Refresh: behind a read gate upstream; target `finals` (0025). Since [0030](../decisions/0030-finals-integrated-one-tourney-core.md): no `finals` module; the app keeps its own API and data |
 | X20 finals provider contract **(new at the refresh)** | finals, bot | Finals, 6 | reuse with changes | Already carried as `contracts/finals.md` (0025); its lags (verification, subcommands, the `cancelled` state) go to the Finals track. Since [0030](../decisions/0030-finals-integrated-one-tourney-core.md): the platform's provider rows are superseded; the app is the one provider |
-| O16, O17, O20 public tourney host, deploy with rollback, database replace **(new at the refresh)** | — | 10, 11 | drop | The off-LAN app stays outside the platform; its backup, rollback and import checks are lessons for steps 10 and 11 ([canccuplatform](canccuplatform.md#port-recommendation)) |
+| O16, O17, O20 public tourney host, deploy with rollback, database replace **(new at the refresh)** | — | 10, 11 | drop | The off-LAN app stays outside the platform; its backup, rollback and import checks are lessons for steps 14 and 15 ([canccuplatform](canccuplatform.md#port-recommendation)) |
 | O18 staging pair, O19 access policy file **(new at the refresh)** | — | — | drop | The demo stack and CI cover staging; no private network on the VM |
 | X16 manager | admin | 8 | reuse with changes | Debounce, alert rules, ack, mute and restart policy reused; the executor is designed first |
-| X17 heartbeat to the signup site | — | — | drop | The watchdog replaces it (the step 10 watchdog) |
+| X17 heartbeat to the signup site | — | — | drop | The watchdog replaces it (the step 14 watchdog) |
 | X18 low-latency casting | cast | Cast | reuse with changes | Takeover lifecycle, stall guard and encoder findings reused; relay placement open |
 | X19 tourney on a venue LAN hostname | — | — | drop | Everything is served from the VM over HTTPS. Refresh: retired upstream too |
 
@@ -380,7 +380,7 @@ How the legacy pieces worked together, end to end, and what replaces each hop. L
 1. `/pizza order` (bot, step 6) links to the pizza page on the tenant's hostname; the attendee is identified by the central sign-in, not a token.
 2. The pizza module (step 5) runs the order with transactions and its own reminder scheduler, and publishes `pizza.order.*` events.
 3. The bot consumes them and posts to the tenant's pizza channel (the webhook goes).
-4. Moments ranks the order's moment and its sound cue; Screen shows a pizza widget (step 9, see [order change OC2](#changes-of-order-flagged)). Nothing polls.
+4. Moments ranks the order's moment and its sound cue; Screen shows a pizza widget (step 12, see [order change OC2](#changes-of-order-flagged)). Nothing polls.
 
 ### Flow 2. A tournament session, from schedule to leaderboard
 **Legacy**
@@ -397,7 +397,7 @@ How the legacy pieces worked together, end to end, and what replaces each hop. L
 1. The tournament module (step 7) owns sessions, registration (signed-in users), scoring, the leaderboard and the final, with row locks on writes. Admins work on its pages; the bot's admin commands call its API with backend rights.
 2. The module's scheduler publishes session events (registration closing, starting, voice channels due, scoring requested, cleanup requested).
 3. The bot (step 6) consumes them: it sends DMs and posts, creates and deletes voice channels, measures dwell, and publishes "voice channels created", "roster posted" and "cleaned up" events that the tournament module consumes. This is the voice handshake through events. The legacy rules stay as its spec: create once; disconnect, then delete, then ack.
-4. Moments (step 4) turns the session events into the pinned leaderboard takeover and the three tournament sound moments, once per session; Screen shows the leaderboard widget (step 9).
+4. Moments (step 4) turns the session events into the pinned leaderboard takeover and the three tournament sound moments, once per session; Screen shows the leaderboard widget (step 12).
 
 ### Flow 3. A screen announcement from Discord
 **Legacy:** `/signage-announce` makes the bot store the card on the site (`POST /api/display/announce`). It also posts a `web` directive to signage (`POST /api/control/override`, label `announce`), whose target is the site's LAN display page with `view=announce&sfx=…`. Signage ranks it (announce band 80; over a stream it becomes an overlay) and the kiosk embeds the page. The page sends `canccu:screen-ready`, and the kiosk plays the sting. The bot's own timer reverts it after N seconds; `/signage-clear` deletes it.
@@ -405,11 +405,11 @@ How the legacy pieces worked together, end to end, and what replaces each hop. L
 
 ### Flow 4. The hot-game banner
 **Legacy:** every 30 s the bot counts the members who play the same game. It reads its threshold and banner times from signage (`GET /api/control/triggers`). On a new episode it posts a `hot_game` directive whose target is the site page's `game_banner` view. That page draws the games from the snapshots the bot pushed to the site. Signage refuses a lower card with 409 and a 30 s retry; the bot keeps a per-game cooldown.
-**Platform:** the bot publishes game snapshots and "hot game started" and "ended" events (step 6). Its threshold is a bot setting; the banner time and cooldown are Moments settings. Moments decides the takeover. Screen draws the banner from the bot's events, using covers from the shared cover cache (step 9).
+**Platform:** the bot publishes game snapshots and "hot game started" and "ended" events (step 6). Its threshold is a bot setting; the banner time and cooldown are Moments settings. Moments decides the takeover. Screen draws the banner from the bot's events, using covers from the shared cover cache (step 12).
 
 ### Flow 5. Discord stats on the screen
 **Legacy:** the bot pushes presence (60 s), voice (30 s) and game (30 s) snapshots to the site, plus a stats-history request every 300 s. The site folds them into one JSON blob and deletes raw rows after 15 minutes. The LAN display page's default stats view polls the display state every 30 s. Signage embeds that page as its baseline whenever nothing is scheduled.
-**Platform:** the bot keeps raw samples (for example 96 h) and aggregates in its own tables per tenant, and publishes snapshot events (step 6). Screen's stats widgets read the bot's API or consume its events; the aggregates are computed ahead, never on a polled read path ([gap 15](#gaps-from-the-legacy-plans)). This is step 9, last.
+**Platform:** the bot keeps raw samples (for example 96 h) and aggregates in its own tables per tenant, and publishes snapshot events (step 6). Screen's stats widgets read the bot's API or consume its events; the aggregates are computed ahead, never on a polled read path ([gap 15](#gaps-from-the-legacy-plans)). This is step 12, last.
 
 ### Flow 6. Photo carousel and spotlight
 **Legacy:** an admin uses a message context menu in Discord. The bot uploads the images to signage (`POST /api/carousel/photos`, a carousel-only token) with the channel, author and time. Signage puts them first in the next ADVT slideshow break with a ring and a caption. "Show now" and "showcase" pin one photo full screen (`POST /api/carousel/spotlight`); signage refuses it with 409 while a directive is up.
@@ -417,11 +417,11 @@ How the legacy pieces worked together, end to end, and what replaces each hop. L
 
 ### Flow 7. Mini-tourney seasons and finals cards
 **Legacy:** the bot listens to the mini-tourney's SSE stream (no auth) with a 60 s backstop poll. It posts "new season", "season started" and "champion" to the finals channel, and mirrors the open season to the site (`PUT /api/display/finals`). A second bot loop polls the site's display state every 30 s and posts `finals_open` or `finals_start` takeover cards to signage. Their target is the site page's finals views. **At the refresh** the bot reads with a bearer through the tourney's read gate, its posts end with a pointer to `/finals` instead of a link, and `/finals` signs players up, withdraws them and hands out a personal link that signs them in on the public tourney ([canccubot](canccubot.md#http-calls-made-by-the-bot), [mini tourney](thefinals_mini_tourney.md#refresh-2026-11-20)).
-**Platform:** the games module (Games track) publishes season events. The bot posts them to the tenant's finals channel and keeps the "already announced" ids as rows. Moments turns them into finals takeovers; Screen shows the card and the bracket widget (step 9). The site detour goes. (Since [0025](../decisions/0025-finals-and-games-modules.md): the `finals` module, Finals track, and the bot's `/finals` against the same provider contract. Since [0030](../decisions/0030-finals-integrated-one-tourney-core.md): no `finals` module; the external Finals app, connected per event, is the source of season events and the provider of `/finals`.)
+**Platform:** the games module (Games track) publishes season events. The bot posts them to the tenant's finals channel and keeps the "already announced" ids as rows. Moments turns them into finals takeovers; Screen shows the card and the bracket widget (step 12). The site detour goes. (Since [0025](../decisions/0025-finals-and-games-modules.md): the `finals` module, Finals track, and the bot's `/finals` against the same provider contract. Since [0030](../decisions/0030-finals-integrated-one-tourney-core.md): no `finals` module; the external Finals app, connected per event, is the source of season events and the provider of `/finals`.)
 
 ### Flow 8. Platform alerts
 **Legacy:** the manager polls five health endpoints every 30 s and debounces each change over two polls. On an incident it posts to the bot (`POST /alert`). The bot DMs the crew and posts in the admin channel with an Acknowledge button, which calls the manager's ack endpoint. A Discord webhook is the fallback when the bot is the subject or refuses. Reminders follow every 30 min. The manager also pushes a heartbeat to the site; a site cron alerts a webhook when it stops.
-**Platform:** admin (step 8) polls the modules' health, debounces, and publishes alert events. The bot consumes them and posts to the audience: platform alerts to the superadmin's channel, tenant alerts to the tenant's (see [T-I](#t-i-platform-health-alerts-and-operations)). Acknowledge and mute go through the admin API with the signed-in actor. The webhook fallback stays for when the bot is down. The heartbeat becomes the outside watchdog of step 10.
+**Platform:** admin (step 10) polls the modules' health, debounces, and publishes alert events. The bot consumes them and posts to the audience: platform alerts to the superadmin's channel, tenant alerts to the tenant's (see [T-I](#t-i-platform-health-alerts-and-operations)). Acknowledge and mute go through the admin API with the signed-in actor. The webhook fallback stays for when the bot is down. The heartbeat becomes the outside watchdog of step 14.
 
 ### Flow 9. The ticker
 **Legacy:** `/ticker set` posts a directive with label `ticker` to signage; `/ticker schedule add` keeps windows in the bot's memory, so they are lost on restart; signage's admin page sets the ticker too. A poll line and the pizza status fill the lane automatically. An RSS feed mirrors it.
@@ -453,7 +453,7 @@ Rows are numbered by theme (`TA1` to `TJ5`). The common principle behind the ans
 | # | Question | Asked in | Proposed answer |
 |---|---|---|---|
 | TA1 | Is the time zone a venue property or a tenant setting? Today one setting drives schedules, ADVT windows, captions, pizza dates and the bot. | SG-1, BT-5, SU-12, PL-12, DC-12 | The venue has an IANA time zone. A tenant may override it, for an online event or one with no venue. Every module reads the tenant's effective zone from the tenants API. This adds a field to venues ([DR7](#conflicts-with-the-decision-records)). |
-| TA2 | Language and number format? | SU-12, PL-12 | Tenant settings (language pack from step 10; CSV number format follows the language). |
+| TA2 | Language and number format? | SU-12, PL-12 | Tenant settings (language pack from step 14; CSV number format follows the language). |
 | TA3 | Pizza orders are keyed by local date with a sequence per day: are `date` and `seq` per tenant, and whose zone defines "today"? | SU-5 | Both per tenant; "today" is the date in the tenant's effective zone (TA1). |
 
 ### T-B. Singletons and their scope
@@ -476,7 +476,7 @@ Rows are numbered by theme (`TA1` to `TJ5`). The common principle behind the ans
 | TC6 | Mini-tourney settings (show ranking changes, debug tools, public start): per-tenant module settings? Debug tools a tenant setting? | MT-3 | Ranking changes and public start are per-tenant Games settings. Debug fill is not a tenant setting: it exists only as test fixtures and the demo seed. |
 | TC7 | Public start: a per-tenant setting with no calendar logic? | MT-2 | Yes. The season name comes from the event; the month windows go. |
 | TC8 | The embedded display page's origin and the web allowlist: tenant settings? Which origins does a screen trust? | SG-8, PL-8 | The web-asset allowlist is a per-tenant Screen setting. No origin is trusted for messages: the embed message protocol is dropped ([0010](../decisions/0010-scope.md), [DR1](#conflicts-with-the-decision-records)), and Screen's own widgets replace the embedded page. |
-| TC9 | Auto-restart policies: global config, or per tenant for the tenant-scoped kinds (device restarts)? | MG-8 | Global config owned by the superadmin in step 8. A per-tenant device policy can come later as an additive setting. |
+| TC9 | Auto-restart policies: global config, or per tenant for the tenant-scoped kinds (device restarts)? | MG-8 | Global config owned by the superadmin in step 10. A per-tenant device policy can come later as an additive setting. |
 | TC10 | The "venue network only" hint on bot links: a venue attribute or a tenant setting? | BT-5 | Neither: dropped. The platform is reached over the internet on the tenant's hostname, so links work from anywhere. Where an info page uses the venue-only mode (0013 item 33), the page itself says so. |
 
 ### T-D. Identity and rights
@@ -501,7 +501,7 @@ Rows are numbered by theme (`TA1` to `TJ5`). The common principle behind the ans
 | TE4 | Is the alert channel a platform setting (a superadmin guild), separate from tenant channels? Which alerts go where? | PL-2, DC-1 | Yes: platform alerts go to a platform channel through the shared bot (setting of the superadmin), tenant alerts to the tenant's alert channel through the tenant's bot connection. |
 | TE5 | The heartbeat and its alert channel concern the stack: do platform alerts go only to a platform channel? | SU-2 | Yes, never to a tenant's channel. |
 | TE6 | What does "the legacy bot data" mean for the migration: the site-side snapshots and tournament rows, or only the token and the bot's settings? | BT-8 | Only what the legacy bot holds: its token, its settings and its two small state files (for example the announced season ids). The site-side data stays behind ([0004](../decisions/0004-nothing-migrated.md), [0005](../decisions/0005-signup-site-stays-outside.md)). This narrows 0004 ([DR4](#conflicts-with-the-decision-records)). *Since 2026-12-09 only the token moves ([0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)).* |
-| TE7 | At the switch the legacy token moves into the tenant: is the legacy process stopped first? | BT-9 | Yes, always stopped first; two processes never share one token (0013 item 14, roadmap step 11). |
+| TE7 | At the switch the legacy token moves into the tenant: is the legacy process stopped first? | BT-9 | Yes, always stopped first; two processes never share one token (0013 item 14, roadmap step 15). |
 | TE8 | Do scheduled ticker windows count as manual? | BT-10 | Already answered by [0018](../decisions/0018-ticker-manual.md): yes, they move into Screen's scheduler windows. |
 
 ### T-F. Global data, caches and catalogs
@@ -602,10 +602,10 @@ The canccudocs inventory lists 17 legacy requirements that neither the roadmap n
 | 8 | Who may trigger an emergency | Answered by TD8; goes into the Moments contract (step 4) |
 | 9 | Sound board (Mute all, levels, sound check, uploads, log) | Keep: Moments (step 4) with its admin pages |
 | 10 | Ducking of cast and video audio | Later, after Moments and Cast |
-| 11 | Log retention (legacy at least 14 days) and minimum signals | Keep: 14 days (TH4); the signal list with step 8 |
-| 12 | Backup retention and restore checks | Keep: 7 daily and 4 weekly, integrity check and safety copy, in #55 and step 10 |
-| 13 | Rollback triggers and a recovery-time target for the switch | Keep: step 11 |
-| 14 | Burn-in length, failure scenarios, evidence | Keep: the dress rehearsal of step 11 |
+| 11 | Log retention (legacy at least 14 days) and minimum signals | Keep: 14 days (TH4); the signal list with step 10 |
+| 12 | Backup retention and restore checks | Keep: 7 daily and 4 weekly, integrity check and safety copy, in #55 and step 14 |
+| 13 | Rollback triggers and a recovery-time target for the switch | Keep: step 15 |
+| 14 | Burn-in length, failure scenarios, evidence | Keep: the dress rehearsal of step 15 |
 | 15 | No heavy aggregation on polled read paths | Keep: a rule in the bot and Screen contracts (flow 5) |
 | 16 | Docs change with behaviour in the same PR | Process: propose a line in AGENTS.md in its own PR |
 | 17 | Live integration-test safety | Process: a rule for CI tests that touch Discord (step 6) |
@@ -618,13 +618,13 @@ The column **0022** marks each one against the product vision ([0022](../decisio
 ### For organizers and crews
 | # | Opportunity | What the legacy shows | Where it could land | 0022 |
 |---|---|---|---|---|
-| N1 | **One admin, one look.** Every module's pages live in one admin with one navigation, one design system, search, undo for destructive actions, and no browser `confirm`/`prompt` dialogs. It works on a phone. | Five separate admin UIs (signage, site, tournament, mini-tourney, manager), string-built pages, forms that need JavaScript, native dialogs, a confirm dialog that never ran | admin and ui, from step 3; the step-10 simplification pass | planned: one admin from step 3, the simplification pass in step 10 |
-| N2 | **Event setup in minutes.** A guided setup: create the event, bind the Discord server, choose a venue, pick features, apply a theme. Start from a template or a copy of an earlier event's settings. | Configuration spread over env files, YAML and hard-coded values in five repos; event values in code | admin, tenants; after 2b | planned in part: easy Discord guild setup (step 6), series and clone (step 8); the guided setup wizard is backlog |
+| N1 | **One admin, one look.** Every module's pages live in one admin with one navigation, one design system, search, undo for destructive actions, and no browser `confirm`/`prompt` dialogs. It works on a phone. | Five separate admin UIs (signage, site, tournament, mini-tourney, manager), string-built pages, forms that need JavaScript, native dialogs, a confirm dialog that never ran | admin and ui, from step 3; the step-10 simplification pass | planned: one admin from step 3, the simplification pass in step 14 |
+| N2 | **Event setup in minutes.** A guided setup: create the event, bind the Discord server, choose a venue, pick features, apply a theme. Start from a template or a copy of an earlier event's settings. | Configuration spread over env files, YAML and hard-coded values in five repos; event values in code | admin, tenants; after 2b | planned in part: easy Discord guild setup (step 6), series and clone (step 10); the guided setup wizard is backlog |
 | N3 | **Preview before it goes live.** Every screen change can be previewed: simulate any time on any zone, preview a playlist or a layout, draft, then publish, with rollback. | Only simulate-at-time existed; changes went live at once ([gap 7](#gaps-from-the-legacy-plans)) | screen, from step 3 (0013 item 19 has draft → publish for themes) | planned: draft → preview → publish for themes (step 3); screen previews are backlog |
 | N4 | **Richer scheduling.** Dated windows, exceptions, templates per day type, and conflict warnings across zones. | Weekly windows only; no exceptions ([gap 6](#gaps-from-the-legacy-plans)) | screen, after step 3 | backlog |
 | N5 | **Content moderation queue.** Discord photos, casts and announce texts can need an approval step before they reach a screen, with a per-tenant switch. | Photos went straight from a context menu to the screen; anyone on the LAN could take an RTMP slot | screen, moments, cast | backlog |
 | N6 | **Audit and undo everywhere.** Every admin action is in the audit log with who, what and before/after; destructive actions are soft deletes with restore. | Pizza hard delete in three statements without a transaction or audit; manager actors self-declared; no admin audit in the mini-tourney | kit and every module, from 2b | planned in part: the audit log (2b, the tenants contract); undo and soft deletes are backlog |
-| N7 | **Event report.** After the event: attendance and activity, tournament results, orders and bills, screen uptime and what played, exported as a document and a data file. | Only the pizza CSV; stats kept in a hidden blob; no proof of what the screens showed | admin, after step 9 | backlog |
+| N7 | **Event report.** After the event: attendance and activity, tournament results, orders and bills, screen uptime and what played, exported as a document and a data file. | Only the pizza CSV; stats kept in a hidden blob; no proof of what the screens showed | admin, after step 12 | backlog |
 
 ### For attendees and players
 | # | Opportunity | What the legacy shows | Where it could land | 0022 |
@@ -633,15 +633,15 @@ The column **0022** marks each one against the product vision ([0022](../decisio
 | N9 | **Notifications people choose.** Discord DMs, channel posts and web push, with per-user preferences and quiet hours. | Fixed DMs and webhooks; no opt-out | bot and a notification service in the kit | planned: Notify (step 3) and the hub (App track) |
 | N10 | **Fair, correctable competitions.** Results can be corrected with an audit trail and the bracket recomputed; check-in; seeding from rankings; team invites; walk-in players without Discord. | No result correction; nickname identity; a full season could take a wrong format | tournament, games | planned: check-in, result corrections and seeding (step 7); walk-in players are backlog |
 | N11 | **One competition model.** Tournament sessions and bracket seasons share players, results and leaderboards, so an event can run both and show one standing. | Two unrelated systems with their own identity and leaderboard | tournament and games contracts; a decision before step 7 | backlog: one standings table |
-| N12 | **Accessible and multilingual.** WCAG-level contrast and keyboard use, reduced motion everywhere, language packs, local time and number formats per tenant. | Hard-coded locale, time zone in several places, English copy in code | ui, kit; step 10 (first language pack) and every UI | planned: contrast rules (theming, step 3), the first language pack (step 10) |
+| N12 | **Accessible and multilingual.** WCAG-level contrast and keyboard use, reduced motion everywhere, language packs, local time and number formats per tenant. | Hard-coded locale, time zone in several places, English copy in code | ui, kit; step 14 (first language pack) and every UI | planned: contrast rules (theming, step 3), the first language pack (step 14) |
 | N13 | **Privacy self-service.** A person can see, download and delete their data per event. | Personal data kept forever (Discord ids, comments, bills, votes, tokens) | kit and every module (0013 item 31) | planned: the privacy center (App track) |
 
 ### For screens and venues
 | # | Opportunity | What the legacy shows | Where it could land | 0022 |
 |---|---|---|---|---|
 | N14 | **Live push to screens.** Screens get state over a push channel (WebSocket or SSE) instead of polling every second, with polling only as a fallback. | Kiosk polled every second; site pages every 10–30 s; untargeted SSE wake-ups | screen, step 3 | planned: step 3 |
-| N15 | **Device fleet management.** Pairing by code or QR, names and zones, remote reload, a thumbnail of what each screen shows now, alerts when a screen goes dark. | One loopback browser; a dead kiosk after a restart went unnoticed; restarts by ssh into a laptop | screen (devices), steps 3 and 8 | planned: steps 3 and 8 |
-| N16 | **Widget library.** Schedule, countdown, leaderboard, bracket, pizza, stats, photo wall, now-playing and sponsor widgets, themed per tenant and placed by layouts as data. | One 1800-line embedded page with hard-coded views | screen and ui, step 9 | planned: Pulse widgets (step 3), live data (step 9); the sponsor widget is backlog |
+| N15 | **Device fleet management.** Pairing by code or QR, names and zones, remote reload, a thumbnail of what each screen shows now, alerts when a screen goes dark. | One loopback browser; a dead kiosk after a restart went unnoticed; restarts by ssh into a laptop | screen (devices), steps 3 and 10 | planned: steps 3 and 10 |
+| N16 | **Widget library.** Schedule, countdown, leaderboard, bracket, pizza, stats, photo wall, now-playing and sponsor widgets, themed per tenant and placed by layouts as data. | One 1800-line embedded page with hard-coded views | screen and ui, step 12 | planned: Pulse widgets (step 3), live data (step 12); the sponsor widget is backlog |
 | N17 | **Sponsor loops with proof of play.** Sponsor content in its own loops with play counts and a report per sponsor. | ADVT breaks existed, with no record of what played | screen; with N7 | backlog: sponsors |
 | N18 | **Media pipeline.** Video normalized on upload (codec, size, length), PDF as well as PPTX, thumbnails, resolution-aware layouts. | Video length read from headers only; 1080p assumed; PPTX converted inside the page request | screen render job, step 3 and later | planned in part: the PPTX render job (step 3); the rest is backlog |
 | N19 | **Sound designed for a venue.** A sound board with levels, sound check, ducking under announcements and casts, spoken announcements through Voices. | Sound was the kiosk browser's; no ducking; placeholder sounds | moments, voices ([gaps 9–10](#gaps-from-the-legacy-plans)) | planned in part: the sound budget (step 4); Voices is not scheduled yet |
@@ -653,9 +653,9 @@ The column **0022** marks each one against the product vision ([0022](../decisio
 | N21 | **Public API and webhooks.** Documented, versioned APIs and outgoing webhooks per tenant, so organizers can connect their own tools. | Contracts lived in another repo; shared bearer secrets; best-effort calls that dropped data silently | contracts and kit, after the module contracts | backlog |
 | N22 | **Reliable delivery.** Every event and outgoing call has retries, idempotency keys and a dead-letter view in admin. | Best-effort HTTP everywhere: data lost while a peer was down; double posts on retries | kit (bus), step 2b onward | backlog |
 | N23 | **Usage and quotas per tenant.** Storage, render jobs, uploads and messages counted per tenant, with limits and a usage view, ready for pricing later. | Hosting quotas were hit by surprise (worker limit, write quota) | kit, admin (0013 item 27); billing itself is a non-goal for this round | backlog; billing is a non-goal |
-| N24 | **Status and support.** A status page for organizers, per-tenant health, traces and logs tied to a request, and a support access flow that is audited. | Health only on a tailnet page; logs over ssh | admin, kit; steps 8 and 10 | planned: support windows (2b), alerts and status (step 8) |
+| N24 | **Status and support.** A status page for organizers, per-tenant health, traces and logs tied to a request, and a support access flow that is audited. | Health only on a tailnet page; logs over ssh | admin, kit; steps 10 and 14 | planned: support windows (2b), alerts and status (step 10) |
 | N25 | **White-label themes.** Full theme packages per tenant with preview and rollback, and a theme gallery to start from. | One look, fonts installed on a laptop | ui, theming contract (#54) | planned: the brand kit (step 3) |
-| N26 | **Help built in.** In-app help, tooltips and a short guide per page, so a new organizer needs no runbook. | Runbooks and plans in separate docs repos | ui, admin; step 10 | backlog |
+| N26 | **Help built in.** In-app help, tooltips and a short guide per page, so a new organizer needs no runbook. | Runbooks and plans in separate docs repos | ui, admin; step 14 | backlog |
 
 ## Changes to the reuse table and order
 The reuse table in the roadmap ([Building on the legacy](../roadmap.md#porting-plan)) is updated to match this summary: rows for every legacy repo and the new features marked **(new)** above.
@@ -664,15 +664,15 @@ The reuse table in the roadmap ([Building on the legacy](../roadmap.md#porting-p
 Each is a proposal for the product owner. The step texts of the roadmap change only once it is confirmed.
 
 - **OC1. Tournament no longer waits for the mini-tourney author's OK** ([DR5](#conflicts-with-the-decision-records)). Step 7 reuses the signup site's tournament code, which that author did not write, and its text already limits the OK to that author's code. Only the Games track waits. The roadmap's step 0 "postponed" item and AGENTS.md (Building on the legacy) change with it.
-- **OC2. Pizza on the screen.** Step 5's exit criterion is "an order runs end to end and shows on the screen", but Screen consumes pizza events only in step 9. Either Screen's pizza widget becomes a child of the pizza epic (#59), or the screen part of the exit criterion moves to step 9. Proposed: split the exit by the step that can meet it. Step 5: "an order runs end to end and publishes `pizza.order.*` events (contract-tested)". Step 6 adds "the bot posts the order" to its exit, and step 9 adds "the order shows on the screen".
+- **OC2. Pizza on the screen.** Step 5's exit criterion is "an order runs end to end and shows on the screen", but Screen consumes pizza events only in step 12. Either Screen's pizza widget becomes a child of the pizza epic (#59), or the screen part of the exit criterion moves to step 12. Proposed: split the exit by the step that can meet it. Step 5: "an order runs end to end and publishes `pizza.order.*` events (contract-tested)". Step 6 adds "the bot posts the order" to its exit, and step 12 adds "the order shows on the screen".
 - **OC3. Ticker in step 3, not 4.** It follows [0018](../decisions/0018-ticker-manual.md) and is already in the step 3 text; only the canccusignage inventory said step 4 (DR2).
-- **OC4. The bot's alert relay and `/platform status` land in step 8,** with admin operations, not in step 6. Step 6 needs only the bot's side of the event contract.
+- **OC4. The bot's alert relay and `/platform status` land in step 10,** with admin operations, not in step 6. Step 6 needs only the bot's side of the event contract.
 - **OC5. New work in existing steps** (no change of order, but new children):
   - the photo carousel in Screen (step 3), with its bot menus in step 6;
-  - the spotlight and the hot-game banner in Moments (step 4), fed by the bot in step 6 and wired in step 9;
+  - the spotlight and the hot-game banner in Moments (step 4), fed by the bot in step 6 and wired in step 12;
   - trigger settings in the Moments and bot settings schemas (steps 4 and 6);
-  - device reload and restart as Screen device commands (step 3), with the restart policy in step 8;
-  - log redaction in the kit (step 8 or earlier);
+  - device reload and restart as Screen device commands (step 3), with the restart policy in step 10;
+  - log redaction in the kit (step 10 or earlier);
   - the mini-tourney watcher and finals cards after Moments and the bot, once the Games track publishes season events.
 - **OC6. Legacy bot data migration scope.** If the product owner widens it beyond the bot's own state (DR4), step 6 also needs a copy of the signup site's database. *Dropped 2026-12-09: nothing is migrated, the bot's own state included; only its token moves ([0033](../decisions/0033-nothing-migrated-only-the-token-moves.md), superseding 0004).*
 - **OC7. Tenancy answers before #48.** The answers above (T-A to T-J) are inputs to the tenants contract (#48), which is blocked by this summary. TA1 (venue time zone) and DR8 (allow-list) change what #48 contains.

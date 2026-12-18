@@ -82,4 +82,4 @@ Follow the shared-stack model fully from day 1 and fix what the proposal missed.
 - Each port costs more (every table, key, timer, cache and subscription scoped, plus leak tests). One missed scope shows one organizer's data to another, so the lints and leak tests are required checks.
 - All tenants share one version and one migration; restoring one event uses the per-tenant export, not PITR.
 - The kit-tenancy and edge-Caddy child issues implement the carve-outs named in items 2 and 6.
-- A legacy bot is cut over at the switch: its data is migrated into its event's tenant (the migration is built and tested in roadmap step 6, Bot, and run in step 11), the legacy bot is stopped, its token goes into the tenant, and the old container is kept stopped as rollback.
+- A legacy bot is cut over at the switch: its data is migrated into its event's tenant (the migration is built and tested in roadmap step 6, Bot, and run in step 15), the legacy bot is stopped, its token goes into the tenant, and the old container is kept stopped as rollback.

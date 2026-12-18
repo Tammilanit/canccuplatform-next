@@ -13,7 +13,7 @@ The roadmap's Games track bundled two different things: the games people play at
   - The roadmap's Games track splits into a **Finals track** and a **Games track** ([roadmap](../roadmap.md#parallel-tracks)).
 - **A shared tourney core.** The pure parts of the mini tourney (the bracket engine, rankings and the team builder) come from one small public library that both the standalone off-LAN app and the `finals` module use. It keeps its licence (ISC) and its author's attribution.
   - **How `finals` takes it:** as a normal dependency pinned to a release: from the npm registry once it is published there (preferred), otherwise a git dependency pinned to a release tag. No vendored copy, and nothing fetched from a branch at build or deploy time.
-  - **Upgrades are deliberate:** a PR that bumps the pinned version, reviewed like any change; the dependency auditing of step 10 covers it like any other dependency ([0015](0015-dependency-auditing.md)).
+  - **Upgrades are deliberate:** a PR that bumps the pinned version, reviewed like any change; the dependency auditing of step 14 covers it like any other dependency ([0015](0015-dependency-auditing.md)).
   - **The licence notice** comes with the package as usual (its `LICENSE` in the installed package and the lockfile entry); the module's README names the library, its author's project and the licence.
   - Storage (Postgres, per tenant), the API, sign-in and rights, and the frontend are built new on the kit; only the pure core is shared.
 - **The standalone off-LAN app stays independent.** It keeps its own data and runs without the platform. There is **no data sync** between it and the platform in either direction: a season lives in one of them.

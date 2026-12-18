@@ -284,26 +284,26 @@ Found in the code, the plans and the history. "Confirmed" means reproduced for t
 - **No TODO, FIXME or HACK markers** in the tree.
 
 ## Port recommendation
-Target module: **admin** (roadmap step 8, Admin operations) unless noted. Verdicts refine the porting plan row in the roadmap; the summary (#76) updates it.
+Target module: **admin** (roadmap step 10, Admin operations) unless noted. Verdicts refine the porting plan row in the roadmap; the summary (#76) updates it.
 
 | Feature | Verdict | Reason | Target and step |
 |---|---|---|---|
-| F2 Debounce state machine (`src/lib/state.ts`) | Port as-is | Pure, small, well tested. | admin, step 8 |
-| Log redaction (`redactLine` and the pattern list) | Port as-is | Pure; the patterns are generic. Belongs in the kit so every module's log view uses it. | kit, step 8 |
-| F1 Health polling and parse | Port with changes | Poll every module's `/api/<module>/health` through the kit's health shape instead of tailnet URLs; keep the synthetic `down` mapping and generic messages. | admin, step 8 (the step-1 health view is the start) |
-| F3 State-change events | Port with changes | Becomes a bus event (for example a health-changed event) with `tenant` where it concerns one event; history in Postgres. | admin, step 8; name in the event catalog (step 2c) |
-| F7, F9 Alerts and reminders | Port with changes | Keep the incident rules and use its alert tests as the spec; publish alerts as events that the bot consumes instead of an HTTP post; fix P4 and P7. | admin and bot, steps 6 and 8 |
-| F8 Webhook fallback | Port with changes | Still needed when the bot itself is down; the target channel becomes a setting per alert audience. | admin, step 8 |
-| F10 Mute, F6 ack and history | Port with changes | Actor from the signed-in user, not a header; per tenant where the subject is per tenant. | admin, step 8 |
-| F14 Restart policy | Port with changes | Keep the engine (trigger, cooldown, window cap, gave-up, fail-closed guard) on top of the new executor; the guard reads live state of every tenant that a restart would affect (P2, P3). | admin, step 8 |
-| F12, F13 Action catalog and log | Rewrite | The roadmap says the executor is designed first; ssh commands, sudo and Windows scripts are dropped by [0010](../decisions/0010-scope.md). The log becomes part of the audit log. | admin executor, step 8 |
-| F11 Log sources | Rewrite | Containers log to the runtime, not journald on other hosts; logs tagged with the tenant ([0013](../decisions/0013-multi-tenant-core.md), item 28). | admin and kit, step 8 |
-| DB layer (`src/lib/db.ts`) | Rewrite | SQLite to Postgres with row-level security where tables are per tenant. | admin, step 8 |
-| F4 Status page | Rewrite | Becomes the admin health view (already started in step 1) with sign-in; fixes P1. | admin, steps 1 and 8 |
-| F5, F16 Status and heartbeat API | Port with changes | Shapes are a fair start for the admin contract; auth by sign-in and service tokens from the kit. | admin contract, step 8 |
-| Kiosk display restart and `screen-poll` trigger | Rewrite | A device concern: Screen owns devices and their health (online, last seen); a restart of the projector browser is a device command, not an ssh script. | screen, step 3 (device health) and step 8 (policy) |
-| Live-cast guard | Port with changes | The idea stays; the facts come from Cast and Moments events. | admin, step 8; Cast track |
-| F15 Heartbeat push to the signup site | Drop | Dropped by [0010](../decisions/0010-scope.md) (the manager's dead-man's switch); the outside watchdog of step 10 replaces it. | — (step 10 watchdog) |
+| F2 Debounce state machine (`src/lib/state.ts`) | Port as-is | Pure, small, well tested. | admin, step 10 |
+| Log redaction (`redactLine` and the pattern list) | Port as-is | Pure; the patterns are generic. Belongs in the kit so every module's log view uses it. | kit, step 10 |
+| F1 Health polling and parse | Port with changes | Poll every module's `/api/<module>/health` through the kit's health shape instead of tailnet URLs; keep the synthetic `down` mapping and generic messages. | admin, step 10 (the step-1 health view is the start) |
+| F3 State-change events | Port with changes | Becomes a bus event (for example a health-changed event) with `tenant` where it concerns one event; history in Postgres. | admin, step 10; name in the event catalog (step 2c) |
+| F7, F9 Alerts and reminders | Port with changes | Keep the incident rules and use its alert tests as the spec; publish alerts as events that the bot consumes instead of an HTTP post; fix P4 and P7. | admin and bot, steps 6 and 10 |
+| F8 Webhook fallback | Port with changes | Still needed when the bot itself is down; the target channel becomes a setting per alert audience. | admin, step 10 |
+| F10 Mute, F6 ack and history | Port with changes | Actor from the signed-in user, not a header; per tenant where the subject is per tenant. | admin, step 10 |
+| F14 Restart policy | Port with changes | Keep the engine (trigger, cooldown, window cap, gave-up, fail-closed guard) on top of the new executor; the guard reads live state of every tenant that a restart would affect (P2, P3). | admin, step 10 |
+| F12, F13 Action catalog and log | Rewrite | The roadmap says the executor is designed first; ssh commands, sudo and Windows scripts are dropped by [0010](../decisions/0010-scope.md). The log becomes part of the audit log. | admin executor, step 10 |
+| F11 Log sources | Rewrite | Containers log to the runtime, not journald on other hosts; logs tagged with the tenant ([0013](../decisions/0013-multi-tenant-core.md), item 28). | admin and kit, step 10 |
+| DB layer (`src/lib/db.ts`) | Rewrite | SQLite to Postgres with row-level security where tables are per tenant. | admin, step 10 |
+| F4 Status page | Rewrite | Becomes the admin health view (already started in step 1) with sign-in; fixes P1. | admin, steps 1 and 10 |
+| F5, F16 Status and heartbeat API | Port with changes | Shapes are a fair start for the admin contract; auth by sign-in and service tokens from the kit. | admin contract, step 10 |
+| Kiosk display restart and `screen-poll` trigger | Rewrite | A device concern: Screen owns devices and their health (online, last seen); a restart of the projector browser is a device command, not an ssh script. | screen, step 3 (device health) and step 10 (policy) |
+| Live-cast guard | Port with changes | The idea stays; the facts come from Cast and Moments events. | admin, step 10; Cast track |
+| F15 Heartbeat push to the signup site | Drop | Dropped by [0010](../decisions/0010-scope.md) (the manager's dead-man's switch); the outside watchdog of step 14 replaces it. | — (step 14 watchdog) |
 | Hosted worker log source | Drop | The signup site stays outside the platform ([0005](../decisions/0005-signup-site-stays-outside.md)). | — |
 | Cast relay subsystem entry and its seeded mute | Drop | The relay belongs to the Cast track; its health comes with the cast module. | — |
 | F6 bearer tokens and `X-Caller` | Drop | Replaced by Discord sign-in, rights and kit service auth (steps 1 and 2b). | — |

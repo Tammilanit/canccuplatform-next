@@ -1,6 +1,6 @@
-# Step 10 question bank
+# Step 14 question bank
 
-Every open question the research for [the step 10 brief](../step-10-hardening.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#169). IDs are stable, so the session can answer "D4: A" and the mockups can point here.
+Every open question the research for [the step 14 brief](../step-14-hardening.md) found, grouped by theme, each with its options and a recommendation, for the product owner's brainstorming session (#169). IDs are stable, so the session can answer "D4: A" and the mockups can point here.
 
 The themes: **U** who uses it and how · **L** look and feel · **D** data and integrations · **E** edge cases and failure · **O** operations and scale · **P** plan and scope.
 
@@ -46,7 +46,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **A.** Live, whenever the page is open (checks every 30 s, as the health note does).
 - **B.** A, plus digests to the organiser at fixed points: 7 days before, the day before, and 2 hours before doors.
 - **C.** Only by hand.
-- **Recommendation: B** ([mockup 03](03-event-timeline.svg)). The digest goes the way step 8 sends alerts (Discord first); the page is the truth.
+- **Recommendation: B** ([mockup 03](03-event-timeline.svg)). The digest goes the way step 10 sends alerts (Discord first); the page is the truth.
 
 ### U6. Who switches the event to the fallback laptop, and how?
 - **A.** The superadmin runs one command on the laptop (`setup/fallback promote`); screens that cannot reach the VM for 2 minutes try the event's fallback address and follow the laptop once it says it is the primary.
@@ -126,7 +126,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **C.** Dark only; "theme" means polishing the platform's default screen theme.
 - **Recommendation: A** ([mockup 13](13-shell-themes.svg)). Organisers work in daylight offices and dark halls; a per-person choice follows the person, not the event. The event's admin tokens (theming) still apply on top, with the contrast fallback.
 
-### L7. What does "theme" in the roadmap's step 10 mean?
+### L7. What does "theme" in the roadmap's step 14 mean?
 The roadmap lists "the admin simplification pass, theme, and Finnish". Step 3 built per-event themes and the brand kit.
 - **A.** The organiser shell's own themes (L6).
 - **B.** A third built-in screen theme for events with no brand.
@@ -210,9 +210,9 @@ One stack serves every event, so one backend version runs for all ([0013](../../
 - **Recommendation: A** ([mockup 09](09-releases.svg)). B breaks the one shared stack; C cannot promise an organiser what they tested. **high** (`setup/deploy`, `.github/`).
 
 ### D11. Version numbers after the switch?
-- **A.** Keep `v0.<step>.<n>` until step 11's switch, then `v1.0.0` and semantic versions; a `stable` tag is any `v1.x.y` a maintainer promotes.
+- **A.** Keep `v0.<step>.<n>` until step 15's switch, then `v1.0.0` and semantic versions; a `stable` tag is any `v1.x.y` a maintainer promotes.
 - **B.** Calendar versions (`2027.03.1`).
-- **Recommendation: A.** Settled now so the event repo's pin has a form; the switch itself is step 11.
+- **Recommendation: A.** Settled now so the event repo's pin has a form; the switch itself is step 15.
 
 ### D12. The deploy window?
 The roadmap's open question: "no deploys while any tenant is live" can block every deploy once events overlap.
@@ -333,7 +333,7 @@ The VM comes back while the laptop is the primary; phones on mobile data write t
 ## O · Operations and scale
 
 ### O1. Drill cadence?
-- **A.** Weekly in CI on the demo stack (O4), monthly on the fallback laptop by the superadmin with the result recorded, and once in the step 11 dress rehearsal.
+- **A.** Weekly in CI on the demo stack (O4), monthly on the fallback laptop by the superadmin with the result recorded, and once in the step 15 dress rehearsal.
 - **B.** Monthly only (0013).
 - **Recommendation: A** ([mockup 05](05-backups-and-drills.svg)).
 
@@ -360,7 +360,7 @@ The VM comes back while the laptop is the primary; phones on mobile data write t
 
 ### O7. How long does an install take?
 - **A.** Target: from a fresh Debian to a working demo event in 20 minutes with prepared values.
-- **Recommendation: A**, timed in the dress rehearsal (step 11).
+- **Recommendation: A**, timed in the dress rehearsal (step 15).
 
 ### O8. The reviewer's own OS user?
 - **A.** A setup script (`setup/reviewer-user`) creates the user, moves the reviewer token into its home (mode 600), and gives author sessions a deny rule; the reviewer runs through `sudo -u` with only its command allowed.
@@ -386,12 +386,12 @@ The VM comes back while the laptop is the primary; phones on mobile data write t
 ### P2. The issue set?
 - **A.** The seven issues the brief proposes, in four packages by risk and area.
 - **B.** One issue per roadmap bullet (ten).
-- **Recommendation: A** ([Proposed issue changes](../step-10-hardening.md#proposed-issue-changes)).
+- **Recommendation: A** ([Proposed issue changes](../step-14-hardening.md#proposed-issue-changes)).
 
 ### P3. The exit criteria?
 - **A.** The roadmap's two, made checkable: (1) on a laptop with nothing but the kit and the emergency kit, the demo platform is restored from the off-VM backup within 30 minutes, every module is healthy, a sealed secret opens and a screen shows the demo event; (2) the audit runs on PRs and weekly, and the first grouped update PR has arrived. Plus: the watchdog alerted on a stopped heartbeat and recovered once; every page in Finnish with no missing key.
 - **B.** The roadmap's two only.
-- **Recommendation: A** ([Proposed exit criteria](../step-10-hardening.md#proposed-exit-criteria)).
+- **Recommendation: A** ([Proposed exit criteria](../step-14-hardening.md#proposed-exit-criteria)).
 
 ### P4. What waits for #55 and #45?
 - **A.** The restore, the drill and the laptop need #55's backups; the readiness page, the language pack, the shell themes, the admin pass, the audit and Renovate do not. Those start first.
@@ -401,11 +401,11 @@ The VM comes back while the laptop is the primary; phones on mobile data write t
 - **A.** The restore, fallback and watchdog package high (`setup/`, secrets, sign-in on the laptop); releases and dependency updates high (`.github/`, `setup/deploy`); readiness, the language pack, the admin pass and themes normal; the reviewer user a maintainer task.
 - **Recommendation: A.** Related high-risk issues share one package each (one accept per area).
 
-### P6. Step 8 overlap?
-Step 8 (admin operations) brings alerts as events, ack and mute, and `/platform status`.
-- **A.** The watchdog's alerts do not go through step 8's path (the bot runs on the VM); readiness digests to organisers do (they are about events, not the platform).
+### P6. Step 10 overlap?
+Step 10 (admin operations) brings alerts as events, ack and mute, and `/platform status`.
+- **A.** The watchdog's alerts do not go through step 10's path (the bot runs on the VM); readiness digests to organisers do (they are about events, not the platform).
 - **Recommendation: A**: the one thing that must work when the VM is gone cannot depend on it.
 
-### P7. What stays out of step 10?
-- **A.** The backup job itself (#55), the go-public checklist (#51), the dress rehearsal and the switch (step 11), the load harness (backlog), a hot standby and a venue edge box (0022), a third language, translation tooling.
+### P7. What stays out of step 14?
+- **A.** The backup job itself (#55), the go-public checklist (#51), the dress rehearsal and the switch (step 15), the load harness (backlog), a hot standby and a venue edge box (0022), a third language, translation tooling.
 - **Recommendation: A.**

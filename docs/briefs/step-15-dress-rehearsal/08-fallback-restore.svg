@@ -3,8 +3,8 @@
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker></defs>
 <rect x="0.0" y="0.0" width="1920.0" height="900.0" rx="0" fill="#e5e7eb"/>
 <text x="32.0" y="50.0" font-size="30" fill="#111827" font-weight="700" text-anchor="start" data-maxw="1856">08 · The restore drill: the fallback laptop from cold, timed (superadmin, venue crew)</text>
-<text x="32.0" y="84.0" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">Use case: the VM is treated as lost; the superadmin brings the platform up on the fallback laptop from the latest off-VM backup, the screens and phones find it, and the clock says whether it fits the 30-minute target. Step 10</text>
-<text x="32.0" y="110.0" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">builds the restore; step 11 rehearses it.</text>
+<text x="32.0" y="84.0" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">Use case: the VM is treated as lost; the superadmin brings the platform up on the fallback laptop from the latest off-VM backup, the screens and phones find it, and the clock says whether it fits the 30-minute target. Step 14</text>
+<text x="32.0" y="110.0" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">builds the restore; step 15 rehearses it.</text>
 <rect x="32.0" y="166.0" width="296.0" height="170.0" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1"/>
 <text x="50.0" y="200.0" font-size="22" fill="#f59e0b" font-weight="700" text-anchor="start" data-maxw="80">0:00</text>
 <text x="122.0" y="200.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-maxw="196">Call it</text>
@@ -36,7 +36,7 @@
 <text x="1298.0" y="200.0" font-size="22" fill="#f59e0b" font-weight="700" text-anchor="start" data-maxw="80">0:18</text>
 <text x="1370.0" y="200.0" font-size="17" fill="#f8fafc" font-weight="700" text-anchor="start" data-maxw="196">Point the name</text>
 <text x="1298.0" y="234.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-maxw="260">The event's hostname now leads to the</text>
-<text x="1298.0" y="253.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-maxw="260">laptop (how: step 10's design).</text>
+<text x="1298.0" y="253.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-maxw="260">laptop (how: step 14's design).</text>
 <line x1="1576.0" y1="260.0" x2="1592.0" y2="260.0" stroke="#4b5563" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="1592.0" y="166.0" width="296.0" height="170.0" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="1"/>
 <text x="1610.0" y="200.0" font-size="22" fill="#f59e0b" font-weight="700" text-anchor="start" data-maxw="80">0:22</text>
@@ -71,7 +71,7 @@
 <text x="1350.0" y="642.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="520">30 min (E2)</text>
 <text x="1192.0" y="682.0" font-size="15" fill="#94a3b8" font-weight="600" text-anchor="start" data-maxw="150">Result</text>
 <text x="1350.0" y="682.0" font-size="15" fill="#f8fafc" font-weight="400" text-anchor="start" data-maxw="520">pass; the gate "Restore drill within 30 days" turns green</text>
-<text x="1192.0" y="728.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-maxw="670">The command names are placeholders for what step 10 builds; the drill only times them.</text>
-<text x="32.0" y="860.0" font-size="15" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">Open for step 10, not decided here: how screens and phones reach the laptop when the VM is gone (the hostname moved to the venue's address, or a name only the venue LAN knows), and where its certificates come from. Step 11 asks only that the drill runs end to</text>
+<text x="1192.0" y="728.0" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" data-maxw="670">The command names are placeholders for what step 14 builds; the drill only times them.</text>
+<text x="32.0" y="860.0" font-size="15" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">Open for step 14, not decided here: how screens and phones reach the laptop when the VM is gone (the hostname moved to the venue's address, or a name only the venue LAN knows), and where its certificates come from. Step 15 asks only that the drill runs end to</text>
 <text x="32.0" y="880.0" font-size="15" fill="#4b5563" font-weight="400" text-anchor="start" data-maxw="1856">end and fits the target (E2, O8).</text>
 </svg>

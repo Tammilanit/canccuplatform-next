@@ -24,5 +24,5 @@ The first plan put one host at the venue, reached on the LAN, with Tailscale for
 ## Consequences
 - Discord sign-in (#5) waits for the domain and a DNS API token.
 - Setup (#12) covers IPv6 and 443 and can open the web ports to everyone later.
-- Cast must be measured over the uplink before its design is fixed ([roadmap](../roadmap.md#cast)).
+- Cast must be measured over the uplink before its design is fixed ([roadmap](../roadmap.md#13-cast)).
 - A stuck VM needs the hoster; the fallback laptop is a hard requirement.

@@ -14,7 +14,7 @@ The roadmap had two fixed dates: a freeze from 2027-03-01, from which every PR n
 
 ## Consequences
 - AGENTS.md, CLAUDE.md, CONTRIBUTING.md, `docs/contributing.md` and `docs/roadmap.md` name no freeze and no target date.
-- Roadmap step 11 becomes "Dress rehearsal and switch", with no date; an event that runs on the platform pins a tested release, as before.
+- Roadmap step 15 becomes "Dress rehearsal and switch", with no date; an event that runs on the platform pins a tested release, as before.
 - Work that waited for "before the freeze" (the reviewer's own OS user, [0014](0014-independent-review.md) Known limits; the dev VM question of 0012) is tied to its roadmap step or to real event data instead.
 
 ## Known limits

@@ -380,9 +380,9 @@ Notify's `food` topic today: the event part on `pizza.order.opened` and `.closed
 - **Recommendation: A** (the brief's [Proposed issue changes](../step-5-pizza.md#proposed-issue-changes)).
 
 ### P3. The exit criterion?
-The roadmap's OC2 proposed moving "shows on the screen" to step 9, because Screen consumed no pizza events then. Step 4 since built Moments' pizza rule and three pizza stories, and Screen draws `food_status`.
+The roadmap's OC2 proposed moving "shows on the screen" to step 12, because Screen consumed no pizza events then. Step 4 since built Moments' pizza rule and three pizza stories, and Screen draws `food_status`.
 - **A.** Keep "an order runs end to end and shows on the screen": the stories light up with step 5's events, and the new issue feeds the food box.
-- **B.** OC2's split: step 5 "publishes `pizza.order.*`", step 9 "shows on the screen".
+- **B.** OC2's split: step 5 "publishes `pizza.order.*`", step 12 "shows on the screen".
 - **Recommendation: A** ([mockup 14](14-screen-and-moments.svg)).
 
 ### P4. The order of the work?

@@ -76,10 +76,10 @@ Crew items never reach a screen today.
 - **Recommendation: A** for step 3. A crew screen is a `Roadmap note:` for the checkpoint.
 
 ### U11. Which languages on the screen and in Studio, from when?
-The roadmap puts Finnish as the first language pack in step 10; #110 asks for Finnish and English strings from the start.
+The roadmap puts Finnish as the first language pack in step 14; #110 asks for Finnish and English strings from the start.
 - **A.** English only, with every string behind a message key from day 1.
 - **B.** English and Finnish from day 1, in Studio and on the screen.
-- **C.** A per-event language (`admin.language`) from day 1, with English shipped and Finnish in step 10.
+- **C.** A per-event language (`admin.language`) from day 1, with English shipped and Finnish in step 14.
 - **Recommendation: C**, unless the first event on the platform needs Finnish screens; then B for the screen only (a few dozen strings: NOW, NEXT, "offline since", the device states).
 
 ## L · Look and feel
@@ -203,7 +203,7 @@ The rotating QR opens `/notify/check-in`; the hub's pages are the App track's ([
 
 ### D7. Crew notifications in step 3 (a screen went offline)? (contract)
 Notify's audiences are `public`, `attendees` and personal; there is no crew audience.
-- **A.** None until step 8's alerts; Studio shows it.
+- **A.** None until step 10's alerts; Studio shows it.
 - **B.** A crew audience in Notify, and a screen topic for device health.
 - **Recommendation: A.**
 
@@ -243,16 +243,16 @@ They widen the screen's CSP (`frame-src`) and need the per-event allowlist.
 - **B.** Later.
 - **Recommendation: A.** The legacy screens leaned on web views; the allowlist keeps it safe.
 
-### D14. Clone with an event: step 3 or step 8?
-Screen, agenda and theming each have a clone path; series and clone-the-last-event are step 8.
+### D14. Clone with an event: step 3 or step 10?
+Screen, agenda and theming each have a clone path; series and clone-the-last-event are step 10.
 - **A.** Build the clone paths with each module in step 3.
-- **B.** Build them in step 8 with the series UI.
+- **B.** Build them in step 10 with the series UI.
 - **Recommendation: B.** The paths stay in the contracts; nothing in step 3 needs them.
 
 ### D15. Git sync for themes in step 3?
 It needs a guarded fetcher and encrypted credentials (the secrets helper of #157).
 - **A.** In step 3, after upload and the simple mode.
-- **B.** Later (step 10 or on demand).
+- **B.** Later (step 14 or on demand).
 - **Recommendation: B.** Upload covers the event repo's theme folder as a zip.
 
 ### D16. Custom embeds in step 3?
@@ -278,7 +278,7 @@ The roadmap puts the topic registry, Web Push, delivery rules and check-in in st
 ### E1. Kiosk start-up after a power cut
 Auto-starting the browser on the venue PC is the venue's job.
 - **A.** A short kiosk setup guide (Windows, Linux) with the browser flags the legacy found (autoplay, occlusion), and a check page that tests audio unlock, clock offset and the viewport.
-- **B.** Nothing in step 3; the install kit is step 10.
+- **B.** Nothing in step 3; the install kit is step 14.
 - **Recommendation: A**: the legacy's black and silent screens came from missing browser flags.
 
 ### E2. One screen down, or the venue uplink down?
@@ -387,7 +387,7 @@ The registry's PATCH moves a device at once.
 ### O7. Storage per event
 Assets count against the event's storage quota; the default is not set.
 - **A.** 2 GB per event, raised by the superadmin.
-- **B.** No limit until step 10.
+- **B.** No limit until step 14.
 - **Recommendation: A.**
 
 ### O8. Render capacity

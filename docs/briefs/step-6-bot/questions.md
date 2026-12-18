@@ -14,7 +14,7 @@ The themes: **U** who uses it and how · **L** look and feel · **D** data and i
 - Games owns the catalogue, matching and surges; the bot only reports activity counts (`bot.activities.counted`, [games.md](../../../contracts/games.md#surges)).
 - The run-of-show posts on the agenda's `discord_channel` are the bot's ([bot.md](../../../contracts/bot.md#run-of-show-posts)). Discord DMs go through Notify (`notify.dm.requested`).
 - The announcement's Discord channel is carried in Moments' events; the bot posts, edits and marks withdrawn posts (step 4 plan D12, [moments.md](../../../contracts/moments.md#announcements-115)).
-- The alert relay and `/platform status` are step 8's (order change OC4).
+- The alert relay and `/platform status` are step 10's (order change OC4).
 
 A question marked **contract** needs a contract change if the recommendation is taken. Every such change here is additive, so it ships in the package whose code uses it ([0029](../../decisions/0029-additive-contracts-ship-with-consumers.md)). None of the recommendations removes or renames anything.
 
@@ -47,7 +47,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 ### U5. Which languages do the commands speak?
 - **A.** Every command's name, options and answers in the event's languages through Discord's localisations (Finnish and English first); each person sees their Discord client's language.
 - **B.** English only.
-- **Recommendation: A.** Discord supports localised names and descriptions per command, and the platform already plans Finnish as the first language pack (roadmap step 10). Cheap now, costly to retrofit.
+- **Recommendation: A.** Discord supports localised names and descriptions per command, and the platform already plans Finnish as the first language pack (roadmap step 14). Cheap now, costly to retrofit.
 
 ### U6. Must a person have a platform account to use crew commands?
 - **A.** Yes: someone without one gets "Sign in to Demo Event once to use /announce" with a link; after sign-in and joining, their Discord roles bring the rights ([mockup 07](07-attendee-commands.svg)).
@@ -287,11 +287,11 @@ Already decided: counted, never named. **Question:** should the Roles page list 
 - **Recommendation: A.**
 
 ### O5. The switch's runbook
-- **A.** The import's README holds the cut-over steps (stop the legacy bot, dry run, import, finish the bind in setup, check); step 11 follows it.
+- **A.** The import's README holds the cut-over steps (stop the legacy bot, dry run, import, finish the bind in setup, check); step 15 follows it.
 - **Recommendation: A.**
 
 ### O6. Who watches the bot on the night?
-- **A.** The Overview tab and the Health page for the crew ([mockup 13](13-bot-health.svg)); the stack's health shows the shared client; alerts reach Discord with step 8.
+- **A.** The Overview tab and the Health page for the crew ([mockup 13](13-bot-health.svg)); the stack's health shows the shared client; alerts reach Discord with step 10.
 - **Recommendation: A.**
 
 ## P · Plan and scope
@@ -303,7 +303,7 @@ Already decided: counted, never named. **Question:** should the Roles page list 
 - **Recommendation: C** (the brief's [Recommended direction](../step-6-bot.md#recommended-direction-the-living-server)).
 
 ### P2. The issue set
-- **Recommendation:** as the brief's [Proposed issue changes](../step-6-bot.md#proposed-issue-changes): #121, #122, #123, #124 and #125 kept and rewritten; the tournament side moved to step 7 (P3); crew alert DMs moved to step 8 (P5); the hot game moved to the Games track (D13).
+- **Recommendation:** as the brief's [Proposed issue changes](../step-6-bot.md#proposed-issue-changes): #121, #122, #123, #124 and #125 kept and rewritten; the tournament side moved to step 7 (P3); crew alert DMs moved to step 10 (P5); the hot game moved to the Games track (D13).
 
 ### P3. The tournament side (OC8)
 - **A.** Build it in step 6 against the catalog with contract tests, live with step 7 (today's #123 criterion).
@@ -318,9 +318,9 @@ The screens' "now playing" names and the hot game need Games' catalogue and surg
 - **Recommendation: A** if the Games track's plan is accepted in time; otherwise B, and step 6's exit says so.
 
 ### P5. Crew alert DMs with an Acknowledge button
-- **A.** Move them to step 8, with the alert relay (OC4).
+- **A.** Move them to step 10, with the alert relay (OC4).
 - **B.** Build the DM-with-a-button now, in Notify.
-- **Recommendation: A.** Nothing in step 6 raises a crew alert that needs an acknowledgement; step 8 does.
+- **Recommendation: A.** Nothing in step 6 raises a crew alert that needs an acknowledgement; step 10 does.
 
 ### P6. Risk classes
 - **Recommendation:** #121 high (tokens, rights, the acting token); #122 high (presence and the opt-out filter, even with counts only); #123 normal; #124 normal (the mappings are enforced in #121); #125 high (a token import). The Discord page's role mapping screen sits in #124 and calls #121's API.

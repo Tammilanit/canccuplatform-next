@@ -21,7 +21,7 @@ Every question took its recommendation, except one:
 - **D6 · B, not A: messages per hour, counts only.** The bot counts the messages posted in the event's server, per hour, for a new chat activity graph ([Chat activity](#chat-activity-d6-b)). It keeps no content, no author and no channel names. The message-content intent stays off (D5): Discord sends the bot a message without its text, and the bot only counts it.
 
 And these answers move or reshape work the pack placed elsewhere:
-- **O5 · A, moved: the switch leaves step 11.** The legacy bot is mostly unused now, between events, but its `/finals` is in use (P8 note). The import moves the legacy bot's identity, so the legacy bot stops at the switch. Step 6 builds and tests the import; the switch runs as soon as the Finals track's `/finals` is live on the new bot, not in step 11. The legacy bot runs untouched until then ([The switch](#the-switch)).
+- **O5 · A, moved: the switch leaves step 15.** The legacy bot is mostly unused now, between events, but its `/finals` is in use (P8 note). The import moves the legacy bot's identity, so the legacy bot stops at the switch. Step 6 builds and tests the import; the switch runs as soon as the Finals track's `/finals` is live on the new bot, not in step 15. The legacy bot runs untouched until then ([The switch](#the-switch)).
 - **P2 · A, reshaped: three large tickets.** Workflow v2: very big tickets, one full review each, no sub-epics. #121 takes in #124 (the module and the Discord page), #122 takes in #123 (the living server), #125 stays (the import). #123 and #124 close into them ([The final issue set](#the-final-issue-set)).
 
 And these notes amend a recommendation that was taken:
@@ -64,7 +64,7 @@ A third metric, `messages`, on Screen's existing `activity_graph` widget (beside
 > **Superseded by [ADR 0033](../decisions/0033-nothing-migrated-only-the-token-moves.md)** (2026-12-09, #1071): nothing is migrated and the import is removed; at the switch only the legacy bot's token moves ([the bot module's README, The switch](../../modules/bot/README.md#the-switch-from-the-legacy-bot-to-the-platform)).
 
 - **What moves:** the import moves the legacy bot's token, its server and channels, its admin role, its two settings and its finals state, and nothing else (D9, D10).
-- **When:** as soon as the Finals track's `/finals` is live on the new bot (P8). Not in step 11. The legacy bot runs untouched until then, its `/finals` with it.
+- **When:** as soon as the Finals track's `/finals` is live on the new bot (P8). Not in step 15. The legacy bot runs untouched until then, its `/finals` with it.
 - **How:** the runbook in the bot module's README, written and tested in #125: check that `/finals` answers on the new bot on a test server; the dry run and its report; stop the legacy bot; check that no other gateway session holds the token (the legacy process is gone on its host, and the bot user shows offline in the server); the import; finish the bind in the Discord page's setup (D11); the check; `/finals` once on the real server. The import refuses while the legacy bot still holds its gateway session, so the two never answer at once.
 - **Who:** the operator who holds the legacy files (D10), at a quiet time between events.
 
@@ -137,7 +137,7 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
   - [ ] **Living messages** (L1, L2): the pinned now-and-next board (now, next and a food line) and one message per food order from `pizza.order.*`, edited in place, at most once a minute per channel, re-synced after a gap and posted again if deleted or unpinned (E1, E2, E4); the food channel names counts and the holder only (L9) ([mockup 10](step-6-bot/10-living-messages.svg)). The run-of-show posts as bot.md and L7 say.
   - [ ] **Notify's DMs** (D12): `notify.dm.requested` delivered as a Discord DM; the platform decides who is told what, the bot only delivers, in order, through the event's queue (E4).
   - [ ] The fake Discord's transcripts of every command, answer and living message, checked against mockups 07–10; a stack test from a pizza and an agenda event to an edited living message.
-- **Out of scope:** `/finals` and the finals posts (Finals track); surges, the hot game and covers (Games track, D13); the tournament's commands, board and channels (step 7, P3); crew alert DMs with Acknowledge (step 8, P5); members' photos through a moderated queue (later, U12 note); native Discord scheduled events.
+- **Out of scope:** `/finals` and the finals posts (Finals track); surges, the hot game and covers (Games track, D13); the tournament's commands, board and channels (step 7, P3); crew alert DMs with Acknowledge (step 10, P5); members' photos through a moderated queue (later, U12 note); native Discord scheduled events.
 - **Risk:** high: presence, the name filter and the message feed, even with counts only. Large by design (P2). If its package passes about 4,000 changed lines, the lead splits it at its link: counts, the live state and the name filter first; commands, living messages and DMs second; both high.
 
 #### #125 · feat(bot): the legacy bot import, with a dry run, and the switch's runbook
@@ -157,11 +157,11 @@ Three large tickets, one full review each, no sub-epics (P2). Each issue below i
 
 ### Out of step 6
 - The tournament's commands, board, reminders and match voice channels: step 7, built with the tournament contract (P3).
-- Crew alert DMs with an Acknowledge button and `/platform status`: step 8 (P5, OC4).
+- Crew alert DMs with an Acknowledge button and `/platform status`: step 10 (P5, OC4).
 - Surges, the hot game and covers: the Games track (D13, P4).
 - `/finals` and the finals posts: the Finals track, on #121's framework (P8).
 - Members' photos to the screen through a moderated queue (U12 note).
-- Running the switch: an operator's task when `/finals` is live, neither step 6's build nor step 11's (O5).
+- Running the switch: an operator's task when `/finals` is live, neither step 6's build nor step 15's (O5).
 - Polls, the RSS ticker, `/adminlink`, `/help`, `/stream`, per-person message counts and top chatters (the pack's [Drop](#drop) list).
 
 ### Order: packages by dependency chain
@@ -187,7 +187,7 @@ The roadmap's exit stands: dashboard data and rights come from the new bot on th
 
 ### Roadmap notes
 - **Members' photos to the screen** through a queue the crew moderates, with the crew told when something waits (U12 note). A feature of its own: the queue, the notification and the rules.
-- **The switch moves out of step 11** and waits for the Finals track's `/finals` on the new bot (O5, P8). Step 11's dress rehearsal no longer holds the bot's cut-over.
+- **The switch moves out of step 15** and waits for the Finals track's `/finals` on the new bot (O5, P8). Step 15's dress rehearsal no longer holds the bot's cut-over.
 - **The Finals track's first package runs beside step 6**, so `/finals` is soon live on the new bot and the legacy bot can stop.
 - **For the Finals track, from the legacy's seven new commits:** the watcher's announcements now end with a pointer instead of a link: "Use `/finals` to register or open the tourney page" (new season, season started) or "Use `/finals` to open the tourney page" (champion), and the watcher's posts go through the guard; both belong to the finals posts, so step 6 adds no row for them. The legacy note after the link (`TOURNEY_URL_NOTE`, "network only") was added and then dropped from the code with the link; only its env examples remain, so the new bot needs no such note. The legacy sends its bearer on the watcher's reads too; whether the new watcher needs a secret depends on which provider the event uses ([finals.md](../../contracts/finals.md)). On the platform `role_ids` are ignored ([finals.md](../../contracts/finals.md)), and `discord_username` is "for display"; the legacy fills it with the server nickname.
 - From the pack, now decided: OC8 reversed, the bot's tournament side in step 7 (P3); the Games track's first package beside step 6 (P4); step 6's "In it" can say "living messages" and "counts, not people" (P1, D7).
@@ -406,7 +406,7 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). "Tes
 | Message counts per person, nicks and top chatters | Per-person data kept forever, for a board nobody used (D6). The Plan counts messages per hour after all, with no person kept ([D6 B](#chat-activity-d6-b)) |
 | The signage control client, directive labels and LAN-display URLs | Moments ranks and draws; Screen serves (0010) |
 | The hot-game episode and cool-down in the bot | Games detects surges (D13) |
-| The manager heartbeat watcher | 0010; step 10's watchdog |
+| The manager heartbeat watcher | 0010; step 14's watchdog |
 | The signup site's API client and `TournamentMemoryStore` | Each call becomes a module's API or an event |
 | `message_content` intent | Never used (known problem 4, D5) |
 | The worker stub, the LXC scripts, the systemd unit as root | Containers (0010) |
@@ -415,7 +415,7 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). "Tes
 | Legacy | To | Reason |
 |---|---|---|
 | Tournament commands, reminders, match voice channels, dwell roster, cleanup and backstop | Step 7 | P3: built with the tournament module's events, not twice |
-| Manager alerts with Acknowledge, `/platform status` | Step 8 | OC4, P5 |
+| Manager alerts with Acknowledge, `/platform status` | Step 10 | OC4, P5 |
 | Mini-tourney watcher posts and finals cards | Finals track | The `finals` module emits; the bot posts under the Finals flag (P8). The legacy posts now carry no link, point to `/finals` and go through the guard ([Roadmap notes](#roadmap-notes)) |
 | `/finals` (link, Register, Withdraw through the provider API) | Finals track | Live on the legacy bot; the Finals track builds it on #121's framework ([what it needs](#what-finals-needs-from-the-framework)) |
 
@@ -481,7 +481,7 @@ Proposed title: `feat(bot): announce, ticker, photos and food commands, and livi
 - [ ] Notify's `notify.dm.requested` delivered as DMs (D12)
 - [ ] CI screenshots of the Discord page's views; the fake Discord's transcripts for the Discord side
 
-Out of scope: tournament commands and channels (step 7, P3); crew alert DMs (step 8, P5); native Discord scheduled events (later).
+Out of scope: tournament commands and channels (step 7, P3); crew alert DMs (step 10, P5); native Discord scheduled events (later).
 
 ### #124 · guided guild setup and the check (keep, rewrite; normal)
 Proposed title: `feat(bot): guided Discord setup, channels and roles by purpose, and the permission check`.
@@ -503,12 +503,12 @@ Proposed title: `feat(bot): the legacy bot import, with a dry run`.
 - [ ] `--dry-run` with a report: rows per kind, skipped rows and why ([mockup 14](step-6-bot/14-legacy-import.svg)); refuses while the legacy bot still holds its gateway session
 - [ ] Idempotent: a second run changes nothing; nothing deleted on the legacy side
 - [ ] Tested in CI on a scrubbed copy (placeholder ids and names) against the fake Discord
-- [ ] The cut-over steps in the module's README (O5; the Plan's [switch](#the-switch) waits for `/finals`, not step 11)
+- [ ] The cut-over steps in the module's README (O5; the Plan's [switch](#the-switch) waits for `/finals`, not step 15)
 
-Out of scope: running it (step 11; the Plan moves the switch out of step 11, [The switch](#the-switch)); the signup site's data (D9).
+Out of scope: running it (step 15; the Plan moves the switch out of step 15, [The switch](#the-switch)); the signup site's data (D9).
 
 ### Moved out of step 6 (proposed)
-The tournament side of #123 to step 7 (P3, order change OC8 reversed); crew alert DMs with Acknowledge to step 8 (P5, with OC4); the hot game and covers of #122 to the Games track (D13); `/finals` to the Finals track (P8).
+The tournament side of #123 to step 7 (P3, order change OC8 reversed); crew alert DMs with Acknowledge to step 10 (P5, with OC4); the hot game and covers of #122 to the Games track (D13); `/finals` to the Finals track (P8).
 
 ### Order (a sketch for the planner)
 The Plan's [order](#order-packages-by-dependency-chain) replaces this sketch: #121 alone, then #122 and #125 in parallel.

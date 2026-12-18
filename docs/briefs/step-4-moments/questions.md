@@ -305,7 +305,7 @@ The design's table (bell, fanfare, alert, pizza, photo, ambient) is a proposal "
 ### E1. Moments is down
 - **A.** Screens play on and end claims at their `expires_at`; new moments cannot start; Studio says "Moments is not answering"; an active emergency stays until Moments is back to clear it.
 - **B.** As A, plus an emergency fallback inside Screen.
-- **Recommendation: A.** One path for overrides; Moments is small and restarts in seconds. A health alert in step 8.
+- **Recommendation: A.** One path for overrides; Moments is small and restarts in seconds. A health alert in step 10.
 
 ### E2. Moments restarts mid-moment
 - **A.** Every active, hidden and queued moment is a row; on start the tick resumes every timer from the stored times ([mockup 16](16-flow-lifecycle.svg)).
@@ -398,7 +398,7 @@ The design's table (bell, fanfare, alert, pizza, photo, ambient) is a proposal "
 - **Recommendation: A.**
 
 ### O5. How does the crew see that Moments is healthy?
-- **A.** The module health check, On air's live state, and the sound log; alerts in step 8.
+- **A.** The module health check, On air's live state, and the sound log; alerts in step 10.
 - **Recommendation: A.**
 
 ### O6. Where does each setting live?
