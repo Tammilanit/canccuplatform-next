@@ -1,0 +1,108 @@
+/** The Games page's Hot games tab (#1266, O2, the pack's sheet 06): settings through admin, the preview. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type pg from "pg";
+import { ADMIN_SETTINGS, DATABASE_URL, TRUNCATE, freshDatabase, world } from "./helpers.js";
+import type { World } from "./helpers.js";
+import { location, open, post, text } from "./page-helpers.js";
+
+describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
+  let pool: pg.Pool;
+  let w: World;
+  beforeAll(async () => {
+    pool = await freshDatabase();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await pool.query(TRUNCATE);
+    w = await world(pool);
+    await w.refresh();
+  });
+
+  /** Five players come to Racing League over five minutes, an hour ago: one surge at the defaults. */
+  async function aSurge() {
+    const start = w.now.getTime() - 3600_000;
+    for (let m = 0; m < 6; m += 1) {
+      w.now = new Date(start + m * 60_000);
+      await w.counted("demo", [{ application_id: "100000000000000001", name: "Racing League", players: m }]);
+    }
+    w.now = new Date(start + 3600_000);
+  }
+
+  it("shows the settings as admin keeps them, with the last 24 hours", async () => {
+    await aSurge();
+    Object.assign(ADMIN_SETTINGS, { version: 3, values: { surge_threshold: 4, surge_rise: "2" } });
+    const r = await open(w, "admin", "/crew/hot");
+    expect(r.statusCode).toBe(200);
+    const t = text(r);
+    for (const part of ["Hot games", "Players it takes", "Only while it is rising", "Before the same game again", "The last 24 hours with these settings"])
+      expect(t).toContain(part);
+    expect(t).toMatch(/1 hot game\b/);
+    expect(t).toContain("Racing League");
+    expect(r.body).toMatch(/name="settings_version" value="3"/);
+    expect(r.body).toMatch(/type="range"[^>]*name="surge_threshold"|name="surge_threshold"[^>]*type="range"/);
+  });
+
+  it("previews other settings before they are saved", async () => {
+    await aSurge();
+    const t = text(await open(w, "admin", "/crew/hot?surge_threshold=9&surge_rise=2&surge_cooldown_minutes=15"));
+    expect(t).toMatch(/0 hot games/);
+    expect(t).toContain("Not saved yet");
+  });
+
+  it("saves through admin's settings API with the version read", async () => {
+    Object.assign(ADMIN_SETTINGS, { version: 2, values: { surges: true, surge_threshold: 4 } });
+    const r = await post(w, "admin", "/crew/hot", {
+      settings_version: "2",
+      surges: "on",
+      surge_threshold: "6",
+      surge_rise: "4",
+      surge_cooldown_minutes: "60",
+    });
+    expect(r.statusCode).toBe(303);
+    expect(location(r)).not.toContain("error=");
+    expect(ADMIN_SETTINGS.values).toEqual({
+      surges: true,
+      surge_threshold: 6,
+      surge_rise: "4",
+      surge_cooldown_minutes: 60,
+    });
+  });
+
+  it("turns hot games off with the switch", async () => {
+    await post(w, "admin", "/crew/hot", {
+      settings_version: "0",
+      surges: "off",
+      surge_threshold: "4",
+      surge_rise: "2",
+      surge_cooldown_minutes: "15",
+    });
+    expect(ADMIN_SETTINGS.values.surges).toBe(false);
+  });
+
+  it("says someone saved meanwhile on a stale version", async () => {
+    Object.assign(ADMIN_SETTINGS, { version: 5, values: {} });
+    const r = await post(w, "admin", "/crew/hot", { settings_version: "4", surge_threshold: "6" });
+    expect(decodeURIComponent(location(r))).toContain("Someone saved meanwhile");
+  });
+
+  it("says so in words when admin cannot be read", async () => {
+    ADMIN_SETTINGS.down = true;
+    const r = await open(w, "admin", "/crew/hot");
+    expect(text(r)).toContain("can't be read right now");
+  });
+
+  it("shows the settings read only, without the preview, to a settings reader", async () => {
+    const r = await open(w, "admin", "/crew/hot");
+    expect(r.body).toMatch(/Save/);
+    const crew = await open(w, "crew", "/crew/hot");
+    expect(crew.statusCode).toBe(403);
+  });
+
+  it("refuses a save without the settings write right", async () => {
+    const r = await post(w, "moderator", "/crew/hot", { settings_version: "0", surge_threshold: "6" });
+    expect(r.statusCode).toBe(403);
+    expect(ADMIN_SETTINGS.puts).toEqual([]);
+  });
+});
