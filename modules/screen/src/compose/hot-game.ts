@@ -124,7 +124,9 @@ export function playingWithGames(
     if (g !== undefined && g.status !== "active") return [];
     const { cover_url, cover_width } = g === undefined ? {} : artOf(g);
     const cover = typeof cover_url === "string" ? { cover_url, ...(cover_width === undefined ? {} : { cover_width }) } : {}; // prettier-ignore
-    return [{ ...row, ...cover, ...(hotId !== null && row.game_id === hotId ? { hot: true } : {}) }];
+    return [
+      { ...row, ...cover, ...(hotId !== null && row.game_id === hotId ? { hot: true } : {}) },
+    ];
   });
   if (rows.length === 0 && view.others === undefined) return null;
   return { ...view, games: rows };

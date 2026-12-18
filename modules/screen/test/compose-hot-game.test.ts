@@ -35,7 +35,11 @@ const surge = (over: Partial<LiveSurge> = {}): LiveSurge => ({
   minutes,
   ...over,
 });
-const opts = { origin: "https://demo.example", holdMs: 90_000, time: (s: string) => s.slice(11, 16) };
+const opts = {
+  origin: "https://demo.example",
+  holdMs: 90_000,
+  time: (s: string) => s.slice(11, 16),
+};
 
 describe("the hot game's view-model", () => {
   it("draws the newest surge's game with its art, rise, bars, follow QR and hold", () => {
@@ -73,7 +77,7 @@ describe("the hot game's view-model", () => {
   it("bins the last 30 minutes into ten 3-minute bars, warm since the surge", () => {
     const bars = barsOf(minutes, LAST - 10 * MIN);
     expect(bars.map((b) => b.players)).toEqual(SPARK);
-    expect(bars.map((b) => b.hot)).toEqual([...Array(7).fill(false), true, true, true]);
+    expect(bars.map((b) => b.hot)).toEqual([...Array<boolean>(7).fill(false), true, true, true]);
     // Each bar's height out of 10 against the highest, never 0 for a counted player.
     expect(bars.map((b) => b.level)).toEqual([2, 3, 3, 2, 3, 3, 4, 7, 9, 10]);
   });
