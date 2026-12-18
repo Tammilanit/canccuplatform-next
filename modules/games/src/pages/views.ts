@@ -3,11 +3,15 @@
  * the hot card, Following, Main games and Most played here. The form is a ranked list, not a grid
  * (L2 A): the order is the information. Words per L7, with "Main games" for Featured.
  */
-import { html, initials } from "@canccu/ui";
+import { html } from "@canccu/ui";
 import type { Html, Slot } from "@canccu/ui";
 import type { Game } from "../model.js";
 import type { Row } from "./data.js";
 import { PREFIX, signInTo } from "./kit.js";
+import { ground, thumb } from "./pictures.js";
+
+/** The widest the hot card is drawn (a PC's half row); its picture holds up to 1.5× (L3). */
+const HOT_WIDTH = 640;
 
 /** What a row says under the name: now, the hours here, or that nobody plays yet. */
 export function line(r: Row, nobody = "Nobody playing yet"): string {
@@ -16,14 +20,6 @@ export function line(r: Row, nobody = "Nobody playing yet"): string {
   if (hours !== "") return `Nobody right now · ${hours}`;
   return r.here ? nobody : "Not played here yet";
 }
-
-/** The square icon of a list (the art order's icon), or the name's letters without one. */
-export const thumb = (g: Game): Html =>
-  g.art.icon === null
-    ? html`<span class="games-thumb games-thumb--letters" aria-hidden="true"
-        >${initials(g.name)}</span
-      >`
-    : html`<img class="games-thumb" src="${g.art.icon.url}" alt="" />`;
 
 /**
  * The follow star: a form, so it works without script. `followed` null: no star (a guest, or
@@ -85,23 +81,21 @@ export const searchForm = (q: string): Html =>
     <button class="canccu-button canccu-button--secondary" type="submit">Search</button>
   </form>`;
 
-/** The hot game, big, while its surge lasts (Q3: in the hero, never a takeover). */
-export function hotCard(r: Row): Html {
-  const cover = r.game.art.cover;
-  return html`<a class="games-hot" href="${PREFIX}${r.game.id}">
-    ${
-      cover === null
-        ? html`<span class="games-hot__ground games-hot__ground--blur" aria-hidden="true"
-            >${r.game.art.icon === null ? "" : html`<img src="${r.game.art.icon.url}" alt="" />`}</span
-          >`
-        : html`<img class="games-hot__ground" src="${cover.url}" alt="" />`
-    }
-    <span class="games-hot__text">
-      <span class="games-hot__kicker">Hot now</span>
-      <span class="games-hot__name">${r.game.name}</span>
-      <span class="games-hot__count"><b>${String(r.now)}</b> playing right now</span>
-    </span>
-  </a>`;
+/**
+ * The hot game, big, while its surge lasts (Q3: in the hero, never a takeover): the picture as its
+ * ground, the name, the count big and the follow star. The name is the card's link; the star is a
+ * form of its own beside it, since a form cannot sit inside a link.
+ */
+export function hotCard(r: Row, followed: boolean | null): Html {
+  return html`<section class="games-hot" aria-labelledby="games-hot-name">
+    ${ground(r.game, HOT_WIDTH, "games-hot")}
+    <span class="games-badge">Hot now</span>
+    ${star(r.game, followed)}
+    <div class="games-hot__text">
+      <a class="games-hot__name" id="games-hot-name" href="${PREFIX}${r.game.id}">${r.game.name}</a>
+      <p class="games-count"><b>${String(r.now)}</b><span>playing right now</span></p>
+    </div>
+  </section>`;
 }
 
 /** A guest's card: a follow needs a person (U2). */
@@ -111,23 +105,56 @@ export const signInCard = (): Html =>
     <a class="canccu-button canccu-button--primary" href="${signInTo()}">Sign in</a>
   </div>`;
 
-/** The confirmation after a follow from the search: how the person will hear it. */
-export const followedNote = (name: string, here: boolean, event: string): Html =>
-  html`<div class="canccu-notice canccu-notice--ok games-followed" role="status">
-    <div class="canccu-notice__body">
-      <p class="canccu-notice__title">You follow ${name}</p>
-      <p>
-        We'll send a push when many people start playing it at
-        ${event}.${here ? "" : " It won't show in the lists until then."}
+/** How the person hears a followed game: the `game` topic's personal part (notify.md). */
+export interface Hearing {
+  push: boolean;
+  discord_dm: boolean;
+}
+
+const toggle = (name: string, label: string, on: boolean): Html =>
+  html`<label class="games-toggle">
+    <span>${label}</span>
+    <input type="checkbox" name="${name}" value="1" role="switch" ${on ? "checked" : ""} />
+  </label>`;
+
+/**
+ * The confirmation after a follow (sheet 04, plan-hub-games): the gold star, what the follow
+ * means, and how the person hears it, a push and a Discord message, which Done saves in Notify.
+ */
+export const followedNote = (g: Game, here: boolean, event: string, hearing: Hearing): Html =>
+  html`<section class="games-followed" aria-labelledby="games-followed-title" role="status">
+    <div class="games-followed__note">
+      <p class="games-followed__title" id="games-followed-title">
+        <span class="games-followed__star" aria-hidden="true">★</span>You follow ${g.name}
       </p>
+      <p>We'll send a push when many people start playing it at ${event}.</p>
+      ${here ? "" : html`<p class="games-followed__small">It won't show in the lists until then.</p>`}
     </div>
-  </div>`;
+    <form class="games-hearing" method="post" action="${PREFIX}${g.id}/hearing">
+      <h2 class="games-section__title">How you hear it</h2>
+      <input type="hidden" name="sent" value="1" />
+      ${toggle("push", "Push on this phone", hearing.push)}
+      ${toggle("discord_dm", "Discord message", hearing.discord_dm)}
+      <button class="canccu-button canccu-button--primary canccu-button--block" type="submit">
+        Done
+      </button>
+    </form>
+  </section>`;
 
 /** A follow or unfollow Notify refused (the follow limit) or did not answer: nothing changed. */
 export const notSavedNote = (name: string, on: boolean): Html =>
-  html`<div class="canccu-notice canccu-notice--warn games-followed" role="alert">
+  html`<div class="canccu-notice canccu-notice--warn games-followed-warn" role="alert">
     <div class="canccu-notice__body">
       <p class="canccu-notice__title">Couldn't ${on ? "follow" : "unfollow"} ${name}</p>
       <p>Nothing changed. Try again in a minute.</p>
+    </div>
+  </div>`;
+
+/** Done's save Notify refused or did not answer. */
+export const hearingNotSaved = (): Html =>
+  html`<div class="canccu-notice canccu-notice--warn games-followed-warn" role="alert">
+    <div class="canccu-notice__body">
+      <p class="canccu-notice__title">Couldn't save how you hear it</p>
+      <p>You still follow the game. Try again in a minute.</p>
     </div>
   </div>`;

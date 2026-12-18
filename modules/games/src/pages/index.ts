@@ -5,19 +5,21 @@
  * sent on to Notify as the person. Readable as the event's info-page mode lets in, like the API.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html } from "@canccu/ui";
+import { html, icon } from "@canccu/ui";
 import type { Html } from "@canccu/ui";
 import { oneGame, search } from "../catalogue.js";
 import { caller, checkOn, guestRead, isMember } from "../http.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
-import { askerOf, counts, lists, row } from "./data.js";
+import { askerOf, counts, lists, row, today } from "./data.js";
 import type { Counts } from "./data.js";
 import { gamePage } from "./game-view.js";
 import type { Note } from "./game-view.js";
 import { PREFIX, hubPage, pageError, signInTo, state, staticFile } from "./kit.js";
+import { HEARING_DEFAULTS } from "../person.js";
 import {
   followedNote,
+  hearingNotSaved,
   hotCard,
   notSavedNote,
   listOf,
@@ -39,6 +41,12 @@ const notSaved = (query: Q["Querystring"], id: string): boolean | null =>
 
 const GAME_ID = /^g_[0-9]{17,20}$/;
 const SEARCH_PAGE = 20;
+/** The cards at a game's foot (sheet 03 draws five). */
+const MORE_GAMES = 5;
+
+/** Whether the person follows the game; null for a guest or while Notify does not answer. */
+const followed = (follows: Set<string> | null, id: string): boolean | null =>
+  follows === null ? null : follows.has(id);
 
 /** The person's follows: null for a guest, or while Notify does not answer. */
 const followsOf = (deps: AppDeps, request: FastifyRequest, signedIn: boolean) =>
@@ -100,18 +108,21 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     const event = await deps.tenants.event(request.headers.host).catch(() => null);
     const mine = await following(deps, c, follows);
     const empty = featured.length === 0 && most.length === 0;
-    const body = html`${searchForm(q)}${found}
-      ${
-        doneGame === null
-          ? ""
-          : failed !== null
-            ? notSavedNote(doneGame.name, failed)
-            : follows?.has(doneGame.id) === true
-              ? followedNote(doneGame.name, c.games.has(doneGame.id), event?.name ?? "the event")
-              : ""
-      }
+    let doneNote: Html | "" = "";
+    if (doneGame !== null && failed !== null) doneNote = notSavedNote(doneGame.name, failed);
+    else if (doneGame !== null && follows?.has(doneGame.id) === true) {
+      const hearing = await deps.person.hearing(askerOf(request.headers));
+      doneNote = followedNote(
+        doneGame,
+        c.games.has(doneGame.id),
+        event?.name ?? "the event",
+        hearing ?? HEARING_DEFAULTS,
+      );
+    }
+    const body = html`${searchForm(q)}${found}${doneNote}
+      ${request.query.hearing === "failed" ? hearingNotSaved() : ""}
       <div class="games-top">
-        ${c.hot === null ? "" : hotCard(c.hot)}
+        ${c.hotRow === null ? "" : hotCard(c.hotRow, followed(follows, c.hotRow.game.id))}
         ${
           signedIn
             ? mine.length === 0
@@ -127,11 +138,12 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       </div>
       ${
         empty
-          ? state(
-              "·",
-              "Nobody is playing yet",
-              "The list fills by itself as people play on the event's Discord.",
-            )
+          ? state({
+              mark: icon("users"),
+              kind: "quiet",
+              title: "Nobody is playing yet",
+              text: "The list fills by itself as people play on the event's Discord.",
+            })
           : html`<div class="games-columns">
               ${
                 featured.length === 0
@@ -172,21 +184,32 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       return reply.redirect(`${PREFIX}${g.merged_into}?moved=1`, 303);
     const member = await isMember(deps, request, session);
     const asker = askerOf(request.headers);
-    const [c, follows, players, note] = await Promise.all([
+    const [c, follows, players, note, day] = await Promise.all([
       counts(deps, ctx.tenant_id),
       followsOf(deps, request, signedIn),
       member ? deps.person.players(asker, g.id) : Promise.resolve(null),
       member ? readNote(app, request, g.id) : Promise.resolve(null),
+      today(deps, g.id),
     ]);
+    // The foot's other games: the most played here, counts only.
+    const more = [...c.games.values()]
+      .filter((x) => x.id !== g.id)
+      .map((x) => row(c, x))
+      .sort((a, b) => b.hours - a.hours || b.now - a.now)
+      .slice(0, MORE_GAMES);
     return hubPage(request, reply, deps, {
       title: g.name,
+      heading: false,
       back: { href: PREFIX, label: "Games" },
       signedIn,
       body: html`${failedNote(g)}${gamePage({
         row: row(c, g),
+        hot: c.hot.has(g.id),
+        today: day,
+        more,
         member,
         signedIn,
-        followed: follows === null ? null : follows.has(g.id),
+        followed: followed(follows, g.id),
         players,
         note,
         zone: ctx.time_zone,
@@ -219,19 +242,40 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post<P>("/:game/follow", star(true));
   app.post<P>("/:game/unfollow", star(false));
 
+  // "How you hear it" (sheet 04): Done saves the two switches as Notify's `game` channels.
+  app.post<P & { Body: Record<string, string | undefined> }>(
+    "/:game/hearing",
+    async (request, reply) => {
+      checkOn(request);
+      const session = await caller(deps, request);
+      if (session === null) return reply.redirect(signInTo(PREFIX), 303);
+      const form = request.body;
+      const saved = await deps.person.setHearing(askerOf(request.headers), {
+        push: form.push === "1",
+        discord_dm: form.discord_dm === "1",
+      });
+      return reply.redirect(saved ? PREFIX : `${PREFIX}?hearing=failed`, 303);
+    },
+  );
+
   function notListed(request: FastifyRequest, reply: FastifyReply, signedIn: boolean) {
     // E4: a link to an ignored game never names it again.
     return hubPage(request, reply, deps, {
       title: "Games",
+      heading: false,
       signedIn,
       status: 404,
       back: { href: PREFIX, label: "Games" },
-      body: state(
-        "?",
-        "Not listed here",
-        "The organisers took this game off the list at this event, or it is not a game here.",
-        html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}">All games</a>`,
-      ),
+      body: state({
+        mark: "?",
+        kind: "unknown",
+        title: "Not listed here",
+        text: "The organisers took this game off the list at this event, or it is not a game here.",
+        action: html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}"
+          >All games</a
+        >`,
+        h1: true,
+      }),
     });
   }
 }

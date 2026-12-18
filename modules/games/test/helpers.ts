@@ -29,6 +29,7 @@ import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import type { Db } from "../src/db.js";
 import { IGNORE, MODERATE, NOTES, SETTINGS_READ, SETTINGS_WRITE } from "../src/http.js";
 import type { AppDeps } from "../src/http.js";
+import type { Hearing } from "../src/person.js";
 import { fileSource, refreshList } from "../src/list.js";
 import type { ListSource } from "../src/list.js";
 import { DEFAULT_RULE } from "../src/surges.js";
@@ -183,6 +184,8 @@ export interface World {
   /** Notify's follows per user id (null: Notify does not answer) and the bot's players per game. */
   follows: Map<string, Set<string> | null>;
   players: Map<string, { names: string[]; count: number }>;
+  /** How each user hears a followed game in Notify (null: Notify refuses the save). */
+  hearing: Map<string, Hearing | null>;
 }
 
 const userOf = (cookie: string): string => `u_${cookie.replace("canccu_session=", "")}`;
@@ -207,6 +210,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     slept: [],
     follows: new Map(),
     players: new Map(),
+    hearing: new Map(),
   } as unknown as World;
   const cache = new MemoryCache(() => w.now.getTime());
   const service = new ServiceIdentity({ module: "games", key: SERVICE_KEY });
@@ -281,6 +285,16 @@ export async function world(pool: pg.Pool): Promise<World> {
         return Promise.resolve(true);
       },
       players: (_a, gameId) => Promise.resolve(w.players.get(gameId) ?? null),
+      hearing: (a) => {
+        const h = w.hearing.get(userOf(a.cookie));
+        return Promise.resolve(h === undefined ? { push: true, discord_dm: false } : h);
+      },
+      setHearing: (a, h) => {
+        const user = userOf(a.cookie);
+        if (w.hearing.get(user) === null) return Promise.resolve(false);
+        w.hearing.set(user, h);
+        return Promise.resolve(true);
+      },
     },
     // Sessions are bound to one event; `other` is a member of another one.
     members: (_tenant, session) => Promise.resolve(session.userId !== "u_other"),

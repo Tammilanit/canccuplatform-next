@@ -13,12 +13,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
   const app = Fastify({ logger: false, trustProxy: (_address: string, hop: number) => hop === 0 });
   install(app, { health: deps.health });
-  // The Games pages' follow stars are plain forms; they carry nothing but their address.
+  // The Games pages' plain forms: the stars carry nothing but their address, "How you hear it"
+  // its two switches.
   app.addContentTypeParser(
     "application/x-www-form-urlencoded",
     { parseAs: "string", bodyLimit: 4096 },
-    (_request, _body, done) => {
-      done(null, {});
+    (_request, body, done) => {
+      done(null, Object.fromEntries(new URLSearchParams(String(body))));
     },
   );
   // Internal paths name their tenant in `tenant_id`: the Host is the module's own, never an event's.

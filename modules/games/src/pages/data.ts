@@ -28,6 +28,8 @@ export interface Counts {
   featured: string[];
   now: Map<string, number>;
   hours: Map<string, number>;
+  /** The games a surge is on for (the hot badge). */
+  hot: Set<string>;
 }
 
 async function nowCounts(c: SqlClient, at: Date): Promise<Map<string, number>> {
@@ -39,34 +41,76 @@ async function nowCounts(c: SqlClient, at: Date): Promise<Map<string, number>> {
   return new Map(Object.entries(counts));
 }
 
-/** The game a surge is on for, the latest first; null when none is. */
-async function hotGame(c: SqlClient): Promise<{ id: string; players: number } | null> {
+/** The games a surge is on for, the latest first. */
+async function surging(c: SqlClient): Promise<{ id: string; players: number }[]> {
   const { rows } = await c.query(
     `SELECT game_id AS id, players FROM games_surges WHERE ended_at IS NULL
-     ORDER BY started_at DESC LIMIT 1`,
+     ORDER BY started_at DESC`,
     [],
   );
-  return (rows[0] as { id: string; players: number } | undefined) ?? null;
+  return rows as { id: string; players: number }[];
 }
 
-export async function counts(deps: AppDeps, tenant: string): Promise<Counts & { hot: Row | null }> {
+export async function counts(
+  deps: AppDeps,
+  tenant: string,
+): Promise<Counts & { hotRow: Row | null }> {
   const [cat, live, played] = await Promise.all([
     catalogue(deps, tenant, false),
-    deps.db.tenant(async (c) => ({ now: await nowCounts(c, deps.now()), hot: await hotGame(c) })),
+    deps.db.tenant(async (c) => ({ now: await nowCounts(c, deps.now()), hot: await surging(c) })),
     deps.reads.played(tenant),
   ]);
   const hours = new Map(
     [...(played ?? new Map<string, number>())].map(([id, m]) => [id, Math.floor(m / 60)]),
   );
   const games = new Map(cat.games.map((g) => [g.id, g]));
-  const base = { games, featured: cat.featured, now: live.now, hours };
   // An ignored or merged game's surge is not shown: it is gone from the event's lists.
-  const hotGame_ = live.hot === null ? undefined : games.get(live.hot.id);
-  const hot =
-    hotGame_ === undefined || live.hot === null
+  const hot = live.hot.filter((h) => games.has(h.id));
+  const base = {
+    games,
+    featured: cat.featured,
+    now: live.now,
+    hours,
+    hot: new Set(hot.map((h) => h.id)),
+  };
+  const first = hot[0];
+  const hotGame = first === undefined ? undefined : games.get(first.id);
+  const hotRow =
+    hotGame === undefined || first === undefined
       ? null
-      : row(base, hotGame_, live.now.get(hotGame_.id) ?? live.hot.players);
-  return { ...base, hot };
+      : row(base, hotGame, live.now.get(hotGame.id) ?? first.players);
+  return { ...base, hotRow };
+}
+
+/** "Players today": the last hours, oldest first, each its highest counted minute. */
+export const TODAY_HOURS = 12;
+const HOUR_MS = 3600_000;
+
+export interface Today {
+  /** One per hour, oldest first, the hour going on last; 0 where nobody played or nothing was counted. */
+  hours: number[];
+  /** The most players at once over those hours. */
+  peak: number;
+}
+
+/** One game's hours today, from the minutes games keeps (48 hours, contracts/games.md). */
+export async function today(deps: AppDeps, gameId: string): Promise<Today> {
+  const at = deps.now().getTime();
+  const start = Math.floor(at / HOUR_MS) * HOUR_MS - (TODAY_HOURS - 1) * HOUR_MS;
+  const { rows } = await deps.db.tenant((c) =>
+    c.query(
+      `SELECT floor(extract(epoch FROM counted_at) * 1000 / $3)::bigint AS hour,
+         max(coalesce((counts->>$1)::int, 0)) AS players
+       FROM games_minutes WHERE counted_at >= $2 GROUP BY 1`,
+      [gameId, new Date(start), HOUR_MS],
+    ),
+  );
+  const hours = Array.from({ length: TODAY_HOURS }, () => 0);
+  for (const r of rows as { hour: string; players: number }[]) {
+    const i = Number(r.hour) - start / HOUR_MS;
+    if (i >= 0 && i < TODAY_HOURS) hours[i] = r.players;
+  }
+  return { hours, peak: Math.max(0, ...hours) };
 }
 
 export function row(c: Counts, game: Game, now?: number): Row {

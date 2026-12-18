@@ -202,7 +202,8 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       const { status, page } = await get("member", `/${RACING}`);
       expect(status).toBe(200);
       expect(page).toContain("Racing League");
-      expect(page).toContain("3 playing now · 2 h here");
+      expect(page).toMatch(/games-count">\s*<b>3<\/b>\s*<span>playing<br \/>right now/);
+      expect(page).toContain("2 h played here");
       expect(page).toContain("nightowl");
       expect(page).toContain("and 1 more");
       expect(page).toContain('href="https://store.steampowered.com/app/1000001"');
@@ -215,7 +216,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       for (const who of [null, "other"]) {
         const { status, page } = await get(who, `/${RACING}`);
         expect(status).toBe(200);
-        expect(page).toContain("3 playing now");
+        expect(page).toMatch(/games-count">\s*<b>3<\/b>/);
         expect(page).not.toContain("wiki.example.org");
         expect(page).not.toContain("racing.example.org");
         expect(page).not.toContain("nightowl");
@@ -285,6 +286,8 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
     it("before anyone plays: the empty list says so", async () => {
       const { page } = await get("member", "/");
       expect(page).toContain("Nobody is playing yet");
+      // A real icon in its circle (sheet 10), not a typed mark.
+      expect(page).toMatch(/games-state__mark--quiet[^>]*><span class="canccu-i canccu-i--users"/);
     });
 
     it("Games down: the page says so plainly, with Try again", async () => {
@@ -318,7 +321,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
     });
 
     it("serves its stylesheets and ui.css", async () => {
-      for (const name of ["hub.css", "games.css", "ui.css"]) {
+      for (const name of ["hub.css", "games.css", "game.css", "ui.css"]) {
         const r = await get(null, `/static/${name}`);
         expect(r.status).toBe(200);
         expect(r.headers["content-type"]).toMatch(/text\/css/);

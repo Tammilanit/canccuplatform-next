@@ -56,6 +56,8 @@ function frame(event: string, ctx: TenantContext | null, signedIn: boolean, back
 
 export interface PageOptions {
   title: string;
+  /** False when the body carries the page's own h1 (a game's cover, a state). */
+  heading?: boolean;
   /** What the page is about, under its title. */
   lead?: Slot;
   back?: { href: string; label: string };
@@ -88,12 +90,12 @@ export async function hubPage(
         <link rel="stylesheet" href="/theming/current/tokens.css" />
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
         <link rel="stylesheet" href="${PREFIX}static/games.css" />
+        <link rel="stylesheet" href="${PREFIX}static/game.css" />
       </head>
       <body class="canccu-page canccu-surface canccu-surface--hub games-hub">
         ${frame(event?.name ?? "Event", request.tenant, o.signedIn, `${PREFIX}${request.url.replace(/^\//, "")}`)}
         <main class="games-hub__main">
-          ${back}
-          <h1 class="games-hub__title">${o.title}</h1>
+          ${back} ${o.heading === false ? "" : html`<h1 class="games-hub__title">${o.title}</h1>`}
           ${o.lead ? html`<p class="games-hub__lead">${o.lead}</p>` : ""} ${o.body}
         </main>
       </body>
@@ -107,23 +109,35 @@ export async function hubPage(
     .send(doc.toString());
 }
 
-/** A state in place of a page's content: a mark, a title, a sentence and maybe an action. */
-export const state = (mark: string, title: string, text: Slot, action: Slot = ""): Html =>
+/**
+ * A state in place of a page's content (sheet 10): a mark in a circle, a title, a sentence and
+ * maybe an action. `h1` when the state is the page (no title above it).
+ */
+export const state = (o: {
+  mark: Slot;
+  kind: "quiet" | "unknown" | "down";
+  title: string;
+  text: Slot;
+  action?: Slot;
+  h1?: boolean;
+}): Html =>
   html`<div class="games-state">
-    <span class="games-state__mark" aria-hidden="true">${mark}</span>
-    <h2>${title}</h2>
-    <p>${text}</p>
-    ${action}
+    <span class="games-state__mark games-state__mark--${o.kind}" aria-hidden="true">${o.mark}</span>
+    ${o.h1 === true ? html`<h1>${o.title}</h1>` : html`<h2>${o.title}</h2>`}
+    <p>${o.text}</p>
+    ${o.action ?? ""}
   </div>`;
 
-/** Games is down (E2, sheet 10): the page says so plainly; nothing else breaks. */
+/** Games is down (E2, sheet 10): the page says so plainly, with the red "!"; nothing else breaks. */
 export const downState = (): Html =>
-  state(
-    "!",
-    "Games can't be shown",
-    "Try again in a minute. Your follows are safe and alerts still arrive.",
-    html`<a class="canccu-button canccu-button--primary" href="${PREFIX}">Try again</a>`,
-  );
+  state({
+    mark: "!",
+    kind: "down",
+    title: "Games can't be shown",
+    text: "Try again in a minute. Your follows are safe and alerts still arrive.",
+    action: html`<a class="canccu-button canccu-button--primary" href="${PREFIX}">Try again</a>`,
+    h1: true,
+  });
 
 /** The pages' refusals: off at this event, a guest kept out, or down. */
 export async function pageError(
@@ -138,13 +152,21 @@ export async function pageError(
   if (err instanceof KitError && err.status === 404)
     return hubPage(request, reply, deps, {
       title: "Games",
+      heading: false,
       signedIn,
       status: 404,
-      body: state("?", "Games are not at this event", "The organisers have not switched Games on."),
+      body: state({
+        mark: "?",
+        kind: "unknown",
+        title: "Games are not at this event",
+        text: "The organisers have not switched Games on.",
+        h1: true,
+      }),
     });
   deps.log.error({ err }, "a Games page failed");
   return hubPage(request, reply, deps, {
     title: "Games",
+    heading: false,
     signedIn,
     status: 503,
     body: downState(),
@@ -155,6 +177,7 @@ const TYPES: Record<string, string> = {
   "ui.css": "text/css; charset=utf-8",
   "hub.css": "text/css; charset=utf-8",
   "games.css": "text/css; charset=utf-8",
+  "game.css": "text/css; charset=utf-8",
 };
 const files = new Map<string, Promise<Buffer>>();
 
