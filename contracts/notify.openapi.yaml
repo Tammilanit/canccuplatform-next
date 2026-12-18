@@ -1112,6 +1112,17 @@ components:
           minimum: 1
           maximum: 10080
           description: Minutes after creation. With `expires_at` too, used only when that path's value is missing or null.
+        expires_on:
+          type: object
+          required: [event, entity_field]
+          additionalProperties: false
+          description: Personal part with scope `entity` only (additive, #1263). When this event of the owner arrives, the topic's notifications for the entity at `entity_field` that have not expired expire at once, its custom topics' too.
+          properties:
+            event:
+              type: string
+              description: An event type the owner emits.
+            entity_field:
+              $ref: "#/components/schemas/Path"
     TopicType:
       type: object
       required: [key, owner, title, parts, triggers]

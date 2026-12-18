@@ -51,7 +51,7 @@ Each topic type has an event-wide part, a personal part, or both. An attendee op
 | | | | `tournament.player.where_to_go` (additive, #948, D11) | personal: `data.user_ids` (the one player not in voice) | one text with the team, one without (solo), each naming the room, or none when `data.room` is null; expires after 60 minutes | yes |
 | | | | (`tournament.checkin.opened` is not registered: check-in is presence in the tournament, D6) | | | |
 | `play` | games | personal: user (on, off) | `games.session.invited` (provisional) | `data.user_id` | — | no |
-| `game` | games | personal: entity `game` (on, off) | `games.surge.started` | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`) | the surge threshold and cool-down are the games module's settings ([games.md](games.md#surges)) | no |
+| `game` | games | personal: entity `game` (on, off) | `games.surge.started` (#1263) | followers of `data.game.id` among current members (audience `attendees`, narrower than the event's `public`), also of a game nobody has played at the event | "<game> is hot", text only; expires when the surge ends (`games.surge.ended`, `expires_on`) or after 30 minutes; when a game surges is the games module's rule and settings ([games.md](games.md#surges)); registration in full below | no |
 | | | | `games.lfg.opened` (provisional, once LFG exists) | followers of `data.game.id` among current members | — | no |
 
 Every channel list above is `push` and `discord_dm`. Every trigger of `schedule` also carries `channels_field: data.item.notify_channels`, so the organiser's per-item and per-kind channel choice applies ([agenda.md](agenda.md#notification-channels)). The `game` topic follows merges of catalogue entries through `games.game.merged`.
@@ -279,6 +279,7 @@ Each **trigger** maps one event type to one part:
 | `dedupe_by` | Paths whose values make one notification; default the event's `id`. `audience` stands for the audience the notification goes to. Missing values count as the event's `id`. The key is always scoped to the topic (see Dedupe under Delivery rules) |
 | `urgent` | `true`, `false` (default) or `{"field": "<path>"}` to a boolean |
 | `title`, `body`, `url` | Templates (below). `url` is a page of the hub, relative to the event's hostname |
+| `expires_on` | Personal part, scope `entity` only (additive, #1263): `{"event", "entity_field"}`, an event the owner emits and the path to the entity's id in it. When it arrives, the topic's notifications for that entity that have not expired expire at once, its custom topics' too, so what is still held back (quiet hours, the cap) is never sent and the inbox drops it. The `game` topic expires "<game> is hot" when the surge ends |
 | `expires_at` or `expires_after_minutes` | A path to a time in the event, or minutes after creation. Default: 12 hours for a personal notification; an event-wide trigger names one. A trigger may name both: the path's time wins, and the minutes apply when its value is missing or `null` (an announced agenda item with no `ends_at` expires 60 minutes after the announcement) |
 
 - **Paths** are dot paths into the envelope: `data.item.kind`, `correlation_id`. A path that is missing makes a condition false and a template value empty; a `null` value also fills a template with nothing.

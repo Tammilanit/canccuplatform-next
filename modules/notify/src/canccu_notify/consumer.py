@@ -59,7 +59,10 @@ async def handle(d: Deps, event: Event) -> None:
             " jsonb_array_elements(registration -> 'triggers') AS t WHERE t ->> 'event' = $1)"
             " OR EXISTS (SELECT 1 FROM notify_topic_types WHERE $1 IN ("
             " registration #>> '{parts,personal,entity,merged,event}',"
-            " registration #>> '{parts,personal,entity,removed,event}'))",
+            " registration #>> '{parts,personal,entity,removed,event}'))"
+            " OR EXISTS (SELECT 1 FROM notify_topic_types,"
+            " jsonb_array_elements(registration -> 'triggers') AS t"
+            " WHERE t #>> '{expires_on,event}' = $1)",
             event.type,
         )
     if not listening:
@@ -74,6 +77,7 @@ async def handle(d: Deps, event: Event) -> None:
         closed = await delivery.guests_closed(conn)
         everything = await configured(conn, d.settings if ready else None)
         await follows.on_entity_event(conn, everything, envelope)
+        await _expire_on(conn, everything, envelope, now)
         for key, found in everything.items():
             reg, config = found["topic_type"], found["config"]
             if not config["enabled"]:
@@ -104,6 +108,31 @@ async def handle(d: Deps, event: Event) -> None:
         except Exception:
             # The rows are committed: the sender loop sends them on its next tick.
             log.exception("sending failed; the sender loop retries", extra={"tenant": event.tenant})
+
+
+async def _expire_on(
+    conn: Any, everything: dict[str, Any], envelope: dict[str, Any], now: Any
+) -> None:
+    """A trigger's `expires_on` event: what the topic told about that entity is over, so its
+    notifications still live expire now, its custom topics' too, and a held push is never sent
+    (contracts/notify.md, Topic types)."""
+    for key, found in everything.items():
+        if "custom" in found:
+            continue  # matched through `based_on` below, with their base
+        for trigger in found["topic_type"]["triggers"]:
+            spec = trigger.get("expires_on")
+            if not spec or spec["event"] != envelope["type"]:
+                continue
+            entity = engine.get(envelope, spec["entity_field"])
+            if not isinstance(entity, str | int) or isinstance(entity, bool) or entity == "":
+                continue
+            await conn.execute(
+                "UPDATE notify_notifications SET expires_at = $1"
+                " WHERE (topic = $2 OR based_on = $2) AND entity_id = $3 AND expires_at > $1",
+                now,
+                key,
+                str(entity),
+            )
 
 
 async def _recipients(conn: Any, c: engine.Candidate) -> tuple[str | None, ...]:
