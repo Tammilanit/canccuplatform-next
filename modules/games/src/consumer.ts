@@ -3,6 +3,8 @@
  * into the event's catalogue, and the tenants module's clone and delete. Events come at least
  * once and to every container, so each handler is idempotent.
  */
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { withTenant } from "@canccu/kit";
 import type { Event, SqlClient } from "@canccu/kit";
 import { orderedEntries } from "./catalogue.js";
@@ -16,7 +18,10 @@ import type { Entry } from "./model.js";
 import { bump, enter, entryByIdentifiers } from "./store.js";
 import { countMinute } from "./surges.js";
 
-type Deps = Pick<AppDeps, "db" | "outbox" | "tenants" | "reads" | "log" | "now" | "surgeRule">;
+type Deps = Pick<
+  AppDeps,
+  "db" | "outbox" | "tenants" | "reads" | "log" | "now" | "surgeRule" | "files"
+>;
 
 const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
 
@@ -136,6 +141,7 @@ export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
       "games_entries",
       "games_event",
       "games_outbox",
+      "games_art",
       "games_minutes",
       "games_surges",
     ]) {
@@ -144,11 +150,21 @@ export async function handlePlatformEvent(deps: Deps, e: Event): Promise<void> {
     await c.query(`DELETE FROM games_tenants WHERE tenant_id = $1`, [tenant]);
     await c.query(`DELETE FROM games_outbox_tenants WHERE tenant_id = $1`, [tenant]);
   });
+  // The event's art copies go with it; tenants forgets the event's counts itself.
+  if (TENANT_ID.test(tenant)) {
+    await rm(join(deps.files.dir, tenant, "games"), { recursive: true, force: true });
+  }
 }
 
+/**
+ * What the clone copies of each entry: with the links, the note and the wiki choice. Art copies
+ * belong to the source's files: the new event's sweep copies the art again, on its own quota.
+ */
 const COPIED = `id, list_id, name, own_name, application_ids, name_aliases, added_application_ids,
   added_aliases, steam_sku, store_ids, status, merged_into, featured_position, ignored_at,
-  revision, created_at`;
+  revision, created_at, store_links, note, note_updated_at, wiki_url, wiki_none, wiki_found,
+  wiki_checked_url`;
+const WIKI = `wiki_main, wiki_example, wiki_example_game, wiki_pattern, wiki_pattern_typed, wiki_lan`;
 
 /**
  * Clone with the series (tenants.md, Series and clone; D6 A): the source's entries with Main
@@ -167,6 +183,7 @@ async function cloneFrom(deps: Deps, source: string, target: string): Promise<vo
     if (has.rows.length > 0) return;
     await asTenant(c, source);
     const { rows } = await c.query(`SELECT ${COPIED} FROM games_entries`, []);
+    const wiki = await c.query(`SELECT ${WIKI} FROM games_event`, []);
     await asTenant(c, target);
     await c.query(
       `INSERT INTO games_entries (${COPIED})
@@ -179,5 +196,14 @@ async function cloneFrom(deps: Deps, source: string, target: string): Promise<vo
          snapshot = EXCLUDED.snapshot, cloned_from = EXCLUDED.cloned_from`,
       [order?.games.map((g) => g.id) ?? [], source],
     );
+    const w = wiki.rows[0];
+    if (w !== undefined) {
+      // The wiki setting, with a new revision so the new event's check runs.
+      await c.query(
+        `UPDATE games_event SET (${WIKI}) = (SELECT ${WIKI}
+           FROM jsonb_populate_record(NULL::games_event, $1::jsonb)), wiki_revision = 1`,
+        [JSON.stringify(w)],
+      );
+    }
   });
 }

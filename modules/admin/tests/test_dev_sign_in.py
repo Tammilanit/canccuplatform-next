@@ -21,8 +21,9 @@ TAILNET = {"x-forwarded-for": "100.101.102.103"}
 TAILNET_V6 = {"x-forwarded-for": "fd7a:115c:a1e0::1"}
 INTERNET = {"x-forwarded-for": "203.0.113.9"}
 TOURNAMENT = {"tournament.crew.manage", "matches.run.read", "matches.run.manage"}
-# The crew preset also ignores what is no game at a LAN (#1262); the lead's preset does not.
-CREW = TOURNAMENT | {"games.ignore.write"}
+# The crew preset also ignores what is no game at a LAN (#1262) and writes the games' notes
+# (#1264); the lead's preset does neither.
+CREW = TOURNAMENT | {"games.ignore.write", "games.notes.write"}
 LEAD = TOURNAMENT | {"tournament.settings.write"}
 
 

@@ -24,7 +24,8 @@ class Preset:
 
 PRESETS: tuple[Preset, ...] = (
     # contracts/screen.md, Rights: a delay moves crew items too, so the agenda rights come along.
-    # Each crew preset also ignores what is no game at a LAN (`games.ignore.write`, #1262).
+    # Each crew preset also ignores what is no game at a LAN (`games.ignore.write`, #1262) and
+    # writes the games' notes and wiki links (`games.notes.write`, #1264).
     Preset(
         "screen_crew",
         "screen",
@@ -36,6 +37,7 @@ PRESETS: tuple[Preset, ...] = (
             "agenda.items.write",
             "agenda.crew.read",
             "games.ignore.write",
+            "games.notes.write",
         ),
     ),
     # contracts/moments.md, Rights: `moments.emergency` is granted one by one, never in a preset.
@@ -48,6 +50,7 @@ PRESETS: tuple[Preset, ...] = (
             "moments.take",
             "moments.scenes.take",
             "games.ignore.write",
+            "games.notes.write",
         ),
     ),
     # contracts/tournament.md, Rights: the lead also holds the settings; both run sessions.
@@ -64,6 +67,12 @@ PRESETS: tuple[Preset, ...] = (
     Preset(
         "tournament_crew",
         "tournament",
-        ("tournament.crew.manage", "matches.run.read", "matches.run.manage", "games.ignore.write"),
+        (
+            "tournament.crew.manage",
+            "matches.run.read",
+            "matches.run.manage",
+            "games.ignore.write",
+            "games.notes.write",
+        ),
     ),
 )

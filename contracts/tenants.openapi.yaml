@@ -443,6 +443,11 @@ components:
               $ref: "#/components/schemas/AdminAccess"
             screen_access:
               $ref: "#/components/schemas/ScreenAccess"
+            wiki_lan_hostname:
+              type: [string, "null"]
+              description: |
+                The one LAN hostname the superadmin approved for the event's wiki check (additive, #1264; tenants.md,
+                Approved LAN hostnames); null: none.
             venue_ip_check:
               $ref: "#/components/schemas/VenueIpCheck"
             archived_at:
@@ -525,6 +530,12 @@ components:
               description: |
                 The event's storage, tested before it is saved (422 `storage_test_failed`). Set here it may be http
                 and a private address (a MinIO at the venue); the target's `set_by` is `platform`.
+            wiki_lan_hostname:
+              type: [string, "null"]
+              maxLength: 253
+              description: |
+                Approves one hostname (no scheme, port, wildcard or IP address) for the games module's wiki check on the
+                event's LAN; `null` removes it (additive, #1264). The superadmin's alone; audited.
     TenantNew:
       type: object
       required: [id, name, time_zone]
@@ -1126,6 +1137,11 @@ components:
           minimum: 0
         flags:
           $ref: "#/components/schemas/FlagMap"
+        wiki_lan_hostname:
+          type: [string, "null"]
+          description: |
+            The one LAN hostname a superadmin approved for the event's wiki check (additive, #1264; Approved LAN hostnames).
+            Absent or null: none, and the games module never fetches a private address for the event.
     AuditActor:
       type: object
       required: [kind, ref, superadmin, support]

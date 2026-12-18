@@ -18,6 +18,8 @@ tags:
     description: Reading games.
   - name: moderation
     description: Editing, hiding and merging games.
+  - name: links
+    description: Each game's note and wiki link, and the event's wiki setting (additive, #1264).
   - name: surges
     description: The surge preview.
 security:
@@ -202,7 +204,8 @@ paths:
       description: |
         Needs right `games.catalogue.moderate`; a change of `status` alone (with `revision`) also right
         `games.ignore.write`, and is the same as ignoring or un-ignoring. Changes hold at this event only. Identifier lists given replace
-        the identifiers added at this event; those Discord's list has stay. A merged game is 409 `game_merged`. Emits `games.game.changed` (for a hide, without the game); audited.
+        the identifiers added at this event; those Discord's list has stay. `store_links` replaces the links from Discord's list with
+        the organiser's own (additive, #1264); `null` brings the list's back. A merged game is 409 `game_merged`. Emits `games.game.changed` (for a hide, without the game); audited.
       security:
         - session: []
       requestBody:
@@ -277,7 +280,11 @@ paths:
       tags: [moderation]
       operationId: uploadCover
       summary: Upload cover art
-      description: Needs right `games.catalogue.moderate`. PNG, JPEG or WebP, at most 2 MB. Emits `games.game.changed`; audited.
+      description: |
+        Needs right `games.catalogue.moderate`. PNG, JPEG or WebP, at most 2 MB (413 above). The organiser's art replaces the art
+        order's large picture at this event: re-encoded as WebP within 2560 px, copied once to the event's files and counted on its
+        quota (413 `storage_quota_exceeded` when full). A listed game not entered yet enters. Emits `games.game.changed` with
+        `changed: ["cover_url"]`; audited.
       security:
         - session: []
       requestBody:
@@ -312,6 +319,236 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /api/games/catalogue/{game_id}/note:
+    parameters:
+      - $ref: "#/components/parameters/GameId"
+    get:
+      tags: [links]
+      operationId: readNote
+      summary: Read a game's note (additive, #1264)
+      description: |
+        Only a signed-in member of the event: a guest is 401 `not_signed_in`, anyone else 403 `not_a_member`. The note is in no
+        `Game` and no event (they say at most `has_note`). A listed game without an entry has the empty note.
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The game's note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [links]
+      operationId: saveNote
+      summary: Save a game's note (additive, #1264)
+      description: |
+        Needs right `games.notes.write`. Markdown, at most 4000 characters; `""` clears it. A listed game not entered yet enters.
+        Audited (`games.note.saved`: who and the note's length, never its text). Emits `games.game.changed` with
+        `changed: ["note"]`, never the text.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  maxLength: 4000
+      responses:
+        "200":
+          description: The game, with `has_note`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/games/catalogue/{game_id}/wiki:
+    parameters:
+      - $ref: "#/components/parameters/GameId"
+    put:
+      tags: [links]
+      operationId: setGameWiki
+      summary: Replace a game's wiki link, or set "no wiki page" (additive, #1264)
+      description: |
+        Needs right `games.notes.write`. `{"url"}` (http or https) replaces the pattern's link; `{"none": true}` sets "no wiki page"
+        (the main page then). Audited; emits `games.game.changed` with `changed: ["wiki"]`.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                none:
+                  type: boolean
+      responses:
+        "200":
+          description: The game with its wiki link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [links]
+      operationId: resetGameWiki
+      summary: Back to the pattern's link (additive, #1264)
+      description: |
+        Needs right `games.notes.write`. Audited; emits `games.game.changed` with `changed: ["wiki"]`.
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The game with its wiki link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/games/wiki:
+    get:
+      tags: [links]
+      operationId: readWiki
+      summary: The event's wiki setting (additive, #1264)
+      description: Right `admin.settings.read`, `games.settings.read` or `admin.settings.write` (the module's settings rights).
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The setting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WikiSetting"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [links]
+      operationId: saveWiki
+      summary: Save the event's wiki setting (additive, #1264)
+      description: |
+        Right `admin.settings.write`. Replaces the whole setting. With `pattern` (holding `{Game_Name}` once) the pattern is typed;
+        else `example_url` and `example_game_id` give it: the game's name, in the forms wikis write it, is found in the address
+        and replaced by `{Game_Name}` (422 `pattern_not_found` when it is not there). A stale `revision` is 409 `version_conflict`.
+        Audited (`games.wiki.changed`); the check runs again.
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision]
+              properties:
+                revision:
+                  type: integer
+                  minimum: 0
+                main_url:
+                  type: [string, "null"]
+                  format: uri
+                  maxLength: 500
+                example_url:
+                  type: [string, "null"]
+                  format: uri
+                  maxLength: 500
+                example_game_id:
+                  oneOf:
+                    - $ref: "#/components/schemas/GameId"
+                    - type: "null"
+                pattern:
+                  type: [string, "null"]
+                  maxLength: 500
+      responses:
+        "200":
+          description: The saved setting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WikiSetting"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          description: "`pattern_not_found`: the example page's address does not hold the game's name; type the pattern."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+  /api/games/art/{file}:
+    parameters:
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^(icon|cover)_[0-9a-f-]{36}\\.webp$"
+    get:
+      tags: [catalogue]
+      operationId: readArt
+      summary: A copy of a game's art on the event's files (additive, #1264)
+      description: |
+        WebP; a file name's bytes never change (cached for a year).
+      security: []
+      responses:
+        "200":
+          description: The picture.
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/games/surges/preview:
     get:
       tags: [surges]
@@ -461,8 +698,31 @@ components:
         store_ids:
           $ref: "#/components/schemas/StoreIds"
         cover_url:
+          type: [string, "null"]
+          description: |
+            The art order's large picture (`art.cover.url`), or null when there is none; never the icon. Served by the games module,
+            relative to the event's hostname.
+        art:
+          $ref: "#/components/schemas/Art"
+        store_links:
+          type: array
+          description: The organiser's own links when set, else the links from Discord's list (additive, #1264).
+          items:
+            $ref: "#/components/schemas/StoreLink"
+        store_links_own:
+          type: boolean
+          description: Whether `store_links` are the organiser's own.
+        wiki:
+          oneOf:
+            - $ref: "#/components/schemas/WikiLink"
+            - type: "null"
+        wiki_choice:
           type: string
-          description: Served by the games module, relative to the event's hostname.
+          enum: [pattern, own, none]
+          description: The crew's choice for the game's wiki link (additive, #1264).
+        has_note:
+          type: boolean
+          description: Whether the game has a note; the text is read only through its own route (additive, #1264).
         status:
           type: string
           enum: [active, hidden, merged]
@@ -486,9 +746,109 @@ components:
           $ref: "#/components/schemas/DiscordIdentifiers"
         store_ids:
           $ref: "#/components/schemas/StoreIds"
+        store_links:
+          description: The organiser's own store links (at most 5); null brings back the list's (additive, #1264).
+          oneOf:
+            - type: array
+              maxItems: 5
+              items:
+                $ref: "#/components/schemas/StoreLink"
+            - type: "null"
         status:
           type: string
           enum: [active, hidden]
+    Picture:
+      type: object
+      required: [url, width, height]
+      description: A copy of a picture on the event's files with its own size; drawn at most 1.5 times its width.
+      properties:
+        url:
+          type: string
+        width:
+          type: integer
+          minimum: 1
+        height:
+          type: integer
+          minimum: 1
+    Art:
+      type: object
+      required: [icon, cover]
+      description: The art order's pictures (additive, #1264).
+      properties:
+        icon:
+          description: The square icon, for lists.
+          oneOf:
+            - $ref: "#/components/schemas/Picture"
+            - type: "null"
+        cover:
+          description: The large picture, for heroes, cards and banners.
+          oneOf:
+            - $ref: "#/components/schemas/Picture"
+            - type: "null"
+    StoreLink:
+      type: object
+      required: [store, url]
+      properties:
+        store:
+          type: string
+          enum: [steam, xbox, google_play, epic, gog, battle_net, ubisoft, other]
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+    WikiLink:
+      type: object
+      required: [url, source, lan]
+      properties:
+        url:
+          type: string
+        source:
+          type: string
+          enum: [pattern, own, main]
+          description: "`main`: the wiki's main page (no pattern, \"no wiki page\", or the check found the page missing)."
+        lan:
+          type: boolean
+          description: The wiki is on the event's LAN ("Opens on the event's LAN").
+    Note:
+      type: object
+      required: [game_id, note, updated_at]
+      properties:
+        game_id:
+          $ref: "#/components/schemas/GameId"
+        note:
+          type: string
+          maxLength: 4000
+          description: Markdown.
+        updated_at:
+          type: [string, "null"]
+          format: date-time
+    WikiSetting:
+      type: object
+      required: [main_url, example_url, example_game_id, pattern, pattern_typed, lan, lan_approved, checked_at, revision]
+      properties:
+        main_url:
+          type: [string, "null"]
+        example_url:
+          type: [string, "null"]
+        example_game_id:
+          type: [string, "null"]
+        pattern:
+          type: [string, "null"]
+          description: The page address with `{Game_Name}`.
+        pattern_typed:
+          type: boolean
+        lan:
+          type: boolean
+          description: The wiki's hostname resolves to the event's LAN ("Your wiki is on the event's LAN").
+        lan_approved:
+          type: boolean
+          description: A superadmin approved that hostname for the event (tenants.md, Approved LAN hostnames).
+        checked_at:
+          type: [string, "null"]
+          format: date-time
+        revision:
+          type: integer
+          minimum: 0
     Catalogue:
       type: object
       required: [catalogue_version, games]
