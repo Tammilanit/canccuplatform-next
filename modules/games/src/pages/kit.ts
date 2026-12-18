@@ -14,7 +14,6 @@ import {
   IGNORE,
   MODERATE,
   NOTES,
-  OWN_SETTINGS_READ,
   SETTINGS_READ,
   SETTINGS_WRITE,
   caller,
@@ -49,7 +48,8 @@ export function canOf(rights: ReadonlySet<string>): Can {
     moderate,
     ignore: moderate || rights.has(IGNORE),
     notes: rights.has(NOTES),
-    settingsRead: settingsWrite || rights.has(SETTINGS_READ) || rights.has(OWN_SETTINGS_READ),
+    // games.settings.read is the module's own service right (contracts/admin.md), held by no role.
+    settingsRead: settingsWrite || rights.has(SETTINGS_READ),
     settingsWrite,
   };
 }
