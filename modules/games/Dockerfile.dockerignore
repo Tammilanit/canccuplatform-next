@@ -2,5 +2,6 @@
 **
 !packages/kit-ts
 !modules/games
+!events/demo/games-list.json
 **/node_modules
 **/dist

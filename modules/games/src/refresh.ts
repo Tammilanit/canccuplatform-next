@@ -28,13 +28,14 @@ export async function refresh(
       await deps.db.tenant(async (c) => {
         const { rows: renamed } = await c.query(
           `UPDATE games_entries e SET name = l.name,
-             name_aliases = ARRAY(SELECT DISTINCT unnest(ARRAY[l.name] || l.aliases)),
+             name_aliases = ARRAY(SELECT a FROM unnest(ARRAY[l.name] || l.aliases) WITH ORDINALITY
+               AS u(a, n) GROUP BY a ORDER BY min(n)),
              steam_sku = l.steam_sku, revision = e.revision + 1
            FROM games_list l
            WHERE l.id = e.list_id AND e.status <> 'merged'
              AND (e.name <> l.name OR e.steam_sku IS DISTINCT FROM l.steam_sku
-               OR NOT (e.name_aliases @> ARRAY[l.name] || l.aliases
-                       AND ARRAY[l.name] || l.aliases @> e.name_aliases))
+               OR NOT (e.name_aliases @> (ARRAY[l.name] || l.aliases)
+                       AND (ARRAY[l.name] || l.aliases) @> e.name_aliases))
            RETURNING e.*`,
           [],
         );
