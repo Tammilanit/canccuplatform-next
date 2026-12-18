@@ -10,6 +10,7 @@ export * from "./event-files.js";
 export * from "./health.js";
 export * from "./log.js";
 export * from "./migrations.js";
+export * from "./outbound.js";
 export * from "./outbox.js";
 export * from "./resolve.js";
 export * from "./rights.js";

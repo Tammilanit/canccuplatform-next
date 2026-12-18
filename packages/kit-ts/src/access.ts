@@ -25,6 +25,11 @@ export interface TenantContext {
   venue_ip_check: { enabled: boolean; disabled_until: string | null; reason: string | null };
   flags_version: number;
   flags: Record<string, boolean>;
+  /**
+   * The one LAN hostname a superadmin approved for the event's wiki check (contracts/tenants.md,
+   * Approved LAN hostnames); absent or null: none.
+   */
+  wiki_lan_hostname?: string | null;
 }
 
 export const DEFAULT_TAILSCALE_CIDRS: readonly string[] = ["100.64.0.0/10", "fd7a:115c:a1e0::/48"];
