@@ -11,7 +11,15 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, plainCss, screenPage, tick } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  entrancesDone,
+  launch,
+  plainCss,
+  screenPage,
+  tick,
+} from "./player-browser.js";
 
 type Json = Record<string, unknown>;
 interface State extends Json {
@@ -136,14 +144,7 @@ function boxes(page: Page): Promise<Record<string, string[]>> {
 /** Lets the fades and entrances end and a tick fit what they leave, as a live screen's next second does. */
 async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(600);
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished),
-    ),
-  );
+  await entrancesDone(page);
   await tick(page, 0);
 }
 

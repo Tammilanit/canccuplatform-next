@@ -7,7 +7,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, synthwaveCss } from "./player-browser.js";
+import { bundle, draw, entrancesDone, launch, screenPage, synthwaveCss } from "./player-browser.js";
 import { ANNOUNCE_VIEWS } from "./stack/announce-levels.mjs";
 import { withPops } from "./stack/handed-pops.mjs";
 import { withTourney } from "./stack/handed-tourney.mjs";
@@ -106,14 +106,7 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX, kept = []
     const drawn = `${scope} ${layer}${layer === FX ? " canvas" : ""}`;
     await page.waitForSelector(drawn, { state: "attached" });
     // The entrances done (the photo's caption types in), the loops left running.
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => Number.isFinite(a.effect?.getTiming().iterations))
-          .map((a) => a.finished),
-      ),
-    );
+    await entrancesDone(page);
     return await page.evaluate(
       ([parts, grounds, where, fx, beside]) => {
         const full = document.querySelector(where);
