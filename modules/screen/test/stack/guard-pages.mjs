@@ -41,7 +41,7 @@ export function pagedBoxes() {
   return [...document.querySelectorAll(".lanstage-region > .lanstage-widget.lanstage-is-active[data-fit-pages]")]
     .filter((w) => Number(w.dataset.fitPages) > 1)
     .map((w) => ({
-      box: [...w.parentElement.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "",
+      box: [...w.parentElement.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(17) ?? "",
       page: Number(w.dataset.fitPage ?? 0),
       pages: Number(w.dataset.fitPages),
     })); // prettier-ignore

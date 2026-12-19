@@ -152,8 +152,8 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     );
     if (widget === undefined || !seen(widget)) continue;
     const id =
-      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(17) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(17);
     const heading = headingOf(widget, (region as HTMLElement).dataset.role ?? "");
     const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");
     boxes.push({ id, name, region, widget });

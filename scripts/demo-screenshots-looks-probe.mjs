@@ -18,10 +18,10 @@ export function lookProbe() {
     const r = el.getBoundingClientRect();
     const id = [...el.classList]
       .find((c) => c.startsWith("lanstage-region--"))
-      .slice(15);
+      .slice(17);
     const shows = [...widget.classList]
       .find((c) => c.startsWith("lanstage-widget--"))
-      ?.slice(15);
+      ?.slice(17);
     const box = {
       x: round(r.x),
       y: round(r.y),

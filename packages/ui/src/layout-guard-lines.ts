@@ -60,8 +60,8 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
     );
     if (widget === undefined || !seen(widget)) continue;
     const id =
-      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(17) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(17);
     const box = { box: id, name: (type ?? id).replace(/_/g, " ") };
     const texts = [...widget.querySelectorAll("*")].flatMap((el) => {
       if (!seen(el)) return [];
@@ -151,8 +151,8 @@ export function headerProblems(doc: Document = document): LayoutProblem[] {
     );
     if (widget === undefined || !seen(widget)) continue;
     const id =
-      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(17) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(17);
     const card = widget.getBoundingClientRect();
     const middle = (card.top + card.bottom) / 2;
     for (const item of widget.children) {

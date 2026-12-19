@@ -41,7 +41,7 @@ function stateOf(live: readonly LiveType[], layoutId: string): ScreenState {
 }
 
 const typeOf = (el: Element): string =>
-  [...el.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15) ?? "";
+  [...el.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(17) ?? "";
 
 /**
  * What a box draws, as its turn: the run of show's Hours page is the coming hours' line in the run
