@@ -22,7 +22,7 @@ Each record has Status, Date, Context, Decision and Consequences. New records ta
 | [0014](0014-independent-review.md) | Every PR gets an independent review | 2026-11-05 |
 | [0015](0015-dependency-auditing.md) | Dependency auditing | 2026-11-05 |
 | [0016](0016-merge-policy.md) | Merge policy | 2026-11-05 |
-| [0017](0017-naming.md) | Naming: the canccu prefix | 2026-11-05 |
+| [0017](0017-naming.md) | Naming: the canccu prefix (its repo name at the switch amended by 0035) | 2026-11-05 |
 | [0018](0018-ticker-manual.md) | The ticker is manual: set by a person, from admin or the bot | 2026-11-06 |
 | [0019](0019-work-packages.md) | Work runs in packages, with risk classes, a health pass and a checkpoint per step | 2026-11-06 |
 | [0020](0020-best-of-old-freely-new.md) | The best of the old, freely new | 2026-11-06 |
@@ -40,6 +40,7 @@ Each record has Status, Date, Context, Decision and Consequences. New records ta
 | [0032](0032-hub-equal-on-pc-and-phone.md) | The hub and every attendee page are equal on PC and phone; alerts by app push or browser notification | 2026-11-21 |
 | [0033](0033-nothing-migrated-only-the-token-moves.md) | Nothing is migrated; only the bot token moves (supersedes 0004) | 2026-12-09 |
 | [0034](0034-names-are-public.md) | Names are public: nicks may show in any list, page or screen, and the "Don't show my name" option goes (supersedes the name part of #880) | 2026-12-12 |
+| [0035](0035-the-product-is-lanstage.md) | The product is LANstage; internal names keep the canccu prefix, and the repo takes the name `lanstage` at the switch (amends 0017's repo name) | 2026-12-19 |
 
 ## How the records are applied
 - **Bundling packages** ([0019](0019-work-packages.md), 2026-11-07, #144). In step 2 most packages held one issue, so each issue paid for its own run, review, fix round and fix-check. The planner now bundles related issues into fuller packages, while a breaking contract change still goes apart from its consumers and merges first (an additive one ships with them since [0029](0029-additive-contracts-ship-with-consumers.md)); the rules live in [AGENTS.md, Package plan](../../AGENTS.md#how-work-flows). This refines how 0019 is applied; its text is unchanged.

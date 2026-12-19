@@ -61,6 +61,9 @@ describe("the guided pairing on the kiosk", () => {
     const img = qr?.querySelector("img");
     expect(img?.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/);
     expect(img?.getAttribute("alt")).toBe("");
+    const event = document.querySelector(".canccu-frame__event");
+    expect(event?.textContent).toBe("Demo Event");
+    expect(event?.classList.contains("canccu-frame__event--platform")).toBe(false);
     // Beside the lines, on their right, not above them: above, it pushed them past the expiry.
     expect(qr?.parentElement?.className).toBe("canccu-frame__bottom");
     expect(qr?.previousElementSibling?.className).toBe("canccu-frame__words");
@@ -76,7 +79,10 @@ describe("the guided pairing on the kiosk", () => {
     await player.start();
     await settle();
     expect(shown()).toBe("pairing");
-    expect(document.querySelector(".canccu-frame__event")?.textContent).toBe("LANstage");
+    const mark = document.querySelector(".canccu-frame__event");
+    expect(mark?.textContent).toBe("LANstage");
+    // The header writes event names in capitals; the product keeps its own casing (0035).
+    expect(mark?.classList.contains("canccu-frame__event--platform")).toBe(true);
   });
 
   it("asks for no code over plain http, and says to open the address with https (#783)", async () => {

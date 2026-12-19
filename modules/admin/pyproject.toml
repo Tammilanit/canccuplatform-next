@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-admin"
 version = "0.1.0"
-description = "CanccuPlatform admin module: settings, health view, profile save and load, sign-in."
+description = "LANstage admin module: settings, health view, profile save and load, sign-in."
 requires-python = ">=3.12"
 dependencies = [
   "canccu-kit[starlette] @ file:../../packages/kit-py",

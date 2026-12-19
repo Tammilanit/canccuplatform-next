@@ -1,4 +1,4 @@
-"""canccu_kit: shared plumbing for CanccuPlatform modules (contracts/admin.md)."""
+"""canccu_kit: shared plumbing for LANstage modules (contracts/admin.md)."""
 
 from .access import (
     DEFAULT_TAILSCALE_CIDRS,

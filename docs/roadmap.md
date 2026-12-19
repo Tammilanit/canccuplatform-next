@@ -45,6 +45,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-19: the product is LANstage: step 15's switch renames this repo `lanstage`, not `canccuplatform` ([0035](decisions/0035-the-product-is-lanstage.md), amending 0017's repo name; #1316).
 - 2026-12-19: where steps 7–15 stand after Games, and the product owner's order of 2026-12-19: steps 7 and 8 close together (step 8 is built, #1261–#1267); step 10 runs before step 9, which waits for Go public's sign-in (#52); step 10 lists its issues, its next event and venues are built in Go public (#1305, #1306); step 12 keeps what the screen work of steps 3–8 left; step 14 drops the theme and keeps only Renovate or Dependabot of its auditing, since the audit jobs run weekly; step 7's casual rosters wait under Not scheduled yet; the tracker names the milestones as they are; Go public says what blocks it and what it unblocks (#1307).
 - 2026-12-17: the product owner's new order: the parallel tracks Games, Finals, the phone App and Cast become steps 8, 9, 11 and 13, and Games comes before Admin operations; Admin operations, Feeds and LAN display, Hardening and Dress rehearsal and switch become steps 10, 12, 14 and 15, their briefs renamed to match; the phone App starts after Go public's HTTPS and sign-in (#51, #52); Go public (#166) is the only parallel track; the Themes track (#785) is done (#1259).
 - 2026-12-09: nothing is migrated, the legacy bot's data included; only its token moves at the switch: step 6 loses the bot data migration and its exit criterion, step 15's cutover moves only the token, OC6 is dropped ([0033](decisions/0033-nothing-migrated-only-the-token-moves.md), superseding 0004; #1071).
@@ -232,7 +233,7 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
   - the event pins a tested release ([0021](decisions/0021-no-fixed-dates.md): no freeze date; a release freeze, if wanted, is decided in its own record);
   - a dress rehearsal on the VM: mainly the product owner testing the whole system at home, including a restore onto the fallback laptop; the phone App's privacy center (step 11) is in place before it;
   - the legacy bot is cut over: it is stopped, and its token is entered once as its event's own application; nothing else moves (the bot module's README, The switch; [0033](decisions/0033-nothing-migrated-only-the-token-moves.md), [0013](decisions/0013-multi-tenant-core.md), Consequences);
-  - the switch: the old repos are renamed `-legacy` and archived; this repo takes the name `canccuplatform`.
+  - the switch: the old repos are renamed `-legacy` and archived; this repo takes the name `lanstage`, the product's name ([0035](decisions/0035-the-product-is-lanstage.md)).
 - **Exit criteria:** the dress rehearsal passed; the legacy bot's token moved at the switch; the event repo pins a tested release.
 - **Issues:** epic #65.
 

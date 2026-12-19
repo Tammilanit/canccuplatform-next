@@ -1,8 +1,8 @@
-# CanccuPlatform
+# LANstage
 
 A general platform for running LAN events, big or small: the screen view, tournament, games, pizza orders, a Discord bot and one admin, all on one host with Docker Compose.
 
-`canccuplatform-next` is a working name; the repo is renamed `canccuplatform` at the switch.
+The product is called LANstage ([0035](docs/decisions/0035-the-product-is-lanstage.md)). `canccuplatform-next` is the repo's working name; the repo takes the name `lanstage` at the switch. Code, packages, variables and images keep the `canccu` prefix ([0017](docs/decisions/0017-naming.md)).
 
 Status: skeleton. The stack runs with the hello and admin modules; `setup/install` starts it (see [setup/README.md](setup/README.md)).
 
@@ -10,15 +10,15 @@ Status: skeleton. The stack runs with the hello and admin modules; `setup/instal
 
 | Folder | Holds |
 | --- | --- |
-| modules/screen | CanccuScreen: the info view for the big screen and anyone's PC |
-| modules/tournament | CanccuTournament: events, registration, scores, leaderboard |
-| modules/pizza | CanccuPizza: pizzerias, menus, orders, bills |
-| modules/bot | CanccuBot: the Discord bot (Python) |
-| modules/admin | CanccuAdmin: sign-in, rights, settings, health, alerts, updates |
-| modules/games | CanccuGames: the game catalogue, activity matching, surges (each game's competition rules wait with mini tournaments until after version 1, [0031](docs/decisions/0031-mini-tournaments-after-v1-day-schedules.md)) |
-| modules/moments | CanccuMoments: what the screens show and play, and when |
-| modules/voices | CanccuVoices: text to speech, cached |
-| modules/cast | CanccuCast: cast your screen to the big screen |
+| modules/screen | Screen: the info view for the big screen and anyone's PC |
+| modules/tournament | Tournament: events, registration, scores, leaderboard |
+| modules/pizza | Pizza: pizzerias, menus, orders, bills |
+| modules/bot | Bot: the Discord bot (Python) |
+| modules/admin | Admin: sign-in, rights, settings, health, alerts, updates |
+| modules/games | Games: the game catalogue, activity matching, surges (each game's competition rules wait with mini tournaments until after version 1, [0031](docs/decisions/0031-mini-tournaments-after-v1-day-schedules.md)) |
+| modules/moments | Moments: what the screens show and play, and when |
+| modules/voices | Voices: text to speech, cached |
+| modules/cast | Cast: cast your screen to the big screen |
 | packages/kit-ts, packages/kit-py | Shared plumbing: bus, health, settings, sign-in checks, logging |
 | packages/ui | Shared look: theme tokens and components |
 | deploy/ | Compose files: modules plus Postgres, Valkey and Caddy |

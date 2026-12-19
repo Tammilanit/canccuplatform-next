@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-notify"
 version = "0.1.0"
-description = "CanccuPlatform notify module: topics, notifications and the inbox."
+description = "LANstage notify module: topics, notifications and the inbox."
 requires-python = ">=3.12"
 dependencies = [
   "canccu-kit[starlette] @ file:../../packages/kit-py",

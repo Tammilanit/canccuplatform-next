@@ -7,7 +7,8 @@
  */
 import qrcode from "qrcode-generator";
 
-export const PLATFORM_MARK = "Canccu";
+/** The product's name (docs/decisions/0035-the-product-is-lanstage.md). */
+export const PLATFORM_MARK = "LANstage";
 
 export type FrameKind =
   "pairing" | "insecure" | "unassigned" | "refused" | "archived" | "moved" | "unknown";
@@ -52,7 +53,11 @@ export function frameHead(text: Pick<FrameText, "event" | "logo" | "where">): HT
     logo.alt = "";
     head.append(logo);
   }
-  head.append(el("span", "canccu-frame__event", text.event || PLATFORM_MARK));
+  head.append(
+    text.event
+      ? el("span", "canccu-frame__event", text.event)
+      : el("span", "canccu-frame__event canccu-frame__event--platform", PLATFORM_MARK),
+  );
   if (text.where) head.append(el("span", "canccu-frame__where", text.where));
   head.append(el("span", "canccu-frame__date"), el("span", "canccu-frame__clock"));
   return head;
