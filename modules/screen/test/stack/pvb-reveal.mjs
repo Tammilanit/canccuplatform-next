@@ -5,7 +5,13 @@
 // tourney file takes them (scripts/demo-stack-shots.mjs). The fit check: no text past its box or
 // the stage, only a nick may end in "…" (#1088).
 import { keyArt } from "./handed.mjs";
-import { FOOTAGE_PATH, REVEAL_NICKS, serveFootage, stageStill } from "./handed-tourney.mjs";
+import {
+  FOOTAGE_PATH,
+  REVEAL_NICKS,
+  serveFootage,
+  stageStill,
+  tallBody,
+} from "./handed-tourney.mjs";
 import { inZone } from "./handed-tourney-window.mjs";
 import * as F from "./reveal-fixtures.mjs";
 
@@ -74,8 +80,6 @@ export async function revealFits(page) {
     `${SCOPE} .canccu-widget__tourney *`,
     (els, [scope, nicks]) => {
       const stage = document.querySelector(`${scope} .canccu-widget--tournament`).getBoundingClientRect(); // prettier-ignore
-      const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
-      const tall = body.scrollHeight > body.clientHeight + 1 ? [`the frame: taller than its stage (${body.scrollHeight} > ${body.clientHeight} px; past its foot: ${[...body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1).map((e) => `${e.className} ${Math.round(e.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom)}`).slice(0, 4).join(", ")})`] : []; // prettier-ignore
       return els
         .filter((el) => {
           const s = getComputedStyle(el);
@@ -86,11 +90,11 @@ export async function revealFits(page) {
           const wide = el.scrollWidth > el.clientWidth + 1;
           return (!nick && wide) || r.bottom > stage.bottom + 1 || r.right > stage.right + 1;
         })
-        .map((el) => `${el.className}: ${el.textContent.trim()}`)
-        .concat(tall);
+        .map((el) => `${el.className}: ${el.textContent.trim()}`);
     },
     [SCOPE, REVEAL_NICKS],
   );
+  cut.push(...(await tallBody(page, SCOPE, "the frame")));
   if (cut.length > 0) throw new Error(`text cut on the reveal's frame: ${cut.join("; ")}`);
 }
 
