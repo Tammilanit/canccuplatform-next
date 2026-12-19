@@ -212,15 +212,52 @@ export async function stageStill(page, scope = ".canccu-region--_full") {
   );
 }
 
+/**
+ * What the stage's `body` draws past its foot, each part by its class and how many px: the boxes
+ * of its parts and their lines of text, less what a part between them and the body clips. Taken
+ * from what is laid out, never the body's `scrollHeight`: Chrome keeps a transform's scrollable
+ * overflow until the next layout, so the last frames of a card's rise (`canccu-tr-rise`, which
+ * only move it) left the frame "taller than its stage" by a few px for seconds after the card had
+ * come to rest (#1326). Runs in the page, so it closes over nothing.
+ */
+export function pastFoot(body) {
+  const foot = body.getBoundingClientRect().bottom;
+  const clipped = (el) => {
+    for (let n = el.parentElement; n !== null && n !== body; n = n.parentElement)
+      if (getComputedStyle(n).overflowY !== "visible") return true;
+    return false;
+  };
+  const over = [];
+  for (const el of body.querySelectorAll("*")) {
+    if (clipped(el)) continue;
+    const lines = [...el.childNodes]
+      .filter((n) => n.nodeType === 3 && n.textContent.trim() !== "")
+      .flatMap((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [...range.getClientRects()].map((r) => r.bottom);
+      });
+    const bottom = Math.max(el.getBoundingClientRect().bottom, ...lines);
+    if (bottom > foot + 1) over.push(`${String(el.className)} ${String(Math.round(bottom - foot))}`); // prettier-ignore
+  }
+  return over;
+}
+
+/** The stage's body "taller than its stage" when it draws past its foot (pastFoot). */
+export async function tallBody(page, scope, what) {
+  const body = await page.$(`${scope} .canccu-widget__tourney-body`);
+  const over = body === null ? [] : await body.evaluate(pastFoot);
+  return over.length > 0 ? [`${what}: taller than its stage (past its foot: ${over.slice(0, 4).join(", ")})`] : []; // prettier-ignore
+}
+
 export async function noCutText(page, scope = ".canccu-region--_full") {
   await stageStill(page, scope);
+  const tall = await tallBody(page, scope, "the phase");
   const cut = await page.$$eval(
     `${scope} .canccu-widget__tourney *`,
     (els, [scope, FRAMED, NICKS]) => {
       const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
-      const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
-      const tall = body && body.scrollHeight > body.clientHeight + 1 ? [`the phase: taller than its stage (${body.scrollHeight} > ${body.clientHeight} px; past its foot: ${[...body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1).map((e) => e.className).slice(0, 3).join(", ")})`] : []; // prettier-ignore
       return els
         .filter((el) => {
           const s = getComputedStyle(el);
@@ -240,11 +277,11 @@ export async function noCutText(page, scope = ".canccu-region--_full") {
             (card !== null && bottom > card.getBoundingClientRect().bottom + 1)
           );
         })
-        .map((el) => `${el.className}: ${el.textContent.trim()}`)
-        .concat(tall);
+        .map((el) => `${el.className}: ${el.textContent.trim()}`);
     },
     [scope, FRAMED, NICKS],
   );
+  cut.push(...tall);
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);
 }
 
