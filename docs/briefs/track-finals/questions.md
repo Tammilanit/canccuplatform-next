@@ -6,16 +6,16 @@ Every open question the research for [the Finals track brief](../track-finals.md
 
 The themes: **U** who uses it and how · **L** look and feel · **D** data and integrations · **E** edge cases and failure · **O** operations and scale · **P** plan and scope.
 
-**Refreshed against main at `105e2eb31f4c3abf05959e4f7879b2eaea4c7294`** (#1310, 2026-12-19). Every question that stays ends with a *Refresh (#1310)* line: its status and where the answer or the new context is on main. Options and recommendations are kept as written, for the record. Of the 36 that now stay:
+**Refreshed against main at `79fdd1a1f6c35258e5394055aa84a11e7e3786fc`** (#1310, 2026-12-19). Every question that stays ends with a *Refresh (#1310)* line: its status and where the answer or the new context is on main. Options and recommendations are kept as written, for the record. Of the 35 that now stay:
 - **Decided before the refresh (4):** P1, D15, L12, D18, still decided; the open parts of L12 (who draws the cards, the font) and D18 (the role ids) are still open, D18's narrower.
 - **Answered since the pack (1):** U17, by the product owner on 2026-11-28 in epic #161.
-- **Answered in part by main (7):** D7, D10, O4, O5, O9, P4, P5; each line names the part left.
+- **Answered in part by main or the roadmap (7):** D7, D10, O4, O5, O9, P4, P5; each line names the part left.
 - **Still open (21):** U2, U9, U10, L6, L7, L9, D8, D9, D14, D16, D17, E7, E8, E11, E13, O1, O7, P2, P3, P6, P7.
-- **New (3), each raised by main:** [L13](#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look) (the fit rule and the celebration rules in the app's look), [D19](#d19-where-the-events-finals-connection-lives) (where the event's connection lives, now that the bot holds provider secrets) and [P8](#p8-the-hub-link-before-go-public) (the hub link before Go public).
+- **New (2), each raised by main:** [L13](#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look) (the fit rule and the celebration rules in the app's look) and [D19](#d19-where-the-events-finals-connection-lives) (where the event's connection lives, now that the bot holds provider secrets).
 
 Three dropped questions (D1, D12, E9) carry a refresh line too, because main settled what they weighed; they stay dropped.
 
-**Decide first** (refreshed): D19 (where the connection lives: it decides who calls the app), D17 (how the platform gets the app's news), D9 (what the app must expose), L13 (the fit and celebration rules in the app's look), P8 (the hub link before Go public), P2 (the issue set) and P5 (the order). U17 is answered and D7 answered in part.
+**Decide first** (refreshed): D19 (where the connection lives: it decides who calls the app), D17 (how the platform gets the app's news), D9 (what the app must expose), L13 (the fit and celebration rules in the app's look) and P2 (the issue set). U17 and P5 are answered (P5 in part, by the roadmap's order) and D7 in part.
 
 *Before the refresh:* **Decide first** (they change the most): D17 (how the platform gets the app's news), D9 (what the app must expose), D7 (how the bot reaches the app), U17 (the `/finals` command), P2 (the issue set), P5 (the order).
 
@@ -572,7 +572,7 @@ The bot module (step 6), the hub's frame (App track) and the pilot (#193) are no
 - **B.** Wait for all three before starting.
 - **Recommendation: A.** The screen part needs neither the bot nor the hub.
 
-*Refresh (#1310):* **Answered in part.** The bot module is built (step 6, #121 closed), so `/finals` no longer waits. The hub has its front door and pages in the hub's frame, but not its signed-in form: the central sign-in (#52) is open and step 11 starts after it. #193 has not started. The new order is in the brief's [Now, and after Go public](../track-finals.md#now-and-after-go-public); whether the hub link waits for #52 is [P8](#p8-the-hub-link-before-go-public).
+*Refresh (#1310):* **Answered in part.** The bot module is built (step 6, #121 closed), so `/finals` no longer waits. The hub has its front door and pages in the hub's frame, but not its signed-in form: the central sign-in (#52) is open and step 11 starts after it. #193 has not started. The product owner has since set the step's place (2026-12-19, #1311): step 9 runs after step 10 and waits for #52, which its sign-in and the hub link need ([roadmap](../../roadmap.md#9-finals)). What is left is the order inside the step: the brief's [Now, and after Go public](../track-finals.md#now-and-after-go-public) lists what needs nothing from #52 and can go first.
 
 ### P6. The plan issue
 The pack's issue exists (#172); the plan issue ("docs(briefs): Finals track: plan") does not, so nothing is blocked by it yet.
@@ -587,9 +587,3 @@ The pack's issue exists (#172); the plan issue ("docs(briefs): Finals track: pla
 - **Recommendation: A.** 0030 builds no module, and a label for none would be an empty one.
 
 *Refresh (#1310):* **Still open.**
-
-### P8. The hub link before Go public
-New in the refresh (#1310). Main raised it: the roadmap has Finals build on sign-in and rights (#52) and on the hub (step 11), which starts after #52; but the hub's pages already sign people in today through admin's Discord sign-in (the Games pages, #1297: `modules/games/src/pages/kit.ts:16`), and modules read a signed-in person's Discord id and name (`GET /internal/tenants/users/{user_id}`).
-- **A.** Build the hub link now on the sign-in the hub's pages use today (a row in the front door, the route, the unavailable state), as the Games pages did; it moves to the central sign-in with every other hub page when #52 lands. Until Go public it works where the hub is reachable (the venue, the tailnet).
-- **B.** Wait for #52 and step 11.
-- **Recommendation: A.** It needs nothing #52 adds except role ids (D18 C) and a public address, and the exit criterion's sign-up through the hub can then be shown at the venue. The roadmap's "Builds on" stays true: the link moves with the hub.
