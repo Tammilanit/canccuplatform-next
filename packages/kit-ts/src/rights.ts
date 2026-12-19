@@ -100,11 +100,18 @@ export class RightsChecker {
   async session(cookieHeader: string | undefined | null): Promise<Session> {
     const sessionId = sessionIdFromCookie(cookieHeader);
     if (sessionId === undefined) throw new NotSignedIn("sign in first");
-    const cached = this.cached(sessionId);
-    if (cached !== undefined) return cached;
-    const response = await this.admin.request("GET", "/api/admin/session", { sessionId });
-    const session = parse(response);
-    this.remember(sessionId, session);
+    let session = this.cached(sessionId);
+    if (session === undefined) {
+      const response = await this.admin.request("GET", "/api/admin/session", { sessionId });
+      session = parse(response);
+      this.remember(sessionId, session);
+    }
+    // Admin says `superadmin` only for a session bound to the platform (contracts/admin.md,
+    // Session and rights), so in a tenant's scope it is a cookie carried over from the superadmin
+    // hostname: no session there (#1301).
+    if (session.superadmin && currentTenant() !== undefined) {
+      throw new NotSignedIn("sign in on this event's hostname");
+    }
     return session;
   }
 

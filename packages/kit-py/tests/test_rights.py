@@ -13,6 +13,7 @@ from canccu_kit import (
     session_id_from_cookie,
 )
 from canccu_kit.bus import Event
+from canccu_kit.tenant import tenant_scope
 
 from .conftest import FakeAdmin, json_response
 
@@ -181,3 +182,24 @@ async def test_only_a_literal_true_makes_a_superadmin(admin: FakeAdmin) -> None:
     admin.handler = lambda r: json_response(200, {**session_body([]), "superadmin": "true"})
     with pytest.raises(MissingRight):
         await make(admin, Clock()).require_superadmin("canccu_session=s1")
+
+
+async def test_a_superadmin_session_is_refused_while_a_tenant_is_in_scope(
+    admin: FakeAdmin,
+) -> None:
+    # Admin says `superadmin` only for a session bound to the platform (contracts/admin.md), so on
+    # a tenant's hostname such a session is a cookie carried over from the superadmin hostname
+    # (#1301): it is no session there, also from the cache.
+    admin.handler = lambda r: json_response(200, {**session_body(["a.b"]), "superadmin": True})
+    rights = make(admin, Clock())
+    assert (await rights.session("canccu_session=s1")).superadmin is True
+    with tenant_scope("demo"):
+        with pytest.raises(NotSignedIn):
+            await rights.session("canccu_session=s1")
+        with pytest.raises(NotSignedIn):
+            await rights.check("canccu_session=s1", "a.b")
+        with pytest.raises(NotSignedIn):
+            await rights.require_superadmin("canccu_session=s1")
+    admin.handler = lambda r: json_response(200, session_body(["a.b"]))
+    with tenant_scope("demo"):
+        assert (await rights.check("canccu_session=s2", "a.b")).user_id == "u1"

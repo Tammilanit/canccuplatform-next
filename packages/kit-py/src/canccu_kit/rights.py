@@ -100,12 +100,18 @@ class RightsChecker:
         session_id = session_id_from_cookie(cookie_header)
         if session_id is None:
             raise NotSignedIn("sign in first")
-        cached = self._cached(session_id)
-        if cached is not None:
-            return cached
-        response = await self._admin.request("GET", "/api/admin/session", session_id=session_id)
-        session = self._parse(response)
-        self._remember(session_id, session)
+        session = self._cached(session_id)
+        if session is None:
+            response = await self._admin.request(
+                "GET", "/api/admin/session", session_id=session_id
+            )
+            session = self._parse(response)
+            self._remember(session_id, session)
+        # Admin says `superadmin` only for a session bound to the platform (contracts/admin.md,
+        # Session and rights), so in a tenant's scope it is a cookie carried over from the
+        # superadmin hostname: no session there (#1301).
+        if session.superadmin and current_tenant() is not None:
+            raise NotSignedIn("sign in on this event's hostname")
         return session
 
     def _parse(self, response: Any) -> Session:
