@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-tenants"
 version = "0.1.0"
-description = "CanccuPlatform tenants module: registry, hostnames, venues, access settings, flags, audit log."
+description = "LANstage tenants module: registry, hostnames, venues, access settings, flags, audit log."
 requires-python = ">=3.12"
 dependencies = [
   "canccu-kit[starlette] @ file:../../packages/kit-py",

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-bot"
 version = "0.1.0"
-description = "CanccuPlatform bot module: the Discord client pool, its connections and health."
+description = "LANstage bot module: the Discord client pool, its connections and health."
 requires-python = ">=3.12"
 dependencies = [
   "canccu-kit[starlette] @ file:../../packages/kit-py",

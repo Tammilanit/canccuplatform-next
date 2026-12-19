@@ -58,7 +58,10 @@ const tapOffline = async (page, context) => {
   await page.click(".canccu-front__card form button");
 };
 
-// [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says.
+// The platform's poster: the product's name (0035) and the organisers' line.
+const POSTER = ["LANstage", "Organisers and crew sign in here"];
+
+// [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says (one or a list).
 const SHOTS = [
   [
     "sign-in-signed-out",
@@ -89,13 +92,13 @@ const SHOTS = [
     "sign-in-no-event",
     "/admin/sign-in",
     DESK,
-    { cookie: null, host: NO_EVENT, text: "Organisers and crew sign in here" },
+    { cookie: null, host: NO_EVENT, text: POSTER },
   ],
   [
     "sign-in-no-event-phone",
     "/admin/sign-in",
     PHONE,
-    { cookie: null, host: NO_EVENT, text: "Organisers and crew sign in here" },
+    { cookie: null, host: NO_EVENT, text: POSTER },
   ],
   // An organiser page of an event whose organiser opened it only on the venue's network (#778).
   [
@@ -365,7 +368,8 @@ try {
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => undefined);
       const shown = await page.evaluate(() => document.body.innerText);
-      if (!shown.includes(o.text)) throw new Error(`does not say "${o.text}"`);
+      for (const t of [o.text].flat())
+        if (!shown.includes(t)) throw new Error(`does not say "${t}"`);
       if (viewport.width === PHONE.width) {
         const height = await page.evaluate(
           () => document.documentElement.scrollHeight,

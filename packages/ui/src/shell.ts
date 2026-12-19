@@ -260,8 +260,8 @@ export interface FrontOptions extends DocumentOptions {
   privacy?: string;
 }
 
-/** The platform's own name, on a front door no event claims; renamed at the switch (AGENTS.md). */
-const PLATFORM_NAME = "CanccuPlatform";
+/** The product's name, on a front door no event claims (docs/decisions/0035-the-product-is-lanstage.md). */
+const PLATFORM_NAME = "LANstage";
 
 /** The event's poster: its logo, name, dates and venue. */
 function eventPoster(e: EventInfo, logoUrl: string | undefined, now: Date): Html {

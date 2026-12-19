@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-kit"
 version = "0.1.0"
-description = "Shared plumbing for CanccuPlatform modules: bus, health, settings, rights, errors, logging."
+description = "Shared plumbing for LANstage modules: bus, health, settings, rights, errors, logging."
 requires-python = ">=3.12"
 dependencies = [
   "valkey==6.2.0",

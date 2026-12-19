@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-agenda"
 version = "0.1.0"
-description = "CanccuPlatform agenda module: the run-of-show, its kinds, now and next."
+description = "LANstage agenda module: the run-of-show, its kinds, now and next."
 requires-python = ">=3.12"
 dependencies = [
   "canccu-kit[starlette] @ file:../../packages/kit-py",

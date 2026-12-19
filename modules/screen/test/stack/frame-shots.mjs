@@ -39,6 +39,12 @@ export async function untouched({ demo, open, at, shot, cookie }, view, size) {
   await page.waitForSelector(ready[view] ?? `.canccu-frame--${view}`);
   await page.waitForTimeout(300);
   if (view === "pairing") await expiryLast(page);
+  // Refused before any state, the screen knows no event, so its header names the product (0035).
+  if (view === "refused") {
+    const mark = await page.textContent(".canccu-frame__event");
+    if (mark !== "LANstage")
+      throw new Error(`the refused frame's header says "${mark}", not LANstage`);
+  }
   await shot(nameOf("default", view, size), page);
   await close();
 }
