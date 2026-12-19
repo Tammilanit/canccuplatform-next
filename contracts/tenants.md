@@ -252,6 +252,9 @@ On the superadmin hostname only; on any other hostname these paths answer 404 `n
 - **Series:** `GET`, `POST /api/tenants/series`; `PATCH /api/tenants/series/{series_id}`.
 - **Users:** `GET /api/tenants/users?q=` (find a user by name or Discord id); `DELETE /api/tenants/users/{user_id}`.
 - **Superadmins:** `GET /api/tenants/superadmins`; `PUT`, `DELETE /api/tenants/superadmins/{user_id}`. Removing the last one is 409 `last_superadmin`. The first superadmin is set from a shell on the VM (setup).
+  - **The shell** (additive, #1301): `docker compose -f deploy/compose.yml exec tenants python -m canccu_tenants superadmin add --discord-id <id> --name <name>`, audited as `system` (`tenants.superadmin.added`). It takes a Discord id, because users live in admin until #150; the person's first sign-in on the superadmin hostname gives the row their platform user id.
+  - **Who `PUT` may add** (additive, #1301): someone who signed in on the superadmin hostname with Discord two-factor on; anyone else the platform knows is 409 `mfa_required`, an unknown id 404 `not_found`. Adding and removing are audited as `tenants.superadmin.added` and `tenants.superadmin.removed`.
+  - **Admin's record** (additive, #1301; until #52 and #150): admin's sign-in on the superadmin hostname records each person here with `POST /internal/tenants/superadmins/sign-in` (`user_id`, `discord_user_id`, `name`, `mfa_enabled`), which keeps their row and answers their `superadmin` and `mfa_enabled`; admin then makes a session only for a superadmin with two-factor. For every lookup of such a session admin reads `GET /internal/tenants/superadmins/{user_id}`, so a removed superadmin is signed out of the platform. Both answer only admin's service identity (403 `service_forbidden`); internal network only.
 - **Audit:** `GET /api/tenants/audit`.
 
 ## Rights

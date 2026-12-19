@@ -52,3 +52,36 @@ for ended in (player, lead):
     assert call("GET", "/api/admin/session", cookie=ended["session"])[0] == 401
 print("dev sign-in: player and crew lead signed in, revoked")
 PY
+
+# The superadmin hostname (#1301), where CI's stack names one (deploy/compose.ci.yml): through Caddy
+# from Docker's gateway it answers nothing but 403, and from a tailnet client only its sign-in.
+sa=$(docker compose "${compose[@]}" exec -T admin printenv CANCCU_SUPERADMIN_HOSTNAME || true)
+if [ -n "$sa" ]; then
+  echo "-- the superadmin hostname refuses a client off the tailnet through Caddy"
+  code=$(curl -sS -o "$t/sa.json" -w '%{http_code}' -H "host: $sa" "$base/admin/sign-in")
+  cat "$t/sa.json"; echo
+  [ "$code" = 403 ] && jq -e '.error.code == "not_on_tailnet"' "$t/sa.json"
+  echo "-- on the tailnet it shows its own sign-in, and nothing else of admin's"
+  docker compose "${compose[@]}" exec -T -e SA="$sa" admin python - <<'PY'
+import os
+import urllib.error
+import urllib.request
+
+
+def get(path):
+    headers = {"host": os.environ["SA"], "x-forwarded-for": "100.101.102.103"}
+    request = urllib.request.Request("http://127.0.0.1:8080" + path, headers=headers)
+    try:
+        with urllib.request.urlopen(request) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+status, page = get("/sign-in")
+assert status == 200 and "Superadmin sign-in" in page, (status, page[:200])
+assert get("/people")[0] == 404
+assert get("/api/admin/session")[0] == 401
+print("superadmin hostname: its sign-in on the tailnet, 404 for admin's other pages")
+PY
+fi

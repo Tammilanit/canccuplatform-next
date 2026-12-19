@@ -48,7 +48,8 @@ with tenant_scope("demo"):
 # Rights: checks the canccu_session cookie against GET /api/admin/session, cached ≤ 30 s;
 # rights.forget_session(session_id) drops one session at once (admin calls it on sign-out)
 # rights.require_superadmin(cookie) is the session only when admin says `superadmin: true`
-# (a module's superadmin paths, answered on the superadmin hostname only)
+# (a module's superadmin paths, answered on the superadmin hostname only). Such a session is
+# bound to the platform: while a tenant is in scope, every rights call refuses it (NotSignedIn).
 # With `service`, a request carrying an acting token (x-canccu-acting) beside the bot's service
 # identity is the person's, for the tenant in scope: rights.from_headers(request.headers) and
 # require_right take it (contracts/admin.md, The acting token); never cached, and refused

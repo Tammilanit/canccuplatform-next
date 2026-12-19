@@ -43,6 +43,8 @@ const DRAFT = "demo-draft.localhost";
 const VENUE_ONLY = "demo-venue-only.localhost"; // its pages open only at a venue CI is not at
 // Its organiser chose "Only from the venue's network" (#778), and CI is not at its venue.
 const RESTRICTED = "demo-restricted.localhost";
+// The superadmin hostname (deploy/compose.ci.yml): its own sign-in, over the tailnet (#1301).
+const SUPERADMIN = "superadmin.localhost";
 // A well-formed code: the pages that answer before the code is checked never read it.
 const ANY_CODE = "/notify/check-in?p=arrival&c=AAAAAAAAAAAAAAAAAAAAAA";
 const FRESH = "@fresh"; // a code fetched right before the shot
@@ -96,6 +98,19 @@ const SHOTS = [
     "/admin/sign-in",
     PHONE,
     { cookie: null, host: NO_EVENT, text: "Organisers and crew sign in here" },
+  ],
+  // The platform's front door on the superadmin hostname (#1301): no event, Discord with two-factor.
+  [
+    "sign-in-superadmin",
+    "/admin/sign-in",
+    DESK,
+    { cookie: null, host: SUPERADMIN, text: "Superadmin sign-in" },
+  ],
+  [
+    "sign-in-superadmin-phone",
+    "/admin/sign-in",
+    PHONE,
+    { cookie: null, host: SUPERADMIN, text: "Superadmin sign-in" },
   ],
   // An organiser page of an event whose organiser opened it only on the venue's network (#778).
   [

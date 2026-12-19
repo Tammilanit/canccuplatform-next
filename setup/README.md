@@ -57,6 +57,9 @@ The stack's `files` volume (`deploy/compose.yml`) holds every module's files: `/
    - health answers from an allowed address and is still blocked from others (IPv4 and IPv6);
    - `sudo ufw status` is unchanged.
 
+## The first superadmin
+The platform's first superadmin is set from a shell on the host (contracts/tenants.md, Superadmin), after `CANCCU_SUPERADMIN_HOSTNAME` is in `deploy/.env` and the stack runs: `docker compose -f deploy/compose.yml exec tenants python -m canccu_tenants superadmin add --discord-id <Discord id> --name <name>`. They then sign in on `https://<superadmin hostname>/admin/sign-in` over Tailscale with Discord two-factor on, and add the next superadmins there. On a dev server: [docs/operations/dev-server.md](../docs/operations/dev-server.md#superadmin-over-tailscale).
+
 ## Auto-deploy
 In dev mode the host follows main: every merge reaches it a few minutes later, with a health check and a way back. The host pulls; nothing connects to it, so it needs no inbound port and works behind the firewall and Tailscale.
 
