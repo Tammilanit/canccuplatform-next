@@ -65,8 +65,13 @@ async def run(args: argparse.Namespace) -> str:
                 return await dev_hostnames(db, args.hosts)
             except dev_seed.Refused as exc:
                 raise SystemExit(f"refused: {exc}") from exc
-        user_id = await seed.add_superadmin(db, args.discord_id, args.name)
-        return f"superadmin {user_id}; the superadmin paths open once sign-in reports Discord 2FA"
+        await seed.add_superadmin(db, args.discord_id, args.name)
+        # Not the row's id: it is replaced by the platform user id at the first sign-in there.
+        where = f"https://{e.superadmin_host}/admin/sign-in" if e.superadmin_host else "(unset)"
+        return (
+            f"Discord id {args.discord_id} is a superadmin. Sign in on the superadmin hostname"
+            f" {where} over Tailscale, with Discord two-factor on."
+        )
     finally:
         await db.close()
 

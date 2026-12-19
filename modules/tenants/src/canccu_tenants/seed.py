@@ -78,8 +78,9 @@ async def seed_demo(db: Db, files: core.Files, profile: Path, platform_domain: s
 
 
 async def add_superadmin(db: Db, discord_id: str, name: str) -> str:
-    """`mfa_enabled` stays false until sign-in reports Discord two-factor (#52), so the
-    superadmin paths stay closed until then."""
+    """The shell's way to the first superadmin (contracts/tenants.md, Superadmin). Users live in
+    admin until #150, so the row gets an id of its own; their first sign-in on the superadmin
+    hostname adopts the platform user id and records Discord two-factor (superadmins.py)."""
     async with db.platform() as conn:
         user_id = await conn.fetchval(
             "INSERT INTO users (id, discord_id, name, superadmin, audit_ref)"
