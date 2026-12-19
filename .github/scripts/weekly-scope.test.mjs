@@ -31,6 +31,7 @@ test("the comparison's own files take them, the stack's action at any depth", ()
   for (const path of [
     ".github/workflows/weekly.yml",
     ".github/scripts/screenshot-compare.mjs",
+    ".github/scripts/weekly-rerun.mjs",
     ".github/actions/demo-stack-up/action.yml",
     ".github/actions/demo-stack-up/lib/cache.sh",
   ])
