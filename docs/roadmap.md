@@ -45,6 +45,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-19: Not scheduled yet names the Info screens edition, LANstage's general modules as an info screen system for any venue or organisation, as a later possible stage: what it reuses, what it would need, its name, and how it starts and keeps the door open until then (#1319).
 - 2026-12-19: the product is LANstage: step 15's switch renames this repo `lanstage`, not `canccuplatform` ([0035](decisions/0035-the-product-is-lanstage.md), amending 0017's repo name; #1316).
 - 2026-12-19: where steps 7–15 stand after Games, and the product owner's order of 2026-12-19: steps 7 and 8 close together (step 8 is built, #1261–#1267); step 10 runs before step 9, which waits for Go public's sign-in (#52); step 10 lists its issues, its next event and venues are built in Go public (#1305, #1306); step 12 keeps what the screen work of steps 3–8 left; step 14 drops the theme and keeps only Renovate or Dependabot of its auditing, since the audit jobs run weekly; step 7's casual rosters wait under Not scheduled yet; the tracker names the milestones as they are; Go public says what blocks it and what it unblocks (#1307).
 - 2026-12-17: the product owner's new order: the parallel tracks Games, Finals, the phone App and Cast become steps 8, 9, 11 and 13, and Games comes before Admin operations; Admin operations, Feeds and LAN display, Hardening and Dress rehearsal and switch become steps 10, 12, 14 and 15, their briefs renamed to match; the phone App starts after Go public's HTTPS and sign-in (#51, #52); Go public (#166) is the only parallel track; the Themes track (#785) is done (#1259).
@@ -281,6 +282,16 @@ Order rationale: Screen consumes pizza, tournament and bot events, so Screen cor
 - **Later, or in the backlog** ([0022](decisions/0022-product-vision.md)): a director desk, game-aware voice lobbies, quests, a dry run, one standings table, LFG inside Games, casual sessions in Tournament (the rosters and rounds for casual play, [0030](decisions/0030-finals-integrated-one-tourney-core.md); see step 7); sponsors and a load harness for the large event.
 - **Mini tournaments for any game in the catalogue** ([0031](decisions/0031-mini-tournaments-after-v1-day-schedules.md)): run by the players like Finals, in Tournament on the tourney core, with each game's competition rules from Games (team size, teams per match, a default format). After version 1; the core is built fully general in step 7, so adding them is cheap.
 - **Voices** (text to speech, pluggable providers, cached by text; a local provider by default so a small event needs no account). It follows Moments when time allows.
+- **An Info screens edition** (the product owner, 2026-12-19): LANstage's general modules sold or offered as an info screen system for any venue or organisation, not only LAN events. A later possible stage, not a step yet.
+  - **What it reuses:** the general modules. Screen (player, zones, layouts, playlists, schedules, widgets, kiosk pairing, the fit rules, PowerPoint and video), Moments, Agenda, Notify, Theming, Tenants and Admin; Pizza, Voices and Cast where they fit. The LAN modules (bot, games, tournament, matches, finals) stay off by feature flag.
+  - **What it would need:**
+    1. sign-in beyond Discord (email, Google, Microsoft), on the built provider seam ([contracts/admin.md](../contracts/admin.md#sign-in-providers), Sign-in providers);
+    2. an always-on customer beside the event with a start, an end and an archive: retention, the alert window and the hub assume events end;
+    3. a neutral preset: words, default layouts and demo data without LAN terms;
+    4. the signage features it lacks: calendar feeds, weather, RSS and news, social feeds, managing many screens across sites;
+    5. the player's behaviour offline: the roadmap does not plan an offline-first player today ([0022](decisions/0022-product-vision.md)); this edition would decide again.
+  - **Its name:** LANstage stays the LAN edition; the general edition's name is decided with it.
+  - **How it starts:** like any step, with a research pack and the product owner's plan ([0023](decisions/0023-step-design-briefs.md), [0026](decisions/0026-briefs-are-research-packs.md)). Until then, the door stays open cheaply: no LAN-only words in the general modules' contracts; sign-in only through providers; an always-on customer kept in mind when step 10's venues and series work is planned.
 
 ## Open questions
 - **Domain and DNS:** who provides the platform domain and a DNS API token for DNS-01 certificates. Blocks HTTPS, #5 and step 2b items 4–5.
