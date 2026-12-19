@@ -102,9 +102,7 @@ class RightsChecker:
             raise NotSignedIn("sign in first")
         session = self._cached(session_id)
         if session is None:
-            response = await self._admin.request(
-                "GET", "/api/admin/session", session_id=session_id
-            )
+            response = await self._admin.request("GET", "/api/admin/session", session_id=session_id)
             session = self._parse(response)
             self._remember(session_id, session)
         # Admin says `superadmin` only for a session bound to the platform (contracts/admin.md,
