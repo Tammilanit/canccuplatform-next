@@ -6,6 +6,9 @@ set -uo pipefail
 # Split so this file does not contain the patterns it forbids.
 old="c""p"
 OLD="C""P"
+# The working name (0036), split for the same reason.
+w="c""anccu"
+W="C""ANCCU"
 
 if [ "${1:-}" = "--self-test" ]; then
   self=$(cd "$(dirname "$0")" && pwd)/check-naming
@@ -18,7 +21,7 @@ if [ "${1:-}" = "--self-test" ]; then
     if [ "$rc" = "$2" ]; then echo "ok   $1"; else echo "FAIL $1 (exit $rc, want $2)"; fail=1; fi
     git rm -rqf . >/dev/null; rm -rf "${t:?}"/*
   }
-  expect "clean tree passes" 0 a.txt "CANCCU_MODULE=hello @canccu/kit canccu_kit canccu-ui"
+  expect "clean tree passes" 0 a.txt "LANSTAGE_MODULE=hello @lanstage/kit lanstage_kit lanstage-ui"
   expect "env var fails" 1 a.txt "${OLD}_MODULE=hello"
   expect "npm scope fails" 1 a.json "\"@${old}/kit\": \"file:../kit\""
   expect "python import fails" 1 a.py "from ${old}_kit import x"
@@ -33,6 +36,14 @@ if [ "${1:-}" = "--self-test" ]; then
   expect "docs/plans is history" 0 docs/plans/issue-1.md "${OLD}_MODULE and @${old}/kit"
   expect "other docs are checked" 1 docs/a.md "${OLD}_MODULE"
   expect "file names are checked" 1 "src/${old}_kit/a.py" "x = 1"
+  expect "working name fails" 1 a.css ".${w}-button { }"
+  expect "working name in another case fails" 1 a.md "the C${w#c} stack and ${W}_MODULE"
+  expect "working name in docs/plans fails" 1 docs/plans/issue-1.md "${w}_kit"
+  expect "working name file fails" 1 "src/${w}_kit/a.py" "x = 1"
+  expect "legacy repo names pass" 0 a.md "${w}bot ${w}signage ${w}manager ${w}docs ${w}stream ${W}SIGNAGE_URL ${w}platform-next"
+  expect "dispatcher names pass" 0 a.sh "${w}-dispatcher \$${W}_RUN ${w}.run=1"
+  expect "a listed exception passes" 0 docs/legacy-inventory/a.md "${W}_DATABASE_URL"
+  expect "a legacy name does not hide another use" 1 a.md "${w}bot and ${w}_kit"
   exit "$fail"
 fi
 
@@ -46,7 +57,32 @@ grep -qE -- "$pattern" </dev/null; [ $? -le 1 ] || { echo "check-naming: bad pat
 hits=$(git ls-files -z -- . ':!docs/plans/' | xargs -0 -r grep -nIE -- "$pattern")
 names=$(git ls-files -- . ':!docs/plans/' | grep -E -- "$pattern")
 if [ -n "$hits$names" ]; then
-  echo "check-naming: the old prefix is used; rename to canccu (docs/decisions/0017-naming.md):"
+  echo "check-naming: the old prefix is used; rename to lanstage (docs/decisions/0017-naming.md):"
+  [ -n "$names" ] && printf '%s\n' "$names"
+  [ -n "$hits" ] && printf '%s\n' "$hits"
+  exit 1
+fi
+
+# The working name (0036): any use, in any case, in a name or a line, docs/plans included. Allowed
+# are the legacy repos' names (this repo's own until the switch among them) and the dispatcher's
+# names, a separate product; the files listed below are wholly exempt.
+keep="${w}(bot|signage|manager|docs|stream|platform)|${W}(BOT|SIGNAGE|MANAGER|DOCS|STREAM)"
+keep="$keep|${w}-dispatcher|${W}_RUN|${w}\\.run"
+exempt=(
+  ':!docs/legacy-inventory/'                       # the legacy repos, as they are
+  ':!docs/decisions/0017-naming.md'                # the records of the name itself
+  ':!docs/decisions/0035-the-product-is-lanstage.md'
+  ':!docs/decisions/0036-internal-names-are-lanstage.md'
+  ':!docs/operations/rename-to-lanstage.md'        # the runbook and the tools that rename
+  ':!setup/rename-env-to-lanstage'
+  ':!setup/test-rename-env.sh'
+  ':!deploy/postgres/roles.sql'
+)
+working() { perl -ne "print if s/(?:$keep)//gr =~ /$w/i"; }
+hits=$(git ls-files -z -- . "${exempt[@]}" | xargs -0 -r grep -nIi -- "$w" | working)
+names=$(git ls-files -- . "${exempt[@]}" | working)
+if [ -n "$hits$names" ]; then
+  echo "check-naming: the working name is used; rename to lanstage (docs/decisions/0036-internal-names-are-lanstage.md):"
   [ -n "$names" ] && printf '%s\n' "$names"
   [ -n "$hits" ] && printf '%s\n' "$hits"
   exit 1

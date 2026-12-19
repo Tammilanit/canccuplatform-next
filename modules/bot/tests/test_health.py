@@ -5,11 +5,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_kit import Health
+from lanstage_kit import Health
 from fakes import MemoryKeys
 
-from canccu_bot.checks import discord_checks
-from canccu_bot.status import StatusBoard
+from lanstage_bot.checks import discord_checks
+from lanstage_bot.status import StatusBoard
 
 SHARED = "100000000000000002"
 

@@ -4,7 +4,7 @@
  * finalist feed (`finalist_cards`, #948) show the same card. The MVP and best-play badges join when
  * awards exist (#128); the motto is a profile field that does not exist yet and has no slot here.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { standingsOf } from "./points.js";
 import { place } from "./screen-extras.js";
 

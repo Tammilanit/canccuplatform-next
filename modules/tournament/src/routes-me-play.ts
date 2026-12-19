@@ -5,7 +5,7 @@
  * none) until it is scored: the player should be in its room now.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { member } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { loadSession } from "./store.js";

@@ -11,7 +11,7 @@ import pytest
 from conftest import BOT_ADMIN_KEY, START, World, owner_and_member
 from test_internal_settings import signed
 
-from canccu_admin.acting import BOT_ADMIN_HEADER
+from lanstage_admin.acting import BOT_ADMIN_HEADER
 
 MINT = "/internal/admin/acting-tokens"
 SESSION = "/internal/admin/acting-session"
@@ -39,7 +39,7 @@ async def redeem(
     world: World, token: str, caller: str = "pizza", tenant: str = "demo"
 ) -> tuple[int, Any]:
     r = await world.internal.get(
-        SESSION, params={"tenant_id": tenant}, headers={**signed(caller), "x-canccu-acting": token}
+        SESSION, params={"tenant_id": tenant}, headers={**signed(caller), "x-lanstage-acting": token}
     )
     return r.status_code, r.json()
 
@@ -162,7 +162,7 @@ async def test_a_person_removed_after_the_mint_acts_no_more(people: World) -> No
 async def test_an_unsigned_session_read_is_refused(people: World) -> None:
     token = await mint(people)
     r = await people.internal.get(
-        SESSION, params={"tenant_id": "demo"}, headers={"x-canccu-acting": token}
+        SESSION, params={"tenant_id": "demo"}, headers={"x-lanstage-acting": token}
     )
     assert r.status_code == 401
 

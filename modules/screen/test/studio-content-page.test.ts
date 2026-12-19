@@ -16,7 +16,7 @@ const win = globalThis as unknown as Window;
 const { document } = win;
 // A plain script has no types, so the path stays a value rather than a module to look up.
 const SCRIPT = "../static/studio-content.js";
-const ASSET = "application/x-canccu-asset";
+const ASSET = "application/x-lanstage-asset";
 const c: ViewContext = {
   t: translator("en"),
   rights: new Set(["screen.content.read", "screen.content.write"]),
@@ -96,7 +96,7 @@ beforeEach(async () => {
     }),
   ).replace(/<img[^>]*>/g, "");
   Object.assign(win, {
-    canccuStudio: studio,
+    lanstageStudio: studio,
     XMLHttpRequest: FakeXhr,
     fetch: () => Promise.resolve({ ok: false }),
   });
@@ -140,8 +140,8 @@ describe("the file inputs", () => {
     it(`for ${name} take the keyboard's focus, visually hidden, not hidden`, () => {
       const input = document.querySelector(selector) as HTMLInputElement;
       expect(input.hidden).toBe(false);
-      expect(input.classList.contains("canccu-studio-file")).toBe(true);
-      expect(input.closest("label")?.classList.contains("canccu-button")).toBe(true);
+      expect(input.classList.contains("lanstage-studio-file")).toBe(true);
+      expect(input.closest("label")?.classList.contains("lanstage-button")).toBe(true);
       input.focus();
       expect(document.activeElement).toBe(input);
     });
@@ -204,7 +204,7 @@ describe("a library card dragged over the upload band", () => {
   it("is not taken for a link or a file", async () => {
     const card = { types: [ASSET, "text/uri-list"], uri: "http://localhost/files/poster.png" };
     expect(dragOn("dragover", card).defaultPrevented).toBe(false);
-    expect(band().classList.contains("canccu-is-active")).toBe(false);
+    expect(band().classList.contains("lanstage-is-active")).toBe(false);
     dragOn("drop", card);
     await settle();
     const url = document.querySelector("[data-add-link] [name=url]") as HTMLInputElement;

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from canccu_kit.testing import assert_tenant_isolation
+from lanstage_kit.testing import assert_tenant_isolation
 from conftest import Env, at
 from test_items import add
 from test_undo import undo_id

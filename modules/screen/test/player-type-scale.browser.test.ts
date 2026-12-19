@@ -89,8 +89,8 @@ function dashboard(boxes: typeof DASHBOARD) {
 function offScale(): string[] {
   const steps = [3.4, 4, 4.4, 5.5, 8, 16];
   const out: string[] = [];
-  for (const w of document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget")) {
-    const u = parseFloat(getComputedStyle(w).getPropertyValue("--canccu-u"));
+  for (const w of document.querySelectorAll<HTMLElement>(".lanstage-region > .lanstage-widget")) {
+    const u = parseFloat(getComputedStyle(w).getPropertyValue("--lanstage-u"));
     const walk = document.createTreeWalker(w, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
       const el = n.parentElement;
@@ -129,17 +129,17 @@ describe.skipIf(browser === undefined)(
     it("keeps a theme's rem size off a box's heading", async () => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
       const css =
-        "@layer canccu-theme { .canccu-widget .canccu-widget__title { font-size: 1.875rem; } }";
+        "@layer lanstage-theme { .lanstage-widget .lanstage-widget__title { font-size: 1.875rem; } }";
       const page = await screenPage(browser, code, [2560, 1440], Date.parse(STATE.time), css);
       try {
         await draw(page, dashboard(DASHBOARD));
         const sizes = await page.evaluate(() =>
           [
             ...document.querySelectorAll<HTMLElement>(
-              ".canccu-region--voice .canccu-widget__title",
+              ".lanstage-region--voice .lanstage-widget__title",
             ),
           ].map((t) => {
-            const u = parseFloat(getComputedStyle(t).getPropertyValue("--canccu-u"));
+            const u = parseFloat(getComputedStyle(t).getPropertyValue("--lanstage-u"));
             return parseFloat(getComputedStyle(t).fontSize) / u;
           }),
         );
@@ -163,8 +163,8 @@ describe.skipIf(browser === undefined)(
       const page = await screenPage(browser, code, [1920, 1080], Date.parse(STATE.time), await plainCss()); // prettier-ignore
       try {
         await draw(page, state);
-        const got = await page.$eval(".canccu-widget--logo .canccu-widget__name", (n) => {
-          const u = parseFloat(getComputedStyle(n).getPropertyValue("--canccu-u"));
+        const got = await page.$eval(".lanstage-widget--logo .lanstage-widget__name", (n) => {
+          const u = parseFloat(getComputedStyle(n).getPropertyValue("--lanstage-u"));
           const fits = n.scrollWidth <= n.clientWidth;
           return { size: (parseFloat(getComputedStyle(n).fontSize) / u).toFixed(2), fits };
         });
@@ -179,18 +179,18 @@ describe.skipIf(browser === undefined)(
     // step is the box's token, which the layout itself does not have (the guard saw 0 px).
     it("steps every heading to meta, not to nothing, when a graph's heading does not fit", async () => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
-      const wide = ".canccu-widget__head > .canccu-widget__title { letter-spacing: 1.5em; }";
-      const css = await plainCss(`@layer canccu-theme { ${wide} }`);
+      const wide = ".lanstage-widget__head > .lanstage-widget__title { letter-spacing: 1.5em; }";
+      const css = await plainCss(`@layer lanstage-theme { ${wide} }`);
       const page = await screenPage(browser, code, [1920, 1080], Date.parse(STATE.time), css);
       try {
         await draw(page, dashboard(DASHBOARD));
         await page.waitForTimeout(300);
         await draw(page, dashboard(DASHBOARD));
         const sizes = await page.evaluate(() =>
-          [...document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget .canccu-widget__title")]
+          [...document.querySelectorAll<HTMLElement>(".lanstage-region > .lanstage-widget .lanstage-widget__title")]
             .filter((t) => t.checkVisibility())
             .map((t) => {
-              const u = parseFloat(getComputedStyle(t).getPropertyValue("--canccu-u"));
+              const u = parseFloat(getComputedStyle(t).getPropertyValue("--lanstage-u"));
               return (parseFloat(getComputedStyle(t).fontSize) / u).toFixed(2);
             }),
         ); // prettier-ignore
@@ -206,10 +206,10 @@ describe.skipIf(browser === undefined)(
 /** The named rows and whether "Other games" shows, of each list box drawn now. */
 function rowsOf(): Record<string, [number, boolean]> {
   const out: Record<string, [number, boolean]> = {};
-  for (const w of document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget")) {
-    const rows = [...w.querySelectorAll<HTMLElement>(".canccu-widget__row")].filter((r) => r.checkVisibility()); // prettier-ignore
+  for (const w of document.querySelectorAll<HTMLElement>(".lanstage-region > .lanstage-widget")) {
+    const rows = [...w.querySelectorAll<HTMLElement>(".lanstage-widget__row")].filter((r) => r.checkVisibility()); // prettier-ignore
     if (rows.length === 0) continue;
-    const others = rows.some((r) => r.classList.contains("canccu-widget__row--others"));
+    const others = rows.some((r) => r.classList.contains("lanstage-widget__row--others"));
     out[w.parentElement?.className.split("--")[1] ?? ""] = [rows.length - (others ? 1 : 0), others];
   }
   return out;
@@ -250,7 +250,7 @@ describe.skipIf(browser === undefined)(
           expect(lists.right_now).toEqual([2, true]);
           expect(lists.voice).toEqual([6, false]);
           // Top games' peak column stays out of a 4-column box, leaving the name its room (C2).
-          const peaks = await page.$$eval(".canccu-widget--top_games .canccu-widget__peak", (p) => p.filter((e) => getComputedStyle(e).display !== "none").length); // prettier-ignore
+          const peaks = await page.$$eval(".lanstage-widget--top_games .lanstage-widget__peak", (p) => p.filter((e) => getComputedStyle(e).display !== "none").length); // prettier-ignore
           expect(peaks).toBe(0);
           const state = withRooms(HERO_LISTS);
           const hero = state.regions.find((r) => r.id === "hero") as Region;

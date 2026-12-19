@@ -11,10 +11,10 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import SecretBox, ServiceIdentity
+from lanstage_kit import SecretBox, ServiceIdentity
 from conftest import KEY, NOW, Env
 
-from canccu_notify import checkin
+from lanstage_notify import checkin
 
 DISPLAY = "notify.checkin.display"
 PERIOD = int(NOW.timestamp()) // 30

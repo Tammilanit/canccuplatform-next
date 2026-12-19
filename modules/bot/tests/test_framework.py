@@ -15,17 +15,17 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import ACTING_HEADER, SERVICE_HEADER, ServiceIdentity, tenant_scope
+from lanstage_kit import ACTING_HEADER, SERVICE_HEADER, ServiceIdentity, tenant_scope
 from conftest import API, NOW, SHARED_ID, Env
 from trial import FLAG, TRIAL
 
-from canccu_bot.acting import ActingClient
-from canccu_bot.components import ComponentKeys
-from canccu_bot.framework import Command
-from canccu_bot.interactions import Interactions
-from canccu_bot.look import Look
-from canccu_bot.providers import secret_aad
-from canccu_bot.rest import RestClient
+from lanstage_bot.acting import ActingClient
+from lanstage_bot.components import ComponentKeys
+from lanstage_bot.framework import Command
+from lanstage_bot.interactions import Interactions
+from lanstage_bot.look import Look
+from lanstage_bot.providers import secret_aad
+from lanstage_bot.rest import RestClient
 
 KEY = b"bot-tests-service-key-0123456789abcdef"
 BOT_ADMIN = b"bot-tests-bot-admin-key-0123456789abcdef"
@@ -46,7 +46,7 @@ class Outside:
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.host == "admin":
-            assert request.headers["x-canccu-bot-admin-key"] == BOT_ADMIN.decode()
+            assert request.headers["x-lanstage-bot-admin-key"] == BOT_ADMIN.decode()
             ServiceIdentity("admin", KEY).require(request.headers[SERVICE_HEADER], ["bot"])
             who = json.loads(request.read())["discord_user_id"]
             if who == STRANGER:
@@ -311,12 +311,12 @@ async def test_a_module_refusing_the_token_is_logged_and_no_sign_in_reply(
 ) -> None:
     # #892: admin minted the token, so the person has an account; the module is at fault.
     world.outside.module_error = (401, "not_signed_in")
-    with caplog.at_level(logging.ERROR, logger="canccu_bot.acting"):
+    with caplog.at_level(logging.ERROR, logger="lanstage_bot.acting"):
         await run(world, command("announce", {"text": "x"}, user=CREW))
     assert world.shown["content"] == (
         "Demo Event is not reachable right now. Try again in a moment."
     )
-    [logged] = [r.getMessage() for r in caplog.records if r.name == "canccu_bot.acting"]
+    [logged] = [r.getMessage() for r in caplog.records if r.name == "lanstage_bot.acting"]
     assert all(said in logged for said in ("moments", "401", "not_signed_in"))
 
 

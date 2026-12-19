@@ -31,7 +31,7 @@ const studio = {
 };
 
 beforeAll(async () => {
-  Object.assign(win, { canccuStudio: studio });
+  Object.assign(win, { lanstageStudio: studio });
   ({ builder } = await import("../static/studio-playlist-editor.js"));
 });
 
@@ -73,10 +73,10 @@ describe("the editor's item rows", () => {
     it(`shows no literal "null" in the item row of ${name}`, () => {
       const box = win.document.createElement("div");
       builder(box, doc, true, LIBRARY);
-      const row = box.querySelector("li.canccu-studio-item");
+      const row = box.querySelector("li.lanstage-studio-item");
       expect(row).not.toBeNull();
       expect(row?.textContent).not.toContain("null");
-      expect(row?.querySelector(".canccu-studio-item__tools")).not.toBeNull();
+      expect(row?.querySelector(".lanstage-studio-item__tools")).not.toBeNull();
     });
   }
 });
@@ -101,7 +101,7 @@ function editor(doc: ReturnType<typeof playlist>) {
   return box;
 }
 const rowsOf = (box: HTMLElement) => [
-  ...box.querySelectorAll<HTMLElement>("li.canccu-studio-item"),
+  ...box.querySelectorAll<HTMLElement>("li.lanstage-studio-item"),
 ];
 const reopened = (url: unknown) => {
   const u = new URL(String(url), "http://localhost");
@@ -114,7 +114,7 @@ const SAME = [
 
 describe("saving", () => {
   const edit = (box: HTMLElement) => {
-    const name = box.querySelector(".canccu-studio-builder__settings input") as HTMLInputElement;
+    const name = box.querySelector(".lanstage-studio-builder__settings input") as HTMLInputElement;
     name.value = "Renamed";
     name.dispatchEvent(new win.Event("input"));
   };
@@ -165,11 +165,11 @@ describe("dragging a row", () => {
 
   it("starts at its handle only, so text in its fields can be selected", () => {
     const [row] = rowsOf(editor(regular()));
-    const handle = row?.querySelector(".canccu-studio-item__handle") as HTMLElement;
+    const handle = row?.querySelector(".lanstage-studio-item__handle") as HTMLElement;
     expect(draggable(row)).not.toBe(true);
     expect(draggable(handle)).toBe(true);
     expect(dragStart(row?.querySelector("input") as HTMLElement)).not.toHaveBeenCalled();
-    expect(dragStart(handle)).toHaveBeenCalledWith("application/x-canccu-item", "0");
+    expect(dragStart(handle)).toHaveBeenCalledWith("application/x-lanstage-item", "0");
   });
 });
 
@@ -184,7 +184,7 @@ describe("the arrow buttons", () => {
     down.focus();
     down.click();
     const moved = rowsOf(box)[1];
-    expect(moved?.querySelector(".canccu-studio-item__title")?.textContent).toBe("poster.png");
+    expect(moved?.querySelector(".lanstage-studio-item__title")?.textContent).toBe("poster.png");
     expect(win.document.activeElement).toBe(arrow(moved, "playlist.move_down"));
     arrow(moved, "playlist.move_up").click();
     expect(win.document.activeElement).toBe(arrow(rowsOf(box)[0], "playlist.move_down"));

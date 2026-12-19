@@ -3,7 +3,7 @@
  * `primary`, `accent` and `scheme` to every colour token, under the contrast rules. Deterministic:
  * the golden tests pin its output, since a change here changes every simple theme's screenshots.
  */
-import { COLOR_TOKENS } from "@canccu/ui";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { contrastRatio } from "./contrast.js";
 import { FONT_PAIRS, pairFonts } from "./font-pairs.js";
 import type { LogoPlate } from "./logo-plate.js";

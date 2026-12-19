@@ -35,7 +35,7 @@ menu.querySelector = (sel) =>
 const page = new EventTarget();
 Object.assign(page, {
   visibilityState: "hidden",
-  querySelector: (sel) => (sel === ".canccu-menu" ? menu : null),
+  querySelector: (sel) => (sel === ".lanstage-menu" ? menu : null),
   querySelectorAll: () => [],
 });
 globalThis.document = page;

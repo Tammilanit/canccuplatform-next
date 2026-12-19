@@ -27,9 +27,9 @@ describe.skipIf(!DATABASE_URL)("a moved device finds its new home", () => {
       body: { current_tenant_id: tenant },
     });
   const home = (token: string, extra: Call = {}) =>
-    call(h, "GET", "/api/screen/device/home", { cookies: { canccu_device: token }, ...extra });
+    call(h, "GET", "/api/screen/device/home", { cookies: { lanstage_device: token }, ...extra });
   const probe = (token: string, host = "alpha.test") =>
-    call(h, "GET", "/api/screen/device/_probe", { host, cookies: { canccu_device: token } });
+    call(h, "GET", "/api/screen/device/_probe", { host, cookies: { lanstage_device: token } });
   const redeem = (transfer: string, extra: Call = {}) =>
     call(h, "POST", "/api/screen/device/transfer", {
       host: "beta.test",
@@ -62,7 +62,7 @@ describe.skipIf(!DATABASE_URL)("a moved device finds its new home", () => {
       action: "screen.device.transferred",
       target: { type: "device", id },
     });
-    const fresh = setCookie(redeemed, "canccu_device") ?? "";
+    const fresh = setCookie(redeemed, "lanstage_device") ?? "";
     expect(fresh).not.toBe("");
     expect(fresh).not.toBe(token);
     expect(String(redeemed.headers["set-cookie"])).toMatch(/HttpOnly; Secure; SameSite=Strict/);
@@ -102,7 +102,7 @@ describe.skipIf(!DATABASE_URL)("a moved device finds its new home", () => {
     const first = await home(token);
     const fresh = setCookie(
       await redeem(transferCode(first.json<{ url: string }>().url)),
-      "canccu_device",
+      "lanstage_device",
     );
     expect(fresh).toBeDefined();
     // The older code was made for the token that is superseded now.

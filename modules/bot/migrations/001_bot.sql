@@ -5,8 +5,8 @@
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_bot_app') THEN
-    CREATE ROLE canccu_bot_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_bot_app') THEN
+    CREATE ROLE lanstage_bot_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
@@ -15,7 +15,7 @@ $$;
 -- SecretBox, bound to the tenant and the application (aad bot:token:<tenant>:<application id>,
 -- bot:secret:…), so a value copied to another row does not open.
 CREATE TABLE IF NOT EXISTS bot_connections (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   mode text NOT NULL DEFAULT 'shared' CHECK (mode IN ('shared', 'own')),
   application_id text,
   bot_token text,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS bot_connections (
 -- One binding per event: the key is the tenant alone, so of two binds racing for one event only
 -- one can win (contracts/bot.md, Binding a guild).
 CREATE TABLE IF NOT EXISTS bot_bindings (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   guild_id text NOT NULL,
   guild_name text NOT NULL,
   application_id text NOT NULL,
@@ -63,16 +63,16 @@ CREATE TABLE IF NOT EXISTS bot_application_routes (
 
 ALTER TABLE bot_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_connections FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON bot_connections
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON bot_connections
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE bot_bindings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_bindings FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON bot_bindings
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON bot_bindings
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT USAGE ON SCHEMA public TO canccu_bot_app;
+GRANT USAGE ON SCHEMA public TO lanstage_bot_app;
 GRANT SELECT, INSERT, UPDATE, DELETE
-  ON bot_connections, bot_bindings, bot_guild_routes, bot_application_routes TO canccu_bot_app;
+  ON bot_connections, bot_bindings, bot_guild_routes, bot_application_routes TO lanstage_bot_app;

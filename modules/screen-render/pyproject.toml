@@ -3,7 +3,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "canccu-screen-render"
+name = "lanstage-screen-render"
 version = "0.1.0"
 description = "LANstage screen render job: PPTX and PDF decks to slide images, isolated."
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/canccu_screen_render"]
+packages = ["src/lanstage_screen_render"]
 
 [tool.ruff]
 line-length = 100
@@ -35,4 +35,4 @@ files = ["src"]
 pythonpath = ["src", "tests"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["canccu_screen_render", "decks"]
+known-first-party = ["lanstage_screen_render", "decks"]

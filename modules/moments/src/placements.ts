@@ -4,7 +4,7 @@
  * hidden, queued, or back after a higher moment ended). Events come at least once and to every
  * container, so a report that changes nothing writes nothing.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { passZone } from "./air.js";
 import type { PassEngine } from "./air.js";
 import { lockZone, pause, resume, saveSlot, slotsOn } from "./air-store.js";

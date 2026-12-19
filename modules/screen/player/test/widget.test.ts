@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { driftAt, FADE_MS } from "../src/display.js";
-import { legacyMotion } from "@canccu/ui";
+import { legacyMotion } from "@lanstage/ui";
 import { levelOf } from "../src/motion.js";
 import { countdownText, drawWidget, elapsedText, fillCountdowns, liveView } from "../src/widget.js";
 
@@ -10,11 +10,11 @@ const view = (over: Record<string, unknown>) => ({ qr: null, stale: false, empty
 describe("a widget on the screen", () => {
   it("carries its type, and the empty and stale states as the stable classes", () => {
     const w = drawWidget("ticker", null, view({ text: "Hi" }), []);
-    expect(w.className).toBe("canccu-widget canccu-widget--ticker");
-    expect(w.querySelector(".canccu-widget__line")?.textContent).toBe("Hi");
+    expect(w.className).toBe("lanstage-widget lanstage-widget--ticker");
+    expect(w.querySelector(".lanstage-widget__line")?.textContent).toBe("Hi");
     const gone = drawWidget("agenda_now", null, view({ empty: true, stale: true }), []);
-    expect(gone.classList.contains("canccu-is-empty")).toBe(true);
-    expect(gone.classList.contains("canccu-is-stale")).toBe(true);
+    expect(gone.classList.contains("lanstage-is-empty")).toBe(true);
+    expect(gone.classList.contains("lanstage-is-stale")).toBe(true);
   });
 
   it("draws with the theme's template when it has one for the type", () => {
@@ -25,7 +25,7 @@ describe("a widget on the screen", () => {
   it("draws a type it has no template for as an empty widget, never an error", () => {
     const w = drawWidget("playlist", null, view({ empty: true }), []);
     expect(w.childNodes.length).toBe(0);
-    expect(w.classList.contains("canccu-widget--playlist")).toBe(true);
+    expect(w.classList.contains("lanstage-widget--playlist")).toBe(true);
   });
 });
 
@@ -68,7 +68,7 @@ describe("what ticks on the device", () => {
     const start = Date.parse("2026-03-14T18:00:00Z");
     const box = document.createElement("div");
     box.innerHTML =
-      '<time class="canccu-widget__tw-elapsed" datetime="2026-03-14T18:00:00Z"></time><time datetime="2026-03-14T19:00:00Z"></time>';
+      '<time class="lanstage-widget__tw-elapsed" datetime="2026-03-14T18:00:00Z"></time><time datetime="2026-03-14T19:00:00Z"></time>';
     const [elapsed, left] = [...box.querySelectorAll("time")];
     fillCountdowns(box, start + 200);
     expect(elapsed?.textContent).toBe("00:00");
@@ -100,7 +100,7 @@ describe("what ticks on the device", () => {
     const chip = (left: number) => {
       const box = document.createElement("div");
       const target = new Date(at + left).toISOString();
-      box.innerHTML = `<time class="canccu-widget__chip-time" datetime="${target}"></time>`;
+      box.innerHTML = `<time class="lanstage-widget__chip-time" datetime="${target}"></time>`;
       fillCountdowns(box, at);
       return box.textContent;
     };
@@ -114,7 +114,7 @@ describe("what ticks on the device", () => {
   it("says how long until the run of show's next item in words, and none once it has started", () => {
     const box = document.createElement("div");
     const target = new Date(at + 12 * 60_000 - 20_000).toISOString();
-    box.innerHTML = `<time class="canccu-widget__in" datetime="${target}"></time>`;
+    box.innerHTML = `<time class="lanstage-widget__in" datetime="${target}"></time>`;
     fillCountdowns(box, at);
     expect(box.textContent).toBe("in 12 min");
     fillCountdowns(box, at + 12 * 60_000);
@@ -124,8 +124,8 @@ describe("what ticks on the device", () => {
   it("drops the chip once its item has started, also with no new state", () => {
     const box = document.createElement("div");
     const target = new Date(at + 30_000).toISOString();
-    box.innerHTML = `<p class="canccu-widget__chip"><span>Doors open in</span><time class="canccu-widget__chip-time" datetime="${target}"></time></p>`;
-    const chip = box.querySelector<HTMLElement>(".canccu-widget__chip");
+    box.innerHTML = `<p class="lanstage-widget__chip"><span>Doors open in</span><time class="lanstage-widget__chip-time" datetime="${target}"></time></p>`;
+    const chip = box.querySelector<HTMLElement>(".lanstage-widget__chip");
     fillCountdowns(box, at);
     expect([chip?.hidden, box.querySelector("time")?.textContent]).toEqual([false, "1 min"]);
     fillCountdowns(box, at + 30_000);

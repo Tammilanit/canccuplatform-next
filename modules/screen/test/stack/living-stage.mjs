@@ -78,8 +78,8 @@ export async function stageStrip(page, view, shoot) {
   for (const [i, f] of STAGE_FRAMES[view].entries()) {
     frame = i;
     if (i > 0) await page.reload();
-    const want = `.canccu-stage--look-${f.look}.canccu-stage--daylight-${f.part}.canccu-stage--hype-${f.hype.phase}`;
-    await page.waitForSelector(`.canccu-stage${want}${f.game ? ".canccu-stage--game" : ""}`, {
+    const want = `.lanstage-stage--look-${f.look}.lanstage-stage--daylight-${f.part}.lanstage-stage--hype-${f.hype.phase}`;
+    await page.waitForSelector(`.lanstage-stage${want}${f.game ? ".lanstage-stage--game" : ""}`, {
       state: "attached",
     });
     await page.evaluate(() => document.fonts.ready);

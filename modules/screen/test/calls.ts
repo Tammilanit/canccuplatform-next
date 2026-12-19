@@ -1,6 +1,6 @@
 /** Requests against the harness's app as a browser or kiosk sends them, and what they answer. */
 import type { LightMyRequestResponse } from "fastify";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import type { Harness } from "./helpers.js";
 
 /** Inside the demo venue's range, so admin pages' address rule lets the calls in. */
@@ -20,7 +20,7 @@ export function call(
   url: string,
   c: Call = {},
 ): Promise<LightMyRequestResponse> {
-  const cookies = { ...(c.session ? { canccu_session: c.session } : {}), ...c.cookies };
+  const cookies = { ...(c.session ? { lanstage_session: c.session } : {}), ...c.cookies };
   return h.app.inject({
     method,
     url,

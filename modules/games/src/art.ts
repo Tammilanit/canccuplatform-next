@@ -1,7 +1,7 @@
 /**
  * Game art on the event's files (contracts/games.md, Art; the L3 note, D7). Screens and pages read
  * images only from the event's hostname, so each entry's art is copied once from the art order
- * (kit-ts `@canccu/kit/art`) to `<tenant>/games/art/`, re-encoded, on the event's quota, and
+ * (kit-ts `@lanstage/kit/art`) to `<tenant>/games/art/`, re-encoded, on the event's quota, and
  * served at `/api/games/art/<file>`: the square icon for lists, the large picture for heroes and
  * cards, each with its own size.
  *
@@ -15,10 +15,10 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { holdCount, releaseHeld, tenantFile } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
-import { artOrder } from "@canccu/kit/art";
-import type { CleanPicture } from "@canccu/kit/art";
+import { holdCount, releaseHeld, tenantFile } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { artOrder } from "@lanstage/kit/art";
+import type { CleanPicture } from "@lanstage/kit/art";
 import { notFound } from "./errors.js";
 import type { AppDeps } from "./http.js";
 

@@ -4,8 +4,8 @@
  * template editor. The controls belong to one form (`form` attribute), which static/studio.js saves
  * 400 ms after the last change and static/studio-advanced.js posts to the frames as it changes.
  */
-import { FONT_TOKENS, attrs, html, icon, motionStyleOf } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { FONT_TOKENS, attrs, html, icon, motionStyleOf } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { isObject, list } from "./checks.js";
 import type { DraftRow } from "./drafts.js";
 import { FONT_PAIRS } from "./font-pairs.js";
@@ -18,7 +18,7 @@ import type { AdvancedPage } from "./studio-widgets.js";
 import { readsWell, resetView } from "./studio-yours.js";
 import { fillTokens, fontValue, manifestTokens } from "./tokens.js";
 
-const FORM = "canccu-studio-tokens";
+const FORM = "lanstage-studio-tokens";
 const GENERIC: Record<string, [string, string]> = {
   mono: ["ui-monospace", "System fixed-width font"],
 };
@@ -33,15 +33,15 @@ const READS_ON: Record<string, [string, string]> = {
 
 /** The ⓘ beside a label: its words open in place, no script needed. */
 const tip = (label: string, hint: string): Html =>
-  html`<details class="canccu-studio-tip">
+  html`<details class="lanstage-studio-tip">
     <summary${attrs({ "aria-label": `About ${label}` })}>${icon("info")}</summary>
-    <p class="canccu-studio-tip__text"><strong>${label}</strong><br />${hint}</p>
+    <p class="lanstage-studio-tip__text"><strong>${label}</strong><br />${hint}</p>
   </details>`;
 
 const head = (c: Control, id: string): Html =>
-  html`<span class="canccu-studio-control__head"
-    ><label class="canccu-studio-control__label" ${attrs({ for: id })}>${c.label}</label
-    >${tip(c.label, c.hint)}<span class="canccu-small canccu-muted canccu-studio-control__what"
+  html`<span class="lanstage-studio-control__head"
+    ><label class="lanstage-studio-control__label" ${attrs({ for: id })}>${c.label}</label
+    >${tip(c.label, c.hint)}<span class="lanstage-small lanstage-muted lanstage-studio-control__what"
       >${c.what}</span
     ></span
   >`;
@@ -54,8 +54,8 @@ function badge(name: string, colors: Record<string, string>): Html | string {
   return html`<span${attrs({ "data-refresh": `reads-${name}` })}
     >${
       ok
-        ? html`<span class="canccu-badge canccu-badge--ok">${icon("check")}Reads well</span>`
-        : html`<span class="canccu-badge canccu-badge--degraded">Hard to read</span>`
+        ? html`<span class="lanstage-badge lanstage-badge--ok">${icon("check")}Reads well</span>`
+        : html`<span class="lanstage-badge lanstage-badge--degraded">Hard to read</span>`
     }</span
   >`;
 }
@@ -113,29 +113,29 @@ function fontOptions(name: string, v: Values): Html[] {
 
 function control(c: Control, v: Values): Html {
   const [group = "", name = ""] = c.token.split(".");
-  const id = `canccu-studio-${group}-${name}`;
+  const id = `lanstage-studio-${group}-${name}`;
   const common = { form: FORM, name: c.token, id, "data-var": c.cssVar };
   if (c.control === "colour") {
     const value = (v.colors[name] ?? "#000000").slice(0, 7);
     // prettier-ignore
-    return html`<div class="canccu-studio-control canccu-studio-control--colour"><input${attrs({ ...common, class: "canccu-studio-control__swatch", type: "color", value })}>${head(c, id)}${badge(name, v.colors)}</div>`;
+    return html`<div class="lanstage-studio-control lanstage-studio-control--colour"><input${attrs({ ...common, class: "lanstage-studio-control__swatch", type: "color", value })}>${head(c, id)}${badge(name, v.colors)}</div>`;
   }
   if (c.control === "font") {
     // prettier-ignore
-    return html`<div class="canccu-studio-control">${head(c, id)}<select${attrs({ ...common, class: "canccu-input canccu-studio-control__font" })}>${fontOptions(name, v)}</select></div>`;
+    return html`<div class="lanstage-studio-control">${head(c, id)}<select${attrs({ ...common, class: "lanstage-input lanstage-studio-control__font" })}>${fontOptions(name, v)}</select></div>`;
   }
   if (c.control === "slider") {
     const [min, max] = c.range ?? [0, 0];
     const px = Math.min(max, Math.max(min, Math.round(pxOf(v.sizes[name]) ?? min)));
     // prettier-ignore
-    return html`<div class="canccu-studio-control canccu-studio-control--slider">${head(c, id)}<span class="canccu-studio-control__slide"><input${attrs({ ...common, class: "canccu-studio-control__range", type: "range", min, max, step: c.step, value: px, "data-unit": "px" })}><output${attrs({ for: id, class: "canccu-small" })}>${px} px</output></span></div>`;
+    return html`<div class="lanstage-studio-control lanstage-studio-control--slider">${head(c, id)}<span class="lanstage-studio-control__slide"><input${attrs({ ...common, class: "lanstage-studio-control__range", type: "range", min, max, step: c.step, value: px, "data-unit": "px" })}><output${attrs({ for: id, class: "lanstage-small" })}>${px} px</output></span></div>`;
   }
   const chosen = v.style[name];
   // prettier-ignore
-  return html`<fieldset class="canccu-studio-control canccu-studio-control--chips"><legend class="canccu-studio-control__head"><span class="canccu-studio-control__label">${c.label}</span>${tip(c.label, c.hint)}<span class="canccu-small canccu-muted canccu-studio-control__what">${c.what}</span></legend><span class="canccu-studio-segments">${(c.options ?? []).map(([value, label]) => html`<label class="canccu-studio-segment"><input${attrs({ form: FORM, type: "radio", name: c.token, value, checked: value === chosen, "data-var": c.cssVar })}>${label}</label>`)}</span></fieldset>`;
+  return html`<fieldset class="lanstage-studio-control lanstage-studio-control--chips"><legend class="lanstage-studio-control__head"><span class="lanstage-studio-control__label">${c.label}</span>${tip(c.label, c.hint)}<span class="lanstage-small lanstage-muted lanstage-studio-control__what">${c.what}</span></legend><span class="lanstage-studio-segments">${(c.options ?? []).map(([value, label]) => html`<label class="lanstage-studio-segment"><input${attrs({ form: FORM, type: "radio", name: c.token, value, checked: value === chosen, "data-var": c.cssVar })}>${label}</label>`)}</span></fieldset>`;
 }
 
-const groupId = (g: string): string => `canccu-studio-g-${g}`;
+const groupId = (g: string): string => `lanstage-studio-g-${g}`;
 
 function groupView(
   g: ControlGroup,
@@ -145,15 +145,15 @@ function groupView(
   extra: Html | string,
 ): Html {
   const controls = ADVANCED_CONTROLS.filter((c) => c.group === g).map((c) => control(c, v));
-  return html`<section class="canccu-studio-section" ${attrs({ id: groupId(g) })}>
-    <h2 class="canccu-card__title">${title}</h2>
-    <p class="canccu-card__desc">${intro}</p>
-    <div class="canccu-studio-controls-list">${controls}</div>
+  return html`<section class="lanstage-studio-section" ${attrs({ id: groupId(g) })}>
+    <h2 class="lanstage-card__title">${title}</h2>
+    <p class="lanstage-card__desc">${intro}</p>
+    <div class="lanstage-studio-controls-list">${controls}</div>
     ${extra}
   </section>`;
 }
 
-const motionNote = html`<p class="canccu-small canccu-muted canccu-studio-note">
+const motionNote = html`<p class="lanstage-small lanstage-muted lanstage-studio-note">
   ${icon("info")}<span
     >How much the screens move (still, calm, lively, party) is set for each screen zone in
     <a href="/admin/screen/zones">Screen settings</a>. A screen rises from calm toward that level as
@@ -175,14 +175,14 @@ function simpleView(state: StudioState, d: DraftRow): Html | string {
   }
   return card(
     "Back to simple mode",
-    html`<details class="canccu-studio-confirm">
+    html`<details class="lanstage-studio-confirm">
       <summary>Remove the advanced parts</summary>
-      <form class="canccu-studio-form" data-action="simple">
+      <form class="lanstage-studio-form" data-action="simple">
         <p>
           This removes the draft's CSS, fonts, templates and embeds, and its font and size tokens.
           Images and layouts stay; the colours are made again from the brand kit.
         </p>
-        <button class="canccu-button canccu-button--danger" type="submit">
+        <button class="lanstage-button lanstage-button--danger" type="submit">
           Remove them and go back to simple
         </button>
       </form>
@@ -194,25 +194,25 @@ export function advancedView(state: StudioState, d: DraftRow, page: AdvancedPage
   const v = valuesOf(d);
   const nav = [
     ...GROUPS.map(([g, title]) => [groupId(g), title] as const),
-    ["canccu-studio-looks", "Box looks"] as const,
-    ["canccu-studio-editor", "Your CSS"] as const,
+    ["lanstage-studio-looks", "Box looks"] as const,
+    ["lanstage-studio-editor", "Your CSS"] as const,
   ];
   const extras: Partial<Record<ControlGroup, Html>> = {
     type: ownFontsView(d, v.families),
     screen: backdropView(state, d, page.pictureUrl),
     motion: motionNote,
   };
-  return html`<div class="canccu-studio-controls canccu-studio-advanced">
-    <p class="canccu-studio-intro">
+  return html`<div class="lanstage-studio-controls lanstage-studio-advanced">
+    <p class="lanstage-studio-intro">
       ${icon("info")}<span
         >Everything, one control each. Tap the ${icon("info")} beside a setting to read what it
         changes. Changes are saved as you make them.</span
       >
     </p>
-    <nav class="canccu-studio-segments canccu-studio-jump" aria-label="Groups">
-      ${nav.map(([id, title]) => html`<a class="canccu-studio-segment" href="#${id}">${title}</a>`)}
+    <nav class="lanstage-studio-segments lanstage-studio-jump" aria-label="Groups">
+      ${nav.map(([id, title]) => html`<a class="lanstage-studio-segment" href="#${id}">${title}</a>`)}
     </nav>
-    <form id="${FORM}" class="canccu-studio-form" data-action="tokens" data-autosave></form>
+    <form id="${FORM}" class="lanstage-studio-form" data-action="tokens" data-autosave></form>
     ${GROUPS.map(([g, title, intro]) => groupView(g, title, intro, v, extras[g] ?? ""))}
     ${looksView(d)} ${editorView(d, page.editing)}
     <div data-refresh="check">${checkView(state.problems)}</div>

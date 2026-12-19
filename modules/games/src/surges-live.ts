@@ -3,7 +3,7 @@
  * each with its game, the players of the newest counted minute, the rise's ground and the last 30
  * counted minutes. Counts only, as the surge events; read from the minutes the rule keeps.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { gameView } from "./model.js";
 import type { Game } from "./model.js";
 import { entry } from "./store.js";

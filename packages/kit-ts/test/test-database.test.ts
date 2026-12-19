@@ -15,12 +15,12 @@ function connectedTo(name: string | null) {
 
 describe("requireTestDatabase", () => {
   it("passes a database whose name ends in _test, asking the server, not the URL", async () => {
-    const client = connectedTo("canccu_test");
+    const client = connectedTo("lanstage_test");
     await expect(requireTestDatabase(client)).resolves.toBeUndefined();
     expect(client.asked).toEqual(["SELECT current_database() AS name"]);
   });
 
-  it.each(["canccu", "postgres", "test_canccu", "canccu_test_old", "canccu_TEST"])(
+  it.each(["lanstage", "postgres", "test_lanstage", "lanstage_test_old", "lanstage_TEST"])(
     "refuses %s",
     async (name) => {
       await expect(requireTestDatabase(connectedTo(name))).rejects.toThrow(

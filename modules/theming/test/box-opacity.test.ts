@@ -14,7 +14,7 @@ import { DATABASE_URL, send } from "./helpers.js";
 
 const BRAND = { primary: "#ff4fd8", accent: "#22e4ff", scheme: "dark" as const };
 const COLORS = generateColors(BRAND).colors;
-const opacityVar = (css: string) => /--canccu-box-opacity: ([0-9.]+);/.exec(css)?.[1];
+const opacityVar = (css: string) => /--lanstage-box-opacity: ([0-9.]+);/.exec(css)?.[1];
 
 describe("boxContrastFailures", () => {
   it("passes a fully opaque box whenever the scheme passes its rules", () => {

@@ -36,27 +36,27 @@ const draw = (view: Record<string, unknown>) =>
 describe("the Pizza is here poster", () => {
   it("draws the counts, the pickup point, the names and the extra count", () => {
     const w = draw(ARRIVED);
-    expect(w.querySelector(".canccu-widget__poster-title")?.textContent).toBe("Pizza is here!");
-    expect(w.querySelector(".canccu-widget__poster-counts")?.textContent).toBe("6 pizzas for 14 people · ordered by Alex"); // prettier-ignore
-    expect(w.querySelector(".canccu-widget__poster-pickup-place")?.textContent).toBe("the info desk"); // prettier-ignore
-    const chips = [...w.querySelectorAll(".canccu-widget__poster-names li")].map((li) => li.textContent); // prettier-ignore
+    expect(w.querySelector(".lanstage-widget__poster-title")?.textContent).toBe("Pizza is here!");
+    expect(w.querySelector(".lanstage-widget__poster-counts")?.textContent).toBe("6 pizzas for 14 people · ordered by Alex"); // prettier-ignore
+    expect(w.querySelector(".lanstage-widget__poster-pickup-place")?.textContent).toBe("the info desk"); // prettier-ignore
+    const chips = [...w.querySelectorAll(".lanstage-widget__poster-names li")].map((li) => li.textContent); // prettier-ignore
     expect(chips).toEqual(["Alex", "Sam"]);
-    expect(w.querySelector(".canccu-widget__poster-more")?.textContent).toBe("+12 more");
+    expect(w.querySelector(".lanstage-widget__poster-more")?.textContent).toBe("+12 more");
   });
 
   it("carries the drain bar, the effects with the party token and the QR", () => {
     const w = draw(ARRIVED);
-    expect(w.querySelector(".canccu-widget__bar")?.getAttribute("datetime")).toBe(ARRIVED.drain.at);
-    const fx = w.querySelector(".canccu-widget__fx");
+    expect(w.querySelector(".lanstage-widget__bar")?.getAttribute("datetime")).toBe(ARRIVED.drain.at);
+    const fx = w.querySelector(".lanstage-widget__fx");
     expect(fx).not.toBeNull();
     expect(effectsOf(fx as Element)).toEqual(["confetti", "sparkles"]);
-    expect(w.querySelector(".canccu-widget__poster-qr img")).not.toBeNull();
+    expect(w.querySelector(".lanstage-widget__poster-qr img")).not.toBeNull();
   });
 
   it("keeps the effects layer free of text on the tick: it is not a countdown", () => {
     const w = draw(ARRIVED);
-    w.classList.add("canccu-is-claim");
-    const fx = w.querySelector(".canccu-widget__fx") as HTMLElement;
+    w.classList.add("lanstage-is-claim");
+    const fx = w.querySelector(".lanstage-widget__fx") as HTMLElement;
     fx.append(document.createElement("canvas"));
     fillCountdowns(w, Date.parse(ARRIVED.fx.from) + 90_000);
     expect(fx.textContent).toBe("");
@@ -65,8 +65,8 @@ describe("the Pizza is here poster", () => {
 
   it("leaves an announcement without names as the ordinary block", () => {
     const w = draw(plain);
-    expect(w.querySelector(".canccu-widget__poster")).toBeNull();
-    expect(w.querySelector(".canccu-widget__title")?.textContent).toBe("Pizza is here");
+    expect(w.querySelector(".lanstage-widget__poster")).toBeNull();
+    expect(w.querySelector(".lanstage-widget__title")?.textContent).toBe("Pizza is here");
   });
 
   it("gets no beside-story aside, as its QR is its own", () => {
@@ -82,8 +82,8 @@ describe("the Pizza is here poster", () => {
 
   it("lays the poster out as a grid with chips, with no motion of its own", () => {
     const css = readFileSync(`${import.meta.dirname}/../player/src/poster.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""); // prettier-ignore
-    expect(css).toMatch(/\.canccu-widget__poster\s*\{[^}]*display:\s*grid/);
-    expect(css).toMatch(/\.canccu-widget__poster-names\s*>\s*li\s*\{/);
+    expect(css).toMatch(/\.lanstage-widget__poster\s*\{[^}]*display:\s*grid/);
+    expect(css).toMatch(/\.lanstage-widget__poster-names\s*>\s*li\s*\{/);
     expect(css).not.toMatch(/animation|transition/);
   });
 });

@@ -1,5 +1,5 @@
 /** Storyboards on the engine: a story list, the run of show, placements and the tick, on the test's clock. */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { applyClaims } from "../src/placements.js";
 import { storeAgenda } from "../src/scene-store.js";
 import { addZone } from "../src/store.js";

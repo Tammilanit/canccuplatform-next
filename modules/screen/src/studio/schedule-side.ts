@@ -3,8 +3,8 @@
  * "what plays at…" (#267), the break playlists and where they share time, and the conflicts and
  * gaps, in plain words.
  */
-import { dayLabel, html, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { dayLabel, html, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Span, ZoneCalendar } from "../schedule/calendar.js";
 import { breakOverlaps } from "./break-overlap.js";
 import { counted } from "./messages.js";
@@ -45,13 +45,13 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
   const range = { starts_at: d.calendar.from, ends_at: d.calendar.to };
   const many = d.calendar.zones.length > 1;
   const heading = (zone: ZoneCalendar) =>
-    many ? html`<h3 class="canccu-sched__zone">${zoneName(zone.zone_key)}</h3>` : "";
+    many ? html`<h3 class="lanstage-sched__zone">${zoneName(zone.zone_key)}</h3>` : "";
 
   const nowCard =
     d.model.now === null
       ? ""
-      : html`<section class="canccu-card">
-          <h2 class="canccu-card__title">${t("schedule.now")}</h2>
+      : html`<section class="lanstage-card">
+          <h2 class="lanstage-card__title">${t("schedule.now")}</h2>
           ${d.calendar.zones.map((zone) => {
             const i = zoneInsight(zone, c.nowMs, range);
             const time = (iso: string) => timeLabel(iso, c.timeZone);
@@ -76,7 +76,7 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
                     });
             return html`${heading(zone)}
               <p>${nowText}</p>
-              ${next === "" ? "" : html`<p class="canccu-small canccu-muted">${next}</p>`}`;
+              ${next === "" ? "" : html`<p class="lanstage-small lanstage-muted">${next}</p>`}`;
           })}
         </section>`;
 
@@ -84,9 +84,9 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
     `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const length = (s: number) =>
     s % 60 === 0 ? t("schedule.min", { n: s / 60 }) : t("schedule.s", { n: s });
-  const breaksCard = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("schedule.breaks")}</h2>
-    <p class="canccu-small canccu-muted">${t("schedule.breaks_desc")}</p>
+  const breaksCard = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("schedule.breaks")}</h2>
+    <p class="lanstage-small lanstage-muted">${t("schedule.breaks_desc")}</p>
     ${d.calendar.zones.map((zone) => {
       const lines = zone.breaks.map((b) => {
         const rules = d.playlists.get(b.playlist_id)?.break;
@@ -106,7 +106,7 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
       });
       const overlaps = breakOverlaps(zone.breaks).map(
         (o) =>
-          html`<li class="canccu-sched__warn">
+          html`<li class="lanstage-sched__warn">
             ${t("schedule.break_overlap", {
               a: d.playlists.get(o.a)?.name ?? o.a,
               b: d.playlists.get(o.b)?.name ?? o.b,
@@ -116,16 +116,16 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
       );
       return html`${heading(zone)}${
         lines.length === 0
-          ? html`<p class="canccu-small">${t("schedule.breaks_none")}</p>`
-          : html`<ul class="canccu-sched__list">
+          ? html`<p class="lanstage-small">${t("schedule.breaks_none")}</p>`
+          : html`<ul class="lanstage-sched__list">
               ${lines}${overlaps}
             </ul>`
       }`;
     })}
   </section>`;
 
-  const conflictsCard = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("schedule.conflicts")}</h2>
+  const conflictsCard = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("schedule.conflicts")}</h2>
     ${d.calendar.zones.map((zone) => {
       const i = zoneInsight(zone, c.nowMs, range);
       const items = [
@@ -143,14 +143,14 @@ export function side(c: ViewContext, d: ScheduleViewData): Html {
       const shown = items.slice(0, LIST_MAX).map((x) => html`<li>${x.text}</li>`);
       const more =
         items.length > LIST_MAX
-          ? html`<li class="canccu-muted">
+          ? html`<li class="lanstage-muted">
               ${t("schedule.more", { n: items.length - LIST_MAX })}
             </li>`
           : "";
       return html`${heading(zone)}${
         items.length === 0
-          ? html`<p class="canccu-small">${t("schedule.conflicts_none")}</p>`
-          : html`<ul class="canccu-sched__list">
+          ? html`<p class="lanstage-small">${t("schedule.conflicts_none")}</p>`
+          : html`<ul class="lanstage-sched__list">
               ${shown}${more}
             </ul>`
       }`;

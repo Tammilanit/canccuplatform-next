@@ -4,7 +4,7 @@
  * to matches as the person pressing them (ops.ts); the session's own knobs go to this API.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { dayLabel, html, timeLabel } from "@canccu/ui";
+import { dayLabel, html, timeLabel } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import { mustSession } from "../store.js";
 import type { Loaded } from "../store.js";
@@ -50,8 +50,8 @@ export async function chosen(
 export const switcher = (all: TournamentRow[], t: TournamentRow | undefined, path: string) =>
   all.length < 2
     ? ""
-    : html`<nav class="canccu-cluster trn-switch" aria-label="Tournaments">
-        ${all.map((x) => html`<a class="canccu-button canccu-button--${x.id === t?.id ? "primary" : "secondary"}" href="${PREFIX}${path}?t=${x.id}">${x.name}</a>`)}
+    : html`<nav class="lanstage-cluster trn-switch" aria-label="Tournaments">
+        ${all.map((x) => html`<a class="lanstage-button lanstage-button--${x.id === t?.id ? "primary" : "secondary"}" href="${PREFIX}${path}?t=${x.id}">${x.name}</a>`)}
       </nav>`;
 
 export function crewPages(app: FastifyInstance, deps: AppDeps): void {
@@ -78,11 +78,11 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       ...(isLead(c)
         ? {
             actions: html`<a
-                class="canccu-button canccu-button--secondary"
+                class="lanstage-button lanstage-button--secondary"
                 href="${PREFIX}crew/settings#clone"
                 >Copy from the last event</a
               ><a
-                class="canccu-button canccu-button--primary"
+                class="lanstage-button lanstage-button--primary"
                 href="${PREFIX}crew/new${t ? `?t=${t.id}` : ""}"
                 >New session</a
               >`,
@@ -134,10 +134,10 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       wide: true,
       crumb: { href: `${PREFIX}crew?t=${l.s.tournament_id}`, label: l.t.name },
       description: `${dayLabel(at, c.zone)} ${timeLabel(at, c.zone)} · ${format} · ${s.team_size > 1 ? `teams of ${String(s.team_size)}` : "solo"} · ${STATUS[l.s.status] ?? l.s.status}`,
-      actions: html`${over ? "" : runnerCard(`crew/sessions/${l.s.id}`, run.runner, { me: c.session.userId, zone: c.zone, role: isLead(c) ? "lead" : "crew" })}${howToPlay(l.s.instructions_url, "canccu-button canccu-button--secondary")}${
+      actions: html`${over ? "" : runnerCard(`crew/sessions/${l.s.id}`, run.runner, { me: c.session.userId, zone: c.zone, role: isLead(c) ? "lead" : "crew" })}${howToPlay(l.s.instructions_url, "lanstage-button lanstage-button--secondary")}${
         isLead(c)
           ? html`<a
-              class="canccu-button canccu-button--secondary"
+              class="lanstage-button lanstage-button--secondary"
               href="${PREFIX}crew/sessions/${l.s.id}/edit"
               >Set up</a
             >`

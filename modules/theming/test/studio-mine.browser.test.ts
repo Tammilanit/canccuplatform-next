@@ -17,33 +17,33 @@ describe.skipIf(browser === undefined)("My presets in Chromium", { timeout: 60_0
     });
     expect(applied.status).toBe(200);
     const page = await open("/theming/studio/yours");
-    await page.locator('[data-mine-ask="canccu-studio-mine-save"]:visible').first().click();
-    const dialog = page.locator("#canccu-studio-mine-save[open]");
+    await page.locator('[data-mine-ask="lanstage-studio-mine-save"]:visible').first().click();
+    const dialog = page.locator("#lanstage-studio-mine-save[open]");
     await dialog.waitFor();
 
     // A name of spaces only is refused by the API and said in the dialog, which stays open.
     await dialog.locator('input[name="name"]').fill("   ");
     await dialog.locator('button[type="submit"]').click();
-    await dialog.locator(".canccu-studio-mine-error:not([hidden])").waitFor();
+    await dialog.locator(".lanstage-studio-mine-error:not([hidden])").waitFor();
 
     await dialog.locator('input[name="name"]').fill("Spring look");
     await Promise.all([
-      page.waitForURL(/\/theming\/studio\/#canccu-studio-mine$/),
+      page.waitForURL(/\/theming\/studio\/#lanstage-studio-mine$/),
       dialog.locator('button[type="submit"]').click(),
     ]);
-    const look = page.locator('#canccu-studio-mine button[data-action="preset"]');
+    const look = page.locator('#lanstage-studio-mine button[data-action="preset"]');
     await expect.poll(() => look.count()).toBe(1);
     expect(await look.textContent()).toContain("Spring look");
 
-    await page.locator('#canccu-studio-mine [data-mine-ask="canccu-studio-mine-delete"]').click();
-    const ask = page.locator("#canccu-studio-mine-delete[open]");
+    await page.locator('#lanstage-studio-mine [data-mine-ask="lanstage-studio-mine-delete"]').click();
+    const ask = page.locator("#lanstage-studio-mine-delete[open]");
     await ask.waitFor();
-    expect(await ask.locator(".canccu-studio-mine-name").textContent()).toBe("Spring look");
+    expect(await ask.locator(".lanstage-studio-mine-name").textContent()).toBe("Spring look");
     await Promise.all([
       page.waitForEvent("load"),
       ask.locator('[data-action="mine-delete"]').click(),
     ]);
-    expect(await page.locator('#canccu-studio-mine button[data-action="preset"]').count()).toBe(0);
+    expect(await page.locator('#lanstage-studio-mine button[data-action="preset"]').count()).toBe(0);
     const listed = (await (await api("GET", "/api/theming/presets")).json()) as { mine: unknown[] };
     expect(listed.mine).toEqual([]);
   });
@@ -51,12 +51,12 @@ describe.skipIf(browser === undefined)("My presets in Chromium", { timeout: 60_0
   it("saves from Pick a look itself and lists the new look without a manual reload", async () => {
     await api("PUT", "/api/theming/draft/preset", { preset: "default", scheme: "night" });
     const page = await open("/theming/studio/");
-    await page.locator('[data-mine-ask="canccu-studio-mine-save"]:visible').first().click();
-    const dialog = page.locator("#canccu-studio-mine-save[open]");
+    await page.locator('[data-mine-ask="lanstage-studio-mine-save"]:visible').first().click();
+    const dialog = page.locator("#lanstage-studio-mine-save[open]");
     await dialog.waitFor();
     await dialog.locator('input[name="name"]').fill("Gallery look");
     await dialog.locator('button[type="submit"]').click();
-    const look = page.locator('#canccu-studio-mine button[data-action="preset"]');
+    const look = page.locator('#lanstage-studio-mine button[data-action="preset"]');
     await expect.poll(() => look.count()).toBeGreaterThan(0);
     expect(await look.first().textContent()).toContain("Gallery look");
   });

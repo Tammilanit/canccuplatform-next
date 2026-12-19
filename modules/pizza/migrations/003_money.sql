@@ -9,7 +9,7 @@ ALTER TABLE pizza_orders ADD COLUMN total_receipt_id text;
 -- Receipt photos, kept in the files volume (`/files/<tenant>/pizza/receipts/<id>.<ext>`) with their
 -- location data stripped. `read` is the last machine read: a suggestion, never the order's money.
 CREATE TABLE pizza_receipts (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   order_id text NOT NULL,
   file text NOT NULL,
@@ -26,7 +26,7 @@ CREATE INDEX pizza_receipts_order ON pizza_receipts (tenant_id, order_id, added_
 
 -- The holder's "paid me" memo per person (U12 A): only for an order that settles to its payer.
 CREATE TABLE pizza_paid (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   order_id text NOT NULL,
   user_id text NOT NULL,
   at timestamptz NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE pizza_paid (
 
 -- How to pay a payer ("Pay me with"), kept per person so it is offered again next time.
 CREATE TABLE pizza_pay_details (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   user_id text NOT NULL,
   mobilepay text,
   iban text,
@@ -47,7 +47,7 @@ CREATE TABLE pizza_pay_details (
 -- The AI reader's provider key (Admin → Integrations): sealed with the platform's secrets key,
 -- bound to its event, never returned. One per event.
 CREATE TABLE pizza_reader_keys (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   provider text NOT NULL,
   sealed text NOT NULL,
   last4 text NOT NULL,
@@ -62,7 +62,7 @@ CREATE TABLE pizza_reader_keys (
 
 -- Every call to the provider, for the daily cap and the month's count; no photo and no answer.
 CREATE TABLE pizza_reads (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id bigint GENERATED ALWAYS AS IDENTITY,
   at timestamptz NOT NULL,
   day date NOT NULL,
@@ -74,22 +74,22 @@ CREATE INDEX pizza_reads_day ON pizza_reads (tenant_id, day);
 
 ALTER TABLE pizza_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_receipts FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_receipts USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_receipts USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_paid ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_paid FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_paid USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_paid USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_pay_details ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_pay_details FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_pay_details USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_pay_details USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_reader_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_reader_keys FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_reader_keys USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_reader_keys USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_reads FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_reads USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_reads USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_receipts, pizza_paid, pizza_pay_details, pizza_reader_keys, pizza_reads TO canccu_pizza_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_receipts, pizza_paid, pizza_pay_details, pizza_reader_keys, pizza_reads TO lanstage_pizza_app;

@@ -5,7 +5,7 @@
  * twice and out of turn: the newest event id decides (ids are UUID v7 and sort by time,
  * contracts/admin.md), and an ended override keeps its row so an older start cannot bring it back.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { activeOn, overrideOf } from "./claims.js";
 import type { Override } from "./claims.js";

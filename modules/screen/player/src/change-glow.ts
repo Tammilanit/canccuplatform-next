@@ -17,20 +17,20 @@ export class ChangeGlow {
     this.since.set(box, now);
   }
 
-  /** Each glowing box's strength now (`--canccu-changed`, 1 to 0); a box gone or faded loses it. */
+  /** Each glowing box's strength now (`--lanstage-changed`, 1 to 0); a box gone or faded loses it. */
   apply(now: number): void {
     for (const [box, at] of this.since) {
       const el = box as HTMLElement;
       const age = now - at;
       if (!box.isConnected || age >= CHANGE_HOLD_MS + CHANGE_FADE_MS) {
-        el.classList.remove("canccu-changed");
-        el.style.removeProperty("--canccu-changed");
+        el.classList.remove("lanstage-changed");
+        el.style.removeProperty("--lanstage-changed");
         this.since.delete(box);
         continue;
       }
       const strength = age < CHANGE_HOLD_MS ? 1 : 1 - (age - CHANGE_HOLD_MS) / CHANGE_FADE_MS;
-      el.classList.add("canccu-changed");
-      el.style.setProperty("--canccu-changed", String(Math.round(strength * 1000) / 1000));
+      el.classList.add("lanstage-changed");
+      el.style.setProperty("--lanstage-changed", String(Math.round(strength * 1000) / 1000));
     }
   }
 }

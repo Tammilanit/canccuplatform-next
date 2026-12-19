@@ -2,7 +2,7 @@
 // colours and heading font, so a fresh event shows an identity that fits the look, not the blue
 // "Demo" button. The marks are inline SVG and CSS on the page's custom properties. The packages
 // ship them as `images/logo.svg` with the wordmark's letters converted to outlines (Part 1 and 2).
-const fill = (v) => `var(--canccu-color-${v})`;
+const fill = (v) => `var(--lanstage-color-${v})`;
 const svg = (body, size = 88) => `<svg class="t-pack-mark" viewBox="0 0 88 88" width="${size}" height="${size}" aria-hidden="true">${body}</svg>`;
 
 /** Eight-by-eight pixel gem, drawn in square cells (no game's art: a plain jewel). */

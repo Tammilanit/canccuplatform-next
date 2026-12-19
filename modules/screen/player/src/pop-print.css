@@ -6,64 +6,64 @@
  * it stops at the clear band of the rotation marks (wall.css). Sparkles twinkle from lively up and
  * stand still at calm, at none and with reduced motion. Sizes are the frame's pixels over 10.8.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* The wall's pop keeps its place over the wall (wall.css); the box's photo is in its flow. */
-  .canccu-widget--photo_pop .canccu-widget__photo {
+  .lanstage-widget--photo_pop .lanstage-widget__photo {
     position: relative;
   }
 
-  :is(.canccu-widget__pop, .canccu-widget--photo_pop .canccu-widget__photo) {
+  :is(.lanstage-widget__pop, .lanstage-widget--photo_pop .lanstage-widget__photo) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     margin: 0;
-    padding: calc(2.4 * var(--canccu-u)) calc(3 * var(--canccu-u)) calc(1.4 * var(--canccu-u));
-    background: var(--canccu-color-surface);
+    padding: calc(2.4 * var(--lanstage-u)) calc(3 * var(--lanstage-u)) calc(1.4 * var(--lanstage-u));
+    background: var(--lanstage-color-surface);
     /* The sparkle ring's stacking context: it plays behind the print and the words (#1230). */
     isolation: isolate;
   }
 
-  .canccu-widget--photo:has(> .canccu-widget__pop) > .canccu-widget__wall {
+  .lanstage-widget--photo:has(> .lanstage-widget__pop) > .lanstage-widget__wall {
     visibility: hidden;
   }
 
-  .canccu-widget .canccu-widget__pop-head {
+  .lanstage-widget .lanstage-widget__pop-head {
     align-self: stretch;
     display: flex;
     align-items: center;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
     margin: 0;
-    font-size: calc(3 * var(--canccu-u));
+    font-size: calc(3 * var(--lanstage-u));
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
 
-  .canccu-widget__pop-chip {
-    padding: calc(0.4 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
+  .lanstage-widget__pop-chip {
+    padding: calc(0.4 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
     border-radius: 999px;
-    background: var(--canccu-color-accent);
-    color: var(--canccu-color-surface);
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-surface);
   }
 
-  .canccu-widget__pop-title {
-    color: var(--canccu-color-accent);
+  .lanstage-widget__pop-title {
+    color: var(--lanstage-color-accent);
   }
 
   /* The print: a white border, tilted, a soft shadow under it. */
-  .canccu-widget__pop-print {
+  .lanstage-widget__pop-print {
     flex: 1;
     min-height: 0;
     width: 86%;
-    padding: calc(1.2 * var(--canccu-u));
+    padding: calc(1.2 * var(--lanstage-u));
     background: #fff;
-    border-radius: calc(0.4 * var(--canccu-u));
-    box-shadow: 0 calc(1.2 * var(--canccu-u)) calc(3 * var(--canccu-u)) rgb(0 0 0 / 45%);
+    border-radius: calc(0.4 * var(--lanstage-u));
+    box-shadow: 0 calc(1.2 * var(--lanstage-u)) calc(3 * var(--lanstage-u)) rgb(0 0 0 / 45%);
     rotate: -1.5deg;
   }
 
-  .canccu-widget__pop-print > .canccu-widget__image {
+  .lanstage-widget__pop-print > .lanstage-widget__image {
     display: block;
     width: 100%;
     height: 100%;
@@ -73,75 +73,75 @@
   }
 
   /* The sparkle ring: small four-point stars round the print in the theme's gold. */
-  .canccu-widget__pop-sparkles {
+  .lanstage-widget__pop-sparkles {
     position: absolute;
     z-index: -1;
-    inset: calc(5 * var(--canccu-u)) 3% calc(9 * var(--canccu-u));
+    inset: calc(5 * var(--lanstage-u)) 3% calc(9 * var(--lanstage-u));
     pointer-events: none;
-    --canccu-spark: var(--canccu-tourney-gold, #f6c453);
+    --lanstage-spark: var(--lanstage-tourney-gold, #f6c453);
     background:
-      radial-gradient(circle, var(--canccu-spark) 0 18%, transparent 20%) 2% 70% /
-        calc(2.6 * var(--canccu-u)) calc(2.6 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, var(--canccu-spark) 0 18%, transparent 20%) 97% 12% /
-        calc(2.2 * var(--canccu-u)) calc(2.2 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, #fff 0 18%, transparent 20%) 98% 78% / calc(2 * var(--canccu-u))
-        calc(2 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, var(--canccu-spark) 0 18%, transparent 20%) 58% 0 /
-        calc(2.4 * var(--canccu-u)) calc(2.4 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, #fff 0 18%, transparent 20%) 8% 4% / calc(1.6 * var(--canccu-u))
-        calc(1.6 * var(--canccu-u)) no-repeat;
-    filter: drop-shadow(0 0 calc(0.8 * var(--canccu-u)) var(--canccu-spark));
+      radial-gradient(circle, var(--lanstage-spark) 0 18%, transparent 20%) 2% 70% /
+        calc(2.6 * var(--lanstage-u)) calc(2.6 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, var(--lanstage-spark) 0 18%, transparent 20%) 97% 12% /
+        calc(2.2 * var(--lanstage-u)) calc(2.2 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, #fff 0 18%, transparent 20%) 98% 78% / calc(2 * var(--lanstage-u))
+        calc(2 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, var(--lanstage-spark) 0 18%, transparent 20%) 58% 0 /
+        calc(2.4 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, #fff 0 18%, transparent 20%) 8% 4% / calc(1.6 * var(--lanstage-u))
+        calc(1.6 * var(--lanstage-u)) no-repeat;
+    filter: drop-shadow(0 0 calc(0.8 * var(--lanstage-u)) var(--lanstage-spark));
   }
 
-  .canccu-widget__pop-sparkles::before,
-  .canccu-widget__pop-sparkles::after {
+  .lanstage-widget__pop-sparkles::before,
+  .lanstage-widget__pop-sparkles::after {
     content: "";
     position: absolute;
-    width: calc(3.2 * var(--canccu-u));
+    width: calc(3.2 * var(--lanstage-u));
     aspect-ratio: 1;
-    background: var(--canccu-spark);
+    background: var(--lanstage-spark);
     clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
   }
 
-  .canccu-widget__pop-sparkles::before {
+  .lanstage-widget__pop-sparkles::before {
     left: 0;
     top: 30%;
   }
 
-  .canccu-widget__pop-sparkles::after {
+  .lanstage-widget__pop-sparkles::after {
     right: 1%;
     top: 46%;
   }
 
-  .canccu-widget :is(.canccu-widget__pop, .canccu-widget__photo) > .canccu-widget__caption {
+  .lanstage-widget :is(.lanstage-widget__pop, .lanstage-widget__photo) > .lanstage-widget__caption {
     position: static;
     max-width: 100%;
-    margin: calc(0.6 * var(--canccu-u)) 0 0;
+    margin: calc(0.6 * var(--lanstage-u)) 0 0;
     padding: 0;
     overflow: hidden;
     background: none;
-    color: var(--canccu-color-text);
-    font-size: calc(4.6 * var(--canccu-u));
+    color: var(--lanstage-color-text);
+    font-size: calc(4.6 * var(--lanstage-u));
     font-weight: 800;
     text-align: center;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
-  .canccu-widget .canccu-widget__pop-by {
+  .lanstage-widget .lanstage-widget__pop-by {
     margin: 0;
-    font-size: calc(3.2 * var(--canccu-u));
-    color: var(--canccu-color-text-muted, currentColor);
+    font-size: calc(3.2 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted, currentColor);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    body:is(.canccu-motion--lively, .canccu-motion--party) .canccu-widget__pop-sparkles {
-      animation: canccu-pop-twinkle calc(1600ms * var(--canccu-fx-speed, 1)) ease-in-out infinite
+    body:is(.lanstage-motion--lively, .lanstage-motion--party) .lanstage-widget__pop-sparkles {
+      animation: lanstage-pop-twinkle calc(1600ms * var(--lanstage-fx-speed, 1)) ease-in-out infinite
         alternate;
     }
   }
 
-  @keyframes canccu-pop-twinkle {
+  @keyframes lanstage-pop-twinkle {
     from {
       opacity: 0.55;
     }

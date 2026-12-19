@@ -126,7 +126,7 @@ paths:
       operationId: requestMomentInternal
       summary: A module requests a moment
       description: |
-        The kit's service identity (`x-canccu-service`), no session. The request runs through the same arbiter
+        The kit's service identity (`x-lanstage-service`), no session. The request runs through the same arbiter
         as a rule's: 201 started (it may wait in a zone's queue), 200 renewed, 409 `moment_refused` only for one
         owner per happening.
       security:
@@ -165,7 +165,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
   parameters:
     MomentId:

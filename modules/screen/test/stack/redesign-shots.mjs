@@ -7,10 +7,10 @@
 /** The rail on each page of the run of show (player/src/run-of-show.ts), and the header's chips. */
 export const REDESIGN_DRAWN = {
   "dashboard-run-of-show-next":
-    ".canccu-region--rail > .canccu-widget--agenda_now.canccu-is-active",
+    ".lanstage-region--rail > .lanstage-widget--agenda_now.lanstage-is-active",
   "dashboard-run-of-show-hours":
-    ".canccu-region--rail > .canccu-widget--agenda_timeline.canccu-is-active",
-  "dashboard-header-chips": ".canccu-widget--clock > .canccu-widget__chip:not([data-chip-away])",
+    ".lanstage-region--rail > .lanstage-widget--agenda_timeline.lanstage-is-active",
+  "dashboard-header-chips": ".lanstage-widget--clock > .lanstage-widget__chip:not([data-chip-away])",
 };
 
 /** Next holds 12 s and Hours 10 s: a page found again after the cross-fade holds for the shot. */
@@ -55,7 +55,7 @@ const NARROW_CHIP_ROOM = ["daylight", "cozy-lan"];
  */
 export const chipsDrawn = (theme) => {
   const drawn = REDESIGN_DRAWN["dashboard-header-chips"];
-  const none = ".canccu-widget--clock[data-chips-none]";
+  const none = ".lanstage-widget--clock[data-chips-none]";
   return NARROW_CHIP_ROOM.includes(theme) ? `${drawn}, ${none}` : drawn;
 };
 
@@ -65,10 +65,10 @@ export const chipsDrawn = (theme) => {
  */
 async function chipsBeside(page, theme) {
   await page.waitForSelector(chipsDrawn(theme), { timeout: 30_000 });
-  const over = await page.$eval(".canccu-widget--clock", (clock) => {
-    const time = clock.querySelector(":scope > .canccu-widget__big")?.getBoundingClientRect();
+  const over = await page.$eval(".lanstage-widget--clock", (clock) => {
+    const time = clock.querySelector(":scope > .lanstage-widget__big")?.getBoundingClientRect();
     if (time === undefined) return "no time drawn";
-    const chips = [...clock.querySelectorAll(":scope > .canccu-widget__chip")];
+    const chips = [...clock.querySelectorAll(":scope > .lanstage-widget__chip")];
     const hit = chips.find((c) => {
       const r = c.getBoundingClientRect();
       return r.width > 0 && r.right > time.left && r.left < time.right && r.bottom > time.top && r.top < time.bottom; // prettier-ignore

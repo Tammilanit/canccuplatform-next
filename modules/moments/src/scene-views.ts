@@ -2,8 +2,8 @@
  * Studio → Moments → Scenes (design sheet 12) and the scene on On air (mockup 14): server-drawn,
  * `packages/ui` classes. The band chart is SVG, as the pages' CSP allows no inline style.
  */
-import type { Html } from "@canccu/ui";
-import { html, notice } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, notice } from "@lanstage/ui";
 import { PREFIX, formKey } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import { conditionText } from "./scene-eval.js";
@@ -68,7 +68,7 @@ export function crewButtons(scenes: readonly Scene[], crew: CrewView | null, fro
       return html`<form method="post" action="${PREFIX}scenes/${s.key}/take">
         ${formKey()}<input type="hidden" name="from" value="${from}" />
         <button
-          class="canccu-button ${on ? "canccu-button--secondary" : "canccu-button--primary"} canccu-button--block"
+          class="lanstage-button ${on ? "lanstage-button--secondary" : "lanstage-button--primary"} lanstage-button--block"
           type="submit"
         >
           ${on ? `End ${s.name}` : `${s.name} now`}
@@ -92,9 +92,9 @@ export function onAirScenes(
     ${zones.map(
       (z) =>
         html`<li>
-          <span class="canccu-badge canccu-badge--plain">${zoneName(z.zone_key)}</span>
+          <span class="lanstage-badge lanstage-badge--plain">${zoneName(z.zone_key)}</span>
           <strong>Scene: ${name(z.scene_key)}</strong>
-          <span class="canccu-small canccu-muted"
+          <span class="lanstage-small lanstage-muted"
             >since ${clock(z.since, timeZone)} · ${z.why}</span
           >
         </li>`,
@@ -109,7 +109,7 @@ function bandChart(days: readonly DayBands[], scenes: readonly Scene[], zone: st
   const rows = days.map(
     (d) =>
       html`<div class="moments-bands__row">
-        <span class="canccu-small">${d.date}</span>
+        <span class="lanstage-small">${d.date}</span>
         <svg
           class="moments-bands__bar"
           viewBox="0 0 1440 20"
@@ -141,22 +141,22 @@ function bandChart(days: readonly DayBands[], scenes: readonly Scene[], zone: st
         >${s.name}</span
       >`,
   );
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">The event at a glance</h2>
-    <p class="canccu-small canccu-muted">
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">The event at a glance</h2>
+    <p class="lanstage-small lanstage-muted">
       What the time and run-of-show conditions alone will do in ${zone || "every zone"}, each day.
       People, games, check-ins and the crew can bring a scene forward.
     </p>
     <div class="moments-bands">
-      <div class="moments-bands__axis canccu-small canccu-muted">
+      <div class="moments-bands__axis lanstage-small lanstage-muted">
         <span></span
         ><span class="moments-bands__hours"
           ><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span
         >
       </div>
-      ${rows.length === 0 ? html`<p class="canccu-muted">No days to show.</p>` : rows}
+      ${rows.length === 0 ? html`<p class="lanstage-muted">No days to show.</p>` : rows}
     </div>
-    <p class="canccu-cluster canccu-small">${legend}</p>
+    <p class="lanstage-cluster lanstage-small">${legend}</p>
   </section>`;
 }
 
@@ -166,7 +166,7 @@ function listView(scenes: readonly Scene[], revision: number, canWrite: boolean)
       ${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}" />`)}
       <input type="hidden" name="revision" value="${revision}" />
       <button
-        class="canccu-button canccu-button--ghost canccu-button--sm"
+        class="lanstage-button lanstage-button--ghost lanstage-button--sm"
         type="submit"
         aria-label="${aria}"
       >
@@ -178,16 +178,16 @@ function listView(scenes: readonly Scene[], revision: number, canWrite: boolean)
       html`<li class="moments-scene">
         <div>
           <p class="moments-item__title">${s.name}</p>
-          <p class="canccu-small">${whenText(s)}</p>
-          <p class="canccu-small canccu-muted">${thenText(s)}</p>
+          <p class="lanstage-small">${whenText(s)}</p>
+          <p class="lanstage-small lanstage-muted">${thenText(s)}</p>
         </div>
         ${
           canWrite
-            ? html`<div class="canccu-cluster">
+            ? html`<div class="lanstage-cluster">
                 ${i > 0 ? post("move", { key: s.key, by: "-1" }, "▲", `Move ${s.name} up`) : ""}
                 ${i < scenes.length - 1 ? post("move", { key: s.key, by: "1" }, "▼", `Move ${s.name} down`) : ""}
                 <a
-                  class="canccu-button canccu-button--ghost canccu-button--sm"
+                  class="lanstage-button lanstage-button--ghost lanstage-button--sm"
                   href="${PREFIX}scenes?edit=${s.key}"
                   >Edit</a
                 >
@@ -198,18 +198,18 @@ function listView(scenes: readonly Scene[], revision: number, canWrite: boolean)
       </li>`,
   );
   const add = canWrite
-    ? html`<form class="canccu-cluster" method="post" action="${PREFIX}scenes/add">
+    ? html`<form class="lanstage-cluster" method="post" action="${PREFIX}scenes/add">
         <input type="hidden" name="revision" value="${revision}" />
-        <label class="canccu-field__label" for="preset">New scene from</label>
-        <select class="canccu-input" id="preset" name="preset">
+        <label class="lanstage-field__label" for="preset">New scene from</label>
+        <select class="lanstage-input" id="preset" name="preset">
           ${PRESETS.map((p) => html`<option value="${p.key}">${p.name}</option>`)}
         </select>
-        <button class="canccu-button canccu-button--secondary" type="submit">New scene</button>
+        <button class="lanstage-button lanstage-button--secondary" type="submit">New scene</button>
       </form>`
     : "";
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">Scenes</h2>
-    <p class="canccu-small canccu-muted">
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">Scenes</h2>
+    <p class="lanstage-small lanstage-muted">
       The first scene in the list whose conditions hold is on; any one condition is enough.
     </p>
     <ol class="moments-scenes">
@@ -223,33 +223,33 @@ const conditionOf = <T extends Condition["type"]>(s: Scene, type: T) =>
   s.when.find((c): c is Extract<Condition, { type: T }> => c.type === type);
 
 function field(id: string, label: string, input: Html): Html {
-  return html`<div class="canccu-field">
-    <label class="canccu-field__label" for="${id}">${label}</label>${input}
+  return html`<div class="lanstage-field">
+    <label class="lanstage-field__label" for="${id}">${label}</label>${input}
   </div>`;
 }
 const text = (name: string, value: string | number | undefined, o: { type?: string } = {}) =>
   html`<input
-    class="canccu-input"
+    class="lanstage-input"
     id="${name}"
     name="${name}"
     type="${o.type ?? "text"}"
     value="${value ?? ""}"
   />`;
 const select = (name: string, value: string, options: readonly [string, string][]) =>
-  html`<select class="canccu-input" id="${name}" name="${name}">
+  html`<select class="lanstage-input" id="${name}" name="${name}">
     ${options.map(([v, l]) => html`<option value="${v}" ${v === value ? "selected" : ""}>${l}</option>`)}
   </select>`;
 const check = (name: string, value: string, checked: boolean, label: string) =>
-  html`<div class="canccu-field canccu-field--check">
+  html`<div class="lanstage-field lanstage-field--check">
     <input
-      class="canccu-check"
+      class="lanstage-check"
       type="checkbox"
       id="${name}-${value}"
       name="${name}"
       value="${value}"
       ${checked ? "checked" : ""}
     />
-    <label class="canccu-field__label" for="${name}-${value}">${label}</label>
+    <label class="lanstage-field__label" for="${name}-${value}">${label}</label>
   </div>`;
 
 function editView(s: Scene, zones: readonly string[], revision: number): Html {
@@ -258,11 +258,11 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
   const presence = conditionOf(s, "presence");
   const t = s.then;
   return html`<form
-    class="canccu-card canccu-form moments-form"
+    class="lanstage-card lanstage-form moments-form"
     method="post"
     action="${PREFIX}scenes/save"
   >
-    <h2 class="canccu-card__title">Scene: ${s.name}</h2>
+    <h2 class="lanstage-card__title">Scene: ${s.name}</h2>
     <input type="hidden" name="key" value="${s.key}" /><input
       type="hidden"
       name="revision"
@@ -270,13 +270,13 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
     />
     ${field("name", "Name", text("name", s.name))}
     <fieldset class="moments-fieldset">
-      <legend class="canccu-field__label">Zones (none ticked: every zone)</legend>
-      <div class="canccu-grid canccu-grid--small moments-checks">
+      <legend class="lanstage-field__label">Zones (none ticked: every zone)</legend>
+      <div class="lanstage-grid lanstage-grid--small moments-checks">
         ${zones.map((z) => check("zone", z, s.zones.includes(z), z))}
       </div>
     </fieldset>
     <fieldset class="moments-fieldset">
-      <legend class="canccu-field__label">When any of these holds</legend>
+      <legend class="lanstage-field__label">When any of these holds</legend>
       <div class="moments-pair">
         ${field("time_from", "Every day from (HH:MM)", text("time_from", time?.from))}
         ${field("time_to", "until", text("time_to", time?.to))}
@@ -292,14 +292,14 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
       </div>
       ${check("games", "yes", conditionOf(s, "games") !== undefined, "A game is surging")}
       ${field("crew_minutes", "Crew button, holds for minutes (empty: no button)", text("crew_minutes", conditionOf(s, "crew")?.minutes, { type: "number" }))}
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         An outside signal, such as a volume meter, is planned.
       </p>
     </fieldset>
     <fieldset class="moments-fieldset">
-      <legend class="canccu-field__label">Then</legend>
+      <legend class="lanstage-field__label">Then</legend>
       ${field("motion", "Motion", select("motion", t.motion ?? "", [["", "Keep the event's"], ...MOTIONS.map((m): [string, string] => [m, MOTION_TEXT[m] ?? m])]))}
-      ${zones.map((z) => field(`layout_${z}`, `Layout in ${z}`, html`<input class="canccu-input" id="layout_${z}" name="layout_${z}" list="moments-layouts" value="${t.layouts[z] ?? ""}" />`))}
+      ${zones.map((z) => field(`layout_${z}`, `Layout in ${z}`, html`<input class="lanstage-input" id="layout_${z}" name="layout_${z}" list="moments-layouts" value="${t.layouts[z] ?? ""}" />`))}
       <datalist id="moments-layouts">
         ${LAYOUTS.map((l) => html`<option value="${l}"></option>`)}
       </datalist>
@@ -319,8 +319,8 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
         ]),
       )}
       ${check("quiet", "yes", t.quiet, "Quiet mode: calm at most, urgent sounds only")}
-      <p class="canccu-field__label">The hero skips</p>
-      <div class="canccu-grid canccu-grid--small moments-checks">
+      <p class="lanstage-field__label">The hero skips</p>
+      <div class="lanstage-grid lanstage-grid--small moments-checks">
         ${HERO_FEATURES.map((f) => check("hero_off", f, t.hero_off.includes(f), f.replace(/_/g, " ")))}
       </div>
     </fieldset>
@@ -328,12 +328,12 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
       ${field("hold_minutes", "Hold for at least (minutes)", text("hold_minutes", s.hold_minutes, { type: "number" }))}
       ${field("blend_seconds", "Blend over (seconds)", text("blend_seconds", s.blend_seconds, { type: "number" }))}
     </div>
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       The hold keeps scenes from flipping back and forth; colours and mood blend in slowly.
     </p>
-    <div class="canccu-cluster">
-      <button class="canccu-button canccu-button--primary" type="submit">Save scene</button>
-      <a class="canccu-button canccu-button--ghost" href="${PREFIX}scenes">Cancel</a>
+    <div class="lanstage-cluster">
+      <button class="lanstage-button lanstage-button--primary" type="submit">Save scene</button>
+      <a class="lanstage-button lanstage-button--ghost" href="${PREFIX}scenes">Cancel</a>
     </div>
   </form>`;
 }
@@ -359,15 +359,15 @@ export function scenesPageView(o: {
     : o.done
       ? notice({ kind: "ok", title: o.done })
       : "";
-  const side = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">Right now</h2>
+  const side = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">Right now</h2>
     ${onAirScenes(o.now, o.scenes, o.timeZone, o.zoneName)}
     ${o.canTake ? crewButtons(o.scenes, o.crew, "scenes") : ""}
     ${
       o.canWrite
         ? html`<form method="post" action="${PREFIX}scenes/reset">
             <input type="hidden" name="revision" value="${o.revision}" />
-            <button class="canccu-button canccu-button--ghost canccu-button--block" type="submit">
+            <button class="lanstage-button lanstage-button--ghost lanstage-button--block" type="submit">
               Reset to default
             </button>
           </form>`
@@ -375,12 +375,12 @@ export function scenesPageView(o: {
     }
   </section>`;
   const zonePicker = html`<nav class="moments-scopes" aria-label="Zone of the chart">
-    ${o.zones.map((z) => html`<a class="canccu-badge${z === o.chartZone ? " canccu-badge--primary" : " canccu-badge--plain"}" href="${PREFIX}scenes?zone=${encodeURIComponent(z)}">${o.zoneName(z)}</a>`)}
+    ${o.zones.map((z) => html`<a class="lanstage-badge${z === o.chartZone ? " lanstage-badge--primary" : " lanstage-badge--plain"}" href="${PREFIX}scenes?zone=${encodeURIComponent(z)}">${o.zoneName(z)}</a>`)}
   </nav>`;
   // "Right now" is the page's crew actions: a band above the chart and the list (amendment 3),
   // never a column beside them, and first on a phone too.
   return html`${flash}
-    <div class="canccu-band">${side}</div>
+    <div class="lanstage-band">${side}</div>
     <div class="moments-scenes-page">
       ${zonePicker} ${bandChart(o.days, o.scenes, o.chartZone)}
       ${o.edit === null ? "" : editView(o.edit, o.zones, o.revision)}

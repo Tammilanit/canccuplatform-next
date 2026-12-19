@@ -4,245 +4,245 @@
  * round's matches tagged and the standings; and the band of who is not in voice yet (the teams and
  * the called match). Units and layer as tourney.css.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* Live (plan-screen-phases, 3): the stepped round bar, then the rounds and the final. */
-  .canccu-widget__tourney-progress {
+  .lanstage-widget__tourney-progress {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: calc(3 * var(--canccu-u));
+    gap: calc(3 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-steps {
+  .lanstage-widget__tourney-steps {
     display: flex;
-    gap: calc(0.8 * var(--canccu-u));
+    gap: calc(0.8 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-step {
-    width: calc(14 * var(--canccu-u));
-    height: calc(1.6 * var(--canccu-u));
+  .lanstage-widget__tourney-step {
+    width: calc(14 * var(--lanstage-u));
+    height: calc(1.6 * var(--lanstage-u));
     border-radius: 999px;
-    background: color-mix(in srgb, var(--canccu-color-text) 16%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-text) 16%, transparent);
   }
-  .canccu-widget__tourney-step--done {
-    background: var(--canccu-color-primary);
+  .lanstage-widget__tourney-step--done {
+    background: var(--lanstage-color-primary);
   }
-  .canccu-widget__tourney-step--now {
-    background: color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
-  }
-
-  .canccu-widget__tourney--live .canccu-widget__tourney-line {
-    font-size: calc(4.1 * var(--canccu-u));
-    color: var(--canccu-color-text);
+  .lanstage-widget__tourney-step--now {
+    background: color-mix(in srgb, var(--lanstage-color-primary) 60%, transparent);
   }
 
-  .canccu-widget__tourney-rounds {
+  .lanstage-widget__tourney--live .lanstage-widget__tourney-line {
+    font-size: calc(4.1 * var(--lanstage-u));
+    color: var(--lanstage-color-text);
+  }
+
+  .lanstage-widget__tourney-rounds {
     flex: 1;
     min-height: 0;
     display: flex;
-    gap: calc(5 * var(--canccu-u));
+    gap: calc(5 * var(--lanstage-u));
     align-items: center;
   }
 
-  .canccu-widget__tourney-round {
+  .lanstage-widget__tourney-round {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-around;
-    gap: calc(3 * var(--canccu-u));
+    gap: calc(3 * var(--lanstage-u));
     align-self: stretch;
   }
 
-  .canccu-widget__tourney-round-label {
-    font-size: calc(3.6 * var(--canccu-u));
+  .lanstage-widget__tourney-round-label {
+    font-size: calc(3.6 * var(--lanstage-u));
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
   }
 
-  .canccu-widget__tourney-match {
+  .lanstage-widget__tourney-match {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: calc(0.8 * var(--canccu-u));
-    padding: calc(1.6 * var(--canccu-u)) calc(2.2 * var(--canccu-u));
-    border: calc(0.3 * var(--canccu-u)) solid var(--canccu-color-border);
-    border-radius: calc(1.4 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-color-surface) 80%, transparent);
-    font-size: calc(4.3 * var(--canccu-u));
+    gap: calc(0.8 * var(--lanstage-u));
+    padding: calc(1.6 * var(--lanstage-u)) calc(2.2 * var(--lanstage-u));
+    border: calc(0.3 * var(--lanstage-u)) solid var(--lanstage-color-border);
+    border-radius: calc(1.4 * var(--lanstage-u));
+    background: color-mix(in srgb, var(--lanstage-color-surface) 80%, transparent);
+    font-size: calc(4.3 * var(--lanstage-u));
     font-weight: 700;
   }
 
   /* A round of many matches steps its type down, so the whole round stays on the stage. */
-  .canccu-widget__tourney-round:has(> :nth-child(4)) .canccu-widget__tourney-match {
-    font-size: calc(3.6 * var(--canccu-u));
+  .lanstage-widget__tourney-round:has(> :nth-child(4)) .lanstage-widget__tourney-match {
+    font-size: calc(3.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-match--playing {
-    border-color: var(--canccu-color-primary);
-    box-shadow: 0 0 calc(2 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-primary) 45%, transparent);
+  .lanstage-widget__tourney-match--playing {
+    border-color: var(--lanstage-color-primary);
+    box-shadow: 0 0 calc(2 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-color-primary) 45%, transparent);
   }
 
-  .canccu-widget__tourney-side-row {
+  .lanstage-widget__tourney-side-row {
     display: flex;
     justify-content: space-between;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-side-row strong {
+  .lanstage-widget__tourney-side-row strong {
     font-variant-numeric: tabular-nums;
     font-weight: 800;
   }
 
-  .canccu-widget__tourney-side-row--lost {
-    color: var(--canccu-color-text);
+  .lanstage-widget__tourney-side-row--lost {
+    color: var(--lanstage-color-text);
   }
 
-  .canccu-widget__tourney-tbd {
-    color: var(--canccu-color-text);
+  .lanstage-widget__tourney-tbd {
+    color: var(--lanstage-color-text);
   }
 
-  .canccu-widget__tourney-live {
+  .lanstage-widget__tourney-live {
     position: absolute;
-    top: calc(-2.2 * var(--canccu-u));
-    right: calc(2 * var(--canccu-u));
-    padding: calc(0.3 * var(--canccu-u)) calc(1.4 * var(--canccu-u));
+    top: calc(-2.2 * var(--lanstage-u));
+    right: calc(2 * var(--lanstage-u));
+    padding: calc(0.3 * var(--lanstage-u)) calc(1.4 * var(--lanstage-u));
     border-radius: 999px;
     background: #ec4899;
     color: #111;
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
-  .canccu-widget__tourney-final {
+  .lanstage-widget__tourney-final {
     flex: 0 1 34%;
     display: flex;
     flex-direction: column;
-    gap: calc(1 * var(--canccu-u));
-    padding: calc(2.4 * var(--canccu-u)) calc(2.8 * var(--canccu-u));
-    border: calc(0.35 * var(--canccu-u)) solid var(--canccu-tourney-gold);
-    border-radius: calc(1.6 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-tourney-gold) 12%, var(--canccu-color-background));
+    gap: calc(1 * var(--lanstage-u));
+    padding: calc(2.4 * var(--lanstage-u)) calc(2.8 * var(--lanstage-u));
+    border: calc(0.35 * var(--lanstage-u)) solid var(--lanstage-tourney-gold);
+    border-radius: calc(1.6 * var(--lanstage-u));
+    background: color-mix(in srgb, var(--lanstage-tourney-gold) 12%, var(--lanstage-color-background));
   }
 
-  .canccu-widget__tourney-final-name {
-    font-size: calc(4.6 * var(--canccu-u));
+  .lanstage-widget__tourney-final-name {
+    font-size: calc(4.6 * var(--lanstage-u));
     font-weight: 800;
-    color: var(--canccu-tourney-gold);
+    color: var(--lanstage-tourney-gold);
   }
 
-  .canccu-widget__tourney-final-team {
-    font-size: calc(4.3 * var(--canccu-u));
+  .lanstage-widget__tourney-final-team {
+    font-size: calc(4.3 * var(--lanstage-u));
     font-weight: 700;
   }
 
-  .canccu-widget__tourney-final-line {
-    font-size: calc(3.8 * var(--canccu-u));
+  .lanstage-widget__tourney-final-line {
+    font-size: calc(3.8 * var(--lanstage-u));
   }
 
   /* Scoring (plan-screen-phases, 4): the dots, the round's matches tagged, the standings. */
-  .canccu-widget__tourney-dots {
+  .lanstage-widget__tourney-dots {
     display: flex;
-    gap: calc(1.4 * var(--canccu-u));
+    gap: calc(1.4 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-dots span {
-    width: calc(2 * var(--canccu-u));
+  .lanstage-widget__tourney-dots span {
+    width: calc(2 * var(--lanstage-u));
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--canccu-color-primary);
+    background: var(--lanstage-color-primary);
   }
 
   /* Under the widget, or screen.css's list reset takes the padding. */
-  .canccu-widget .canccu-widget__tourney-scoring {
+  .lanstage-widget .lanstage-widget__tourney-scoring {
     display: flex;
     flex-direction: column;
-    gap: calc(1.6 * var(--canccu-u));
-    padding: calc(2.4 * var(--canccu-u)) calc(3 * var(--canccu-u));
-    border: calc(0.3 * var(--canccu-u)) solid var(--canccu-color-border);
-    border-radius: calc(1.6 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-color-surface) 80%, transparent);
+    gap: calc(1.6 * var(--lanstage-u));
+    padding: calc(2.4 * var(--lanstage-u)) calc(3 * var(--lanstage-u));
+    border: calc(0.3 * var(--lanstage-u)) solid var(--lanstage-color-border);
+    border-radius: calc(1.6 * var(--lanstage-u));
+    background: color-mix(in srgb, var(--lanstage-color-surface) 80%, transparent);
   }
 
-  .canccu-widget__tourney-scoring-match {
-    font-size: calc(4.6 * var(--canccu-u));
+  .lanstage-widget__tourney-scoring-match {
+    font-size: calc(4.6 * var(--lanstage-u));
     font-weight: 700;
   }
 
-  .canccu-widget__tourney-tag {
-    font-size: calc(4.1 * var(--canccu-u));
+  .lanstage-widget__tourney-tag {
+    font-size: calc(4.1 * var(--lanstage-u));
     font-weight: 600;
-    color: var(--canccu-tourney-gold);
+    color: var(--lanstage-tourney-gold);
   }
 
-  .canccu-widget__tourney-tag--scored {
-    color: var(--canccu-color-status-ok);
+  .lanstage-widget__tourney-tag--scored {
+    color: var(--lanstage-color-status-ok);
   }
 
-  .canccu-widget__tourney-standings {
+  .lanstage-widget__tourney-standings {
     display: flex;
     flex-direction: column;
-    gap: calc(2.2 * var(--canccu-u));
-    font-size: calc(4.8 * var(--canccu-u));
+    gap: calc(2.2 * var(--lanstage-u));
+    font-size: calc(4.8 * var(--lanstage-u));
     font-weight: 600;
   }
 
-  .canccu-widget__tourney-standings li {
+  .lanstage-widget__tourney-standings li {
     display: flex;
     align-items: baseline;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
   }
 
-  .canccu-widget__tourney-row-name {
+  .lanstage-widget__tourney-row-name {
     flex: 1;
     min-width: 0;
   }
 
-  .canccu-widget__tourney-standings strong {
+  .lanstage-widget__tourney-standings strong {
     font-weight: 800;
-    color: var(--canccu-color-primary);
+    color: var(--lanstage-color-primary);
   }
 
   /* A portrait stage stacks the columns. */
   @container (orientation: portrait) {
-    .canccu-widget__tourney-split {
-      /* canccu-grid: fixed screen — the player's or a layout's own grid: a portrait stage, one column */
+    .lanstage-widget__tourney-split {
+      /* lanstage-grid: fixed screen — the player's or a layout's own grid: a portrait stage, one column */
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .canccu-widget__tourney-rounds {
+    .lanstage-widget__tourney-rounds {
       flex-direction: column;
       align-items: stretch;
     }
   }
 
   /* Who is not in voice yet: a band along the stage's foot. */
-  .canccu-widget__tourney-voice {
+  .lanstage-widget__tourney-voice {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: calc(1 * var(--canccu-u)) calc(3 * var(--canccu-u));
-    padding: calc(1.8 * var(--canccu-u)) calc(3 * var(--canccu-u));
-    border-radius: calc(1.6 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-tourney-gold) 14%, var(--canccu-color-background));
+    gap: calc(1 * var(--lanstage-u)) calc(3 * var(--lanstage-u));
+    padding: calc(1.8 * var(--lanstage-u)) calc(3 * var(--lanstage-u));
+    border-radius: calc(1.6 * var(--lanstage-u));
+    background: color-mix(in srgb, var(--lanstage-tourney-gold) 14%, var(--lanstage-color-background));
   }
 
-  .canccu-widget__tourney-voice-title {
-    font-size: calc(4.1 * var(--canccu-u));
+  .lanstage-widget__tourney-voice-title {
+    font-size: calc(4.1 * var(--lanstage-u));
     font-weight: 700;
-    color: var(--canccu-tourney-gold);
+    color: var(--lanstage-tourney-gold);
   }
 
-  .canccu-widget__tourney-voice ul {
+  .lanstage-widget__tourney-voice ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 calc(3 * var(--canccu-u));
-    font-size: calc(4.4 * var(--canccu-u));
+    gap: 0 calc(3 * var(--lanstage-u));
+    font-size: calc(4.4 * var(--lanstage-u));
     font-weight: 600;
   }
 }
@@ -252,52 +252,52 @@
  * stage, a veil from the left keeps the scores readable over it, and who sent it is a label in the
  * stage's free corner under the standings, out of the phase's flow, which already fills the stage.
  */
-@layer canccu-base {
-  .canccu-widget.canccu-has-footage .canccu-widget__footage {
+@layer lanstage-base {
+  .lanstage-widget.lanstage-has-footage .lanstage-widget__footage {
     position: absolute;
     inset: 0;
     z-index: 0;
   }
 
-  .canccu-widget__footage-media {
+  .lanstage-widget__footage-media {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  .canccu-widget__footage::after {
+  .lanstage-widget__footage::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--canccu-color-background) 88%, transparent) 0%,
-      color-mix(in srgb, var(--canccu-color-background) 55%, transparent) 55%,
-      color-mix(in srgb, var(--canccu-color-background) 15%, transparent) 100%
+      color-mix(in srgb, var(--lanstage-color-background) 88%, transparent) 0%,
+      color-mix(in srgb, var(--lanstage-color-background) 55%, transparent) 55%,
+      color-mix(in srgb, var(--lanstage-color-background) 15%, transparent) 100%
     );
   }
 
-  .canccu-widget.canccu-has-footage .canccu-widget__tourney {
+  .lanstage-widget.lanstage-has-footage .lanstage-widget__tourney {
     z-index: 1;
   }
 
   /* Two classes: the player's reset of `p` would take a one-class padding (screen.css). */
-  .canccu-widget__tourney .canccu-widget__tourney-footage-by {
+  .lanstage-widget__tourney .lanstage-widget__tourney-footage-by {
     /* The phase's body holds it (tourney-moments.css), so it lines up with the standings. */
     position: absolute;
     right: 0;
     bottom: 0;
     max-width: 34%;
-    padding: calc(0.8 * var(--canccu-u)) calc(2 * var(--canccu-u));
-    border-radius: calc(1.6 * var(--canccu-u));
-    background: color-mix(in srgb, var(--canccu-color-surface) 85%, transparent);
-    font-size: calc(3.6 * var(--canccu-u));
+    padding: calc(0.8 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
+    border-radius: calc(1.6 * var(--lanstage-u));
+    background: color-mix(in srgb, var(--lanstage-color-surface) 85%, transparent);
+    font-size: calc(3.6 * var(--lanstage-u));
     font-weight: 600;
     text-align: right;
   }
 
   @container (orientation: portrait) {
-    .canccu-widget__tourney .canccu-widget__tourney-footage-by {
+    .lanstage-widget__tourney .lanstage-widget__tourney-footage-by {
       max-width: 70%;
     }
   }

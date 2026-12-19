@@ -9,7 +9,7 @@ export interface SqlClient {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 }
 
-export const TENANT_SETTING = "canccu.tenant";
+export const TENANT_SETTING = "lanstage.tenant";
 
 /**
  * The tenant of the current transaction, or NULL. `current_setting(…, true)` gives NULL before the
@@ -21,7 +21,7 @@ export const CURRENT_TENANT_SQL = `NULLIF(current_setting('${TENANT_SETTING}', t
 /** The column every tenant table has: an insert without a tenant set fails on NOT NULL. */
 export const TENANT_COLUMN_SQL = `tenant_id text NOT NULL DEFAULT ${CURRENT_TENANT_SQL}`;
 
-export const TENANT_POLICY = "canccu_tenant";
+export const TENANT_POLICY = "lanstage_tenant";
 
 const IDENTIFIER_RE = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/;
 

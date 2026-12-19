@@ -21,12 +21,12 @@ const STATE = JSON.parse(
 
 /** A theme taking away what the system guards, with plain rules as any theme writes them. */
 const BREAKER =
-  "@layer canccu-theme{" +
-  ".canccu-surface--screen .canccu-region > .canccu-widget{padding:0}" +
-  ".canccu-surface--screen .canccu-widget__kicker{display:block}" +
-  ".canccu-surface--screen .canccu-widget__name{white-space:nowrap;overflow:hidden}" +
-  ".canccu-surface--screen .canccu-widget__head{display:block}" +
-  ".canccu-surface--screen .canccu-widget__title{white-space:normal;font-size:2.4rem}}";
+  "@layer lanstage-theme{" +
+  ".lanstage-surface--screen .lanstage-region > .lanstage-widget{padding:0}" +
+  ".lanstage-surface--screen .lanstage-widget__kicker{display:block}" +
+  ".lanstage-surface--screen .lanstage-widget__name{white-space:nowrap;overflow:hidden}" +
+  ".lanstage-surface--screen .lanstage-widget__head{display:block}" +
+  ".lanstage-surface--screen .lanstage-widget__title{white-space:normal;font-size:2.4rem}}";
 
 const T = Date.parse(STATE.time);
 const iso = (minutes: number) => new Date(T + minutes * 60_000).toISOString();
@@ -117,17 +117,17 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
     const p = await page(look, size, breaker);
     // The other boxes' side padding in the look itself (2.8 units), the breaker's 0 aside.
     const plain = breaker ? await page(look, size, false) : p;
-    const inner = await plain.$eval(".canccu-region--top > .canccu-widget", (b) => parseFloat(getComputedStyle(b).paddingLeft)); // prettier-ignore
+    const inner = await plain.$eval(".lanstage-region--top > .lanstage-widget", (b) => parseFloat(getComputedStyle(b).paddingLeft)); // prettier-ignore
     if (plain !== p) await plain.close();
     const found = await p.evaluate(() => {
-      const box = (id: string) => document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`); // prettier-ignore
+      const box = (id: string) => document.querySelector<HTMLElement>(`.lanstage-region--${id} > .lanstage-widget`); // prettier-ignore
       const px = (el: Element, prop: string) => parseFloat(getComputedStyle(el).getPropertyValue(prop)); // prettier-ignore
       const pad = (id: string) => {
         const el = box(id);
         return el === null ? [-1, -1] : [px(el, "padding-left"), px(el, "padding-right")];
       };
       const headings = ["graph", "now", "top", "stats", "rail"].map((id) => {
-        const shown = [...(box(id)?.querySelectorAll<HTMLElement>(".canccu-widget__title") ?? [])].filter((t) => t.getClientRects().length > 0); // prettier-ignore
+        const shown = [...(box(id)?.querySelectorAll<HTMLElement>(".lanstage-widget__title") ?? [])].filter((t) => t.getClientRects().length > 0); // prettier-ignore
         // fitHeads steps every heading down together (#1023); only a graph's tracking closes up.
         return shown.map((t) => {
           const s = getComputedStyle(t);
@@ -141,9 +141,9 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
       };
       const graph = box("graph");
       const title = graph?.querySelector<HTMLElement>(
-        ".canccu-widget__head > .canccu-widget__title",
+        ".lanstage-widget__head > .lanstage-widget__title",
       );
-      const meta = graph?.querySelector<HTMLElement>(".canccu-widget__head > .canccu-widget__meta");
+      const meta = graph?.querySelector<HTMLElement>(".lanstage-widget__head > .lanstage-widget__meta");
       const t = title?.getBoundingClientRect();
       const m = meta?.getBoundingClientRect();
       const g = graph?.getBoundingClientRect();
@@ -154,7 +154,7 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
         inside: m.right <= g.right + 1 && t.left >= g.left - 1,
       } : null; // prettier-ignore
       const names =
-        [...document.querySelectorAll<HTMLElement>(":is(.canccu-region--now, .canccu-region--top) .canccu-widget__name")] // prettier-ignore
+        [...document.querySelectorAll<HTMLElement>(":is(.lanstage-region--now, .lanstage-region--top) .lanstage-widget__name")] // prettier-ignore
           .filter((n) => n.getClientRects().length > 0)
           .map((n) => ({
             text: n.textContent,
@@ -191,7 +191,7 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
     "keeps the Dashboard's hero headless in %s, also under a theme that shows kickers",
     async (look) => {
       const p = await page(look, [1920, 1080], true, true);
-      const shown = await p.$$eval(".canccu-region--hero .canccu-widget__kicker, .canccu-region--hero .canccu-widget__title", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
+      const shown = await p.$$eval(".lanstage-region--hero .lanstage-widget__kicker, .lanstage-region--hero .lanstage-widget__title", (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => e.textContent)); // prettier-ignore
       await p.close();
       expect(shown).toEqual([]);
     },

@@ -9,12 +9,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from canccu_kit import Event
+from lanstage_kit import Event
 from conftest import NOW, SHARED_ID, Env
 from living_world import World, item, raw, world
 
-from canccu_bot import run_of_show
-from canccu_bot.rest import RestClient
+from lanstage_bot import run_of_show
+from lanstage_bot.rest import RestClient
 
 DOORS = item(
     "Doors open",

@@ -1,7 +1,7 @@
 /**
  * The organiser shell and its parts (docs/design/mockups.html, sheets 2, 3, 7 and 8): the event's
  * header, the Event menu, the error page family, empty states and notices. kit-py's
- * `canccu_kit.ui` writes the same markup for the Python modules; ui.css styles both.
+ * `lanstage_kit.ui` writes the same markup for the Python modules; ui.css styles both.
  */
 import { attrs, html, raw, type Html, type Slot } from "./html.js";
 import { eventTokens, themeStyle, type ProfileLike } from "./theme.js";
@@ -46,7 +46,7 @@ export function menuFor(rights: ReadonlySet<string>): { label: string; items: Me
 
 /** An icon from ui.css; decorative, so screen readers skip it. */
 export const icon = (name: string): Html =>
-  html`<span class="canccu-i canccu-i--${name}" aria-hidden="true"></span>`;
+  html`<span class="lanstage-i lanstage-i--${name}" aria-hidden="true"></span>`;
 
 /**
  * The first letter of each of the first two words, `?` without any: the avatar's letters, and
@@ -93,14 +93,14 @@ function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo |
   const inBar = new Set(barFor(viewer.rights, event?.status === "archived").map((b) => b.id));
   const groups = menuFor(viewer.rights).map(
     (g) =>
-      html`<div class="${g.items.every((i) => inBar.has(i.id)) ? "canccu-menu__group canccu-menu__group--bar" : "canccu-menu__group"}"><p class="canccu-overline canccu-menu__label">${g.label}</p>${g.items.map(
+      html`<div class="${g.items.every((i) => inBar.has(i.id)) ? "lanstage-menu__group lanstage-menu__group--bar" : "lanstage-menu__group"}"><p class="lanstage-overline lanstage-menu__label">${g.label}</p>${g.items.map(
         (i) =>
-          html`<a${attrs({ class: inBar.has(i.id) ? "canccu-menu__item canccu-menu__item--bar" : "canccu-menu__item", href: i.href, "aria-current": i.id === current ? "page" : undefined })}>${icon(i.icon)}${i.label}</a>`,
+          html`<a${attrs({ class: inBar.has(i.id) ? "lanstage-menu__item lanstage-menu__item--bar" : "lanstage-menu__item", href: i.href, "aria-current": i.id === current ? "page" : undefined })}>${icon(i.icon)}${i.label}</a>`,
       )}</div>`,
   );
   const about = [event ? dateRange(event) : "", event?.venue ?? ""].filter(Boolean).join(" · ");
-  const sheet = html`<div class="canccu-menu__sheet"><p class="canccu-menu__title">More</p><button class="canccu-button canccu-button--ghost" type="button" popovertarget="canccu-menu" popovertargetaction="hide">${icon("close")}Close</button>${about ? html`<p class="canccu-menu__about">${about}</p>` : ""}</div>`;
-  return html`<nav class="canccu-menu" id="canccu-menu" popover aria-label="Event">${sheet}${groups}<div class="canccu-menu__foot"><div class="canccu-user"><span class="canccu-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</div>${signOutForm("Sign out", "canccu-button canccu-button--ghost")}</div></nav>`;
+  const sheet = html`<div class="lanstage-menu__sheet"><p class="lanstage-menu__title">More</p><button class="lanstage-button lanstage-button--ghost" type="button" popovertarget="lanstage-menu" popovertargetaction="hide">${icon("close")}Close</button>${about ? html`<p class="lanstage-menu__about">${about}</p>` : ""}</div>`;
+  return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${groups}<div class="lanstage-menu__foot"><div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</div>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
 }
 
 function tabbar(viewer: Viewer, current: string | undefined, archived: boolean): Html {
@@ -109,15 +109,15 @@ function tabbar(viewer: Viewer, current: string | undefined, archived: boolean):
   const slots = barFor(viewer.rights, archived).map((b) => {
     const short = narrow.get(b.id);
     const label = short
-      ? html`<span class="canccu-tabbar__wide">${b.label}</span><span class="canccu-tabbar__narrow">${short}</span>`
+      ? html`<span class="lanstage-tabbar__wide">${b.label}</span><span class="lanstage-tabbar__narrow">${short}</span>`
       : b.label;
     if (b.id === "quick_add") {
-      return html`<a class="canccu-tabbar__item canccu-tabbar__add" href="${menu.quick_add.href}">${icon(menu.quick_add.icon)}${label}</a>`;
+      return html`<a class="lanstage-tabbar__item lanstage-tabbar__add" href="${menu.quick_add.href}">${icon(menu.quick_add.icon)}${label}</a>`;
     }
     const page = pages.get(b.id);
-    return html`<a${attrs({ class: "canccu-tabbar__item", href: page?.href ?? "", "aria-current": b.id === current ? "page" : undefined })}>${icon(page?.icon ?? "")}${label}</a>`;
+    return html`<a${attrs({ class: "lanstage-tabbar__item", href: page?.href ?? "", "aria-current": b.id === current ? "page" : undefined })}>${icon(page?.icon ?? "")}${label}</a>`;
   });
-  return html`<nav class="canccu-tabbar" aria-label="Shortcuts">${slots}<button class="canccu-tabbar__item" type="button" popovertarget="canccu-menu">${icon("more")}More</button></nav>`;
+  return html`<nav class="lanstage-tabbar" aria-label="Shortcuts">${slots}<button class="lanstage-tabbar__item" type="button" popovertarget="lanstage-menu">${icon("more")}More</button></nav>`;
 }
 
 /**
@@ -129,10 +129,10 @@ export const LOGO_URL = "/theming/logo";
 function header(event: EventInfo | undefined, logoUrl: string | undefined, now: Date): Html {
   const src = logoUrl ?? (event === undefined ? undefined : LOGO_URL);
   const logo =
-    src === undefined ? "" : html`<img${attrs({ class: "canccu-header__logo", src, alt: "" })}>`;
+    src === undefined ? "" : html`<img${attrs({ class: "lanstage-header__logo", src, alt: "" })}>`;
   const dates = event === undefined ? "" : dateRange(event);
   const end = event === undefined ? "" : eventClock(event, now);
-  return html`<header class="canccu-header">${logo}<span class="canccu-header__title">${event?.shortName ? html`<span class="canccu-hide-phone">${event.name ?? "Event"}</span><span class="canccu-show-phone">${event.shortName}</span>` : (event?.name ?? "Event")}</span>${dates ? html`<span class="canccu-header__sep"></span><span class="canccu-header__meta">${dates}</span>` : ""}${event === undefined ? "" : stateBadge(event, now)}<span class="canccu-header__end">${end}</span></header>`;
+  return html`<header class="lanstage-header">${logo}<span class="lanstage-header__title">${event?.shortName ? html`<span class="lanstage-hide-phone">${event.name ?? "Event"}</span><span class="lanstage-show-phone">${event.shortName}</span>` : (event?.name ?? "Event")}</span>${dates ? html`<span class="lanstage-header__sep"></span><span class="lanstage-header__meta">${dates}</span>` : ""}${event === undefined ? "" : stateBadge(event, now)}<span class="lanstage-header__end">${end}</span></header>`;
 }
 
 function document(title: string, o: DocumentOptions, body: Slot): Html {
@@ -147,7 +147,7 @@ function document(title: string, o: DocumentOptions, body: Slot): Html {
 <link${attrs({ rel: "stylesheet", href: o.cssHref ?? "/ui/ui.css" })}>
 ${style}${eventTokens(o.surface ?? "admin")}
 ${o.head ?? ""}</head>
-<body class="canccu-page canccu-surface canccu-surface--${o.surface ?? "admin"}">
+<body class="lanstage-page lanstage-surface lanstage-surface--${o.surface ?? "admin"}">
 ${body}
 </body>
 </html>
@@ -172,9 +172,9 @@ function tabsNav(title: string, tabs: readonly Tab[]): Html {
     html`<a${attrs({ class: cls, href: t.href, "aria-current": t.current ? "page" : undefined })}>${t.label}</a>`;
   const rest = tabs.filter((_, i) => !shown.has(i));
   const more = rest.length
-    ? html`<button class="canccu-tabs__more" type="button" popovertarget="canccu-tabs-more">${rest.length} more</button><div class="canccu-tabs__menu" id="canccu-tabs-more" popover>${rest.map((t) => link(t))}</div>`
+    ? html`<button class="lanstage-tabs__more" type="button" popovertarget="lanstage-tabs-more">${rest.length} more</button><div class="lanstage-tabs__menu" id="lanstage-tabs-more" popover>${rest.map((t) => link(t))}</div>`
     : "";
-  return html`<nav class="canccu-tabs" aria-label="${title}">${tabs.map((t, i) => link(t, shown.has(i) ? undefined : "canccu-tabs__extra"))}${more}</nav>`;
+  return html`<nav class="lanstage-tabs" aria-label="${title}">${tabs.map((t, i) => link(t, shown.has(i) ? undefined : "lanstage-tabs__extra"))}${more}</nav>`;
 }
 
 export interface DocumentOptions {
@@ -230,22 +230,22 @@ export function shellPage(o: ShellOptions): Html {
   const now = o.now ?? new Date();
   const archived =
     o.event?.status === "archived"
-      ? html`<div class="canccu-banner" role="status">${icon("archive")}<span><b>Archived.</b> ${o.event.name ?? "The event"} has ended. Read only.</span></div>`
+      ? html`<div class="lanstage-banner" role="status">${icon("archive")}<span><b>Archived.</b> ${o.event.name ?? "The event"} has ended. Read only.</span></div>`
       : "";
   const crumb = o.crumb
-    ? html`<a class="canccu-crumb" href="${o.crumb.href}">${icon("left")}${o.crumb.label}</a>`
+    ? html`<a class="lanstage-crumb" href="${o.crumb.href}">${icon("left")}${o.crumb.label}</a>`
     : "";
-  const desc = description ? html`<p class="canccu-pagehead__desc">${o.description}</p>` : "";
+  const desc = description ? html`<p class="lanstage-pagehead__desc">${o.description}</p>` : "";
   const head = o.plain
     ? ""
-    : html`<div class="canccu-pagehead"><div>${crumb}<h1 class="canccu-pagehead__title">${o.title}</h1>${desc}</div>${o.actions ? html`<div class="canccu-cluster">${o.actions}</div>` : ""}</div>`;
+    : html`<div class="lanstage-pagehead"><div>${crumb}<h1 class="lanstage-pagehead__title">${o.title}</h1>${desc}</div>${o.actions ? html`<div class="lanstage-cluster">${o.actions}</div>` : ""}</div>`;
   const tabs = o.tabs?.length ? tabsNav(o.title, o.tabs) : "";
-  const main = html`<div class="canccu-content"><main class="canccu-main${o.width === undefined ? "" : ` canccu-main--${o.width}`}">${head}${tabs}${o.body}</main></div>`;
+  const main = html`<div class="lanstage-content"><main class="lanstage-main${o.width === undefined ? "" : ` lanstage-main--${o.width}`}">${head}${tabs}${o.body}</main></div>`;
   // An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
   const here = o.plain ? undefined : o.current;
   const shell = o.session
-    ? html`<div class="canccu-shell">${header(o.event, o.logoUrl, now)}${archived}${menuNav(o.session, here, o.event)}${main}${tabbar(o.session, here, o.event?.status === "archived")}</div>${SHELL_SCRIPT}`
-    : html`<div class="canccu-shell canccu-shell--bare">${header(o.event, o.logoUrl, now)}${archived}${main}</div>`;
+    ? html`<div class="lanstage-shell">${header(o.event, o.logoUrl, now)}${archived}${menuNav(o.session, here, o.event)}${main}${tabbar(o.session, here, o.event?.status === "archived")}</div>${SHELL_SCRIPT}`
+    : html`<div class="lanstage-shell lanstage-shell--bare">${header(o.event, o.logoUrl, now)}${archived}${main}</div>`;
   return document(o.title, o, shell);
 }
 
@@ -266,9 +266,9 @@ const PLATFORM_NAME = "LANstage";
 /** The event's poster: its logo, name, dates and venue. */
 function eventPoster(e: EventInfo, logoUrl: string | undefined, now: Date): Html {
   const name = e.name ?? "";
-  const long = name.length > 28 ? " canccu-poster__name--long" : "";
-  const venue = e.venue ? html`<p class="canccu-poster__venue">${icon("pin")}${e.venue}</p>` : "";
-  return html`<div class="canccu-poster"><img${attrs({ class: "canccu-poster__logo", src: logoUrl ?? LOGO_URL, alt: "" })}><div class="canccu-poster__name${long}">${name}</div><p class="canccu-poster__meta">${dateRange(e)}${stateBadge(e, now)}</p>${venue}${e.description ? html`<p class="canccu-poster__about">${e.description}</p>` : ""}</div>`;
+  const long = name.length > 28 ? " lanstage-poster__name--long" : "";
+  const venue = e.venue ? html`<p class="lanstage-poster__venue">${icon("pin")}${e.venue}</p>` : "";
+  return html`<div class="lanstage-poster"><img${attrs({ class: "lanstage-poster__logo", src: logoUrl ?? LOGO_URL, alt: "" })}><div class="lanstage-poster__name${long}">${name}</div><p class="lanstage-poster__meta">${dateRange(e)}${stateBadge(e, now)}</p>${venue}${e.description ? html`<p class="lanstage-poster__about">${e.description}</p>` : ""}</div>`;
 }
 
 /**
@@ -280,9 +280,9 @@ function eventPoster(e: EventInfo, logoUrl: string | undefined, now: Date): Html
 function platformPoster(surface: "admin" | "hub"): Html {
   const line =
     surface === "admin"
-      ? html`<p class="canccu-poster__meta">Organisers and crew sign in here</p>`
+      ? html`<p class="lanstage-poster__meta">Organisers and crew sign in here</p>`
       : "";
-  return html`<div class="canccu-poster canccu-poster--platform"><span class="canccu-poster__mark" aria-hidden="true">${initials(PLATFORM_NAME)}</span><div class="canccu-poster__name">${PLATFORM_NAME}</div>${line}</div>`;
+  return html`<div class="lanstage-poster lanstage-poster--platform"><span class="lanstage-poster__mark" aria-hidden="true">${initials(PLATFORM_NAME)}</span><div class="lanstage-poster__name">${PLATFORM_NAME}</div>${line}</div>`;
 }
 
 /** A front door (sign-in, check-in): the event's poster, or the platform's, beside or above one card. */
@@ -291,14 +291,14 @@ export function frontPage(o: FrontOptions): Html {
     o.event === undefined
       ? platformPoster(o.surface ?? "admin")
       : eventPoster(o.event, o.logoUrl, o.now ?? new Date());
-  const card = html`<div class="canccu-front__card${o.centred ? " canccu-front__card--center" : ""}">${o.card}</div>`;
+  const card = html`<div class="lanstage-front__card${o.centred ? " lanstage-front__card--center" : ""}">${o.card}</div>`;
   if (!o.privacy)
-    return document(o.title, o, html`<div class="canccu-front">${poster}${card}</div>`);
+    return document(o.title, o, html`<div class="lanstage-front">${poster}${card}</div>`);
   // The page keeps a free row at its foot, so the tag never covers the card.
   return document(
     o.title,
     o,
-    html`<div class="canccu-front canccu-front--privacy">${poster}${card}</div><a class="canccu-privacy-link" href="${o.privacy}">Privacy</a>`,
+    html`<div class="lanstage-front lanstage-front--privacy">${poster}${card}</div><a class="lanstage-privacy-link" href="${o.privacy}">Privacy</a>`,
   );
 }
 
@@ -355,7 +355,7 @@ export function errorView(err: PageError, c: ErrorContext): Html {
         .find((i) => i.id === "health")
     : undefined;
   const link = (href: string, label: string, variant: string, ico = ""): Html =>
-    html`<a class="canccu-button canccu-button--${variant}" href="${href}">${ico ? icon(ico) : ""}${label}</a>`;
+    html`<a class="lanstage-button lanstage-button--${variant}" href="${href}">${ico ? icon(ico) : ""}${label}</a>`;
   const back = c.back ? link(c.back.href, c.back.label, "secondary") : "";
   // No retry after a form post (a link would GET it): the way back instead.
   const retry = c.retry ? link(c.retry, "Try again", "primary", "refresh") : back;
@@ -367,7 +367,7 @@ export function errorView(err: PageError, c: ErrorContext): Html {
       "If you need it, ask an event owner to add it to your role.",
       [
         home ? link(home.href, `Go to ${home.label}`, "primary") : "",
-        signOutForm("Sign in as someone else", "canccu-button canccu-button--ghost"),
+        signOutForm("Sign in as someone else", "lanstage-button lanstage-button--ghost"),
       ],
     ],
     not_found: [
@@ -399,12 +399,12 @@ export function errorView(err: PageError, c: ErrorContext): Html {
     refused: ["alert", err.message, "", back],
   };
   const [ico, text, next, actions] = views[kind];
-  return html`<div class="canccu-error"><span class="canccu-error__icon">${icon(ico)}</span><h1 class="canccu-error__title">${TITLES[kind]}</h1><p class="canccu-error__text">${text}</p>${next ? html`<p class="canccu-error__next">${next}</p>` : ""}<div class="canccu-cluster">${actions}</div></div>`;
+  return html`<div class="lanstage-error"><span class="lanstage-error__icon">${icon(ico)}</span><h1 class="lanstage-error__title">${TITLES[kind]}</h1><p class="lanstage-error__text">${text}</p>${next ? html`<p class="lanstage-error__next">${next}</p>` : ""}<div class="lanstage-cluster">${actions}</div></div>`;
 }
 
 /** An empty state: what is missing, why it matters, the one next step. */
 export function emptyState(o: { icon: string; title: string; text: Slot; action?: Slot }): Html {
-  return html`<div class="canccu-empty"><span class="canccu-empty__icon">${icon(o.icon)}</span><p class="canccu-empty__title">${o.title}</p><p class="canccu-empty__text">${o.text}</p>${o.action ? html`<div class="canccu-cluster">${o.action}</div>` : ""}</div>`;
+  return html`<div class="lanstage-empty"><span class="lanstage-empty__icon">${icon(o.icon)}</span><p class="lanstage-empty__title">${o.title}</p><p class="lanstage-empty__text">${o.text}</p>${o.action ? html`<div class="lanstage-cluster">${o.action}</div>` : ""}</div>`;
 }
 
 const NOTICE_ICONS = { info: "info", ok: "check-circle", warn: "warn", down: "alert" } as const;
@@ -417,6 +417,6 @@ export function notice(o: {
   actions?: Slot;
 }): Html {
   const role = o.kind === "down" ? "alert" : "status";
-  const cls = o.kind === "info" ? "canccu-notice" : `canccu-notice canccu-notice--${o.kind}`;
-  return html`<div class="${cls}" role="${role}">${icon(NOTICE_ICONS[o.kind])}<div class="canccu-notice__body"><p class="canccu-notice__title">${o.title}</p>${o.text ? html`<p>${o.text}</p>` : ""}${o.actions ? html`<div class="canccu-notice__actions">${o.actions}</div>` : ""}</div></div>`;
+  const cls = o.kind === "info" ? "lanstage-notice" : `lanstage-notice lanstage-notice--${o.kind}`;
+  return html`<div class="${cls}" role="${role}">${icon(NOTICE_ICONS[o.kind])}<div class="lanstage-notice__body"><p class="lanstage-notice__title">${o.title}</p>${o.text ? html`<p>${o.text}</p>` : ""}${o.actions ? html`<div class="lanstage-notice__actions">${o.actions}</div>` : ""}</div></div>`;
 }

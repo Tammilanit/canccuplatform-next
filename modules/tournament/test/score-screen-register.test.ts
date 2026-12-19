@@ -3,7 +3,7 @@
 // a screen that never registers goes with the upkeep's file sweep. No undo runs in matches.
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { REGISTER_DEADLINE_MS, sweepFiles } from "../src/file-drops.js";
@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     const hub = await w.app.inject({
       method: "GET",
       url: "/",
-      headers: { host: "demo.test", cookie: "canccu_session=p1" },
+      headers: { host: "demo.test", cookie: "lanstage_session=p1" },
     });
     expect(hub.statusCode).toBe(200);
     const states = await pool.query(`SELECT state FROM tournament_screens WHERE id = $1`, [

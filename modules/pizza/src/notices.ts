@@ -6,7 +6,7 @@
  * MobilePay number. Each person reads their own amount and the payer's details on My order.
  * Nobody is told of their own share as the payer: they paid the pizzeria.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { emitOrder, personOf } from "./events.js";
 import type { Emitter } from "./events.js";
 import { itemsOf, logStep } from "./store.js";

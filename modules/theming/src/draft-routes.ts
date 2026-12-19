@@ -1,7 +1,7 @@
 /** The draft's API: start, read, discard, tokens and layouts (contracts/theming.openapi.yaml, draft). */
 import type { FastifyInstance } from "fastify";
-import { requireTenant } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
+import { requireTenant } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
 import type { ProfileSource } from "./profile.js";
 import { isObject } from "./checks.js";
 import type { Manifest } from "./checks.js";

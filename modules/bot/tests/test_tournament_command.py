@@ -14,7 +14,7 @@ from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash
 from test_framework import HOST
 
-from canccu_bot import commands
+from lanstage_bot import commands
 
 FLAG = "tournament.enabled"
 API = "/api/tournament"
@@ -123,7 +123,7 @@ async def test_register_offers_a_button_per_session_and_a_leave_for_ones_own(
     assert shown["Leave · Sat 12:00 Demo Puzzle"]["style"] == 4
     assert shown["My sessions"]["url"] == f"https://{HOST}/tournament/"
     [call] = world.outside.calls
-    assert call.headers["x-canccu-acting"] == f"acting-{PLAYER}"
+    assert call.headers["x-lanstage-acting"] == f"acting-{PLAYER}"
 
 
 async def test_join_signs_the_person_up_with_one_tap(world: World) -> None:
@@ -315,7 +315,7 @@ async def test_leaderboard_before_any_points(world: World) -> None:
 
 
 def history(request: httpx.Request) -> httpx.Response:
-    if request.headers["x-canccu-acting"] == f"acting-{CREW}":
+    if request.headers["x-lanstage-acting"] == f"acting-{CREW}":
         return httpx.Response(200, json={"history": []})
     # The tournament module's own words: no "needs right …" the framework could read.
     body = {"error": {"code": "missing_right", "message": "needs tournament.settings.write"}}

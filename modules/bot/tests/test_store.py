@@ -3,11 +3,11 @@ open, and the events a client serves."""
 
 from __future__ import annotations
 
-from canccu_kit import SecretBox
+from lanstage_kit import SecretBox
 from conftest import SHARED_ID
 
-from canccu_bot import store
-from canccu_bot.db import Db
+from lanstage_bot import store
+from lanstage_bot.db import Db
 
 BOX = SecretBox({1: b"s" * 32}, 1)
 

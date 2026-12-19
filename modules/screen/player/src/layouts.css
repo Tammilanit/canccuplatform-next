@@ -1,66 +1,66 @@
 /*
  * The built-in layouts besides the Pulse in its built-in look (#401, #404; sheet 10 of docs/design,
- * contracts/screen.md, Built-in layouts), keyed on the layout's `canccu-layout--<id>` class. Every
- * size is in `--canccu-u` like the Pulse's (screen.css), so nothing reads smaller than 3.4u, and
- * all of it sits in `canccu-base`, so a theme restyles any of it without `!important`.
+ * contracts/screen.md, Built-in layouts), keyed on the layout's `lanstage-layout--<id>` class. Every
+ * size is in `--lanstage-u` like the Pulse's (screen.css), so nothing reads smaller than 3.4u, and
+ * all of it sits in `lanstage-base`, so a theme restyles any of it without `!important`.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* A rail shorter than the Pulse's (Split, Dashboard, Portrait) keeps its two rows by putting the
    * now row's place beside its end: three lines a row, not four. */
-  .canccu-layout--split .canccu-region[data-role="rail"] .canccu-widget__row--now,
-  .canccu-layout--dashboard .canccu-region[data-role="rail"] .canccu-widget__row--now,
-  .canccu-layout--pulse_portrait .canccu-region[data-role="rail"] .canccu-widget__row--now {
+  .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__row--now,
+  .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--now,
+  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--now {
     grid-template-areas: "state delay" "name name" "until where";
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a now row */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a now row */
     grid-template-columns: auto 1fr;
   }
 
-  .canccu-layout--split
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where,
-  .canccu-layout--dashboard
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where,
-  .canccu-layout--pulse_portrait
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where {
-    font-size: calc(4 * var(--canccu-u));
+  .lanstage-layout--split
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where,
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where,
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where {
+    font-size: calc(4 * var(--lanstage-u));
   }
 
-  .canccu-layout--split
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where::before,
-  .canccu-layout--dashboard
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where::before,
-  .canccu-layout--pulse_portrait
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__where::before {
+  .lanstage-layout--split
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where::before,
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where::before,
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__where::before {
     content: "· ";
   }
 
   /* Its upcoming rows put the label beside the time and place: two lines, the name under them. */
-  .canccu-layout--split .canccu-region[data-role="rail"] .canccu-widget__row--next,
-  .canccu-layout--split .canccu-region[data-role="rail"] .canccu-widget__row--cancelled,
-  .canccu-layout--dashboard .canccu-region[data-role="rail"] .canccu-widget__row--next,
-  .canccu-layout--dashboard .canccu-region[data-role="rail"] .canccu-widget__row--cancelled,
-  .canccu-layout--pulse_portrait .canccu-region[data-role="rail"] .canccu-widget__row--next,
-  .canccu-layout--pulse_portrait .canccu-region[data-role="rail"] .canccu-widget__row--cancelled {
+  .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
+  .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled,
+  .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
+  .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled,
+  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
+  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled {
     grid-template-areas: "state until where" "name name name";
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a next row */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a next row */
     grid-template-columns: auto auto 1fr;
   }
 
-  .canccu-layout--split .canccu-region[data-role="rail"] .canccu-widget__row--delayed,
-  .canccu-layout--pulse_portrait .canccu-region[data-role="rail"] .canccu-widget__row--delayed {
+  .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed,
+  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed {
     grid-template-areas: "state delay until where" "name name name name";
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a delayed row */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a delayed row */
     grid-template-columns: auto auto auto 1fr;
   }
 
@@ -70,22 +70,22 @@
    * delayed row (next once a showcase takes the hero, #528) shows the badge, not its place, as the
    * Dashboard's strips do (dashboard.css).
    */
-  .canccu-layout--dashboard .canccu-region[data-role="rail"] .canccu-widget__row--delayed {
+  .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed {
     grid-template-areas: "state delay until" "name name name";
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a delayed row */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a delayed row */
     grid-template-columns: auto auto 1fr;
   }
 
-  .canccu-layout--dashboard
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--delayed
-    .canccu-widget__where {
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--delayed
+    .lanstage-widget__where {
     display: none;
   }
 
-  .canccu-layout--split .canccu-region[data-role="rail"] .canccu-widget__delay,
-  .canccu-layout--dashboard .canccu-region[data-role="rail"] .canccu-widget__delay,
-  .canccu-layout--pulse_portrait .canccu-region[data-role="rail"] .canccu-widget__delay {
+  .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__delay,
+  .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__delay,
+  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__delay {
     justify-self: start;
   }
 
@@ -94,27 +94,27 @@
    * and peak close under it as in the Dashboard's strip (widgets.css), so the box keeps its padding. Centred with room to
    * spare, its title stood at the box's very edge, closer than any other box's.
    */
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats {
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats {
     justify-content: safe center;
-    gap: calc(0.6 * var(--canccu-u));
+    gap: calc(0.6 * var(--lanstage-u));
   }
 
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__title {
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__title {
     line-height: 1;
   }
 
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__stat {
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__stat {
     gap: 0;
   }
 
   /* The numbers' size comes from the box (box-fill.css, #984). Figures have no descenders: the
      line box need not reserve room for them. */
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__big {
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__big {
     line-height: 0.9;
   }
 
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__meta,
-  .canccu-layout--pulse_portrait .canccu-region > .canccu-widget--stats .canccu-widget__peak {
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__meta,
+  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__peak {
     line-height: 1;
   }
 
@@ -122,51 +122,51 @@
    * Hero: one panel, and under it the run of show as a slim band, its rows side by side on one
    * line, each its label, time and name; the place waits for the hub.
    */
-  .canccu-layout--hero .canccu-region[data-role="rail"] > .canccu-widget--agenda_now {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] > .lanstage-widget--agenda_now {
     flex-direction: row;
     align-items: center;
     padding-block: 0;
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__body {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__body {
     flex-direction: row;
     align-items: center;
-    gap: calc(3 * var(--canccu-u));
+    gap: calc(3 * var(--lanstage-u));
     min-width: 0;
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__row {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row {
     display: flex;
     flex: 0 1 auto;
     align-items: baseline;
-    gap: calc(1.6 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
     min-width: 0;
     white-space: nowrap;
   }
 
   /* Two rows, as on every rail (rail.css), which the flex above would bring back. */
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__row:nth-child(n + 3) {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row:nth-child(n + 3) {
     display: none;
   }
 
   /* Only a name too long for the band is cut; labels, times and the badge stay whole. */
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__row > * {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row > * {
     flex: none;
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__row + .canccu-widget__row {
-    padding: 0 0 0 calc(3 * var(--canccu-u));
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row + .lanstage-widget__row {
+    padding: 0 0 0 calc(3 * var(--lanstage-u));
     border-top: 0;
-    border-left: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-left: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__name,
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__until,
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__starts {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__name,
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__until,
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__starts {
+    font-size: calc(4.4 * var(--lanstage-u));
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__row > .canccu-widget__name {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row > .lanstage-widget__name {
     display: block;
     flex: 0 1 auto;
     min-width: 0;
@@ -174,27 +174,27 @@
     text-overflow: ellipsis;
   }
 
-  .canccu-layout--hero
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row--now
-    .canccu-widget__starts,
-  .canccu-layout--hero
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row:not(.canccu-widget__row--now)
-    .canccu-widget__until,
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__where {
+  .lanstage-layout--hero
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--now
+    .lanstage-widget__starts,
+  .lanstage-layout--hero
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row:not(.lanstage-widget__row--now)
+    .lanstage-widget__until,
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__where {
     display: none;
   }
 
   /* The time first on an upcoming row, as on the Pulse's rail: it is what people look for. */
-  .canccu-layout--hero
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row:not(.canccu-widget__row--now)
-    .canccu-widget__starts {
+  .lanstage-layout--hero
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row:not(.lanstage-widget__row--now)
+    .lanstage-widget__starts {
     order: -1;
   }
 
-  .canccu-layout--hero .canccu-region[data-role="rail"] .canccu-widget__state {
+  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__state {
     order: -2;
   }
 
@@ -205,74 +205,74 @@
    * Only the layout's own widgets lose their card: a claim keeps its frame, and an emergency its
    * fixed red (claims.css), which this rule would otherwise outrank.
    */
-  .canccu-layout--ambient
-    .canccu-region:not(.canccu-region--_full, .canccu-region--_overlay)
-    > .canccu-widget:not(.canccu-is-claim) {
+  .lanstage-layout--ambient
+    .lanstage-region:not(.lanstage-region--_full, .lanstage-region--_overlay)
+    > .lanstage-widget:not(.lanstage-is-claim) {
     border: 0;
     background: none;
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="hero"] > .canccu-widget--clock {
+  .lanstage-layout--ambient .lanstage-region[data-role="hero"] > .lanstage-widget--clock {
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: center;
     align-items: center;
-    gap: calc(1.6 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="hero"] .canccu-widget__big {
+  .lanstage-layout--ambient .lanstage-region[data-role="hero"] .lanstage-widget__big {
     order: -1;
-    font-family: var(--canccu-font-display);
-    font-size: calc(26 * var(--canccu-u));
+    font-family: var(--lanstage-font-display);
+    font-size: calc(26 * var(--lanstage-u));
     font-weight: 300;
     line-height: 1;
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="hero"] .canccu-widget__meta {
-    font-size: calc(5.5 * var(--canccu-u));
+  .lanstage-layout--ambient .lanstage-region[data-role="hero"] .lanstage-widget__meta {
+    font-size: calc(5.5 * var(--lanstage-u));
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] > .canccu-widget--agenda_now {
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] > .lanstage-widget--agenda_now {
     align-items: center;
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__body {
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__body {
     flex-direction: row;
     justify-content: center;
-    gap: calc(8 * var(--canccu-u));
+    gap: calc(8 * var(--lanstage-u));
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__row,
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__row--next,
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__row--delayed,
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__row--cancelled {
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__row,
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed,
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled {
     grid-template-areas: "state until delay ." "name name name name";
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a row */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a row */
     grid-template-columns: auto auto auto 1fr;
     justify-content: start;
     justify-items: start;
   }
 
-  .canccu-layout--ambient
-    .canccu-region[data-role="rail"]
-    .canccu-widget__row
-    + .canccu-widget__row {
+  .lanstage-layout--ambient
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row
+    + .lanstage-widget__row {
     padding-top: 0;
     border-top: 0;
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__where {
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__where {
     display: none;
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__name {
-    font-size: calc(5.5 * var(--canccu-u));
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__name {
+    font-size: calc(5.5 * var(--lanstage-u));
   }
 
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__until,
-  .canccu-layout--ambient .canccu-region[data-role="rail"] .canccu-widget__starts {
-    font-size: calc(3.4 * var(--canccu-u));
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__until,
+  .lanstage-layout--ambient .lanstage-region[data-role="rail"] .lanstage-widget__starts {
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 600;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 }

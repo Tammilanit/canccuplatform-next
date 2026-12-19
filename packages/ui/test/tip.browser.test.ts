@@ -16,7 +16,7 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const css = readFileSync(new URL("../ui.css", import.meta.url), "utf8");
 const shellJs = readFileSync(
-  new URL("../../../modules/admin/src/canccu_admin/static/shell.js", import.meta.url),
+  new URL("../../../modules/admin/src/lanstage_admin/static/shell.js", import.meta.url),
   "utf8",
 );
 
@@ -50,7 +50,7 @@ async function render(width: number, touch: boolean, extra: Html | string = ""):
   );
   await page.evaluate(() => {
     (window as unknown as { acted: number }).acted = 0;
-    document.querySelector(".canccu-button--icon")?.addEventListener("click", () => {
+    document.querySelector(".lanstage-button--icon")?.addEventListener("click", () => {
       (window as unknown as { acted: number }).acted += 1;
     });
   });
@@ -62,7 +62,7 @@ const shown = (page: Page, sel: string): Promise<string> =>
     .locator(sel)
     .evaluate(
       (el) =>
-        getComputedStyle(el.parentElement?.querySelector(".canccu-tip__text") ?? el).visibility,
+        getComputedStyle(el.parentElement?.querySelector(".lanstage-tip__text") ?? el).visibility,
     );
 
 describe.skipIf(browser === undefined)("tooltips (#782)", () => {
@@ -71,35 +71,35 @@ describe.skipIf(browser === undefined)("tooltips (#782)", () => {
   // test's 5 s timeout carries them.
   beforeAll(async () => {
     const desk = await render(1280, false);
-    await desk.locator(".canccu-tip__info").focus();
+    await desk.locator(".lanstage-tip__info").focus();
     await desk.keyboard.press("Tab");
     await desk.close();
     const phone = await render(390, true);
-    await phone.locator(".canccu-tip__info").tap();
+    await phone.locator(".lanstage-tip__info").tap();
     await phone.close();
   }, 60_000);
   afterAll(async () => browser?.close());
 
   it("open by keyboard focus and close by Esc at 1280 px", async () => {
     const page = await render(1280, false);
-    expect(await shown(page, ".canccu-tip__info")).toBe("hidden");
-    await page.locator(".canccu-tip__info").focus();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
+    await page.locator(".lanstage-tip__info").focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
-    expect(await shown(page, ".canccu-tip__info")).toBe("visible");
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
     await page.keyboard.press("Escape");
-    expect(await shown(page, ".canccu-tip__info")).toBe("hidden");
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
     // Enter on the hushed info button opens it again.
     await page.keyboard.press("Enter");
-    expect(await shown(page, ".canccu-tip__info")).toBe("visible");
-    await page.locator(".canccu-tip__info").blur();
-    await page.locator(".canccu-tip__info").hover();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
+    await page.locator(".lanstage-tip__info").blur();
+    await page.locator(".lanstage-tip__info").hover();
     await page.locator("#away").hover();
-    await page.locator(".canccu-tip__info").hover();
-    expect(await shown(page, ".canccu-tip__info")).toBe("visible");
+    await page.locator(".lanstage-tip__info").hover();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
     // Esc hushes a tooltip shown by hover too.
     await page.keyboard.press("Escape");
-    expect(await shown(page, ".canccu-tip__info")).toBe("hidden");
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
     await page.close();
   });
 
@@ -120,29 +120,29 @@ describe.skipIf(browser === undefined)("tooltips (#782)", () => {
 
   it("open by a tap and close by a tap elsewhere at 390 px", async () => {
     const page = await render(390, true);
-    await page.locator(".canccu-tip__info").tap();
-    expect(await shown(page, ".canccu-tip__info")).toBe("visible");
+    await page.locator(".lanstage-tip__info").tap();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
     await page.locator("#away").tap();
-    expect(await shown(page, ".canccu-tip__info")).toBe("hidden");
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
     // A second tap on the button closes it: a touch screen's sticky :hover does not keep it open.
-    await page.locator(".canccu-tip__info").tap();
-    await page.locator(".canccu-tip__info").tap();
-    expect(await shown(page, ".canccu-tip__info")).toBe("hidden");
+    await page.locator(".lanstage-tip__info").tap();
+    await page.locator(".lanstage-tip__info").tap();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
     await page.close();
   });
 
   it("let an icon button act on a tap and show its tooltip on a long press", async () => {
     const page = await render(390, true);
-    await page.locator(".canccu-button--icon").tap();
+    await page.locator(".lanstage-button--icon").tap();
     expect(await page.evaluate(() => (window as unknown as { acted: number }).acted)).toBe(1);
-    expect(await shown(page, ".canccu-button--icon")).toBe("hidden");
-    await page.locator(".canccu-button--icon").evaluate(async (b) => {
+    expect(await shown(page, ".lanstage-button--icon")).toBe("hidden");
+    await page.locator(".lanstage-button--icon").evaluate(async (b) => {
       b.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
       await new Promise((r) => setTimeout(r, 600));
       b.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch", bubbles: true }));
       (b as HTMLElement).click();
     });
-    expect(await shown(page, ".canccu-button--icon")).toBe("visible");
+    expect(await shown(page, ".lanstage-button--icon")).toBe("visible");
     expect(await page.evaluate(() => (window as unknown as { acted: number }).acted)).toBe(1);
     await page.close();
   });
@@ -172,41 +172,41 @@ describe.skipIf(browser === undefined)("tooltips (#782)", () => {
 
   it("keep a long press that drifts a few pixels and drop one that moves on", async () => {
     const page = await render(390, true);
-    await press(page, ".canccu-button--icon", 30);
-    expect(await shown(page, ".canccu-button--icon")).toBe("hidden");
-    await press(page, ".canccu-button--icon", 5);
-    expect(await shown(page, ".canccu-button--icon")).toBe("visible");
+    await press(page, ".lanstage-button--icon", 30);
+    expect(await shown(page, ".lanstage-button--icon")).toBe("hidden");
+    await press(page, ".lanstage-button--icon", 5);
+    expect(await shown(page, ".lanstage-button--icon")).toBe("visible");
     await page.close();
   });
 
   it("swallow only the click that ends a long press, not a later one", async () => {
     const page = await render(390, true);
-    await press(page, ".canccu-button--icon", 0, 800);
+    await press(page, ".lanstage-button--icon", 0, 800);
     expect(await acted(page)).toBe(1);
     await page.close();
   });
 
   it("show a stepper button's tooltip on a long press", async () => {
     const stepper = raw(
-      '<span class="canccu-tip"><button type="button" class="canccu-stepper__button" aria-label="More">+</button>' +
-        '<span role="tooltip" class="canccu-tip__text" aria-hidden="true">More</span></span>',
+      '<span class="lanstage-tip"><button type="button" class="lanstage-stepper__button" aria-label="More">+</button>' +
+        '<span role="tooltip" class="lanstage-tip__text" aria-hidden="true">More</span></span>',
     );
     const page = await render(390, true, stepper);
-    await press(page, ".canccu-stepper__button", 0);
-    expect(await shown(page, ".canccu-stepper__button")).toBe("visible");
+    await press(page, ".lanstage-stepper__button", 0);
+    expect(await shown(page, ".lanstage-stepper__button")).toBe("visible");
     await page.close();
   });
 
   it("keep a tooltip on the screen and out of a flush card's clip, below when there is no room above", async () => {
-    const corner = html`<div class="canccu-card canccu-card--flush" id="corner"
+    const corner = html`<div class="lanstage-card lanstage-card--flush" id="corner"
       style="position:absolute;top:0;right:0;width:3rem;height:2.5rem">
       ${infoTip("A long explanation that is far wider than the small card it sits in.")}
     </div>`;
     const page = await render(390, true, corner);
-    await page.locator("#corner .canccu-tip__info").tap();
-    expect(await shown(page, "#corner .canccu-tip__info")).toBe("visible");
-    const box = await page.locator("#corner .canccu-tip__info").evaluate((b) => {
-      const text = b.parentElement?.querySelector(".canccu-tip__text") as HTMLElement;
+    await page.locator("#corner .lanstage-tip__info").tap();
+    expect(await shown(page, "#corner .lanstage-tip__info")).toBe("visible");
+    const box = await page.locator("#corner .lanstage-tip__info").evaluate((b) => {
+      const text = b.parentElement?.querySelector(".lanstage-tip__text") as HTMLElement;
       const r = text.getBoundingClientRect();
       return {
         left: r.left,

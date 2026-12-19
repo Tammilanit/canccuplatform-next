@@ -3,7 +3,7 @@
  * scope of their own.
  */
 import type { FastifyInstance } from "fastify";
-import { emptyState } from "@canccu/ui";
+import { emptyState } from "@lanstage/ui";
 import { tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { foodOn } from "../switch.js";

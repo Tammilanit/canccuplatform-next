@@ -4,7 +4,7 @@
  * zone, time and draft, at the live zone's `state_version` and epoch: a preview never moves the
  * zone's version, so every other screen of the zone keeps the live state.
  */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { composeZone } from "../compose/state.js";
 import type { ComposeDeps } from "../compose/state.js";
 import { assemble, recordOf } from "../push/device-state.js";

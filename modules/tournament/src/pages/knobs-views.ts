@@ -4,8 +4,8 @@
  * Lock only Cancel, Delay and Restart are left. The chips are radio buttons, so the groups work
  * without a script; on a phone the whole panel folds behind "Side actions".
  */
-import { button, field, html, icon } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, field, html, icon } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
 import type { RunRequest, RunView } from "../types.js";
 import { form, press } from "./kit.js";
@@ -88,7 +88,7 @@ function sessionKnobs(
       "Delay",
       form(
         `${base}/delay`,
-        html`<div class="canccu-cluster">
+        html`<div class="lanstage-cluster">
             ${field({ name: "minutes", label: "Delay by (minutes)", type: "number", value: 10 })}${field(
               {
                 name: "scope",
@@ -119,7 +119,7 @@ function sessionKnobs(
       "mode",
       "Change mode",
       html`<p class="trn-hint">The mode, format and times are on the set-up page.</p>
-        <a class="canccu-button canccu-button--secondary" href="/tournament/${base}/edit"
+        <a class="lanstage-button lanstage-button--secondary" href="/tournament/${base}/edit"
           >Open the set-up</a
         >`,
     ]);
@@ -148,9 +148,9 @@ function people(
     const id = entrant(r.user_id);
     return html`<li class="trn-person">
       <span
-        >${r.name}${r.state === "cant_make_it" ? html` <span class="canccu-badge canccu-badge--degraded">can't make it</span>` : ""}${r.added_by === "crew" ? html` <span class="trn-tag">added by the crew</span>` : ""}</span
+        >${r.name}${r.state === "cant_make_it" ? html` <span class="lanstage-badge lanstage-badge--degraded">can't make it</span>` : ""}${r.added_by === "crew" ? html` <span class="trn-tag">added by the crew</span>` : ""}</span
       >
-      <span class="canccu-cluster"
+      <span class="lanstage-cluster"
         >${announced && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove")}</span
       >
     </li>`;
@@ -168,7 +168,7 @@ function people(
                 (j) =>
                   html`<li class="trn-person">
                     <span>${j.name}</span
-                    ><span class="canccu-cluster"
+                    ><span class="lanstage-cluster"
                       >${press(`${base}/join/${j.id}`, "Add", { variant: "primary", fields: { decision: "accept" } })}${press(`${base}/join/${j.id}`, "No", { fields: { decision: "decline" } })}</span
                     >
                   </li>`,
@@ -199,8 +199,8 @@ function manualRoster(base: string, run: RunView, rosters: Roster[]): Html {
         name="kind"
         value="${run.state === "setup" ? "lobby" : "lock"}"
       />
-      <fieldset class="canccu-field">
-        <legend class="canccu-field__label">Who is in the room</legend>
+      <fieldset class="lanstage-field">
+        <legend class="lanstage-field__label">Who is in the room</legend>
         ${run.entrants.map(
           (e) =>
             html`<label class="trn-check"
@@ -217,8 +217,8 @@ function teams(base: string, l: Loaded): Html {
   return html`<p class="trn-hint">
       Teams of ${String(l.s.settings.team_size)}. Nothing moves until you announce.
     </p>
-    <div class="canccu-cluster">
-      <a class="canccu-button canccu-button--secondary" href="/tournament/${base}/teams"
+    <div class="lanstage-cluster">
+      <a class="lanstage-button lanstage-button--secondary" href="/tournament/${base}/teams"
         >Open the team maker</a
       >${press(base, "Re-roll", { fields: { op: "build", how: "random" } })}
     </div>`;
@@ -306,13 +306,13 @@ export function knobs(
   if (playing && live.length > 0)
     groups.push(["scoring", "Scoring", html`${live.map((m) => resultForm(base, m))}`]);
   const first = groups[0]?.[0];
-  return html`<section class="canccu-card trn-side" aria-label="Side actions">
+  return html`<section class="lanstage-card trn-side" aria-label="Side actions">
     <input type="checkbox" id="trn-side-toggle" class="trn-toggle" />
     <label for="trn-side-toggle" class="trn-sidebar"
       ><span>Side actions</span><span aria-hidden="true">▾</span></label
     >
     <div class="trn-side__body">
-      <h2 class="canccu-card__title">Side actions</h2>
+      <h2 class="lanstage-card__title">Side actions</h2>
       <p class="trn-hint">Each stays while it still makes sense.</p>
       ${groups.map(([id]) => html`<input type="radio" name="trn-side" id="trn-side-${id}" class="trn-side__radio" data-group="${id}" ${id === first ? html` checked` : ""} />`)}
       <div class="trn-chips" role="group" aria-label="Groups of side actions">

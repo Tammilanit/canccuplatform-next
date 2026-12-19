@@ -79,7 +79,7 @@ food_reaches() {
     base64 -w0 | tr '+/' '-_' | tr -d '=')
   auth=$(openssl rand 16 | base64 -w0 | tr '+/' '-_' | tr -d '=')
   call POST /api/notify/subscriptions -H "cookie: $COOKIE" -H 'content-type: application/json' \
-    -d "{\"push\": {\"endpoint\": \"https://push.canccu-stack.invalid/food-$(openssl rand -hex 4)\",
+    -d "{\"push\": {\"endpoint\": \"https://push.lanstage-stack.invalid/food-$(openssl rand -hex 4)\",
       \"keys\": {\"p256dh\": \"$p256\", \"auth\": \"$auth\"}}}"
   status_is 201 || return 1
   sub=$(jq -r .id "$TMP/body")
@@ -125,7 +125,7 @@ food_reaches() {
     ON n.tenant_id = d.tenant_id AND n.id = d.notification_id WHERE d.channel = 'push'
     AND n.topic = 'food' AND d.subscription_id = '$sub'"
   for _ in $(seq 30); do
-    "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -tAc "$sql" > "$TMP/body"
+    "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -tAc "$sql" > "$TMP/body"
     grep -qxF "Pizza is here: order $seq / Collect at Stack table" "$TMP/body" && break
     sleep 2
   done

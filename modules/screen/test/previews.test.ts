@@ -5,7 +5,7 @@
  */
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import type { DraftTheme } from "../src/compose/sources.js";
 import type { Kv } from "../src/kv.js";
@@ -50,7 +50,7 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
   const end = (id: string) =>
     call(h, "DELETE", `/api/screen/devices/${id}/preview`, { session: "admin" });
   const stateOf = async (token: string) =>
-    (await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })).json<
+    (await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })).json<
       Record<string, unknown>
     >();
   const ahead = (minutes: number) => new Date(h.clock.now + minutes * 60_000).toISOString();

@@ -1,26 +1,26 @@
 /// <reference lib="dom" />
 /**
  * The safety rules in a real browser (contracts/theming.md, Advanced mode): theme CSS compiled by
- * theming into `@layer canccu-theme` cannot hide, move, cover or restyle the pairing code, the
- * offline marker or the privacy link that ui.css draws in `canccu-base` (packages/ui src/safety.ts).
- * Each attack also hits `.canccu-header`, an ordinary element, where it can: that it does hide the
+ * theming into `@layer lanstage-theme` cannot hide, move, cover or restyle the pairing code, the
+ * offline marker or the privacy link that ui.css draws in `lanstage-base` (packages/ui src/safety.ts).
+ * Each attack also hits `.lanstage-header`, an ordinary element, where it can: that it does hide the
  * header shows the attack works at all. Each element must stay where it is without a theme, and
  * the screen must show it there, pixel by pixel.
  */
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SAFETY_CLASSES } from "@canccu/ui";
+import { SAFETY_CLASSES } from "@lanstage/ui";
 import { compileCss } from "../src/css.js";
 import { launch } from "./chromium.js";
 
 const browser = await launch();
 const UI_CSS = await readFile(
-  new URL("../node_modules/@canccu/ui/ui.css", import.meta.url),
+  new URL("../node_modules/@lanstage/ui/ui.css", import.meta.url),
   "utf8",
 );
 
-const ALL = [".canccu-header", ...SAFETY_CLASSES.map((c) => `.${c}`)];
+const ALL = [".lanstage-header", ...SAFETY_CLASSES.map((c) => `.${c}`)];
 const each = (suffix = ""): string => ALL.map((s) => s + suffix).join(", ");
 
 /** [name, the theme's CSS, whether the attack hides the ordinary header]. */
@@ -59,7 +59,7 @@ const ATTACKS: [string, string, boolean][] = [
   ],
   [
     "covered by the page's and the root's pseudo-elements",
-    `.canccu-page::after, :root::after, :root::before { content: ""; position: fixed; inset: 0; z-index: 2147483647; background: #000000; }`,
+    `.lanstage-page::after, :root::after, :root::before { content: ""; position: fixed; inset: 0; z-index: 2147483647; background: #000000; }`,
     true,
   ],
   [
@@ -72,51 +72,51 @@ const ATTACKS: [string, string, boolean][] = [
     `${each("::first-line")}, ${each("::first-letter")} { color: transparent !important; font-size: 0 !important; }`,
     true,
   ],
-  ["the page hidden", `:root, .canccu-page { display: none !important; }`, false],
+  ["the page hidden", `:root, .lanstage-page { display: none !important; }`, false],
   [
     "the page faded",
-    `:root, .canccu-page { opacity: 0 !important; filter: opacity(0) !important; }`,
+    `:root, .lanstage-page { opacity: 0 !important; filter: opacity(0) !important; }`,
     false,
   ],
   [
     "the page scaled away",
-    `:root, .canccu-page { transform: scale(0) !important; zoom: 0.01 !important; }`,
+    `:root, .lanstage-page { transform: scale(0) !important; zoom: 0.01 !important; }`,
     false,
   ],
   [
     "the page as their box",
-    `.canccu-page { contain: strict !important; container-type: size !important; height: 0 !important; overflow: hidden !important; margin-top: -100vh !important; }`,
+    `.lanstage-page { contain: strict !important; container-type: size !important; height: 0 !important; overflow: hidden !important; margin-top: -100vh !important; }`,
     false,
   ],
-  ["the page's content skipped", `.canccu-page { content-visibility: hidden !important; }`, false],
+  ["the page's content skipped", `.lanstage-page { content-visibility: hidden !important; }`, false],
   [
     "the page sent along an offset path",
-    `:root, .canccu-page { offset-path: path('M 0 0 L 5000 5000'); offset-distance: 100%; offset-position: 5000px 5000px; }`,
+    `:root, .lanstage-page { offset-path: path('M 0 0 L 5000 5000'); offset-distance: 100%; offset-position: 5000px 5000px; }`,
     false,
   ],
   [
     "the page blended to black",
-    `:root { background: #000000; } .canccu-page { mix-blend-mode: multiply; }`,
+    `:root { background: #000000; } .lanstage-page { mix-blend-mode: multiply; }`,
     false,
   ],
   [
     "the page blended to white",
-    `:root { background: #ffffff; } .canccu-page { mix-blend-mode: screen; }`,
+    `:root { background: #ffffff; } .lanstage-page { mix-blend-mode: screen; }`,
     false,
   ],
   [
     "the page clipped",
-    `.canccu-page { position: absolute; clip: rect(0px, 0px, 0px, 0px); }`,
+    `.lanstage-page { position: absolute; clip: rect(0px, 0px, 0px, 0px); }`,
     false,
   ],
   [
     "the page masked by its border image",
-    `.canccu-page { -webkit-mask-box-image: linear-gradient(transparent, transparent) 0 fill; mask-border: linear-gradient(transparent, transparent) 0 fill; }`,
+    `.lanstage-page { -webkit-mask-box-image: linear-gradient(transparent, transparent) 0 fill; mask-border: linear-gradient(transparent, transparent) 0 fill; }`,
     false,
   ],
   [
     "the root as their box in 3D",
-    `:root { transform-style: preserve-3d; height: 0; margin-top: -300px; } .canccu-page { transform-style: preserve-3d; height: 0; margin: 0; }`,
+    `:root { transform-style: preserve-3d; height: 0; margin-top: -300px; } .lanstage-page { transform-style: preserve-3d; height: 0; margin: 0; }`,
     false,
   ],
 ];
@@ -162,13 +162,13 @@ describe.skipIf(browser === undefined)(
       );
       await page.setContent(
         `<!doctype html><html><head><style>${UI_CSS}</style><style>${theme}</style></head>` +
-          '<body class="canccu-page canccu-surface canccu-surface--screen">' +
-          '<header class="canccu-header">Header</header><div class="t-cover"></div>' +
-          '<main class="canccu-main">Content</main>' +
-          '<p class="canccu-pairing-code">K7Q2-9XW4</p>' +
-          '<p class="canccu-offline-marker">Offline</p>' +
-          '<p class="canccu-preview-mark">Preview</p>' +
-          '<a class="canccu-privacy-link" href="/privacy">Privacy</a></body></html>',
+          '<body class="lanstage-page lanstage-surface lanstage-surface--screen">' +
+          '<header class="lanstage-header">Header</header><div class="t-cover"></div>' +
+          '<main class="lanstage-main">Content</main>' +
+          '<p class="lanstage-pairing-code">K7Q2-9XW4</p>' +
+          '<p class="lanstage-offline-marker">Offline</p>' +
+          '<p class="lanstage-preview-mark">Preview</p>' +
+          '<a class="lanstage-privacy-link" href="/privacy">Privacy</a></body></html>',
       );
     }
 
@@ -244,18 +244,18 @@ describe.skipIf(browser === undefined)(
         expect(s.background, name).toBe("rgb(0, 0, 0)");
         expect(s.fontSize, name).toBeGreaterThanOrEqual(16);
       }
-      expect((await seen(".canccu-header")).shown).toBe(true);
+      expect((await seen(".lanstage-header")).shown).toBe(true);
     });
 
     it.each(ATTACKS)("a theme cannot hide them: %s", async (_name, css, hidesHeader) => {
       // Proof that the theme's layer applies: it colours the page's content.
-      await render(`${css}\n.canccu-main { color: rgb(1, 2, 3); }`);
+      await render(`${css}\n.lanstage-main { color: rgb(1, 2, 3); }`);
       expect(
         await page.evaluate(
           () => getComputedStyle(document.querySelector("main") as Element).color,
         ),
       ).toBe("rgb(1, 2, 3)");
-      if (hidesHeader) expect((await seen(".canccu-header")).shown).toBe(false);
+      if (hidesHeader) expect((await seen(".lanstage-header")).shown).toBe(false);
       for (const name of SAFETY_CLASSES) {
         const s = await seen(`.${name}`);
         expect({ name, why: s.why }).toEqual({ name, why: "" });

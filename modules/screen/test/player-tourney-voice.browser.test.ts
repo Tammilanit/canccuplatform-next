@@ -83,26 +83,26 @@ const marks = (page: Page): Promise<Mark[]> =>
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    const inDisc = document.querySelector(".canccu-widget__tw-voice--in");
+    const inDisc = document.querySelector(".lanstage-widget__tw-voice--in");
     const inIcon = inDisc === null ? "" : getComputedStyle(inDisc, "::before").maskImage;
     // The stage's own dark ground under the cards (tourney-window.css), where a theme lets it show.
     const stage = [10, 6, 24, 1];
-    return [...document.querySelectorAll(".canccu-widget__tw-voice--out")].map((d) => {
+    return [...document.querySelectorAll(".lanstage-widget__tw-voice--out")].map((d) => {
       const s = getComputedStyle(d);
-      const row = d.closest(".canccu-widget__tw-member");
+      const row = d.closest(".lanstage-widget__tw-member");
       let contrast: number | null = null;
       let tint: [number, number, number, number] | null = null;
       if (row !== null) {
         tint = rgba(getComputedStyle(row).backgroundColor);
-        const card = row.closest(".canccu-widget__tw-team, .canccu-widget__tw-match");
+        const card = row.closest(".lanstage-widget__tw-team, .lanstage-widget__tw-match");
         const ground = over(rgba(card === null ? "rgb(0 0 0 / 0)" : getComputedStyle(card).backgroundColor), stage); // prettier-ignore
         const back = over(tint, [...ground, 1]);
-        const text = row.querySelector(".canccu-widget__tw-nick") ?? row;
+        const text = row.querySelector(".lanstage-widget__tw-nick") ?? row;
         const ink = over(rgba(getComputedStyle(text).color), [...back, 1]);
         const [hi, lo] = [lum(ink), lum(back)].sort((a, b) => b - a);
         contrast = ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
       }
-      const where = d.closest(".canccu-widget__tw-legend") ? "legend" : d.closest(".canccu-widget__tw-people") ? "called" : "card"; // prettier-ignore
+      const where = d.closest(".lanstage-widget__tw-legend") ? "legend" : d.closest(".lanstage-widget__tw-people") ? "called" : "card"; // prettier-ignore
       return { where, disc: rgba(s.backgroundColor), icon: getComputedStyle(d, "::before").maskImage, inIcon, row: tint, contrast }; // prettier-ignore
     });
   });

@@ -4,10 +4,10 @@
  * level now and next.
  */
 import type { FastifyInstance } from "fastify";
-import { MissingRight } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
-import { motionStyleOf } from "@canccu/ui";
-import type { MotionStyle } from "@canccu/ui";
+import { MissingRight } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
+import { motionStyleOf } from "@lanstage/ui";
+import type { MotionStyle } from "@lanstage/ui";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
 import type { Sources } from "./compose/sources.js";

@@ -1,6 +1,6 @@
 # 0035. The product is LANstage
 
-- **Status:** Accepted (amends the repo name at the switch in 0017)
+- **Status:** Accepted (amends the repo name at the switch in 0017; item 4 superseded by [0036](0036-internal-names-are-lanstage.md))
 - **Date:** 2026-12-19
 
 ## Context

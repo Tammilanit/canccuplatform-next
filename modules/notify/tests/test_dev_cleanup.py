@@ -7,10 +7,10 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from canccu_kit import Health, ServiceIdentity, TenantResolver
+from lanstage_kit import Health, ServiceIdentity, TenantResolver
 from conftest import KEY, Env
 
-from canccu_notify.app import create_app
+from lanstage_notify.app import create_app
 
 TOURNAMENT = ServiceIdentity("tournament", KEY)
 SCOPE: dict[str, Any] = {

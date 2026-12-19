@@ -1,76 +1,76 @@
 /* The brand kit's previews (UX audit C3, C4) and its phone layout (design sheet 6), beside
    studio.css: admin pages take no event CSS, so nothing here is themed but through the tokens. */
 /* The previews: each surface page at the size it is drawn, scaled by static/studio.js to its box's
-   width (`--canccu-studio-scale`), so the screen is as large as the column lets it be. */
-.canccu-studio-previews .canccu-card__desc {
+   width (`--lanstage-studio-scale`), so the screen is as large as the column lets it be. */
+.lanstage-studio-previews .lanstage-card__desc {
   margin-top: -0.5rem;
 }
-.canccu-studio-previews__row {
+.lanstage-studio-previews__row {
   display: grid;
-  /* canccu-grid: fixed screen — each preview at its surface's shape, scaled to its box */
+  /* lanstage-grid: fixed screen — each preview at its surface's shape, scaled to its box */
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: var(--canccu-gap);
+  gap: var(--lanstage-gap);
   align-items: start;
 }
-.canccu-studio-preview {
+.lanstage-studio-preview {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
-  margin: 0 0 var(--canccu-gap);
+  margin: 0 0 var(--lanstage-gap);
 }
-.canccu-studio-preview p {
+.lanstage-studio-preview p {
   margin: 0;
 }
-.canccu-studio-preview__head {
+.lanstage-studio-preview__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
 }
-.canccu-studio-zones {
+.lanstage-studio-zones {
   width: auto;
   min-height: 2.25rem;
   margin-left: auto;
   padding-block: 0.25rem;
 }
-.canccu-studio-preview__box {
+.lanstage-studio-preview__box {
   position: relative;
   overflow: hidden;
-  aspect-ratio: var(--canccu-studio-aspect);
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  aspect-ratio: var(--lanstage-studio-aspect);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
 }
-.canccu-studio-preview__frame {
+.lanstage-studio-preview__frame {
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--canccu-studio-w);
-  height: var(--canccu-studio-h);
+  width: var(--lanstage-studio-w);
+  height: var(--lanstage-studio-h);
   border: 0;
   transform-origin: 0 0;
-  transform: scale(var(--canccu-studio-scale, 0.2));
+  transform: scale(var(--lanstage-studio-scale, 0.2));
 }
-.canccu-studio-preview--screen {
-  --canccu-studio-w: 1920px;
-  --canccu-studio-h: 1080px;
-  --canccu-studio-aspect: 16 / 9;
+.lanstage-studio-preview--screen {
+  --lanstage-studio-w: 1920px;
+  --lanstage-studio-h: 1080px;
+  --lanstage-studio-aspect: 16 / 9;
 }
-.canccu-studio-preview--phone {
-  --canccu-studio-w: 390px;
-  --canccu-studio-h: 780px;
-  --canccu-studio-aspect: 390 / 780;
+.lanstage-studio-preview--phone {
+  --lanstage-studio-w: 390px;
+  --lanstage-studio-h: 780px;
+  --lanstage-studio-aspect: 390 / 780;
 }
-.canccu-studio-preview--page {
-  --canccu-studio-w: 1280px;
-  --canccu-studio-h: 800px;
-  --canccu-studio-aspect: 1280 / 800;
+.lanstage-studio-preview--page {
+  --lanstage-studio-w: 1280px;
+  --lanstage-studio-h: 800px;
+  --lanstage-studio-aspect: 1280 / 800;
 }
 
 /* Preview: the screen at full size over the page; on a phone held upright, turned on its side. */
-.canccu-studio-full-close {
+.lanstage-studio-full-close {
   display: none;
 }
-.canccu-studio-preview--full {
+.lanstage-studio-preview--full {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -81,22 +81,22 @@
   overflow: hidden;
   background: rgb(0 0 0 / 0.85);
 }
-.canccu-studio-preview--full .canccu-studio-preview__head {
+.lanstage-studio-preview--full .lanstage-studio-preview__head {
   width: 100%;
   color: #ffffff;
 }
-.canccu-studio-preview--full .canccu-studio-full-close {
+.lanstage-studio-preview--full .lanstage-studio-full-close {
   display: inline-flex;
   margin-left: auto;
 }
-.canccu-studio-preview--full .canccu-studio-zones:not([hidden]) + .canccu-studio-full-close {
+.lanstage-studio-preview--full .lanstage-studio-zones:not([hidden]) + .lanstage-studio-full-close {
   margin-left: 0;
 }
-.canccu-studio-preview--full .canccu-studio-preview__box {
+.lanstage-studio-preview--full .lanstage-studio-preview__box {
   width: min(100%, calc((100dvh - 6rem) * 16 / 9));
 }
 @media (orientation: portrait) {
-  .canccu-studio-preview--full .canccu-studio-preview__box {
+  .lanstage-studio-preview--full .lanstage-studio-preview__box {
     width: min(calc(100dvh - 7rem), calc((100vw - 2rem) * 16 / 9));
     rotate: 90deg;
     margin-block: calc(min(calc(100dvh - 7rem), calc((100vw - 2rem) * 16 / 9)) * 7 / 32);
@@ -105,16 +105,16 @@
 
 /* The phone's parts of sheet 6, shown only under 60rem: the preview switch, the thumbnail's way to
    full size, and Preview and Publish in a row above the bottom bar. */
-.canccu-studio-surfaces,
-.canccu-studio-tap,
-.canccu-studio-pendbar {
+.lanstage-studio-surfaces,
+.lanstage-studio-tap,
+.lanstage-studio-pendbar {
   display: none;
 }
 @media (max-width: 60rem) {
-  .canccu-main:has(.canccu-studio-pendbar) .canccu-pagehead .canccu-cluster {
+  .lanstage-main:has(.lanstage-studio-pendbar) .lanstage-pagehead .lanstage-cluster {
     display: none;
   }
-  .canccu-studio-depth > .canccu-studio-previews {
+  .lanstage-studio-depth > .lanstage-studio-previews {
     order: -1;
     display: grid;
     margin: 0;
@@ -123,35 +123,35 @@
     border: 0;
     box-shadow: none;
   }
-  .canccu-studio-previews > .canccu-card__title,
-  .canccu-studio-previews > .canccu-card__desc {
+  .lanstage-studio-previews > .lanstage-card__title,
+  .lanstage-studio-previews > .lanstage-card__desc {
     display: none;
   }
-  .canccu-studio-previews__row {
+  .lanstage-studio-previews__row {
     display: contents;
   }
-  .canccu-studio-previews .canccu-studio-preview {
+  .lanstage-studio-previews .lanstage-studio-preview {
     margin: 0;
   }
-  .canccu-studio-previews:not(:has(input[value="screen"]:checked))
-    .canccu-studio-preview--screen:not(.canccu-studio-preview--full),
-  .canccu-studio-previews:not(:has(input[value="phone"]:checked)) .canccu-studio-preview--phone,
-  .canccu-studio-previews:not(:has(input[value="page"]:checked)) .canccu-studio-preview--page {
+  .lanstage-studio-previews:not(:has(input[value="screen"]:checked))
+    .lanstage-studio-preview--screen:not(.lanstage-studio-preview--full),
+  .lanstage-studio-previews:not(:has(input[value="phone"]:checked)) .lanstage-studio-preview--phone,
+  .lanstage-studio-previews:not(:has(input[value="page"]:checked)) .lanstage-studio-preview--page {
     display: none;
   }
-  .canccu-studio-surfaces {
+  .lanstage-studio-surfaces {
     order: 1;
     display: inline-flex;
     justify-self: center;
     margin-top: 0.625rem;
   }
-  .canccu-studio-surfaces .canccu-studio-segment {
+  .lanstage-studio-surfaces .lanstage-studio-segment {
     min-height: 2.75rem;
     padding: 0 0.75rem;
   }
   /* Under the thumbnail, as sheet 6's phone frame draws it: over it, it covered the hub QR and
      the Wi-Fi card (#406). */
-  .canccu-studio-tap {
+  .lanstage-studio-tap {
     justify-self: center;
     display: inline-flex;
     align-items: center;
@@ -159,48 +159,48 @@
     min-height: 2.75rem;
     padding: 0 0.75rem;
     font: inherit;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
     font-weight: 600;
-    color: var(--canccu-color-text);
-    background: var(--canccu-color-surface);
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
+    color: var(--lanstage-color-text);
+    background: var(--lanstage-color-surface);
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
     border-radius: 99px;
     cursor: pointer;
   }
-  .canccu-studio-preview--full .canccu-studio-tap {
+  .lanstage-studio-preview--full .lanstage-studio-tap {
     display: none;
   }
-  .canccu-studio-pendbar {
+  .lanstage-studio-pendbar {
     position: sticky;
-    bottom: var(--canccu-studio-bar, 0);
+    bottom: var(--lanstage-studio-bar, 0);
     z-index: 2;
     display: flex;
     justify-content: space-between;
     gap: 0.75rem;
     margin-inline: -1rem;
     padding: 0.625rem 1rem;
-    background: var(--canccu-color-surface);
-    border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+    background: var(--lanstage-color-surface);
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
     transition:
       opacity 0.2s,
       translate 0.2s;
   }
-  .canccu-studio-pendbar--moving {
+  .lanstage-studio-pendbar--moving {
     opacity: 0;
     translate: 0 100%;
     pointer-events: none;
   }
 }
 @media (max-width: 60rem) and (prefers-reduced-motion: reduce) {
-  .canccu-studio-pendbar {
+  .lanstage-studio-pendbar {
     transition: none;
   }
 }
 
 /* The layout guard's warning under the screen preview (#1007). */
-.canccu-studio-guard {
-  margin-top: var(--canccu-gap);
+.lanstage-studio-guard {
+  margin-top: var(--lanstage-gap);
 }
-.canccu-studio-guard[hidden] {
+.lanstage-studio-guard[hidden] {
   display: none;
 }

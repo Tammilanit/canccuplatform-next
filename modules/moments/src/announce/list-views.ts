@@ -3,8 +3,8 @@
  * (one tap), the ended ones folded away, the event's own templates; and the edit form, which
  * changes a live one in place (L13).
  */
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { Level } from "./store.js";
 import type { Template } from "./templates.js";
@@ -31,22 +31,22 @@ export function listView(o: {
     html`<li class="moments-row">
       <div>
         <strong>${a.title}</strong>
-        <span class="canccu-small canccu-muted"
+        <span class="lanstage-small lanstage-muted"
           >${a.level === "info" ? "" : a.level === "urgent" ? "Urgent · " : "Important · "}${a.status}
           · ${a.when}</span
         >
       </div>
       ${
         o.canWrite && (a.status === "live" || a.status === "scheduled")
-          ? html`<div class="canccu-cluster">
+          ? html`<div class="lanstage-cluster">
               <a
-                class="canccu-button canccu-button--ghost canccu-button--sm"
+                class="lanstage-button lanstage-button--ghost lanstage-button--sm"
                 href="${PREFIX}announce?edit=${a.id}"
                 >Edit</a
               >
               <form method="post" action="${PREFIX}announce/${a.id}/withdraw">
                 ${formKey()}<button
-                  class="canccu-button canccu-button--secondary canccu-button--sm"
+                  class="lanstage-button lanstage-button--secondary lanstage-button--sm"
                   type="submit"
                 >
                   Withdraw
@@ -57,11 +57,11 @@ export function listView(o: {
       }
     </li>`;
   const own = o.templates.filter((t) => !t.builtin);
-  return html`<section class="canccu-card">
-      <h2 class="canccu-card__title">Live and scheduled</h2>
+  return html`<section class="lanstage-card">
+      <h2 class="lanstage-card__title">Live and scheduled</h2>
       ${
         open.length === 0
-          ? html`<p class="canccu-muted canccu-small">Nothing live or scheduled.</p>`
+          ? html`<p class="lanstage-muted lanstage-small">Nothing live or scheduled.</p>`
           : html`<ul class="moments-list">
               ${open.map(item)}
             </ul>`
@@ -70,7 +70,7 @@ export function listView(o: {
         done.length === 0
           ? ""
           : html`<details>
-              <summary class="canccu-small">Ended and withdrawn</summary>
+              <summary class="lanstage-small">Ended and withdrawn</summary>
               <ul class="moments-list">
                 ${done.map(item)}
               </ul>
@@ -80,14 +80,14 @@ export function listView(o: {
     ${
       own.length === 0
         ? ""
-        : html`<section class="canccu-card">
-            <h2 class="canccu-card__title">The event's templates</h2>
+        : html`<section class="lanstage-card">
+            <h2 class="lanstage-card__title">The event's templates</h2>
             <ul class="moments-list">
               ${own.map(
                 (t) =>
                   html`<li class="moments-row">
                     <span>${t.name}</span>
-                    ${o.canDeleteTemplates ? html`<form method="post" action="${PREFIX}announce/templates/${t.key}/delete"><button class="canccu-button canccu-button--ghost canccu-button--sm" type="submit">Delete</button></form>` : ""}
+                    ${o.canDeleteTemplates ? html`<form method="post" action="${PREFIX}announce/templates/${t.key}/delete"><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Delete</button></form>` : ""}
                   </li>`,
               )}
             </ul>
@@ -104,19 +104,19 @@ export function editView(o: {
 }): Html {
   const vars = freeVariables(o.title, o.body);
   return html`<form
-    class="canccu-form moments-form"
+    class="lanstage-form moments-form"
     method="post"
     action="${PREFIX}announce/${o.id}/edit"
   >
     ${formKey()}
-    <h2 class="canccu-card__title">Edit announcement</h2>
-    <p class="canccu-small canccu-muted">
+    <h2 class="lanstage-card__title">Edit announcement</h2>
+    <p class="lanstage-small lanstage-muted">
       ${o.status === "live" ? "It changes in place on every screen, with an Updated chip and no new sound." : "It goes out with the new text when its time comes."}
     </p>
-    <div class="canccu-field">
-      <label class="canccu-field__label" for="title">Title</label
+    <div class="lanstage-field">
+      <label class="lanstage-field__label" for="title">Title</label
       ><input
-        class="canccu-input"
+        class="lanstage-input"
         id="title"
         name="title"
         maxlength="200"
@@ -124,17 +124,17 @@ export function editView(o: {
         value="${o.title}"
       />
     </div>
-    <div class="canccu-field">
-      <label class="canccu-field__label" for="body">Body (optional)</label
-      ><textarea class="canccu-input" id="body" name="body" maxlength="400" rows="2">
+    <div class="lanstage-field">
+      <label class="lanstage-field__label" for="body">Body (optional)</label
+      ><textarea class="lanstage-input" id="body" name="body" maxlength="400" rows="2">
 ${o.body}</textarea>
     </div>
     ${vars.map(
       (v) =>
-        html`<div class="canccu-field">
-          <label class="canccu-field__label" for="var_${v}">{${v}}</label
+        html`<div class="lanstage-field">
+          <label class="lanstage-field__label" for="var_${v}">{${v}}</label
           ><input
-            class="canccu-input"
+            class="lanstage-input"
             id="var_${v}"
             name="var_${v}"
             maxlength="60"
@@ -142,9 +142,9 @@ ${o.body}</textarea>
           />
         </div>`,
     )}
-    <div class="canccu-cluster">
-      <button class="canccu-button canccu-button--primary" type="submit">Save</button
-      ><a class="canccu-button canccu-button--ghost" href="${PREFIX}announce">Cancel</a>
+    <div class="lanstage-cluster">
+      <button class="lanstage-button lanstage-button--primary" type="submit">Save</button
+      ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}announce">Cancel</a>
     </div>
   </form>`;
 }
@@ -165,11 +165,11 @@ export function closedView(o: {
       : /[.!?]$/.test(o.why)
         ? o.why
         : `${o.why}.`;
-  return html`<h2 class="canccu-card__title">Announcement</h2>
-    <p class="canccu-small canccu-muted">${why} It can no longer be changed.</p>
+  return html`<h2 class="lanstage-card__title">Announcement</h2>
+    <p class="lanstage-small lanstage-muted">${why} It can no longer be changed.</p>
     <p><strong>${o.title}</strong></p>
     ${o.body === "" ? "" : html`<p>${o.body}</p>`}
-    <div class="canccu-cluster">
-      <a class="canccu-button canccu-button--ghost" href="${PREFIX}announce">Back</a>
+    <div class="lanstage-cluster">
+      <a class="lanstage-button lanstage-button--ghost" href="${PREFIX}announce">Back</a>
     </div>`;
 }

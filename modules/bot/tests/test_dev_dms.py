@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 import pytest
-from canccu_kit.page_check import page_problems
+from lanstage_kit.page_check import page_problems
 from conftest import Env
 from fakes import FakeSettings
 from test_guild import bound

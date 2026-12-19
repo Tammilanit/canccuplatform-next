@@ -10,7 +10,7 @@ import {
   TenantResolver,
   loadConfig,
   serviceKeyFromEnv,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { httpAgenda } from "./agenda.js";
 import { poolDb } from "./db.js";
 import { Refused, seedDemoMoments } from "./dev-seed.js";
@@ -22,18 +22,18 @@ const EVENT_NAME = "Demo Event";
 async function run(force: boolean): Promise<string> {
   const config = loadConfig();
   if (config.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
-  const missing = ["CANCCU_DATABASE_URL", "CANCCU_AGENDA_URL", "CANCCU_TENANTS_URL"].filter(
+    throw new Refused(`LANSTAGE_VERSION is ${config.version}, not dev: nothing changed`);
+  const missing = ["LANSTAGE_DATABASE_URL", "LANSTAGE_AGENDA_URL", "LANSTAGE_TENANTS_URL"].filter(
     (n) => !process.env[n],
   );
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const agenda = await httpAgenda(process.env.CANCCU_AGENDA_URL ?? "", service)(DEMO_TENANT);
+  const agenda = await httpAgenda(process.env.LANSTAGE_AGENDA_URL ?? "", service)(DEMO_TENANT);
   if (agenda === null) throw new Error("the agenda module did not answer");
-  const tenants = new TenantResolver({ tenantsUrl: process.env.CANCCU_TENANTS_URL ?? "", service });
+  const tenants = new TenantResolver({ tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "", service });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
-  const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
+  const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });
   try {
     const deps = { db: poolDb(pool), now: () => new Date() };
     const stories = await seedDemoMoments(deps, {

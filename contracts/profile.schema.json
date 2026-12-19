@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://canccuplatform.invalid/contracts/profile/v1.schema.json",
+  "$id": "https://lanstage.invalid/contracts/profile/v1.schema.json",
   "title": "Event profile v1",
   "description": "profile.yaml of an event profile. See contracts/profile.md.",
   "type": "object",

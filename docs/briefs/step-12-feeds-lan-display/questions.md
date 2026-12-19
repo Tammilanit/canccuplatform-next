@@ -173,7 +173,7 @@ The tournament (step 7) plays sessions of heats and scores points; elimination b
 - **A.** The bot adds `GET /internal/bot/presence/playing` (a module identity, the same answer as the members' read), and Screen reads it on `bot.presence.counted`, at most every 30 s. **Contract** (additive, bot).
 - **B.** Screen reads the public path with a crew right.
 - **Recommendation: A.** Module reads are the platform's pattern (agenda, notify, tenants); a device never holds a right.
-- *Refresh (#1308):* **Answered by main.** As A: `GET /internal/bot/presence/playing` (`modules/bot/src/canccu_bot/presence_paths.py:115-148`), read at most every 30 s and again after a count (`modules/screen/src/compose/bot-live.ts:16-22`). It is counts only until the bot names players ([D16](#d16-who-builds-the-bots-names-read)).
+- *Refresh (#1308):* **Answered by main.** As A: `GET /internal/bot/presence/playing` (`modules/bot/src/lanstage_bot/presence_paths.py:115-148`), read at most every 30 s and again after a count (`modules/screen/src/compose/bot-live.ts:16-22`). It is counts only until the bot names players ([D16](#d16-who-builds-the-bots-names-read)).
 
 ### D3. Voice rooms' source?
 `voice_rooms` has no source and no view-model.
@@ -199,7 +199,7 @@ The tournament (step 7) plays sessions of heats and scores points; elimination b
 - **A.** "Now" by players this minute; every other window by player-hours (the legacy's 96 h measure).
 - **B.** By peak players.
 - **Recommendation: A.** Player-hours rewards what was really played; peaks reward a lobby that filled once.
-- *Refresh (#1308):* **Answered by main.** As A: player-hours, the peak shown beside it (`modules/bot/src/canccu_bot/play_time.py`, #917).
+- *Refresh (#1308):* **Answered by main.** As A: player-hours, the peak shown beside it (`modules/bot/src/lanstage_bot/play_time.py`, #917).
 
 ### D7. The legacy history import (#389)
 
@@ -264,7 +264,7 @@ Step 5's plan has its own issue, "food on the screens and in alerts", which feed
 - *Refresh (#1308):* **Answered in part.** As B for HOT: a game is HOT while Games has a surge on (`GET /internal/games/surges/live`; `surge_threshold` 4, `contracts/games.md:130`; #1294, #1265). Still open: VOICE and SPIKE.
 
 ### D16. Who builds the bot's names read?
-*New in the refresh (#1308), because main raised it.* Playing now's names wait for the bot to name players (#122's link 2b): its internal read is counts only (`modules/bot/src/canccu_bot/presence_paths.py:6`), and the public `GET /api/bot/presence/playing` the bot contract names (`contracts/bot.md:223-229`) has no route, though the games hub page already calls it (`modules/games/src/person.ts:132`, #1297).
+*New in the refresh (#1308), because main raised it.* Playing now's names wait for the bot to name players (#122's link 2b): its internal read is counts only (`modules/bot/src/lanstage_bot/presence_paths.py:6`), and the public `GET /api/bot/presence/playing` the bot contract names (`contracts/bot.md:223-229`) has no route, though the games hub page already calls it (`modules/games/src/person.ts:132`, #1297).
 - **A.** Step 12 builds it: names on the bot's members' read and its module read, and Screen draws them where U4 puts them. No new contract: both paths are in bot.md.
 - **B.** A bot follow-up before step 12, outside it; step 12 only draws names once they come.
 - **Recommendation: A.** The screens and the games hub page are its only users, and step 12 is where names reach a screen; the read and its first screen consumer then ship and are tested together (0029).
@@ -281,7 +281,7 @@ Step 5's plan has its own issue, "food on the screens and in alerts", which feed
 - **A.** The bot answers `available: false`; the widget is empty and skipped in its box's rotation; Live data says "Bind a Discord server".
 - **B.** Show "not available".
 - **Recommendation: A.**
-- *Refresh (#1308):* **Answered in part.** As A: the bot answers `available: false` for playing and voice, and the widget is empty and skipped (`modules/bot/src/canccu_bot/presence_paths.py:47-67`, `modules/screen/src/compose/bot-live.ts:194, 289`); a box of only statistics hands its space over (`modules/screen/src/compose/waiting.ts`). Still open: Live data's message (U5).
+- *Refresh (#1308):* **Answered in part.** As A: the bot answers `available: false` for playing and voice, and the widget is empty and skipped (`modules/bot/src/lanstage_bot/presence_paths.py:47-67`, `modules/screen/src/compose/bot-live.ts:194, 289`); a box of only statistics hands its space over (`modules/screen/src/compose/waiting.ts`). Still open: Live data's message (U5).
 
 ### E3. Less than 3 hours of history
 - **A.** "Collecting…" with how far it is, on the LAN board and in a box that has nothing else; skipped in Pulse's rotations ([mockup 06](06-data-widgets.svg)).
@@ -345,7 +345,7 @@ Counts exclude the presence opt-out already. At a small event, "Pixel Arena · 1
 - **A.** While the bot's client is not `ready`, its counts are not trusted: no zero is shown, no SPIKE and no new peak fire, and the history skips the gap; counts are trusted again after two good intervals ([mockup 11](11-edge-states.svg)).
 - **B.** Show what comes in.
 - **Recommendation: A.** A reconnect is not 200 people arriving at once.
-- *Refresh (#1308):* **Still open.** Main: no trust guard: the bot's minute tick does not check the client is ready (`modules/bot/src/canccu_bot/feeds.py:136-153`).
+- *Refresh (#1308):* **Still open.** Main: no trust guard: the bot's minute tick does not check the client is ready (`modules/bot/src/lanstage_bot/feeds.py:136-153`).
 
 ## O · Operations and scale
 

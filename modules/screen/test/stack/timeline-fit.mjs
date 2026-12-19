@@ -30,7 +30,7 @@ export async function timelineFits(page, form) {
   // Attached, not visible: a tick is 0 px wide and its time runs out of it (timeline.css), so
   // Playwright never counts it as visible.
   await page
-    .waitForSelector(".canccu-widget--agenda_timeline .canccu-widget__tick", { state: "attached" })
+    .waitForSelector(".lanstage-widget--agenda_timeline .lanstage-widget__tick", { state: "attached" })
     .catch(() => {
       throw new Error("the coming hours never showed: nothing was checked");
     });
@@ -40,7 +40,7 @@ export async function timelineFits(page, form) {
   await page
     .waitForFunction(
       () => {
-        const ticks = [...document.querySelectorAll(".canccu-widget--agenda_timeline .canccu-widget__tick")]; // prettier-ignore
+        const ticks = [...document.querySelectorAll(".lanstage-widget--agenda_timeline .lanstage-widget__tick")]; // prettier-ignore
         const gap = 0.3 * parseFloat(getComputedStyle(ticks[0] ?? document.body).fontSize);
         const boxes = ticks
           .filter((t) => getComputedStyle(t).visibility !== "hidden")
@@ -56,10 +56,10 @@ export async function timelineFits(page, form) {
     )
     .catch(() => {});
   const found = await page.evaluate(() => {
-    const widget = document.querySelector(".canccu-widget--agenda_timeline");
+    const widget = document.querySelector(".lanstage-widget--agenda_timeline");
     if (widget === null) return null;
     const size = parseFloat(
-      getComputedStyle(widget.querySelector(".canccu-widget__tick")).fontSize,
+      getComputedStyle(widget.querySelector(".lanstage-widget__tick")).fontSize,
     );
     const rect = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
     const shown = (e) => getComputedStyle(e).display !== "none";
@@ -68,41 +68,41 @@ export async function timelineFits(page, form) {
     const cutOff = (e) =>
       e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).fontSize) / 2 ||
       e.scrollWidth > e.clientWidth + 1;
-    const nameOf = (e) => e.querySelector(".canccu-widget__name")?.textContent ?? "";
+    const nameOf = (e) => e.querySelector(".lanstage-widget__name")?.textContent ?? "";
     if (widget.dataset.form === "list") {
       const box = widget.getBoundingClientRect();
       const outside = (e) => {
         const r = e.getBoundingClientRect();
         return r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1;
       };
-      const rows = [...widget.querySelectorAll(".canccu-widget__slot")].filter(shown);
+      const rows = [...widget.querySelectorAll(".lanstage-widget__slot")].filter(shown);
       if (rows.length === 0)
         return { form: "list", times: [], pairs: [], cut: ["no row at all"], size };
       const cut = rows.filter((row) => [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cutOff(e) || outside(e))); // prettier-ignore
       return { form: "list", times: [], pairs: [], cut: cut.map(nameOf), size };
     }
-    const cut = [...widget.querySelectorAll(".canccu-widget__span")]
+    const cut = [...widget.querySelectorAll(".lanstage-widget__span")]
       .filter(
         (span) =>
           shown(span) &&
-          [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+          [...span.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]
             .filter(shown)
             .some(cutOff),
       ) // prettier-ignore
       .map(nameOf);
-    const times = [...widget.querySelectorAll(".canccu-widget__tick")]
+    const times = [...widget.querySelectorAll(".lanstage-widget__tick")]
       .filter((t) => getComputedStyle(t).visibility !== "hidden")
       .map((t) => {
         const range = document.createRange();
         range.selectNodeContents(t);
         return rect(range.getBoundingClientRect());
       });
-    const spans = [...widget.querySelectorAll(".canccu-widget__span")];
+    const spans = [...widget.querySelectorAll(".lanstage-widget__span")];
     const pairs = spans.flatMap((span) => {
       // The label's room is its own box (label_col, label_cols), which may run past a short block.
       if (getComputedStyle(span).display === "none") return [];
       // The text as drawn, not the box a clamp or an overflow cuts: a line past the edge shows.
-      const text = [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+      const text = [...span.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]
         // A part a small box hides draws nothing, and has no place to be inside.
         .filter((e) => getComputedStyle(e).display !== "none")
         .map((e) => {
@@ -118,7 +118,7 @@ export async function timelineFits(page, form) {
             bottom: Math.min(r.bottom, own.bottom),
           };
         });
-      const name = span.querySelector(".canccu-widget__name")?.textContent ?? "";
+      const name = span.querySelector(".lanstage-widget__name")?.textContent ?? "";
       return text.map((t) => ({ name, block: rect(span.getBoundingClientRect()), text: t }));
     });
     return { form: "line", times, pairs, cut, size };

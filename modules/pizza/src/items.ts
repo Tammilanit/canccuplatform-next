@@ -3,8 +3,8 @@
  * conditional UPDATE: that takes the order's row lock and checks its state in one step, so joins
  * that race each other and the close are serialised on it (E1), and no pizza lands after the close.
  */
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { emitItem, emitOrder } from "./events.js";
 import { newId } from "./ids.js";
 import { Conflict, cannot, guarded, uniqueConflict } from "./conflicts.js";
@@ -49,7 +49,7 @@ export interface Opening {
 export async function openOrder(s: Step, actor: Actor, input: Opening): Promise<OrderRow> {
   // Opens are serialised per event, so the event's count and the day's numbers stay right.
   await s.c.query(
-    `SELECT pg_advisory_xact_lock(hashtext(current_setting('canccu.tenant') || ':pizza-open'))`,
+    `SELECT pg_advisory_xact_lock(hashtext(current_setting('lanstage.tenant') || ':pizza-open'))`,
     [],
   );
   const open = await ordersWhere(s.c, `state = ANY($1::text[])`, [["open", "closed"]]);

@@ -34,10 +34,10 @@ export const boxOpacity = (preset, scheme) => Math.max(preset.boxOpacity, minBox
 /** The tokens a preset's scheme sets, as the theme's token CSS does (contracts/theming.md). */
 export function tokens(preset, scheme) {
   const p = pair(preset.pair);
-  const v = Object.entries(scheme.colors).map(([k, x]) => `--canccu-color-${k.replace("_", "-")}:${x}`);
-  v.push(`--canccu-font-heading:"${p.heading.family}",system-ui,sans-serif`, `--canccu-font-display:"${p.heading.family}",system-ui,sans-serif`);
-  v.push(`--canccu-font-body:"${p.body.family}",system-ui,sans-serif`, `--canccu-radius:${RADIUS[preset.roundness]}`);
-  v.push("--canccu-border-width:2px", "--canccu-gap:1rem", "--canccu-safe-inset:48px", `--canccu-box-opacity:${boxOpacity(preset, scheme)}`);
+  const v = Object.entries(scheme.colors).map(([k, x]) => `--lanstage-color-${k.replace("_", "-")}:${x}`);
+  v.push(`--lanstage-font-heading:"${p.heading.family}",system-ui,sans-serif`, `--lanstage-font-display:"${p.heading.family}",system-ui,sans-serif`);
+  v.push(`--lanstage-font-body:"${p.body.family}",system-ui,sans-serif`, `--lanstage-radius:${RADIUS[preset.roundness]}`);
+  v.push("--lanstage-border-width:2px", "--lanstage-gap:1rem", "--lanstage-safe-inset:48px", `--lanstage-box-opacity:${boxOpacity(preset, scheme)}`);
   return `:root{${v.join(";")}}`;
 }
 
@@ -50,8 +50,8 @@ const head = (preset, scheme, base, t) => [
   `<style>${freeze(t)}</style></head>`,
 ].join("");
 
-const widget = (type, title, body, cls = "") => `<div class="canccu-widget canccu-widget--${type} ${cls}">${title ? `<h2 class="canccu-widget__title">${title}</h2>` : ""}<div class="canccu-widget__body">${body}</div></div>`;
-const region = (id, [col, row, cols, rows], inner) => `<section class="canccu-region canccu-region--${id}" style="grid-area:${row} / ${col} / span ${rows} / span ${cols}">${inner}</section>`;
+const widget = (type, title, body, cls = "") => `<div class="lanstage-widget lanstage-widget--${type} ${cls}">${title ? `<h2 class="lanstage-widget__title">${title}</h2>` : ""}<div class="lanstage-widget__body">${body}</div></div>`;
+const region = (id, [col, row, cols, rows], inner) => `<section class="lanstage-region lanstage-region--${id}" style="grid-area:${row} / ${col} / span ${rows} / span ${cols}">${inner}</section>`;
 
 /** The leaderboard: the preset's template when it has one (plan D6), else the platform's list. */
 export function leaderboard(preset, n = 5) {
@@ -99,7 +99,7 @@ function timeline(band) {
     `<div class="t-pack-now-line" style="left:${at(18.7)}px"></div>${band ? "" : `<div class="t-pack-mark-line" style="left:${at(19.5)}px">Pizza order closes 19:30</div>`}<div class="t-pack-ticks">${ticks}</div></div>`;
 }
 
-const nowNext = `<div class="t-pack-line"><span class="t-pack-pill">Now</span><span>Open play · until 19:00</span></div><span class="t-pack-kicker">Next</span><span class="t-pack-name">Quarter-finals</span><span class="t-pack-place">19:00 · Hall A</span><span class="t-pack-kicker">Starts in</span><span class="t-pack-big">17:58</span><div class="canccu-widget__timebar"><i style="width:32%"></i></div>`;
+const nowNext = `<div class="t-pack-line"><span class="t-pack-pill">Now</span><span>Open play · until 19:00</span></div><span class="t-pack-kicker">Next</span><span class="t-pack-name">Quarter-finals</span><span class="t-pack-place">19:00 · Hall A</span><span class="t-pack-kicker">Starts in</span><span class="t-pack-big">17:58</span><div class="lanstage-widget__timebar"><i style="width:32%"></i></div>`;
 
 function header(preset) {
   return region("brand", [1, 1, 16, 2], widget("logo", "", logo(preset))) + region("clock", [17, 1, 8, 2], widget("clock", "", clock(preset)));
@@ -118,26 +118,26 @@ function view(preset, name) {
       region("hero", [1, 3, 16, R], widget("agenda_timeline", "The coming hours", `<span class="t-pack-place">Tonight, from now to midnight</span>${timeline(preset.band)}`, "t-pack-hero-box")) +
       region("rail", [17, 3, 8, R], widget("leaderboard", "Standings", leaderboard(preset, 3)) + (preset.band ? "" : widget("agenda_now", "Next up", runOfShow(1))) + widget("food_status", "Food", food)) + tick;
   const rows = preset.band ? 8 : 11;
-  const ann = `<div class="canccu-widget canccu-widget--announcement canccu-is-claim"><span class="canccu-widget__kicker">Important</span><h2 class="canccu-widget__title">Pizza is here</h2><div class="canccu-widget__body"><p>Order 12 · collect at the entrance table</p></div><span class="canccu-widget__second">Posted 1 min ago</span><div class="canccu-widget__timebar"><i style="width:64%"></i></div><span class="t-pack-left">2 min left</span></div>`;
+  const ann = `<div class="lanstage-widget lanstage-widget--announcement lanstage-is-claim"><span class="lanstage-widget__kicker">Important</span><h2 class="lanstage-widget__title">Pizza is here</h2><div class="lanstage-widget__body"><p>Order 12 · collect at the entrance table</p></div><span class="lanstage-widget__second">Posted 1 min ago</span><div class="lanstage-widget__timebar"><i style="width:64%"></i></div><span class="t-pack-left">2 min left</span></div>`;
   return region("hero", [1, 1, 17, rows], ann) +
     region("details", [18, 1, 7, rows], widget("details", "", `<div class="t-pack-clock">21:33</div>${`<div class="t-pack-food"><strong>Order 12 · here</strong><span>Order 14 · open, closes 22:00</span></div>`}<div class="t-pack-qr">${qr()}<span>Details on your phone<br><span class="t-pack-place">Scan for your order</span></span></div>`)) + tick;
 }
 
 /** A screen document: one view, one scheme, one motion level, frozen t seconds into its motion. */
 export function screenDoc(preset, scheme, name, level = "calm", t = 1.2) {
-  const body = `canccu-page canccu-surface canccu-surface--screen canccu-motion--${level} canccu-motion-pack--${preset.pack}${preset.band ? " t-pack-band" : ""}`;
-  return `${head(preset, scheme, SCREEN_BASE, t)}<body class="${body}"><div class="canccu-stage"><div class="canccu-stage__glow" data-look="${preset.looks[0]}"></div></div><main class="canccu-layout canccu-layout--main">${view(preset, name)}</main></body></html>`;
+  const body = `lanstage-page lanstage-surface lanstage-surface--screen lanstage-motion--${level} lanstage-motion-pack--${preset.pack}${preset.band ? " t-pack-band" : ""}`;
+  return `${head(preset, scheme, SCREEN_BASE, t)}<body class="${body}"><div class="lanstage-stage"><div class="lanstage-stage__glow" data-look="${preset.looks[0]}"></div></div><main class="lanstage-layout lanstage-layout--main">${view(preset, name)}</main></body></html>`;
 }
 
 /** A hub page, laid out for its width (0032): a bar, then the hero and food, then three cards. */
 export function hubDoc(preset, scheme) {
-  const card = (title, body, cls = "") => `<section class="canccu-card ${cls}"><h2 class="canccu-card__title">${title}</h2>${body}</section>`;
+  const card = (title, body, cls = "") => `<section class="lanstage-card ${cls}"><h2 class="lanstage-card__title">${title}</h2>${body}</section>`;
   const table = TEAMS.map(([t, p], i) => `<li><span class="t-pack-when">#${i + 1}</span><span>${t}</span><span>${p}</span></li>`).join("");
   const style = preset.id === "arcade" ? `<style>body{--t-pack-fs:1.4;--t-pack-h:0.75}</style>` : "";
   const bar = `<header class="t-pack-bar">${logo(preset)}<nav><a href="#">Today</a><a href="#">Schedule</a><a href="#">Play</a><a href="#">Food</a></nav></header>`;
-  return `${head(preset, scheme, HUB_BASE, 0)}<body class="canccu-page canccu-surface canccu-surface--hub">${style}${bar}<main class="t-pack-hub">` +
+  return `${head(preset, scheme, HUB_BASE, 0)}<body class="lanstage-page lanstage-surface lanstage-surface--hub">${style}${bar}<main class="t-pack-hub">` +
     card("Coming up", `<span class="t-pack-kicker">Quarter-finals · 19:00 · Hall A · starts in</span><span class="t-pack-big">17:58</span><span class="t-pack-place">Open play ends at 19:00</span>`, "t-pack-hero") +
-    card("Food", `${food}<a class="canccu-button canccu-button--primary" href="#">Order pizza</a>`) +
+    card("Food", `${food}<a class="lanstage-button lanstage-button--primary" href="#">Order pizza</a>`) +
     card("Now and next", runOfShow(4)) +
     card("Leaderboard", `<ol class="t-pack-rows">${table}</ol>`) +
     card("Announcements", `<p class="t-pack-note">Quarter-finals in 10 minutes. Teams to Hall A.<small>1 min ago</small></p><p class="t-pack-note">Lost and found is at the info desk.<small>40 min ago</small></p>`) +

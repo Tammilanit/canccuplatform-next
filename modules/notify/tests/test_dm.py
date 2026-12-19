@@ -174,7 +174,7 @@ async def test_quiet_hours_hold_dms_too(env: Env) -> None:
     await invite(env, 1)
     assert dms(env) == [] and await statuses(env) == ["held"]
     env.clock[0] += timedelta(minutes=21)
-    from canccu_notify import delivery
+    from lanstage_notify import delivery
 
     await delivery.tick(env.deps)
     assert len(dms(env)) == 1
@@ -205,7 +205,7 @@ async def test_a_failed_discord_id_read_is_tried_again(env: Env) -> None:
     assert dms(env) == [] and await statuses(env) == ["pending"]
     env.deps.users = real
     real.discord["u_a"] = DISCORD
-    from canccu_notify import delivery
+    from lanstage_notify import delivery
 
     await delivery.tick(env.deps)
     assert len(dms(env)) == 1 and await statuses(env) == ["sent"]
@@ -214,7 +214,7 @@ async def test_a_failed_discord_id_read_is_tried_again(env: Env) -> None:
 async def test_a_dm_the_bot_can_no_longer_send_takes_no_cap_place(
     env: Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from canccu_notify import delivery
+    from lanstage_notify import delivery
 
     env.users.discord["u_a"] = DISCORD
     env.settings.values["ev-a"] = {"hourly_cap": 1}

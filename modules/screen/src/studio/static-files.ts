@@ -45,7 +45,7 @@ export function staticFile(name: string): Promise<Buffer> {
     // ui.css is packages/ui's own, so the Studio looks like every other organiser page.
     const path =
       name === "ui.css"
-        ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+        ? createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")
         : new URL(name, STATIC);
     // A failed read is forgotten, so the next request tries again instead of failing forever.
     bytes = readFile(path).catch((err: unknown) => {

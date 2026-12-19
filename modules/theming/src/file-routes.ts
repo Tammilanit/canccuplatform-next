@@ -4,7 +4,7 @@
  * stored through the one draft write path with its bytes reserved (stored.ts).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { requiredVersion } from "./draft-routes.js";
 import type { DraftDeps } from "./draft-routes.js";
 import { draftBody, editDraft } from "./drafts.js";

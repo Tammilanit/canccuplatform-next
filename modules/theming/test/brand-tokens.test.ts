@@ -56,18 +56,18 @@ describe("manifestCss", () => {
 
   it("draws a light circle plate with large padding", () => {
     const out = css({ logo_plate: { kind: "light", shape: "circle", padding: "large" } });
-    expect(out).toContain("  --canccu-logo-plate: #f7f7f8;\n");
-    expect(out).toContain("  --canccu-logo-plate-radius: 50%;\n");
-    expect(out).toContain("  --canccu-logo-plate-padding: 0.25;\n");
-    expect(out).toContain("  --canccu-logo-plate-aspect: 1;\n");
+    expect(out).toContain("  --lanstage-logo-plate: #f7f7f8;\n");
+    expect(out).toContain("  --lanstage-logo-plate-radius: 50%;\n");
+    expect(out).toContain("  --lanstage-logo-plate-padding: 0.25;\n");
+    expect(out).toContain("  --lanstage-logo-plate-aspect: 1;\n");
   });
 
   it("draws the dark plate and the medium padding", () => {
     const out = css({ logo_plate: { kind: "dark", shape: "rounded", padding: "medium" } });
-    expect(out).toContain("--canccu-logo-plate: #121317;");
-    expect(out).toContain("--canccu-logo-plate-radius: var(--canccu-radius);");
-    expect(out).toContain("--canccu-logo-plate-padding: 0.15;");
-    expect(out).not.toContain("--canccu-logo-plate-aspect");
+    expect(out).toContain("--lanstage-logo-plate: #121317;");
+    expect(out).toContain("--lanstage-logo-plate-radius: var(--lanstage-radius);");
+    expect(out).toContain("--lanstage-logo-plate-padding: 0.15;");
+    expect(out).not.toContain("--lanstage-logo-plate-aspect");
   });
 
   it("draws no plate for none, and the same CSS as before for a theme without choices", () => {

@@ -1,73 +1,73 @@
-/* @canccu/ui base stylesheet. Token defaults live in :root; themeCss() overrides them from the profile. */
-/* Event CSS compiles into @layer canccu-theme, declared after this layer, so it wins without !important. */
+/* @lanstage/ui base stylesheet. Token defaults live in :root; themeCss() overrides them from the profile. */
+/* Event CSS compiles into @layer lanstage-theme, declared after this layer, so it wins without !important. */
 /* The look follows docs/design/mockups.html (sheets 1–4, 7, 8): the accepted design guideline. */
-@layer canccu-base {
+@layer lanstage-base {
   :root {
-    --canccu-color-background: #0f172a;
-    --canccu-color-surface: #1e293b;
-    --canccu-color-border: #334155;
-    --canccu-color-text: #f8fafc;
-    --canccu-color-text-muted: #94a3b8;
-    --canccu-color-primary: #3b82f6;
-    --canccu-color-primary-text: #0f172a;
-    --canccu-color-accent: #f59e0b;
-    --canccu-color-status-ok: #22c55e;
-    --canccu-color-status-degraded: #eab308;
-    --canccu-color-status-down: #ef4444;
-    --canccu-font-body: system-ui, sans-serif;
-    --canccu-font-heading: system-ui, sans-serif;
-    --canccu-font-display: var(--canccu-font-heading);
-    --canccu-font-mono: ui-monospace, monospace;
-    --canccu-radius: 0.5rem;
-    --canccu-border-width: 1px;
-    --canccu-gap: 1rem;
-    --canccu-safe-inset: 48px;
+    --lanstage-color-background: #0f172a;
+    --lanstage-color-surface: #1e293b;
+    --lanstage-color-border: #334155;
+    --lanstage-color-text: #f8fafc;
+    --lanstage-color-text-muted: #94a3b8;
+    --lanstage-color-primary: #3b82f6;
+    --lanstage-color-primary-text: #0f172a;
+    --lanstage-color-accent: #f59e0b;
+    --lanstage-color-status-ok: #22c55e;
+    --lanstage-color-status-degraded: #eab308;
+    --lanstage-color-status-down: #ef4444;
+    --lanstage-font-body: system-ui, sans-serif;
+    --lanstage-font-heading: system-ui, sans-serif;
+    --lanstage-font-display: var(--lanstage-font-heading);
+    --lanstage-font-mono: ui-monospace, monospace;
+    --lanstage-radius: 0.5rem;
+    --lanstage-border-width: 1px;
+    --lanstage-gap: 1rem;
+    --lanstage-safe-inset: 48px;
   }
 
   /* Derived values, not tokens: an event's tokens restyle them all at once. A colour used as text
      (an "ink") is mixed toward the text colour, which every theme already keeps readable on its
      grounds, so a dim primary or status colour still reads as text (design README, Decisions 1). */
-  .canccu-page {
-    --canccu-ink-primary: color-mix(
+  .lanstage-page {
+    --lanstage-ink-primary: color-mix(
       in oklab,
-      var(--canccu-color-primary) 80%,
-      var(--canccu-color-text)
+      var(--lanstage-color-primary) 80%,
+      var(--lanstage-color-text)
     );
-    --canccu-ink-muted: color-mix(
+    --lanstage-ink-muted: color-mix(
       in oklab,
-      var(--canccu-color-text-muted) 70%,
-      var(--canccu-color-text)
+      var(--lanstage-color-text-muted) 70%,
+      var(--lanstage-color-text)
     );
-    --canccu-ink-ok: color-mix(
+    --lanstage-ink-ok: color-mix(
       in oklab,
-      var(--canccu-color-status-ok) 75%,
-      var(--canccu-color-text)
+      var(--lanstage-color-status-ok) 75%,
+      var(--lanstage-color-text)
     );
-    --canccu-ink-degraded: color-mix(
+    --lanstage-ink-degraded: color-mix(
       in oklab,
-      var(--canccu-color-status-degraded) 75%,
-      var(--canccu-color-text)
+      var(--lanstage-color-status-degraded) 75%,
+      var(--lanstage-color-text)
     );
-    --canccu-ink-down: color-mix(
+    --lanstage-ink-down: color-mix(
       in oklab,
-      var(--canccu-color-status-down) 75%,
-      var(--canccu-color-text)
+      var(--lanstage-color-status-down) 75%,
+      var(--lanstage-color-text)
     );
-    --canccu-on-primary: var(--canccu-color-primary-text);
-    --canccu-line-field: color-mix(
+    --lanstage-on-primary: var(--lanstage-color-primary-text);
+    --lanstage-line-field: color-mix(
       in oklab,
-      var(--canccu-color-border) 60%,
-      var(--canccu-color-text)
+      var(--lanstage-color-border) 60%,
+      var(--lanstage-color-text)
     );
-    --canccu-tint: color-mix(in srgb, var(--canccu-color-text) 6%, transparent);
-    --canccu-raised: color-mix(in srgb, var(--canccu-color-surface) 86%, var(--canccu-color-text));
-    --canccu-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 24px -8px rgb(0 0 0 / 0.35);
+    --lanstage-tint: color-mix(in srgb, var(--lanstage-color-text) 6%, transparent);
+    --lanstage-raised: color-mix(in srgb, var(--lanstage-color-surface) 86%, var(--lanstage-color-text));
+    --lanstage-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 24px -8px rgb(0 0 0 / 0.35);
     /* Type 12 · 14 · 16 · 18 · 22 · 28 px; space 4 · 8 · 12 · 16 · 24 · 32 px. */
-    --canccu-text-xs: 0.75rem;
-    --canccu-text-sm: 0.875rem;
-    --canccu-text-lg: 1.125rem;
-    --canccu-text-xl: 1.375rem;
-    --canccu-text-2xl: 1.75rem;
+    --lanstage-text-xs: 0.75rem;
+    --lanstage-text-sm: 0.875rem;
+    --lanstage-text-lg: 1.125rem;
+    --lanstage-text-xl: 1.375rem;
+    --lanstage-text-2xl: 1.75rem;
   }
 
   /* Page layout */
@@ -76,109 +76,109 @@
   *::after {
     box-sizing: border-box;
   }
-  .canccu-page {
+  .lanstage-page {
     margin: 0;
     min-height: 100vh;
-    background: var(--canccu-color-background);
-    color: var(--canccu-color-text);
-    font-family: var(--canccu-font-body);
+    background: var(--lanstage-color-background);
+    color: var(--lanstage-color-text);
+    font-family: var(--lanstage-font-body);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .canccu-page h1,
-  .canccu-page h2,
-  .canccu-page h3 {
-    font-family: var(--canccu-font-heading);
+  .lanstage-page h1,
+  .lanstage-page h2,
+  .lanstage-page h3 {
+    font-family: var(--lanstage-font-heading);
     line-height: 1.25;
     letter-spacing: -0.01em;
   }
   /* B1 (UX audit): the link colour sits in :where(), at zero specificity, so a button made from a
      link keeps its variant's colours. */
-  :where(.canccu-page) a {
-    color: var(--canccu-ink-primary);
+  :where(.lanstage-page) a {
+    color: var(--lanstage-ink-primary);
     text-underline-offset: 0.2em;
   }
-  .canccu-page code {
-    font-family: var(--canccu-font-mono);
+  .lanstage-page code {
+    font-family: var(--lanstage-font-mono);
     font-size: 0.875em;
   }
-  .canccu-muted {
-    color: var(--canccu-ink-muted);
+  .lanstage-muted {
+    color: var(--lanstage-ink-muted);
   }
-  .canccu-small {
-    font-size: var(--canccu-text-sm);
+  .lanstage-small {
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-overline {
+  .lanstage-overline {
     margin: 0;
-    font-size: var(--canccu-text-xs);
+    font-size: var(--lanstage-text-xs);
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
   }
-  .canccu-num {
+  .lanstage-num {
     font-variant-numeric: tabular-nums;
   }
-  .canccu-cluster {
+  .lanstage-cluster {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     align-items: center;
   }
-  .canccu-header {
+  .lanstage-header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     min-height: 3.5rem;
     padding: 0 1.25rem;
     min-width: 0;
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
-    background: var(--canccu-color-surface);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
   }
   /*
    * The logo's plate (contracts/theming.md, Stable classes and custom properties): the theme's
    * ground for a logo with none of its own, padded by a share of the logo's own height (the
-   * private --canccu-logo-height), so every size wears the same plate. Without a plate the
+   * private --lanstage-logo-height), so every size wears the same plate. Without a plate the
    * custom properties are unset and the logo draws as before.
    */
-  .canccu-header__logo,
-  .canccu-poster__logo {
+  .lanstage-header__logo,
+  .lanstage-poster__logo {
     box-sizing: content-box;
-    height: var(--canccu-logo-height);
-    padding: calc(var(--canccu-logo-height) * var(--canccu-logo-plate-padding, 0));
-    border-radius: var(--canccu-logo-plate-radius, 0);
-    background: var(--canccu-logo-plate, transparent);
-    aspect-ratio: var(--canccu-logo-plate-aspect, auto);
+    height: var(--lanstage-logo-height);
+    padding: calc(var(--lanstage-logo-height) * var(--lanstage-logo-plate-padding, 0));
+    border-radius: var(--lanstage-logo-plate-radius, 0);
+    background: var(--lanstage-logo-plate, transparent);
+    aspect-ratio: var(--lanstage-logo-plate-aspect, auto);
     object-fit: contain;
   }
-  .canccu-header__logo {
-    --canccu-logo-height: 1.75rem;
+  .lanstage-header__logo {
+    --lanstage-logo-height: 1.75rem;
     display: block;
     flex: none;
     width: auto;
     max-width: 10rem;
   }
-  .canccu-header__title {
+  .lanstage-header__title {
     min-width: 0;
-    font-family: var(--canccu-font-heading);
+    font-family: var(--lanstage-font-heading);
     font-weight: 650;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .canccu-header__meta {
+  .lanstage-header__meta {
     flex: none;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
     white-space: nowrap;
   }
-  .canccu-header__sep {
+  .lanstage-header__sep {
     flex: none;
     width: 1px;
     height: 1.25rem;
-    background: var(--canccu-color-border);
+    background: var(--lanstage-color-border);
   }
-  .canccu-header .canccu-badge {
+  .lanstage-header .lanstage-badge {
     flex: none;
   }
   /* The capitals of the name, the dates and the badge, not their lines, sit on the logo's centre
@@ -187,24 +187,24 @@
      logo is; the padding keeps the title's clip clear of ascenders, accents and descenders. The
      trim needs a block container, so the badge is an inline block here, its dot on the capitals'
      middle. */
-  .canccu-header__title {
+  .lanstage-header__title {
     padding-block: 0.3em;
     text-box: trim-both cap alphabetic;
   }
-  .canccu-header__meta {
+  .lanstage-header__meta {
     text-box: trim-both cap alphabetic;
   }
-  .canccu-header .canccu-badge {
+  .lanstage-header .lanstage-badge {
     display: inline-block;
     padding-block: calc(0.125rem + 0.35em);
     text-box: trim-both cap alphabetic;
   }
-  .canccu-header .canccu-badge::before {
+  .lanstage-header .lanstage-badge::before {
     display: inline-block;
     margin-right: 0.375rem;
     vertical-align: calc((1cap - 0.4375rem) / 2);
   }
-  .canccu-header__end {
+  .lanstage-header__end {
     flex: none;
     margin-left: auto;
     display: flex;
@@ -212,142 +212,142 @@
     gap: 0.75rem;
   }
   /* The event clock: large enough to run the day from. */
-  .canccu-clock {
+  .lanstage-clock {
     display: inline-flex;
     align-items: baseline;
     gap: 0.375rem;
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .canccu-clock small {
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+  .lanstage-clock small {
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
     font-weight: 500;
   }
-  .canccu-main {
+  .lanstage-main {
     max-width: 64rem;
     margin: 0 auto;
     padding: 1.5rem;
     display: grid;
-    gap: var(--canccu-gap);
+    gap: var(--lanstage-gap);
   }
 
-  /* The organiser shell (src/shell.ts, canccu_kit.ui): the header across, the Event menu at the
+  /* The organiser shell (src/shell.ts, lanstage_kit.ui): the header across, the Event menu at the
      side, the content from one left edge. Under 1100 px the menu becomes a sheet behind More in a
      bottom bar; it is one `popover` element, so it needs no script. */
-  .canccu-shell {
+  .lanstage-shell {
     /* What sits above the menu at the page's top: the header, and an archived event's banner. */
-    --canccu-shell-top: 3.5rem;
+    --lanstage-shell-top: 3.5rem;
     min-height: 100vh;
     display: grid;
-    /* canccu-grid: fixed shell — the organiser shell: menu and content */
+    /* lanstage-grid: fixed shell — the organiser shell: menu and content */
     grid-template: "head head" auto "banner banner" auto "menu main" 1fr / 16rem minmax(0, 1fr);
   }
-  .canccu-shell > .canccu-header {
+  .lanstage-shell > .lanstage-header {
     grid-area: head;
   }
-  .canccu-banner {
+  .lanstage-banner {
     grid-area: banner;
   }
-  .canccu-shell > .canccu-menu {
+  .lanstage-shell > .lanstage-menu {
     grid-area: menu;
   }
-  .canccu-tabbar {
+  .lanstage-tabbar {
     grid-area: bar;
   }
-  .canccu-banner {
+  .lanstage-banner {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 1.25rem;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
     background: color-mix(
       in srgb,
-      var(--canccu-color-text-muted) 18%,
-      var(--canccu-color-background)
+      var(--lanstage-color-text-muted) 18%,
+      var(--lanstage-color-background)
     );
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-menu {
+  .lanstage-menu {
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     padding: 1rem 0.75rem;
     color: inherit;
-    background: color-mix(in srgb, var(--canccu-color-surface) 45%, var(--canccu-color-background));
+    background: color-mix(in srgb, var(--lanstage-color-surface) 45%, var(--lanstage-color-background));
     border: 0;
-    border-right: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-right: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-menu__group {
+  .lanstage-menu__group {
     display: grid;
     gap: 2px;
   }
   /* More's own head (its title, Close, the event's dates and venue): only on a phone. */
-  .canccu-menu__sheet {
+  .lanstage-menu__sheet {
     display: none;
   }
-  .canccu-menu__label {
+  .lanstage-menu__label {
     padding: 0 0.75rem 0.375rem;
   }
-  .canccu-menu__item {
+  .lanstage-menu__item {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     min-height: 2.5rem;
     padding: 0.5rem 0.75rem;
-    border-radius: calc(var(--canccu-radius) - 2px);
-    color: color-mix(in srgb, var(--canccu-color-text) 80%, var(--canccu-color-background));
+    border-radius: calc(var(--lanstage-radius) - 2px);
+    color: color-mix(in srgb, var(--lanstage-color-text) 80%, var(--lanstage-color-background));
     text-decoration: none;
     font-weight: 500;
     font-size: 0.9375rem;
   }
-  :where(.canccu-page) a.canccu-menu__item {
-    color: color-mix(in srgb, var(--canccu-color-text) 80%, var(--canccu-color-background));
+  :where(.lanstage-page) a.lanstage-menu__item {
+    color: color-mix(in srgb, var(--lanstage-color-text) 80%, var(--lanstage-color-background));
   }
-  .canccu-menu__item .canccu-i {
-    color: var(--canccu-ink-muted);
+  .lanstage-menu__item .lanstage-i {
+    color: var(--lanstage-ink-muted);
   }
   /* A page that needs a look says so at its item's end: "Health 1 slow" (sheet 2). */
-  .canccu-menu__item .canccu-badge {
+  .lanstage-menu__item .lanstage-badge {
     margin-left: auto;
   }
-  .canccu-menu__item:hover {
-    background: var(--canccu-tint);
-    color: var(--canccu-color-text);
+  .lanstage-menu__item:hover {
+    background: var(--lanstage-tint);
+    color: var(--lanstage-color-text);
   }
-  :where(.canccu-page) a.canccu-menu__item[aria-current="page"] {
-    background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
-    color: var(--canccu-color-text);
-    box-shadow: inset 3px 0 0 var(--canccu-ink-primary);
+  :where(.lanstage-page) a.lanstage-menu__item[aria-current="page"] {
+    background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+    color: var(--lanstage-color-text);
+    box-shadow: inset 3px 0 0 var(--lanstage-ink-primary);
     font-weight: 600;
   }
-  .canccu-menu__item[aria-current="page"] .canccu-i {
-    color: var(--canccu-ink-primary);
+  .lanstage-menu__item[aria-current="page"] .lanstage-i {
+    color: var(--lanstage-ink-primary);
   }
-  .canccu-menu__foot {
+  .lanstage-menu__foot {
     margin-top: auto;
     display: grid;
     gap: 0.5rem;
     padding-top: 1rem;
-    border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-menu__foot form {
+  .lanstage-menu__foot form {
     display: grid;
   }
-  .canccu-menu__foot .canccu-button {
+  .lanstage-menu__foot .lanstage-button {
     justify-content: flex-start;
   }
-  .canccu-user {
+  .lanstage-user {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     padding: 0 0.5rem;
     min-width: 0;
     font-weight: 600;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-avatar {
+  .lanstage-avatar {
     flex: none;
     width: 2rem;
     height: 2rem;
@@ -355,122 +355,122 @@
     display: grid;
     place-items: center;
     font-weight: 700;
-    font-size: var(--canccu-text-xs);
-    color: var(--canccu-on-primary);
-    background: linear-gradient(135deg, var(--canccu-color-primary), var(--canccu-color-accent));
+    font-size: var(--lanstage-text-xs);
+    color: var(--lanstage-on-primary);
+    background: linear-gradient(135deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
   }
-  .canccu-content {
+  .lanstage-content {
     grid-area: main;
     min-width: 0;
     padding: 2rem 2.5rem 3rem;
   }
   /* One left edge: a form page is narrower, never re-centred. */
-  .canccu-content > .canccu-main {
+  .lanstage-content > .lanstage-main {
     margin: 0;
     padding: 0;
     gap: 1.5rem;
     align-content: start;
   }
-  .canccu-main--narrow {
+  .lanstage-main--narrow {
     max-width: 40rem;
   }
   /* A collection, a board or a master–detail editor (amendment 3): columns keep coming up to
      120rem of content, then the page stops at the one left edge. */
-  .canccu-main--wide {
+  .lanstage-main--wide {
     max-width: 120rem;
   }
-  .canccu-pagehead {
+  .lanstage-pagehead {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 1rem 1.5rem;
   }
-  .canccu-pagehead__title {
+  .lanstage-pagehead__title {
     margin: 0;
-    font-size: var(--canccu-text-2xl);
+    font-size: var(--lanstage-text-2xl);
     font-weight: 650;
   }
-  .canccu-pagehead__desc {
+  .lanstage-pagehead__desc {
     margin: 0.25rem 0 0;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     font-size: 0.9375rem;
   }
-  :where(.canccu-page) a.canccu-crumb {
+  :where(.lanstage-page) a.lanstage-crumb {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
     margin-bottom: 0.375rem;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
     font-weight: 550;
     text-decoration: none;
   }
-  .canccu-tabs {
+  .lanstage-tabs {
     display: flex;
     gap: 0.25rem;
     margin-top: -0.5rem;
     overflow-x: auto;
     scrollbar-width: none;
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  :where(.canccu-page) .canccu-tabs a {
+  :where(.lanstage-page) .lanstage-tabs a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     padding: 0 0.875rem;
-    margin-bottom: calc(-1 * var(--canccu-border-width));
-    color: var(--canccu-ink-muted);
+    margin-bottom: calc(-1 * var(--lanstage-border-width));
+    color: var(--lanstage-ink-muted);
     font-weight: 550;
     font-size: 0.9375rem;
     text-decoration: none;
     white-space: nowrap;
     border-bottom: 2px solid transparent;
   }
-  :where(.canccu-page) .canccu-tabs a[aria-current="page"] {
-    color: var(--canccu-color-text);
-    border-color: var(--canccu-ink-primary);
+  :where(.lanstage-page) .lanstage-tabs a[aria-current="page"] {
+    color: var(--lanstage-color-text);
+    border-color: var(--lanstage-ink-primary);
   }
   /* A desktop shows every tab; "N more" and its list are a phone's (below). */
-  .canccu-tabs__more {
+  .lanstage-tabs__more {
     display: none;
     align-items: center;
     min-height: 2.75rem;
     padding: 0 0.875rem;
     border: 0;
     background: none;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     font: inherit;
     font-weight: 550;
     font-size: 0.9375rem;
     white-space: nowrap;
     cursor: pointer;
   }
-  .canccu-tabs__menu {
+  .lanstage-tabs__menu {
     margin: auto 0.75rem 4.5rem auto;
     min-width: 12rem;
     padding: 0.375rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: calc(var(--canccu-radius) + 4px);
-    background: var(--canccu-color-surface);
-    color: var(--canccu-color-text);
-    box-shadow: var(--canccu-shadow);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+    box-shadow: var(--lanstage-shadow);
   }
-  .canccu-tabs__menu:popover-open {
+  .lanstage-tabs__menu:popover-open {
     display: grid;
   }
-  :where(.canccu-page) .canccu-tabs__menu a {
+  :where(.lanstage-page) .lanstage-tabs__menu a {
     display: flex;
     align-items: center;
     min-height: 2.875rem;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: var(--canccu-radius);
-    color: var(--canccu-color-text);
+    border-radius: var(--lanstage-radius);
+    color: var(--lanstage-color-text);
     text-decoration: none;
   }
-  .canccu-poster__logo {
-    --canccu-logo-height: 3.5rem;
+  .lanstage-poster__logo {
+    --lanstage-logo-height: 3.5rem;
     display: block;
     width: auto;
     max-width: 16rem;
@@ -478,23 +478,23 @@
   }
   /* The platform's mark where no event resolves (#708): theming has no logo to give, so it is
      drawn at the logo's height, and the poster keeps its height in every state. */
-  .canccu-poster__mark {
+  .lanstage-poster__mark {
     display: grid;
     place-items: center;
     width: 3.5rem;
     height: 3.5rem;
     margin-bottom: 1rem;
-    border-radius: calc(var(--canccu-radius) + 4px);
-    color: var(--canccu-on-primary);
-    background: linear-gradient(135deg, var(--canccu-color-primary), var(--canccu-color-accent));
-    font-family: var(--canccu-font-display);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    color: var(--lanstage-on-primary);
+    background: linear-gradient(135deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
+    font-family: var(--lanstage-font-display);
     font-size: 2rem;
     font-weight: 800;
   }
-  .canccu-tabbar {
+  .lanstage-tabbar {
     display: none;
   }
-  @keyframes canccu-menu-fill {
+  @keyframes lanstage-menu-fill {
     to {
       height: 100dvh;
     }
@@ -503,13 +503,13 @@
     /* At the side the popover is always shown: these undo the browser's popover styles. `top`
        comes after `inset`, which would set it back to auto: the menu then scrolled away (#731).
        The menu fills the window below the header and scrolls on its own when taller. */
-    .canccu-menu {
+    .lanstage-menu {
       position: sticky;
       inset: auto;
       top: 0;
       align-self: start;
       width: auto;
-      height: calc(100dvh - var(--canccu-shell-top));
+      height: calc(100dvh - var(--lanstage-shell-top));
       margin: 0;
       overflow: auto;
       overscroll-behavior: contain;
@@ -518,16 +518,16 @@
        window's foot. Without scroll-driven animations it keeps its first height: the foot still
        shows, the header's height above the window's foot. */
     @supports (animation-timeline: scroll()) {
-      .canccu-menu {
-        animation: canccu-menu-fill linear both;
+      .lanstage-menu {
+        animation: lanstage-menu-fill linear both;
         animation-timeline: scroll(root);
-        animation-range: 0 var(--canccu-shell-top);
+        animation-range: 0 var(--lanstage-shell-top);
       }
     }
     /* Profile and Sign out stay at the menu's foot while its groups scroll. The foot lies over
        the menu's bottom padding, so nothing shows below it; a sticky box keeps inside its
        container's padding, hence the negative `bottom`. */
-    .canccu-menu__foot {
+    .lanstage-menu__foot {
       position: sticky;
       bottom: -1rem;
       margin-bottom: -1rem;
@@ -535,58 +535,58 @@
       background: inherit;
     }
     /* The banner keeps one line, so the menu knows how far down it starts. */
-    .canccu-shell:has(> .canccu-banner) {
-      --canccu-shell-top: 6rem;
+    .lanstage-shell:has(> .lanstage-banner) {
+      --lanstage-shell-top: 6rem;
     }
-    .canccu-shell > .canccu-banner {
+    .lanstage-shell > .lanstage-banner {
       height: 2.5rem;
       white-space: nowrap;
     }
-    .canccu-shell > .canccu-banner > span:last-child {
+    .lanstage-shell > .lanstage-banner > span:last-child {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .canccu-shell--bare {
-      /* canccu-grid: fixed shell — the bare shell at 1100 px and wider: one column, no menu */
+    .lanstage-shell--bare {
+      /* lanstage-grid: fixed shell — the bare shell at 1100 px and wider: one column, no menu */
       grid-template: "head" auto "banner" auto "main" 1fr / minmax(0, 1fr);
     }
     /* The menu column runs the page's full height; the menu itself stays in view over it. */
-    .canccu-shell:not(.canccu-shell--bare)::before {
+    .lanstage-shell:not(.lanstage-shell--bare)::before {
       content: "";
       grid-area: menu;
       background: color-mix(
         in srgb,
-        var(--canccu-color-surface) 45%,
-        var(--canccu-color-background)
+        var(--lanstage-color-surface) 45%,
+        var(--lanstage-color-background)
       );
-      border-right: var(--canccu-border-width) solid var(--canccu-color-border);
+      border-right: var(--lanstage-border-width) solid var(--lanstage-color-border);
     }
   }
   @media (max-width: 1099.98px) {
-    .canccu-shell {
-      /* canccu-grid: fixed shell — the shell under 1100 px: one column and the bottom bar */
+    .lanstage-shell {
+      /* lanstage-grid: fixed shell — the shell under 1100 px: one column and the bottom bar */
       grid-template: "head" auto "banner" auto "main" 1fr "bar" auto / minmax(0, 1fr);
     }
-    .canccu-header {
+    .lanstage-header {
       padding: 0 1rem;
       gap: 0.5rem;
     }
-    .canccu-content {
+    .lanstage-content {
       padding: 1.25rem 1rem 2rem;
     }
-    .canccu-pagehead__title {
+    .lanstage-pagehead__title {
       font-size: 1.5rem;
     }
-    .canccu-tabs {
+    .lanstage-tabs {
       margin-inline: -1rem;
       padding: 0 1rem;
     }
-    .canccu-menu:not(:popover-open) {
+    .lanstage-menu:not(:popover-open) {
       display: none;
     }
     /* More opens the menu as a sheet from the bottom, above the bar. */
-    .canccu-menu:popover-open {
+    .lanstage-menu:popover-open {
       position: fixed;
       inset: auto 0 0 0;
       width: 100%;
@@ -594,45 +594,45 @@
       margin: 0;
       padding: 1.25rem 1rem 1.5rem;
       overflow: auto;
-      background: var(--canccu-color-surface);
+      background: var(--lanstage-color-surface);
       border: 0;
-      border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+      border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
       border-radius: 1.25rem 1.25rem 0 0;
       box-shadow: 0 -12px 32px rgb(0 0 0 / 0.35);
     }
-    .canccu-menu::backdrop {
+    .lanstage-menu::backdrop {
       background: rgb(0 0 0 / 0.5);
     }
-    .canccu-menu__item {
+    .lanstage-menu__item {
       min-height: 2.875rem;
       font-size: 1rem;
     }
-    .canccu-menu__sheet {
+    .lanstage-menu__sheet {
       display: grid;
-      /* canccu-grid: fixed shell — the organiser shell: the menu and its close */
+      /* lanstage-grid: fixed shell — the organiser shell: the menu and its close */
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 0.25rem 0.75rem;
     }
-    .canccu-menu__title {
+    .lanstage-menu__title {
       margin: 0;
-      font-family: var(--canccu-font-heading);
-      font-size: var(--canccu-text-lg);
+      font-family: var(--lanstage-font-heading);
+      font-size: var(--lanstage-text-lg);
       font-weight: 700;
     }
-    .canccu-menu__about {
+    .lanstage-menu__about {
       grid-column: 1 / -1;
       margin: 0;
-      color: var(--canccu-ink-muted);
-      font-size: var(--canccu-text-sm);
+      color: var(--lanstage-ink-muted);
+      font-size: var(--lanstage-text-sm);
     }
     /* Nothing twice: what the bar shows is not repeated in More. */
-    .canccu-menu__item--bar,
-    .canccu-menu__group--bar {
+    .lanstage-menu__item--bar,
+    .lanstage-menu__group--bar {
       display: none;
     }
     /* Five equal slots, centred, Quick add in the middle; fewer rights, fewer slots. */
-    .canccu-tabbar {
+    .lanstage-tabbar {
       position: sticky;
       bottom: 0;
       z-index: 2;
@@ -642,13 +642,13 @@
       justify-content: center;
       align-items: end;
       padding: 0.375rem 0.25rem 1rem;
-      background: var(--canccu-color-surface);
-      border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+      background: var(--lanstage-color-surface);
+      border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
     }
-    .canccu-tabbar__narrow {
+    .lanstage-tabbar__narrow {
       display: none;
     }
-    .canccu-tabbar__item {
+    .lanstage-tabbar__item {
       min-width: 0;
       display: grid;
       justify-items: center;
@@ -658,34 +658,34 @@
       padding: 0;
       border: 0;
       background: none;
-      font: 600 var(--canccu-text-xs) / 1rem var(--canccu-font-body);
+      font: 600 var(--lanstage-text-xs) / 1rem var(--lanstage-font-body);
       white-space: nowrap;
       text-decoration: none;
       cursor: pointer;
     }
-    :where(.canccu-page) .canccu-tabbar__item {
-      color: var(--canccu-ink-muted);
+    :where(.lanstage-page) .lanstage-tabbar__item {
+      color: var(--lanstage-ink-muted);
     }
-    :where(.canccu-page) .canccu-tabbar__item[aria-current="page"] {
-      color: var(--canccu-color-text);
+    :where(.lanstage-page) .lanstage-tabbar__item[aria-current="page"] {
+      color: var(--lanstage-color-text);
     }
-    .canccu-tabbar__item[aria-current="page"] .canccu-i {
-      color: var(--canccu-ink-primary);
+    .lanstage-tabbar__item[aria-current="page"] .lanstage-i {
+      color: var(--lanstage-ink-primary);
     }
-    .canccu-tabbar__item .canccu-i {
+    .lanstage-tabbar__item .lanstage-i {
       width: 1.375rem;
       height: 1.375rem;
     }
     /* Quick add: the one round primary button in the middle of the bar. */
-    .canccu-tabbar__add .canccu-i {
+    .lanstage-tabbar__add .lanstage-i {
       width: 3.25rem;
       height: 3.25rem;
       margin-top: -1.625rem;
       border-radius: 50%;
-      color: var(--canccu-on-primary);
-      background-color: var(--canccu-color-primary);
+      color: var(--lanstage-on-primary);
+      background-color: var(--lanstage-color-primary);
       box-shadow:
-        0 0 0 4px var(--canccu-color-background),
+        0 0 0 4px var(--lanstage-color-background),
         0 6px 14px rgb(0 0 0 / 0.3);
       -webkit-mask: none;
       mask: none;
@@ -693,50 +693,50 @@
       display: grid;
       place-items: center;
     }
-    .canccu-tabbar__add .canccu-i::after {
+    .lanstage-tabbar__add .lanstage-i::after {
       content: "";
       width: 1.625rem;
       height: 1.625rem;
       background: currentColor;
-      -webkit-mask: var(--canccu-icon) center / contain no-repeat;
-      mask: var(--canccu-icon) center / contain no-repeat;
+      -webkit-mask: var(--lanstage-icon) center / contain no-repeat;
+      mask: var(--lanstage-icon) center / contain no-repeat;
     }
   }
   @media (max-width: 40rem) {
     /* On a phone the dates move to More; the event, its state and its clock stay. */
-    .canccu-header__sep,
-    .canccu-header__meta {
+    .lanstage-header__sep,
+    .lanstage-header__meta {
       display: none;
     }
     /* Each slot as wide as its label, the room left shared out. */
-    .canccu-tabbar {
+    .lanstage-tabbar {
       grid-auto-columns: auto;
       justify-content: space-evenly;
     }
     /* Three tabs fit a phone; the rest sit behind "N more", never a sideways scroll. */
-    :where(.canccu-page) .canccu-tabs .canccu-tabs__extra {
+    :where(.lanstage-page) .lanstage-tabs .lanstage-tabs__extra {
       display: none;
     }
-    .canccu-tabs__more {
+    .lanstage-tabs__more {
       display: inline-flex;
     }
-    .canccu-header__logo {
+    .lanstage-header__logo {
       max-width: 4.5rem;
     }
-    .canccu-poster__logo {
-      --canccu-logo-height: 2.5rem;
+    .lanstage-poster__logo {
+      --lanstage-logo-height: 2.5rem;
     }
-    .canccu-poster__mark {
+    .lanstage-poster__mark {
       width: 2.5rem;
       height: 2.5rem;
       font-size: 1.375rem;
     }
   }
   @media (max-width: 359.98px) {
-    .canccu-tabbar__wide {
+    .lanstage-tabbar__wide {
       display: none;
     }
-    .canccu-tabbar__narrow {
+    .lanstage-tabbar__narrow {
       display: inline;
     }
   }
@@ -745,20 +745,20 @@
      stays at the window's foot while the form runs on; at the page's end it sits on the content's
      foot. Its surface and top line reach past its box to the column's edges while its words keep
      the form's width: a border image is ink overflow, so it never makes the page scroll sideways. */
-  .canccu-settings {
+  .lanstage-settings {
     display: grid;
     gap: 1.5rem;
   }
-  .canccu-form__row {
+  .lanstage-form__row {
     display: grid;
-    /* canccu-grid: fixed form — lays out fields: label and field pairs */
+    /* lanstage-grid: fixed form — lays out fields: label and field pairs */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
   }
-  .canccu-form__row > .canccu-field {
+  .lanstage-form__row > .lanstage-field {
     margin-bottom: 0;
   }
-  .canccu-savebar {
+  .lanstage-savebar {
     position: sticky;
     bottom: 0;
     z-index: 1;
@@ -768,22 +768,22 @@
     margin-bottom: -3rem;
     padding: 0.75rem 0;
     border-image: linear-gradient(
-        var(--canccu-color-border) 0 var(--canccu-border-width),
-        var(--canccu-color-surface) 0
+        var(--lanstage-color-border) 0 var(--lanstage-border-width),
+        var(--lanstage-color-surface) 0
       )
       0 fill / 0 / 0 100vmax 0 2.5rem;
   }
-  .canccu-savebar[hidden] {
+  .lanstage-savebar[hidden] {
     display: none;
   }
   /* The classes above set `display`, which beats the UA's [hidden]: a script that hides a form or
      a button by its attribute (the Event page's bucket fields) needs this to be drawn hidden. */
-  .canccu-form[hidden],
-  .canccu-button[hidden] {
+  .lanstage-form[hidden],
+  .lanstage-button[hidden] {
     display: none;
   }
   /* A usage bar (the Event page's platform space): a full-width track, filled in the primary. */
-  .canccu-meter {
+  .lanstage-meter {
     display: block;
     width: 100%;
     height: 0.5rem;
@@ -791,32 +791,32 @@
     border: 0;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--canccu-color-border);
+    background: var(--lanstage-color-border);
   }
-  .canccu-meter::-webkit-progress-bar {
-    background: var(--canccu-color-border);
+  .lanstage-meter::-webkit-progress-bar {
+    background: var(--lanstage-color-border);
   }
-  .canccu-meter::-webkit-progress-value {
-    background: var(--canccu-color-primary);
+  .lanstage-meter::-webkit-progress-value {
+    background: var(--lanstage-color-primary);
   }
-  .canccu-meter::-moz-progress-bar {
-    background: var(--canccu-color-primary);
+  .lanstage-meter::-moz-progress-bar {
+    background: var(--lanstage-color-primary);
   }
-  .canccu-savebar__text {
+  .lanstage-savebar__text {
     margin-right: auto;
     min-width: 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-savebar__text.is-down {
-    color: var(--canccu-ink-down);
+  .lanstage-savebar__text.is-down {
+    color: var(--lanstage-ink-down);
   }
   /* On a phone: a 52 px row fully above the bottom bar and its Quick add, out of the way while
      the page scrolls (docs/design/README.md, decision 5). Quick add rises 1.1875 rem and a 4 px
      ring over the bar (4.25 rem and its top line), so the row sits 1.75 rem higher, clear of the
      button and its shadow; its surface reaches down to the bar, so the page never shows between. */
   @media (max-width: 1099.98px) {
-    .canccu-savebar {
+    .lanstage-savebar {
       bottom: 6rem;
       min-height: 3.25rem;
       margin-bottom: -2rem;
@@ -826,90 +826,90 @@
         transform 0.2s,
         opacity 0.2s;
     }
-    .canccu-savebar.is-away {
+    .lanstage-savebar.is-away {
       transform: translateY(100%);
       opacity: 0;
       pointer-events: none;
     }
   }
   @media (max-width: 40rem) {
-    .canccu-form__row {
-      /* canccu-grid: fixed form — lays out fields: one column */
+    .lanstage-form__row {
+      /* lanstage-grid: fixed form — lays out fields: one column */
       grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .canccu-savebar {
+    .lanstage-savebar {
       transition: none;
     }
   }
 
   /* A form page with a side column (Settings' last changes): the side only where it fits. */
-  .canccu-split {
+  .lanstage-split {
     display: grid;
-    /* canccu-grid: fixed form — Settings' last changes beside the form */
+    /* lanstage-grid: fixed form — Settings' last changes beside the form */
     grid-template-columns: minmax(0, 40rem);
     gap: 1.5rem;
     align-items: start;
   }
-  .canccu-split__side {
+  .lanstage-split__side {
     display: none;
   }
   @media (min-width: 1440px) {
-    .canccu-split {
-      /* canccu-grid: fixed form — lays out fields: the form beside its history */
+    .lanstage-split {
+      /* lanstage-grid: fixed form — lays out fields: the form beside its history */
       grid-template-columns: 40rem minmax(0, 1fr);
     }
-    .canccu-split__side {
+    .lanstage-split__side {
       display: block;
     }
   }
-  .canccu-history {
+  .lanstage-history {
     display: grid;
     gap: 0.75rem;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-history li {
+  .lanstage-history li {
     display: grid;
-    /* canccu-grid: fixed row — lays out one item's own parts: a history line's time and text */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a history line's time and text */
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: 0.5rem;
   }
 
   /* Card, list, table, details */
-  .canccu-card {
-    background: var(--canccu-color-surface);
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: calc(var(--canccu-radius) + 4px);
-    box-shadow: var(--canccu-shadow);
+  .lanstage-card {
+    background: var(--lanstage-color-surface);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    box-shadow: var(--lanstage-shadow);
     padding: 1.125rem 1.25rem 1.25rem;
     min-width: 0;
   }
-  .canccu-card__title {
+  .lanstage-card__title {
     margin: 0 0 0.75rem;
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
     font-weight: 650;
   }
-  .canccu-card__desc {
+  .lanstage-card__desc {
     margin: -0.5rem 0 1rem;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-card--flush {
+  .lanstage-card--flush {
     padding: 0;
     overflow: hidden;
   }
-  .canccu-list {
+  .lanstage-list {
     display: grid;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-list__row {
+  .lanstage-list__row {
     display: flex;
     align-items: center;
     gap: 0.875rem;
@@ -917,189 +917,189 @@
     padding: 0.75rem 1.25rem;
     color: inherit;
     text-decoration: none;
-    border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-list__row:first-child {
+  .lanstage-list__row:first-child {
     border-top: 0;
   }
-  :where(.canccu-page) a.canccu-list__row {
+  :where(.lanstage-page) a.lanstage-list__row {
     color: inherit;
   }
-  a.canccu-list__row:hover {
-    background: var(--canccu-tint);
+  a.lanstage-list__row:hover {
+    background: var(--lanstage-tint);
   }
-  .canccu-list__icon {
+  .lanstage-list__icon {
     flex: none;
     width: 2.25rem;
     height: 2.25rem;
     display: grid;
     place-items: center;
-    border-radius: var(--canccu-radius);
-    color: var(--canccu-ink-primary);
-    background: color-mix(in srgb, var(--canccu-color-primary) 14%, transparent);
+    border-radius: var(--lanstage-radius);
+    color: var(--lanstage-ink-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 14%, transparent);
   }
-  .canccu-list__main {
+  .lanstage-list__main {
     flex: 1;
     min-width: 0;
   }
-  .canccu-list__title {
+  .lanstage-list__title {
     margin: 0;
     font-weight: 600;
   }
-  .canccu-list__meta {
+  .lanstage-list__meta {
     margin: 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-list__end {
+  .lanstage-list__end {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
   /* A row's values at a glance over when they last changed. */
-  .canccu-list__glance {
+  .lanstage-list__glance {
     display: grid;
     justify-items: end;
     text-align: right;
   }
   /* On a phone the values go under the description, so the label and its words keep their width. */
   @media (max-width: 40rem) {
-    .canccu-list__row:has(> .canccu-list__end > .canccu-list__glance) {
+    .lanstage-list__row:has(> .lanstage-list__end > .lanstage-list__glance) {
       display: grid;
-      /* canccu-grid: fixed row — lays out one item's own parts: a list row's parts */
+      /* lanstage-grid: fixed row — lays out one item's own parts: a list row's parts */
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 0.125rem 0.875rem;
     }
-    .canccu-list__row:has(> .canccu-list__end > .canccu-list__glance) > .canccu-list__icon {
+    .lanstage-list__row:has(> .lanstage-list__end > .lanstage-list__glance) > .lanstage-list__icon {
       grid-area: 1 / 1 / 3;
     }
-    .canccu-list__row > .canccu-list__end:has(> .canccu-list__glance) {
+    .lanstage-list__row > .lanstage-list__end:has(> .lanstage-list__glance) {
       display: contents;
     }
-    .canccu-list__end > .canccu-list__glance {
+    .lanstage-list__end > .lanstage-list__glance {
       grid-area: 2 / 2;
       justify-items: start;
       text-align: left;
     }
-    .canccu-list__end:has(> .canccu-list__glance) > :last-child {
+    .lanstage-list__end:has(> .lanstage-list__glance) > :last-child {
       grid-area: 1 / 3 / 3;
       align-self: center;
     }
   }
-  .canccu-table {
+  .lanstage-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9375rem;
   }
-  .canccu-table th {
+  .lanstage-table th {
     padding: 0.75rem 1.25rem;
     text-align: left;
     white-space: nowrap;
-    font-size: var(--canccu-text-xs);
+    font-size: var(--lanstage-text-xs);
     font-weight: 650;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--canccu-ink-muted);
-    background: var(--canccu-tint);
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+    color: var(--lanstage-ink-muted);
+    background: var(--lanstage-tint);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-table td {
+  .lanstage-table td {
     padding: 0.875rem 1.25rem;
     vertical-align: middle;
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
-  .canccu-table tr:last-child td {
+  .lanstage-table tr:last-child td {
     border-bottom: 0;
   }
   /* What only a phone shows instead, such as the event's short name in the header (#782); the
      phone rule below comes later, so it wins. */
-  .canccu-show-phone {
+  .lanstage-show-phone {
     display: none;
   }
   @media (max-width: 40rem) {
-    .canccu-table th,
-    .canccu-table td {
+    .lanstage-table th,
+    .lanstage-table td {
       padding-inline: 0.75rem;
     }
-    .canccu-hide-phone {
+    .lanstage-hide-phone {
       display: none;
     }
-    .canccu-show-phone {
+    .lanstage-show-phone {
       display: inline;
     }
   }
 
   /* Chips: a filter (links, the current one aria-current) or a choice (buttons, aria-pressed). */
-  .canccu-chips {
+  .lanstage-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
   }
-  .canccu-chip {
+  .lanstage-chip {
     display: inline-flex;
     align-items: center;
     min-height: 2rem;
     padding: 0 0.75rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
     border-radius: 999px;
     background: transparent;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     font: inherit;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
     font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
   }
-  .canccu-chip[aria-current="true"],
-  .canccu-chip[aria-pressed="true"] {
-    border-color: var(--canccu-color-primary);
-    background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
-    color: var(--canccu-color-text);
+  .lanstage-chip[aria-current="true"],
+  .lanstage-chip[aria-pressed="true"] {
+    border-color: var(--lanstage-color-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+    color: var(--lanstage-color-text);
   }
   /* A chip that is a checkbox or radio: a form's choice that works without the script. The box
      is hidden but stays focusable, so the chip shows its state and the keyboard's focus. */
-  .canccu-chip:has(> input) {
+  .lanstage-chip:has(> input) {
     position: relative;
   }
-  .canccu-chip > input {
+  .lanstage-chip > input {
     position: absolute;
     inset: 0;
     margin: 0;
     opacity: 0;
     cursor: pointer;
   }
-  .canccu-chip:has(> input:checked) {
-    border-color: var(--canccu-color-primary);
-    background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
-    color: var(--canccu-color-text);
+  .lanstage-chip:has(> input:checked) {
+    border-color: var(--lanstage-color-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+    color: var(--lanstage-color-text);
   }
-  .canccu-chip:has(> input:focus-visible) {
-    outline: 2px solid var(--canccu-ink-primary);
+  .lanstage-chip:has(> input:focus-visible) {
+    outline: 2px solid var(--lanstage-ink-primary);
     outline-offset: 2px;
   }
-  .canccu-chip:has(> input:disabled) {
+  .lanstage-chip:has(> input:disabled) {
     cursor: default;
   }
   /* A quiet danger link: the filled danger button is kept for the step that asks first. */
-  :where(.canccu-page) .canccu-danger-link {
-    color: var(--canccu-ink-down);
-    font-size: var(--canccu-text-sm);
+  :where(.lanstage-page) .lanstage-danger-link {
+    color: var(--lanstage-ink-down);
+    font-size: var(--lanstage-text-sm);
     font-weight: 600;
     white-space: nowrap;
   }
 
   /* People (sheet 4): search and the role filter, then one row per person. */
-  .canccu-people__search .canccu-input {
+  .lanstage-people__search .lanstage-input {
     width: 100%;
     max-width: 24rem;
   }
-  .canccu-people__search + .canccu-chips {
+  .lanstage-people__search + .lanstage-chips {
     margin-top: 0.75rem;
   }
-  .canccu-people__who {
+  .lanstage-people__who {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -1107,354 +1107,354 @@
     color: inherit;
     text-decoration: none;
   }
-  .canccu-people__names {
+  .lanstage-people__names {
     display: grid;
     min-width: 0;
   }
-  .canccu-people__name {
+  .lanstage-people__name {
     overflow: hidden;
     max-width: 18rem;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .canccu-people__handle {
+  .lanstage-people__handle {
     display: block;
     overflow: hidden;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .canccu-people__label {
+  .lanstage-people__label {
     display: none;
   }
-  .canccu-people__seen {
-    color: var(--canccu-ink-muted);
+  .lanstage-people__seen {
+    color: var(--lanstage-ink-muted);
     white-space: nowrap;
   }
-  .canccu-people__remove {
+  .lanstage-people__remove {
     text-align: right;
   }
-  .canccu-people__end {
+  .lanstage-people__end {
     margin: 0;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     text-align: center;
   }
-  .canccu-person {
+  .lanstage-person {
     display: grid;
     gap: 0.75rem;
   }
-  .canccu-person .canccu-user {
+  .lanstage-person .lanstage-user {
     padding: 0;
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
     overflow-wrap: anywhere;
   }
   /* The sheet is where the whole name and "handle · last here" are read: both wrap in the card
      (#476), where a list row ellipsizes them. */
-  .canccu-person .canccu-people__handle {
+  .lanstage-person .lanstage-people__handle {
     white-space: normal;
   }
-  .canccu-person__remove {
+  .lanstage-person__remove {
     margin: 0.5rem 0 0;
     padding-top: 1rem;
-    border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
   /* On a phone: the filter scrolls sideways, and each person is one 64 px row with the role as
      words; the row opens the person's sheet, where the role is changed. */
   @media (max-width: 40rem) {
-    .canccu-chips--scroll {
+    .lanstage-chips--scroll {
       flex-wrap: nowrap;
       overflow-x: auto;
       margin-inline: -1rem;
       padding-inline: 1rem;
       mask-image: linear-gradient(to right, #000 85%, transparent);
     }
-    .canccu-people thead,
-    .canccu-people .canccu-people__seen,
-    .canccu-people .canccu-people__remove,
-    .canccu-people .canccu-people__role > :not(.canccu-people__label) {
+    .lanstage-people thead,
+    .lanstage-people .lanstage-people__seen,
+    .lanstage-people .lanstage-people__remove,
+    .lanstage-people .lanstage-people__role > :not(.lanstage-people__label) {
       display: none;
     }
-    .canccu-people__row {
+    .lanstage-people__row {
       position: relative;
     }
-    .canccu-people td {
+    .lanstage-people td {
       height: 4rem;
       padding-block: 0;
     }
-    .canccu-people__label {
+    .lanstage-people__label {
       display: inline;
-      color: var(--canccu-ink-muted);
-      font-size: var(--canccu-text-sm);
+      color: var(--lanstage-ink-muted);
+      font-size: var(--lanstage-text-sm);
       white-space: nowrap;
     }
-    .canccu-people__role {
+    .lanstage-people__role {
       text-align: right;
     }
-    .canccu-people__name {
+    .lanstage-people__name {
       max-width: 100%;
     }
-    .canccu-people__who::after {
+    .lanstage-people__who::after {
       content: "";
       position: absolute;
       inset: 0;
     }
   }
   /* A group of fields inside a card, such as one Wi-Fi network or one choice (#782). */
-  .canccu-fieldset {
+  .lanstage-fieldset {
     min-width: 0;
     margin: 0;
     padding: 0.75rem 1rem 1rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
   }
-  .canccu-fieldset > legend {
+  .lanstage-fieldset > legend {
     padding: 0 0.25rem;
   }
   /* A short list without bullets, such as the Event page's web addresses and modules (#782). */
-  .canccu-plain-list {
+  .lanstage-plain-list {
     display: grid;
     gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-dl {
+  .lanstage-dl {
     display: grid;
-    /* canccu-grid: fixed row — lays out one item's own parts: label and value */
+    /* lanstage-grid: fixed row — lays out one item's own parts: label and value */
     grid-template-columns: 7.5rem 1fr;
     gap: 0.625rem 1rem;
     margin: 0;
     font-size: 0.9375rem;
   }
-  .canccu-dl dt {
-    color: var(--canccu-ink-muted);
+  .lanstage-dl dt {
+    color: var(--lanstage-ink-muted);
   }
-  .canccu-dl dd {
+  .lanstage-dl dd {
     margin: 0;
   }
   /* A card's actions after its facts keep their distance (Event profile, sheet 4). */
-  .canccu-dl + .canccu-cluster {
+  .lanstage-dl + .lanstage-cluster {
     margin-top: 1rem;
   }
   /* A table cell's second line, quieter: what a row's part does (Health, sheet 4). */
-  .canccu-table__sub {
+  .lanstage-table__sub {
     display: block;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
   /* Collections (amendment 3, docs/design/README.md): one auto-fill grid, three sizes. auto-fill,
      never auto-fit, so one or two items keep their width; min(100%, …) lets an item shrink in a
-     box narrower than its minimum. A module never sets --canccu-grid-min (the guard,
+     box narrower than its minimum. A module never sets --lanstage-grid-min (the guard,
      test/grid-rule.ts). The count tiles over a list (Health) are small items. */
-  .canccu-grid,
-  .canccu-stats {
-    --canccu-grid-min: 18rem;
+  .lanstage-grid,
+  .lanstage-stats {
+    --lanstage-grid-min: 18rem;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--canccu-grid-min)), 1fr));
-    gap: var(--canccu-gap);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lanstage-grid-min)), 1fr));
+    gap: var(--lanstage-gap);
     align-items: stretch;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-grid > *,
-  .canccu-stats > * {
+  .lanstage-grid > *,
+  .lanstage-stats > * {
     min-width: 0;
   }
-  .canccu-grid--small,
-  .canccu-stats {
-    --canccu-grid-min: 10rem;
+  .lanstage-grid--small,
+  .lanstage-stats {
+    --lanstage-grid-min: 10rem;
   }
-  .canccu-grid--tile {
-    --canccu-grid-min: 7rem;
-    gap: calc(var(--canccu-gap) / 2);
+  .lanstage-grid--tile {
+    --lanstage-grid-min: 7rem;
+    gap: calc(var(--lanstage-gap) / 2);
   }
   /* Rows align, no masonry: a card is as tall as its row, and its last action row sits at its
      foot, so a row's buttons line up. */
-  .canccu-grid > .canccu-card {
+  .lanstage-grid > .lanstage-card {
     display: flex;
     flex-direction: column;
   }
-  .canccu-grid > .canccu-card > .canccu-card__foot {
+  .lanstage-grid > .lanstage-card > .lanstage-card__foot {
     margin-block-start: auto;
     padding-block-start: 0.75rem;
   }
   /* Related panels under a collection (amendment 3): a wrapping row, each panel 22–48rem, so a
      lone panel never stretches across a wide page. Never a column beside the collection. */
-  .canccu-band {
+  .lanstage-band {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--canccu-gap);
+    gap: var(--lanstage-gap);
     align-items: stretch;
   }
-  .canccu-band > * {
+  .lanstage-band > * {
     flex: 1 1 22rem;
     min-width: min(100%, 22rem);
     max-width: 48rem;
   }
-  .canccu-stat {
+  .lanstage-stat {
     padding: 1rem 1.25rem;
   }
-  .canccu-stat__value {
+  .lanstage-stat__value {
     margin: 0;
-    font-size: var(--canccu-text-2xl);
+    font-size: var(--lanstage-text-2xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }
-  .canccu-stat__label {
+  .lanstage-stat__label {
     margin: 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-stat--ok .canccu-stat__value {
-    color: var(--canccu-ink-ok);
+  .lanstage-stat--ok .lanstage-stat__value {
+    color: var(--lanstage-ink-ok);
   }
-  .canccu-stat--degraded .canccu-stat__value {
-    color: var(--canccu-ink-degraded);
+  .lanstage-stat--degraded .lanstage-stat__value {
+    color: var(--lanstage-ink-degraded);
   }
-  .canccu-stat--down .canccu-stat__value {
-    color: var(--canccu-ink-down);
+  .lanstage-stat--down .lanstage-stat__value {
+    color: var(--lanstage-ink-down);
   }
   /* The way on from a row in trouble ("Open devices", "What to check"): a link in the text on a
      desktop, a 44 px button of its own on a phone (sheet 4). */
-  .canccu-way {
+  .lanstage-way {
     display: inline;
   }
-  .canccu-way > summary {
+  .lanstage-way > summary {
     display: inline;
     cursor: pointer;
-    color: var(--canccu-ink-primary);
+    color: var(--lanstage-ink-primary);
     text-decoration: underline;
   }
-  .canccu-way > p {
+  .lanstage-way > p {
     margin: 0.5rem 0 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-sm);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
   }
   @media (max-width: 40rem) {
-    a.canccu-way,
-    .canccu-way > summary {
+    a.lanstage-way,
+    .lanstage-way > summary {
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 2.75rem;
       margin-top: 0.5rem;
       padding: 0 1rem;
-      border: var(--canccu-border-width) solid var(--canccu-color-border);
-      border-radius: var(--canccu-radius);
+      border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+      border-radius: var(--lanstage-radius);
       text-decoration: none;
       font-weight: 600;
     }
-    .canccu-way {
+    .lanstage-way {
       display: block;
     }
   }
 
   /* Surfaces: the root a theme's CSS targets (contracts/theming.md) */
-  .canccu-surface--screen {
+  .lanstage-surface--screen {
     /* keeps content off the bezel and overscan of a venue display */
-    padding: var(--canccu-safe-inset);
+    padding: var(--lanstage-safe-inset);
     overflow: hidden;
   }
-  .canccu-surface--screen h1,
-  .canccu-surface--screen h2 {
-    font-family: var(--canccu-font-display);
+  .lanstage-surface--screen h1,
+  .lanstage-surface--screen h2 {
+    font-family: var(--lanstage-font-display);
   }
 
   /* State classes: modules add them, themes restyle them */
-  .canccu-is-active {
-    border-color: var(--canccu-color-primary);
+  .lanstage-is-active {
+    border-color: var(--lanstage-color-primary);
   }
-  .canccu-is-empty {
-    color: var(--canccu-color-text-muted);
+  .lanstage-is-empty {
+    color: var(--lanstage-color-text-muted);
   }
-  .canccu-is-stale {
+  .lanstage-is-stale {
     opacity: 0.6;
   }
-  .canccu-is-offline {
+  .lanstage-is-offline {
     opacity: 0.6;
     filter: grayscale(1);
   }
 
   /* Button: one look whether the element is <a> or <button>. */
-  .canccu-button {
+  .lanstage-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0 1rem;
-    border-radius: var(--canccu-radius);
-    border: var(--canccu-border-width) solid transparent;
-    font: 600 0.9375rem / 1.2 var(--canccu-font-body);
+    border-radius: var(--lanstage-radius);
+    border: var(--lanstage-border-width) solid transparent;
+    font: 600 0.9375rem / 1.2 var(--lanstage-font-body);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
   }
-  .canccu-button:focus-visible,
-  .canccu-input:focus-visible,
-  .canccu-check:focus-visible,
-  .canccu-switch:focus-visible,
-  .canccu-swatch:focus-visible,
-  .canccu-stepper__button:focus-visible,
-  .canccu-tabbar__item:focus-visible,
-  .canccu-menu__item:focus-visible {
-    outline: 2px solid var(--canccu-ink-primary);
+  .lanstage-button:focus-visible,
+  .lanstage-input:focus-visible,
+  .lanstage-check:focus-visible,
+  .lanstage-switch:focus-visible,
+  .lanstage-swatch:focus-visible,
+  .lanstage-stepper__button:focus-visible,
+  .lanstage-tabbar__item:focus-visible,
+  .lanstage-menu__item:focus-visible {
+    outline: 2px solid var(--lanstage-ink-primary);
     outline-offset: 2px;
   }
-  .canccu-button:disabled {
+  .lanstage-button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
-  .canccu-button--primary {
-    background: var(--canccu-color-primary);
-    color: var(--canccu-on-primary);
+  .lanstage-button--primary {
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-on-primary);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.18),
       0 1px 2px rgb(0 0 0 / 0.2);
   }
-  .canccu-button--primary:hover {
-    background: color-mix(in srgb, var(--canccu-color-primary) 86%, var(--canccu-color-text));
+  .lanstage-button--primary:hover {
+    background: color-mix(in srgb, var(--lanstage-color-primary) 86%, var(--lanstage-color-text));
   }
-  .canccu-button--secondary {
-    background: var(--canccu-color-surface);
-    color: var(--canccu-color-text);
-    border-color: var(--canccu-line-field);
+  .lanstage-button--secondary {
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+    border-color: var(--lanstage-line-field);
   }
-  .canccu-button--secondary:hover {
-    background: var(--canccu-raised);
+  .lanstage-button--secondary:hover {
+    background: var(--lanstage-raised);
   }
-  .canccu-button--ghost {
+  .lanstage-button--ghost {
     background: transparent;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
   }
-  .canccu-button--ghost:hover {
-    background: var(--canccu-tint);
+  .lanstage-button--ghost:hover {
+    background: var(--lanstage-tint);
   }
-  .canccu-button--danger {
-    background: var(--canccu-color-status-down);
-    color: var(--canccu-color-primary-text);
+  .lanstage-button--danger {
+    background: var(--lanstage-color-status-down);
+    color: var(--lanstage-color-primary-text);
   }
-  .canccu-button--danger-ghost {
+  .lanstage-button--danger-ghost {
     background: transparent;
-    color: var(--canccu-ink-down);
+    color: var(--lanstage-ink-down);
   }
   /* The one tooltip (#782, tip.ts): hover and keyboard focus on a PC; shell.js opens it on a tap
      (an info button, a chip) or a long press (an icon button). Hushed by Esc until the pointer or
      focus leaves. */
-  .canccu-button--icon {
+  .lanstage-button--icon {
     min-width: 2.75rem;
     padding-inline: 0.5rem;
   }
-  .canccu-tip {
+  .lanstage-tip {
     position: relative;
     display: inline-flex;
     align-items: center;
   }
-  .canccu-tip__info {
+  .lanstage-tip__info {
     display: inline-grid;
     place-items: center;
     inline-size: 1.75rem;
@@ -1463,19 +1463,19 @@
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
     cursor: help;
   }
-  .canccu-tip__info:focus-visible {
-    color: var(--canccu-color-text);
+  .lanstage-tip__info:focus-visible {
+    color: var(--lanstage-color-text);
   }
   /* A touch screen keeps :hover on the last element tapped, so there only shell.js's --open
      class shows or hides a tooltip. */
   @media (hover: hover) {
-    .canccu-tip__info:hover {
-      color: var(--canccu-color-text);
+    .lanstage-tip__info:hover {
+      color: var(--lanstage-color-text);
     }
-    .canccu-tip:hover > .canccu-tip__text {
+    .lanstage-tip:hover > .lanstage-tip__text {
       visibility: visible;
       opacity: 1;
     }
@@ -1483,16 +1483,16 @@
   /* Fixed even while hidden: a hidden absolute box still widens the page's scroll area, so a tip
      near a phone's right edge made the page pan sideways. Fixed boxes never do, and shell.js
      measures this box (it stays laid out, only invisible) before it places it. */
-  .canccu-tip__text {
+  .lanstage-tip__text {
     position: fixed;
     inset: 0 auto auto 0;
     z-index: 60;
     inline-size: max-content;
     max-inline-size: min(18rem, 80vw);
     padding: 0.375rem 0.625rem;
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-color-text);
-    color: var(--canccu-color-background);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-text);
+    color: var(--lanstage-color-background);
     font-size: 0.8125rem;
     font-weight: 400;
     line-height: 1.35;
@@ -1505,141 +1505,141 @@
   }
   /* shell.js fixes a shown tooltip on the screen, inside its edges and below its trigger when
      there is no room above, so a card that clips its overflow never cuts it. */
-  .canccu-tip__text.canccu-tip__text--placed {
+  .lanstage-tip__text.lanstage-tip__text--placed {
     inset: auto;
   }
-  .canccu-tip:has(:focus-visible) > .canccu-tip__text,
-  .canccu-tip.canccu-tip--open > .canccu-tip__text {
+  .lanstage-tip:has(:focus-visible) > .lanstage-tip__text,
+  .lanstage-tip.lanstage-tip--open > .lanstage-tip__text {
     visibility: visible;
     opacity: 1;
   }
-  .canccu-tip.canccu-tip--hushed > .canccu-tip__text {
+  .lanstage-tip.lanstage-tip--hushed > .lanstage-tip__text {
     visibility: hidden;
     opacity: 0;
   }
-  .canccu-button--danger-ghost:hover {
-    background: color-mix(in srgb, var(--canccu-color-status-down) 12%, transparent);
+  .lanstage-button--danger-ghost:hover {
+    background: color-mix(in srgb, var(--lanstage-color-status-down) 12%, transparent);
   }
-  .canccu-button--sm {
+  .lanstage-button--sm {
     min-height: 2.25rem;
     padding: 0 0.75rem;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-button--lg {
+  .lanstage-button--lg {
     min-height: 3rem;
     padding: 0 1.5rem;
     font-size: 1rem;
   }
-  .canccu-button--block {
+  .lanstage-button--block {
     width: 100%;
   }
 
   /* Form field: the label above, the hint below, the error under it; checks as rows. */
-  .canccu-form {
+  .lanstage-form {
     display: grid;
     gap: 1.25rem;
   }
-  .canccu-field {
+  .lanstage-field {
     display: grid;
     gap: 0.375rem;
     align-content: start;
     margin-bottom: 0.75rem;
   }
-  .canccu-form > .canccu-field {
+  .lanstage-form > .lanstage-field {
     margin-bottom: 0;
   }
-  .canccu-field--check {
+  .lanstage-field--check {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.25rem 0.75rem;
   }
-  .canccu-field__label {
+  .lanstage-field__label {
     font-weight: 600;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
   }
   /* A label and its "i" on one line; the button's height does not widen the line. */
-  .canccu-field__labelrow {
+  .lanstage-field__labelrow {
     display: flex;
     align-items: center;
     gap: 0.25rem;
   }
-  .canccu-field__labelrow > .canccu-tip {
+  .lanstage-field__labelrow > .lanstage-tip {
     margin-block: -0.375rem;
   }
-  .canccu-field--check .canccu-field__label {
+  .lanstage-field--check .lanstage-field__label {
     flex: 1 1 0;
     min-width: 0;
     font-size: 0.9375rem;
     font-weight: 550;
   }
   /* A box's hint sits under its label: the box and the gap beside it. */
-  .canccu-field--check .canccu-field__hint {
+  .lanstage-field--check .lanstage-field__hint {
     padding-left: 2rem;
   }
-  .canccu-input {
+  .lanstage-input {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     font: inherit;
     font-size: 0.9375rem;
-    color: var(--canccu-color-text);
-    background: color-mix(in srgb, var(--canccu-color-background) 70%, var(--canccu-color-surface));
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
-    border-radius: var(--canccu-radius);
+    color: var(--lanstage-color-text);
+    background: color-mix(in srgb, var(--lanstage-color-background) 70%, var(--lanstage-color-surface));
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: var(--lanstage-radius);
   }
-  .canccu-input:focus {
+  .lanstage-input:focus {
     outline: none;
-    border-color: var(--canccu-ink-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--canccu-ink-primary) 30%, transparent);
+    border-color: var(--lanstage-ink-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lanstage-ink-primary) 30%, transparent);
   }
-  .canccu-input[aria-invalid="true"] {
-    border-color: var(--canccu-ink-down);
+  .lanstage-input[aria-invalid="true"] {
+    border-color: var(--lanstage-ink-down);
   }
-  textarea.canccu-input {
+  textarea.lanstage-input {
     min-height: 5.5rem;
     resize: vertical;
   }
-  .canccu-inputgroup {
+  .lanstage-inputgroup {
     display: flex;
     max-width: 14rem;
   }
-  .canccu-inputgroup .canccu-input {
+  .lanstage-inputgroup .lanstage-input {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
   }
-  .canccu-inputgroup__add {
+  .lanstage-inputgroup__add {
     display: flex;
     align-items: center;
     padding: 0 0.75rem;
-    font-size: var(--canccu-text-sm);
-    color: var(--canccu-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    color: var(--lanstage-ink-muted);
     white-space: nowrap;
-    background: var(--canccu-tint);
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
+    background: var(--lanstage-tint);
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
     border-left: 0;
-    border-radius: 0 var(--canccu-radius) var(--canccu-radius) 0;
+    border-radius: 0 var(--lanstage-radius) var(--lanstage-radius) 0;
   }
-  .canccu-check {
+  .lanstage-check {
     width: 1.25rem;
     height: 1.25rem;
     margin: 0;
-    accent-color: var(--canccu-color-primary);
+    accent-color: var(--lanstage-color-primary);
   }
   /* On/off: a switch, a checkbox drawn as a track and a knob, as the mockups draw it. */
-  .canccu-switch {
+  .lanstage-switch {
     appearance: none;
     position: relative;
     flex: none;
     width: 2.75rem;
     height: 1.5rem;
     margin: 0;
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
     border-radius: 999px;
-    background: var(--canccu-tint);
+    background: var(--lanstage-tint);
     cursor: pointer;
   }
-  .canccu-switch::after {
+  .lanstage-switch::after {
     content: "";
     position: absolute;
     top: 2px;
@@ -1647,252 +1647,252 @@
     width: calc(1.5rem - 6px);
     height: calc(1.5rem - 6px);
     border-radius: 50%;
-    background: var(--canccu-color-text);
+    background: var(--lanstage-color-text);
   }
-  .canccu-switch:checked {
-    border-color: var(--canccu-ink-primary);
-    background: var(--canccu-color-primary);
+  .lanstage-switch:checked {
+    border-color: var(--lanstage-ink-primary);
+    background: var(--lanstage-color-primary);
   }
-  .canccu-switch:checked::after {
+  .lanstage-switch:checked::after {
     left: auto;
     right: 2px;
-    background: var(--canccu-on-primary);
+    background: var(--lanstage-on-primary);
   }
-  .canccu-field--check:has(> .canccu-switch) .canccu-field__hint {
+  .lanstage-field--check:has(> .lanstage-switch) .lanstage-field__hint {
     padding-left: 3.5rem;
   }
   /* A field that is a group of chips: the fieldset draws nothing of its own. */
-  fieldset.canccu-field {
+  fieldset.lanstage-field {
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
-  fieldset.canccu-field > legend {
+  fieldset.lanstage-field > legend {
     padding: 0;
     margin-bottom: 0.375rem;
   }
   /* A whole number: Less and More beside the field, the unit inside it. */
-  .canccu-stepper {
+  .lanstage-stepper {
     display: flex;
     gap: 0.375rem;
     max-width: 18rem;
   }
-  .canccu-stepper > .canccu-inputgroup,
-  .canccu-stepper > .canccu-input {
+  .lanstage-stepper > .lanstage-inputgroup,
+  .lanstage-stepper > .lanstage-input {
     flex: 1 1 auto;
     min-width: 0;
   }
-  .canccu-stepper__button {
+  .lanstage-stepper__button {
     flex: none;
     width: 2.75rem;
     min-height: 2.75rem;
-    font: 600 1.25rem / 1 var(--canccu-font-body);
-    color: var(--canccu-color-text);
-    background: var(--canccu-tint);
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
-    border-radius: var(--canccu-radius);
+    font: 600 1.25rem / 1 var(--lanstage-font-body);
+    color: var(--lanstage-color-text);
+    background: var(--lanstage-tint);
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: var(--lanstage-radius);
     cursor: pointer;
   }
-  .canccu-field__picks {
+  .lanstage-field__picks {
     margin-top: 0.125rem;
   }
   /* A colour: the swatch is the control. */
-  .canccu-swatch {
+  .lanstage-swatch {
     width: 4rem;
     height: 2.75rem;
     padding: 0.25rem;
     background: transparent;
-    border: var(--canccu-border-width) solid var(--canccu-line-field);
-    border-radius: var(--canccu-radius);
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: var(--lanstage-radius);
     cursor: pointer;
   }
   /* A link's preview: the page it holds, to open in a new tab. */
-  .canccu-field__preview {
+  .lanstage-field__preview {
     overflow: hidden;
-    font-size: var(--canccu-text-sm);
-    color: var(--canccu-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    color: var(--lanstage-ink-primary);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .canccu-field__hint,
-  .canccu-field__error {
+  .lanstage-field__hint,
+  .lanstage-field__error {
     margin: 0;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
     flex-basis: 100%;
   }
-  .canccu-field__hint {
-    color: var(--canccu-ink-muted);
+  .lanstage-field__hint {
+    color: var(--lanstage-ink-muted);
   }
-  .canccu-field__error {
-    color: var(--canccu-ink-down);
+  .lanstage-field__error {
+    color: var(--lanstage-ink-down);
     font-weight: 500;
   }
 
   /* Badge: a word, never colour alone; a status badge carries a dot. */
-  .canccu-badge {
-    --canccu-b: var(--canccu-color-text-muted);
-    --canccu-k: var(--canccu-ink-muted);
+  .lanstage-badge {
+    --lanstage-b: var(--lanstage-color-text-muted);
+    --lanstage-k: var(--lanstage-ink-muted);
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
-    font-size: var(--canccu-text-xs);
+    font-size: var(--lanstage-text-xs);
     font-weight: 650;
     line-height: 1.4;
     white-space: nowrap;
-    color: var(--canccu-k);
-    background: color-mix(in oklab, var(--canccu-b) 18%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--canccu-b) 40%, transparent);
+    color: var(--lanstage-k);
+    background: color-mix(in oklab, var(--lanstage-b) 18%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lanstage-b) 40%, transparent);
   }
-  .canccu-badge::before {
+  .lanstage-badge::before {
     content: "";
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: 50%;
-    background: var(--canccu-k);
+    background: var(--lanstage-k);
   }
-  .canccu-badge--plain::before {
+  .lanstage-badge--plain::before {
     content: none;
   }
-  .canccu-badge--ok {
-    --canccu-b: var(--canccu-color-status-ok);
-    --canccu-k: var(--canccu-ink-ok);
+  .lanstage-badge--ok {
+    --lanstage-b: var(--lanstage-color-status-ok);
+    --lanstage-k: var(--lanstage-ink-ok);
   }
-  .canccu-badge--degraded {
-    --canccu-b: var(--canccu-color-status-degraded);
-    --canccu-k: var(--canccu-ink-degraded);
+  .lanstage-badge--degraded {
+    --lanstage-b: var(--lanstage-color-status-degraded);
+    --lanstage-k: var(--lanstage-ink-degraded);
   }
-  .canccu-badge--down {
-    --canccu-b: var(--canccu-color-status-down);
-    --canccu-k: var(--canccu-ink-down);
+  .lanstage-badge--down {
+    --lanstage-b: var(--lanstage-color-status-down);
+    --lanstage-k: var(--lanstage-ink-down);
   }
-  .canccu-badge--primary {
-    --canccu-b: var(--canccu-color-primary);
-    --canccu-k: var(--canccu-ink-primary);
+  .lanstage-badge--primary {
+    --lanstage-b: var(--lanstage-color-primary);
+    --lanstage-k: var(--lanstage-ink-primary);
   }
   /* A delay is one solid badge everywhere (design README, Decisions 3). */
-  .canccu-badge--late {
-    color: var(--canccu-color-primary-text);
-    background: var(--canccu-color-status-degraded);
+  .lanstage-badge--late {
+    color: var(--lanstage-color-primary-text);
+    background: var(--lanstage-color-status-degraded);
     box-shadow: none;
     font-weight: 750;
   }
-  .canccu-badge--late::before {
+  .lanstage-badge--late::before {
     content: none;
   }
 
   /* Notice: a status colour, an icon, a title and a sentence, at most two actions. */
-  .canccu-notice {
-    --canccu-n: var(--canccu-color-primary);
-    --canccu-k: var(--canccu-ink-primary);
+  .lanstage-notice {
+    --lanstage-n: var(--lanstage-color-primary);
+    --lanstage-k: var(--lanstage-ink-primary);
     display: flex;
     gap: 0.75rem;
     align-items: flex-start;
     padding: 0.875rem 1rem;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
     font-size: 0.9375rem;
-    background: color-mix(in oklab, var(--canccu-n) 13%, var(--canccu-color-surface));
-    border: var(--canccu-border-width) solid color-mix(in oklab, var(--canccu-n) 45%, transparent);
+    background: color-mix(in oklab, var(--lanstage-n) 13%, var(--lanstage-color-surface));
+    border: var(--lanstage-border-width) solid color-mix(in oklab, var(--lanstage-n) 45%, transparent);
   }
-  .canccu-notice > .canccu-i {
+  .lanstage-notice > .lanstage-i {
     margin-top: 0.1rem;
-    color: var(--canccu-k);
+    color: var(--lanstage-k);
   }
-  .canccu-notice__body {
+  .lanstage-notice__body {
     flex: 1;
     min-width: 0;
   }
-  .canccu-notice__body p {
+  .lanstage-notice__body p {
     margin: 0;
   }
-  .canccu-notice__title {
+  .lanstage-notice__title {
     font-weight: 650;
   }
-  .canccu-notice__actions {
+  .lanstage-notice__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-top: 0.625rem;
   }
-  .canccu-notice--ok {
-    --canccu-n: var(--canccu-color-status-ok);
-    --canccu-k: var(--canccu-ink-ok);
+  .lanstage-notice--ok {
+    --lanstage-n: var(--lanstage-color-status-ok);
+    --lanstage-k: var(--lanstage-ink-ok);
   }
-  .canccu-notice--warn {
-    --canccu-n: var(--canccu-color-status-degraded);
-    --canccu-k: var(--canccu-ink-degraded);
+  .lanstage-notice--warn {
+    --lanstage-n: var(--lanstage-color-status-degraded);
+    --lanstage-k: var(--lanstage-ink-degraded);
   }
-  .canccu-notice--down {
-    --canccu-n: var(--canccu-color-status-down);
-    --canccu-k: var(--canccu-ink-down);
+  .lanstage-notice--down {
+    --lanstage-n: var(--lanstage-color-status-down);
+    --lanstage-k: var(--lanstage-ink-down);
   }
 
   /* Empty state: what is missing, why it matters, the one next step. */
   /* A question before a step that can't be undone (sheet 4): what goes, what stays, then the
      actions; with three they stack, the danger button last. */
-  .canccu-dialog {
+  .lanstage-dialog {
     display: grid;
     gap: 1rem;
     padding: 1.5rem;
-    border-radius: calc(var(--canccu-radius) + 8px);
+    border-radius: calc(var(--lanstage-radius) + 8px);
   }
-  .canccu-dialog .canccu-card__title {
+  .lanstage-dialog .lanstage-card__title {
     font-size: 1.25rem;
   }
-  .canccu-dialog__actions {
+  .lanstage-dialog__actions {
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
     flex-wrap: wrap;
   }
-  .canccu-dialog__actions--stack {
+  .lanstage-dialog__actions--stack {
     display: grid;
   }
-  .canccu-empty {
+  .lanstage-empty {
     display: grid;
     justify-items: center;
     gap: 0.5rem;
     padding: 2.5rem 1.5rem;
     text-align: center;
   }
-  .canccu-empty__icon,
-  .canccu-error__icon,
-  .canccu-task__icon {
+  .lanstage-empty__icon,
+  .lanstage-error__icon,
+  .lanstage-task__icon {
     display: grid;
     place-items: center;
     width: 3.5rem;
     height: 3.5rem;
     margin-bottom: 0.5rem;
     border-radius: 1rem;
-    color: var(--canccu-ink-primary);
-    background: color-mix(in srgb, var(--canccu-color-primary) 14%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 25%, transparent);
+    color: var(--lanstage-ink-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 25%, transparent);
   }
-  .canccu-empty__icon .canccu-i,
-  .canccu-task__icon .canccu-i {
+  .lanstage-empty__icon .lanstage-i,
+  .lanstage-task__icon .lanstage-i {
     width: 1.75rem;
     height: 1.75rem;
   }
-  .canccu-empty__title {
+  .lanstage-empty__title {
     margin: 0;
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
     font-weight: 650;
   }
-  .canccu-empty__text {
+  .lanstage-empty__text {
     margin: 0;
     max-width: 38ch;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
   }
-  .canccu-empty .canccu-cluster {
+  .lanstage-empty .lanstage-cluster {
     justify-content: center;
     margin-top: 0.75rem;
   }
 
   /* The error page family: one layout, a title by case, plain words, the next step. An error
      replaces a page and has nothing to align with, so it is centred. */
-  .canccu-error {
+  .lanstage-error {
     display: grid;
     justify-items: center;
     gap: 0.75rem;
@@ -1900,68 +1900,68 @@
     margin: 3rem auto 0;
     text-align: center;
   }
-  .canccu-error__icon {
+  .lanstage-error__icon {
     width: 4.5rem;
     height: 4.5rem;
     margin-bottom: 0.75rem;
     border-radius: 1.25rem;
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 28%, transparent),
-      0 0 0 10px color-mix(in srgb, var(--canccu-color-primary) 5%, transparent);
+      inset 0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 28%, transparent),
+      0 0 0 10px color-mix(in srgb, var(--lanstage-color-primary) 5%, transparent);
   }
-  .canccu-error__icon .canccu-i {
+  .lanstage-error__icon .lanstage-i {
     width: 2rem;
     height: 2rem;
   }
-  .canccu-error__title {
+  .lanstage-error__title {
     margin: 0;
-    font-size: var(--canccu-text-2xl);
+    font-size: var(--lanstage-text-2xl);
     font-weight: 700;
   }
-  .canccu-error__text {
+  .lanstage-error__text {
     margin: 0;
     font-size: 1.0625rem;
   }
-  .canccu-error__next {
+  .lanstage-error__next {
     margin: 0;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     font-size: 0.9375rem;
   }
-  .canccu-error .canccu-cluster {
+  .lanstage-error .lanstage-cluster {
     justify-content: center;
     margin-top: 0.75rem;
   }
-  .canccu-error form {
+  .lanstage-error form {
     display: contents;
   }
   /* Offline is not a fault of the platform: amber, not red or the primary colour. */
-  .canccu-error--warn .canccu-error__icon {
-    color: var(--canccu-ink-degraded);
-    background: color-mix(in srgb, var(--canccu-color-status-degraded) 16%, transparent);
+  .lanstage-error--warn .lanstage-error__icon {
+    color: var(--lanstage-ink-degraded);
+    background: color-mix(in srgb, var(--lanstage-color-status-degraded) 16%, transparent);
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--canccu-color-status-degraded) 32%, transparent),
-      0 0 0 10px color-mix(in srgb, var(--canccu-color-status-degraded) 6%, transparent);
+      inset 0 0 0 1px color-mix(in srgb, var(--lanstage-color-status-degraded) 32%, transparent),
+      0 0 0 10px color-mix(in srgb, var(--lanstage-color-status-degraded) 6%, transparent);
   }
   /* On a phone the words sit in the middle of the page and the way on in its bottom third,
      within thumb reach (sheet 8): the view fills the space between the header and the bar. */
   @media (max-width: 40rem) {
-    .canccu-error {
+    .lanstage-error {
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: calc(100dvh - 11rem);
       margin-top: 0;
     }
-    .canccu-error__icon {
+    .lanstage-error__icon {
       margin-top: auto;
     }
-    .canccu-error .canccu-cluster {
+    .lanstage-error .lanstage-cluster {
       flex-direction: column;
       align-self: stretch;
       margin-top: auto;
       padding-top: 2rem;
     }
-    .canccu-error .canccu-cluster .canccu-button {
+    .lanstage-error .lanstage-cluster .lanstage-button {
       justify-content: center;
       width: 100%;
       min-height: 2.75rem;
@@ -1969,10 +1969,10 @@
   }
 
   /* Front door (sign-in, check-in): the event's poster on the glow the screens use, one card. */
-  .canccu-front {
+  .lanstage-front {
     min-height: 100vh;
     display: grid;
-    /* canccu-grid: fixed shell — the organiser shell: the poster beside the form */
+    /* lanstage-grid: fixed shell — the organiser shell: the poster beside the form */
     grid-template-columns: minmax(0, 1fr) 27rem;
     gap: 4rem;
     align-items: center;
@@ -1981,14 +1981,14 @@
     background:
       radial-gradient(
         52rem 30rem at 24% 44%,
-        color-mix(in oklab, var(--canccu-color-primary) 26%, transparent),
+        color-mix(in oklab, var(--lanstage-color-primary) 26%, transparent),
         transparent 70%
       ),
-      var(--canccu-color-background);
+      var(--lanstage-color-background);
   }
-  .canccu-poster__name {
+  .lanstage-poster__name {
     margin: 0 0 0.875rem;
-    font-family: var(--canccu-font-display);
+    font-family: var(--lanstage-font-display);
     font-size: 4.5rem;
     font-weight: 800;
     line-height: 1.02;
@@ -1996,68 +1996,68 @@
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
-  .canccu-poster__name--long {
+  .lanstage-poster__name--long {
     font-size: 3rem;
     line-height: 1.08;
   }
-  .canccu-poster__meta,
-  .canccu-poster__venue {
+  .lanstage-poster__meta,
+  .lanstage-poster__venue {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.75rem;
     margin: 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-xl);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-xl);
   }
-  .canccu-poster__venue {
+  .lanstage-poster__venue {
     margin-top: 0.625rem;
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
   }
-  .canccu-poster__about {
+  .lanstage-poster__about {
     max-width: 36rem;
     margin: 0.75rem 0 0;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-lg);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-lg);
   }
-  .canccu-poster__meta .canccu-badge {
-    font-size: var(--canccu-text-sm);
+  .lanstage-poster__meta .lanstage-badge {
+    font-size: var(--lanstage-text-sm);
   }
-  .canccu-front__card {
+  .lanstage-front__card {
     display: grid;
     gap: 1rem;
     padding: 2rem;
-    background: var(--canccu-color-surface);
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: calc(var(--canccu-radius) + 8px);
-    box-shadow: var(--canccu-shadow);
+    background: var(--lanstage-color-surface);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 8px);
+    box-shadow: var(--lanstage-shadow);
   }
-  .canccu-front__card h1 {
+  .lanstage-front__card h1 {
     margin: 0;
-    font-size: var(--canccu-text-2xl);
+    font-size: var(--lanstage-text-2xl);
     font-weight: 700;
   }
-  .canccu-front__card p {
+  .lanstage-front__card p {
     margin: 0;
   }
-  .canccu-front__card form {
+  .lanstage-front__card form {
     display: grid;
     gap: 0.75rem;
   }
-  .canccu-front__card--center {
+  .lanstage-front__card--center {
     justify-items: center;
     text-align: center;
   }
-  .canccu-front__card--center > * {
+  .lanstage-front__card--center > * {
     justify-self: stretch;
   }
-  .canccu-front__card--center > .canccu-task__icon {
+  .lanstage-front__card--center > .lanstage-task__icon {
     justify-self: center;
     margin-bottom: 0;
   }
   @media (max-width: 1099.98px) {
-    .canccu-front {
-      /* canccu-grid: fixed shell — the front door under 1100 px: one column */
+    .lanstage-front {
+      /* lanstage-grid: fixed shell — the front door under 1100 px: one column */
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
       gap: 2rem;
@@ -2065,71 +2065,71 @@
       background:
         radial-gradient(
           30rem 22rem at 30% 22%,
-          color-mix(in oklab, var(--canccu-color-primary) 28%, transparent),
+          color-mix(in oklab, var(--lanstage-color-primary) 28%, transparent),
           transparent 70%
         ),
-        var(--canccu-color-background);
+        var(--lanstage-color-background);
     }
-    .canccu-poster {
+    .lanstage-poster {
       align-self: start;
       padding: 0 0.5rem;
     }
-    .canccu-poster__name {
+    .lanstage-poster__name {
       font-size: 2.75rem;
       margin: 0 0 0.625rem;
     }
-    .canccu-poster__name--long {
+    .lanstage-poster__name--long {
       font-size: 1.875rem;
       line-height: 1.12;
     }
-    .canccu-poster__meta,
-    .canccu-poster__venue {
+    .lanstage-poster__meta,
+    .lanstage-poster__venue {
       font-size: 1rem;
     }
-    .canccu-front__card {
+    .lanstage-front__card {
       align-self: end;
       padding: 1.375rem;
     }
-    .canccu-front__card h1 {
+    .lanstage-front__card h1 {
       font-size: 1.5rem;
     }
     /* A free row for the Privacy tag, so it never covers the card. */
-    .canccu-front--privacy {
+    .lanstage-front--privacy {
       padding-bottom: 4rem;
     }
   }
 
   /* Icons: each a mask over currentColor, so it takes the text colour of where it sits. */
-  .canccu-i {
+  .lanstage-i {
     display: inline-block;
     flex: none;
     width: 1.25em;
     height: 1.25em;
     vertical-align: -0.25em;
     background: currentColor;
-    -webkit-mask: var(--canccu-icon) center / contain no-repeat;
-    mask: var(--canccu-icon) center / contain no-repeat;
+    -webkit-mask: var(--lanstage-icon) center / contain no-repeat;
+    mask: var(--lanstage-icon) center / contain no-repeat;
   }
 
   /* The embed widget (src/embed.ts): the still fills the widget and the frame lies over it,
      transparent until the embed paints. `color-scheme: normal` matches what an embed's document
      has by default; a mismatch would make the browser paint the frame opaque over the still. */
-  .canccu-widget--embed {
+  .lanstage-widget--embed {
     position: relative;
     overflow: hidden;
-    background: var(--canccu-color-background);
+    background: var(--lanstage-color-background);
   }
-  .canccu-widget--embed > .canccu-widget__body {
+  .lanstage-widget--embed > .lanstage-widget__body {
     display: grid;
     place-items: center;
     width: 100%;
     height: 100%;
   }
-  .canccu-widget--embed > .canccu-widget__body > img {
+  .lanstage-widget--embed > .lanstage-widget__body > img {
     max-width: 40%;
     max-height: 40%;
   }
-  .canccu-embed {
+  .lanstage-embed {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -2141,7 +2141,7 @@
   /* An embed cannot be trusted to honour the viewer's choice, so the platform does: the still.
      `!important` in this first layer outranks every later layer, so no theme CSS undoes it. */
   @media (prefers-reduced-motion: reduce) {
-    .canccu-embed {
+    .lanstage-embed {
       display: none !important;
     }
   }
@@ -2151,10 +2151,10 @@
      moves, covers or restyles them: `all: initial` first resets whatever a theme could set, then
      the look is set again here, in fixed colours and fonts, since the tokens and fonts are the
      theme's. */
-  .canccu-pairing-code,
-  .canccu-offline-marker,
-  .canccu-preview-mark,
-  .canccu-privacy-link {
+  .lanstage-pairing-code,
+  .lanstage-offline-marker,
+  .lanstage-preview-mark,
+  .lanstage-privacy-link {
     all: initial !important;
     display: block !important;
     position: fixed !important;
@@ -2171,7 +2171,7 @@
   }
   /* Sized by the screen's short side, so a portrait screen's code fits its width and a 4K one
      doubles with the rest of the page (sheet 9 of docs/design: the marker at 42 px at 1080p). */
-  .canccu-pairing-code {
+  .lanstage-pairing-code {
     inset: 0 !important;
     width: fit-content !important;
     height: fit-content !important;
@@ -2180,7 +2180,7 @@
     font-size: max(32px, 8vmin) !important;
     letter-spacing: 0.1em !important;
   }
-  .canccu-offline-marker {
+  .lanstage-offline-marker {
     top: max(8px, 1.5vmin) !important;
     right: max(8px, 1.5vmin) !important;
     font-size: max(16px, 3.9vmin) !important;
@@ -2190,18 +2190,18 @@
      safety elements' white on black. It stays inside the screen's safe inset: set in from the
      edges, it covered the header's logo. Its 1.7em stays under three quarters of the inset, what
      the layout's burn-in drift leaves of it. */
-  .canccu-preview-mark {
+  .lanstage-preview-mark {
     top: 0 !important;
     left: 0 !important;
     padding: 0.25em 1.2em !important;
     border-radius: 0 0 0.25em 0 !important;
-    font-size: clamp(16px, calc(var(--canccu-safe-inset, 48px) * 0.42), 3.9vmin) !important;
+    font-size: clamp(16px, calc(var(--lanstage-safe-inset, 48px) * 0.42), 3.9vmin) !important;
     font-weight: 700 !important;
   }
 
   /* A small tag inside a 44 px target (sheet 7, Q6): the transparent border is the rest of the
      target, so the tag stays small but a thumb still finds it. Most of the box stays black. */
-  .canccu-privacy-link {
+  .lanstage-privacy-link {
     bottom: 8px !important;
     right: 8px !important;
     padding: 6px 10px !important;
@@ -2214,24 +2214,24 @@
     cursor: pointer !important;
   }
   /* Nothing drawn over, before or after them, and their first line or letter like the rest. */
-  .canccu-pairing-code::before,
-  .canccu-pairing-code::after,
-  .canccu-offline-marker::before,
-  .canccu-offline-marker::after,
-  .canccu-preview-mark::before,
-  .canccu-preview-mark::after,
-  .canccu-privacy-link::before,
-  .canccu-privacy-link::after {
+  .lanstage-pairing-code::before,
+  .lanstage-pairing-code::after,
+  .lanstage-offline-marker::before,
+  .lanstage-offline-marker::after,
+  .lanstage-preview-mark::before,
+  .lanstage-preview-mark::after,
+  .lanstage-privacy-link::before,
+  .lanstage-privacy-link::after {
     content: none !important;
   }
-  .canccu-pairing-code::first-line,
-  .canccu-pairing-code::first-letter,
-  .canccu-offline-marker::first-line,
-  .canccu-offline-marker::first-letter,
-  .canccu-preview-mark::first-line,
-  .canccu-preview-mark::first-letter,
-  .canccu-privacy-link::first-line,
-  .canccu-privacy-link::first-letter {
+  .lanstage-pairing-code::first-line,
+  .lanstage-pairing-code::first-letter,
+  .lanstage-offline-marker::first-line,
+  .lanstage-offline-marker::first-letter,
+  .lanstage-preview-mark::first-line,
+  .lanstage-preview-mark::first-letter,
+  .lanstage-privacy-link::first-line,
+  .lanstage-privacy-link::first-letter {
     all: inherit !important;
   }
   /* What an ancestor could do to them: hide, fade, move, scale, clip, mask or blend its whole
@@ -2239,7 +2239,7 @@
      3D context, containment). Only the root and the page are guarded, so the safety elements are
      children of the page. */
   :root,
-  .canccu-page {
+  .lanstage-page {
     display: block !important;
     opacity: 1 !important;
     filter: none !important;
@@ -2272,162 +2272,162 @@
   :root::after {
     content: none !important;
   }
-  .canccu-page::before,
-  .canccu-page::after {
+  .lanstage-page::before,
+  .lanstage-page::after {
     z-index: auto !important;
   }
 
-  .canccu-i--calendar {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  .lanstage-i--calendar {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
   }
-  .canccu-i--bell {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E");
+  .lanstage-i--bell {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E");
   }
-  .canccu-i--food {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5c5.5-3 11.5-3 17 0L12 21.5z'/%3E%3Cpath d='M5.2 9.6c4.4-2.2 9.2-2.2 13.6 0'/%3E%3Ccircle cx='12' cy='12.5' r='1.2'/%3E%3Ccircle cx='10' cy='16.2' r='0.9'/%3E%3C/svg%3E");
+  .lanstage-i--food {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6.5c5.5-3 11.5-3 17 0L12 21.5z'/%3E%3Cpath d='M5.2 9.6c4.4-2.2 9.2-2.2 13.6 0'/%3E%3Ccircle cx='12' cy='12.5' r='1.2'/%3E%3Ccircle cx='10' cy='16.2' r='0.9'/%3E%3C/svg%3E");
   }
-  .canccu-i--megaphone {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3l8 4.5v-13L7 10z'/%3E%3Cpath d='M18 9.5a3.5 3.5 0 0 1 0 5M8 14l1 5.5h2.5L11 15.5'/%3E%3C/svg%3E");
+  .lanstage-i--megaphone {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3l8 4.5v-13L7 10z'/%3E%3Cpath d='M18 9.5a3.5 3.5 0 0 1 0 5M8 14l1 5.5h2.5L11 15.5'/%3E%3C/svg%3E");
   }
-  .canccu-i--chat {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/%3E%3Cpath d='M8 9.5h8M8 12.5h5'/%3E%3C/svg%3E");
+  .lanstage-i--chat {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z'/%3E%3Cpath d='M8 9.5h8M8 12.5h5'/%3E%3C/svg%3E");
   }
-  .canccu-i--palette {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.5-1.8-1.5-3.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z'/%3E%3Ccircle cx='7.5' cy='11' r='1.2'/%3E%3Ccircle cx='10.5' cy='7.2' r='1.2'/%3E%3Ccircle cx='15' cy='7.5' r='1.2'/%3E%3C/svg%3E");
+  .lanstage-i--palette {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.5-1.8-1.5-3.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z'/%3E%3Ccircle cx='7.5' cy='11' r='1.2'/%3E%3Ccircle cx='10.5' cy='7.2' r='1.2'/%3E%3Ccircle cx='15' cy='7.5' r='1.2'/%3E%3C/svg%3E");
   }
-  .canccu-i--sliders {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E");
+  .lanstage-i--sliders {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E");
   }
-  .canccu-i--pulse {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-7 5 14 2.5-7h4'/%3E%3C/svg%3E");
+  .lanstage-i--pulse {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-7 5 14 2.5-7h4'/%3E%3C/svg%3E");
   }
-  .canccu-i--box {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z'/%3E%3Cpath d='M3.5 7.5L12 11.5l8.5-4M12 11.5v9'/%3E%3C/svg%3E");
+  .lanstage-i--box {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z'/%3E%3Cpath d='M3.5 7.5L12 11.5l8.5-4M12 11.5v9'/%3E%3C/svg%3E");
   }
-  .canccu-i--users {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Cpath d='M16 5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5'/%3E%3C/svg%3E");
+  .lanstage-i--users {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Cpath d='M16 5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5'/%3E%3C/svg%3E");
   }
-  .canccu-i--out {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'/%3E%3Cpath d='M10 16l-4-4 4-4M6 12h10'/%3E%3C/svg%3E");
+  .lanstage-i--out {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4'/%3E%3Cpath d='M10 16l-4-4 4-4M6 12h10'/%3E%3C/svg%3E");
   }
-  .canccu-i--more {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='12' r='1.3'/%3E%3Ccircle cx='12' cy='12' r='1.3'/%3E%3Ccircle cx='18' cy='12' r='1.3'/%3E%3C/svg%3E");
+  .lanstage-i--more {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='12' r='1.3'/%3E%3Ccircle cx='12' cy='12' r='1.3'/%3E%3Ccircle cx='18' cy='12' r='1.3'/%3E%3C/svg%3E");
   }
-  .canccu-i--close {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
+  .lanstage-i--close {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
   }
-  .canccu-i--plus {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+  .lanstage-i--plus {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
   }
-  .canccu-i--lock {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2'/%3E%3C/svg%3E");
+  .lanstage-i--lock {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2'/%3E%3C/svg%3E");
   }
-  .canccu-i--compass {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15.5 8.5l-2 5-5 2 2-5z'/%3E%3C/svg%3E");
+  .lanstage-i--compass {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15.5 8.5l-2 5-5 2 2-5z'/%3E%3C/svg%3E");
   }
-  .canccu-i--alert {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.4v.1'/%3E%3C/svg%3E");
+  .lanstage-i--alert {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.4v.1'/%3E%3C/svg%3E");
   }
-  .canccu-i--pin {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E");
+  .lanstage-i--pin {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E");
   }
-  .canccu-i--archive {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='5' rx='1.2'/%3E%3Cpath d='M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4'/%3E%3C/svg%3E");
+  .lanstage-i--archive {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='5' rx='1.2'/%3E%3Cpath d='M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4'/%3E%3C/svg%3E");
   }
-  .canccu-i--download {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15'/%3E%3C/svg%3E");
+  .lanstage-i--download {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15'/%3E%3C/svg%3E");
   }
-  .canccu-i--refresh {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5A8 8 0 0 0 5.6 7.2L4 9M4 4.5V9h4.5M4 12.5a8 8 0 0 0 14.4 4.3L20 15M20 19.5V15h-4.5'/%3E%3C/svg%3E");
+  .lanstage-i--refresh {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5A8 8 0 0 0 5.6 7.2L4 9M4 4.5V9h4.5M4 12.5a8 8 0 0 0 14.4 4.3L20 15M20 19.5V15h-4.5'/%3E%3C/svg%3E");
   }
-  .canccu-i--left {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E");
+  .lanstage-i--left {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E");
   }
-  .canccu-i--right {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+  .lanstage-i--right {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
   }
-  .canccu-i--check {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
+  .lanstage-i--check {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
   }
-  .canccu-i--info {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5M12 7.6v.1'/%3E%3C/svg%3E");
+  .lanstage-i--info {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5M12 7.6v.1'/%3E%3C/svg%3E");
   }
-  .canccu-i--warn {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 4.2L2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 10v4M12 17.2v.1'/%3E%3C/svg%3E");
+  .lanstage-i--warn {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 4.2L2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 10v4M12 17.2v.1'/%3E%3C/svg%3E");
   }
-  .canccu-i--check-circle {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l3 3 5-6'/%3E%3C/svg%3E");
+  .lanstage-i--check-circle {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l3 3 5-6'/%3E%3C/svg%3E");
   }
-  .canccu-i--clock {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.2 2'/%3E%3C/svg%3E");
+  .lanstage-i--clock {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.2 2'/%3E%3C/svg%3E");
   }
-  .canccu-i--home {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11L12 4l8.5 7'/%3E%3Cpath d='M5.5 9.5V20h5v-5.5h3V20h5V9.5'/%3E%3C/svg%3E");
+  .lanstage-i--home {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11L12 4l8.5 7'/%3E%3Cpath d='M5.5 9.5V20h5v-5.5h3V20h5V9.5'/%3E%3C/svg%3E");
   }
-  .canccu-i--monitor {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12.5' rx='2'/%3E%3Cpath d='M8.5 20.5h7M12 16.5v4'/%3E%3C/svg%3E");
+  .lanstage-i--monitor {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12.5' rx='2'/%3E%3Cpath d='M8.5 20.5h7M12 16.5v4'/%3E%3C/svg%3E");
   }
-  .canccu-i--flag {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");
+  .lanstage-i--flag {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");
   }
-  .canccu-i--gamepad {
-    --canccu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 8h11a4 4 0 0 1 3.9 4.8l-.9 4a2.4 2.4 0 0 1-4.1 1.1L14.5 16h-5l-1.9 1.9a2.4 2.4 0 0 1-4.1-1.1l-.9-4A4 4 0 0 1 6.5 8z'/%3E%3Cpath d='M8 10.5v3M6.5 12h3'/%3E%3Ccircle cx='15.5' cy='11' r='.5'/%3E%3Ccircle cx='17' cy='13' r='.5'/%3E%3C/svg%3E");
+  .lanstage-i--gamepad {
+    --lanstage-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 8h11a4 4 0 0 1 3.9 4.8l-.9 4a2.4 2.4 0 0 1-4.1 1.1L14.5 16h-5l-1.9 1.9a2.4 2.4 0 0 1-4.1-1.1l-.9-4A4 4 0 0 1 6.5 8z'/%3E%3Cpath d='M8 10.5v3M6.5 12h3'/%3E%3Ccircle cx='15.5' cy='11' r='.5'/%3E%3Ccircle cx='17' cy='13' r='.5'/%3E%3C/svg%3E");
   }
 
   /* A hold's timing strip beside its field (#1184, r5-08a): the full-screen part lit, the rest
      quiet, so the organiser reads what the value does at a glance. */
-  .canccu-strip {
+  .lanstage-strip {
     display: flex;
     flex-wrap: wrap;
     margin-top: 0.5rem;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
     overflow: hidden;
-    font-size: var(--canccu-text-sm);
+    font-size: var(--lanstage-text-sm);
     font-weight: 600;
   }
   /* A small basis, so a quiet part's words wrap inside it before the parts take a second row: a
      field's strip keeps one row in a narrow column; a long strip on a phone still wraps. */
-  .canccu-strip__part {
+  .lanstage-strip__part {
     flex: 1 1 6rem;
     min-width: 0;
     padding: 0.375rem 0.625rem;
-    background: var(--canccu-tint);
-    color: var(--canccu-color-text);
+    background: var(--lanstage-tint);
+    color: var(--lanstage-color-text);
   }
-  .canccu-strip__part--full {
+  .lanstage-strip__part--full {
     flex: 0 1 auto;
-    background: var(--canccu-color-primary);
-    color: var(--canccu-on-primary);
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-on-primary);
   }
   /* A settings form with what the hall sees beside it (r5-08a, #1240): the page's right column
      where the shell has its full width, under the form below that. */
-  .canccu-settings-layout {
+  .lanstage-settings-layout {
     display: grid;
     gap: 1.5rem;
     align-items: start;
   }
-  .canccu-previews {
+  .lanstage-previews {
     display: grid;
     gap: 0.75rem;
   }
-  .canccu-previews > .canccu-card__title {
+  .lanstage-previews > .lanstage-card__title {
     margin: 0;
   }
   /* "Preview on a screen…" under the mini screens, at its own width (#1258). */
-  .canccu-previews > .canccu-button {
+  .lanstage-previews > .lanstage-button {
     justify-self: start;
   }
-  .canccu-previews__item {
+  .lanstage-previews__item {
     margin: 0;
-    font-size: var(--canccu-text-sm);
-    color: var(--canccu-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    color: var(--lanstage-ink-muted);
   }
   @media (min-width: 1100px) {
-    .canccu-settings-layout {
-      /* canccu-grid: fixed form — the settings form beside what the hall sees */
+    .lanstage-settings-layout {
+      /* lanstage-grid: fixed form — the settings form beside what the hall sees */
       grid-template-columns: minmax(0, 52rem) 17rem;
     }
-    .canccu-previews {
+    .lanstage-previews {
       position: sticky;
       top: 1.5rem;
     }
@@ -2435,15 +2435,15 @@
   @media (max-width: 1099.98px) {
     /* The save bar's surface reaches 3.75 rem past the form's foot on a phone (above): the card
        starts clear of it. */
-    .canccu-settings-layout {
+    .lanstage-settings-layout {
       row-gap: 5rem;
     }
-    .canccu-previews {
-      /* canccu-grid: fixed form — the three mini screens side by side where they fit */
+    .lanstage-previews {
+      /* lanstage-grid: fixed form — the three mini screens side by side where they fit */
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     }
-    .canccu-previews > .canccu-card__title,
-    .canccu-previews > .canccu-button {
+    .lanstage-previews > .lanstage-card__title,
+    .lanstage-previews > .lanstage-button {
       grid-column: 1 / -1;
     }
   }
@@ -2451,91 +2451,91 @@
   /* A mini screen (r5-08a): the frame's thumbnail of a screen, drawn by the page in the event's
      colours and faces, never a live screen or a picture. Everything is in hundredths of its width
      (cqw), so it draws the same at any size; the words are dummy text, too small to read. */
-  .canccu-mini {
-    --canccu-mini-warm: #f6c453;
-    --canccu-mini-line: color-mix(in srgb, var(--canccu-color-text) 24%, transparent);
-    --canccu-mini-edge: color-mix(in srgb, var(--canccu-color-primary) 55%, transparent);
+  .lanstage-mini {
+    --lanstage-mini-warm: #f6c453;
+    --lanstage-mini-line: color-mix(in srgb, var(--lanstage-color-text) 24%, transparent);
+    --lanstage-mini-edge: color-mix(in srgb, var(--lanstage-color-primary) 55%, transparent);
     margin-top: 0.375rem;
     container-type: inline-size;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
     overflow: hidden;
   }
-  .canccu-mini__screen {
+  .lanstage-mini__screen {
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    font: 400 2.6cqw / 1.2 var(--canccu-font-body);
-    color: var(--canccu-color-text);
+    font: 400 2.6cqw / 1.2 var(--lanstage-font-body);
+    color: var(--lanstage-color-text);
     background:
       radial-gradient(
         circle at 82% 18%,
-        color-mix(in srgb, var(--canccu-color-accent) 28%, transparent),
+        color-mix(in srgb, var(--lanstage-color-accent) 28%, transparent),
         transparent 55%
       ),
       radial-gradient(
         circle at 12% 92%,
-        color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
+        color-mix(in srgb, var(--lanstage-color-primary) 30%, transparent),
         transparent 55%
       ),
-      var(--canccu-color-background);
+      var(--lanstage-color-background);
   }
-  .canccu-mini__screen > * {
+  .lanstage-mini__screen > * {
     position: absolute;
     box-sizing: border-box;
     white-space: nowrap;
   }
-  .canccu-mini__chip {
+  .lanstage-mini__chip {
     display: inline-block;
     margin-right: 0.6em;
     padding: 0.1em 0.5em;
     border-radius: 0.3em;
-    background: var(--canccu-color-primary);
-    color: var(--canccu-color-primary-text);
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .canccu-mini__top {
+  .lanstage-mini__top {
     top: 4%;
     left: 4%;
     font-size: 2.3cqw;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
-  .canccu-mini__clock {
+  .lanstage-mini__clock {
     top: 3%;
     right: 4%;
-    font: 400 3.6cqw / 1.2 var(--canccu-font-display);
+    font: 400 3.6cqw / 1.2 var(--lanstage-font-display);
   }
-  .canccu-mini__qr {
+  .lanstage-mini__qr {
     width: 16cqw;
     height: 16cqw;
     border: 1cqw solid #fff;
     border-radius: 0.6cqw;
     background: repeating-conic-gradient(#0b0d1a 0 25%, #fff 0 50%) 0 0 / 3.5cqw 3.5cqw;
   }
-  .canccu-mini__ticker {
+  .lanstage-mini__ticker {
     right: 3%;
     bottom: 3%;
     left: 3%;
     overflow: hidden;
     border-radius: 0.4cqw;
-    background: color-mix(in srgb, var(--canccu-color-surface) 85%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-surface) 85%, transparent);
     font-size: 2.2cqw;
   }
-  .canccu-mini__ticker > .canccu-mini__chip {
+  .lanstage-mini__ticker > .lanstage-mini__chip {
     border-radius: 0;
   }
 
   /* "Pizza is here", first minute (r5-01): the title, the pizza, its order, the QR. */
-  .canccu-mini__title {
+  .lanstage-mini__title {
     top: 12%;
     left: 4%;
-    font: 800 9cqw / 1.1 var(--canccu-font-display);
-    color: var(--canccu-mini-warm);
-    text-shadow: 0 0 1.5cqw color-mix(in srgb, var(--canccu-mini-warm) 60%, transparent);
+    font: 800 9cqw / 1.1 var(--lanstage-font-display);
+    color: var(--lanstage-mini-warm);
+    text-shadow: 0 0 1.5cqw color-mix(in srgb, var(--lanstage-mini-warm) 60%, transparent);
   }
-  .canccu-mini__pizza {
+  .lanstage-mini__pizza {
     top: 36%;
     left: 6%;
     width: 22cqw;
@@ -2546,91 +2546,91 @@
       radial-gradient(circle at 35% 35%, #c2283d 0 9%, transparent 10%),
       radial-gradient(circle at 65% 40%, #c2283d 0 9%, transparent 10%),
       radial-gradient(circle at 48% 70%, #c2283d 0 9%, transparent 10%),
-      repeating-conic-gradient(var(--canccu-mini-warm) 0 43deg, #b45309 43deg 45deg);
+      repeating-conic-gradient(var(--lanstage-mini-warm) 0 43deg, #b45309 43deg 45deg);
   }
-  .canccu-mini__facts {
+  .lanstage-mini__facts {
     top: 40%;
     left: 36%;
     display: grid;
     gap: 1.6cqw;
     font-size: 2.8cqw;
   }
-  .canccu-mini__place {
-    color: var(--canccu-color-primary);
+  .lanstage-mini__place {
+    color: var(--lanstage-color-primary);
     font-weight: 700;
   }
-  .canccu-mini--poster .canccu-mini__qr {
+  .lanstage-mini--poster .lanstage-mini__qr {
     top: 38%;
     right: 5%;
   }
 
   /* Then the Dashboard (r5-02): its header, six boxes, the food box warm in its corner. */
-  .canccu-mini__head {
+  .lanstage-mini__head {
     top: 3%;
     width: 45.5%;
     height: 9%;
     display: flex;
     align-items: center;
     padding: 0 2%;
-    border: 0.25cqw solid var(--canccu-mini-edge);
+    border: 0.25cqw solid var(--lanstage-mini-edge);
     border-radius: 0.6cqw;
-    font: 400 2.6cqw / 1 var(--canccu-font-display);
+    font: 400 2.6cqw / 1 var(--lanstage-font-display);
   }
-  .canccu-mini__head:first-child {
+  .lanstage-mini__head:first-child {
     left: 3%;
   }
-  .canccu-mini__head:nth-child(2) {
+  .lanstage-mini__head:nth-child(2) {
     right: 3%;
     justify-content: flex-end;
   }
-  .canccu-mini__grid {
+  .lanstage-mini__grid {
     top: 15%;
     right: 3%;
     bottom: 15%;
     left: 3%;
     display: grid;
-    /* canccu-grid: fixed screen — the Dashboard's three columns of boxes, as the screen draws them */
+    /* lanstage-grid: fixed screen — the Dashboard's three columns of boxes, as the screen draws them */
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 1.6cqw;
   }
-  .canccu-mini__box {
+  .lanstage-mini__box {
     position: relative;
     padding: 1.4cqw;
     overflow: hidden;
-    border: 0.25cqw solid var(--canccu-mini-edge);
+    border: 0.25cqw solid var(--lanstage-mini-edge);
     border-radius: 0.6cqw;
-    background: color-mix(in srgb, var(--canccu-color-surface) 75%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-surface) 75%, transparent);
   }
-  .canccu-mini__box::after {
+  .lanstage-mini__box::after {
     content: "";
     display: block;
     height: 62%;
     margin-top: 1.2cqw;
     background: repeating-linear-gradient(
-      var(--canccu-mini-line) 0 0.7cqw,
+      var(--lanstage-mini-line) 0 0.7cqw,
       transparent 0.7cqw 2.4cqw
     );
   }
-  .canccu-mini__label {
+  .lanstage-mini__label {
     display: block;
-    color: var(--canccu-color-primary);
+    color: var(--lanstage-color-primary);
     font-size: 2cqw;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .canccu-mini__box--warm {
-    border-color: var(--canccu-mini-warm);
+  .lanstage-mini__box--warm {
+    border-color: var(--lanstage-mini-warm);
   }
-  .canccu-mini__box--warm::after {
+  .lanstage-mini__box--warm::after {
     content: none;
   }
-  .canccu-mini__box--warm > .canccu-mini__label,
-  .canccu-mini__box--warm > .canccu-mini__line {
-    color: var(--canccu-mini-warm);
+  .lanstage-mini__box--warm > .lanstage-mini__label,
+  .lanstage-mini__box--warm > .lanstage-mini__line {
+    color: var(--lanstage-mini-warm);
   }
-  .canccu-mini__box--warm > .canccu-mini__qr {
+  .lanstage-mini__box--warm > .lanstage-mini__qr {
     position: absolute;
     right: 1.4cqw;
     bottom: 1.4cqw;
@@ -2641,45 +2641,45 @@
   }
 
   /* The last call's final stretch (r5-09c): the big countdown, its bar, who is in, the QR. */
-  .canccu-mini__count {
+  .lanstage-mini__count {
     top: 15%;
     left: 4%;
-    font: 800 15cqw / 1.1 var(--canccu-font-display);
-    color: var(--canccu-mini-warm);
-    text-shadow: 0 0 2cqw color-mix(in srgb, var(--canccu-mini-warm) 55%, transparent);
+    font: 800 15cqw / 1.1 var(--lanstage-font-display);
+    color: var(--lanstage-mini-warm);
+    text-shadow: 0 0 2cqw color-mix(in srgb, var(--lanstage-mini-warm) 55%, transparent);
   }
-  .canccu-mini__bar {
+  .lanstage-mini__bar {
     top: 52%;
     left: 4%;
     width: 58%;
     height: 1.2cqw;
     border-radius: 1cqw;
     background:
-      linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent)) 0 0 / 70% 100%
+      linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent)) 0 0 / 70% 100%
         no-repeat,
-      var(--canccu-mini-line);
+      var(--lanstage-mini-line);
   }
-  .canccu-mini__names {
+  .lanstage-mini__names {
     top: 60%;
     left: 4%;
     width: 58%;
     display: grid;
-    /* canccu-grid: fixed screen — the last call's names in the frame's four columns */
+    /* lanstage-grid: fixed screen — the last call's names in the frame's four columns */
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.4cqw 2cqw;
     font-size: 2.2cqw;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
-  .canccu-mini__name::before {
+  .lanstage-mini__name::before {
     content: "";
     display: inline-block;
     width: 1.2cqw;
     height: 1.2cqw;
     margin-right: 0.8cqw;
     border-radius: 50%;
-    background: var(--canccu-color-primary);
+    background: var(--lanstage-color-primary);
   }
-  .canccu-mini--final .canccu-mini__qr {
+  .lanstage-mini--final .lanstage-mini__qr {
     top: 18%;
     right: 6%;
     width: 26cqw;

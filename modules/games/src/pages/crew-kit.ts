@@ -5,10 +5,10 @@
  * do), so a page action has the API's rights, audit and events and nothing of its own.
  */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@canccu/kit";
-import type { Session, TenantContext } from "@canccu/kit";
-import { errorTitle, errorView, html, notice, shellPage } from "@canccu/ui";
-import type { EventInfo, Html, Slot, Tab } from "@canccu/ui";
+import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { Session, TenantContext } from "@lanstage/kit";
+import { errorTitle, errorView, html, notice, shellPage } from "@lanstage/ui";
+import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import {
   IGNORE,
   MODERATE,

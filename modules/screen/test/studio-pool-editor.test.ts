@@ -55,12 +55,12 @@ async function open(
 ) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   const view = zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], layoutId, edit, live);
-  document.body.innerHTML = `<script type="application/json" id="canccu-studio-text">${text}</script>
-    <p class="canccu-studio-notice" role="status" hidden></p>
+  document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
+    <p class="lanstage-studio-notice" role="status" hidden></p>
     ${String(view).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: { method: string; body: Record<string, unknown> }[] = [];
-  Object.assign((win as unknown as { canccuStudio: object }).canccuStudio, {
+  Object.assign((win as unknown as { lanstageStudio: object }).lanstageStudio, {
     api: (method: string, url: string, body: Record<string, unknown>) => {
       if (method === "GET")
         return Promise.resolve({ ok: true, status: 200, data: { previews: [] } });
@@ -232,7 +232,7 @@ describe("a box's three ways (sheet 01)", () => {
   it("lists what fits the box and says what does not, and why", async () => {
     const { region } = await open(zone());
     const fits = region("rail").querySelector("[data-fits]") as HTMLElement;
-    const chips = [...fits.querySelectorAll(".canccu-chip")].map((c) => c.textContent.trim());
+    const chips = [...fits.querySelectorAll(".lanstage-chip")].map((c) => c.textContent.trim());
     expect(chips).toContain(t("widget.leaderboard"));
     expect(chips).not.toContain(t("widget.playlist"));
     expect(fits.textContent).toContain(
@@ -254,7 +254,7 @@ describe("the layout tabs and the pool's rows", () => {
   it("give each tab what draws its layout", async () => {
     const { form } = await open(zone(), "pulse", null, live);
     const sub = (id: string) =>
-      form.querySelector(`[data-edit-tab="${id}"] .canccu-studio-tab__sub`)?.textContent.trim();
+      form.querySelector(`[data-edit-tab="${id}"] .lanstage-studio-tab__sub`)?.textContent.trim();
     expect(sub("pulse")).toBe(t("editing.own"));
     expect(sub("dashboard")).toBe(t("editing.window", { times: "20:00–22:00" }));
     expect(sub("pulse_portrait")).toBe(t("editing.portrait"));
@@ -270,17 +270,17 @@ describe("the layout tabs and the pool's rows", () => {
     const row = (type: string) =>
       form.querySelector(`[name=pool_widget][value="${type}"]`)?.closest("li") as HTMLElement;
     const now = (type: string) =>
-      row(type).querySelector(".canccu-studio-pool__now")?.textContent.trim();
+      row(type).querySelector(".lanstage-studio-pool__now")?.textContent.trim();
     expect(now("agenda_now")).toBe(t("pool.now.showing", { box: "Hero", layout: "Pulse" }));
     expect(now("leaderboard")).toBe(t("pool.now.news", { minutes: 2 }));
     expect(now("food_status")).toBe(t("pool.now.empty", { reason: t("pool.empty.food_status") }));
     expect(now("bracket")).toBe(t("pool.now.pinned", { layout: "Dashboard", box: "Hero" }));
     expect(now("playlist")).toBe(t("pool.now.off"));
     expect(now("photo")).toBe(t("pool.now.in"));
-    expect(row("stats").querySelector(".canccu-studio-pool__size")?.textContent).toBe(
+    expect(row("stats").querySelector(".lanstage-studio-pool__size")?.textContent).toBe(
       t("pool.size.small"),
     );
-    expect(row("playlist").querySelector(".canccu-studio-pool__size")?.textContent).toBe(
+    expect(row("playlist").querySelector(".lanstage-studio-pool__size")?.textContent).toBe(
       t("pool.size.hero"),
     );
     const photo = row("photo").querySelector("[name=pool_widget]") as HTMLInputElement;

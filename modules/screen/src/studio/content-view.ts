@@ -5,8 +5,8 @@
  * reads the API answers; static/studio-content.js uploads and acts only through the API. Each
  * control shows only to holders of the right its API checks (S10).
  */
-import { attrs, emptyState, html, raw } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, emptyState, html, raw } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { ASSET_KINDS, FILE_KINDS, isDeck } from "../assets/store.js";
 import type { AssetKind } from "../assets/store.js";
 import { slideUrl } from "../render/jobs.js";
@@ -94,16 +94,16 @@ function sound(c: ViewContext, a: ContentAsset): Html {
     a.url === null
       ? ""
       : html`<button
-          class="canccu-button canccu-button--secondary canccu-button--sm"
+          class="lanstage-button lanstage-button--secondary lanstage-button--sm"
           type="button"
           data-play="${a.url}"
         >
           ${c.t("sound.play")}
         </button>`;
   const length = a.duration_seconds === null ? "" : lengthText(a.duration_seconds);
-  return html`<div class="canccu-studio-sound">
-    <span class="canccu-studio-sound__note" aria-hidden="true">♪</span>
-    <span class="canccu-small canccu-muted">${length}</span>${play}
+  return html`<div class="lanstage-studio-sound">
+    <span class="lanstage-studio-sound__note" aria-hidden="true">♪</span>
+    <span class="lanstage-small lanstage-muted">${length}</span>${play}
   </div>`;
 }
 
@@ -121,12 +121,12 @@ function preview(a: ContentAsset, job: DeckJob | undefined): Html {
               loading="lazy"
             />`
           : html`<span
-              class="canccu-i canccu-i--${ICONS[a.kind] ?? "box"}"
+              class="lanstage-i lanstage-i--${ICONS[a.kind] ?? "box"}"
               aria-hidden="true"
             ></span>`;
   // A deck's tile shows its first slide once rendered, so it follows the render as it lands.
   const live = isDeck(a.kind) ? { "data-live": `preview-${a.id}` } : {};
-  return html`<div class="canccu-studio-asset__preview" ${attrs(live)}>${inner}</div>`;
+  return html`<div class="lanstage-studio-asset__preview" ${attrs(live)}>${inner}</div>`;
 }
 
 function assetCard(c: ViewContext, d: ContentData, a: ContentAsset): Html {
@@ -146,8 +146,8 @@ function assetCard(c: ViewContext, d: ContentData, a: ContentAsset): Html {
   const actions: Slot[] = [];
   if (write && FILE_KINDS.includes(a.kind)) {
     actions.push(
-      html`<label class="canccu-button canccu-button--secondary canccu-button--sm"
-        >${t("asset.replace")}<input type="file" class="canccu-studio-file" data-replace="${a.id}"
+      html`<label class="lanstage-button lanstage-button--secondary lanstage-button--sm"
+        >${t("asset.replace")}<input type="file" class="lanstage-studio-file" data-replace="${a.id}"
       /></label>`,
     );
   }
@@ -186,14 +186,14 @@ function assetCard(c: ViewContext, d: ContentData, a: ContentAsset): Html {
   }
   // A writer drags any asset a playlist can play into the builder (static/studio-playlists.js).
   const drag = write && a.kind !== "audio" ? html` draggable="true" data-drag-asset="${a.id}"` : "";
-  return html`<article class="canccu-card canccu-studio-asset" id="asset-${a.id}" ${drag}>
+  return html`<article class="lanstage-card lanstage-studio-asset" id="asset-${a.id}" ${drag}>
     ${a.kind === "audio" ? sound(c, a) : preview(a, job)}
-    <p class="canccu-overline">${t(`kind.${a.kind}`)}</p>
-    <h3 class="canccu-studio-asset__title">${a.title}</h3>
-    <p class="canccu-small canccu-muted" data-asset-status>${meta(c, a)}</p>
-    ${notes.map((n) => html`<p class="canccu-small canccu-studio-refused">${n}</p>`)}
+    <p class="lanstage-overline">${t(`kind.${a.kind}`)}</p>
+    <h3 class="lanstage-studio-asset__title">${a.title}</h3>
+    <p class="lanstage-small lanstage-muted" data-asset-status>${meta(c, a)}</p>
+    ${notes.map((n) => html`<p class="lanstage-small lanstage-studio-refused">${n}</p>`)}
     ${isDeck(a.kind) ? renderPart(c, a, job) : ""}
-    ${actions.length === 0 ? "" : html`<div class="canccu-cluster">${actions}</div>`}
+    ${actions.length === 0 ? "" : html`<div class="lanstage-cluster">${actions}</div>`}
   </article>`;
 }
 
@@ -209,34 +209,34 @@ function finder(c: ViewContext, d: ContentData, playlist: string): Html {
     ["", t("content.kind_all")],
     ...ASSET_KINDS.map((k): [string, string] => [k, t(`kind.${k}`)]),
   ];
-  return html`<div class="canccu-studio-library-head">
-    <form class="canccu-cluster canccu-studio-find" method="get" action="${PAGE}" role="search">
+  return html`<div class="lanstage-studio-library-head">
+    <form class="lanstage-cluster lanstage-studio-find" method="get" action="${PAGE}" role="search">
       <input
-        class="canccu-input"
+        class="lanstage-input"
         type="search"
         name="q"
         maxlength="120"
         ${attrs({ value: d.query.q, placeholder: t("content.search"), "aria-label": t("content.search") })}
       />
-      <select class="canccu-input" name="kind" aria-label="${t("content.kind_all")}">
+      <select class="lanstage-input" name="kind" aria-label="${t("content.kind_all")}">
         ${kinds.map(([v, label]) => html`<option${attrs({ value: v, selected: v === d.query.kind })}>${label}</option>`)}
       </select>
       ${playlist === "" ? "" : html`<input type="hidden" name="playlist" value="${playlist}" />`}
-      <button class="canccu-button canccu-button--secondary" type="submit">
+      <button class="lanstage-button lanstage-button--secondary" type="submit">
         ${t("content.find")}
       </button>
     </form>
-    <div class="canccu-studio-storage" data-storage="/api/tenants/current/storage" hidden>
-      <span class="canccu-small"></span>
+    <div class="lanstage-studio-storage" data-storage="/api/tenants/current/storage" hidden>
+      <span class="lanstage-small"></span>
       <div
-        class="canccu-studio-storage__track"
+        class="lanstage-studio-storage__track"
         role="meter"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="0"
         aria-label="${t("storage.label")}"
       >
-        <span class="canccu-studio-storage__fill"></span>
+        <span class="lanstage-studio-storage__fill"></span>
       </div>
     </div>
   </div>`;
@@ -246,14 +246,14 @@ function finder(c: ViewContext, d: ContentData, playlist: string): Html {
 function adders(c: ViewContext, d: ContentData): Html {
   const { t } = c;
   const link = d.webOn
-    ? html`<form class="canccu-studio-drop__link" data-add-link aria-label="${t("link.title")}">
-        <span class="canccu-small canccu-muted">${t("link.title")}</span>
-        <select class="canccu-input" name="kind" aria-label="${t("link.kind")}">
+    ? html`<form class="lanstage-studio-drop__link" data-add-link aria-label="${t("link.title")}">
+        <span class="lanstage-small lanstage-muted">${t("link.title")}</span>
+        <select class="lanstage-input" name="kind" aria-label="${t("link.kind")}">
           <option value="web">${t("kind.web")}</option>
           <option value="youtube">${t("kind.youtube")}</option>
         </select>
         <input
-          class="canccu-input canccu-studio-drop__url"
+          class="lanstage-input lanstage-studio-drop__url"
           name="url"
           type="url"
           required
@@ -261,34 +261,34 @@ function adders(c: ViewContext, d: ContentData): Html {
           ${attrs({ placeholder: t("link.paste"), "aria-label": t("link.url") })}
         />
         <input
-          class="canccu-input"
+          class="lanstage-input"
           name="title"
           required
           maxlength="200"
           ${attrs({ placeholder: t("link.name"), "aria-label": t("link.name") })}
         />
-        <button class="canccu-button canccu-button--secondary canccu-button--sm" type="submit">
+        <button class="lanstage-button lanstage-button--secondary lanstage-button--sm" type="submit">
           ${t("link.add")}
         </button>
       </form>`
     : "";
-  return html`<section class="canccu-studio-drop" data-upload aria-label="${t("upload.drop")}">
-    <div class="canccu-studio-drop__files">
-      <p class="canccu-studio-drop__text">
+  return html`<section class="lanstage-studio-drop" data-upload aria-label="${t("upload.drop")}">
+    <div class="lanstage-studio-drop__files">
+      <p class="lanstage-studio-drop__text">
         <strong>${t("upload.drop")}</strong>
-        <span class="canccu-small canccu-muted">· ${t("upload.hint")}</span>
+        <span class="lanstage-small lanstage-muted">· ${t("upload.hint")}</span>
       </p>
-      <label class="canccu-button canccu-button--primary canccu-button--sm"
+      <label class="lanstage-button lanstage-button--primary lanstage-button--sm"
         >${t("upload.choose")}<input
           type="file"
-          class="canccu-studio-file"
+          class="lanstage-studio-file"
           multiple
           data-upload-input
       /></label>
     </div>
     ${link}
-    <div class="canccu-studio-plan" data-upload-plan hidden></div>
-    <ul class="canccu-studio-uploads" data-upload-list aria-label="${t("upload.list")}" hidden></ul>
+    <div class="lanstage-studio-plan" data-upload-plan hidden></div>
+    <ul class="lanstage-studio-uploads" data-upload-list aria-label="${t("upload.list")}" hidden></ul>
   </section>`;
 }
 
@@ -301,7 +301,7 @@ export function contentView(c: ViewContext, d: ContentData, playlist = ""): Html
   const searched = d.query.q !== "" || d.query.kind !== "";
   const library =
     d.assets.length > 0
-      ? html`<div class="canccu-grid canccu-grid--small canccu-studio-library">
+      ? html`<div class="lanstage-grid lanstage-grid--small lanstage-studio-library">
           ${d.assets.map((a) => assetCard(c, d, a))}
         </div>`
       : searched
@@ -315,13 +315,13 @@ export function contentView(c: ViewContext, d: ContentData, playlist = ""): Html
   const pager = [
     d.query.after === ""
       ? ""
-      : html`<a class="canccu-button canccu-button--ghost" href="${pageUrl(filters)}"
+      : html`<a class="lanstage-button lanstage-button--ghost" href="${pageUrl(filters)}"
           >${t("content.newest")}</a
         >`,
     d.next === null
       ? ""
       : html`<a
-          class="canccu-button canccu-button--secondary"
+          class="lanstage-button lanstage-button--secondary"
           href="${pageUrl({ after: d.next, ...filters })}"
           >${t("content.older")}</a
         >`,
@@ -330,9 +330,9 @@ export function contentView(c: ViewContext, d: ContentData, playlist = ""): Html
     d.index === null
       ? ""
       : raw(
-          `<script type="application/json" id="canccu-studio-assets">${JSON.stringify(d.index).replace(/</g, "\\u003c")}</script>`,
+          `<script type="application/json" id="lanstage-studio-assets">${JSON.stringify(d.index).replace(/</g, "\\u003c")}</script>`,
         );
   return html`${finder(c, d, playlist)}${c.rights.has(WRITE) ? adders(c, d) : ""}${library}
-    <div class="canccu-cluster">${pager}</div>
+    <div class="lanstage-cluster">${pager}</div>
     ${index}`;
 }

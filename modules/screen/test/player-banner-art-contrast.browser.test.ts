@@ -23,7 +23,7 @@ const lum = (r: number, g: number, b: number): number => {
 };
 const ratio = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-const COUNT = ".canccu-widget--now_playing .canccu-widget__row:has(> .canccu-widget__cover) > .canccu-widget__meta"; // prettier-ignore
+const COUNT = ".lanstage-widget--now_playing .lanstage-widget__row:has(> .lanstage-widget__cover) > .lanstage-widget__meta"; // prettier-ignore
 
 /** Each shown count's text and the worst 5 % of the ground under it, as contrast ratios. */
 async function counts(page: Page): Promise<{ text: string; worst: number }[]> {

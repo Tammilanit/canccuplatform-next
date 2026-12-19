@@ -1,6 +1,6 @@
 /** Start hello: read the kit config, connect to Valkey and Postgres, serve /health. */
 import pg from "pg";
-import { ValkeyStreamStore, createLogger, loadConfig } from "@canccu/kit";
+import { ValkeyStreamStore, createLogger, loadConfig } from "@lanstage/kit";
 import { buildApp, helloHealth } from "./app.js";
 
 const PORT = 8080;
@@ -8,10 +8,10 @@ const PORT = 8080;
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = process.env.CANCCU_DATABASE_URL;
-  if (!databaseUrl) throw new Error("missing environment variable(s): CANCCU_DATABASE_URL");
+  const databaseUrl = process.env.LANSTAGE_DATABASE_URL;
+  if (!databaseUrl) throw new Error("missing environment variable(s): LANSTAGE_DATABASE_URL");
 
-  const deployStatusFile = process.env.CANCCU_DEPLOY_STATUS_FILE;
+  const deployStatusFile = process.env.LANSTAGE_DEPLOY_STATUS_FILE;
   const store = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 1500 });
   pool.on("error", (err) => {

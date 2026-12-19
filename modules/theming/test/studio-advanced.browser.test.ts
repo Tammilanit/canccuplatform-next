@@ -114,7 +114,7 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
     await page.locator('[data-action="reset-ask"]').click();
     await Promise.all([
       page.waitForEvent("load"),
-      page.locator('#canccu-studio-reset [data-action="preset"]').click(),
+      page.locator('#lanstage-studio-reset [data-action="preset"]').click(),
     ]);
     expect(await page.locator(input).inputValue()).toBe(first);
   });
@@ -159,7 +159,7 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
       {
         method: "PUT",
         headers: {
-          cookie: "canccu_session=embedder",
+          cookie: "lanstage_session=embedder",
           origin: s.origin,
           "content-type": "application/octet-stream",
         },
@@ -179,7 +179,7 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
       buffer: Buffer.from("<html>not a picture</html>"),
     });
     await f.locator("button[type=submit]").click();
-    await page.waitForSelector(".canccu-studio-notice:not([hidden])");
+    await page.waitForSelector(".lanstage-studio-notice:not([hidden])");
   }
 
   it("keeps the picture in use when a new one is refused", async () => {
@@ -243,14 +243,14 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
   it("marks a refused line of the CSS as it is typed", async () => {
     await levelUp();
     const page = await open("/theming/studio/advanced");
-    const editor = page.locator("textarea.canccu-studio-editor__text");
+    const editor = page.locator("textarea.lanstage-studio-editor__text");
     await editor.fill(
-      ".t-flare {\n  color: var(--canccu-color-accent);\n  background: url(https://example.org/flare.png);\n}\n",
+      ".t-flare {\n  color: var(--lanstage-color-accent);\n  background: url(https://example.org/flare.png);\n}\n",
     );
-    const mark = ".canccu-studio-editor__gutter li:nth-child(3).canccu-studio-editor__line--error";
+    const mark = ".lanstage-studio-editor__gutter li:nth-child(3).lanstage-studio-editor__line--error";
     // Checked 500 ms after the last keystroke, then by the server: 1 s left no room on a busy runner.
     await page.waitForSelector(mark, { timeout: 5_000 });
-    expect(await page.locator(".canccu-studio-editor__problems").textContent()).toContain("Line 3");
+    expect(await page.locator(".lanstage-studio-editor__problems").textContent()).toContain("Line 3");
     // Only a check: nothing was stored.
     expect((await draft()).files?.map((f) => f.path)).not.toContain("css/theme.css");
   });
@@ -268,10 +268,10 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
     await ctx.route("**/screen/zones/main", (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: `<!doctype html><body class="canccu-surface"><script>
+        body: `<!doctype html><body class="lanstage-surface"><script>
           addEventListener("message", (e) => {
             window.received = e.data;
-            parent.postMessage({ type: "canccu-screen-preview-drawn", id: e.data.id }, location.origin);
+            parent.postMessage({ type: "lanstage-screen-preview-drawn", id: e.data.id }, location.origin);
           });</script></body>`,
       }),
     );

@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import type { MatchesClient } from "../matches-client.js";
 
 export interface Answer {
@@ -63,9 +63,9 @@ export function addressIn(cidr: string): string {
 
 const MATCHES = "/api/matches/runs/";
 
-/** One person: `session` is the `canccu_session` cookie's value admin's dev sign-in minted. */
+/** One person: `session` is the `lanstage_session` cookie's value admin's dev sign-in minted. */
 export function actorFor(stage: Stage, session: string): Actor {
-  const cookie = `canccu_session=${session}`;
+  const cookie = `lanstage_session=${session}`;
   return {
     async call(method, path, body, o = {}) {
       // A fresh key per write: the run's writes are never replays of an earlier run's.

@@ -2,58 +2,58 @@
  * The hot game's "Follow it" card, its turns with the facts in a small box, its gold region and
  * its drift (#1265, frames r6-01 and r6-02): hot-game.css draws the rest.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* "Follow it": the QR to the game's hub page (L1 A), a push when it is hot. */
-  .canccu-widget__follow {
+  .lanstage-widget__follow {
     flex: none;
     align-self: flex-end;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(0.8 * var(--canccu-u));
-    width: calc(30 * var(--canccu-u) * var(--hot-fit));
+    gap: calc(0.8 * var(--lanstage-u));
+    width: calc(30 * var(--lanstage-u) * var(--hot-fit));
     margin: 0;
-    padding: calc(2 * var(--canccu-u)) calc(2 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border-radius: calc(2 * var(--canccu-u));
-    border: calc(0.2 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-accent) 65%, transparent);
-    background: color-mix(in srgb, var(--canccu-color-background) 84%, transparent);
-    box-shadow: 0 0 calc(3 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-accent) 30%, transparent);
+    padding: calc(2 * var(--lanstage-u)) calc(2 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border-radius: calc(2 * var(--lanstage-u));
+    border: calc(0.2 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-color-accent) 65%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-background) 84%, transparent);
+    box-shadow: 0 0 calc(3 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-color-accent) 30%, transparent);
   }
-  .canccu-widget__follow-code {
+  .lanstage-widget__follow-code {
     display: block;
     width: 100%;
     aspect-ratio: 1;
-    padding: calc(1 * var(--canccu-u));
-    border-radius: calc(1.2 * var(--canccu-u));
+    padding: calc(1 * var(--lanstage-u));
+    border-radius: calc(1.2 * var(--lanstage-u));
     background: #fff;
   }
-  .canccu-widget__follow-label {
+  .lanstage-widget__follow-label {
     font-weight: 700;
     font-size: var(--hot-type-follow);
     line-height: 1.1;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
     white-space: nowrap;
   }
-  .canccu-widget__follow-sub {
+  .lanstage-widget__follow-sub {
     margin: 0;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
     font-size: var(--hot-type-small);
     line-height: 1.1;
     white-space: nowrap;
   }
 
-  .canccu-widget--hot_game > .canccu-widget__drain {
+  .lanstage-widget--hot_game > .lanstage-widget__drain {
     flex: none;
-    margin-block: calc(1.6 * var(--canccu-u)) 0;
+    margin-block: calc(1.6 * var(--lanstage-u)) 0;
   }
-  .canccu-widget--hot_game > .canccu-widget__drain > .canccu-widget__bar {
-    height: calc(0.8 * var(--canccu-u));
+  .lanstage-widget--hot_game > .lanstage-widget__drain > .lanstage-widget__bar {
+    height: calc(0.8 * var(--lanstage-u));
     background:
-      linear-gradient(90deg, var(--canccu-hot), color-mix(in srgb, var(--canccu-hot) 70%, #ff6a3d))
-        0 0 / calc((1 - var(--canccu-progress, 0)) * 100%) 100% no-repeat,
-      color-mix(in srgb, var(--canccu-color-border) 60%, transparent);
+      linear-gradient(90deg, var(--lanstage-hot), color-mix(in srgb, var(--lanstage-hot) 70%, #ff6a3d))
+        0 0 / calc((1 - var(--lanstage-progress, 0)) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--lanstage-color-border) 60%, transparent);
   }
 
   /*
@@ -61,18 +61,18 @@
    * (PO 2026-12-13), each with the whole width; in the hero at 1920 and 2560 both fit.
    */
   @container (height < 64vmin) or (width < 96vmin) {
-    .canccu-widget--hot_game[data-hot-page="follow"] .canccu-widget__hot-facts,
-    .canccu-widget--hot_game:not([data-hot-page="follow"]) .canccu-widget__follow {
+    .lanstage-widget--hot_game[data-hot-page="follow"] .lanstage-widget__hot-facts,
+    .lanstage-widget--hot_game:not([data-hot-page="follow"]) .lanstage-widget__follow {
       display: none;
     }
-    .canccu-widget--hot_game .canccu-widget__follow {
+    .lanstage-widget--hot_game .lanstage-widget__follow {
       align-self: center;
       flex-direction: row;
       width: auto;
       height: 100%;
-      gap: calc(2.4 * var(--canccu-u));
+      gap: calc(2.4 * var(--lanstage-u));
     }
-    .canccu-widget--hot_game .canccu-widget__follow-code {
+    .lanstage-widget--hot_game .lanstage-widget__follow-code {
       width: auto;
       height: 100%;
     }
@@ -81,64 +81,64 @@
 
 /* The frames' flame (frames-r6.mjs `flame`), cut to the drop's own bounds, and their sparkles: a
    four-point star in cream and in gold (fx.mjs `star`). */
-@layer canccu-base {
+@layer lanstage-base {
   :root {
-    --canccu-hot-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6.5 1.5 11 17'%3E%3Cpath d='M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z'/%3E%3C/svg%3E");
-    --canccu-hot-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cpath d='M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z' fill='%23fff6d8'/%3E%3C/svg%3E");
-    --canccu-hot-spark-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cpath d='M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z' fill='%23ffd166'/%3E%3C/svg%3E");
+    --lanstage-hot-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6.5 1.5 11 17'%3E%3Cpath d='M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z'/%3E%3C/svg%3E");
+    --lanstage-hot-spark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cpath d='M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z' fill='%23fff6d8'/%3E%3C/svg%3E");
+    --lanstage-hot-spark-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cpath d='M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z' fill='%23ffd166'/%3E%3C/svg%3E");
   }
 }
 
 /* The gold box around the hot game (r6-01): the theme draws a box's edge on the widget, unlayered,
    so the hot one's gold is important here. */
-@layer canccu-base {
-  .canccu-region > .canccu-widget--hot_game:is(.canccu-is-active, .canccu-is-claim) {
-    border-color: var(--canccu-hot) !important;
+@layer lanstage-base {
+  .lanstage-region > .lanstage-widget--hot_game:is(.lanstage-is-active, .lanstage-is-claim) {
+    border-color: var(--lanstage-hot) !important;
     box-shadow:
-      inset 0 0 0 calc(0.25 * var(--canccu-u)) var(--canccu-hot),
-      0 0 calc(4.8 * var(--canccu-u)) color-mix(in srgb, var(--canccu-hot) 45%, transparent) !important;
+      inset 0 0 0 calc(0.25 * var(--lanstage-u)) var(--lanstage-hot),
+      0 0 calc(4.8 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-hot) 45%, transparent) !important;
   }
 
   /* Playing now's row of the hot game (r6-01): in gold, a flame before its name. The flame's own
      span only marks the row: in the banner's grid it would take the name's cell. */
-  .canccu-widget__hot-flame {
+  .lanstage-widget__hot-flame {
     display: none;
   }
-  .canccu-region:not([data-role="header"], [data-role="ticker"])
-    > .canccu-widget--now_playing
-    .canccu-widget__row:not(.canccu-widget__row--others):has(> .canccu-widget__hot-flame) {
-    --canccu-hot: var(--canccu-color-status-degraded);
-    border-color: var(--canccu-hot);
-    box-shadow: 0 0 calc(2 * var(--canccu-u)) color-mix(in srgb, var(--canccu-hot) 45%, transparent);
+  .lanstage-region:not([data-role="header"], [data-role="ticker"])
+    > .lanstage-widget--now_playing
+    .lanstage-widget__row:not(.lanstage-widget__row--others):has(> .lanstage-widget__hot-flame) {
+    --lanstage-hot: var(--lanstage-color-status-degraded);
+    border-color: var(--lanstage-hot);
+    box-shadow: 0 0 calc(2 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-hot) 45%, transparent);
 
-    & .canccu-widget__name,
-    & .canccu-widget__meta {
-      color: var(--canccu-hot);
-      text-shadow: 0 0 calc(2 * var(--canccu-u))
-        color-mix(in srgb, var(--canccu-hot) 55%, transparent);
+    & .lanstage-widget__name,
+    & .lanstage-widget__meta {
+      color: var(--lanstage-hot);
+      text-shadow: 0 0 calc(2 * var(--lanstage-u))
+        color-mix(in srgb, var(--lanstage-hot) 55%, transparent);
     }
 
-    & .canccu-widget__name::before {
+    & .lanstage-widget__name::before {
       content: "";
       display: inline-block;
       width: 0.45em;
       height: 0.7em;
       margin-inline: 0.05em 0.35em;
       vertical-align: -0.04em;
-      background: var(--canccu-hot);
-      mask: var(--canccu-hot-flame) center / 100% 100% no-repeat;
+      background: var(--lanstage-hot);
+      mask: var(--lanstage-hot-flame) center / 100% 100% no-repeat;
     }
 
     /* The rise beside the arrow, as one mark with it: the arrow's size, place, face and colour
        (widgets.css, trend.css), 0.1 em after it instead of the meta's gap. */
-    & .canccu-widget__meta > .canccu-widget__rise-by {
+    & .lanstage-widget__meta > .lanstage-widget__rise-by {
       align-self: center;
-      margin-inline-start: calc(0.1em - 1 * var(--canccu-u));
-      font-family: var(--canccu-font-body);
-      font-size: max(3.4 * var(--canccu-u), 0.55em);
+      margin-inline-start: calc(0.1em - 1 * var(--lanstage-u));
+      font-family: var(--lanstage-font-body);
+      font-size: max(3.4 * var(--lanstage-u), 0.55em);
       font-weight: 800;
       line-height: 1;
-      color: var(--canccu-color-status-ok);
+      color: var(--lanstage-color-status-ok);
       text-shadow: 0 0 0.12em currentcolor;
     }
   }
@@ -146,14 +146,14 @@
 
 /* The large picture drifts slowly while the hold lasts; still at "none" and with reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  body:is(.canccu-motion--calm, .canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--hot_game[data-art="picture"]
-    > .canccu-widget__art {
-    animation: canccu-hot-drift calc(60s / var(--canccu-fx-speed, 1)) linear both;
+  body:is(.lanstage-motion--calm, .lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-widget--hot_game[data-art="picture"]
+    > .lanstage-widget__art {
+    animation: lanstage-hot-drift calc(60s / var(--lanstage-fx-speed, 1)) linear both;
     transform-origin: 70% 60%;
   }
 }
-@keyframes canccu-hot-drift {
+@keyframes lanstage-hot-drift {
   to {
     transform: scale(1.06) translate(-1%, -0.8%);
   }

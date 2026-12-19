@@ -4,7 +4,7 @@
  * food box, then the ticker (D7), and covers the food box, so no other box repeats it. One order
  * has one of them at a time: each new stage ends the one before.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Engine } from "./engine.js";
 import type { RuleSettings } from "./rules.js";
 import { lockRunningByKey } from "./store.js";

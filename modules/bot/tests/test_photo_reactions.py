@@ -12,18 +12,18 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import ServiceIdentity, tenant_scope
-from canccu_kit.testing.discord import Intents
+from lanstage_kit import ServiceIdentity, tenant_scope
+from lanstage_kit.testing.discord import Intents
 from conftest import API, SHARED_ID, Env
 from crew import CDN, CREW, PLAYER, STRANGER, Outside, World, buttons, click, make_world, menu
 from test_framework import BOT_ADMIN, KEY, FakeLook
 from test_photos import form
 
-from canccu_bot.acting import ActingClient
-from canccu_bot.commands import COMMANDS
-from canccu_bot.components import ComponentKeys
-from canccu_bot.photo_reactions import NO_PHOTO, PhotoReactions
-from canccu_bot.rest import RestClient
+from lanstage_bot.acting import ActingClient
+from lanstage_bot.commands import COMMANDS
+from lanstage_bot.components import ComponentKeys
+from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
+from lanstage_bot.rest import RestClient
 
 PHOTOS = "/api/screen/photos"
 RIGHT = "screen.photos.write"
@@ -173,7 +173,7 @@ async def test_any_emoji_by_the_crew_puts_the_picture_on_the_wall_and_the_bot_ma
         "source_ref": mid,
         "file": "jpeg-data",
     }
-    assert call.headers["x-canccu-acting"] == f"acting-{CREW}"
+    assert call.headers["x-lanstage-acting"] == f"acting-{CREW}"
     assert room.marks(mid) == ["✅"]
     assert room.env.discord.messages[room.channel][-1]["id"] == mid  # nothing posted
 
@@ -185,7 +185,7 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     await room.react(mid, user=SECOND)  # another crew member
     await room.react(mid, user=PLAYER)  # an attendee: not crew
     # The attendee is refused at the right check: no send, their reaction holds nothing.
-    sent = [c.headers["x-canccu-acting"] for c in room.calls("POST")]
+    sent = [c.headers["x-lanstage-acting"] for c in room.calls("POST")]
     assert sent == [f"acting-{CREW}", f"acting-{SECOND}"]
     await room.unreact(mid, emoji="🔥")
     await room.unreact(mid, user=SECOND)
@@ -195,7 +195,7 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     await room.unreact(mid, emoji="👍")  # the last crew reaction
     [gone] = room.calls("DELETE")
     assert gone.url.path == f"{PHOTOS}/ph1"
-    assert gone.headers["x-canccu-acting"] == f"acting-{CREW}"
+    assert gone.headers["x-lanstage-acting"] == f"acting-{CREW}"
     assert room.marks(mid) == []
 
 
@@ -210,7 +210,7 @@ async def test_clearing_all_reactions_takes_the_picture_off(room: Room) -> None:
     await room.clear(mid)
     [gone] = room.calls("DELETE")
     assert gone.url.path == f"{PHOTOS}/ph1"
-    assert gone.headers["x-canccu-acting"] == f"acting-{SECOND}"
+    assert gone.headers["x-lanstage-acting"] == f"acting-{SECOND}"
     assert room.marks(mid) == []
     room.outside.on(
         "screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(201, json={"id": "ph1"})
@@ -235,7 +235,7 @@ async def test_clearing_one_emoji_takes_the_picture_off_only_when_no_crew_reacti
     assert room.calls("DELETE") == []
     await room.clear(mid, emoji="👍")
     [gone] = room.calls("DELETE")
-    assert gone.headers["x-canccu-acting"] == f"acting-{CREW}"
+    assert gone.headers["x-lanstage-acting"] == f"acting-{CREW}"
     assert room.marks(mid) == []
 
 
@@ -257,14 +257,14 @@ async def test_a_second_crew_reaction_on_a_photo_on_the_wall_keeps_it_there(room
     await room.unreact(mid)
     assert room.calls("DELETE") == []
     await room.unreact(mid, user=SECOND)
-    assert [c.headers["x-canccu-acting"] for c in room.calls("DELETE")] == [f"acting-{SECOND}"]
+    assert [c.headers["x-lanstage-acting"] for c in room.calls("DELETE")] == [f"acting-{SECOND}"]
 
 
 async def test_a_reaction_without_the_right_does_nothing_and_says_nothing(
     room: Room, caplog: pytest.LogCaptureFixture
 ) -> None:
     mid = room.post()
-    with caplog.at_level(logging.INFO, logger="canccu_bot.photo_reactions"):
+    with caplog.at_level(logging.INFO, logger="lanstage_bot.photo_reactions"):
         await room.react(mid, user=PLAYER)  # signed in, without the right
         await room.react(mid, user=STRANGER)  # no account on the platform
     assert room.marks(mid) == []
@@ -283,7 +283,7 @@ async def test_a_reaction_without_the_right_reads_and_downloads_nothing(
         raise AssertionError("the bot touched the message before the right was proved")
 
     monkeypatch.setattr(room.rest, "request", forbidden)
-    monkeypatch.setattr("canccu_bot.photo_reactions.attachments.download", forbidden)
+    monkeypatch.setattr("lanstage_bot.photo_reactions.attachments.download", forbidden)
     mid = room.post()
     await room.react(mid, user=PLAYER)  # signed in, without the right
     await room.react(mid, user=STRANGER)  # no account on the platform
@@ -331,7 +331,7 @@ async def test_a_message_without_a_picture_or_too_big_is_logged_not_answered(
     room: Room, caplog: pytest.LogCaptureFixture, attachments: list[dict[str, Any]], logged: str
 ) -> None:
     mid = room.post(attachments)
-    with caplog.at_level(logging.INFO, logger="canccu_bot.photo_reactions"):
+    with caplog.at_level(logging.INFO, logger="lanstage_bot.photo_reactions"):
         await room.react(mid)
     assert room.calls("POST") == []
     assert room.marks(mid) == []
@@ -345,7 +345,7 @@ async def test_without_the_message_content_intent_nothing_reaches_the_wall(
     (its interaction carries them), and the Check names the intent."""
     room.env.discord.applications[SHARED_ID].privileged = Intents.GUILD_MEMBERS
     mid = room.post()
-    with caplog.at_level(logging.INFO, logger="canccu_bot.photo_reactions"):
+    with caplog.at_level(logging.INFO, logger="lanstage_bot.photo_reactions"):
         await room.react(mid)
     assert room.calls("POST") == []
     assert any("no_picture" in r.getMessage() for r in caplog.records)

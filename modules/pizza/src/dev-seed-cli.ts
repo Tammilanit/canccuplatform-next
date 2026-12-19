@@ -16,7 +16,7 @@ import {
   createLogger,
   loadConfig,
   serviceKeyFromEnv,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { poolDb } from "./db.js";
 import { settingsReader } from "./settings.js";
 import { Refused, demoPizzerias, seedDemoFood } from "./dev-seed.js";
@@ -24,15 +24,15 @@ import { Refused, demoPizzerias, seedDemoFood } from "./dev-seed.js";
 async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
   if (config.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
-  const missing = ["CANCCU_DATABASE_URL", "CANCCU_TENANTS_URL"].filter((n) => !process.env[n]);
+    throw new Refused(`LANSTAGE_VERSION is ${config.version}, not dev: nothing changed`);
+  const missing = ["LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL"].filter((n) => !process.env[n]);
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
-  const pizzerias = await demoPizzerias(process.env.CANCCU_DEMO_EVENT_DIR ?? "/repo/events/demo");
+  const pizzerias = await demoPizzerias(process.env.LANSTAGE_DEMO_EVENT_DIR ?? "/repo/events/demo");
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const tenants = new TenantResolver({ tenantsUrl: process.env.CANCCU_TENANTS_URL ?? "", service });
+  const tenants = new TenantResolver({ tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "", service });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
-  const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
+  const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });
   try {
     const log = createLogger(config.module);
     const db = poolDb(pool);

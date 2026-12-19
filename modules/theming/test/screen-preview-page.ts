@@ -98,14 +98,14 @@ export async function openStudio(
         : r.fulfill({ json: answer }),
     );
     const ack = o.ack
-      ? `e.source.postMessage({ type: "canccu-screen-preview-drawn", id: e.data.id }, e.origin);`
+      ? `e.source.postMessage({ type: "lanstage-screen-preview-drawn", id: e.data.id }, e.origin);`
       : "";
     // Only a state to draw, as the player takes it: the live preview's token posts reach this
     // frame too, and one landing last would stand in for the state (#911).
     await page.route(`**/screen/zones/${key}`, (r) =>
       r.fulfill({
         contentType: "text/html",
-        body: `<body>${o.screen ?? ""}<script>addEventListener("message", (e) => { if (e.data?.type !== "canccu-screen-preview") return; window.posted = e.data; ${ack} });</script></body>`,
+        body: `<body>${o.screen ?? ""}<script>addEventListener("message", (e) => { if (e.data?.type !== "lanstage-screen-preview") return; window.posted = e.data; ${ack} });</script></body>`,
       }),
     );
   }
@@ -122,7 +122,7 @@ export async function heldDraft(s: Suite): Promise<void> {
   const res = await fetch(`${s.origin}/api/theming/draft/package`, {
     method: "PUT",
     headers: {
-      cookie: "canccu_session=embedder",
+      cookie: "lanstage_session=embedder",
       origin: s.origin,
       "content-type": "application/zip",
     },
@@ -135,5 +135,5 @@ export const surfacesShown = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-preview]")]
       .filter((f) => !f.hasAttribute("data-screen-preview"))
-      .every((f) => f.contentDocument?.querySelector(".canccu-surface") != null),
+      .every((f) => f.contentDocument?.querySelector(".lanstage-surface") != null),
   );

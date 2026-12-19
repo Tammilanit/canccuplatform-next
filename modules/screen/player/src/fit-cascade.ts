@@ -41,7 +41,7 @@ export interface Measure {
   /** The content area, in px. */
   width: number;
   height: number;
-  /** The box's unit (`--canccu-u`), in px. */
+  /** The box's unit (`--lanstage-u`), in px. */
   u: number;
   /** Each item's name width in em of its type, measured once. */
   ems: readonly number[];

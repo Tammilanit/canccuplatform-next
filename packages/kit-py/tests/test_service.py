@@ -7,7 +7,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from canccu_kit import (
+from lanstage_kit import (
     SERVICE_HEADER,
     ConfigError,
     RightsChecker,
@@ -18,7 +18,7 @@ from canccu_kit import (
     service_has_right,
     service_key_from_env,
 )
-from canccu_kit.starlette import install, install_service_identity, require_right
+from lanstage_kit.starlette import install, install_service_identity, require_right
 
 from .conftest import FakeAdmin
 
@@ -101,14 +101,14 @@ def test_a_module_holds_only_its_own_rights() -> None:
 
 
 def test_the_key_comes_from_the_environment() -> None:
-    assert service_key_from_env({"CANCCU_SERVICE_KEY": "a" * 32}) == b"a" * 32
-    for env in ({}, {"CANCCU_SERVICE_KEY": "short"}):
+    assert service_key_from_env({"LANSTAGE_SERVICE_KEY": "a" * 32}) == b"a" * 32
+    for env in ({}, {"LANSTAGE_SERVICE_KEY": "short"}):
         with pytest.raises(ConfigError):
             service_key_from_env(env)
-    placeholder = {"CANCCU_SERVICE_KEY": "canccu-local-only-service-key-0123456789"}
-    assert service_key_from_env({**placeholder, "CANCCU_VERSION": "dev"})
+    placeholder = {"LANSTAGE_SERVICE_KEY": "lanstage-local-only-service-key-0123456789"}
+    assert service_key_from_env({**placeholder, "LANSTAGE_VERSION": "dev"})
     with pytest.raises(ConfigError, match="placeholder"):
-        service_key_from_env({**placeholder, "CANCCU_VERSION": "v1.0.0"})
+        service_key_from_env({**placeholder, "LANSTAGE_VERSION": "v1.0.0"})
 
 
 def build(admin: FakeAdmin) -> Starlette:
@@ -162,11 +162,11 @@ def test_api_rights_accept_a_module_for_its_own_rights_only(admin: FakeAdmin) ->
 def test_the_bot_admin_key_is_optional_long_and_never_the_placeholder_on_a_release() -> None:
     key = "b" * 40
     assert bot_admin_key_from_env({}) is None
-    assert bot_admin_key_from_env({"CANCCU_BOT_ADMIN_KEY": key}) == key.encode()
+    assert bot_admin_key_from_env({"LANSTAGE_BOT_ADMIN_KEY": key}) == key.encode()
     with pytest.raises(ConfigError):
-        bot_admin_key_from_env({"CANCCU_BOT_ADMIN_KEY": "short"})
-    placeholder = "canccu-local-only-bot-admin-key-change-me"
+        bot_admin_key_from_env({"LANSTAGE_BOT_ADMIN_KEY": "short"})
+    placeholder = "lanstage-local-only-bot-admin-key-change-me"
     with pytest.raises(ConfigError):
-        bot_admin_key_from_env({"CANCCU_BOT_ADMIN_KEY": placeholder, "CANCCU_VERSION": "v1.0.0"})
-    dev = {"CANCCU_BOT_ADMIN_KEY": placeholder, "CANCCU_VERSION": "dev"}
+        bot_admin_key_from_env({"LANSTAGE_BOT_ADMIN_KEY": placeholder, "LANSTAGE_VERSION": "v1.0.0"})
+    dev = {"LANSTAGE_BOT_ADMIN_KEY": placeholder, "LANSTAGE_VERSION": "dev"}
     assert bot_admin_key_from_env(dev) == placeholder.encode()

@@ -1,7 +1,7 @@
 /** An SSE client for the push channel on a listening harness, and the bus pump main's subscription stands for. */
 import { request } from "node:http";
 import { expect } from "vitest";
-import { parseEnvelope } from "@canccu/kit";
+import { parseEnvelope } from "@lanstage/kit";
 import { VENUE_IP, call, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -36,7 +36,7 @@ export function pushClient(h: Harness, port: number) {
   function open(token: string, lastEventId?: string): Sse {
     return connect("/api/screen/device/stream", {
       "x-forwarded-for": VENUE_IP,
-      cookie: `canccu_device=${token}`,
+      cookie: `lanstage_device=${token}`,
       ...(lastEventId === undefined ? {} : { "last-event-id": lastEventId }),
     });
   }
@@ -45,7 +45,7 @@ export function pushClient(h: Harness, port: number) {
   function openZone(path: string, session: string, lastEventId?: string): Sse {
     return connect(path, {
       "x-forwarded-for": VENUE_IP,
-      cookie: `canccu_session=${session}`,
+      cookie: `lanstage_session=${session}`,
       ...(lastEventId === undefined ? {} : { "last-event-id": lastEventId }),
     });
   }

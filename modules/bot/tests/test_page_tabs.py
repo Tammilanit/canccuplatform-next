@@ -7,12 +7,12 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from canccu_kit.page_check import page_problems
+from lanstage_kit.page_check import page_problems
 from conftest import SHARED_ID, Env
 from test_purposes import EVERYDAY, MANAGER, put, server
 
-from canccu_bot.commands import COMMANDS
-from canccu_bot.perms import MANAGE_ROLES, PIN_MESSAGES
+from lanstage_bot.commands import COMMANDS
+from lanstage_bot.perms import MANAGE_ROLES, PIN_MESSAGES
 
 
 async def page(env: Env, path: str, headers: dict[str, str] | None = None) -> Any:
@@ -40,7 +40,7 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     assert r.status_code == 200
     assert page_problems(r.text) == []
     text = html.unescape(r.text)
-    assert "canccu-grid" not in text and "canccu-card" not in text and ">Use<" not in text
+    assert "lanstage-grid" not in text and "lanstage-card" not in text and ">Use<" not in text
     # Honest counts: the roles are counted, but never called purposes; what is off is apart.
     assert "<b>5 missing</b> · 1 bound · pick one, or let the bot make them" in text
     assert "purposes" not in text.split("<main", 1)[1].split("data-bot-api", 1)[0]
@@ -134,7 +134,7 @@ async def test_a_reader_sees_channels_without_the_pick_lists(env: Env) -> None:
 async def test_setup_shows_the_step_bar_instead_of_the_tabs(env: Env) -> None:
     await server(env)
     r = await page(env, "/channels?setup=1")
-    assert "3 Channels and roles" in r.text and 'class="canccu-tabs"' not in r.text
+    assert "3 Channels and roles" in r.text and 'class="lanstage-tabs"' not in r.text
     assert 'href="/bot/check?setup=1"' in r.text
 
 

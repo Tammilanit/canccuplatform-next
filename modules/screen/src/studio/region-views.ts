@@ -2,8 +2,8 @@
  * A zone editor's regions (zone-views.ts): each region's widgets and settings as the zone saves
  * them, and the chosen region's detail card.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { boxProblem } from "../compose/boxes.js";
 import { CHIPS, DEFAULT_DWELL_S, NOT_HERO } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
@@ -75,30 +75,30 @@ export function widgetRow(c: ViewContext, entry: Entry, regionDwell: number): Ht
   const own = ownDwell(entry) !== undefined;
   const button = (action: string, iconName: string, label: string) =>
     html`<button
-      class="canccu-button canccu-button--ghost canccu-button--sm canccu-studio-icon canccu-studio-icon--${action}"
+      class="lanstage-button lanstage-button--ghost lanstage-button--sm lanstage-studio-icon lanstage-studio-icon--${action}"
       type="button"
       data-widget-move="${action}"
       aria-label="${label}"
       title="${label}"
     >
-      <span class="canccu-i canccu-i--${iconName}" aria-hidden="true"></span>
+      <span class="lanstage-i lanstage-i--${iconName}" aria-hidden="true"></span>
     </button>`;
   const on = entry.enabled !== false;
   return html`<li
-    class="canccu-studio-widget${on ? "" : " canccu-studio-widget--off"}"
+    class="lanstage-studio-widget${on ? "" : " lanstage-studio-widget--off"}"
     draggable="true"
     ${attrs({ "data-entry": JSON.stringify(entry), "data-own-dwell": own })}
   >
-    <span class="canccu-studio-widget__handle" title="${t("zone.handle")}" aria-hidden="true"></span
-    ><span class="canccu-studio-widget__name">${nameOf(t, "widget", name)}</span
-    ><span class="canccu-studio-widget__meta canccu-small canccu-muted"
+    <span class="lanstage-studio-widget__handle" title="${t("zone.handle")}" aria-hidden="true"></span
+    ><span class="lanstage-studio-widget__name">${nameOf(t, "widget", name)}</span
+    ><span class="lanstage-studio-widget__meta lanstage-small lanstage-muted"
       >${
         CHIPS.has(name)
           ? t("zone.widget_chip")
           : t("zone.widget_dwell", { seconds: ownDwell(entry) ?? regionDwell })
       }</span
     ><input
-      class="canccu-switch"
+      class="lanstage-switch"
       type="checkbox"
       data-widget-on
       ${attrs({ checked: on, "aria-label": t("zone.widget_on"), title: t("zone.widget_on") })}
@@ -112,14 +112,14 @@ const HERO_DWELLS = [30, 45, 60];
 function heroDwellPart(c: ViewContext, f: string, dwell: number | undefined, layoutDwell: number) {
   const { t } = c;
   const picked = dwell ?? layoutDwell;
-  return html`<div class="canccu-field">
-    <label class="canccu-field__label" for="${f}-dwell">${t("zone.hero_dwell")}</label>
+  return html`<div class="lanstage-field">
+    <label class="lanstage-field__label" for="${f}-dwell">${t("zone.hero_dwell")}</label>
     <input type="hidden" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell })} />
-    <div class="canccu-chips" role="group" aria-label="${t("zone.hero_dwell")}">
+    <div class="lanstage-chips" role="group" aria-label="${t("zone.hero_dwell")}">
       ${HERO_DWELLS.map(
         (s) =>
           html`<button
-            class="canccu-chip"
+            class="lanstage-chip"
             type="button"
             ${attrs({ "data-dwell-chip": s, "aria-pressed": String(s === picked) })}
           >
@@ -127,7 +127,7 @@ function heroDwellPart(c: ViewContext, f: string, dwell: number | undefined, lay
           </button>`,
       )}
     </div>
-    <p class="canccu-field__hint">${t("zone.hero_dwell_hint", { seconds: layoutDwell })}</p>
+    <p class="lanstage-field__hint">${t("zone.hero_dwell_hint", { seconds: layoutDwell })}</p>
   </div>`;
 }
 
@@ -217,7 +217,7 @@ export function regionPart(
   screenName: string | null,
 ): Html {
   const { t } = c;
-  const f = `canccu-studio-r-${r.id}`;
+  const f = `lanstage-studio-r-${r.id}`;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const dwell = typeof r.settings.dwell_seconds === "number" ? r.settings.dwell_seconds : undefined;
   const regionDwell = dwell ?? r.layoutDwell;
@@ -227,11 +227,11 @@ export function regionPart(
   // Without a list of its own a pool box is the Director's (#923 D5), as the hero always is.
   const director = hero || (pool && !r.own);
   const px = r.area === undefined ? null : boxPixels(r.area, layout);
-  const list = html`<p class="canccu-overline">${t("zone.widgets")}</p>
-    <ol class="canccu-studio-widgets" data-widgets>
+  const list = html`<p class="lanstage-overline">${t("zone.widgets")}</p>
+    <ol class="lanstage-studio-widgets" data-widgets>
       ${r.entries.map((e) => widgetRow(c, e, regionDwell))}
     </ol>
-    <div class="canccu-studio-add">
+    <div class="lanstage-studio-add">
       ${select(
         `${f}-add`,
         "add",
@@ -239,15 +239,15 @@ export function regionPart(
         WIDGETS.filter((w) => !hero || !NOT_HERO.has(w)).map((w) => [w, nameOf(t, "widget", w)]),
         t("zone.add_widget"),
       )}<button
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         type="button"
         data-widget-add
       >
-        <span class="canccu-i canccu-i--plus" aria-hidden="true"></span>${t("zone.add_widget")}
+        <span class="lanstage-i lanstage-i--plus" aria-hidden="true"></span>${t("zone.add_widget")}
       </button>
     </div>
-    <div class="canccu-studio-row">
-      ${rotationPart(c, f, r.settings, director)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="canccu-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
+    <div class="lanstage-studio-row">
+      ${rotationPart(c, f, r.settings, director)}${hero ? heroDwellPart(c, f, dwell, r.layoutDwell) : labelled(`${f}-dwell`, t("zone.dwell"), html`<input class="lanstage-input" type="number" min="5" max="3600" step="1" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell, placeholder: String(r.layoutDwell) })} />`, t("zone.dwell_hint", { seconds: r.layoutDwell }))}${labelled(
         `${f}-idle`,
         t("zone.idle"),
         select(`${f}-idle`, "idle", str(r.settings.idle), [
@@ -258,40 +258,40 @@ export function regionPart(
         ]),
       )}
     </div>
-    <div class="canccu-field canccu-field--check">
+    <div class="lanstage-field lanstage-field--check">
       <input
-        class="canccu-check"
+        class="lanstage-check"
         type="checkbox"
         id="${f}-skip"
         name="skip_empty"
         ${attrs({ checked: r.settings.skip_empty !== false })}
       />
-      <label class="canccu-field__label" for="${f}-skip">${t("zone.skip_empty")}</label>
+      <label class="lanstage-field__label" for="${f}-skip">${t("zone.skip_empty")}</label>
     </div>
     ${photoWallPart(c, r.id, r.entries)}${graphPart(c, r.id, r.entries)}`;
   // A box that keeps its list follows the layout's widgets until the crew makes them its own.
-  const follows = html`<div class="canccu-field canccu-field--check">
+  const follows = html`<div class="lanstage-field lanstage-field--check">
     <input
-      class="canccu-check"
+      class="lanstage-check"
       type="checkbox"
       id="${f}-layout"
       name="layout_widgets"
       ${attrs({ checked: !r.own })}
     />
-    <label class="canccu-field__label" for="${f}-layout">${t("zone.layout_widgets_list")}</label>
+    <label class="lanstage-field__label" for="${f}-layout">${t("zone.layout_widgets_list")}</label>
   </div>`;
   return html`<section
-    class="canccu-card canccu-studio-region"
+    class="lanstage-card lanstage-studio-region"
     ${attrs({ "data-region": r.id, "data-label": r.label, "data-layout-dwell": r.layoutDwell, "data-rotation": hero ? "director" : "sequence", "data-pool-box": pool ? "true" : undefined, hidden: !shown })}
   >
-    <p class="canccu-overline">${t("box.selected")}</p>
-    <h2 class="canccu-card__title canccu-studio-region__title">
-      ${r.label}${px === null ? "" : html`<span class="canccu-small canccu-muted">${t("box.pixels", { width: Math.round(px.width), height: Math.round(px.height) })}</span>`}
+    <p class="lanstage-overline">${t("box.selected")}</p>
+    <h2 class="lanstage-card__title lanstage-studio-region__title">
+      ${r.label}${px === null ? "" : html`<span class="lanstage-small lanstage-muted">${t("box.pixels", { width: Math.round(px.width), height: Math.round(px.height) })}</span>`}
     </h2>
     ${r.layoutArea === undefined ? "" : boxPart(c, r, layout)}
     ${pool ? html`${modesPart(c, r.id, fittingTypes(r.area ?? source.area, layout), r.settings)}${fitsPart(c, r.area ?? source.area, layout)}` : follows}
     ${screenName === null ? "" : screenNamePart(c, screenName)}
-    <div class="canccu-studio-own" data-own-list ${attrs({ hidden: pool && r.mode !== "own" })}>
+    <div class="lanstage-studio-own" data-own-list ${attrs({ hidden: pool && r.mode !== "own" })}>
       ${list}
     </div>
   </section>`;

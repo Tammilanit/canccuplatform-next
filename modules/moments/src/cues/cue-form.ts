@@ -6,8 +6,8 @@
  * (editor-side.ts). Save and Cancel sit in a pending row. Every control posts as a plain form;
  * cues/pages.ts turns the slider's stop and the minutes into the API's seconds.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import { CATEGORIES } from "./catalog.js";
 import type { Cue, SoundSettings } from "./catalog.js";
@@ -57,7 +57,7 @@ export function cueEditor(o: {
         ? html`<label class="moments-editor__name"
             ><span class="moments-label">Name</span>
             <input
-              class="canccu-input"
+              class="lanstage-input"
               name="name"
               required
               pattern="[a-z][a-z0-9_]*(\\.[a-z0-9_]+){0,2}"
@@ -72,10 +72,10 @@ export function cueEditor(o: {
   </div>`;
   const categories = html`<fieldset class="moments-fieldset">
     <legend class="moments-label">Category</legend>
-    <div class="canccu-chips">
+    <div class="lanstage-chips">
       ${CATEGORIES.map(
         (k) =>
-          html`<label class="canccu-chip"
+          html`<label class="lanstage-chip"
             ><input
               type="radio"
               name="category"
@@ -88,12 +88,12 @@ export function cueEditor(o: {
           >`,
       )}
     </div>
-    <p class="canccu-small canccu-muted" data-meaning-line>${categoryMeaning(category, s)}</p>
+    <p class="lanstage-small lanstage-muted" data-meaning-line>${categoryMeaning(category, s)}</p>
   </fieldset>`;
   const sounds = html`<fieldset class="moments-fieldset">
     <legend class="moments-label moments-label--split">
       <span>Sounds</span
-      ><span class="canccu-small canccu-muted"
+      ><span class="lanstage-small lanstage-muted"
         >One is picked at random, never the same twice running</span
       >
     </legend>
@@ -120,13 +120,13 @@ export function cueEditor(o: {
       )}
     </ul>
     <p class="moments-label">Add from the library</p>
-    <div class="canccu-chips" data-add>
+    <div class="lanstage-chips" data-add>
       ${o.library
         .filter((l) => !chosen.includes(l.id))
         .map(
           (l) =>
             html`<label
-              class="canccu-chip"
+              class="lanstage-chip"
               data-title="${l.title}"
               data-url="${l.url}"
               data-length="${String(l.length_ms)}"
@@ -137,7 +137,7 @@ export function cueEditor(o: {
   </fieldset>`;
   const voice = c?.voice_line ?? null;
   const voiceChip = (id: string, label: string) =>
-    html`<label class="canccu-chip"
+    html`<label class="lanstage-chip"
       ><input
         type="radio"
         name="voice_line"
@@ -147,19 +147,19 @@ export function cueEditor(o: {
     >`;
   const voiceLine = html`<fieldset class="moments-fieldset">
     <legend class="moments-label">Voice line</legend>
-    <div class="canccu-chips">
+    <div class="lanstage-chips">
       ${voiceChip("", "None")}${voice === null ? "" : voiceChip(voice, title(voice))}
       <details class="moments-picker">
-        <summary class="canccu-chip">+ Choose a voice line…</summary>
-        <div class="canccu-chips">
+        <summary class="lanstage-chip">+ Choose a voice line…</summary>
+        <div class="lanstage-chips">
           ${o.library.filter((l) => l.id !== voice).map((l) => voiceChip(l.id, l.title))}
         </div>
       </details>
     </div>
-    <p class="canccu-small canccu-muted">Plays right after the sound; counts once in the budget.</p>
+    <p class="lanstage-small lanstage-muted">Plays right after the sound; counts once in the budget.</p>
   </fieldset>`;
   const timing = html` ${slider({ id: "level", name: "level", label: "Level", min: 0, max: 100, value: level, format: "pct", enabled: true })}
-    <p class="canccu-small canccu-muted" data-heard data-master="${String(s.volume)}">
+    <p class="lanstage-small lanstage-muted" data-heard data-master="${String(s.volume)}">
       ${heard(s, { category, level })}
     </p>
     <input type="hidden" name="cooldown_stops" value="${stops.join(",")}" />
@@ -170,7 +170,7 @@ export function cueEditor(o: {
     <div class="moments-fieldrow">
       <label class="moments-label" for="catch_up_minutes">Catch-up</label>
       ${stepper({ id: "catch_up_minutes", name: "catch_up_minutes", label: "Catch-up in minutes", value: (c?.catch_up_seconds ?? 120) / 60, min: 0, max: 60, by: 1, unit: "min", less: "One minute less", more: "One minute more", enabled: true })}
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         If a moment is missed (a screen was off), it may still sound this long after.
       </p>
     </div>
@@ -178,15 +178,15 @@ export function cueEditor(o: {
     <div class="moments-fieldrow">
       <label class="moments-label" for="once_per_source">Once per source</label>
       ${toggle({ id: "once_per_source", name: "once_per_source", on: c?.once_per_source ?? false, label: "Once per source", enabled: true })}
-      <p class="canccu-small canccu-muted">Each source sounds it once, within 7 days.</p>
+      <p class="lanstage-small lanstage-muted">Each source sounds it once, within 7 days.</p>
     </div>`;
   return html`${notice(undefined, o.error)}
     <form class="moments-editor" method="post" action="${action}" data-editor>
       ${formKey()}<input type="hidden" name="revision" value="${c?.revision ?? 0}" />
       ${head}
       <div class="moments-editor__grid">
-        <section class="canccu-card moments-editor__sound">
-          <h2 class="canccu-card__title">Sound</h2>
+        <section class="lanstage-card moments-editor__sound">
+          <h2 class="lanstage-card__title">Sound</h2>
           ${categories}${sounds}${voiceLine}${timing}
         </section>
         <div class="moments-editor__side">
@@ -194,10 +194,10 @@ export function cueEditor(o: {
           ${tryCard({ name, zones: o.zones, canTake: o.canTake })} ${packCard({ cue: c, title })}
         </div>
       </div>
-      <div class="canccu-savebar">
-        <span class="canccu-savebar__text" data-unsaved>Save or cancel.</span>
-        <a class="canccu-button canccu-button--secondary" href="${PREFIX}cues">Cancel</a>
-        <button class="canccu-button canccu-button--primary" type="submit">Save</button>
+      <div class="lanstage-savebar">
+        <span class="lanstage-savebar__text" data-unsaved>Save or cancel.</span>
+        <a class="lanstage-button lanstage-button--secondary" href="${PREFIX}cues">Cancel</a>
+        <button class="lanstage-button lanstage-button--primary" type="submit">Save</button>
       </div>
     </form>
     ${c === null ? "" : html`<form id="${RESET_FORM}" method="post" action="${PREFIX}cues/edit/${c.name}/delete"></form>`}`;
@@ -219,7 +219,7 @@ function windowRow([from, to]: [number, number]) {
     />
     <div class="moments-fieldrow">
       <span class="moments-label">Window</span>
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         Sounds only from ${String(from)} to ${String(to)} min before the start of its run-of-show
         item. A moment with no item, such as a rule's, counts from its own start, so the cue stays
         silent there; a storyboard step plays it at the step's own time.

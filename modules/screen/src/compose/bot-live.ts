@@ -4,7 +4,7 @@
  * presence data (contracts/tenants.md, Privacy and retention). Kept in Valkey per event, so every
  * container and a restart draw the same rooms and arrows.
  */
-import { tenantKey, withTenant } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import type { BotPlaying, BotVoice, Sources } from "./sources.js";
 import { placeMove, placesBefore } from "./list-move.js";

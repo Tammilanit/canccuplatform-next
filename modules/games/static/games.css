@@ -14,7 +14,7 @@
   display: flex;
   gap: 0.5rem;
 }
-.games-search .canccu-input {
+.games-search .lanstage-input {
   flex: 1;
   min-width: 0;
   padding-right: 2.25rem;
@@ -23,7 +23,7 @@
   position: absolute;
   right: 6.5rem;
   align-self: center;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
   text-decoration: none;
 }
 
@@ -35,8 +35,8 @@
 }
 .games-section__title {
   margin: 0 0 0.25rem;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -44,8 +44,8 @@
 .games-section__note,
 .games-empty {
   margin: 0.25rem 0 0;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
 }
 
 /* The ranked list: one line per game, parted by a hairline, never framed. */
@@ -61,10 +61,10 @@
   align-items: center;
   gap: 0.5rem;
   min-height: 3.5rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .games-row:first-child {
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .games-row__link {
   display: flex;
@@ -88,23 +88,23 @@
   white-space: nowrap;
 }
 .games-row__text small {
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
 }
 .games-thumb {
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
   object-fit: cover;
 }
 .games-thumb--letters {
   font-variant-caps: all-small-caps;
   display: grid;
   place-items: center;
-  background: var(--canccu-tint);
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-sm);
+  background: var(--lanstage-tint);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-sm);
   font-weight: 700;
 }
 
@@ -150,7 +150,7 @@
   border-radius: 999px;
   background: var(--games-gold);
   color: #1c1917;
-  font-size: var(--canccu-text-xs);
+  font-size: var(--lanstage-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -181,8 +181,8 @@
   min-height: 13rem;
   padding: 1rem;
   overflow: hidden;
-  border-radius: calc(var(--canccu-radius) * 2);
-  background: var(--canccu-color-surface);
+  border-radius: calc(var(--lanstage-radius) * 2);
+  background: var(--lanstage-color-surface);
   color: #fff;
 }
 .games-hot__ground {
@@ -211,7 +211,7 @@
   z-index: 1;
   max-width: 30%;
   height: auto;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
 }
 .games-hot:has(.games-hot__icon) {
   min-height: 18rem;
@@ -229,7 +229,7 @@
 }
 .games-hot__name {
   color: inherit;
-  font-size: var(--canccu-text-2xl);
+  font-size: var(--lanstage-text-2xl);
   font-weight: 700;
   line-height: 1.15;
   text-decoration: none;
@@ -247,8 +247,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-radius: calc(var(--canccu-radius) * 1.5);
-  background: var(--canccu-tint);
+  border-radius: calc(var(--lanstage-radius) * 1.5);
+  background: var(--lanstage-tint);
 }
 .games-signin p {
   margin: 0;
@@ -270,11 +270,11 @@
 }
 .games-state h1,
 .games-state h2 {
-  font-size: var(--canccu-text-xl);
+  font-size: var(--lanstage-text-xl);
 }
 .games-state p {
   max-width: 22rem;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .games-state__mark {
   display: grid;
@@ -286,19 +286,19 @@
   font-weight: 700;
 }
 .games-state__mark--quiet {
-  background: var(--canccu-tint);
-  color: var(--canccu-ink-primary);
+  background: var(--lanstage-tint);
+  color: var(--lanstage-ink-primary);
 }
-.games-state__mark--quiet .canccu-i {
+.games-state__mark--quiet .lanstage-i {
   width: 2rem;
   height: 2rem;
 }
 .games-state__mark--unknown {
-  background: var(--canccu-ink-muted);
-  color: var(--canccu-color-background);
+  background: var(--lanstage-ink-muted);
+  color: var(--lanstage-color-background);
 }
 .games-state__mark--down {
-  background: var(--canccu-color-status-down);
+  background: var(--lanstage-color-status-down);
   color: #fff;
 }
 

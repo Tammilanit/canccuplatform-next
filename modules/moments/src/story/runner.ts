@@ -6,7 +6,7 @@
  * time ran out are skipped and written so (SE1, SE2, SE4); a round over the airtime cap or behind
  * a waiting lower moment waits for the next minute (SO1). From the rows alone.
  */
-import type { Logger, SqlClient } from "@canccu/kit";
+import type { Logger, SqlClient } from "@lanstage/kit";
 import type { Engine } from "../engine.js";
 import { isolated } from "../db.js";
 import { runOfShow } from "../announce/store.js";

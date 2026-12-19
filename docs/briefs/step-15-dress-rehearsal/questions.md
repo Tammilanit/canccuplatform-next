@@ -207,8 +207,8 @@ The legacy bot holds almost nothing: its settings and two small state files; eve
 - **Recommendation: A,** with B as the fallback until the dev VM exists. Development sessions and real attendee data should not share a machine; the reviewer's own OS user (step 14) narrows the risk but does not remove it. **Record:** a follow-up to 0012.
 
 ### D15. Does the auto-deploy go away?
-`setup/deploy` acts only while `CANCCU_VERSION` is `dev`.
-- **A.** On the production VM, `CANCCU_VERSION` becomes the pinned release; a new `setup/deploy --release <tag>` moves it (with the hold, D5); the dev VM (D14) keeps following main.
+`setup/deploy` acts only while `LANSTAGE_VERSION` is `dev`.
+- **A.** On the production VM, `LANSTAGE_VERSION` becomes the pinned release; a new `setup/deploy --release <tag>` moves it (with the hold, D5); the dev VM (D14) keeps following main.
 - **B.** Production keeps following main between events.
 - **Recommendation: A.** Between events the stack may still move freely, but always to a release on a channel, so the demo tenant and the staging stack saw it first. This touches the step 12 "deploy word" and step 14's channels; step 15 only needs the release-tag path.
 
@@ -261,7 +261,7 @@ Token rejected, intents missing, the bot lacks permissions in the server.
 
 ### E9. The pinned images after the rename
 - **A.** Push the pinned release's images again under the new path, and install from the new path on the fallback laptop before the window closes.
-- **B.** Point `CANCCU_DEPLOY_IMAGES` at the old path until the next release.
+- **B.** Point `LANSTAGE_DEPLOY_IMAGES` at the old path until the next release.
 - **Recommendation: A.** The laptop must restore from cold with the new name; B leaves a trap for the next restore.
 
 ### E10. The venue's uplink fails during the event

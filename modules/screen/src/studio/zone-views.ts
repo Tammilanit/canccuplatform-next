@@ -4,8 +4,8 @@
  * it shows in one line, and the chosen region's detail. The page script turns the form back into
  * a `Zone`, lists what changed, previews it in the real player and saves it with the revision read.
  */
-import { attrs, emptyState, html, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, emptyState, html, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { DEFAULT_DWELL_S } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
 import type { Layout } from "../compose/layouts.js";
@@ -49,27 +49,27 @@ export function zonesView(
       z.layout_id === null ? t("zones.theme_layout") : t("zones.layout", { layout: z.layout_id });
     // Only the name is the link; the key, layout and screens are its muted second line.
     const meta = [z.key, layout, counted(t, "zones.screens", screensOf(z.key, devices))];
-    return html`<li class="canccu-list__row">
-      <div class="canccu-list__main">
-        <p class="canccu-list__title">
+    return html`<li class="lanstage-list__row">
+      <div class="lanstage-list__main">
+        <p class="lanstage-list__title">
           <a href="${STUDIO}zones/${encodeURIComponent(z.key)}">${z.name}</a>
         </p>
-        <p class="canccu-list__meta">${meta.join(" · ")}</p>
+        <p class="lanstage-list__meta">${meta.join(" · ")}</p>
       </div>
     </li>`;
   });
   const list =
     zones.length === 0
       ? emptyState({ icon: "monitor", title: t("zones.empty_title"), text: t("zones.empty_text") })
-      : html`<ul class="canccu-list">
+      : html`<ul class="lanstage-list">
           ${rows}
         </ul>`;
-  const add = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("zones.new")}</h2>
-    <form class="canccu-form" data-new-zone>
-      ${labelled("canccu-studio-zone-name", t("zones.new_name"), html`<input class="canccu-input" id="canccu-studio-zone-name" name="name" required maxlength="80" />`)}
-      ${labelled("canccu-studio-zone-key", t("zones.new_key"), html`<input class="canccu-input" id="canccu-studio-zone-key" name="key" required pattern="[a-z0-9][a-z0-9_\\-]{1,31}" />`, t("zones.new_key_hint"))}
-      <button class="canccu-button canccu-button--primary" type="submit">${t("zones.add")}</button>
+  const add = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("zones.new")}</h2>
+    <form class="lanstage-form" data-new-zone>
+      ${labelled("lanstage-studio-zone-name", t("zones.new_name"), html`<input class="lanstage-input" id="lanstage-studio-zone-name" name="name" required maxlength="80" />`)}
+      ${labelled("lanstage-studio-zone-key", t("zones.new_key"), html`<input class="lanstage-input" id="lanstage-studio-zone-key" name="key" required pattern="[a-z0-9][a-z0-9_\\-]{1,31}" />`, t("zones.new_key_hint"))}
+      <button class="lanstage-button lanstage-button--primary" type="submit">${t("zones.add")}</button>
     </form>
   </section>`;
   return html`${list}${c.rights.has(ZONES_WRITE) ? add : ""}`;
@@ -86,11 +86,11 @@ export const zoneSummary = (
 
 function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]): Html {
   const { t } = c;
-  const f = "canccu-studio-zone";
+  const f = "lanstage-studio-zone";
   const inZone = devices.filter((d) => d.zone_key === zone.key);
-  return html`<section class="canccu-card canccu-studio-settings">
-    ${labelled(`${f}-name`, t("zone.name"), html`<input class="canccu-input" id="${f}-name" name="name" required maxlength="80" ${attrs({ value: zone.name })} />`)}
-    <div class="canccu-studio-row">
+  return html`<section class="lanstage-card lanstage-studio-settings">
+    ${labelled(`${f}-name`, t("zone.name"), html`<input class="lanstage-input" id="${f}-name" name="name" required maxlength="80" ${attrs({ value: zone.name })} />`)}
+    <div class="lanstage-studio-row">
       ${labelled(
         `${f}-header`,
         t("zone.header"),
@@ -108,7 +108,7 @@ function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]
         ]),
       )}
     </div>
-    <div class="canccu-studio-row">
+    <div class="lanstage-studio-row">
       ${labelled(
         `${f}-ticker-speed`,
         t("zone.ticker_speed"),
@@ -129,16 +129,16 @@ function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]
         t("zone.smoothness_hint"),
       )}
     </div>
-    <div class="canccu-studio-row canccu-studio-row--end">
-      <div class="canccu-field canccu-field--check">
+    <div class="lanstage-studio-row lanstage-studio-row--end">
+      <div class="lanstage-field lanstage-field--check">
         <input
-          class="canccu-check"
+          class="lanstage-check"
           type="checkbox"
           id="${f}-sound"
           name="sound_enabled"
           ${attrs({ checked: zone.sound.enabled })}
         />
-        <label class="canccu-field__label" for="${f}-sound">${t("zone.sound_on")}</label>
+        <label class="lanstage-field__label" for="${f}-sound">${t("zone.sound_on")}</label>
       </div>
       ${labelled(`${f}-sound-device`, t("zone.sound_device"), select(`${f}-sound-device`, "sound_device", zone.sound.device_id ?? "", [["", t("zone.sound_auto")], ...inZone.map((d): [string, string] => [d.id, d.name])]))}
     </div>
@@ -165,9 +165,9 @@ export function zoneEditorView(
   if (!c.rights.has(ZONES_WRITE)) {
     // Read only (an archived event): what the zone shows, without the editor.
     return html`${zoneTabs(c, zones, zone.key)}
-      <section class="canccu-card">
-        <h2 class="canccu-card__title">${t("zone.preview_title")}</h2>
-        <div class="canccu-studio-thumb canccu-studio-thumb--preview"><iframe${attrs({ src: zoneFrame(zone.key), title: t("zone.preview_title") })}></iframe></div>
+      <section class="lanstage-card">
+        <h2 class="lanstage-card__title">${t("zone.preview_title")}</h2>
+        <div class="lanstage-studio-thumb lanstage-studio-thumb--preview"><iframe${attrs({ src: zoneFrame(zone.key), title: t("zone.preview_title") })}></iframe></div>
       </section>`;
   }
   // A layout neither the theme nor the built-ins have draws the Pulse, as its screens do; the
@@ -210,37 +210,37 @@ export function zoneEditorView(
   const screens = screensOf(zone.key, devices);
   const save = screens === 0 ? t("zone.save_none") : counted(t, "zone.save_on", screens);
   // The preview stays beside the editor; saving is the bar under the pool (sheet 01).
-  const side = html`<aside class="canccu-studio-side">
-    <section class="canccu-card">
-      <h2 class="canccu-card__title">${t("zone.preview_title")}</h2>
-      <div class="canccu-studio-thumb canccu-studio-thumb--preview"><iframe${attrs({ src: zoneFrame(zone.key), title: t("zone.preview_title"), "data-preview": true })}></iframe></div>
+  const side = html`<aside class="lanstage-studio-side">
+    <section class="lanstage-card">
+      <h2 class="lanstage-card__title">${t("zone.preview_title")}</h2>
+      <div class="lanstage-studio-thumb lanstage-studio-thumb--preview"><iframe${attrs({ src: zoneFrame(zone.key), title: t("zone.preview_title"), "data-preview": true })}></iframe></div>
       ${previewTimeField(c)}
-      <div class="canccu-studio-preview-row">
-        <button class="canccu-button canccu-button--secondary" type="button" data-zone-preview>${t("zone.preview")}</button>
-        <p class="canccu-small canccu-muted">${t("zone.preview_hint")}</p>
+      <div class="lanstage-studio-preview-row">
+        <button class="lanstage-button lanstage-button--secondary" type="button" data-zone-preview>${t("zone.preview")}</button>
+        <p class="lanstage-small lanstage-muted">${t("zone.preview_hint")}</p>
       </div>
     </section>
   </aside>`;
-  const bar = html`<section class="canccu-studio-savebar" aria-label="${t("zone.changes")}">
+  const bar = html`<section class="lanstage-studio-savebar" aria-label="${t("zone.changes")}">
     ${previewOnScreenButton(c)}
-    <div class="canccu-studio-unsaved canccu-small">
-      <span class="canccu-studio-unsaved__label" data-unsaved hidden
+    <div class="lanstage-studio-unsaved lanstage-small">
+      <span class="lanstage-studio-unsaved__label" data-unsaved hidden
         >${t("change.unsaved", { layout: layout.name })}</span
       >
-      <ul class="canccu-studio-changes" data-changes>
-        <li class="canccu-muted">${t("change.none")}</li>
+      <ul class="lanstage-studio-changes" data-changes>
+        <li class="lanstage-muted">${t("change.none")}</li>
       </ul>
     </div>
-    <div class="canccu-cluster canccu-studio-savebar__actions">
-      <button class="canccu-button canccu-button--secondary" type="button" data-discard disabled>
+    <div class="lanstage-cluster lanstage-studio-savebar__actions">
+      <button class="lanstage-button lanstage-button--secondary" type="button" data-discard disabled>
         ${t("zone.discard")}</button
-      ><button class="canccu-button canccu-button--primary" type="submit" data-save disabled>
+      ><button class="lanstage-button lanstage-button--primary" type="submit" data-save disabled>
         ${save}
       </button>
     </div>
-    <p class="canccu-small canccu-muted canccu-studio-savebar__hint">${t("zone.undo_hint")}</p>
+    <p class="lanstage-small lanstage-muted lanstage-studio-savebar__hint">${t("zone.undo_hint")}</p>
   </section>`;
-  const remove = html`<div class="canccu-studio-remove"><button${attrs({ class: "canccu-button canccu-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
+  const remove = html`<div class="lanstage-studio-remove"><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
   const row = html`<template data-widget-row
     >${widgetRow(c, { widget: "" }, DEFAULT_DWELL_S)}</template
   >`;
@@ -262,19 +262,19 @@ export function zoneEditorView(
         text: t("zone.layout_missing_text", { layout: layout.name }),
       });
   return html`${zoneTabs(c, zones, zone.key)}${previewNotice(c)}${missing}
-    <form class="canccu-studio-editor" ${attrs(form)}>
+    <form class="lanstage-studio-editor" ${attrs(form)}>
       ${layoutTabs(c, zone, layouts, ownLayoutId(layoutId), layout, live)}
-      <div class="canccu-studio-editor__main">
-        <div class="canccu-studio-work">
+      <div class="lanstage-studio-editor__main">
+        <div class="lanstage-studio-work">
           ${boxesCard(c, regions, layout, first?.id)}
-          <div class="canccu-studio-work__box">
+          <div class="lanstage-studio-work__box">
             ${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}
           </div>
         </div>
         ${layout.id === "dashboard" && edit === null ? heroCard(c, regions, layout, zone) : ""}${poolCard(c, zone, layouts, live)}${bar}
-        <section class="canccu-studio-zone-own">
-          <h2 class="canccu-card__title">${t("zone.settings_title")}</h2>
-          <p class="canccu-small canccu-muted">${t("zone.settings_desc")}</p>
+        <section class="lanstage-studio-zone-own">
+          <h2 class="lanstage-card__title">${t("zone.settings_title")}</h2>
+          <p class="lanstage-small lanstage-muted">${t("zone.settings_desc")}</p>
           ${settingsCard(c, zone, devices)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions) : ""}${remove}
         </section>
       </div>

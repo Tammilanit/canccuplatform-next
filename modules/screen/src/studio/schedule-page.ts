@@ -5,7 +5,7 @@
  * shows every zone. A zone the event has not (an old link) opens the default zone, not an error.
  * Writers also get the window editor (#267); every reader gets "what plays at…".
  */
-import type { EventInfo, Html } from "@canccu/ui";
+import type { EventInfo, Html } from "@lanstage/ui";
 import { loadAgendaChoices, loadAgendaLabels } from "../content/agenda.js";
 import type { AgendaChoice } from "../content/agenda.js";
 import { readCalendar } from "../content/calendar.js";

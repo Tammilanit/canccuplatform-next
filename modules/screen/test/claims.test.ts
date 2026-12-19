@@ -4,8 +4,8 @@
  * Moments, and the heartbeat's `claims_sounded` returned as `sounded_claims`.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { applyOverrideEvent, loadOverrides } from "../src/compose/overrides.js";
 import { DATABASE_URL, call, events, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -89,7 +89,7 @@ describe.skipIf(!DATABASE_URL)("claims", () => {
     apply(moment("moments.override.ended", { override_id: id, zones, reason: "cleared" }));
   const state = async () =>
     (
-      await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
     ).json<State>();
   const claims = (s: State) =>
     Object.fromEntries(
@@ -223,7 +223,7 @@ describe.skipIf(!DATABASE_URL)("claims", () => {
     );
     const beat = (claimsSounded: unknown) =>
       call(h, "POST", "/api/screen/device/heartbeat", {
-        cookies: { canccu_device: token },
+        cookies: { lanstage_device: token },
         body: {
           state_version: 1,
           bundle_version: "b1",

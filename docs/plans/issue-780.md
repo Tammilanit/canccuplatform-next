@@ -143,7 +143,7 @@ Each has a recommendation; the plan above follows it.
 ## Part C: the phone and the composer (PR 3)
 
 ### Task C1: the front door's cards
-**Files:** modify `modules/notify/src/canccu_notify/hub.py` (read `GET /api/moments/announcements/live` with the caller's cookie, as `agenda_now` does), `front_door.py`, `front_door_views.py` (`announcements(items) -> str`), `static/notify.css`; tests `modules/notify/tests/test_front_door.py`.
+**Files:** modify `modules/notify/src/lanstage_notify/hub.py` (read `GET /api/moments/announcements/live` with the caller's cookie, as `agenda_now` does), `front_door.py`, `front_door_views.py` (`announcements(items) -> str`), `static/notify.css`; tests `modules/notify/tests/test_front_door.py`.
 - [ ] **Failing tests:** an Urgent renders a full-width banner before "What's on" with "Stays here until the crew lifts it"; an Important a large card first under "What's on" with its art and time bar; an Info a quiet row; two Importants newest first; Moments down → the page renders without them; a closed info-page mode shows none.
 - [ ] Run `pytest tests/test_front_door.py`; expected: fail. Implement D15. Run the module's check (README).
 - [ ] Commit `feat(notify): the front door mirrors the announcement's level (#780)`.

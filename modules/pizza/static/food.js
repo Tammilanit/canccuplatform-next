@@ -44,7 +44,7 @@
     var offline = function (on) {
       if (on && !banner) {
         banner = document.createElement("p");
-        banner.className = "canccu-notice canccu-notice--warn pizza-live";
+        banner.className = "lanstage-notice lanstage-notice--warn pizza-live";
         banner.setAttribute("role", "status");
         banner.textContent = main.getAttribute("data-offline") || "…";
         main.parentNode.insertBefore(banner, main);

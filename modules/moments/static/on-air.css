@@ -1,6 +1,6 @@
 /*
- * On air (docs/design/grids/02-on-air.svg, amendment 3): the crew band, the zones in .canccu-grid
- * by key with "+n more" after 4, then Storyboards and Scenes in a .canccu-band under them. The
+ * On air (docs/design/grids/02-on-air.svg, amendment 3): the crew band, the zones in .lanstage-grid
+ * by key with "+n more" after 4, then Storyboards and Scenes in a .lanstage-band under them. The
  * page's order is the phone's.
  */
 .moments-onair {
@@ -14,7 +14,7 @@
   align-items: center;
   gap: 0.75rem 1rem;
 }
-.moments-onair__crew > .canccu-card__title {
+.moments-onair__crew > .lanstage-card__title {
   margin: 0;
 }
 .moments-onair__buttons {
@@ -39,7 +39,7 @@
 .moments-emergency__text p {
   margin: 0;
 }
-.moments-onair__crew .moments-emergency .canccu-button--block {
+.moments-onair__crew .moments-emergency .lanstage-button--block {
   width: auto;
 }
 /* A phone: the title, the buttons across, then the emergency under them. */
@@ -56,7 +56,7 @@
     max-width: none;
     margin: 0;
   }
-  .moments-onair__crew .moments-emergency .canccu-button--block {
+  .moments-onair__crew .moments-emergency .lanstage-button--block {
     width: 100%;
   }
 }
@@ -66,7 +66,7 @@
 }
 .moments-more > summary {
   cursor: pointer;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .moments-more > .moments-list {
   margin-block-start: 0.75rem;
@@ -107,10 +107,10 @@
   display: grid;
   width: min(20rem, 85vw);
   padding: 0.25rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
-  box-shadow: var(--canccu-shadow);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+  box-shadow: var(--lanstage-shadow);
 }
 .moments-fire__story {
   display: grid;
@@ -118,16 +118,16 @@
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 0;
-  border-radius: calc(var(--canccu-radius) - 2px);
+  border-radius: calc(var(--lanstage-radius) - 2px);
   background: transparent;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .moments-fire__story:hover,
 .moments-fire__story:focus-visible {
-  background: var(--canccu-tint);
+  background: var(--lanstage-tint);
 }
 /* On a phone "Fire…" takes the row under the picker, and the chooser opens under it. */
 @media (max-width: 40rem) {
@@ -156,7 +156,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--canccu-space-2, 0.5rem);
+  gap: var(--lanstage-space-2, 0.5rem);
 }
 .moments-queue__what {
   display: flex;
@@ -165,5 +165,5 @@
   overflow-wrap: anywhere;
 }
 .moments-queue__title {
-  margin: var(--canccu-space-3, 0.75rem) 0 var(--canccu-space-1, 0.25rem);
+  margin: var(--lanstage-space-3, 0.75rem) 0 var(--lanstage-space-1, 0.25rem);
 }

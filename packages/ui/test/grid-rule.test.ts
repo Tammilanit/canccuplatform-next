@@ -23,7 +23,7 @@ describe("the grid guard in CSS", () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ file: MODULE_CSS, line: 3 });
     expect(found[0]?.text).toBe("grid-template-columns: repeat(3, 1fr)");
-    expect(found[0]?.message).toContain("a collection takes `.canccu-grid`");
+    expect(found[0]?.message).toContain("a collection takes `.lanstage-grid`");
   });
 
   it("fails auto-fit and auto-fill in a module: its own collection grid is what the rule replaces", () => {
@@ -38,8 +38,8 @@ describe("the grid guard in CSS", () => {
   it.each(KINDS)(
     "passes the kind %s with a reason, on the same line and on the line above",
     (kind) => {
-      const same = `.a {\n  grid-template-columns: 1fr 1fr; /* canccu-grid: fixed ${kind} — two equal halves here */\n}\n`;
-      const above = `.a {\n  /* canccu-grid: fixed ${kind} - two equal halves here */\n  grid-template-columns: 1fr 1fr;\n}\n`;
+      const same = `.a {\n  grid-template-columns: 1fr 1fr; /* lanstage-grid: fixed ${kind} — two equal halves here */\n}\n`;
+      const above = `.a {\n  /* lanstage-grid: fixed ${kind} - two equal halves here */\n  grid-template-columns: 1fr 1fr;\n}\n`;
       expect(checkGrids(MODULE_CSS, same)).toEqual([]);
       expect(checkGrids(MODULE_CSS, above)).toEqual([]);
     },
@@ -47,7 +47,7 @@ describe("the grid guard in CSS", () => {
 
   it("fails an unknown kind", () => {
     const text =
-      ".a {\n  /* canccu-grid: fixed gallery — the photos in a row */\n  grid-template-columns: 1fr 1fr;\n}\n";
+      ".a {\n  /* lanstage-grid: fixed gallery — the photos in a row */\n  grid-template-columns: 1fr 1fr;\n}\n";
     const found = checkGrids(MODULE_CSS, text);
     expect(found.map((f) => f.line)).toEqual([2]);
     expect(found[0]?.message).toContain("unknown kind");
@@ -57,20 +57,20 @@ describe("the grid guard in CSS", () => {
     expect(
       lines(
         MODULE_CSS,
-        ".a {\n  /* canccu-grid: fixed form */\n  grid-template-columns: 1fr 1fr;\n}\n",
+        ".a {\n  /* lanstage-grid: fixed form */\n  grid-template-columns: 1fr 1fr;\n}\n",
       ),
     ).toEqual([2]);
     expect(
       lines(
         MODULE_CSS,
-        ".a {\n  /* canccu-grid: fixed form — two halves */\n  grid-template-columns: 1fr 1fr;\n}\n",
+        ".a {\n  /* lanstage-grid: fixed form — two halves */\n  grid-template-columns: 1fr 1fr;\n}\n",
       ),
     ).toEqual([2]);
   });
 
   it("fails a marker two lines above, and the marker that is on no declaration", () => {
     const text =
-      ".a {\n  /* canccu-grid: fixed form — label and field pairs */\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n}\n";
+      ".a {\n  /* lanstage-grid: fixed form — label and field pairs */\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n}\n";
     const found = checkGrids(MODULE_CSS, text);
     expect(found.map((f) => f.line).sort()).toEqual([2, 4]);
     expect(found.find((f) => f.line === 2)?.message).toContain("on no declaration");
@@ -81,7 +81,7 @@ describe("the grid guard in CSS", () => {
       '.a {\n  grid-template: "head head" auto "menu main" 1fr / 16rem minmax(0, 1fr);\n}\n';
     expect(checkGrids(MODULE_CSS, shell)[0]?.text).toBe("grid-template: / 16rem minmax(0, 1fr)");
     expect(lines(MODULE_CSS, '.a {\n  grid-template: "a" auto "b" 1fr;\n}\n')).toEqual([]);
-    const marked = `.a {\n  /* canccu-grid: fixed shell — menu beside the content */\n${shell.slice(5)}`;
+    const marked = `.a {\n  /* lanstage-grid: fixed shell — menu beside the content */\n${shell.slice(5)}`;
     expect(checkGrids(MODULE_CSS, marked)).toEqual([]);
   });
 
@@ -97,25 +97,25 @@ describe("the grid guard in CSS", () => {
     ).toEqual([]);
   });
 
-  it("fails a module that sets --canccu-grid-min: the three sizes are ui.css's", () => {
-    const found = checkGrids(MODULE_CSS, ".a {\n  --canccu-grid-min: 12rem;\n}\n");
+  it("fails a module that sets --lanstage-grid-min: the three sizes are ui.css's", () => {
+    const found = checkGrids(MODULE_CSS, ".a {\n  --lanstage-grid-min: 12rem;\n}\n");
     expect(found.map((f) => f.line)).toEqual([2]);
     expect(found[0]?.message).toContain("three sizes");
   });
 
-  it("passes ui.css's own .canccu-grid rule and its modifiers, and only there", () => {
+  it("passes ui.css's own .lanstage-grid rule and its modifiers, and only there", () => {
     const rule = [
-      ".canccu-grid,",
-      ".canccu-stats {",
-      "  --canccu-grid-min: 18rem;",
-      "  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--canccu-grid-min)), 1fr));",
+      ".lanstage-grid,",
+      ".lanstage-stats {",
+      "  --lanstage-grid-min: 18rem;",
+      "  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lanstage-grid-min)), 1fr));",
       "}",
-      ".canccu-grid--small { --canccu-grid-min: 10rem; }",
+      ".lanstage-grid--small { --lanstage-grid-min: 10rem; }",
       "",
     ].join("\n");
-    expect(checkGrids(UI_CSS, `@layer canccu {\n${rule}}\n`)).toEqual([]);
+    expect(checkGrids(UI_CSS, `@layer lanstage {\n${rule}}\n`)).toEqual([]);
     expect(lines(MODULE_CSS, rule)).toEqual([3, 4, 6]);
-    expect(lines(UI_CSS, ".canccu-other { grid-template-columns: 1fr 1fr; }")).toEqual([1]);
+    expect(lines(UI_CSS, ".lanstage-other { grid-template-columns: 1fr 1fr; }")).toEqual([1]);
   });
 });
 
@@ -132,16 +132,16 @@ describe("the grid guard in TypeScript and JavaScript", () => {
 
   it("passes them with a // marker on the line or above", () => {
     const text = [
-      "// canccu-grid: fixed screen — the layout's own columns",
+      "// lanstage-grid: fixed screen — the layout's own columns",
       "el.style.gridTemplateColumns = `repeat(${n}, 1fr)`;",
-      'el.style.setProperty("grid-template-columns", cols); // canccu-grid: fixed screen — from the theme layout',
+      'el.style.setProperty("grid-template-columns", cols); // lanstage-grid: fixed screen — from the theme layout',
       "",
     ].join("\n");
     expect(checkGrids(MODULE_TS, text)).toEqual([]);
   });
 
-  it("fails a setProperty of --canccu-grid-min", () => {
-    expect(lines(MODULE_TS, 'el.style.setProperty("--canccu-grid-min", "9rem");')).toEqual([1]);
+  it("fails a setProperty of --lanstage-grid-min", () => {
+    expect(lines(MODULE_TS, 'el.style.setProperty("--lanstage-grid-min", "9rem");')).toEqual([1]);
   });
 });
 
@@ -173,7 +173,7 @@ describe("the files the guard reads", () => {
 });
 
 describe("the repo", () => {
-  it("has no unmarked column list: collections use .canccu-grid, fixed layouts carry the marker", () => {
+  it("has no unmarked column list: collections use .lanstage-grid, fixed layouts carry the marker", () => {
     const root = join(import.meta.dirname, "..", "..", "..");
     const tracked = execFileSync("git", ["ls-files", "modules", "packages"], {
       cwd: root,

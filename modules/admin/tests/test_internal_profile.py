@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 import yaml
-from canccu_kit import ServiceIdentity, tenant_scope
+from lanstage_kit import ServiceIdentity, tenant_scope
 from conftest import ROOT, SERVICE_KEY, World
 
 THEME = "/internal/admin/profile/theme"

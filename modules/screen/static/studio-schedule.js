@@ -17,22 +17,22 @@ import {
   windowBody,
 } from "./studio-schedule-edit.js";
 
-const { api, failure, reloadWith, say, show } = window.canccuStudio;
-const dialog = document.getElementById("canccu-sched-editor");
+const { api, failure, reloadWith, say, show } = window.lanstageStudio;
+const dialog = document.getElementById("lanstage-sched-editor");
 const form = dialog?.querySelector("form[data-window-form]");
-const grid = document.querySelector(".canccu-sched__grid[data-axis]");
+const grid = document.querySelector(".lanstage-sched__grid[data-axis]");
 
 if (dialog && form) {
   const API = "/api/screen/schedules";
   const windows = JSON.parse(
-    document.getElementById("canccu-sched-windows")?.textContent || '{"schedules":[]}',
+    document.getElementById("lanstage-sched-windows")?.textContent || '{"schedules":[]}',
   ).schedules;
   const byId = (id) => windows.find((w) => w.id === id);
   const f = form.elements;
   const error = form.querySelector("[data-window-error]");
   const remove = form.querySelector("[data-window-delete]");
   const save = dialog.querySelector('[type="submit"]');
-  const title = form.querySelector("#canccu-sched-editor-title");
+  const title = form.querySelector("#lanstage-sched-editor-title");
   // True while a call runs: a second Save, Delete or drag meanwhile would send a second POST
   // and create a duplicate window, so they wait for the answer.
   let busy = false;
@@ -45,7 +45,7 @@ if (dialog && form) {
   const conflict = () => {
     const again = Object.assign(document.createElement("button"), {
       type: "button",
-      className: "canccu-button canccu-button--secondary canccu-button--sm",
+      className: "lanstage-button lanstage-button--secondary lanstage-button--sm",
       textContent: say("window.reload"),
     });
     again.addEventListener("click", () => location.reload());
@@ -194,7 +194,7 @@ if (dialog && form) {
 
     grid.addEventListener("pointerdown", (event) => {
       if (busy || event.pointerType === "touch" || event.button !== 0) return;
-      const body = event.target.closest(".canccu-sched__body");
+      const body = event.target.closest(".lanstage-sched__body");
       const block = event.target.closest("[data-window]");
       if (!body || (block && !block.hasAttribute("data-drag"))) return;
       if (event.target.closest("[popover]")) return;
@@ -229,7 +229,7 @@ if (dialog && form) {
       if (drag.mode === "create") {
         if (!drag.mark) {
           drag.mark = Object.assign(document.createElement("div"), {
-            className: "canccu-sched__drawing",
+            className: "lanstage-sched__drawing",
           });
           (drag.lane ?? drag.body).append(drag.mark);
         }

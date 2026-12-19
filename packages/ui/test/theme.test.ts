@@ -25,7 +25,7 @@ describe("resolveTheme / themeCss", () => {
     expect(theme.fonts.body).toBe("Inter");
     expect(theme.fonts.mono).toBe(FONT_TOKENS.mono);
     expect(themeCss(profile)).toBe(
-      ':root {\n  --canccu-color-primary: #ff0000aa;\n  --canccu-font-body: "Inter", system-ui, sans-serif;\n}',
+      ':root {\n  --lanstage-color-primary: #ff0000aa;\n  --lanstage-font-body: "Inter", system-ui, sans-serif;\n}',
     );
   });
 
@@ -71,7 +71,7 @@ describe("sizes and display font", () => {
       safe_inset: "2.5rem",
     });
     expect(themeCss(profile)).toBe(
-      ':root {\n  --canccu-font-display: "Anton", system-ui, sans-serif;\n  --canccu-radius: 0;\n  --canccu-safe-inset: 2.5rem;\n}',
+      ':root {\n  --lanstage-font-display: "Anton", system-ui, sans-serif;\n  --lanstage-radius: 0;\n  --lanstage-safe-inset: 2.5rem;\n}',
     );
   });
 

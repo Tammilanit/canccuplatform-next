@@ -32,7 +32,7 @@ test("each FAIL line of a failed job is one failure, named without its HTTP stat
 });
 
 test("a failed job with no FAIL line is one failure named after the job, with its log's tail", () => {
-  const stackLog = log("Starting stack", "container canccuplatform-admin-1 is unhealthy");
+  const stackLog = log("Starting stack", "container lanstage-admin-1 is unhealthy");
   const got = failuresOf([job(2, "demo-stack (shots pages)")], { 2: stackLog }, { perTest: true });
   assert.equal(got.length, 1);
   assert.equal(got[0].name, "demo-stack (shots pages)");
@@ -106,14 +106,14 @@ test("a failing nightly test files one regression issue, with its output and the
   assert.match(body, /actions\/runs\/77/);
   assert.match(body, /bbbbbbb fix\(admin\): settings save\n/);
   assert.match(body, /ccccccc feat\(screen\): push/);
-  assert.match(body, /<!-- canccu-regression: PUT settings with the current version saves -->/);
+  assert.match(body, /<!-- lanstage-regression: PUT settings with the current version saves -->/);
 });
 
 test("the same failure the next night comments on the open issue instead of filing again", () => {
   const open = {
     number: 41,
     title: "regression: the push channel's latency",
-    body: "...\n<!-- canccu-regression: the push channel's latency -->",
+    body: "...\n<!-- lanstage-regression: the push channel's latency -->",
   };
   const gh = repo({ issues: [open] });
   const got = run({ gh, env });
@@ -132,7 +132,7 @@ test("a screenshot failing with another error the next night keeps its name and 
   assert.deepEqual([first[0].name, second[0].name], ["settings", "settings"]);
   assert.match(second[0].output, /FAIL settings: http:\/\/demo\.localhost\/admin\/settings: locator\.waitFor: 502/, "the full line stays in the output");
 
-  const open = { number: 52, title: "regression: settings", body: "...\n<!-- canccu-regression: settings -->" };
+  const open = { number: 52, title: "regression: settings", body: "...\n<!-- lanstage-regression: settings -->" };
   const gh = fakeGh({
     "repos/o/r/actions/runs/77/jobs": { jobs: [job(1, "demo-stack (shots pages)")] },
     "repos/o/r/actions/jobs/1/logs": night("locator.waitFor: 502 Bad Gateway"),
@@ -156,7 +156,7 @@ test("a new screenshot failure is titled by the shot's name alone, with the full
   const [issue] = created(gh);
   assert.equal(arg(issue, "--title"), "regression: screens");
   assert.match(arg(issue, "--body"), /FAIL screens: browserType\.launch: Executable doesn't exist/);
-  assert.match(arg(issue, "--body"), /<!-- canccu-regression: screens -->/);
+  assert.match(arg(issue, "--body"), /<!-- lanstage-regression: screens -->/);
 });
 
 test("without a green run yet the issue says so instead of listing commits", () => {
@@ -197,7 +197,7 @@ test("the last green run is read from one page, not by walking every green run",
 });
 
 test("commit subjects cannot mention people, in a new issue or a comment on the open one", () => {
-  const open = { number: 41, body: "<!-- canccu-regression: the push channel's latency -->" };
+  const open = { number: 41, body: "<!-- lanstage-regression: the push channel's latency -->" };
   const gh = repo({ issues: [open] });
   const compare = `repos/o/r/compare/${GREEN}...${SHA}`;
   const answers = { [compare]: { commits: [{ sha: "b".repeat(40), commit: { message: "fix(ci): thanks @someone" } }] } };

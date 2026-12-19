@@ -4,7 +4,7 @@
  * TenantResolver), each null or the default when the other module does not answer, so a scene
  * pass never fails for them.
  */
-import type { ServiceIdentity, TenantResolver } from "@canccu/kit";
+import type { ServiceIdentity, TenantResolver } from "@lanstage/kit";
 import type { AgendaItem } from "./scene-eval.js";
 import type { AgendaReader } from "./scene-store.js";
 

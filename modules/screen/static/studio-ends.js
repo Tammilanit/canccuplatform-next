@@ -5,13 +5,13 @@
  */
 import { nextAt, wallInstant } from "./studio-playlist-builder.js";
 
-const { api, failure, reloadWith, say, show } = window.canccuStudio;
+const { api, failure, reloadWith, say, show } = window.lanstageStudio;
 
 // The ticker, also the phone remote: one line, an end, one tap.
 const ticker = document.querySelector("form[data-ticker]");
 if (ticker) {
   const field = ticker.elements.text;
-  const count = document.getElementById("canccu-studio-ticker-count");
+  const count = document.getElementById("lanstage-studio-ticker-count");
   field.addEventListener("input", () => {
     if (count) count.textContent = say("ticker.chars", { count: field.value.length });
   });

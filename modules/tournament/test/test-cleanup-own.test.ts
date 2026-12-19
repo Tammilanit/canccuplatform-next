@@ -1,7 +1,7 @@
 // The tournament's own part of the test-run cleanup (#1034): finished sessions go too, as the
 // module's own remove does; files go with their storage released once; the Demo Game Cup stays.
 import { mkdir, writeFile } from "node:fs/promises";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {

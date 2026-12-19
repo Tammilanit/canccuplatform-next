@@ -6,19 +6,19 @@
  * screen of a zone shows the same one. The look is food.css's.
  */
 const VIEW_MS = 8000;
-const JOIN = "canccu-food--join";
+const JOIN = "lanstage-food--join";
 
 export function turnFoodViews(root: ParentNode, nowMs: number): void {
   const boxes = root.querySelectorAll<HTMLElement>(
-    '.canccu-region[data-role="hero"] > .canccu-widget--food_status',
+    '.lanstage-region[data-role="hero"] > .lanstage-widget--food_status',
   );
   for (const box of boxes) {
-    if (box.querySelector(":scope > .canccu-widget__join") === null) {
+    if (box.querySelector(":scope > .lanstage-widget__join") === null) {
       box.classList.remove(JOIN);
       continue;
     }
-    const from = Number(box.dataset.canccuStepFrom);
-    const until = Number(box.dataset.canccuStepUntil);
+    const from = Number(box.dataset.lanstageStepFrom);
+    const until = Number(box.dataset.lanstageStepUntil);
     // Past its step's end (the last step, its claim outlasting it), the box turns as one that is
     // no step, never left on the QR.
     const join =

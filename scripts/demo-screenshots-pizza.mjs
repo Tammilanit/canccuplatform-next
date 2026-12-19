@@ -381,7 +381,7 @@ export async function pizzaShots({ shot, fail }) {
                 await page.locator("textarea[name=csv]").fill(CHANGED_MENU);
                 await page.getByRole("button", { name: "Preview" }).click();
                 // The change's row: the hidden CSV that Apply sends names the pizza too.
-                await page.locator(".canccu-list__title", { hasText: "Pizza bianca" }).waitFor();
+                await page.locator(".lanstage-list__title", { hasText: "Pizza bianca" }).waitFor();
               },
             }
           : {}),

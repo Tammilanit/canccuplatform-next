@@ -1,5 +1,5 @@
 /** Embed files by owner, `draft` or `r:<revision>` (contracts/theming.md, Embeds; migrations/002). */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { fileName, lockFiles } from "./files.js";
 import type { EmbedExt, FileStore } from "./files.js";
 

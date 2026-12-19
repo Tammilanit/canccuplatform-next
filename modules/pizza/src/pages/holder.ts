@@ -4,7 +4,7 @@
  * form is the API's own step.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html, timeLabel } from "@canccu/ui";
+import { html, timeLabel } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Summary } from "../summary.js";
 import { nextLocalTime } from "../time.js";
@@ -43,7 +43,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
     const money =
       mine(o, c) && ["placed", "arrived", "done"].includes(o.state)
         ? html`<a
-            class="canccu-button canccu-button--secondary pizza-wide"
+            class="lanstage-button lanstage-button--secondary pizza-wide"
             href="/pizza/hold/${o.id}/money"
             >${c.t("hand.order_money")}</a
           >`

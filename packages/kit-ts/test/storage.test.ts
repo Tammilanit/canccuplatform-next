@@ -22,7 +22,7 @@ function recording(status = 200, answer: unknown = {}): { seen: Seen[]; fetch: t
       url: url as string,
       method: init?.method ?? "",
       body: JSON.parse(init?.body as string) as unknown,
-      service: Object.keys(headers).some((h) => h.startsWith("x-canccu-service")),
+      service: Object.keys(headers).some((h) => h.startsWith("x-lanstage-service")),
     });
     return Promise.resolve(Response.json(answer, { status }));
   };
@@ -104,7 +104,7 @@ describe("tenantsStorage", () => {
 
 describe("tenantsWithFiles", () => {
   it("lists the events with files of the module, never `_platform` or an empty folder", async () => {
-    const root = await mkdtemp(join(tmpdir(), "canccu-kit-files-"));
+    const root = await mkdtemp(join(tmpdir(), "lanstage-kit-files-"));
     try {
       await mkdir(join(root, "alpha", "theming", "files"), { recursive: true });
       await mkdir(join(root, "beta", "theming"), { recursive: true });

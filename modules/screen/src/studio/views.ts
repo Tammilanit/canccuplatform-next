@@ -4,8 +4,8 @@
  * redrawn from a fresh read of the page every few seconds, so health stays current without
  * reloading the live views.
  */
-import { attrs, dayLabel, emptyState, html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, dayLabel, emptyState, html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { shownZone } from "./help.js";
 import type { SeenDevice } from "./help.js";
 import { counted } from "./messages.js";
@@ -48,8 +48,8 @@ export function thumb(
   const src = zoneFrame(key) + (o.portrait === true ? "?orientation=portrait" : "");
   const frame = html`<iframe${attrs({ "data-src": src, title, tabindex: -1 })}></iframe>`;
   const inner =
-    o.portrait === true ? html`<div class="canccu-studio-thumb__screen">${frame}</div>` : frame;
-  const cls = `canccu-studio-thumb${o.portrait === true ? " canccu-studio-thumb--portrait" : ""}`;
+    o.portrait === true ? html`<div class="lanstage-studio-thumb__screen">${frame}</div>` : frame;
+  const cls = `lanstage-studio-thumb${o.portrait === true ? " lanstage-studio-thumb--portrait" : ""}`;
   return o.href === undefined
     ? html`<div class="${cls}">${inner}</div>`
     : html`<a${attrs({ class: cls, href: o.href, target: "_blank", "aria-label": title })}>${inner}</a>`;
@@ -90,7 +90,7 @@ export const online = (devices: readonly SeenDevice[]): number =>
  */
 export function liveActions(c: ViewContext): Slot {
   const { t } = c;
-  return html`${c.rights.has("screen.ticker.write") ? html`<a class="canccu-button canccu-button--secondary" href="${STUDIO}ticker">${t("live.set_ticker")}</a>` : ""}${c.rights.has("screen.devices.pair") ? html`<a class="canccu-button canccu-button--primary" href="${STUDIO}devices#pair=">${t("live.pair")}</a>` : ""}`;
+  return html`${c.rights.has("screen.ticker.write") ? html`<a class="lanstage-button lanstage-button--secondary" href="${STUDIO}ticker">${t("live.set_ticker")}</a>` : ""}${c.rights.has("screen.devices.pair") ? html`<a class="lanstage-button lanstage-button--primary" href="${STUDIO}devices#pair=">${t("live.pair")}</a>` : ""}`;
 }
 
 export function liveView(
@@ -105,13 +105,13 @@ export function liveView(
       here.length === 0
         ? t("live.no_screens")
         : counted(t, "live.screens", here.length, { online: online(here), total: here.length });
-    return html`<section class="canccu-card canccu-studio-zone">
+    return html`<section class="lanstage-card lanstage-studio-zone">
       ${thumb(z.key, t("live.open", { zone: z.name }), { href: zoneFrame(z.key) })}
-      <h2 class="canccu-card__title">${z.name}</h2>
-      <p class="canccu-small canccu-muted" ${attrs({ "data-live": `zone-${z.key}` })}>${count}</p>
+      <h2 class="lanstage-card__title">${z.name}</h2>
+      <p class="lanstage-small lanstage-muted" ${attrs({ "data-live": `zone-${z.key}` })}>${count}</p>
     </section>`;
   });
   return zones.length === 0
     ? emptyState({ icon: "monitor", title: t("live.empty_title"), text: t("live.empty_text") })
-    : html`<div class="canccu-grid canccu-studio-grid">${cards}</div>`;
+    : html`<div class="lanstage-grid lanstage-studio-grid">${cards}</div>`;
 }

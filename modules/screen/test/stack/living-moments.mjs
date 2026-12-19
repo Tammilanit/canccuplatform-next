@@ -143,14 +143,14 @@ async function waitUntil(page, ms) {
  * rotation back.
  */
 export async function momentsStrip(page, view, shoot) {
-  await page.waitForSelector('.canccu-region[data-role="hero"] > .canccu-widget.canccu-is-claim');
+  await page.waitForSelector('.lanstage-region[data-role="hero"] > .lanstage-widget.lanstage-is-claim');
   const frames = view === "living-food" ? 4 : 2;
   for (let n = 0; n < frames; n += 1) {
     await waitUntil(page, startsAt + n * STEP_S * 1000 + 2500);
     await shoot(`f${String(n + 1)}`);
   }
   if (view === "living-food") {
-    const repeated = await page.locator('.canccu-region:not([data-role="hero"]) .canccu-widget--food_status.canccu-is-active').count(); // prettier-ignore
+    const repeated = await page.locator('.lanstage-region:not([data-role="hero"]) .lanstage-widget--food_status.lanstage-is-active').count(); // prettier-ignore
     if (repeated !== 0) throw new Error("living-food: the food box repeats the hero's moment");
   }
 }

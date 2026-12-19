@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const dir = mkdtempSync(join(tmpdir(), "canccu-tls-"));
+const dir = mkdtempSync(join(tmpdir(), "lanstage-tls-"));
 execFileSync(
   "openssl",
   [

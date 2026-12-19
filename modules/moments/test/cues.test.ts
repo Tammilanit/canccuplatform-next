@@ -1,8 +1,8 @@
 /** Cues on a real Postgres: a moment's picture and sound, the log, the budget and the queue. */
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { emergencyRequest, spotlightRequest } from "../src/content.js";
 import { handlePlatformEvent } from "../src/consumer.js";
 import { isolated } from "../src/db.js";

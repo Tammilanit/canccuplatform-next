@@ -9,8 +9,8 @@
  * carry it anyway. A hash here would protect nothing those addresses do not already show. The key
  * dies with the draft and after 12 hours at most, and never goes into a log (sources.ts).
  */
-import { platformKey, requireTenant, tenantKey } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { platformKey, requireTenant, tenantKey } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { ZoneRow } from "../compose/state.js";
 import type { Kv } from "../kv.js";

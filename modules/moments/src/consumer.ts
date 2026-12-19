@@ -4,7 +4,7 @@
  * transaction, whose override events the outbox sends after the commit. Handlers are idempotent:
  * events come at least once, and to every container.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { CREW_CUES } from "./cues/catalog.js";
 import type { Db } from "./db.js";
 import type { Engine } from "./engine.js";
@@ -172,7 +172,7 @@ const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
 async function cloneFrom(db: Db, source: string, target: string): Promise<void> {
   await db.global(async (c) => {
     // The app role is bound by RLS: each side is read and written with its own tenant set.
-    await c.query(`SELECT set_config('canccu.tenant', $1, true)`, [source]);
+    await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [source]);
     const priorities = (
       await c.query(`SELECT event_order, zone_orders FROM moments_priorities`, [])
     ).rows;
@@ -182,7 +182,7 @@ async function cloneFrom(db: Db, source: string, target: string): Promise<void> 
       await c.query(`SELECT key, name, title, body, level FROM moments_announcement_templates`, [])
     ).rows;
     const stories = (await c.query(`SELECT stories, settings FROM moments_stories`, [])).rows;
-    await c.query(`SELECT set_config('canccu.tenant', $1, true)`, [target]);
+    await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [target]);
     for (const p of priorities) {
       await c.query(
         `INSERT INTO moments_priorities (event_order, zone_orders, revision) VALUES ($1, $2, 0)
@@ -232,7 +232,7 @@ export async function handlePlatformEvent(deps: ConsumerDeps, e: Event): Promise
     const tenant = e.data.tenant_id;
     await deps.db.global(async (c) => {
       // The app role is bound by RLS; a deleted event's rows go with the tenant set to it.
-      await c.query(`SELECT set_config('canccu.tenant', $1, true)`, [tenant]);
+      await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [tenant]);
       for (const table of [
         "moment_placements",
         "moment_overrides",
@@ -275,7 +275,7 @@ export async function handlePlatformEvent(deps: ConsumerDeps, e: Event): Promise
     });
     for (const tenant of tenants) {
       await deps.db.global(async (c) => {
-        await c.query(`SELECT set_config('canccu.tenant', $1, true)`, [tenant]);
+        await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [tenant]);
         await forgetUser(c, user);
       });
     }

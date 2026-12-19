@@ -386,10 +386,10 @@
 	}
 }
 
-# Plain http on the public URL's host goes to https once CANCCU_PUBLIC_URL is https; every other
+# Plain http on the public URL's host goes to https once LANSTAGE_PUBLIC_URL is https; every other
 # name (a LAN name, an IP, the stack's own health checks) stays on plain http.
 :80 {
-	@to-https expression `{env.CANCCU_PUBLIC_URL} == "https://" + {http.request.host}`
+	@to-https expression `{env.LANSTAGE_PUBLIC_URL} == "https://" + {http.request.host}`
 	redir @to-https https://{host}{uri} 308
 	import routes
 }

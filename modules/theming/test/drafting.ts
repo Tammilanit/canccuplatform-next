@@ -7,7 +7,7 @@ import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
-import { tenantFile, withTenant } from "@canccu/kit";
+import { tenantFile, withTenant } from "@lanstage/kit";
 import type { LightMyRequestResponse } from "fastify";
 import { VENUE_IP, harness, send } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -96,7 +96,7 @@ export function draftFiles() {
       headers: {
         host: opts.host ?? "alpha.test",
         "x-forwarded-for": VENUE_IP,
-        cookie: `canccu_session=${opts.session ?? "admin"}`,
+        cookie: `lanstage_session=${opts.session ?? "admin"}`,
         "content-type": opts.type ?? "application/octet-stream",
       },
       payload: body,

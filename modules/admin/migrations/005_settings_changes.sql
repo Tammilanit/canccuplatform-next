@@ -4,7 +4,7 @@
 -- user id that saved it, whose name admin_users holds.
 
 CREATE TABLE IF NOT EXISTS admin_tenant_settings_changes (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id bigint GENERATED ALWAYS AS IDENTITY,
   module text NOT NULL,
   changes jsonb NOT NULL,
@@ -16,9 +16,9 @@ CREATE INDEX IF NOT EXISTS admin_tenant_settings_changes_recent
   ON admin_tenant_settings_changes (tenant_id, changed_at DESC);
 ALTER TABLE admin_tenant_settings_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_tenant_settings_changes FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON admin_tenant_settings_changes
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON admin_tenant_settings_changes
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 -- A record of what happened: rows are added and read, never changed.
-GRANT SELECT, INSERT ON admin_tenant_settings_changes TO canccu_admin_app;
+GRANT SELECT, INSERT ON admin_tenant_settings_changes TO lanstage_admin_app;

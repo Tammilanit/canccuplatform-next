@@ -33,7 +33,7 @@ const FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-display";--lanstage-font-display:"t-display"}',
 );
 
 const browser = await launch();
@@ -100,8 +100,8 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
   await draw(page, state);
   await page.waitForTimeout(400);
   await tick(page, 0);
-  const out = await page.$eval(`.canccu-region > .canccu-widget--${type}`, (w) => {
-    const marks = w.parentElement?.querySelector(".canccu-rotation");
+  const out = await page.$eval(`.lanstage-region > .lanstage-widget--${type}`, (w) => {
+    const marks = w.parentElement?.querySelector(".lanstage-rotation");
     const top = marks?.getBoundingClientRect().top ?? Infinity;
     // The lowest box that holds text: a row or a line, as laid out (a big line's ink may reach a
     // little past its own box, as line-height 1 sets it).
@@ -116,7 +116,7 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
       lowest = Math.max(lowest, r.bottom);
       smallest = Math.min(smallest, parseFloat(getComputedStyle(el).fontSize));
     }
-    const rows = [...w.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)")];
+    const rows = [...w.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--others)")];
     return {
       fits: w.scrollHeight <= w.clientHeight + 1,
       games: rows.filter((r) => getComputedStyle(r).display !== "none").length,

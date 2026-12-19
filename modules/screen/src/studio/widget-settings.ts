@@ -4,8 +4,8 @@
  * the Director's turn indicator (contracts/screen.md, Header and hub QR, `screen_name`; Photos;
  * The Director). The field helpers are shared with zone-views.ts and region-views.ts.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { WALL_DEFAULTS, wallSettings } from "../compose/photos.js";
 import type { Props } from "../compose/layouts.js";
 import type { ViewContext } from "./views.js";
@@ -41,20 +41,20 @@ export const select = (
   options: readonly [string, string][],
   label?: string,
 ): Html =>
-  html`<select class="canccu-input" id="${id}" name="${name}" ${attrs({ "aria-label": label })}>
+  html`<select class="lanstage-input" id="${id}" name="${name}" ${attrs({ "aria-label": label })}>
     ${options.map(([v, label]) => html`<option${attrs({ value: v, selected: v === value })}>${label}</option>`)}
   </select>`;
 
 export const labelled = (id: string, label: string, control: Slot, hint?: string): Html =>
-  html`<div class="canccu-field">
-    <label class="canccu-field__label" for="${id}">${label}</label
-    >${control}${hint === undefined ? "" : html`<p class="canccu-field__hint">${hint}</p>`}
+  html`<div class="lanstage-field">
+    <label class="lanstage-field__label" for="${id}">${label}</label
+    >${control}${hint === undefined ? "" : html`<p class="lanstage-field__hint">${hint}</p>`}
   </div>`;
 
 /** The zone's `screen_name`, drawn with its header box. */
 export function screenNamePart(c: ViewContext, value: string): Html {
   const { t } = c;
-  const id = "canccu-studio-screen-name";
+  const id = "lanstage-studio-screen-name";
   return labelled(
     id,
     t("screen_name.label"),
@@ -80,16 +80,16 @@ export function photoWallPart(
   const photo = entries.find((e) => e.widget === "photo");
   const props = (photo?.props ?? {}) as Props;
   const s = wallSettings(props);
-  const f = `canccu-studio-r-${regionId}-wall`;
+  const f = `lanstage-studio-r-${regionId}-wall`;
   const seconds = typeof props.photo_seconds === "number" ? s.seconds : undefined;
   return html`<fieldset
-    class="canccu-studio-wall"
+    class="lanstage-studio-wall"
     data-photo-wall
     ${attrs({ hidden: photo === undefined })}
   >
-    <legend class="canccu-overline">${t("photo_wall.title")}</legend>
-    <div class="canccu-studio-row">
-      ${labelled(`${f}-seconds`, t("photo_wall.seconds"), html`<input class="canccu-input" type="number" min="5" max="60" step="1" id="${f}-seconds" name="photo_seconds" ${attrs({ value: seconds, placeholder: String(WALL_DEFAULTS.seconds) })} />`, t("photo_wall.seconds_hint"))}${labelled(
+    <legend class="lanstage-overline">${t("photo_wall.title")}</legend>
+    <div class="lanstage-studio-row">
+      ${labelled(`${f}-seconds`, t("photo_wall.seconds"), html`<input class="lanstage-input" type="number" min="5" max="60" step="1" id="${f}-seconds" name="photo_seconds" ${attrs({ value: seconds, placeholder: String(WALL_DEFAULTS.seconds) })} />`, t("photo_wall.seconds_hint"))}${labelled(
         `${f}-order`,
         t("photo_wall.order"),
         select(`${f}-order`, "photo_order", s.order, [
@@ -99,15 +99,15 @@ export function photoWallPart(
         ]),
       )}
     </div>
-    <div class="canccu-field canccu-field--check">
+    <div class="lanstage-field lanstage-field--check">
       <input
-        class="canccu-check"
+        class="lanstage-check"
         type="checkbox"
         id="${f}-pop"
         name="pop_new"
         ${attrs({ checked: s.popNew })}
       />
-      <label class="canccu-field__label" for="${f}-pop">${t("photo_wall.pop_new")}</label>
+      <label class="lanstage-field__label" for="${f}-pop">${t("photo_wall.pop_new")}</label>
     </div>
   </fieldset>`;
 }

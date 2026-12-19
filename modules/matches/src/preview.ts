@@ -3,7 +3,7 @@
  * every fitting format from the core with its match count and an estimated length. Read again on
  * each call, so it follows the sign-ups.
  */
-import { build_format, fitting_formats, type Template } from "@canccu/tourney-core";
+import { build_format, fitting_formats, type Template } from "@lanstage/tourney-core";
 import type { Settings } from "./types.js";
 
 /**

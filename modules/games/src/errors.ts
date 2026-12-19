@@ -1,5 +1,5 @@
 /** The module's error answers (contracts/games.md). */
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 
 export const notFound = (what: string): KitError =>
   new KitError(`No such ${what}.`, { status: 404, code: "not_found" });

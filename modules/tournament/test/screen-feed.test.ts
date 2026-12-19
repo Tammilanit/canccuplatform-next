@@ -2,7 +2,7 @@
 // through a session's timeline, the bracket, the standings, the bracket's progress and the
 // finalists, and the purpose that keeps a tournament session's flows its own.
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -172,7 +172,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     });
     run.revision += 1;
     await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
-    const { deliverAs, tenantEvent } = await import("@canccu/kit/testing");
+    const { deliverAs, tenantEvent } = await import("@lanstage/kit/testing");
     const { handleBotEvent } = await import("../src/where-to-go.js");
     const p3 = run.entrants[2];
     await deliverAs(

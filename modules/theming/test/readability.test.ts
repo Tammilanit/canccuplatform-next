@@ -63,20 +63,20 @@ describe("text_small", () => {
   });
 
   it("skips selectors only another surface matches", () => {
-    expect(small(".canccu-surface--hub .t-a { font-size: 12px; }")).toEqual([]);
-    expect(small(".canccu-surface--admin.canccu-page { font-size: 12px; }")).toEqual([]);
-    const [message] = small(".canccu-surface--hub .t-a, .t-b { font-size: 12px; }");
+    expect(small(".lanstage-surface--hub .t-a { font-size: 12px; }")).toEqual([]);
+    expect(small(".lanstage-surface--admin.lanstage-page { font-size: 12px; }")).toEqual([]);
+    const [message] = small(".lanstage-surface--hub .t-a, .t-b { font-size: 12px; }");
     expect(message).toContain(".t-b");
     expect(message).not.toContain("hub");
-    expect(small(".canccu-surface--screen .t-a { font-size: 12px; }")).toHaveLength(1);
+    expect(small(".lanstage-surface--screen .t-a { font-size: 12px; }")).toHaveLength(1);
   });
 
   it("follows nesting and conditional rules, but not keyframes", () => {
-    expect(small(".canccu-surface--info { & .t-a { font-size: 12px; } }")).toEqual([]);
+    expect(small(".lanstage-surface--info { & .t-a { font-size: 12px; } }")).toEqual([]);
     expect(small(".t-b { & .t-a { font-size: 12px; } }")).toHaveLength(1);
     expect(small("@media (min-width: 1px) { .t-a { font-size: 12px; } }")).toHaveLength(1);
     expect(small(".t-a { @media (min-width: 1px) { font-size: 12px; } }")).toHaveLength(1);
-    expect(small(".canccu-surface--info { @media (min-width: 1px) { font-size: 12px; } }")).toEqual(
+    expect(small(".lanstage-surface--info { @media (min-width: 1px) { font-size: 12px; } }")).toEqual(
       [],
     );
     expect(small("@keyframes t-grow { from { font-size: 1px; } to { font-size: 40px; } }")).toEqual(

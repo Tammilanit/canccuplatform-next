@@ -4,7 +4,7 @@
  * minutes of changes live in Valkey, so a screen resumes on whichever container it reaches, and a
  * change published by one container reaches the streams that all the others hold.
  */
-import { tenantKey } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
 import type { Valkey } from "iovalkey";
 import type { RegionView } from "../compose/build.js";
 import type { Display } from "../compose/display.js";

@@ -3,15 +3,15 @@ from typing import Any
 
 import pytest
 
-from canccu_admin.declarations import (
+from lanstage_admin.declarations import (
     DeclarationError,
     Setting,
     _parse,
     check_values,
     load_declarations,
 )
-from canccu_admin.forms import field_html, from_form, label_parts
-from canccu_admin.service import BadSettings
+from lanstage_admin.forms import field_html, from_form, label_parts
+from lanstage_admin.service import BadSettings
 
 DECL = Path(__file__).parents[1] / "declarations"
 

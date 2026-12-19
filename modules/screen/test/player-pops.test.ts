@@ -70,7 +70,7 @@ function draw(state: ScreenState) {
 }
 
 const chipOf = (root: HTMLElement) =>
-  root.querySelector<HTMLElement>(".canccu-region--rail > .canccu-region__chip");
+  root.querySelector<HTMLElement>(".lanstage-region--rail > .lanstage-region__chip");
 
 describe("next_chip", () => {
   afterEach(() => {
@@ -82,11 +82,11 @@ describe("next_chip", () => {
     const { root } = draw(stateWith([AGENDA, CHIP], [0]));
     const chip = chipOf(root);
     expect(chip?.hidden).toBe(false);
-    expect(chip?.querySelector(".canccu-widget--next_chip")).not.toBeNull();
+    expect(chip?.querySelector(".lanstage-widget--next_chip")).not.toBeNull();
     expect(chip?.textContent).toContain("Semifinals");
-    expect(chip?.querySelector(".canccu-widget__chip-time")?.textContent).toBe("12 min");
+    expect(chip?.querySelector(".lanstage-widget__chip-time")?.textContent).toBe("12 min");
     // The box's own turn is still drawn beside it.
-    expect(root.querySelector(".canccu-region--rail > .canccu-widget--agenda_now")).not.toBeNull();
+    expect(root.querySelector(".lanstage-region--rail > .lanstage-widget--agenda_now")).not.toBeNull();
   });
 
   it("stays the same chip while the box turns, and goes once its item has started", () => {
@@ -129,9 +129,9 @@ describe("the milestone and photo pop templates", () => {
       reached_at: at(0),
       until: at(5 * MIN),
     }, []); // prettier-ignore
-    expect(el.classList.contains("canccu-widget--milestone")).toBe(true);
-    expect(el.querySelector(".canccu-widget__big")?.textContent).toBe("1,000");
-    expect(el.querySelector(".canccu-widget__label")?.textContent).toBe("hours played");
+    expect(el.classList.contains("lanstage-widget--milestone")).toBe(true);
+    expect(el.querySelector(".lanstage-widget__big")?.textContent).toBe("1,000");
+    expect(el.querySelector(".lanstage-widget__label")?.textContent).toBe("hours played");
   });
 
   it("draws a full screen's chip beside the word Milestone and the device's clock (#1240, r5-03)", () => {
@@ -142,17 +142,17 @@ describe("the milestone and photo pop templates", () => {
       head_clock: true,
     }, now, "Europe/Helsinki"); // prettier-ignore
     const el = drawWidget("milestone", null, { qr: null, stale: false, empty: false, ...view }, []);
-    const kicker = el.querySelector(".canccu-widget__kicker");
-    expect(kicker?.querySelector(".canccu-widget__chip")?.textContent).toBe("New record");
+    const kicker = el.querySelector(".lanstage-widget__kicker");
+    expect(kicker?.querySelector(".lanstage-widget__chip")?.textContent).toBe("New record");
     expect(kicker?.textContent).toBe("New recordMilestone");
-    expect(el.querySelector(".canccu-widget__milestone-clock")?.textContent).toBe(
+    expect(el.querySelector(".lanstage-widget__milestone-clock")?.textContent).toBe(
       "Fri 11 Dec23:07",
     );
     // In its box there is no clock, and "New record" is the head's note across the box.
     const box = drawWidget("milestone", null, { qr: null, stale: false, empty: false, value_text: "1,000", label: "hours played" }, []); // prettier-ignore
-    expect(box.querySelector(".canccu-widget__milestone-clock")).toBeNull();
-    expect(box.querySelector(".canccu-widget__chip")).toBeNull();
-    expect(box.querySelector(".canccu-widget__kicker")?.textContent).toBe("MilestoneNew record");
+    expect(box.querySelector(".lanstage-widget__milestone-clock")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__chip")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__kicker")?.textContent).toBe("MilestoneNew record");
   });
 
   it("draws a photo pop as the frame's print (r5-05): the head, the print, the caption, who sent it", () => {
@@ -163,19 +163,19 @@ describe("the milestone and photo pop templates", () => {
       posted_at: at(0),
       until: at(10_000),
     }, []); // prettier-ignore
-    expect(el.querySelector("img.canccu-widget__image")).not.toBeNull();
-    expect(el.querySelector(".canccu-widget__pop-print > img.canccu-widget__image")).not.toBeNull();
-    expect(el.querySelector(".canccu-widget__pop-head")?.textContent).toBe("Just inPhoto wall");
-    expect(el.querySelector(".canccu-widget__pop-sparkles")).not.toBeNull();
-    expect(el.querySelector(".canccu-widget__caption")?.textContent).toBe("The finals");
-    expect(el.querySelector(".canccu-widget__pop-by")?.textContent).toBe("sent by Player One");
+    expect(el.querySelector("img.lanstage-widget__image")).not.toBeNull();
+    expect(el.querySelector(".lanstage-widget__pop-print > img.lanstage-widget__image")).not.toBeNull();
+    expect(el.querySelector(".lanstage-widget__pop-head")?.textContent).toBe("Just inPhoto wall");
+    expect(el.querySelector(".lanstage-widget__pop-sparkles")).not.toBeNull();
+    expect(el.querySelector(".lanstage-widget__caption")?.textContent).toBe("The finals");
+    expect(el.querySelector(".lanstage-widget__pop-by")?.textContent).toBe("sent by Player One");
   });
 
   it("draws the wall's featured photo as the same print over the whole wall", () => {
     const tile = { url: "/api/photos/p1/file", caption: "Team Echo", author_name: "Juno" };
     const el = drawWidget("photo", null, { ...tile, featured: true, tiles: [tile] }, []);
-    const pop = el.querySelector(".canccu-widget__pop");
-    expect(pop?.querySelector(".canccu-widget__pop-print > img")?.getAttribute("src")).toBe("/api/photos/p1/file"); // prettier-ignore
-    expect(pop?.querySelector(".canccu-widget__pop-by")?.textContent).toBe("sent by Juno");
+    const pop = el.querySelector(".lanstage-widget__pop");
+    expect(pop?.querySelector(".lanstage-widget__pop-print > img")?.getAttribute("src")).toBe("/api/photos/p1/file"); // prettier-ignore
+    expect(pop?.querySelector(".lanstage-widget__pop-by")?.textContent).toBe("sent by Juno");
   });
 });

@@ -2,7 +2,7 @@
  * The hub's view of a zone (contracts/screen.md, One source, two surfaces): the zone's landscape
  * composition with only the widgets a guest may see.
  */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { composeZone } from "./state.js";
 import type { ComposeDeps } from "./state.js";
 

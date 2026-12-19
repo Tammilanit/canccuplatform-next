@@ -196,7 +196,7 @@ export class Player {
     this.drawn = true;
     // The screen keeps its layout between states; the stage stays first, behind it (stage.ts).
     const marks =
-      ".canccu-offline-marker, .canccu-preview-mark, .canccu-identify, .canccu-test-pattern";
+      ".lanstage-offline-marker, .lanstage-preview-mark, .lanstage-identify, .lanstage-test-pattern";
     if (mountBehindStage(this.env.root, node, marks, safety)) keepSafetyLast(this.env.root);
   }
 

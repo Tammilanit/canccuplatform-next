@@ -13,16 +13,16 @@ import {
   createHealth,
   createLogger,
   runMigrations,
-} from "@canccu/kit";
-import type { Event, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { Event, TenantContext } from "@lanstage/kit";
+import { MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import { MANAGE, READ } from "../src/http.js";
 import type { AppDeps } from "../src/http.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
   "matches_screenshots",
@@ -100,7 +100,7 @@ function fakeTenants(url: string | URL | Request): Promise<Response> {
 
 function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   if (RIGHTS[id] === undefined && !/^p\d+$/.test(id)) {
     return Promise.resolve(
       Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
@@ -176,7 +176,7 @@ export async function world(pool: pg.Pool, o: { devTools?: boolean } = {}): Prom
         url,
         headers: {
           host: o.host ?? "demo.test",
-          ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+          ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
           ...(method === "GET" ? {} : { "idempotency-key": o.key ?? key() }),
         },
         ...(body === undefined ? {} : { payload: body as Record<string, unknown> }),

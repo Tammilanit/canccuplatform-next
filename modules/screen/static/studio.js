@@ -7,9 +7,9 @@
 "use strict";
 
 (() => {
-  const NOTICE_KEY = "canccu-studio-notice";
-  const text = JSON.parse(document.getElementById("canccu-studio-text")?.textContent || "{}");
-  const notice = document.querySelector(".canccu-studio-notice");
+  const NOTICE_KEY = "lanstage-studio-notice";
+  const text = JSON.parse(document.getElementById("lanstage-studio-text")?.textContent || "{}");
+  const notice = document.querySelector(".lanstage-studio-notice");
   const say = (key, values = {}) =>
     (text[key] || key).replace(/\{([a-z_]+)\}/g, (whole, name) =>
       name in values ? String(values[name]) : whole,
@@ -58,7 +58,7 @@
       ? say("error.failed")
       : say("error.refused", { message: r.data.error.message });
   // The zone editor's own script (static/studio-zone.js) acts through the same helpers.
-  window.canccuStudio = { api, confirmed, counted, failure, reloadWith, say, show, notice };
+  window.lanstageStudio = { api, confirmed, counted, failure, reloadWith, say, show, notice };
 
   // A destructive action asks once more on the button itself; a second tap within 5 s acts, and
   // disarms it, so a third tap asks again instead of repeating the action.
@@ -119,7 +119,7 @@
     }
   });
   document
-    .querySelectorAll(".canccu-studio-thumb iframe")
+    .querySelectorAll(".lanstage-studio-thumb iframe")
     .forEach((frame) => fit.observe(frame.parentElement));
 
   // Health and counts stay current: the page is read again and each `data-live` part replaced,

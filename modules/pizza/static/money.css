@@ -5,8 +5,8 @@
 }
 .pizza-section {
   margin: 0.5rem 0 0.25rem;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-xs);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -22,27 +22,27 @@
 }
 .pizza-amount-input--big {
   width: 100%;
-  font-size: var(--canccu-text-2xl);
+  font-size: var(--lanstage-text-2xl);
   font-weight: 700;
   text-align: center;
 }
 .pizza-pad__keys {
   display: grid;
-  /* canccu-grid: fixed control — the amount pad's 3×4 keys, a fixed shape like a phone dialler */
+  /* lanstage-grid: fixed control — the amount pad's 3×4 keys, a fixed shape like a phone dialler */
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
 .pizza-pad__key {
   min-height: 3.25rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: calc(var(--canccu-radius) * 1.5);
-  background: var(--canccu-color-surface);
-  color: var(--canccu-color-text);
-  font-size: var(--canccu-text-xl);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: calc(var(--lanstage-radius) * 1.5);
+  background: var(--lanstage-color-surface);
+  color: var(--lanstage-color-text);
+  font-size: var(--lanstage-text-xl);
   cursor: pointer;
 }
 .pizza-pad__key:focus-visible {
-  outline: 2px solid var(--canccu-color-accent);
+  outline: 2px solid var(--lanstage-color-accent);
   outline-offset: 2px;
 }
 .pizza-receipts {
@@ -56,24 +56,24 @@
 .pizza-receipt {
   display: grid;
   gap: 0.25rem;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-receipt img {
   width: 5.5rem;
   height: 7rem;
   object-fit: cover;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
 }
 .pizza-person--warn {
-  border-color: var(--canccu-ink-degraded);
+  border-color: var(--lanstage-ink-degraded);
 }
 .pizza-ok {
-  color: var(--canccu-ink-ok);
+  color: var(--lanstage-ink-ok);
   font-weight: 600;
 }
 .pizza-warn {
-  color: var(--canccu-ink-degraded);
+  color: var(--lanstage-ink-degraded);
   font-weight: 600;
 }
 .pizza-price {
@@ -97,21 +97,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .pizza-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-table th,
 .pizza-table td {
   padding: 0.375rem 0.5rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   text-align: left;
 }
-.pizza-table td.canccu-num,
-.pizza-table th.canccu-num {
+.pizza-table td.lanstage-num,
+.pizza-table th.lanstage-num {
   text-align: right;
 }
 .pizza-days {
@@ -131,10 +131,10 @@
   place-items: center;
   min-height: 16rem;
   padding: 1.5rem;
-  border-radius: calc(var(--canccu-radius) * 1.5);
-  background: var(--canccu-color-surface);
-  color: var(--canccu-color-text);
-  font-size: var(--canccu-text-lg);
+  border-radius: calc(var(--lanstage-radius) * 1.5);
+  background: var(--lanstage-color-surface);
+  color: var(--lanstage-color-text);
+  font-size: var(--lanstage-text-lg);
   font-weight: 600;
   text-align: center;
   cursor: pointer;
@@ -142,7 +142,7 @@
 .pizza-camera__frame {
   position: absolute;
   inset: 1rem;
-  --pizza-corner: linear-gradient(var(--canccu-color-accent), var(--canccu-color-accent));
+  --pizza-corner: linear-gradient(var(--lanstage-color-accent), var(--lanstage-color-accent));
   background:
     var(--pizza-corner) top left / 1.75rem 3px,
     var(--pizza-corner) top left / 3px 1.75rem,
@@ -157,7 +157,7 @@
 }
 .pizza-camera:focus-within,
 .pizza-saved:focus-within {
-  outline: 2px solid var(--canccu-color-accent);
+  outline: 2px solid var(--lanstage-color-accent);
   outline-offset: 2px;
 }
 .pizza-camera__input {
@@ -169,8 +169,8 @@
 .pizza-saved {
   position: relative;
   justify-self: center;
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-sm);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -183,26 +183,26 @@
 .pizza-pill {
   min-height: 2.75rem;
   padding: 0.5rem 1.125rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
   border-radius: 999px;
   background: transparent;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   font: inherit;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   cursor: pointer;
 }
 .pizza-pill[aria-pressed="true"] {
-  border-color: var(--canccu-color-primary);
-  background: var(--canccu-color-primary);
-  color: var(--canccu-color-primary-text);
+  border-color: var(--lanstage-color-primary);
+  background: var(--lanstage-color-primary);
+  color: var(--lanstage-color-primary-text);
 }
 .pizza-pill:disabled {
   border-style: dashed;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
   cursor: not-allowed;
 }
 .pizza-pill:focus-visible {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
   outline-offset: 2px;
 }
 /* Mockup 12 A as a day schedule (amendment 4): the call time down the side, orders in time order. */
@@ -215,15 +215,15 @@
 }
 .pizza-schedule__row {
   display: grid;
-  /* canccu-grid: fixed control — a time column and the order, as the run of show's day view */
+  /* lanstage-grid: fixed control — a time column and the order, as the run of show's day view */
   grid-template-columns: 3.5rem minmax(0, 1fr);
   align-items: start;
   gap: 0.75rem;
 }
 .pizza-schedule__time {
   padding-top: 0.875rem;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -248,17 +248,17 @@
   gap: 0.25rem;
   min-height: 10rem;
   padding: 1.5rem;
-  border: 2px dashed var(--canccu-color-border);
-  border-radius: calc(var(--canccu-radius) * 1.5);
+  border: 2px dashed var(--lanstage-color-border);
+  border-radius: calc(var(--lanstage-radius) * 1.5);
   text-align: center;
   cursor: pointer;
 }
 .pizza-drop:hover,
 .pizza-drop:focus-within {
-  border-color: var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
 }
 .pizza-drop__title {
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
   font-weight: 600;
 }
 /* The input covers the zone, so a file dropped anywhere on it lands in the field, with no script. */
@@ -279,7 +279,7 @@
   max-height: 12rem;
   object-fit: cover;
   object-position: top;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
 }
 .pizza-check__total .pizza-person__name {
   font-weight: 600;
@@ -294,14 +294,14 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 0.75rem 0;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
-  background: var(--canccu-color-background);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  background: var(--lanstage-color-background);
 }
 .pizza-checkbar > p {
   flex: 1 1 100%;
   margin: 0;
 }
-.pizza-checkbar > .canccu-button--primary {
+.pizza-checkbar > .lanstage-button--primary {
   margin-left: auto;
 }
 @media (min-width: 60rem) {

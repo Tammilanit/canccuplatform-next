@@ -1,11 +1,11 @@
 /** The tests' Postgres: the test database, a fresh schema on it, and the C-collated one beside it. */
 import pg from "pg";
-import { runMigrations } from "@canccu/kit";
-import { requireTestDatabase } from "@canccu/kit/testing";
+import { runMigrations } from "@lanstage/kit";
+import { requireTestDatabase } from "@lanstage/kit/testing";
 import { MIGRATIONS_DIR } from "../src/db.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
   "tournament_file_drops",

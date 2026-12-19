@@ -1,18 +1,18 @@
 # LANstage on one machine, IP mode: `docker compose -f deploy/compose.yml up -d`
 # Only Caddy publishes ports. Containers keep no state: data lives in the postgres-data,
 # valkey-data and files volumes; deploy-status holds only what the host's auto-deploy writes.
-name: canccuplatform
+name: lanstage
 
 x-kit-env: &kit-env
-  CANCCU_VERSION: ${CANCCU_VERSION:-dev}
-  CANCCU_VALKEY_URL: redis://valkey:6379
-  CANCCU_ADMIN_URL: http://admin:8080
+  LANSTAGE_VERSION: ${LANSTAGE_VERSION:-dev}
+  LANSTAGE_VALKEY_URL: redis://valkey:6379
+  LANSTAGE_ADMIN_URL: http://admin:8080
   # Module-to-module identity (kit, service identity). The placeholder runs only while the
   # version is dev; the kit refuses it on a release.
-  CANCCU_SERVICE_KEY: ${CANCCU_SERVICE_KEY:-canccu-local-only-service-key-change-me}
+  LANSTAGE_SERVICE_KEY: ${LANSTAGE_SERVICE_KEY:-lanstage-local-only-service-key-change-me}
   # Modules serve as the plain login role (0013 item 5); those with migrations also get
-  # CANCCU_MIGRATE_DATABASE_URL, the migration role.
-  CANCCU_DATABASE_URL: postgres://canccu_app:${CANCCU_DB_APP_PASSWORD:-canccu-local-only-app}@postgres:5432/canccu
+  # LANSTAGE_MIGRATE_DATABASE_URL, the migration role.
+  LANSTAGE_DATABASE_URL: postgres://lanstage_app:${LANSTAGE_DB_APP_PASSWORD:-lanstage-local-only-app}@postgres:5432/lanstage
 
 # Every health check (#612): every 2 s only while its container starts, then every 30 s, so an idle
 # stack costs almost no CPU (22 containers probed every 2 s kept dockerd and containerd at about
@@ -43,16 +43,16 @@ services:
   postgres:
     image: postgres:17.11-alpine
     environment:
-      POSTGRES_USER: canccu
-      POSTGRES_DB: canccu
+      POSTGRES_USER: lanstage
+      POSTGRES_DB: lanstage
       # Placeholder for local use only. Real installs set POSTGRES_PASSWORD in deploy/.env
       # (see .env.example); the setup wizard will generate it.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-canccu-local-only}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lanstage-local-only}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       <<: *health-timing
-      test: ["CMD-SHELL", "pg_isready -U canccu -d canccu"]
+      test: ["CMD-SHELL", "pg_isready -U lanstage -d lanstage"]
     restart: unless-stopped
 
   # Creates the login and migration roles (deploy/postgres/roles.sql) and sets their passwords,
@@ -62,16 +62,16 @@ services:
     image: postgres:17.11-alpine
     environment:
       PGHOST: postgres
-      PGUSER: canccu
-      PGDATABASE: canccu
-      PGPASSWORD: ${POSTGRES_PASSWORD:-canccu-local-only}
-      MIGRATOR_PASSWORD: ${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}
-      APP_PASSWORD: ${CANCCU_DB_APP_PASSWORD:-canccu-local-only-app}
+      PGUSER: lanstage
+      PGDATABASE: lanstage
+      PGPASSWORD: ${POSTGRES_PASSWORD:-lanstage-local-only}
+      MIGRATOR_PASSWORD: ${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}
+      APP_PASSWORD: ${LANSTAGE_DB_APP_PASSWORD:-lanstage-local-only-app}
     entrypoint: ["/bin/sh", "-c"]
     # Passwords go through psql variables on stdin (:'x' quotes them); -c would not interpolate.
     command:
       - psql -q -v ON_ERROR_STOP=1 -f /roles.sql
-        && printf "ALTER ROLE canccu_migrator PASSWORD :'m';\nALTER ROLE canccu_app PASSWORD :'a';\n"
+        && printf "ALTER ROLE lanstage_migrator PASSWORD :'m';\nALTER ROLE lanstage_app PASSWORD :'a';\n"
         | psql -q -v ON_ERROR_STOP=1 -v m="$$MIGRATOR_PASSWORD" -v a="$$APP_PASSWORD"
     volumes:
       - ./postgres/roles.sql:/roles.sql:ro
@@ -128,15 +128,15 @@ services:
       dockerfile: modules/hello/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: hello
+      LANSTAGE_MODULE: hello
       # setup/deploy's last result, shown as the `deploy` check of /api/hello/health.
-      CANCCU_DEPLOY_STATUS_FILE: /run/canccu-deploy/status.json
+      LANSTAGE_DEPLOY_STATUS_FILE: /run/lanstage-deploy/status.json
     volumes:
       - files:/files
       # long form: some Compose versions reject the short form's `:ro` on a named volume
       - type: volume
         source: deploy-status
-        target: /run/canccu-deploy
+        target: /run/lanstage-deploy
         read_only: true
     depends_on:
       <<: [*after-db, *after-files]
@@ -155,26 +155,26 @@ services:
       dockerfile: modules/screen/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: screen
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
+      LANSTAGE_MODULE: screen
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
       # Cover reads go through the front, which never redirects to https; port 80 would answer 308
       # for the event's hostname on the dev server and every card would lose its art.
-      CANCCU_EDGE_URL: http://caddy:8480
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_EDGE_URL: http://caddy:8480
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # setup/deploy's deployed commit, folded into a dev build's bundle version, so every dev
       # deploy reloads the paired screens (#1026).
-      CANCCU_DEPLOY_STATUS_FILE: /run/canccu-deploy/status.json
+      LANSTAGE_DEPLOY_STATUS_FILE: /run/lanstage-deploy/status.json
     volumes:
       - files:/files
       # Only to connect to the renderer: read-only, and nothing in it is read or followed.
-      - render-socket:/run/canccu-render:ro
+      - render-socket:/run/lanstage-render:ro
       - type: volume
         source: deploy-status
-        target: /run/canccu-deploy
+        target: /run/lanstage-deploy
         read_only: true
     depends_on:
       <<: [*after-db, *after-files]
@@ -197,13 +197,13 @@ services:
       dockerfile: modules/theming/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: theming
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_MODULE: theming
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
     volumes:
       - files:/files
     depends_on:
@@ -223,16 +223,16 @@ services:
       dockerfile: modules/moments/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: moments
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SCREEN_URL: http://screen:8080
-      CANCCU_AGENDA_URL: http://agenda:8080
-      CANCCU_NOTIFY_URL: http://notify:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_MODULE: moments
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SCREEN_URL: http://screen:8080
+      LANSTAGE_AGENDA_URL: http://agenda:8080
+      LANSTAGE_NOTIFY_URL: http://notify:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
     depends_on:
       <<: *after-db
     healthcheck:
@@ -250,18 +250,18 @@ services:
       dockerfile: modules/pizza/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: pizza
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_NOTIFY_URL: http://notify:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_MODULE: pizza
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_NOTIFY_URL: http://notify:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Seals the AI reader's provider key (contracts/pizza.md, The AI reader). The placeholder
       # runs only while the version is dev; pizza refuses it on a release.
-      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
-      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
     # Receipt photos, per event (`/files/<tenant>/pizza/receipts/`).
     volumes:
       - files:/files
@@ -282,13 +282,13 @@ services:
       dockerfile: modules/matches/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: matches
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_MODULE: matches
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
     depends_on:
       <<: *after-db
     healthcheck:
@@ -306,18 +306,18 @@ services:
       dockerfile: modules/games/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: games
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
+      LANSTAGE_MODULE: games
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
       # The order's reads: player-time from the bot, followers from Notify (contracts/games.md).
-      CANCCU_BOT_URL: http://bot:8080
-      CANCCU_NOTIFY_URL: http://notify:8080
+      LANSTAGE_BOT_URL: http://bot:8080
+      LANSTAGE_NOTIFY_URL: http://notify:8080
       # Empty reads Discord's list; CI names the demo's stand-in the image carries (O5).
-      CANCCU_GAMES_LIST_FILE: ${CANCCU_GAMES_LIST_FILE:-}
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_GAMES_LIST_FILE: ${LANSTAGE_GAMES_LIST_FILE:-}
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
     # The games' art copies, per event (`/files/<tenant>/games/art/`, contracts/games.md, Art).
     volumes:
       - files:/files
@@ -338,23 +338,23 @@ services:
       dockerfile: modules/tournament/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: tournament
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_MATCHES_URL: http://matches:8080
+      LANSTAGE_MODULE: tournament
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_MATCHES_URL: http://matches:8080
       # The session's game picker lists the games catalogue, in its order (D9 A).
-      CANCCU_GAMES_URL: http://games:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      # The demo tenant on the host's IP address; honoured only while CANCCU_VERSION is dev.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_GAMES_URL: http://games:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      # The demo tenant on the host's IP address; honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Seals the score-screen reader's provider key (contracts/tournament.md, Scoring), as for
       # pizza's reader. The placeholder runs only while the version is dev.
-      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
-      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # The dev reader (contracts/tournament.md, Dev only): the test run's drawn score screens read
-      # as registered, without a provider key. Honoured only while CANCCU_VERSION is dev.
-      CANCCU_TOURNAMENT_READER: fake
+      # as registered, without a provider key. Honoured only while LANSTAGE_VERSION is dev.
+      LANSTAGE_TOURNAMENT_READER: fake
     # The champions' photos and the score screens, per event (`/files/<tenant>/tournament/`).
     volumes:
       - files:/files
@@ -375,26 +375,26 @@ services:
       dockerfile: modules/admin/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: admin
+      LANSTAGE_MODULE: admin
       # The second key of the acting token's mint (contracts/admin.md, The acting token): only the
       # admin and bot containers hold it. The placeholder runs only while the version is dev.
-      CANCCU_BOT_ADMIN_KEY: ${CANCCU_BOT_ADMIN_KEY:-canccu-local-only-bot-admin-key-change-me}
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
+      LANSTAGE_BOT_ADMIN_KEY: ${LANSTAGE_BOT_ADMIN_KEY:-lanstage-local-only-bot-admin-key-change-me}
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       # Settings and the profile are per tenant, resolved from the request's hostname.
-      CANCCU_TENANTS_URL: http://tenants:8080
+      LANSTAGE_TENANTS_URL: http://tenants:8080
       # The home lists the event's zones from Screen (#782); it renders without them.
-      CANCCU_SCREEN_URL: http://screen:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
+      LANSTAGE_SCREEN_URL: http://screen:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
       # The same switch as the tenants module's: admin serves the demo tenant on an IP literal
       # only while the tenants module does.
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Every part people run the event with (UX audit A3); screen-render has no network, so
       # screen's own health speaks for it, and the test module hello is left out.
-      CANCCU_HEALTH_TARGETS: tenants=http://tenants:8080/health,agenda=http://agenda:8080/health,notify=http://notify:8080/health,screen=http://screen:8080/health,theming=http://theming:8080/health,moments=http://moments:8080/health,bot=http://bot:8080/health,pizza=http://pizza:8080/health,matches=http://matches:8080/health,games=http://games:8080/health,tournament=http://tournament:8080/health
-      CANCCU_PUBLIC_URL: ${CANCCU_PUBLIC_URL:-}
-      CANCCU_DISCORD_CLIENT_ID: ${CANCCU_DISCORD_CLIENT_ID:-}
-      CANCCU_DISCORD_CLIENT_SECRET: ${CANCCU_DISCORD_CLIENT_SECRET:-}
+      LANSTAGE_HEALTH_TARGETS: tenants=http://tenants:8080/health,agenda=http://agenda:8080/health,notify=http://notify:8080/health,screen=http://screen:8080/health,theming=http://theming:8080/health,moments=http://moments:8080/health,bot=http://bot:8080/health,pizza=http://pizza:8080/health,matches=http://matches:8080/health,games=http://games:8080/health,tournament=http://tournament:8080/health
+      LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
+      LANSTAGE_DISCORD_CLIENT_ID: ${LANSTAGE_DISCORD_CLIENT_ID:-}
+      LANSTAGE_DISCORD_CLIENT_SECRET: ${LANSTAGE_DISCORD_CLIENT_SECRET:-}
     volumes:
       - files:/files
     depends_on:
@@ -418,23 +418,23 @@ services:
       dockerfile: modules/tenants/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: tenants
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      CANCCU_PLATFORM_DOMAIN: ${CANCCU_PLATFORM_DOMAIN:-}
+      LANSTAGE_MODULE: tenants
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      LANSTAGE_PLATFORM_DOMAIN: ${LANSTAGE_PLATFORM_DOMAIN:-}
       # The demo tenant and venue (replaces new-event, #12); idempotent at every start.
-      CANCCU_SEED_DEMO: "1"
+      LANSTAGE_SEED_DEMO: "1"
       # IP mode: the demo tenant on the host's IP address while it is the only tenant. The
-      # module honours it only while CANCCU_VERSION is dev (0013 item 2).
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      # module honours it only while LANSTAGE_VERSION is dev (0013 item 2).
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Only stack containers reach this one, and Caddy's address is not fixed; the edge Caddy
       # (#51) narrows this to Caddy alone.
-      CANCCU_TRUSTED_PROXIES: "*"
+      LANSTAGE_TRUSTED_PROXIES: "*"
       # Seals each event's bucket secret (contracts/tenants.md, Event storage). The placeholder
       # runs only while the version is dev; tenants refuses it on a release.
-      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
-      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
     volumes:
       - files:/files
     depends_on:
@@ -460,7 +460,7 @@ services:
     tmpfs:
       - /tmp:size=2g,mode=1777
     volumes:
-      - render-socket:/run/canccu-render
+      - render-socket:/run/lanstage-render
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 2g
@@ -468,7 +468,7 @@ services:
     pids_limit: 256
     healthcheck:
       <<: *health-timing
-      test: ["CMD", "python", "-m", "canccu_screen_render.main", "--ping"]
+      test: ["CMD", "python", "-m", "lanstage_screen_render.main", "--ping"]
       timeout: 5s
     restart: unless-stopped
 
@@ -478,15 +478,15 @@ services:
       dockerfile: modules/agenda/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: agenda
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
+      LANSTAGE_MODULE: agenda
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       # The event comes from the request's hostname, resolved by the tenants module.
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Only stack containers reach this one; the edge Caddy (#51) narrows it to Caddy alone.
-      CANCCU_TRUSTED_PROXIES: "*"
+      LANSTAGE_TRUSTED_PROXIES: "*"
     depends_on:
       <<: *after-db
       tenants:
@@ -506,23 +506,23 @@ services:
       dockerfile: modules/notify/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: notify
+      LANSTAGE_MODULE: notify
       # Seals each event's check-in key and the phones' push keys (contracts/notify.md). The
       # placeholder runs only while the version is dev; notify refuses it on a release
       # (deploy/.env.example).
-      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
-      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # No default: notify does not start without it (modules/notify/README.md, Environment).
-      CANCCU_NOTIFY_VAPID_PRIVATE_KEY: ${CANCCU_NOTIFY_VAPID_PRIVATE_KEY:-}
-      CANCCU_PUBLIC_URL: ${CANCCU_PUBLIC_URL:-}
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
+      LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY: ${LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY:-}
+      LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       # The event comes from the request's hostname, resolved by the tenants module.
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Only stack containers reach this one; the edge Caddy (#51) narrows it to Caddy alone.
-      CANCCU_TRUSTED_PROXIES: "*"
+      LANSTAGE_TRUSTED_PROXIES: "*"
     depends_on:
       <<: *after-db
       tenants:
@@ -542,29 +542,29 @@ services:
       dockerfile: modules/bot/Dockerfile
     environment:
       <<: *kit-env
-      CANCCU_MODULE: bot
+      LANSTAGE_MODULE: bot
       # The second key of the acting token's mint (contracts/admin.md, The acting token): only the
       # admin and bot containers hold it. The placeholder runs only while the version is dev.
-      CANCCU_BOT_ADMIN_KEY: ${CANCCU_BOT_ADMIN_KEY:-canccu-local-only-bot-admin-key-change-me}
-      CANCCU_MIGRATE_DATABASE_URL: postgres://canccu_migrator:${CANCCU_DB_MIGRATOR_PASSWORD:-canccu-local-only-migrator}@postgres:5432/canccu
+      LANSTAGE_BOT_ADMIN_KEY: ${LANSTAGE_BOT_ADMIN_KEY:-lanstage-local-only-bot-admin-key-change-me}
+      LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       # Seals an event's own bot token and client secret (contracts/bot.md, Secrets). The
       # placeholder runs only while the version is dev; the kit refuses it on a release.
-      CANCCU_SECRETS_KEY: ${CANCCU_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
-      CANCCU_SECRETS_KEYS_RETIRED: ${CANCCU_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # The shared bot: all three or none (modules/bot/README.md). Without them the module runs,
       # its health says "not configured", and only events with their own application have a bot.
-      CANCCU_BOT_APPLICATION_ID: ${CANCCU_BOT_APPLICATION_ID:-}
-      CANCCU_BOT_TOKEN: ${CANCCU_BOT_TOKEN:-}
-      CANCCU_BOT_CLIENT_SECRET: ${CANCCU_BOT_CLIENT_SECRET:-}
+      LANSTAGE_BOT_APPLICATION_ID: ${LANSTAGE_BOT_APPLICATION_ID:-}
+      LANSTAGE_BOT_TOKEN: ${LANSTAGE_BOT_TOKEN:-}
+      LANSTAGE_BOT_CLIENT_SECRET: ${LANSTAGE_BOT_CLIENT_SECRET:-}
       # The event comes from the request's hostname, resolved by the tenants module.
-      CANCCU_TENANTS_URL: http://tenants:8080
-      CANCCU_SIGNIN_HOSTNAME: ${CANCCU_SIGNIN_HOSTNAME:-}
-      CANCCU_SUPERADMIN_HOSTNAME: ${CANCCU_SUPERADMIN_HOSTNAME:-}
-      CANCCU_IP_MODE: ${CANCCU_IP_MODE:-demo}
+      LANSTAGE_TENANTS_URL: http://tenants:8080
+      LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
+      LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
+      LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Where Discord sends a bind back without a sign-in host: admin's public origin (bot README).
-      CANCCU_PUBLIC_URL: ${CANCCU_PUBLIC_URL:-}
+      LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
       # Only stack containers reach this one; the edge Caddy (#51) narrows it to Caddy alone.
-      CANCCU_TRUSTED_PROXIES: "*"
+      LANSTAGE_TRUSTED_PROXIES: "*"
     depends_on:
       <<: *after-db
       tenants:
@@ -593,7 +593,7 @@ services:
       - { target: 8480, published: "8480", host_ip: 127.0.0.1, protocol: tcp }
     environment:
       # Plain http on its host redirects to https when it is https (deploy/Caddyfile).
-      CANCCU_PUBLIC_URL: ${CANCCU_PUBLIC_URL:-}
+      LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     # The image declares /data and /config volumes; http mode stores nothing there, so keep
@@ -629,6 +629,6 @@ volumes:
   # The host's auto-deploy (setup/deploy, root) writes status.json here; only hello reads it. The
   # name is fixed because setup/deploy finds the volume by it.
   deploy-status:
-    name: canccuplatform_deploy-status
+    name: lanstage_deploy-status
   # Holds only the render job's Unix socket; mounted in screen-render and, read-only, in screen.
   render-socket:

@@ -11,9 +11,9 @@
  */
 import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
-import { pictures } from "@canccu/kit/art";
-import { holdCount, releaseHeld } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { pictures } from "@lanstage/kit/art";
+import { holdCount, releaseHeld } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
 import type { AppDeps } from "./http.js";
 import { discardPhoto, readPhoto, writePhoto } from "./photos.js";
@@ -24,7 +24,7 @@ export const ART_PATH = "/api/tournament/art/";
 const FILE = /^ga_[0-9a-f-]{36}\.webp$/;
 
 // One implementation of reading and cleaning art for every module (contracts/games.md, Art).
-export { readArtLink } from "@canccu/kit/art";
+export { readArtLink } from "@lanstage/kit/art";
 export const { cleanArt } = pictures(sharp);
 
 /** The session's art as kept: the URL shown, and the copy behind it, if any. */

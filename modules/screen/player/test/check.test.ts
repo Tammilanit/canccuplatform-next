@@ -90,11 +90,11 @@ describe("the kiosk check", () => {
       viewport: () => good.viewport,
       offline: () => good.offline,
     }).start();
-    const names = [...document.querySelectorAll(".canccu-selfcheck__name")].map(
+    const names = [...document.querySelectorAll(".lanstage-selfcheck__name")].map(
       (n) => n.textContent,
     );
     expect(names).toEqual(["Screen", "Clock", "Device", "Sound", "Offline", "Player"]);
-    expect(document.querySelector("button.canccu-selfcheck__unlock")).not.toBeNull();
+    expect(document.querySelector("button.lanstage-selfcheck__unlock")).not.toBeNull();
   });
 
   it("shows the server's time in its header once measured, and keeps it going (#546)", async () => {
@@ -113,9 +113,9 @@ describe("the kiosk check", () => {
         viewport: () => good.viewport,
         offline: () => good.offline,
       }).start();
-      const clock = () => document.querySelector(".canccu-frame__clock")?.textContent;
+      const clock = () => document.querySelector(".lanstage-frame__clock")?.textContent;
       expect(clock()).toBe("12:00");
-      expect(document.querySelector(".canccu-frame__date")?.textContent).toBe("Thu 1 Jan");
+      expect(document.querySelector(".lanstage-frame__date")?.textContent).toBe("Thu 1 Jan");
       await vi.advanceTimersByTimeAsync(60_000);
       expect(clock()).toBe("12:01");
     } finally {
@@ -140,8 +140,8 @@ describe("the kiosk check", () => {
         offline: () => good.offline,
       }).start();
       const device = () =>
-        [...document.querySelectorAll(".canccu-selfcheck__row")].find(
-          (li) => li.querySelector(".canccu-selfcheck__name")?.textContent === "Device",
+        [...document.querySelectorAll(".lanstage-selfcheck__row")].find(
+          (li) => li.querySelector(".lanstage-selfcheck__name")?.textContent === "Device",
         )?.className;
       const answered = device();
       await vi.advanceTimersByTimeAsync(5000);
@@ -149,7 +149,7 @@ describe("the kiosk check", () => {
       // No third read while the second is out.
       await vi.advanceTimersByTimeAsync(5000);
       expect(reads).toBe(2);
-      document.querySelector<HTMLButtonElement>("button.canccu-selfcheck__unlock")?.click();
+      document.querySelector<HTMLButtonElement>("button.lanstage-selfcheck__unlock")?.click();
       await vi.advanceTimersByTimeAsync(0);
       expect(reads).toBe(3);
       // The hung read (out since 5 s) gives up with no answer, after the tap's check answered;

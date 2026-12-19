@@ -86,13 +86,13 @@ export function measureFood() {
   const edges = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
   const box = [
     ...document.querySelectorAll(
-      '.canccu-region:not([data-role="ticker"]) > .canccu-widget--food_status',
+      '.lanstage-region:not([data-role="ticker"]) > .lanstage-widget--food_status',
     ),
   ].find((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity === "1");
   if (box === undefined) return null;
   const region = box.parentElement;
   let frame = null;
-  if (region.classList.contains("canccu-cue")) {
+  if (region.classList.contains("lanstage-cue")) {
     const a = getComputedStyle(region, "::after");
     const r = region.getBoundingClientRect();
     const at = (v) => parseFloat(v) || 0;
@@ -103,7 +103,7 @@ export function measureFood() {
       bottom: r.bottom - at(a.bottom),
     };
   }
-  const qr = document.querySelector(".canccu-region--venue_rail-2 > .canccu-widget");
+  const qr = document.querySelector(".lanstage-region--venue_rail-2 > .lanstage-widget");
   const texts = [];
   const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
@@ -171,7 +171,7 @@ export function judgeFood(m) {
 
 /** The check on a page drawing the food box: thrown, so the view or the shot fails with it. */
 export async function foodFits(page) {
-  await page.locator(".canccu-widget--food_status .canccu-widget__row").first().waitFor();
+  await page.locator(".lanstage-widget--food_status .lanstage-widget__row").first().waitFor();
   // The cue's pop (0.6 s) and the box's fade-in are over, and the fit (fit.ts) has measured it.
   // The rail takes turns, so the box may leave while we wait: measure as soon as it is drawn
   // and settled, and look again for a turn that moved on, never judge a box that is not there.
@@ -187,9 +187,9 @@ export async function foodFits(page) {
 }
 
 /** A storyboard's message card on air in the hero (Moments' Pizza order open story). */
-const HERO_CARD = '.canccu-region[data-role="hero"] > .canccu-widget--title_card.canccu-is-claim';
+const HERO_CARD = '.lanstage-region[data-role="hero"] > .lanstage-widget--title_card.lanstage-is-claim';
 /** Pizza is here: the `pizza` rule's poster, full screen only since #1184 (frame r5-01). */
-const FULL_HERE = '.canccu-region[data-role="full"] > .canccu-widget--announcement.canccu-is-claim';
+const FULL_HERE = '.lanstage-region[data-role="full"] > .lanstage-widget--announcement.lanstage-is-claim';
 
 /**
  * The room's screen at the order's `step` (the pizza shots), ready for its shot. The hero first:
@@ -218,7 +218,7 @@ export async function roomReady(page, step) {
   // still covers the box.
   const box = page
     .locator(
-      '.canccu-region:not([data-role="ticker"]) > .canccu-widget--food_status .canccu-widget__row',
+      '.lanstage-region:not([data-role="ticker"]) > .lanstage-widget--food_status .lanstage-widget__row',
     )
     .first();
   // Pizza is here covers the food box for its whole time on air (#787 D7, one place at a time):

@@ -3,8 +3,8 @@
  * the floor, one tap each, below the zones. Each opens the page that already does it (the agenda's
  * Delay page, the Ticker tab, Content's Push now), so nothing here acts on its own.
  */
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AgendaItem } from "../compose/widgets.js";
 import { STUDIO } from "./views.js";
 import type { ViewContext } from "./views.js";
@@ -28,7 +28,7 @@ export function runningNow(items: readonly AgendaItem[] | null, nowMs: number): 
 }
 
 const link = (href: string, label: string): Html =>
-  html`<a class="canccu-button canccu-button--secondary" href="${href}">${label}</a>`;
+  html`<a class="lanstage-button lanstage-button--secondary" href="${href}">${label}</a>`;
 
 export function quickActions(c: ViewContext, running: AgendaItem | null): Html | "" {
   const { t } = c;
@@ -37,7 +37,7 @@ export function quickActions(c: ViewContext, running: AgendaItem | null): Html |
     actions.push(
       running === null
         ? html`${link("/agenda/", t("live.delay_now"))}
-            <p class="canccu-small canccu-muted">${t("live.delay_none")}</p>`
+            <p class="lanstage-small lanstage-muted">${t("live.delay_none")}</p>`
         : link(`/agenda/items/${encodeURIComponent(running.id)}/delay`, t("live.delay_now")),
     );
   }
@@ -46,8 +46,8 @@ export function quickActions(c: ViewContext, running: AgendaItem | null): Html |
   if (c.rights.has("screen.push.write"))
     actions.push(link(`${STUDIO}content#push`, t("live.push_now")));
   if (actions.length === 0) return "";
-  return html`<section class="canccu-card canccu-studio-quick">
-    <h2 class="canccu-card__title">${t("live.quick")}</h2>
-    <div class="canccu-studio-quick__actions">${actions}</div>
+  return html`<section class="lanstage-card lanstage-studio-quick">
+    <h2 class="lanstage-card__title">${t("live.quick")}</h2>
+    <div class="lanstage-studio-quick__actions">${actions}</div>
   </section>`;
 }

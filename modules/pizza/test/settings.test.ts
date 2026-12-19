@@ -1,6 +1,6 @@
 /** The event's food settings as pizza reads them: each falls back to its default when not valid. */
 import { describe, expect, it } from "vitest";
-import type { SettingsClient } from "@canccu/kit";
+import type { SettingsClient } from "@lanstage/kit";
 import { DEFAULT_SETTINGS, settingsReader } from "../src/settings.js";
 
 const client = (values: Record<string, unknown>) =>

@@ -31,7 +31,7 @@ tags:
   - name: internal
     description: Module paths on the stack's internal network; the edge Caddy never routes them.
   - name: dev
-    description: Only on a dev server (`CANCCU_VERSION` `dev`); 404 everywhere else.
+    description: Only on a dev server (`LANSTAGE_VERSION` `dev`); 404 everywhere else.
 security:
   - session: []
 paths:
@@ -370,7 +370,7 @@ paths:
       summary: A minute-long token for a command in Discord to act as its person
       description: |
         The acting token (admin.md, The acting token). Only the bot may call it, with its service identity
-        and the bot-admin key in `x-canccu-bot-admin-key` (`CANCCU_BOT_ADMIN_KEY`, held by the admin and bot
+        and the bot-admin key in `x-lanstage-bot-admin-key` (`LANSTAGE_BOT_ADMIN_KEY`, held by the admin and bot
         containers only); any other caller, or a missing or wrong key, is 403 `service_forbidden`. The token
         is for this tenant, the user whose Discord id is given, and one module; admin keeps only its SHA-256.
         Internal network only.
@@ -378,7 +378,7 @@ paths:
         - {}
       parameters:
         - $ref: "#/components/parameters/TenantIdQuery"
-        - name: x-canccu-bot-admin-key
+        - name: x-lanstage-bot-admin-key
           in: header
           required: true
           schema:
@@ -408,7 +408,7 @@ paths:
                 properties:
                   token:
                     type: string
-                    description: Sent to the module in `x-canccu-acting`, beside the bot's service identity.
+                    description: Sent to the module in `x-lanstage-acting`, beside the bot's service identity.
                   expires_at:
                     type: string
                     format: date-time
@@ -437,7 +437,7 @@ paths:
       operationId: getActingSession
       summary: The session an acting token stands for, to the module it names
       description: |
-        What `GET /api/admin/session` answers for a cookie, for an acting token in `x-canccu-acting` (admin.md,
+        What `GET /api/admin/session` answers for a cookie, for an acting token in `x-lanstage-acting` (admin.md,
         The acting token): the person, their rights cut to the token's module, the token's `expires_at`, and
         `superadmin` false. The calling module, by its service identity, must be the token's module, and
         `tenant_id` its tenant; otherwise, and for an unknown or expired token or a person removed since,
@@ -446,7 +446,7 @@ paths:
         - {}
       parameters:
         - $ref: "#/components/parameters/TenantIdQuery"
-        - name: x-canccu-acting
+        - name: x-lanstage-acting
           in: header
           required: true
           schema:
@@ -472,7 +472,7 @@ paths:
       operationId: getSession
       summary: The signed-in user and their rights
       description: |
-        Modules check rights by calling this with the user's `canccu_session` cookie and looking for the
+        Modules check rights by calling this with the user's `lanstage_session` cookie and looking for the
         right in `rights`. The kit wraps this call.
       responses:
         "200":
@@ -581,7 +581,7 @@ paths:
       operationId: listSignInProviders
       summary: The enabled sign-in providers
       description: |
-        On the central sign-in host. The providers in `CANCCU_SIGN_IN_PROVIDERS`, in that order, so the sign-in page
+        On the central sign-in host. The providers in `LANSTAGE_SIGN_IN_PROVIDERS`, in that order, so the sign-in page
         shows one choice per provider without naming any itself. No session.
       security: []
       responses:
@@ -602,8 +602,8 @@ paths:
         On the central sign-in host, from its sign-in page. Answers where to send the browser: for `discord`
         Discord's authorize URL with the minimal scopes (`identify`; #52), the redirect URI below and a single-use
         `state` with PKCE, kept server-side with `return_to`. The 200 also sets the flow cookie
-        (contracts/admin.md, Sign-in providers): `__Host-canccu_sign_in` over HTTPS (Secure, Path=/, no Domain;
-        `canccu_sign_in` on plain http), HttpOnly, SameSite=Lax, living as long as the `state`; only its hash is
+        (contracts/admin.md, Sign-in providers): `__Host-lanstage_sign_in` over HTTPS (Secure, Path=/, no Domain;
+        `lanstage_sign_in` on plain http), HttpOnly, SameSite=Lax, living as long as the `state`; only its hash is
         kept with the `state`. The origin check stops another site from starting a sign-in in the browser; the
         flow cookie stops a callback URL that someone else started from signing this browser in. No session.
       security: []
@@ -757,7 +757,7 @@ paths:
       operationId: devSignIn
       summary: Dev only, on the tailnet - a session as a simulated user, the Test crew or an existing user
       description: |
-        admin.md, Dev only: sign-in for dev tools. 404 `not_found` unless `CANCCU_VERSION` is `dev`; 403
+        admin.md, Dev only: sign-in for dev tools. 404 `not_found` unless `LANSTAGE_VERSION` is `dev`; 403
         `not_on_tailnet` unless the address Caddy forwards is on the tailnet.
       security:
         - {}
@@ -804,7 +804,7 @@ paths:
       summary: Dev only - the same sign-in for the tournament's test run
       description: |
         As `POST /api/admin/dev/sessions`, for the tournament's service identity only (any other module is 403
-        `service_forbidden`). 404 `not_found` unless `CANCCU_VERSION` is `dev`. Internal network only.
+        `service_forbidden`). 404 `not_found` unless `LANSTAGE_VERSION` is `dev`. Internal network only.
       security:
         - {}
       requestBody:
@@ -852,10 +852,10 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: >-
         Opaque session id, stored in Postgres. Set by sign-in (issue #10). From the central sign-in host (#52) on,
-        over HTTPS the cookie is `__Host-canccu_session` (Secure, Path=/, no Domain); plain-http stacks keep this name
+        over HTTPS the cookie is `__Host-lanstage_session` (Secure, Path=/, no Domain); plain-http stacks keep this name
         (contracts/admin.md, Session and rights).
   parameters:
     TenantIdQuery:
@@ -916,7 +916,7 @@ components:
           schema:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     ServiceUnauthenticated:
-      description: "`service_unauthenticated`: no valid `x-canccu-service` header (an internal path, no session)."
+      description: "`service_unauthenticated`: no valid `x-lanstage-service` header (an internal path, no session)."
       content:
         application/json:
           schema:
@@ -1180,7 +1180,7 @@ components:
           properties:
             session:
               type: string
-              description: The value of the `canccu_session` cookie.
+              description: The value of the `lanstage_session` cookie.
     UserId:
       type: string
       description: The same as `UserId` in tenants.openapi.yaml.

@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from canccu_kit import Event
+from lanstage_kit import Event
 from conftest import Env
 from living_world import item, text, world
 from test_run_of_show import DOORS
 
-from canccu_bot import colors, run_of_show
+from lanstage_bot import colors, run_of_show
 
 
 def at(hhmm: str) -> datetime:

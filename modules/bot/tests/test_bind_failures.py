@@ -10,11 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 import asyncpg
 import httpx
 import pytest
-from canccu_kit import TenantsUnavailable
+from lanstage_kit import TenantsUnavailable
 from conftest import SHARED_ID, Env
 from test_bind import bind, callback, organiser, start, state_of
 
-from canccu_bot import commands
+from lanstage_bot import commands
 
 
 def went_to(r: Any) -> tuple[str, list[str]]:

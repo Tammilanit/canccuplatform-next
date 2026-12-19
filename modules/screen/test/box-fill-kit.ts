@@ -38,7 +38,7 @@ const DASHBOARD = (await fixture("dashboard-state.json")) as State;
  * the CI runner, and the sizes here are measured against the box.
  */
 const FONT = fontFace("level-up", "exo-2-500.woff2", "t-body").then(
-  (face) => `${face}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}`,
+  (face) => `${face}:root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-body";--lanstage-font-display:"t-body"}`,
 ); // prettier-ignore
 
 /** Arcade's display font (modules/theming's press-jersey pair): a whole em a figure, the widest. */
@@ -47,7 +47,7 @@ export const WIDE_FONT = readFile(
 ).then(
   (bytes) =>
     `@font-face{font-family:"t-wide";src:url(data:font/woff2;base64,${bytes.toString("base64")})}` +
-    ':root{--canccu-font-display:"t-wide"}',
+    ':root{--lanstage-font-display:"t-wide"}',
 );
 
 /** The boxes a widget lands in, at 1920 × 1080: the layout, the region's id, role and cells. */
@@ -290,11 +290,11 @@ export const filled = (box: Box, holds: Holds, css = ""): Promise<Filled> =>
 /** The widget the region `id` shows (its claim, else its turn), measured in the page. */
 export function measure(page: Page, id: string): Promise<Omit<Filled, "problems">> {
   return page.evaluate((regionId) => {
-    const region = document.querySelector(`.canccu-region--${regionId}`);
+    const region = document.querySelector(`.lanstage-region--${regionId}`);
     const w =
-      region?.querySelector(":scope > .canccu-widget.canccu-is-claim") ??
-      region?.querySelector(":scope > .canccu-widget.canccu-is-active") ??
-      region?.querySelector(":scope > .canccu-widget");
+      region?.querySelector(":scope > .lanstage-widget.lanstage-is-claim") ??
+      region?.querySelector(":scope > .lanstage-widget.lanstage-is-active") ??
+      region?.querySelector(":scope > .lanstage-widget");
     if (w === null || w === undefined) throw new Error(`the region ${regionId} shows no widget`);
     const cs = getComputedStyle(w);
     const box = w.getBoundingClientRect();
@@ -306,7 +306,7 @@ export function measure(page: Page, id: string): Promise<Omit<Filled, "problems"
     };
     // A box's art, the theme's glow band and the motion layers lie under or over the whole box:
     // they are its ground, not its content.
-    const ground = ".canccu-widget__art, .canccu-widget__band--theme, .canccu-fx-layer";
+    const ground = ".lanstage-widget__art, .lanstage-widget__band--theme, .lanstage-fx-layer";
     const parts: {
       left: number;
       right: number;
@@ -354,7 +354,7 @@ export function measure(page: Page, id: string): Promise<Omit<Filled, "problems"
       }
       return Math.max(gap, hi - reach) / (hi - lo);
     };
-    const unit = parseFloat(getComputedStyle(w).getPropertyValue("--canccu-u"));
+    const unit = parseFloat(getComputedStyle(w).getPropertyValue("--lanstage-u"));
     const whole = parts.every(
       (p) =>
         p.left >= box.left - 1 &&
@@ -382,6 +382,6 @@ export function measure(page: Page, id: string): Promise<Omit<Filled, "problems"
   }, id);
 }
 
-/** The parts whose classes hold `name` (a `canccu-widget__<name>`). */
+/** The parts whose classes hold `name` (a `lanstage-widget__<name>`). */
 export const partsOf = (f: Filled, name: string): Part[] =>
-  f.parts.filter((p) => p.classes.split(/\s+/).includes(`canccu-widget__${name}`));
+  f.parts.filter((p) => p.classes.split(/\s+/).includes(`lanstage-widget__${name}`));

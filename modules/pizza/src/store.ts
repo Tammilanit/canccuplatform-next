@@ -1,5 +1,5 @@
 /** The pizza tables' rows and their reads; writes live with the steps that make them. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type {
   DoneReason,
   ItemKind,

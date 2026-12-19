@@ -59,7 +59,7 @@ describe.skipIf(browser === undefined)("Portrait's type (#984)", { timeout: 180_
   ];
   // #1030: the type scale's whole steps (plan D5). Right now's strip (240 px at 1080) holds its three
   // numbers with their two-line peaks at the title step, not number's 8u, so they step down one.
-  const STEPPED: Record<string, number> = { "right_now stats_full canccu-widget__big": 5.5 };
+  const STEPPED: Record<string, number> = { "right_now stats_full lanstage-widget__big": 5.5 };
   it.each(CASES)(
     "draws %s's %s no smaller than landscape's, whole",
     async (box, type, kind, wideBox) => {

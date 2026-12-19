@@ -4,8 +4,8 @@
  * under the settings rights, saved with `admin.settings.write` through `PUT /api/games/wiki`.
  */
 import type { FastifyInstance } from "fastify";
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
 import { PREFIX, back, formText, missingRight, pageCtx, viaApi } from "./crew-kit.js";
@@ -30,13 +30,13 @@ function state(s: WikiOut): Html {
       </p>`
     : "";
   if (s.main_url === null && s.pattern === null)
-    return html`<p class="canccu-muted">No wiki yet: games show no wiki link until you set one.</p>
+    return html`<p class="lanstage-muted">No wiki yet: games show no wiki link until you set one.</p>
       ${lan}`;
   if (s.pattern === null)
-    return html`<p class="canccu-muted">No pattern: every game links to the wiki's main page.</p>
+    return html`<p class="lanstage-muted">No pattern: every game links to the wiki's main page.</p>
       ${lan}`;
-  return html`<div class="canccu-field gms-pattern">
-      <span class="canccu-field__label" id="gms-found-label"
+  return html`<div class="lanstage-field gms-pattern">
+      <span class="lanstage-field__label" id="gms-found-label"
         >${s.pattern_typed ? "Pattern typed" : "Pattern found"}</span
       ><output class="gms-found" aria-labelledby="gms-found-label">${bare(s.pattern)}</output>
     </div>
@@ -44,34 +44,34 @@ function state(s: WikiOut): Html {
 }
 
 const urlField = (name: string, label: string, value: string | null, hint: string): Html =>
-  html`<div class="canccu-field">
-    <label class="canccu-field__label" for="gms-${name}">${label}</label
+  html`<div class="lanstage-field">
+    <label class="lanstage-field__label" for="gms-${name}">${label}</label
     ><input
-      class="canccu-input"
+      class="lanstage-input"
       id="gms-${name}"
       name="${name}"
       type="url"
       value="${value ?? ""}"
       placeholder="https://"
     />
-    <p class="canccu-field__hint">${hint}</p>
+    <p class="lanstage-field__hint">${hint}</p>
   </div>`;
 
 /** `games` are those offered as the example's game: the event's own, in the page's order. */
 export function wikiCard(s: WikiOut, games: Game[], write: boolean, advanced: boolean): Html {
-  const head = html`<h2 class="canccu-card__title" id="gms-wiki-title">Wiki</h2>
-    <p class="canccu-card__desc">
+  const head = html`<h2 class="lanstage-card__title" id="gms-wiki-title">Wiki</h2>
+    <p class="lanstage-card__desc">
       Each game links to its page in your wiki. Paste any one game's page and the platform finds the
       pattern.
     </p>`;
   if (!write) {
     return html`<section
-      class="canccu-card gms-panel gms-wiki"
+      class="lanstage-card gms-panel gms-wiki"
       id="gms-wiki"
       aria-labelledby="gms-wiki-title"
     >
       ${head}
-      <dl class="canccu-dl">
+      <dl class="lanstage-dl">
         <dt>Wiki main page</dt>
         <dd>${bare(s.main_url) || "None"}</dd>
         <dt>Example game page</dt>
@@ -84,22 +84,22 @@ export function wikiCard(s: WikiOut, games: Game[], write: boolean, advanced: bo
     (g) =>
       html`<option${attrs({ value: g.id, selected: g.id === s.example_game_id })}>${g.name}</option>`,
   );
-  return html`<section class="canccu-card gms-panel gms-wiki" id="gms-wiki" aria-labelledby="gms-wiki-title">${head}
+  return html`<section class="lanstage-card gms-panel gms-wiki" id="gms-wiki" aria-labelledby="gms-wiki-title">${head}
     <form method="post" action="${PREFIX}crew/wiki" class="gms-wiki__form">
       <input type="hidden" name="revision" value="${s.revision}" />
       <div class="gms-wiki__cols">
         <div>${urlField("main_url", "Wiki main page", s.main_url, "The wiki's front page: where a game without its own page links.")}
           ${urlField("example_url", "Example game page", s.example_url, "Any one game's page in the wiki.")}</div>
-        <div><div class="canccu-field"><label class="canccu-field__label" for="gms-example-game">Which game is it?</label>
-          <select class="canccu-input" id="gms-example-game" name="example_game_id"><option value="">Pick the game</option>${options}</select></div>
+        <div><div class="lanstage-field"><label class="lanstage-field__label" for="gms-example-game">Which game is it?</label>
+          <select class="lanstage-input" id="gms-example-game" name="example_game_id"><option value="">Pick the game</option>${options}</select></div>
           ${state(s)}
           <details${attrs({ class: "gms-advanced", open: advanced || s.pattern_typed })}><summary>Type it yourself (advanced)</summary>
-            <div class="canccu-field"><label class="canccu-field__label" for="gms-pattern">Pattern</label>
-              <input class="canccu-input" id="gms-pattern" name="pattern" type="text" value="${s.pattern_typed ? (s.pattern ?? "") : ""}" placeholder="https://wiki.example.org/wiki/{Game_Name}" />
-              <p class="canccu-field__hint">The address of any game's page with {Game_Name} where its name goes.</p></div>
+            <div class="lanstage-field"><label class="lanstage-field__label" for="gms-pattern">Pattern</label>
+              <input class="lanstage-input" id="gms-pattern" name="pattern" type="text" value="${s.pattern_typed ? (s.pattern ?? "") : ""}" placeholder="https://wiki.example.org/wiki/{Game_Name}" />
+              <p class="lanstage-field__hint">The address of any game's page with {Game_Name} where its name goes.</p></div>
           </details></div>
       </div>
-      <div class="canccu-cluster"><button class="canccu-button canccu-button--primary" type="submit">Save the wiki</button></div>
+      <div class="lanstage-cluster"><button class="lanstage-button lanstage-button--primary" type="submit">Save the wiki</button></div>
     </form>
   </section>`;
 }
@@ -115,8 +115,8 @@ export async function readWiki(
 
 /** The panel while the setting cannot be read: the games keep the links they have. */
 export const wikiUnread = (): Html =>
-  html`<section class="canccu-card gms-panel gms-wiki" id="gms-wiki" aria-labelledby="gms-wiki-title">
-    <h2 class="canccu-card__title" id="gms-wiki-title">Wiki</h2>
+  html`<section class="lanstage-card gms-panel gms-wiki" id="gms-wiki" aria-labelledby="gms-wiki-title">
+    <h2 class="lanstage-card__title" id="gms-wiki-title">Wiki</h2>
     ${notice({ kind: "down", title: "The wiki setting can't be read right now", text: "Try again in a minute. Games keep the wiki links they have." })}
   </section>`; // prettier-ignore
 

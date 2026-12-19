@@ -3,4 +3,4 @@
 # key, and no fixed key goes in the repo.
 set -euo pipefail
 # A random 32-byte scalar is a valid P-256 key but for a chance of about 2^-32.
-echo "CANCCU_NOTIFY_VAPID_PRIVATE_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+echo "LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"

@@ -44,7 +44,7 @@ export async function signedIn(
     hasTouch: width < 600,
     isMobile: width < 600,
   });
-  await context.addCookies([{ name: "canccu_session", value: who, url: s.origin }]);
+  await context.addCookies([{ name: "lanstage_session", value: who, url: s.origin }]);
   return context;
 }
 

@@ -84,13 +84,13 @@ async function axisOf(hours: number, css = "") {
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
-  const ticks = await page.$$eval(".canccu-widget--agenda_timeline .canccu-widget__tick", (els) =>
+  const ticks = await page.$$eval(".lanstage-widget--agenda_timeline .lanstage-widget__tick", (els) =>
     els.map((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       const r = range.getBoundingClientRect();
       return {
-        off: el.classList.contains("canccu-widget__tick--off"),
+        off: el.classList.contains("lanstage-widget__tick--off"),
         face: getComputedStyle(el).fontFamily,
         left: r.left,
         right: r.right,
@@ -106,7 +106,7 @@ async function axisOf(hours: number, css = "") {
 describe.skipIf(browser === undefined)("the coming hours' axis stride", { timeout: 60_000 }, () => {
   // The lead's plan-vs-build check (frame 10b): the axis times in the display face.
   it("draws the hours in the display face", async () => {
-    const ticks = await axisOf(3, ':root{--canccu-font-display:"Demo Display"}');
+    const ticks = await axisOf(3, ':root{--lanstage-font-display:"Demo Display"}');
     expect(ticks.map((t) => t.face)).toEqual(ticks.map(() => '"Demo Display"'));
   });
 

@@ -1,16 +1,16 @@
-# @canccu/kit (TypeScript)
+# @lanstage/kit (TypeScript)
 
-Shared plumbing for platform modules, following [contracts/admin.md](../../contracts/admin.md) and [contracts/tenants.md](../../contracts/tenants.md): event bus, `/health`, settings client, rights check, error body, JSON logging and tenancy. The core has no web framework. Two small adapters connect it to one: `@canccu/kit/fastify` and `@canccu/kit/web` (Web `Request` → `Response`: Hono and any fetch-style server).
+Shared plumbing for platform modules, following [contracts/admin.md](../../contracts/admin.md) and [contracts/tenants.md](../../contracts/tenants.md): event bus, `/health`, settings client, rights check, error body, JSON logging and tenancy. The core has no web framework. Two small adapters connect it to one: `@lanstage/kit/fastify` and `@lanstage/kit/web` (Web `Request` → `Response`: Hono and any fetch-style server).
 
 ## Install (from a module)
 
 ```json
-{ "dependencies": { "@canccu/kit": "file:../../packages/kit-ts" } }
+{ "dependencies": { "@lanstage/kit": "file:../../packages/kit-ts" } }
 ```
 
-`npm install` builds the kit (`prepare`). Node 22.13+, ESM only. Fastify is an optional peer: install it in the module if you use `@canccu/kit/fastify`.
+`npm install` builds the kit (`prepare`). Node 22.13+, ESM only. Fastify is an optional peer: install it in the module if you use `@lanstage/kit/fastify`.
 
-The kit reads `CANCCU_MODULE`, `CANCCU_VERSION`, `CANCCU_VALKEY_URL` and `CANCCU_ADMIN_URL`; `loadConfig()` throws at start and names any that is missing. `serviceKeyFromEnv()` reads `CANCCU_SERVICE_KEY` and `SecretBox.fromEnv()` reads `CANCCU_SECRETS_KEY` and `CANCCU_SECRETS_KEYS_RETIRED`, each throwing `ConfigError` the same way.
+The kit reads `LANSTAGE_MODULE`, `LANSTAGE_VERSION`, `LANSTAGE_VALKEY_URL` and `LANSTAGE_ADMIN_URL`; `loadConfig()` throws at start and names any that is missing. `serviceKeyFromEnv()` reads `LANSTAGE_SERVICE_KEY` and `SecretBox.fromEnv()` reads `LANSTAGE_SECRETS_KEY` and `LANSTAGE_SECRETS_KEYS_RETIRED`, each throwing `ConfigError` the same way.
 
 ## Usage
 
@@ -29,7 +29,7 @@ import {
   serviceKeyFromEnv,
   valkeyCheck,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 
 const config = loadConfig();
 const log = createLogger(config.module); // JSON lines on stdout
@@ -40,7 +40,7 @@ const admin = new AdminClient(config.adminUrl);
 // Bus: publish a tenant event to t:<tenant>:events:<module> (trimmed to ~10000 entries)
 await withTenant("demo", () => bus.publish("screen.slide.shown", { slide: 3 }, { version: 1 }));
 
-// Service identity: signs calls to other modules' /internal/ paths (CANCCU_SERVICE_KEY)
+// Service identity: signs calls to other modules' /internal/ paths (LANSTAGE_SERVICE_KEY)
 const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
 
 // Settings, per tenant: read on GET /internal/admin/settings/<module>?tenant_id=, then follow
@@ -52,8 +52,8 @@ await withTenant("demo", async () => {
   const rotation = settings.get("rotation_seconds", 10);
 });
 
-// Rights: checks the canccu_session cookie against GET /api/admin/session, cached ≤ 30 s.
-// With `service`, an acting token (x-canccu-acting) beside the bot's service identity is the
+// Rights: checks the lanstage_session cookie against GET /api/admin/session, cached ≤ 30 s.
+// With `service`, an acting token (x-lanstage-acting) beside the bot's service identity is the
 // person's, for the tenant in scope: rights.fromHeaders(name => …), requireRight and withRight
 // take it (contracts/admin.md, The acting token); never cached, refused without the bot's identity
 const rights = new RightsChecker(admin, { service });
@@ -81,7 +81,7 @@ const health = createHealth({
 
 ```ts
 import Fastify from "fastify";
-import { install, requireRight } from "@canccu/kit/fastify";
+import { install, requireRight } from "@lanstage/kit/fastify";
 
 const app = Fastify();
 install(app, { health }); // /health, error body for every non-2xx, X-Correlation-Id, origin check
@@ -93,7 +93,7 @@ app.post("/slides", { preHandler: requireRight(rights, "screen.slides.edit") }, 
 ### Web (Hono, fetch handlers)
 
 ```ts
-import { healthHandler, withKit, withRight } from "@canccu/kit/web";
+import { healthHandler, withKit, withRight } from "@lanstage/kit/web";
 
 app.get("/health", (c) => healthHandler(health)(c.req.raw));
 // session is Session | null: null when a module signs the request (with { service })
@@ -120,14 +120,14 @@ import {
   tenantKey,
   tenantFile,
   checkInfoAccess,
-} from "@canccu/kit";
-import { installTenancy } from "@canccu/kit/fastify";
+} from "@lanstage/kit";
+import { installTenancy } from "@lanstage/kit/fastify";
 
 const tenants = new TenantResolver({
-  tenantsUrl: process.env.CANCCU_TENANTS_URL ?? "",
+  tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "",
   platformHosts: [
-    process.env.CANCCU_SIGNIN_HOSTNAME,
-    process.env.CANCCU_SUPERADMIN_HOSTNAME,
+    process.env.LANSTAGE_SIGNIN_HOSTNAME,
+    process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
   ].filter((h): h is string => !!h),
 });
 install(app, { health });
@@ -151,20 +151,20 @@ bus.subscribe(["tenants"], (event) => tenants.handleEvent(event)); // drop the r
 ```
 
 - **Context:** `withTenant(id, fn)`, `currentTenant()`, `requireTenant()` (throws `NoTenant`, a bug, never a user error).
-- **Postgres:** `tenantTransaction` sets the tenant with `set_config('canccu.tenant', id, true)` (SET LOCAL) inside one transaction, never per connection. Migrations write `TENANT_COLUMN_SQL` (the column defaults to the setting) and `rlsSql(table)` (RLS enabled, forced, and the policy); with no tenant set a query sees nothing and an insert fails. `checkAppRole(client)` refuses to start as a superuser or BYPASSRLS role, which RLS does not bind. `scripts/check-tenancy` lints the migrations ([docs/ci.md](../../docs/ci.md#tenancy)).
+- **Postgres:** `tenantTransaction` sets the tenant with `set_config('lanstage.tenant', id, true)` (SET LOCAL) inside one transaction, never per connection. Migrations write `TENANT_COLUMN_SQL` (the column defaults to the setting) and `rlsSql(table)` (RLS enabled, forced, and the policy); with no tenant set a query sees nothing and an insert fails. `checkAppRole(client)` refuses to start as a superuser or BYPASSRLS role, which RLS does not bind. `scripts/check-tenancy` lints the migrations ([docs/ci.md](../../docs/ci.md#tenancy)).
 - **Names:** `tenantStream(module)` → `t:<tenant>:events:<module>`, `platformStream(module)` → `events:<module>`, `tenantKey(module, …parts)` → `t:<tenant>:<module>:…`, `platformKey(module, …parts)` → `<module>:…` (a key that spans every event by design, such as screen's render queue; ids and times only, never an event's content; modules `t` and `events` refused), `tenantFile(module, path)` → `/files/<tenant>/<module>/<path>` (refuses `..`), `platformFilesDir(module)` → `/files/_platform/<module>/`. Modules spell no raw keys.
 - **Bus:** `publish` uses the current tenant (or `{ tenant }`); without one it throws `NoTenant`. Platform events need `{ platform: true }`, and only a module whose contract says so emits them. A consumer drops a message whose `tenant` does not match its stream. A handler that throws runs again in place, 500 ms later and doubling (up to 10 s), five times in all (`handlerTries`, `retryMs`); then the event is logged as `event skipped after failed handler` and skipped, so one bad event cannot stop the stream. Later events of that subscription wait meanwhile, and a handler may see the same event more than once, so handlers must be idempotent.
-- **Resolution:** `TenantResolver` asks `GET /internal/tenants/resolve?host=` and caches the answer, for at most 10,000 hosts, for 30 s or until a tenants event (any tenants event also drops cached unknown hosts). An unknown host is 404 `not_found` with no detail; the platform's own hostnames return `{ kind: "platform" }` (adapters answer 404 unless `platformHosts: "serve"`). A module that installs tenancy on its whole app rather than on a plugin names its module paths in `servicePrefix` (`/internal/screen/`): those resolve no tenant from the Host, since another module calls them by service name, and need `installServiceIdentity`. The IP-mode demo stack (`ipMode: { version }`) serves only the `demo` tenant, only on an IP literal and only while the version is `dev`; it asks `GET /internal/tenants/ip-mode`. `byId(tenantId)` asks `GET /internal/tenants/tenants/{tenant_id}` for another event's context in every status (`null` for an unknown id, that is a 404; any other failure is `TenantsUnavailable`, as in kit-py), uncached, only for actions that span events. Env: `CANCCU_TENANTS_URL`, `CANCCU_SIGNIN_HOSTNAME`, `CANCCU_SUPERADMIN_HOSTNAME`.
-- **Access:** `checkScreenAccess` (device token; with `screen_access: restricted`, or none given, also the venue address unless the emergency switch is off until `disabled_until`; 401 `device_unknown`, 403 `venue_ip_refused`), `newDeviceToken`, `hashDeviceToken` and `deviceTokenMatches` (store only the hash), `checkInfoAccess` (the info-page mode), `checkAdminAccess` (`admin_access`: venue or Tailscale, `CANCCU_TAILSCALE_CIDRS`). `clientIp` is the address Caddy forwards (Fastify `trustProxy` set to Caddy only).
+- **Resolution:** `TenantResolver` asks `GET /internal/tenants/resolve?host=` and caches the answer, for at most 10,000 hosts, for 30 s or until a tenants event (any tenants event also drops cached unknown hosts). An unknown host is 404 `not_found` with no detail; the platform's own hostnames return `{ kind: "platform" }` (adapters answer 404 unless `platformHosts: "serve"`). A module that installs tenancy on its whole app rather than on a plugin names its module paths in `servicePrefix` (`/internal/screen/`): those resolve no tenant from the Host, since another module calls them by service name, and need `installServiceIdentity`. The IP-mode demo stack (`ipMode: { version }`) serves only the `demo` tenant, only on an IP literal and only while the version is `dev`; it asks `GET /internal/tenants/ip-mode`. `byId(tenantId)` asks `GET /internal/tenants/tenants/{tenant_id}` for another event's context in every status (`null` for an unknown id, that is a 404; any other failure is `TenantsUnavailable`, as in kit-py), uncached, only for actions that span events. Env: `LANSTAGE_TENANTS_URL`, `LANSTAGE_SIGNIN_HOSTNAME`, `LANSTAGE_SUPERADMIN_HOSTNAME`.
+- **Access:** `checkScreenAccess` (device token; with `screen_access: restricted`, or none given, also the venue address unless the emergency switch is off until `disabled_until`; 401 `device_unknown`, 403 `venue_ip_refused`), `newDeviceToken`, `hashDeviceToken` and `deviceTokenMatches` (store only the hash), `checkInfoAccess` (the info-page mode), `checkAdminAccess` (`admin_access`: venue or Tailscale, `LANSTAGE_TAILSCALE_CIDRS`). `clientIp` is the address Caddy forwards (Fastify `trustProxy` set to Caddy only).
 - **Event files** (#949; contracts/tenants.md, Event storage): `eventFiles(tenantsUrl, service, { root, log })` for a module whose uploads may move to the event's own bucket. Write the file as before (reserve, write, rename), then `offer(path, bytes)` (a failure is logged; the file stays local). `open(path)` reads the local file, else the bucket copy through tenants' `read-url` at the address tenants checked, never following a redirect (`null` when it is in neither, 503 `storage_unavailable` when the bucket cannot be reached). `remove(path)` → `{ localBytes }` (0 for a file in the bucket, which tenants deletes there); release what was reserved, as before: tenants counts a moved file's bytes again when it is forgotten. `localCopy(path)` downloads a moved file to `tmp/remote-…` for a job, which deletes it. `reofferAll()` offers every file again except `tmp/`, the hourly repair for a lost offer.
-- **Leak tests** (`@canccu/kit/testing`): `assertTenantIsolation({ seed, read })` seeds a marker per tenant and fails with `TenantLeak` if one tenant reads the other's, or if a tenant cannot read its own (the test would prove nothing). For a consumer, seed with `deliverAs(handler, tenantEvent(tenant, type, data))`.
+- **Leak tests** (`@lanstage/kit/testing`): `assertTenantIsolation({ seed, read })` seeds a marker per tenant and fails with `TenantLeak` if one tenant reads the other's, or if a tenant cannot read its own (the test would prove nothing). For a consumer, seed with `deliverAs(handler, tenantEvent(tenant, type, data))`.
 
 ## Service identity
 
-Internal paths (`/internal/<module>/…`) take no session; modules prove they belong to the stack with the header `x-canccu-service`: `v1.<caller>.<audience>.<expires>.<HMAC-SHA256>`, valid for 60 s and for one audience only. Every module holds the same key, `CANCCU_SERVICE_KEY` (at least 32 characters; a `local-only` placeholder runs only while `CANCCU_VERSION` is `dev`), so it proves "a module of this stack", not which one beyond honesty.
+Internal paths (`/internal/<module>/…`) take no session; modules prove they belong to the stack with the header `x-lanstage-service`: `v1.<caller>.<audience>.<expires>.<HMAC-SHA256>`, valid for 60 s and for one audience only. Every module holds the same key, `LANSTAGE_SERVICE_KEY` (at least 32 characters; a `local-only` placeholder runs only while `LANSTAGE_VERSION` is `dev`), so it proves "a module of this stack", not which one beyond honesty.
 
 ```ts
-import { installServiceIdentity, requireRight } from "@canccu/kit/fastify";
+import { installServiceIdentity, requireRight } from "@lanstage/kit/fastify";
 
 const service = new ServiceIdentity({ module: "pizza", key: serviceKeyFromEnv() });
 await fetch(`${tenantsUrl}/internal/tenants/…`, { headers: service.headers("tenants") });
@@ -181,14 +181,14 @@ app.get("/orders", { preHandler: requireRight(rights, "pizza.orders.read", { ser
 `SecretBox` seals secrets at rest (bot tokens, provider keys) with AES-256-GCM: `cs1.<key version>.<nonce>.<ciphertext>`, the same format as kit-py.
 
 ```ts
-const box = SecretBox.fromEnv(); // CANCCU_SECRETS_KEY=<version>:<base64 of 32 bytes>
+const box = SecretBox.fromEnv(); // LANSTAGE_SECRETS_KEY=<version>:<base64 of 32 bytes>
 const aad = `bot:token:${tenant}:${applicationId}`; // binds the value to its row
 const sealed = box.seal(token, aad);
 const plain = box.openText(sealed, aad); // SecretUndecryptable on any mismatch (a bug, never shown)
 if (box.needsRotation(sealed)) await save(box.rotate(sealed, aad));
 ```
 
-Rotation: make the new key current and list the old one in `CANCCU_SECRETS_KEYS_RETIRED` (`<version>:<key>,…`) until every value is re-sealed.
+Rotation: make the new key current and list the old one in `LANSTAGE_SECRETS_KEYS_RETIRED` (`<version>:<key>,…`) until every value is re-sealed.
 
 ## Event pages: CSP and origin check
 
@@ -209,7 +209,7 @@ The kit writes nothing to disk. Its only in-memory items are the rights cache (�
 
 ## Tests for modules
 
-`@canccu/kit/testing` exports `MemoryStreamStore`, an in-memory `StreamStore` that records every `xadd` call, and `requireTestDatabase(client)`, which rejects unless the client is connected to a database whose name ends in `_test`; module tests call it before they drop or empty tables ([docs/ci.md](../../docs/ci.md#modules)). `findStoredValues(client, { tablePrefix, values })` is the privacy sweep: it reads every text, varchar, char, json and jsonb column (and arrays of them) of the module's tables from `information_schema` and answers each table and column that still holds one of the values, case-insensitively, so a privacy delete test covers a column added later without anyone editing it; the client must see every row (a superuser or BYPASSRLS).
+`@lanstage/kit/testing` exports `MemoryStreamStore`, an in-memory `StreamStore` that records every `xadd` call, and `requireTestDatabase(client)`, which rejects unless the client is connected to a database whose name ends in `_test`; module tests call it before they drop or empty tables ([docs/ci.md](../../docs/ci.md#modules)). `findStoredValues(client, { tablePrefix, values })` is the privacy sweep: it reads every text, varchar, char, json and jsonb column (and arrays of them) of the module's tables from `information_schema` and answers each table and column that still holds one of the values, case-insensitively, so a privacy delete test covers a column added later without anyone editing it; the client must see every row (a superuser or BYPASSRLS).
 
 ## Check
 
@@ -221,13 +221,13 @@ CI runs the same commands through `scripts/check-module packages/kit-ts`, with t
 
 ## Integration test
 
-The store and bus run against the real Valkey from the Compose stack: publish with MAXLEN (exact and `~`), subscribe, dedupe of an entry added twice, and tenant streams found by `scan` and read per tenant. Row-level security runs against the real Postgres, as a plain app role the test creates (a superuser bypasses RLS). Each test is skipped unless `CANCCU_VALKEY_URL` or `CANCCU_DATABASE_URL` is set, so the check above stays offline.
+The store and bus run against the real Valkey from the Compose stack: publish with MAXLEN (exact and `~`), subscribe, dedupe of an entry added twice, and tenant streams found by `scan` and read per tenant. Row-level security runs against the real Postgres, as a plain app role the test creates (a superuser bypasses RLS). Each test is skipped unless `LANSTAGE_VALKEY_URL` or `LANSTAGE_DATABASE_URL` is set, so the check above stays offline.
 
 ```sh
 docker compose -f ../../deploy/compose.yml -f ../../deploy/compose.test.yml up -d --wait valkey postgres
-# canccu_test is made once, as in docs/ci.md#modules (Locally)
-CANCCU_VALKEY_URL=redis://127.0.0.1:6379 \
-CANCCU_DATABASE_URL=postgres://canccu:canccu-local-only@127.0.0.1:5432/canccu_test \
+# lanstage_test is made once, as in docs/ci.md#modules (Locally)
+LANSTAGE_VALKEY_URL=redis://127.0.0.1:6379 \
+LANSTAGE_DATABASE_URL=postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test \
   npx vitest run test/valkey.integration.test.ts test/postgres.integration.test.ts
 docker compose -f ../../deploy/compose.yml -f ../../deploy/compose.test.yml down
 ```

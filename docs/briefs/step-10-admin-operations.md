@@ -68,7 +68,7 @@ The lead's reading of the product owner's note on U3, accepted with this plan. I
 Against the pack's recommendations and flows:
 - **P4 A2:** step 10 closes on alerts, Discord, fixes and the crew desk. **The next event** and **venues** go to the Go-public track's order (epic #166), after tenants issue 150 and superadmin issue 52; their tickets are written below, marked for the Go-public track, with those two as their blockers. The gate's slot 4 moves with the next event. The [proposed issue changes](#proposed-issue-changes) and the [order sketch](#order-a-sketch-for-the-planner) below are replaced by this plan's.
 - **U13 B:** the copy from the last event is a **server job** in admin: progress per part, safe to close the tab, retry of a failed part; one additive admin endpoint replaces "the admin client then runs each module's clone". The tournament's own copy page stays for copying one cup.
-- **D10 B:** the fenced **`ops` sidecar** is the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `canccu.part`; admin calls it on the internal network with its service identity; superadmin only.
+- **D10 B:** the fenced **`ops` sidecar** is the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `lanstage.part`; admin calls it on the internal network with its service identity; superadmin only.
 - **U2 B:** event crew see **the event's facts** (its screens, its bot, its food, its storage) and **one coarse platform word** (ok, slow, down; D18 A: the worst of the parts the event's switched-on modules use). The built Health's every-part list moves to the superadmin's Stack health.
 - **U3 B:** alerts go to the event's **alert channel**, and **one role** is mentioned on Down; both are bot purposes (D4). Under the alert window above.
 - **E8 A:** a **manual restart while an event is live** warns with each live event and what runs there (a takeover, an emergency, a cast, a tournament session on the screens) and asks for the part's **typed name**; an **automatic** one is blocked and says so once, as a timeline entry.
@@ -138,7 +138,7 @@ Added on 2026-12-10, a second round with the product owner ([decisions.md](step-
   - [ ] The bot consumes `admin.alert.*` and posts **one living message per incident** in the `alerts` purpose's channel, edited in place, reminders as replies, the `alert_role` purpose's role mentioned on Down only (U3 B, L4, D4; bot contract, additive: two purposes). Nothing is posted for an alert outside the window; the one message when the window opens is a normal first post.
   - [ ] **Acknowledge** and **Mute 1 h** buttons on the bot's signed ids, acting through an acting token for module `admin` on admin's ack and mute (U4, D5, L5); an unknown user gets the built sign-in answer (E13).
   - [ ] **Platform alerts** to the platform binding (O6, bot contract, additive), as soon as the superadmin sign-in ticket has merged.
-  - [ ] **The webhook fallback** per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button "Open in admin" (D6, E1); `CANCCU_PLATFORM_ALERT_WEBHOOK` asked by `setup/install`; "not delivered" and retries every 5 min, the recovery included (E2); message caps (O3).
+  - [ ] **The webhook fallback** per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button "Open in admin" (D6, E1); `LANSTAGE_PLATFORM_ALERT_WEBHOOK` asked by `setup/install`; "not delivered" and retries every 5 min, the recovery included (E2); message caps (O3).
   - [ ] **`/platform status`:** the event's view and the stack's, private answers (U16).
   - [ ] Admin's `ci/stack-smoke.sh` runs the gate's slot 1 against the built `fake-discord` (O5, P3).
 - **Out of scope:** the kinds, their rules and the window's logic (alerts and incidents); DMs to people on duty (U3 C, U18).
@@ -149,7 +149,7 @@ Added on 2026-12-10, a second round with the product owner ([decisions.md](step-
 #### New · feat(admin,deploy,kit): fixes: the ops sidecar, typed actions and auto-fix
 - **Goal:** the crew and the superadmin fix what is wrong with typed, guarded, audited actions, and the platform fixes the common cases itself first, never in a loop.
 - **Criteria:**
-  - [ ] **The `ops` sidecar** in `deploy/` (D10 B): the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `canccu.part`; admin calls it on the internal network with its service identity; a test that any other verb or container is refused.
+  - [ ] **The `ops` sidecar** in `deploy/` (D10 B): the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `lanstage.part`; admin calls it on the internal network with its service identity; a test that any other verb or container is refused.
   - [ ] **Typed actions** with their right, guard and audit entry: part Restart and Logs (superadmin), screen Identify and Reload (built commands), bot Reconnect (bot contract, additive), Retry of a copy part when the next event lands (D11). No free-text command anywhere.
   - [ ] **The restart guard (E8 A):** a manual restart while any event is live names each live event and what runs there (a takeover, an emergency, a cast, a tournament session on the screens) and needs the part's name typed; an automatic one is blocked and says so once, as a timeline entry, not a state change.
   - [ ] **The three auto-fix rules** on the ported engine with `autorestart.test.ts` as the spec: a cooldown, at most 3 tries in 30 min, then "gave up"; never for a muted subject (E7). Auto-fixes run outside the alert window too; their "gave up" and "blocked" alerts follow the window like every alert.
@@ -266,7 +266,7 @@ More of step 10 is in place than the roadmap's text suggests, and some of it wai
 - **Screen:** device health in Valkey (online within 45 s), `screen.device.online` and `.offline` emitted once across containers (D2, D9), `reload`, `identify` and `test_pattern` (D11), the superadmin device registry (D16); the type scale for every box (#1030).
 - **Tenants:** venues, each event's venue info with "copy again" (U15), the storage quota with its read, the audit write, the lifecycle. Series, support windows and tenants' clone are still #150's.
 - **Tournament:** crew pages, its own clone page, the dev **test-run command** (#1041), which builds, drives and cleans a Test Cup on the dev server, and its cross-module cleanup (#1034). The gate uses it ([test slots](#the-step-10-gate)).
-- **Setup:** the boot unit and firewall (#79), the dev auto-deploy with its rollback, and `setup/install` generating `CANCCU_SERVICE_KEY` (#1062). There is no deploy hold, no backup, no watchdog and no scheduled cleanup on main; the only cleanup is the dev test run's.
+- **Setup:** the boot unit and firewall (#79), the dev auto-deploy with its rollback, and `setup/install` generating `LANSTAGE_SERVICE_KEY` (#1062). There is no deploy hold, no backup, no watchdog and no scheduled cleanup on main; the only cleanup is the dev test run's.
 - **Still not built:** any alert, incident, mute or redaction code; a socket proxy or `ops` sidecar; superadmin sessions (#52, admin fails closed); #150.
 
 So step 10 can start with the alert engine, the event crew's Health and, now that the bot is built, its Discord half. Its superadmin, series and venue pages wait for the Go-public track ([P4](step-10-admin-operations/questions.md#p4-series-and-clone-overlap-with-the-go-public-track), needs you).
@@ -486,7 +486,7 @@ Out of scope: Discord delivery (the next issue); fixes and logs (the fixes issue
 ### New · feat(bot,admin): alerts in Discord, the webhook fallback and `/platform status` (high)
 - [ ] The bot consumes `admin.alert.*` and posts one living message per incident in the `alerts` purpose's channel, edited in place, reminders as replies, the `alert_role` purpose's role mentioned on Down (U3, L4, D4; bot contract, additive: two purposes); the platform binding for platform alerts (O6)
 - [ ] Acknowledge and Mute 1 h buttons on the bot's signed ids, acting through an acting token for module `admin` on admin's public ack and mute (D5, L5); an unknown user gets the built sign-in answer (E13)
-- [ ] The webhook fallback per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button; `CANCCU_PLATFORM_ALERT_WEBHOOK` asked by `setup/install` (D6); not-delivered and retries (E1, E2); message caps (O3)
+- [ ] The webhook fallback per audience as a write-only secret on pizza's reader-key pattern, listed on the Integrations page, with a link button; `LANSTAGE_PLATFORM_ALERT_WEBHOOK` asked by `setup/install` (D6); not-delivered and retries (E1, E2); message caps (O3)
 - [ ] `/platform status`: the event's view and the stack's, private answers (U16)
 - [ ] Admin's `ci/stack-smoke.sh` of the exit criterion against the built `fake-discord` (O5, P3)
 
@@ -494,7 +494,7 @@ Out of scope: Discord delivery (the next issue); fixes and logs (the fixes issue
 No longer blocked: the bot module is built (#121). Out of scope: alert kinds and their rules (the first issue). `setup/install` makes it high on its own.
 
 ### New · feat(admin,deploy,kit): fixes: the ops sidecar, typed actions and auto-fix (high)
-- [ ] The `ops` sidecar in `deploy/`: the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `canccu.part`; admin calls it on the internal network with its service identity (D10)
+- [ ] The `ops` sidecar in `deploy/`: the only container with the Docker socket, through a proxy that allows only `restart`, `inspect` and `logs` of containers labelled `lanstage.part`; admin calls it on the internal network with its service identity (D10)
 - [ ] Typed actions with their right, guard and audit entry: part Restart and Logs (superadmin), screen Identify and Reload (built commands), bot Reconnect (bot contract, additive), Retry of a copy part (D11)
 - [ ] The three auto-fix rules on the ported engine with `autorestart.test.ts` as the spec; the guard reads live takeovers, emergencies, casts and tournament sessions on the screens in every event; "waited", "blocked" and "gave up" as timeline entries (E7, E8)
 - [ ] Redaction in both kits with the legacy tests (D13); the Fixes page and the restart dialog ([mockups 06, 07](step-10-admin-operations/07-fixes.svg)); a part's last 200 lines (D12)

@@ -7,7 +7,7 @@
 import type { ScreenState } from "./state.js";
 
 export function previewMark(root: HTMLElement, state: ScreenState | null): void {
-  let mark = root.querySelector<HTMLElement>(":scope > .canccu-preview-mark");
+  let mark = root.querySelector<HTMLElement>(":scope > .lanstage-preview-mark");
   const preview = state?.preview ?? null;
   if (state === null || preview === null) {
     mark?.remove();
@@ -15,7 +15,7 @@ export function previewMark(root: HTMLElement, state: ScreenState | null): void 
   }
   if (mark === null) {
     mark = document.createElement("div");
-    mark.className = "canccu-preview-mark";
+    mark.className = "lanstage-preview-mark";
     mark.setAttribute("role", "status");
     root.append(mark);
   }

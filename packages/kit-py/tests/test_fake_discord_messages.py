@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import httpx
 
-from canccu_kit.testing.discord import FakeDiscord, Intents
+from lanstage_kit.testing.discord import FakeDiscord, Intents
 
 API = "https://discord.test/api/v10"
 

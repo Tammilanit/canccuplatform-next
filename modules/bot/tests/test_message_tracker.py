@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.channels import PublicChannels
-from canccu_bot.message_tracker import counts
-from canccu_bot.perms import SEND_MESSAGES, VIEW_CHANNEL
+from lanstage_bot.channels import PublicChannels
+from lanstage_bot.message_tracker import counts
+from lanstage_bot.perms import SEND_MESSAGES, VIEW_CHANNEL
 
 GUILD = "g"
 

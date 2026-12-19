@@ -3,8 +3,8 @@
  * wiki link and its note, read through the games API as the person may (members only), never
  * stored here. Nothing for a game the catalogue lacks or while games does not answer.
  */
-import { html, noteHtml } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html, noteHtml } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { GameLinks } from "../games.js";
 
 const out = (href: string, label: string): Html =>

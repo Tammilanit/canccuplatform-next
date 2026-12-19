@@ -4,7 +4,7 @@
  * event's series for a clone. As pizza's (modules/pizza/src/people.ts).
  */
 import { request as httpRequest } from "node:http";
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import type { Members, People, Series } from "./http.js";
 
 const TTL_MS = 5 * 60_000;

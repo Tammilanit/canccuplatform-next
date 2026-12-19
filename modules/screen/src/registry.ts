@@ -5,7 +5,7 @@
  * before any sign-in check, so an event's hostname learns nothing about it.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { isTenantId, normalizeHost, withTenant } from "@canccu/kit";
+import { isTenantId, normalizeHost, withTenant } from "@lanstage/kit";
 import type {
   Bus,
   Logger,
@@ -13,7 +13,7 @@ import type {
   SqlClient,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { Audit, AuditEntry } from "./audit.js";
 import { asTenant } from "./db.js";
 import type { Db, DeviceRow } from "./db.js";
@@ -41,7 +41,7 @@ export interface RegistryDeps {
   rights: RightsChecker;
   audit: Audit;
   tenants: TenantResolver;
-  /** `CANCCU_SUPERADMIN_HOSTNAME`; without it the registry answers nowhere. */
+  /** `LANSTAGE_SUPERADMIN_HOSTNAME`; without it the registry answers nowhere. */
   superadminHost?: string;
   log?: Logger;
 }

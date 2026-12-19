@@ -3,7 +3,7 @@
 // the MVP's stat, the finalist intro and the champion with the podium. screen-feed.test.ts has
 // the phases before them.
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,

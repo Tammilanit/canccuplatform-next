@@ -41,7 +41,7 @@ games_surge_reaches() {
     base64 -w0 | tr '+/' '-_' | tr -d '=')
   auth=$(openssl rand 16 | base64 -w0 | tr '+/' '-_' | tr -d '=')
   call POST /api/notify/subscriptions -H "cookie: $COOKIE" -H 'content-type: application/json' \
-    -d "{\"push\": {\"endpoint\": \"https://push.canccu-stack.invalid/games-$(openssl rand -hex 4)\",
+    -d "{\"push\": {\"endpoint\": \"https://push.lanstage-stack.invalid/games-$(openssl rand -hex 4)\",
       \"keys\": {\"p256dh\": \"$p256\", \"auth\": \"$auth\"}}}"
   status_is 201 || return 1
   sub=$(jq -r .id "$TMP/body")
@@ -71,7 +71,7 @@ games_surge_reaches() {
     ON n.tenant_id = d.tenant_id AND n.id = d.notification_id WHERE d.channel = 'push'
     AND n.topic = 'game' AND d.subscription_id = '$sub'"
   for _ in $(seq 30); do
-    "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -tAc "$sql" > "$TMP/body"
+    "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -tAc "$sql" > "$TMP/body"
     grep -qxF "Space Pilots is hot / /games/$GAMES_SURGING" "$TMP/body" && return
     sleep 2
   done

@@ -1,4 +1,4 @@
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   DATABASE_URL,
@@ -175,7 +175,7 @@ describe.skipIf(!DATABASE_URL)("the superadmin's device registry", () => {
     const { id, token } = await pairDevice(h, "alpha.test", "Seen");
     const beat = { state_version: 1, bundle_version: "b1", theme_revision: 1 };
     await call(h, "POST", "/api/screen/device/heartbeat", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: beat,
     });
     expect((await move(id, { current_tenant_id: "beta" })).statusCode).toBe(200);
@@ -233,7 +233,7 @@ describe.skipIf(!DATABASE_URL)("the superadmin's device registry", () => {
       device_id: mirror,
     });
     const probe = await call(h, "GET", "/api/screen/device/_probe", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
     expect(code(probe)).toBe("device_unknown");
     expect((await h.pool.query("SELECT 1 FROM devices WHERE id = $1", [id])).rows).toEqual([]);

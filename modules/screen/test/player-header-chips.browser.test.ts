@@ -45,7 +45,7 @@ const FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-display";--lanstage-font-display:"t-display"}',
 );
 
 /** Daylight's faces as theming serves its pair (events/demo/themes/daylight: space-inter). */
@@ -61,7 +61,7 @@ async function daylightCss(): Promise<string> {
     face("inter-400.woff2", "t-body", 400),
     face("inter-700.woff2", "t-body", 700),
   ]);
-  return `${faces.join("")}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading"}`;
+  return `${faces.join("")}:root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-heading";--lanstage-font-display:"t-heading"}`;
 }
 
 const browser: Browser | undefined = await launch();
@@ -104,11 +104,11 @@ async function header(
     await page.waitForTimeout(200);
     await tick(page, ms);
     return await page.evaluate(() => {
-      const clock = document.querySelector<HTMLElement>(".canccu-widget--clock");
+      const clock = document.querySelector<HTMLElement>(".lanstage-widget--clock");
       const visible = (el: Element) => el.getClientRects().length > 0;
-      const chips = [...(clock?.querySelectorAll<HTMLElement>(".canccu-widget__chip") ?? [])];
+      const chips = [...(clock?.querySelectorAll<HTMLElement>(".lanstage-widget__chip") ?? [])];
       const shown = chips.filter(visible);
-      const time = [...(clock?.querySelectorAll(":scope > .canccu-widget__meta, :scope > .canccu-widget__big") ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0); // prettier-ignore
+      const time = [...(clock?.querySelectorAll(":scope > .lanstage-widget__meta, :scope > .lanstage-widget__big") ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0); // prettier-ignore
       const overlaps = shown.some((c) => {
         const r = c.getBoundingClientRect();
         return time.some((t) => r.right > t.left + 1 && r.left < t.right - 1);
@@ -121,10 +121,10 @@ async function header(
         parts.every((r) => Math.abs(mid(r) - mid(time[time.length - 1] ?? r)) < r.height / 2);
       return {
         oneLine,
-        date: [...(clock?.querySelectorAll(":scope > .canccu-widget__meta") ?? [])].some(visible),
-        shown: shown.map((c) => c.querySelector(".canccu-widget__chip-text")?.textContent ?? ""),
+        date: [...(clock?.querySelectorAll(":scope > .lanstage-widget__meta") ?? [])].some(visible),
+        shown: shown.map((c) => c.querySelector(".lanstage-widget__chip-text")?.textContent ?? ""),
         details: shown.filter((c) =>
-          [...c.querySelectorAll(".canccu-widget__chip-detail")].some(visible),
+          [...c.querySelectorAll(".lanstage-widget__chip-detail")].some(visible),
         ).length,
         overlaps,
       };
@@ -141,7 +141,7 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
 
   it("shows two at a time, nearest first, and turns every 8 s", async () => {
     // Room for two: chips drawn small for the test (the Pulse header has room for one at 1920).
-    const small = ".canccu-widget__chip { font-size: 16px !important; }";
+    const small = ".lanstage-widget__chip { font-size: 16px !important; }";
     const three = [1, 2, 3].map((n) => chip(`Order ${String(n)}`, "20:10", null));
     // The turn follows the server's clock, as every screen of the zone does: the two turns
     // alternate, the nearest two together.
@@ -215,7 +215,7 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       const shown = () =>
         page.evaluate(
           () =>
-            [...document.querySelectorAll<HTMLElement>(".canccu-widget--clock > .canccu-widget__chip")].filter((c) => c.getClientRects().length > 0).length, // prettier-ignore
+            [...document.querySelectorAll<HTMLElement>(".lanstage-widget--clock > .lanstage-widget__chip")].filter((c) => c.getClientRects().length > 0).length, // prettier-ignore
         );
       const before = await shown();
       // New text, same count: the clock is redrawn in place (an identical state draws nothing).
@@ -249,7 +249,7 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
       const date = () =>
         page.evaluate(
           () =>
-            [...document.querySelectorAll(".canccu-widget--clock > .canccu-widget__meta")].filter((m) => m.getClientRects().length > 0).length, // prettier-ignore
+            [...document.querySelectorAll(".lanstage-widget--clock > .lanstage-widget__meta")].filter((m) => m.getClientRects().length > 0).length, // prettier-ignore
         );
       await draw(page, state);
       await tick(page, 0);

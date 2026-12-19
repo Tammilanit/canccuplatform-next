@@ -6,8 +6,8 @@
  * default in its ⋯ menu so the card fits 18rem. A preset the event has not copied yet shows the
  * platform's and is copied when turned on. Built-ins by catalogue number, the event's own A to Z.
  */
-import type { Html } from "@canccu/ui";
-import { html, statusChip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, statusChip } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { Story } from "./model.js";
 import { roundsShort, soundShort, statusOf, triggerShort } from "./picker.js";
@@ -26,7 +26,7 @@ interface Row {
 const post = (action: string, revision: number, label: string, kind = "ghost") =>
   html`<form method="post" action="${PREFIX}storyboards/${action}">
     ${formKey()}<input type="hidden" name="revision" value="${String(revision)}" /><button
-      class="canccu-button canccu-button--${kind} canccu-button--sm"
+      class="lanstage-button lanstage-button--${kind} lanstage-button--sm"
       type="submit"
     >
       ${label}
@@ -54,7 +54,7 @@ function card(r: Row, ctx: PickerCtx, canWrite: boolean, revision: number): Html
       ? item(`${s.key}/reset`, revision, "Reset to default")
       : "",
   ].filter((x) => x !== "");
-  return html`<li class="canccu-card moments-preset">
+  return html`<li class="lanstage-card moments-preset">
     <div class="moments-preset__head">
       ${r.copied ? html`<a href="${PREFIX}storyboards?edit=${s.key}"><strong>${s.name}</strong></a>` : html`<strong>${s.name}</strong>`}
       ${
@@ -63,15 +63,15 @@ function card(r: Row, ctx: PickerCtx, canWrite: boolean, revision: number): Html
           : statusChip("plain", "Off", "It does not play at this event.")
       }
     </div>
-    <span class="canccu-table__sub"
+    <span class="lanstage-table__sub"
       >${number === undefined || number === null ? "" : `${String(number)} · `}${s.triggers.map(triggerShort).join("; ")}</span
     >
-    <span class="canccu-small">${roundsShort(s)} · ♪ ${soundShort(s)}</span>
-    ${status.map((x) => html`<span class="canccu-table__sub">${x}</span>`)}
-    ${r.copied ? "" : html`<span class="canccu-table__sub">not in this event yet: turning it on copies it</span>`}
+    <span class="lanstage-small">${roundsShort(s)} · ♪ ${soundShort(s)}</span>
+    ${status.map((x) => html`<span class="lanstage-table__sub">${x}</span>`)}
+    ${r.copied ? "" : html`<span class="lanstage-table__sub">not in this event yet: turning it on copies it</span>`}
     ${
       canWrite
-        ? html`<div class="canccu-card__foot moments-preset__foot">
+        ? html`<div class="lanstage-card__foot moments-preset__foot">
             ${post(`${s.key}/toggle`, revision, s.enabled ? "Turn off" : "Turn on")}
             ${
               menu.length === 0
@@ -97,11 +97,11 @@ function group(
 ): Html {
   return html`<section class="moments-group">
     <h2 class="moments-group__title">${title}</h2>
-    <p class="canccu-small canccu-muted">${text}</p>
+    <p class="lanstage-small lanstage-muted">${text}</p>
     ${
       rows.length === 0
-        ? html`<p class="moments-group__none canccu-small">${empty}</p>`
-        : html`<ul class="canccu-grid moments-presets">
+        ? html`<p class="moments-group__none lanstage-small">${empty}</p>`
+        : html`<ul class="lanstage-grid moments-presets">
             ${rows.map((r) => card(r, o.ctx, o.canWrite, o.revision))}
           </ul>`
     }
@@ -148,7 +148,7 @@ export function pickerView(o: {
     .sort((a, b) => a.name.localeCompare(b.name, "en"))
     .map((story) => ({ story, copied: true }));
   const actions = o.canWrite
-    ? html`<div class="canccu-cluster">
+    ? html`<div class="lanstage-cluster">
         ${post("new", o.revision, "New storyboard", "secondary")}
         ${post("reset", o.revision, "Reset all to default")}
       </div>`
@@ -167,7 +167,7 @@ export function pickerView(o: {
   });
   const opts = { ctx: o.ctx, canWrite: o.canWrite, revision: o.revision };
   return html`${flash(o.done, o.error)} ${fire} ${actions}
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       Built-ins are copied into the event on first use; a later platform version never changes them.
       A name opens the builder. Duplicate a built-in to edit a copy, or edit it and reset it to
       default later. Turning on a preset that overlaps a built-in rule turns the rule off for this

@@ -12,7 +12,7 @@ import { REVEAL } from "./templates-reveal.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can (tourney.css). */
 const cls = (base: string, field: string, extra = "") => ({
-  class: [t(`${extra}canccu-widget__${base} canccu-widget__${base}--`), f(field)],
+  class: [t(`${extra}lanstage-widget__${base} lanstage-widget__${base}--`), f(field)],
 });
 const title = (...children: TreeNode[]) => el("h1", "tourney-title", children);
 /** A number the look counts up from 0 as the phase comes in (tourney-motion.ts). */
@@ -135,7 +135,7 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
         // The reveal's frames carry their own kickers and heads (#1090).
         not("over_text", not("reveal", el("p", "tourney-over", [f("session.tournament.name"), t(" · "), f("title")]))), // prettier-ignore
         // The takeover arc's stage (#1184): `opening`, `box` or `final`, for the look.
-        el("div", null, [...WINDOW_PHASES, ...AFTER], cls("tourney-stage", "stage", "canccu-widget__tourney-body ")), // prettier-ignore
+        el("div", null, [...WINDOW_PHASES, ...AFTER], cls("tourney-stage", "stage", "lanstage-widget__tourney-body ")), // prettier-ignore
       ],
       cls("tourney", "look"),
     ),

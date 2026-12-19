@@ -1,8 +1,8 @@
 /** The moments API: the running moments and the crew's actions (contracts/moments.md). */
 import type { FastifyInstance } from "fastify";
 import { zoneQueues } from "./queue-data.js";
-import { requireRight } from "@canccu/kit/fastify";
-import type { SqlClient } from "@canccu/kit";
+import { requireRight } from "@lanstage/kit/fastify";
+import type { SqlClient } from "@lanstage/kit";
 import { allClearRequest, emergencyRequest, invalid, spotlightRequest } from "./content.js";
 import { covers } from "./engine.js";
 import type { Engine } from "./engine.js";
@@ -38,7 +38,7 @@ export async function startEmergency(
 ): Promise<Answer> {
   // One per event: the lock makes two concurrent starts take turns, so the second sees the first.
   await c.query(
-    `SELECT pg_advisory_xact_lock(hashtext('moments.emergency:' || current_setting('canccu.tenant', true)))`,
+    `SELECT pg_advisory_xact_lock(hashtext('moments.emergency:' || current_setting('lanstage.tenant', true)))`,
   );
   const running = await runningMoments(c, "class = 'emergency'");
   if (running.length > 0) return failure(409, "emergency_active", "An emergency already runs.");

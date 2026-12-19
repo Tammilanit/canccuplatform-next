@@ -1,41 +1,41 @@
 /*
  * #919's widgets (docs/design/widgets.md): a milestone's card, a new photo popping over its box,
- * and the "starts in" chip inside another box (box-chip.ts). In `canccu-base` like widgets.css, so
+ * and the "starts in" chip inside another box (box-chip.ts). In `lanstage-base` like widgets.css, so
  * a theme restyles any of it. What moves follows the level (step 9 brief, L7): at `none` nothing
  * moves, at `calm` the card is framed and still, at `lively` a sweep of light, at `party` a ring
  * burst as well.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* A milestone: the number big in the display face, what it counts under it. */
-  .canccu-region > .canccu-widget--milestone {
+  .lanstage-region > .lanstage-widget--milestone {
     align-items: center;
     text-align: center;
-    outline: calc(0.5 * var(--canccu-u)) solid var(--canccu-color-accent);
-    outline-offset: calc(-0.5 * var(--canccu-u));
+    outline: calc(0.5 * var(--lanstage-u)) solid var(--lanstage-color-accent);
+    outline-offset: calc(-0.5 * var(--lanstage-u));
   }
 
-  .canccu-widget--milestone .canccu-widget__big {
+  .lanstage-widget--milestone .lanstage-widget__big {
     margin: 0;
-    font-size: calc(14 * var(--canccu-u));
+    font-size: calc(14 * var(--lanstage-u));
     line-height: 1;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
 
-  .canccu-widget--milestone .canccu-widget__label {
+  .lanstage-widget--milestone .lanstage-widget__label {
     margin: 0;
-    font-size: calc(5.1 * var(--canccu-u));
+    font-size: calc(5.1 * var(--lanstage-u));
     font-weight: 600;
   }
 
   /* The number rises to its place as the card arrives (widgets.md: "rolls up to it"). */
-  body:is(.canccu-motion--calm, .canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--milestone
-    .canccu-widget__big {
-    animation: canccu-milestone-roll calc(900ms * var(--canccu-fx-speed, 1)) ease-out both;
+  body:is(.lanstage-motion--calm, .lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-widget--milestone
+    .lanstage-widget__big {
+    animation: lanstage-milestone-roll calc(900ms * var(--lanstage-fx-speed, 1)) ease-out both;
   }
 
   /* Lively: a sweep of light across the card once the number has arrived. */
-  body:is(.canccu-motion--lively, .canccu-motion--party) .canccu-widget--milestone::after {
+  body:is(.lanstage-motion--lively, .lanstage-motion--party) .lanstage-widget--milestone::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -43,111 +43,111 @@
     background: linear-gradient(
       100deg,
       transparent 35%,
-      color-mix(in srgb, var(--canccu-color-accent) 40%, transparent) 50%,
+      color-mix(in srgb, var(--lanstage-color-accent) 40%, transparent) 50%,
       transparent 65%
     );
-    animation: canccu-milestone-sweep calc(1400ms * var(--canccu-fx-speed, 1)) ease-out 0.9s both;
+    animation: lanstage-milestone-sweep calc(1400ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s both;
   }
 
   /* Party: rings that spread from the number, once (the catalogue's ring burst). */
-  body.canccu-motion--party .canccu-widget--milestone::before {
+  body.lanstage-motion--party .lanstage-widget--milestone::before {
     content: "";
     position: absolute;
     top: 50%;
     left: 50%;
-    width: calc(30 * var(--canccu-u));
-    height: calc(30 * var(--canccu-u));
-    margin: calc(-15 * var(--canccu-u)) 0 0 calc(-15 * var(--canccu-u));
-    border: calc(0.8 * var(--canccu-u)) solid var(--canccu-color-accent);
+    width: calc(30 * var(--lanstage-u));
+    height: calc(30 * var(--lanstage-u));
+    margin: calc(-15 * var(--lanstage-u)) 0 0 calc(-15 * var(--lanstage-u));
+    border: calc(0.8 * var(--lanstage-u)) solid var(--lanstage-color-accent);
     border-radius: 50%;
     pointer-events: none;
-    animation: canccu-milestone-burst calc(1100ms * var(--canccu-fx-speed, 1)) ease-out 0.9s both;
+    animation: lanstage-milestone-burst calc(1100ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s both;
   }
 
   /* A new photo over the whole box as the frame's print (pop-print.css). */
-  .canccu-region > .canccu-widget--photo_pop {
+  .lanstage-region > .lanstage-widget--photo_pop {
     justify-content: flex-start;
     padding: 0;
   }
 
-  .canccu-widget--photo_pop .canccu-widget__photo {
+  .lanstage-widget--photo_pop .lanstage-widget__photo {
     flex: 1;
     min-height: 0;
   }
 
   /* Pop-in, scaling from 0.9 with a soft edge; the caption types in after it (calm and up). */
-  body:is(.canccu-motion--calm, .canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--photo_pop
-    .canccu-widget__pop-print {
-    animation: canccu-photo-pop calc(600ms * var(--canccu-fx-speed, 1)) ease-out both;
+  body:is(.lanstage-motion--calm, .lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-widget--photo_pop
+    .lanstage-widget__pop-print {
+    animation: lanstage-photo-pop calc(600ms * var(--lanstage-fx-speed, 1)) ease-out both;
   }
 
-  body:is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--photo_pop
-    .canccu-widget__caption {
-    animation: canccu-caption-type calc(1200ms * var(--canccu-fx-speed, 1)) steps(24, end) 0.6s both;
+  body:is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-widget--photo_pop
+    .lanstage-widget__caption {
+    animation: lanstage-caption-type calc(1200ms * var(--lanstage-fx-speed, 1)) steps(24, end) 0.6s both;
   }
 
   /*
    * The chip inside its box, in its top corner: the foot is the rotation marks' and the photo
    * wall's captions. The label gives way (an ellipsis) before the time does.
    */
-  .canccu-region__chip {
+  .lanstage-region__chip {
     position: absolute;
-    top: calc(2 * var(--canccu-u));
-    right: calc(2 * var(--canccu-u));
+    top: calc(2 * var(--lanstage-u));
+    right: calc(2 * var(--lanstage-u));
     z-index: 2;
-    max-width: calc(100% - 4 * var(--canccu-u));
+    max-width: calc(100% - 4 * var(--lanstage-u));
     pointer-events: none;
   }
 
-  .canccu-region__chip[hidden] {
+  .lanstage-region__chip[hidden] {
     display: none;
   }
 
-  .canccu-region__chip > .canccu-widget--next_chip {
+  .lanstage-region__chip > .lanstage-widget--next_chip {
     position: relative;
     isolation: isolate;
     border-radius: 999px;
   }
 
-  .canccu-widget--next_chip .canccu-widget__chip {
+  .lanstage-widget--next_chip .lanstage-widget__chip {
     display: flex;
     align-items: baseline;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     margin: 0;
-    padding: calc(0.8 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
-    border: max(2px, calc(0.25 * var(--canccu-u))) solid var(--canccu-color-accent);
+    padding: calc(0.8 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u));
+    border: max(2px, calc(0.25 * var(--lanstage-u))) solid var(--lanstage-color-accent);
     border-radius: 999px;
-    background: var(--canccu-color-surface);
-    color: var(--canccu-color-text);
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
     white-space: nowrap;
   }
 
-  .canccu-widget--next_chip .canccu-widget__chip-label {
+  .lanstage-widget--next_chip .lanstage-widget__chip-label {
     min-width: 0;
     overflow: clip;
     text-overflow: ellipsis;
-    font-size: calc(5.1 * var(--canccu-u));
+    font-size: calc(5.1 * var(--lanstage-u));
   }
 
-  .canccu-widget--next_chip .canccu-widget__chip-time {
+  .lanstage-widget--next_chip .lanstage-widget__chip-time {
     flex: none;
-    font-family: var(--canccu-font-display);
-    font-size: calc(6 * var(--canccu-u));
+    font-family: var(--lanstage-font-display);
+    font-size: calc(6 * var(--lanstage-u));
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
 
-  @keyframes canccu-milestone-roll {
+  @keyframes lanstage-milestone-roll {
     from {
       opacity: 0;
       transform: translateY(40%);
     }
   }
 
-  @keyframes canccu-milestone-sweep {
+  @keyframes lanstage-milestone-sweep {
     from {
       transform: translateX(-100%);
     }
@@ -157,7 +157,7 @@
     }
   }
 
-  @keyframes canccu-milestone-burst {
+  @keyframes lanstage-milestone-burst {
     from {
       opacity: 0.9;
       transform: scale(0.3);
@@ -169,7 +169,7 @@
     }
   }
 
-  @keyframes canccu-photo-pop {
+  @keyframes lanstage-photo-pop {
     from {
       opacity: 0;
       transform: scale(0.9);
@@ -177,7 +177,7 @@
     }
   }
 
-  @keyframes canccu-caption-type {
+  @keyframes lanstage-caption-type {
     from {
       clip-path: inset(0 100% 0 0);
     }

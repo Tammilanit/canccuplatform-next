@@ -5,8 +5,8 @@
  * storage quota, and gone with the version (`dropJobs`), never before.
  */
 import { rm } from "node:fs/promises";
-import { holdCount, releaseHeld, requireTenant, tenantFile } from "@canccu/kit";
-import type { Bus, EventFiles, Logger, SqlClient, StorageQuota } from "@canccu/kit";
+import { holdCount, releaseHeld, requireTenant, tenantFile } from "@lanstage/kit";
+import type { Bus, EventFiles, Logger, SqlClient, StorageQuota } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import { newId } from "../http.js";

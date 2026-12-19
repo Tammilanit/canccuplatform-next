@@ -81,7 +81,7 @@ export const SHOW_VIEWS = Object.keys(HANDS);
 
 /** What each view draws before its shot: the hero's story (the rail's: SHOW_CHECKS). */
 export const SHOW_DRAWN = Object.fromEntries(
-  SHOW_VIEWS.map((view) => [view, `.canccu-region--hero > .canccu-widget--${HANDS[view][0]} .canccu-widget__title`]), // prettier-ignore
+  SHOW_VIEWS.map((view) => [view, `.lanstage-region--hero > .lanstage-widget--${HANDS[view][0]} .lanstage-widget__title`]), // prettier-ignore
 );
 
 /**
@@ -89,19 +89,19 @@ export const SHOW_DRAWN = Object.fromEntries(
  * the box's foot, and a dealt card on (tourney-motion.ts). Run once the stories are in.
  */
 async function storiesWhole(page, rail) {
-  await page.waitForSelector(`.canccu-region--rail > .canccu-widget--${rail} .canccu-widget__title`); // prettier-ignore
+  await page.waitForSelector(`.lanstage-region--rail > .lanstage-widget--${rail} .lanstage-widget__title`); // prettier-ignore
   // A deck's card is dealt on the player's next second.
   await page.waitForFunction(() =>
-    [...document.querySelectorAll(".canccu-widget__show-deck")].every((d) => d.querySelector(".canccu-is-on")),
+    [...document.querySelectorAll(".lanstage-widget__show-deck")].every((d) => d.querySelector(".lanstage-is-on")),
   ); // prettier-ignore
-  const cut = await page.$$eval("[class*='canccu-widget__show-'], [class*='canccu-widget__tourney-']", (els) =>
+  const cut = await page.$$eval("[class*='lanstage-widget__show-'], [class*='lanstage-widget__tourney-']", (els) =>
     els
       .filter((el) => {
-        const box = el.closest(".canccu-region");
+        const box = el.closest(".lanstage-region");
         if (box === null || el.closest("[hidden]")) return false;
         const s = getComputedStyle(el);
         if (s.display === "none" || s.visibility === "hidden") return false;
-        if (el.closest(".canccu-widget__show-deal:not(.canccu-is-on)")) return false;
+        if (el.closest(".lanstage-widget__show-deal:not(.lanstage-is-on)")) return false;
         const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== "");
         if (!text) return false;
         return (

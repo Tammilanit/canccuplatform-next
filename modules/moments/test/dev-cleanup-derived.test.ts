@@ -2,7 +2,7 @@
 // session or match id. A Warm-up's agenda item starts a story, a reveal changes the standings,
 // and the residue finds by the text what the delete's own filters would miss; the tick makes the
 // item's story again until agenda's removal reaches moments (#1163).
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { MomentRequest } from "../src/engine.js";

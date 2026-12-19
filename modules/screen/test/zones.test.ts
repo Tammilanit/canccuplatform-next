@@ -1,5 +1,5 @@
-import { withTenant } from "@canccu/kit";
-import { assertTenantIsolation } from "@canccu/kit/testing";
+import { withTenant } from "@lanstage/kit";
+import { assertTenantIsolation } from "@lanstage/kit/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedMainZone } from "../src/zones.js";
 import { DATABASE_URL, call, code, events, harness, pairDevice } from "./helpers.js";

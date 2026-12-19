@@ -46,9 +46,9 @@ const state = (regions: Region[]): ScreenState =>
 
 /** The widget a box turned to last: a turn crossfades also at `none` (#787 D5). */
 const shownText = (root: ParentNode, id: string): string | undefined =>
-  [...root.querySelectorAll(`.canccu-region--${id} > .canccu-widget.canccu-is-active`)]
+  [...root.querySelectorAll(`.lanstage-region--${id} > .lanstage-widget.lanstage-is-active`)]
     .at(-1)
-    ?.querySelector(".canccu-widget__line")?.textContent ?? undefined;
+    ?.querySelector(".lanstage-widget__line")?.textContent ?? undefined;
 
 const draw = (type: string, view: Record<string, unknown>): HTMLElement => {
   const box = document.createElement("div");
@@ -67,25 +67,25 @@ describe("the turn indicator", () => {
 
   it("is a thin line by default, a ring or nothing as the zone picks", () => {
     const line = new Screen(host).draw(state([region("hero")]));
-    expect(line.querySelector(".canccu-rotation__bar")).not.toBeNull();
-    expect(line.querySelector(".canccu-rotation--ring")).toBeNull();
+    expect(line.querySelector(".lanstage-rotation__bar")).not.toBeNull();
+    expect(line.querySelector(".lanstage-rotation--ring")).toBeNull();
     const ring = new Screen(host).draw(state([region("hero", { indicator: "ring" })]));
-    expect(ring.querySelector(".canccu-rotation--ring")).not.toBeNull();
-    expect(ring.querySelector(".canccu-rotation")?.getAttribute("style")).toContain("0.4");
+    expect(ring.querySelector(".lanstage-rotation--ring")).not.toBeNull();
+    expect(ring.querySelector(".lanstage-rotation")?.getAttribute("style")).toContain("0.4");
     const off = new Screen(host).draw(state([region("hero", { indicator: "off" })]));
-    expect(off.querySelector(".canccu-rotation")).toBeNull();
+    expect(off.querySelector(".lanstage-rotation")).toBeNull();
   });
 
   it("draws one dot per widget, however often the pool's cycle brings it (#977)", () => {
     // Weight 2 brings widget 0 twice a cycle: three places, two widgets, two dots.
     const hero = region("hero", { order: [0, 1, 0], widgets: [ticker("a"), ticker("b")] });
     const root = new Screen(host).draw(state([hero]));
-    const dots = [...root.querySelectorAll(".canccu-rotation__dot")];
+    const dots = [...root.querySelectorAll(".lanstage-rotation__dot")];
     expect(dots).toHaveLength(2);
-    expect(dots.filter((d) => d.classList.contains("canccu-is-active"))).toHaveLength(1);
+    expect(dots.filter((d) => d.classList.contains("lanstage-is-active"))).toHaveLength(1);
     // One widget only, however often: nothing to mark.
     const one = region("hero", { order: [0, 0], widgets: [ticker("a")] });
-    expect(new Screen(host).draw(state([one])).querySelector(".canccu-rotation")).toBeNull();
+    expect(new Screen(host).draw(state([one])).querySelector(".lanstage-rotation")).toBeNull();
   });
 
   it("follows a queue jump: the surging game shows and its minute fills the line", () => {
@@ -98,11 +98,11 @@ describe("the turn indicator", () => {
       ],
     });
     const root = new Screen(host).draw(state([hero]));
-    expect(root.querySelector(".canccu-region--hero .canccu-widget--hot_game")).not.toBeNull();
-    const marks = root.querySelector<HTMLElement>(".canccu-rotation");
-    expect(marks?.style.getPropertyValue("--canccu-progress")).toBe("0.5");
-    const dots = [...(marks?.querySelectorAll(".canccu-rotation__dot") ?? [])];
-    expect(dots.map((d) => d.classList.contains("canccu-is-active"))).toEqual([false, true]);
+    expect(root.querySelector(".lanstage-region--hero .lanstage-widget--hot_game")).not.toBeNull();
+    const marks = root.querySelector<HTMLElement>(".lanstage-rotation");
+    expect(marks?.style.getPropertyValue("--lanstage-progress")).toBe("0.5");
+    const dots = [...(marks?.querySelectorAll(".lanstage-rotation__dot") ?? [])];
+    expect(dots.map((d) => d.classList.contains("lanstage-is-active"))).toEqual([false, true]);
   });
 
   it("holds the surge as long as the event's setting, its hold_until (#1265)", () => {
@@ -113,9 +113,9 @@ describe("the turn indicator", () => {
       widgets: [ticker("a"), widget("hot_game", { game: { name: "Demo Game" }, players: 14, since, hold_until })], // prettier-ignore
     });
     const root = new Screen(host).draw(state([hero]));
-    expect(root.querySelector(".canccu-region--hero .canccu-widget--hot_game")).not.toBeNull();
-    const marks = root.querySelector<HTMLElement>(".canccu-rotation");
-    expect(marks?.style.getPropertyValue("--canccu-progress")).toBe("0.75");
+    expect(root.querySelector(".lanstage-region--hero .lanstage-widget--hot_game")).not.toBeNull();
+    const marks = root.querySelector<HTMLElement>(".lanstage-rotation");
+    expect(marks?.style.getPropertyValue("--lanstage-progress")).toBe("0.75");
   });
 });
 
@@ -190,7 +190,7 @@ describe("the choreographer", () => {
       }; // prettier-ignore
       screen.draw(state([hero, { ...rail, claim }]));
       expect(shownText(root, "hero")).toBe("hero 2");
-      expect(root.querySelector(".canccu-region--rail .canccu-is-claim")).not.toBeNull();
+      expect(root.querySelector(".lanstage-region--rail .lanstage-is-claim")).not.toBeNull();
     });
   });
 });
@@ -203,7 +203,7 @@ describe("the hero's features", () => {
       highlight: true,
       chip: null,
     };
-    expect(draw("countdown", view).querySelector(".canccu-widget__kicker")?.textContent).toBe(
+    expect(draw("countdown", view).querySelector(".lanstage-widget__kicker")?.textContent).toBe(
       "Tonight on stage",
     );
   });
@@ -219,14 +219,14 @@ describe("the hero's features", () => {
         { time_text: "11:00", value: 231, level: 10 },
       ],
     });
-    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Today in numbers");
-    expect(box.querySelector(".canccu-widget__meta")?.textContent).toBe("Saturday, so far");
+    expect(box.querySelector(".lanstage-widget__title")?.textContent).toBe("Today in numbers");
+    expect(box.querySelector(".lanstage-widget__meta")?.textContent).toBe("Saturday, so far");
     expect(box.textContent).toContain("231most online, at 01:30");
     expect(box.textContent).toContain("38photos shared");
-    const bars = [...box.querySelectorAll(".canccu-widget__point")].map((b) => b.className);
+    const bars = [...box.querySelectorAll(".lanstage-widget__point")].map((b) => b.className);
     expect(bars).toEqual([
-      "canccu-widget__point canccu-widget__point--2",
-      "canccu-widget__point canccu-widget__point--10",
+      "lanstage-widget__point lanstage-widget__point--2",
+      "lanstage-widget__point lanstage-widget__point--10",
     ]);
   });
 
@@ -238,9 +238,9 @@ describe("the hero's features", () => {
       peak: { count: 231, time_text: "01:30" },
       points: [{ time_text: "19:00", value: 120, level: 5 }],
     });
-    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Online · 24 h");
-    expect(box.querySelector(".canccu-widget__peak")).toBeNull();
-    expect(box.querySelectorAll(".canccu-widget__point--5")).toHaveLength(1);
+    expect(box.querySelector(".lanstage-widget__title")?.textContent).toBe("Online · 24 h");
+    expect(box.querySelector(".lanstage-widget__peak")).toBeNull();
+    expect(box.querySelectorAll(".lanstage-widget__point--5")).toHaveLength(1);
   });
 
   it("draws a graph's value scale beside its bars and the labelled hours under them", () => {
@@ -252,16 +252,16 @@ describe("the hero's features", () => {
         { time_text: "18:00", value: 231, level: 8, tick_text: "18:00" },
       ],
     });
-    const lines = [...box.querySelectorAll(".canccu-widget__scale .canccu-widget__gridline")];
+    const lines = [...box.querySelectorAll(".lanstage-widget__scale .lanstage-widget__gridline")];
     expect(lines.map((l) => l.textContent)).toEqual(["300", "200", "100", "0"]);
     // The bars' own labels say what a bar holds; the scale would only repeat it.
-    expect(box.querySelector(".canccu-widget__scale")?.getAttribute("aria-hidden")).toBe("true");
+    expect(box.querySelector(".lanstage-widget__scale")?.getAttribute("aria-hidden")).toBe("true");
     // One cell per bar, outside the bars: a label inside one would stand on the bar's colour.
-    const hours = box.querySelector(".canccu-widget__hours");
+    const hours = box.querySelector(".lanstage-widget__hours");
     expect(hours?.getAttribute("aria-hidden")).toBe("true");
-    const cells = [...(hours?.querySelectorAll(".canccu-widget__hour") ?? [])];
+    const cells = [...(hours?.querySelectorAll(".lanstage-widget__hour") ?? [])];
     expect(cells.map((c) => c.textContent)).toEqual(["", "18:00"]);
-    expect(box.querySelectorAll(".canccu-widget__point .canccu-widget__hour")).toHaveLength(0);
+    expect(box.querySelectorAll(".lanstage-widget__point .lanstage-widget__hour")).toHaveLength(0);
   });
 
   // Sheet 16 (#987): the same graph as an area, hour by day, coloured by top game, collecting.
@@ -276,11 +276,11 @@ describe("the hero's features", () => {
         { time_text: "23:00", value: 64, level: 10, from: 6, tick_text: "Fri" },
       ],
     });
-    expect(box.querySelector(".canccu-widget__graph--area")).not.toBeNull();
-    expect(box.querySelector(".canccu-widget__meta")?.textContent).toBe("peak 64 · Fri 23:00");
-    const last = box.querySelectorAll(".canccu-widget__point")[1];
-    expect(last?.classList).toContain("canccu-widget__point--from-6");
-    expect(last?.classList).toContain("canccu-widget__point--10");
+    expect(box.querySelector(".lanstage-widget__graph--area")).not.toBeNull();
+    expect(box.querySelector(".lanstage-widget__meta")?.textContent).toBe("peak 64 · Fri 23:00");
+    const last = box.querySelectorAll(".lanstage-widget__point")[1];
+    expect(last?.classList).toContain("lanstage-widget__point--from-6");
+    expect(last?.classList).toContain("lanstage-widget__point--10");
   });
 
   it("colours each bar by its top game, with the game's initials and a legend", () => {
@@ -296,16 +296,16 @@ describe("the hero's features", () => {
         { name: "Demo Quest", colour: 2 },
       ],
     });
-    const bars = [...box.querySelectorAll(".canccu-widget__point")];
-    expect(bars[0]?.classList).toContain("canccu-widget__point--game-2");
+    const bars = [...box.querySelectorAll(".lanstage-widget__point")];
+    expect(bars[0]?.classList).toContain("lanstage-widget__point--game-2");
     // Over its bar, never inside it: text on a bar's colour fails the readability check.
-    const marks = [...box.querySelectorAll(".canccu-widget__marks .canccu-widget__mark")];
+    const marks = [...box.querySelectorAll(".lanstage-widget__marks .lanstage-widget__mark")];
     expect(marks.map((m) => m.textContent)).toEqual(["", "DG"]);
-    expect(marks[1]?.classList).toContain("canccu-widget__mark--10");
-    expect(box.querySelectorAll(".canccu-widget__point .canccu-widget__initial")).toHaveLength(0);
-    const legend = [...box.querySelectorAll(".canccu-widget__legend .canccu-widget__legend-game")];
+    expect(marks[1]?.classList).toContain("lanstage-widget__mark--10");
+    expect(box.querySelectorAll(".lanstage-widget__point .lanstage-widget__initial")).toHaveLength(0);
+    const legend = [...box.querySelectorAll(".lanstage-widget__legend .lanstage-widget__legend-game")];
     expect(legend.map((g) => g.textContent)).toEqual(["Demo Game", "Demo Quest"]);
-    expect(legend[1]?.classList).toContain("canccu-widget__legend-game--2");
+    expect(legend[1]?.classList).toContain("lanstage-widget__legend-game--2");
   });
 
   it("draws hour by day: a row a day, a cell an hour with its level and state", () => {
@@ -321,13 +321,13 @@ describe("the hero's features", () => {
         { day_text: "Sat", cells: cells(1) },
       ],
     });
-    const days = [...box.querySelectorAll(".canccu-widget__heat .canccu-widget__day")];
-    expect(days.map((d) => d.querySelector(".canccu-widget__day-name")?.textContent)).toEqual(["Fri", "Sat"]); // prettier-ignore
-    expect(days[1]?.querySelectorAll(".canccu-widget__cell")).toHaveLength(24);
-    const peak = days[1]?.querySelectorAll(".canccu-widget__cell")[1];
-    expect(peak?.classList).toContain("canccu-widget__cell--peak");
-    expect(peak?.classList).toContain("canccu-widget__cell--10");
-    expect([...box.querySelectorAll(".canccu-widget__heat-hours span")].map((h) => h.textContent)).toEqual(["00", "06", "12", "18", "24"]); // prettier-ignore
+    const days = [...box.querySelectorAll(".lanstage-widget__heat .lanstage-widget__day")];
+    expect(days.map((d) => d.querySelector(".lanstage-widget__day-name")?.textContent)).toEqual(["Fri", "Sat"]); // prettier-ignore
+    expect(days[1]?.querySelectorAll(".lanstage-widget__cell")).toHaveLength(24);
+    const peak = days[1]?.querySelectorAll(".lanstage-widget__cell")[1];
+    expect(peak?.classList).toContain("lanstage-widget__cell--peak");
+    expect(peak?.classList).toContain("lanstage-widget__cell--10");
+    expect([...box.querySelectorAll(".lanstage-widget__heat-hours span")].map((h) => h.textContent)).toEqual(["00", "06", "12", "18", "24"]); // prettier-ignore
   });
 
   it("draws each top game's hours with its most players at once: hours × players", () => {
@@ -338,16 +338,16 @@ describe("the hero's features", () => {
         { name: "Demo Quest", rank: 2, hours: 233, level: 6, move: "flat" },
       ],
     });
-    const rows = [...box.querySelectorAll(".canccu-widget__row")];
+    const rows = [...box.querySelectorAll(".lanstage-widget__row")];
     // As compose words it, "peak: 18 players" (#1030), was "peak 18".
-    expect(rows[0]?.querySelector(".canccu-widget__peak")?.textContent).toBe("peak: 18 players");
-    expect(rows[1]?.querySelector(".canccu-widget__peak")).toBeNull();
+    expect(rows[0]?.querySelector(".lanstage-widget__peak")?.textContent).toBe("peak: 18 players");
+    expect(rows[1]?.querySelector(".lanstage-widget__peak")).toBeNull();
   });
 
   it("says Collecting… while a graph has under three hours, in Studio's preview", () => {
     const box = draw("activity_graph", { label: "Games · 24 h", collecting: true, scale: [], points: [] }); // prettier-ignore
-    expect(box.querySelector(".canccu-widget__collecting")?.textContent).toBe("Collecting…");
+    expect(box.querySelector(".lanstage-widget__collecting")?.textContent).toBe("Collecting…");
     const bars = draw("activity_graph", { label: "Online · 24 h", points: [{ time_text: "19:00", value: 1, level: 5 }] }); // prettier-ignore
-    expect(bars.querySelector(".canccu-widget__collecting")).toBeNull();
+    expect(bars.querySelector(".lanstage-widget__collecting")).toBeNull();
   });
 });

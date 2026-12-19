@@ -3,8 +3,8 @@
  * the crew, one order's people and pizzas with their comments, its history, and stepping in with a
  * reason. The day's orders are one day schedule by call time, on the desk and on a phone.
  */
-import { attrs, html, timeLabel, tooltip } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html, timeLabel, tooltip } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { PizzaSettings } from "../settings.js";
 import type { OrderView } from "./order-view.js";
 import { counts, flash, peopleOf } from "./order-view.js";
@@ -101,18 +101,18 @@ const nextDay = (day: string, by: number) => {
  */
 function dayPicker(c: PageCtx, day: string): Html {
   const go = (d: string, label: string, cls: string) =>
-    html`<a class="canccu-button canccu-button--sm ${cls}" href="${PREFIX}crew?day=${d}"
+    html`<a class="lanstage-button lanstage-button--sm ${cls}" href="${PREFIX}crew?day=${d}"
       >${label}</a
     >`;
   return html`<nav class="pizza-days" aria-label="${c.t("crew.day")}">
-    ${go(nextDay(day, -1), `‹ ${c.t("crew.prev")}`, "canccu-button--ghost")}
+    ${go(nextDay(day, -1), `‹ ${c.t("crew.prev")}`, "lanstage-button--ghost")}
     <a
-      class="canccu-button canccu-button--sm canccu-button--primary"
+      class="lanstage-button lanstage-button--sm lanstage-button--primary"
       href="${PREFIX}crew?day=${day}"
       aria-current="page"
       >${formatDayLabel(day)}</a
     >
-    ${go(nextDay(day, 1), `${c.t("crew.next")} ›`, "canccu-button--ghost")}
+    ${go(nextDay(day, 1), `${c.t("crew.next")} ›`, "lanstage-button--ghost")}
   </nav>`;
 }
 
@@ -135,7 +135,7 @@ export function ordersView(
   const need = new Map(orders.map((o) => [o.id, needs(c, o, s, now)]));
   const needing = orders.filter((o) => need.get(o.id) !== null);
   const openCount = orders.filter((o) => o.state === "open" || o.state === "closed").length;
-  const chips = html`<div class="canccu-chips pizza-chips">
+  const chips = html`<div class="lanstage-chips pizza-chips">
       ${pizzaChip("info", c.t("crew.today", { n: orders.length }), c.t("tip.today"))}
       ${pizzaChip("warn", c.t("crew.needs_you", { n: needing.length }), c.t("tip.needs_you"))}
       ${pizzaChip("ok", c.t("crew.open", { n: openCount }), c.t("tip.open"))}
@@ -143,7 +143,7 @@ export function ordersView(
     ${dayPicker(c, day)}`;
   if (orders.length === 0)
     return html`${flash(error)}${chips}
-      <div class="canccu-empty"><p class="canccu-empty__title">${c.t("crew.none")}</p></div>`;
+      <div class="lanstage-empty"><p class="lanstage-empty__title">${c.t("crew.none")}</p></div>`;
   const byTime = [...orders].sort(
     (a, b) => Date.parse(callAt(a)) - Date.parse(callAt(b)) || a.seq - b.seq,
   );
@@ -243,11 +243,11 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
         >
           ${formKey()}
           <h2 class="pizza-part__title">${c.t("crew.step_in")}</h2>
-          <p class="canccu-muted canccu-small">${c.t("crew.step_in_hint")}</p>
-          <label class="canccu-field"
-            ><span class="canccu-field__label">${c.t("crew.reason")}</span
+          <p class="lanstage-muted lanstage-small">${c.t("crew.step_in_hint")}</p>
+          <label class="lanstage-field"
+            ><span class="lanstage-field__label">${c.t("crew.reason")}</span
             ><input
-              class="canccu-input"
+              class="lanstage-input"
               name="reason"
               maxlength="200"
               required
@@ -255,21 +255,21 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
           /></label>
           ${
             o.state === "placed"
-              ? html`<label class="canccu-field"
-                  ><span class="canccu-field__label">${c.t("here.where")}</span
+              ? html`<label class="lanstage-field"
+                  ><span class="lanstage-field__label">${c.t("here.where")}</span
                   ><input
-                    class="canccu-input"
+                    class="lanstage-input"
                     name="pickup"
                     maxlength="80"
                     value="${o.pickup ?? ""}"
                 /></label>`
               : ""
           }
-          <div class="canccu-cluster">
+          <div class="lanstage-cluster">
             ${steps.map(
               (s, i) =>
                 html`<button
-                  class="canccu-button ${s.danger === true ? "canccu-button--danger-ghost" : i === 0 ? "canccu-button--primary" : "canccu-button--secondary"}"
+                  class="lanstage-button ${s.danger === true ? "lanstage-button--danger-ghost" : i === 0 ? "lanstage-button--primary" : "lanstage-button--secondary"}"
                   type="submit"
                   name="step"
                   value="${s.step}"
@@ -281,17 +281,17 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
         </form>`;
   return html`${flash(error)}
     <div class="pizza-order-head">
-      ${stateLabel(c, o, true)}<span class="canccu-muted">${times(c, o)}</span>
+      ${stateLabel(c, o, true)}<span class="lanstage-muted">${times(c, o)}</span>
     </div>
-    ${o.pickup ? html`<p class="canccu-muted">${c.t("crew.pickup", { pickup: o.pickup })}</p>` : ""}
-    ${o.state === "cancelled" && o.cancel_reason ? html`<p class="canccu-muted">${o.cancel_reason}</p>` : ""}
+    ${o.pickup ? html`<p class="lanstage-muted">${c.t("crew.pickup", { pickup: o.pickup })}</p>` : ""}
+    ${o.state === "cancelled" && o.cancel_reason ? html`<p class="lanstage-muted">${o.cancel_reason}</p>` : ""}
     ${stepIn}
-    <div class="canccu-band">
+    <div class="lanstage-band">
       <section class="pizza-part">
         <h2 class="pizza-part__title">${c.t("crew.people")}</h2>
         ${
           people.length === 0
-            ? html`<p class="canccu-muted">${c.t("crew.no_pizzas")}</p>`
+            ? html`<p class="lanstage-muted">${c.t("crew.no_pizzas")}</p>`
             : html`<ul class="pizza-crew-people">
                 ${people.map(
                   (p) =>
@@ -300,7 +300,7 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
                       <span>${p.labels.join(" · ")}</span>
                       ${(comments.get(p.user_id) ?? []).map(
                         (cm) =>
-                          html`<span class="canccu-muted canccu-small"
+                          html`<span class="lanstage-muted lanstage-small"
                             >${c.t("crew.comment", { text: cm })}</span
                           >`,
                       )}
@@ -311,11 +311,11 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
       </section>
       <section class="pizza-part">
         <h2 class="pizza-part__title">${c.t("crew.history")}</h2>
-        <ul class="canccu-history">
+        <ul class="lanstage-history">
           ${history.map(
             (e) =>
               html`<li>
-                <span class="canccu-num canccu-muted">${time(c, e.at)}</span> ${historyLine(c, e)}
+                <span class="lanstage-num lanstage-muted">${time(c, e.at)}</span> ${historyLine(c, e)}
               </li>`,
           )}
         </ul>

@@ -77,7 +77,7 @@ function deck(count) {
 }
 
 async function add(demo, name, bytes) {
-  const boundary = "canccu-content-shot";
+  const boundary = "lanstage-content-shot";
   const body = Buffer.concat([
     Buffer.from(
       `--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="${name}"\r\n` +

@@ -1,7 +1,7 @@
 /**
  * A theme's CSS (contracts/theming.md, Advanced mode, CSS rules; plan area G): checked with
  * `css-tree` at upload, every failure one `css_forbidden` problem, and compiled at publish into one
- * file in `@layer canccu-theme`, generated again from the parsed tree so no text of the upload can
+ * file in `@layer lanstage-theme`, generated again from the parsed tree so no text of the upload can
  * close the layer early.
  */
 import * as csstree from "css-tree";
@@ -288,7 +288,7 @@ export class StyleError extends Error {
 }
 
 /**
- * A revision's CSS, its files in theme.yaml's order, as one file in `@layer canccu-theme`, each
+ * A revision's CSS, its files in theme.yaml's order, as one file in `@layer lanstage-theme`, each
  * url() rewritten by `served` from its package path to the served address. Checked again here, so
  * a publish never ships what the checks of its own version refuse.
  */
@@ -321,5 +321,5 @@ export function compileCss(
     });
     return csstree.generate(inspected.ast);
   });
-  return `@layer canccu-theme{${parts.filter((p) => p !== "").join("\n")}}`;
+  return `@layer lanstage-theme{${parts.filter((p) => p !== "").join("\n")}}`;
 }

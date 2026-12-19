@@ -68,7 +68,7 @@ const ownPath = (url: string): boolean => /^\/(?![/\\])/.test(url);
 
 function frame(src: string, sandbox: string, allow: string): HTMLIFrameElement {
   const el = document.createElement("iframe");
-  el.className = "canccu-widget__media";
+  el.className = "lanstage-widget__media";
   el.setAttribute("sandbox", sandbox);
   el.setAttribute("allow", allow);
   el.setAttribute("referrerpolicy", "no-referrer");
@@ -77,7 +77,7 @@ function frame(src: string, sandbox: string, allow: string): HTMLIFrameElement {
   el.src = src;
   // A page that never loads leaves the widget's own background, never a broken frame.
   const failed = setTimeout(() => {
-    el.classList.add("canccu-is-failed");
+    el.classList.add("lanstage-is-failed");
   }, FRAME_READY_MS);
   el.addEventListener(
     "load",
@@ -111,7 +111,7 @@ export function drawMedia(item: PlayItem, o: MediaOptions): HTMLElement | null {
     case "slide": {
       if (!ownPath(item.url)) return null;
       const img = document.createElement("img");
-      img.className = "canccu-widget__media";
+      img.className = "lanstage-widget__media";
       img.alt = "";
       img.src = item.url;
       return img;
@@ -119,7 +119,7 @@ export function drawMedia(item: PlayItem, o: MediaOptions): HTMLElement | null {
     case "video": {
       if (!ownPath(item.url)) return null;
       const video = document.createElement("video");
-      video.className = "canccu-widget__media";
+      video.className = "lanstage-widget__media";
       video.muted = item.muted || !o.sound;
       video.autoplay = true;
       video.loop = true;

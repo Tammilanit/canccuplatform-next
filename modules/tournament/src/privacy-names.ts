@@ -3,7 +3,7 @@
  * name that stands for the person, the ones they had before the game's current one included, in
  * the score screens' reads, the sheets' rows keyed by a name (`s:<name>`) and saved answers.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { gameKeyOf } from "./scoring.js";
 import type { ScreenRead } from "./scoring-sheet.js";
 import type { SessionRow } from "./types.js";

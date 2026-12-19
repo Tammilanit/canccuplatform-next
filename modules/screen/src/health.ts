@@ -5,8 +5,8 @@
  * last heartbeat plus `offline_after_seconds`; the deadlines sit in one set per event, which the
  * offline sweep empties as they pass.
  */
-import { isTenantId, requireTenant, tenantKey, withTenant } from "@canccu/kit";
-import type { Bus, Logger, SettingValue } from "@canccu/kit";
+import { isTenantId, requireTenant, tenantKey, withTenant } from "@lanstage/kit";
+import type { Bus, Logger, SettingValue } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import type { Kv } from "./kv.js";
 

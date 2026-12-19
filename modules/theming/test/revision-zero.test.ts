@@ -1,6 +1,6 @@
 /** Publish around revision 0 and the bus: the profile's theme, `changed`, a lost event. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { DATABASE_URL, code, get, harness, send } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import type { DraftBody } from "./drafting.js";

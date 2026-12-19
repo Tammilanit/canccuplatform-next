@@ -2,7 +2,7 @@
  * Who a user is to the bus: the Person shape's Discord id comes from the tenants module at emit
  * time (contracts/events.md, People in events), and whether they are a member of the event.
  */
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 
 export type People = (userId: string) => Promise<{ discord_user_id: string | null }>;
 export type Members = (tenant: string, userId: string) => Promise<boolean>;

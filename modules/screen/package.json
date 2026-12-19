@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/screen",
+  "name": "@lanstage/screen",
   "version": "0.1.0",
   "private": true,
   "description": "The screen module: paired devices, zones and what the venue screens show (contracts/screen.md).",
@@ -19,8 +19,8 @@
     "build:player": "esbuild player/src/main.ts --bundle --format=esm --target=chrome109 --minify --legal-comments=eof --outfile=dist/player/player.js && esbuild player/sw/sw.ts --bundle --format=iife --target=chrome109 --minify --legal-comments=eof --outfile=dist/player/sw.js"
   },
   "dependencies": {
-    "@canccu/kit": "file:../../packages/kit-ts",
-    "@canccu/ui": "file:../../packages/ui",
+    "@lanstage/kit": "file:../../packages/kit-ts",
+    "@lanstage/ui": "file:../../packages/ui",
     "@fastify/multipart": "10.1.8",
     "fastify": "5.12.8",
     "iovalkey": "0.4.0",

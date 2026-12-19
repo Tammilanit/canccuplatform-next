@@ -1,6 +1,6 @@
 /** The Hot games tab's card (the pack's sheet 06): a slider and chips, no typed numbers, and the preview. */
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { whenLabel } from "./crew-data.js";
 import { PREFIX } from "./crew-kit.js";
 
@@ -37,10 +37,10 @@ const minutesLabel = (m: number): string =>
   m % 60 === 0 ? `${m / 60} h` : m > 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 
 function chips(name: string, picks: [string, string][], value: string, off: boolean): Html {
-  return html`<div class="canccu-chips">
+  return html`<div class="lanstage-chips">
     ${picks.map(
       ([v, label]) =>
-        html`<label class="canccu-chip"
+        html`<label class="lanstage-chip"
           ><input${attrs({ type: "radio", name, value: v, checked: v === value, disabled: off })} />
           ${label}</label
         >`,
@@ -80,12 +80,12 @@ function previewPart(p: Preview | "unread" | null, unsaved: boolean, zone: strin
         );
   return html`<section class="gms-preview" aria-labelledby="gms-preview-title">
     <h3 class="gms-preview__title" id="gms-preview-title">The last 24 hours with these settings</h3>
-    ${unsaved ? html`<p class="canccu-badge canccu-badge--late">Not saved yet</p>` : ""}
+    ${unsaved ? html`<p class="lanstage-badge lanstage-badge--late">Not saved yet</p>` : ""}
     <p class="gms-preview__count">
-      <span class="canccu-num gms-preview__n">${n}</span>
+      <span class="lanstage-num gms-preview__n">${n}</span>
       <span class="gms-preview__words"
         ><span class="gms-preview__what">${n === 1 ? "hot game" : "hot games"}</span
-        ><span class="canccu-muted canccu-small">${rate}</span></span
+        ><span class="lanstage-muted lanstage-small">${rate}</span></span
       >
     </p>
     <ol class="gms-day" aria-label="When games got hot">
@@ -114,45 +114,45 @@ export function hotBody(o: {
     : [...COOLDOWNS, [t.cooldown, minutesLabel(t.cooldown)] as [number, string]]
         .sort((a, b) => a[0] - b[0])
         .map(([m, l]) => [String(m), l]);
-  return html`<section class="canccu-card gms-hot" aria-labelledby="gms-hot-title">
-    <h2 class="canccu-card__title" id="gms-hot-title">Hot games</h2>
-    <p class="canccu-card__desc">
+  return html`<section class="lanstage-card gms-hot" aria-labelledby="gms-hot-title">
+    <h2 class="lanstage-card__title" id="gms-hot-title">Hot games</h2>
+    <p class="lanstage-card__desc">
       On the screens and to its followers, when many start playing one game.
     </p>
     <form
       method="post"
       action="${PREFIX}crew/hot"
-      class="canccu-form gms-hot__form"
+      class="lanstage-form gms-hot__form"
       data-gms-preview
     >
       <input type="hidden" name="settings_version" value="${o.version}" />
-      <div class="canccu-field canccu-field--check">
+      <div class="lanstage-field lanstage-field--check">
         <input type="hidden" name="surges" value="off" />
-        <input${attrs({ class: "canccu-switch", type: "checkbox", role: "switch", id: "gms-surges", name: "surges", value: "on", checked: t.surges, disabled: off })} />
-        <label class="canccu-field__label" for="gms-surges">Hot games on</label>
+        <input${attrs({ class: "lanstage-switch", type: "checkbox", role: "switch", id: "gms-surges", name: "surges", value: "on", checked: t.surges, disabled: off })} />
+        <label class="lanstage-field__label" for="gms-surges">Hot games on</label>
       </div>
-      <div class="canccu-field">
-        <div class="canccu-field__labelrow">
-          <label class="canccu-field__label" for="gms-threshold">Players it takes</label
-          ><output class="canccu-num gms-hot__value" for="gms-threshold">${t.threshold}</output>
+      <div class="lanstage-field">
+        <div class="lanstage-field__labelrow">
+          <label class="lanstage-field__label" for="gms-threshold">Players it takes</label
+          ><output class="lanstage-num gms-hot__value" for="gms-threshold">${t.threshold}</output>
         </div>
         <input${attrs({ class: "gms-range", id: "gms-threshold", type: "range", name: "surge_threshold", min: 2, max, step: 1, value: t.threshold, disabled: off })} />
-        <div class="gms-range__ends canccu-small canccu-muted" aria-hidden="true">
+        <div class="gms-range__ends lanstage-small lanstage-muted" aria-hidden="true">
           <span>2</span><span>${max}</span>
         </div>
       </div>
-      <fieldset class="canccu-field">
-        <legend class="canccu-field__label">Only while it is rising</legend>
+      <fieldset class="lanstage-field">
+        <legend class="lanstage-field__label">Only while it is rising</legend>
         ${chips("surge_rise", RISES, t.rise, off)}
       </fieldset>
-      <fieldset class="canccu-field">
-        <legend class="canccu-field__label">Before the same game again</legend>
+      <fieldset class="lanstage-field">
+        <legend class="lanstage-field__label">Before the same game again</legend>
         ${chips("surge_cooldown_minutes", cooldowns, String(t.cooldown), off)}
       </fieldset>
       ${previewPart(o.preview, o.unsaved, o.zone)}
-      <div class="canccu-cluster">
-        ${off ? "" : html`<button class="canccu-button canccu-button--secondary" type="submit" formmethod="get" formaction="${PREFIX}crew/hot">Show the last 24 hours</button>`}
-        ${o.write ? html`<button class="canccu-button canccu-button--primary" type="submit">Save</button>` : ""}
+      <div class="lanstage-cluster">
+        ${off ? "" : html`<button class="lanstage-button lanstage-button--secondary" type="submit" formmethod="get" formaction="${PREFIX}crew/hot">Show the last 24 hours</button>`}
+        ${o.write ? html`<button class="lanstage-button lanstage-button--primary" type="submit">Save</button>` : ""}
       </div>
     </form>
   </section>`;

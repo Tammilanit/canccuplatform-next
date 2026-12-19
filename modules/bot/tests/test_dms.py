@@ -10,14 +10,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from canccu_kit import Event
+from lanstage_kit import Event
 from conftest import API, NOW, SHARED_ID, Env
 from fakes import FakeSettings
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot.dms import Dms
-from canccu_bot.rest import RestClient
+from lanstage_bot.dms import Dms
+from lanstage_bot.rest import RestClient
 
 HOST = "a.example.test"
 
@@ -203,7 +203,7 @@ async def test_on_a_dev_host_only_the_allowlist_gets_dms(
     """#1038: a test on the real server reaches only the people the crew lead listed."""
     d = mail.dms._d
     d.dev, d.settings = True, FakeSettings({"dev_dm_allowlist": [mail.member]})
-    with caplog.at_level(logging.INFO, "canccu_bot.dms"):
+    with caplog.at_level(logging.INFO, "lanstage_bot.dms"):
         await mail.ask(mail.member, "for the tester")
         await mail.ask(mail.other, "for an attendee")
         await mail.dms.settle()

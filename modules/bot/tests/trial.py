@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from canccu_bot.components import Component
-from canccu_bot.framework import (
+from lanstage_bot.components import Component
+from lanstage_bot.framework import (
     Button,
     Command,
     Context,

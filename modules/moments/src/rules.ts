@@ -4,7 +4,7 @@
  * catalog's outlines (contracts/events.md) and fire once the emitters appear; a later step may
  * redefine its own. Settings per event override the defaults below field by field.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { isClass } from "./arbiter.js";
 import type { Class } from "./arbiter.js";
 import type { Engine } from "./engine.js";

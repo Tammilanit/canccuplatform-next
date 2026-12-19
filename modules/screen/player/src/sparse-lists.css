@@ -4,54 +4,54 @@
  * game in a 1280 × 450 box). The rows share the box's height, grown into it a step at a time
  * (rows-grow.ts, on games.css's list unit), and a lone row is a card, its name over its count as
  * large as a stat. A full list fills the box anyway, and these rules change nothing for it. In
- * `canccu-base`, so a theme restyles it.
+ * `lanstage-base`, so a theme restyles it.
  */
-@layer canccu-base {
-  .canccu-region
-    > .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms
+@layer lanstage-base {
+  .lanstage-region
+    > .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms
     ) {
     container-type: size;
   }
 
-  .canccu-region
-    > .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms
+  .lanstage-region
+    > .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms
     )
-    > .canccu-widget__body {
+    > .lanstage-widget__body {
     flex: 1 1 auto;
     justify-content: space-evenly;
   }
 
-  .canccu-region
-    > .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms
+  .lanstage-region
+    > .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms
     )
-    > .canccu-widget__body
-    > .canccu-widget__row:only-child {
+    > .lanstage-widget__body
+    > .lanstage-widget__row:only-child {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(1 * var(--canccu-u));
+    gap: calc(1 * var(--lanstage-u));
     text-align: center;
   }
 
-  .canccu-region
-    > .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms
+  .lanstage-region
+    > .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms
     )
-    > .canccu-widget__body
-    > .canccu-widget__row:only-child
-    .canccu-widget__meta {
-    font-size: calc(9.3 * var(--canccu-u));
+    > .lanstage-widget__body
+    > .lanstage-widget__row:only-child
+    .lanstage-widget__meta {
+    font-size: calc(9.3 * var(--lanstage-u));
     line-height: 1;
   }
 
@@ -61,14 +61,14 @@
    * at the type scale's fixed steps (#1030) they did in a box 1.4 times as wide as high too.
    */
   @container (aspect-ratio > 1.4) and (height >= 25vmin) {
-    .canccu-region
-      > .canccu-widget:is(.canccu-widget--now_playing, .canccu-widget--voice_rooms)
-      > .canccu-widget__body
-      > .canccu-widget__row:only-child {
+    .lanstage-region
+      > .lanstage-widget:is(.lanstage-widget--now_playing, .lanstage-widget--voice_rooms)
+      > .lanstage-widget__body
+      > .lanstage-widget__row:only-child {
       flex-direction: row;
       justify-content: center;
       align-items: baseline;
-      gap: calc(4 * var(--canccu-u));
+      gap: calc(4 * var(--lanstage-u));
     }
   }
 
@@ -78,45 +78,45 @@
    * as wide as the longer row, each count after its name.
    */
   @container (aspect-ratio >= 1.4) {
-    .canccu-region
-      > .canccu-widget:is(.canccu-widget--now_playing, .canccu-widget--top_games)[data-rows-grown]
-      > .canccu-widget__body:has(> :nth-child(2):last-child) {
+    .lanstage-region
+      > .lanstage-widget:is(.lanstage-widget--now_playing, .lanstage-widget--top_games)[data-rows-grown]
+      > .lanstage-widget__body:has(> :nth-child(2):last-child) {
       display: grid;
-      /* canccu-grid: fixed screen — two rows as one centred column, as wide as the longer row */
+      /* lanstage-grid: fixed screen — two rows as one centred column, as wide as the longer row */
       grid-template-columns: minmax(0, max-content);
       justify-content: center;
       align-content: space-evenly;
     }
 
-    .canccu-region
-      > .canccu-widget--now_playing[data-rows-grown]
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      > .canccu-widget__row {
-      gap: calc(4 * var(--canccu-u));
+    .lanstage-region
+      > .lanstage-widget--now_playing[data-rows-grown]
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      > .lanstage-widget__row {
+      gap: calc(4 * var(--lanstage-u));
     }
 
-    .canccu-region
-      > .canccu-widget--top_games[data-rows-grown]
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      > .canccu-widget__row {
-      /* canccu-grid: fixed screen — rank, game and hours, as wide as their text */
-      grid-template-columns: calc(5 * var(--canccu-u)) minmax(0, max-content) auto;
-      column-gap: calc(3 * var(--canccu-u));
+    .lanstage-region
+      > .lanstage-widget--top_games[data-rows-grown]
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      > .lanstage-widget__row {
+      /* lanstage-grid: fixed screen — rank, game and hours, as wide as their text */
+      grid-template-columns: calc(5 * var(--lanstage-u)) minmax(0, max-content) auto;
+      column-gap: calc(3 * var(--lanstage-u));
     }
   }
 
   /* One top game is the leader: its rank says nothing, its bar is full. */
-  .canccu-widget--top_games
-    > .canccu-widget__body
-    > .canccu-widget__row:only-child
-    .canccu-widget__rank {
+  .lanstage-widget--top_games
+    > .lanstage-widget__body
+    > .lanstage-widget__row:only-child
+    .lanstage-widget__rank {
     display: none;
   }
 
-  .canccu-widget--top_games
-    > .canccu-widget__body
-    > .canccu-widget__row:only-child
-    .canccu-widget__game {
+  .lanstage-widget--top_games
+    > .lanstage-widget__body
+    > .lanstage-widget__row:only-child
+    .lanstage-widget__game {
     justify-items: center;
     width: 100%;
   }
@@ -125,7 +125,7 @@
    * Two top games: a name beside its rank and hours has half the room a lone one has, so it may
    * take two lines rather than stay small on one (rows-grow.ts allows the second line here).
    */
-  .canccu-widget--top_games > .canccu-widget__body:not(:has(> :nth-child(3))) .canccu-widget__name {
+  .lanstage-widget--top_games > .lanstage-widget__body:not(:has(> :nth-child(3))) .lanstage-widget__name {
     white-space: normal;
     text-overflow: clip;
     text-wrap: balance;
@@ -138,47 +138,47 @@
    * line (dashboard.css); another strip sets them side by side (below).
    */
   @container not ((aspect-ratio > 2) and (height < 25vmin)) {
-    .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      > .canccu-widget__row {
+    .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      > .lanstage-widget__row {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: calc(0.5 * var(--canccu-u));
+      gap: calc(0.5 * var(--lanstage-u));
       text-align: center;
     }
 
-    .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      .canccu-widget__name {
+    .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      .lanstage-widget__name {
       white-space: normal;
       text-wrap: balance;
     }
 
-    .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      .canccu-widget__meta {
-      font-size: calc(7 * var(--canccu-u));
+    .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      .lanstage-widget__meta {
+      font-size: calc(7 * var(--lanstage-u));
       line-height: 1;
     }
   }
 
   @container (aspect-ratio >= 1.4) and (not ((aspect-ratio > 2) and (height < 25vmin))) {
-    .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child) {
+    .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child) {
       flex-direction: row;
       align-items: center;
-      gap: calc(4 * var(--canccu-u));
+      gap: calc(4 * var(--lanstage-u));
     }
 
-    .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      > .canccu-widget__row {
+    .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      > .lanstage-widget__row {
       flex: 1 1 0;
       min-width: 0;
     }
@@ -190,50 +190,50 @@
    * over its count could not grow past the list's size. The Dashboard's strip beside a grown hero
    * keeps its line (dashboard.css).
    */
-  .canccu-layout:not(.canccu-layout--dashboard)
-    .canccu-region
-    > .canccu-widget--voice_rooms[data-wide]:has(
-      > .canccu-widget__body > :nth-child(2):last-child
+  .lanstage-layout:not(.lanstage-layout--dashboard)
+    .lanstage-region
+    > .lanstage-widget--voice_rooms[data-wide]:has(
+      > .lanstage-widget__body > :nth-child(2):last-child
     ) {
-    gap: calc(0.5 * var(--canccu-u));
+    gap: calc(0.5 * var(--lanstage-u));
   }
 
   @container (aspect-ratio > 2) and (height < 25vmin) {
-    .canccu-layout:not(.canccu-layout--dashboard)
-      .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__title {
+    .lanstage-layout:not(.lanstage-layout--dashboard)
+      .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__title {
       line-height: 1;
     }
 
-    .canccu-layout:not(.canccu-layout--dashboard)
-      .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child) {
+    .lanstage-layout:not(.lanstage-layout--dashboard)
+      .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child) {
       flex-direction: row;
       align-items: center;
-      gap: calc(4 * var(--canccu-u));
+      gap: calc(4 * var(--lanstage-u));
     }
 
-    .canccu-layout:not(.canccu-layout--dashboard)
-      .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      > .canccu-widget__row {
+    .lanstage-layout:not(.lanstage-layout--dashboard)
+      .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      > .lanstage-widget__row {
       display: flex;
       flex: 1 1 0;
       justify-content: center;
       align-items: baseline;
-      gap: calc(2 * var(--canccu-u));
+      gap: calc(2 * var(--lanstage-u));
       min-width: 0;
     }
 
-    .canccu-layout:not(.canccu-layout--dashboard)
-      .canccu-region
-      > .canccu-widget--voice_rooms
-      > .canccu-widget__body:has(> :nth-child(2):last-child)
-      .canccu-widget__meta {
-      font-size: calc(7 * var(--canccu-u));
+    .lanstage-layout:not(.lanstage-layout--dashboard)
+      .lanstage-region
+      > .lanstage-widget--voice_rooms
+      > .lanstage-widget__body:has(> :nth-child(2):last-child)
+      .lanstage-widget__meta {
+      font-size: calc(7 * var(--lanstage-u));
       line-height: 1;
     }
   }

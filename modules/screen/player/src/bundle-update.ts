@@ -27,7 +27,7 @@ export const RETRY_AFTER_MS = 10 * 60_000;
 export const PROBE_EVERY_MS = 60_000;
 const CHECK_MS = 1000;
 /** The memory's key: the version last tried and when (`{ version, at }`). */
-export const TRIED_KEY = "canccu-screen-bundle-tried";
+export const TRIED_KEY = "lanstage-screen-bundle-tried";
 
 /** What the page keeps across a reload: `sessionStorage` in the browser. */
 export type Memory = Pick<Storage, "getItem" | "setItem">;

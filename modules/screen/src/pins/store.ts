@@ -3,8 +3,8 @@
  * row, its changes with the event, audit and `reload` each one carries, and the bundle retention
  * that holds every version a pin names or restores.
  */
-import { isTenantId, requireTenant, withTenant } from "@canccu/kit";
-import type { Outbox, SqlClient } from "@canccu/kit";
+import { isTenantId, requireTenant, withTenant } from "@lanstage/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { queueCommand } from "../assignments.js";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";

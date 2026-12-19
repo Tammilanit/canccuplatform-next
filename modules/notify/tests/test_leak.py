@@ -3,7 +3,7 @@ subscriptions, deliveries, quiet hours, choices or follows."""
 
 from __future__ import annotations
 
-from canccu_kit.testing import assert_tenant_isolation
+from lanstage_kit.testing import assert_tenant_isolation
 from conftest import Env
 
 

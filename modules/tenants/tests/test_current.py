@@ -10,8 +10,8 @@ import httpx
 import pytest
 from conftest import SUPERADMIN_HOST, Env, make_tenant, sign_in_superadmin
 
-from canccu_tenants import audit as audit_module
-from canccu_tenants import timers
+from lanstage_tenants import audit as audit_module
+from lanstage_tenants import timers
 
 HOST = "alpha.example.org"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
@@ -221,7 +221,7 @@ async def test_venue_info_is_copied_in_and_hides_attendee_wifi_from_guests(env: 
             },
         )
         await c.post("/api/tenants/registry/alpha/hostnames", json={"hostname": HOST}, headers=sa)
-        env.txt[f"_canccu-verify.{HOST}"] = [
+        env.txt[f"_lanstage-verify.{HOST}"] = [
             (await c.get("/api/tenants/registry/alpha/hostnames", headers=sa)).json()["hostnames"][
                 0
             ]["verification"]["txt_value"]
@@ -369,7 +369,7 @@ async def test_malformed_input_is_400_not_500(env: Env) -> None:
 async def test_two_seeds_at_once_create_one_demo(env: Env) -> None:
     from pathlib import Path
 
-    from canccu_tenants import seed
+    from lanstage_tenants import seed
 
     none = Path("/nonexistent/profile.yaml")
     created = await asyncio.gather(
@@ -381,7 +381,7 @@ async def test_two_seeds_at_once_create_one_demo(env: Env) -> None:
 async def test_the_demo_event_has_dates_so_the_shell_shows_them(env: Env) -> None:
     from pathlib import Path
 
-    from canccu_tenants import seed
+    from lanstage_tenants import seed
 
     await seed.seed_demo(env.db, env.deps.files, Path("/nonexistent/profile.yaml"), None)
     async with env.db.tenant("demo") as conn:
@@ -394,7 +394,7 @@ async def test_the_demo_event_runs_on_helsinki_time_from_its_first_day_there(env
     # are Helsinki's days, so the event starts at the local midnight of the day it is made.
     from pathlib import Path
 
-    from canccu_tenants import seed
+    from lanstage_tenants import seed
 
     await seed.seed_demo(env.db, env.deps.files, Path("/nonexistent/profile.yaml"), None)
     async with env.db.tenant("demo") as conn:

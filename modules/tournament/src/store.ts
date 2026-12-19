@@ -4,7 +4,7 @@
  * act.ts does for a run.
  */
 import { randomUUID } from "node:crypto";
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
 import type {
   Actor,

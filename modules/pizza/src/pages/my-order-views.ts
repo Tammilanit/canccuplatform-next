@@ -3,8 +3,8 @@
  * pizzas (editable until close, then whom to ask), where to collect it and "I've got mine" (U9);
  * and the edge states: cancelled (why, never blaming), nobody holds it, closed while you chose.
  */
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { PREFIX } from "./kit.js";
 import { flash, post, time } from "./order-view.js";
 import type { OrderView } from "./order-view.js";
@@ -101,13 +101,13 @@ function myPizzas(c: FoodCtx, o: OrderView): Slot {
           ${
             editable
               ? html`<a
-                    class="canccu-button canccu-button--ghost canccu-button--sm"
+                    class="lanstage-button lanstage-button--ghost lanstage-button--sm"
                     href="${orderHref(o)}/add?edit=${p.id}"
                     >${c.t("mine.edit")}</a
                   >${post(
                     `${PREFIX}items/${p.id}/delete`,
                     c.t("mine.remove"),
-                    "canccu-button--ghost canccu-button--sm",
+                    "lanstage-button--ghost lanstage-button--sm",
                     html`<input type="hidden" name="order_id" value="${o.id}" />`,
                   )}`
               : ""
@@ -155,7 +155,7 @@ function hero(c: FoodCtx, o: OrderView): Html {
         : got
           ? html`<p class="pizza-badge pizza-badge--ok">${c.t("mine.got")}</p>`
           : o.state === "arrived"
-            ? html`${post(`${orderHref(o)}/got-mine`, c.t("mine.got_mine"), "canccu-button--primary pizza-wide")}
+            ? html`${post(`${orderHref(o)}/got-mine`, c.t("mine.got_mine"), "lanstage-button--primary pizza-wide")}
                 <p class="pizza-muted">${c.t("mine.got_mine_hint")}</p>`
             : ""
     }
@@ -168,7 +168,7 @@ function cancelledCard(c: FoodCtx, o: OrderView): Html {
     <p class="pizza-title">${c.t("mine.cancelled", { seq: o.seq })}</p>
     ${o.cancel_reason ? html`<p>“${o.cancel_reason}”</p>` : ""}
     ${(o.mine?.length ?? 0) > 0 ? html`<p class="pizza-muted">${c.t("mine.not_ordered")}</p>` : ""}
-    <a class="canccu-button canccu-button--secondary pizza-wide" href="${PREFIX}"
+    <a class="lanstage-button lanstage-button--secondary pizza-wide" href="${PREFIX}"
       >${c.t("mine.see_open")}</a
     >
   </section>`;
@@ -184,7 +184,7 @@ function nobodyCard(c: FoodCtx, o: OrderView): Html {
         ? post(
             `${orderHref(o)}/step/claim`,
             c.t("hold.take_over"),
-            "canccu-button--primary pizza-wide",
+            "lanstage-button--primary pizza-wide",
           )
         : ""
     }
@@ -197,7 +197,7 @@ const copyable = (c: FoodCtx, label: string, value: string) =>
     <span>${label}</span
     ><button
       type="button"
-      class="canccu-button canccu-button--secondary canccu-button--sm"
+      class="lanstage-button lanstage-button--secondary lanstage-button--sm"
       data-copy="${value}"
       hidden
     >
@@ -228,7 +228,7 @@ function myMoney(c: FoodCtx, o: OrderView): Slot {
     <h2 class="pizza-section">${c.t("mine.share")}</h2>
     ${
       !payer
-        ? html`<p class="pizza-hero__big canccu-num">${sum}</p>
+        ? html`<p class="pizza-hero__big lanstage-num">${sum}</p>
             ${o.my_amount_estimated === true ? html`<p class="pizza-muted">${c.t("mine.share_estimated")}</p>` : ""}
             ${overLimit(c, o)}
             ${o.settle_to === "payer" ? "" : html`<p>${c.t("mine.pay_organiser")}</p>`}`
@@ -288,10 +288,10 @@ function holderCard(c: FoodCtx, o: OrderView): Slot {
     <div class="pizza-row">
       ${
         next.method === "post"
-          ? post(next.href, label, "canccu-button--primary")
-          : html`<a class="canccu-button canccu-button--primary" href="${next.href}">${label}</a>`
+          ? post(next.href, label, "lanstage-button--primary")
+          : html`<a class="lanstage-button lanstage-button--primary" href="${next.href}">${label}</a>`
       }
-      <a class="canccu-button canccu-button--secondary" href="${PREFIX}hold/${o.id}"
+      <a class="lanstage-button lanstage-button--secondary" href="${PREFIX}hold/${o.id}"
         >${c.t("mine.holder_view")}</a
       >
     </div>
@@ -313,7 +313,7 @@ export function myOrderView(
           title: c.t("mine.opened", { seq: o.seq }),
           text: c.t("mine.opened_text"),
           // The holder card below carries the holder's view and next step.
-          actions: html`<a class="canccu-button canccu-button--primary" href="${orderHref(o)}/add"
+          actions: html`<a class="lanstage-button lanstage-button--primary" href="${orderHref(o)}/add"
             >${c.t("mine.add_own")}</a
           >`,
         })
@@ -328,7 +328,7 @@ export function myOrderView(
       : "";
   const add =
     o.state === "open" && c.member
-      ? html`<a class="canccu-button canccu-button--primary pizza-wide" href="${orderHref(o)}/add"
+      ? html`<a class="lanstage-button lanstage-button--primary pizza-wide" href="${orderHref(o)}/add"
           >${c.t((o.mine?.length ?? 0) === 0 ? "mine.add" : "mine.add_another")}</a
         >`
       : "";
@@ -367,7 +367,7 @@ export function closedWhileView(
           <span class="pizza-meta">${c.t("mine.add_there")}</span>
         </a>`,
     )}
-    <a class="canccu-button canccu-button--secondary pizza-wide" href="${PREFIX}"
+    <a class="lanstage-button lanstage-button--secondary pizza-wide" href="${PREFIX}"
       >${c.t("mine.see_open")}</a
     >`;
 }

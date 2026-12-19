@@ -71,11 +71,11 @@ const host = { serverNow: () => Date.now(), reducedMotion: () => false };
 const shown = (root: ParentNode, id: string): string | undefined =>
   [
     ...(root
-      .querySelector(`.canccu-region--${id}`)
-      ?.querySelectorAll(":scope > .canccu-widget.canccu-is-active") ?? []),
+      .querySelector(`.lanstage-region--${id}`)
+      ?.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active") ?? []),
   ]
     .at(-1)
-    ?.className.match(/canccu-widget--([a-z_]+)/)?.[1];
+    ?.className.match(/lanstage-widget--([a-z_]+)/)?.[1];
 
 describe("in the hero, nowhere else (#900 D)", () => {
   beforeEach(() => {

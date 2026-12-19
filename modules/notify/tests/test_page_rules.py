@@ -3,7 +3,7 @@ a tooltip on every status chip, a label and a tooltip on every icon-only button.
 
 from __future__ import annotations
 
-from canccu_kit.page_check import page_problems
+from lanstage_kit.page_check import page_problems
 from conftest import Env
 from test_custom import COSPLAY, save
 from topics import schedule

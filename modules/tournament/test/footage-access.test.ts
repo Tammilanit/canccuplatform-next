@@ -33,7 +33,7 @@ const onClosed = (who: string | null, url: string, ip: string, body?: Record<str
     headers: {
       host: "closed.test",
       "x-forwarded-for": ip,
-      ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+      ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
       ...(body === undefined ? {} : { "idempotency-key": key() }),
     },
     ...(body === undefined ? {} : { payload: body }),

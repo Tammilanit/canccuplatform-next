@@ -11,7 +11,7 @@ export const PAGE_MS = 8000;
 const LEAD_MS = 500;
 
 /**
- * Before the page's own scripts: `Date.now` moved on by `canccuGuardShift` ms, and the heartbeat's
+ * Before the page's own scripts: `Date.now` moved on by `lanstageGuardShift` ms, and the heartbeat's
  * `server_time` by the same ms. The heartbeat (heartbeat.ts) sets the server's clock as this clock
  * plus an offset measured against `server_time`; moved on alone, this clock was taken back at the
  * next beat (every 15 s), and a page the guard turned to went away mid-turn (CI: "page 3/3 never
@@ -20,10 +20,10 @@ const LEAD_MS = 500;
  */
 export function shiftableClock() {
   const real = Date.now.bind(Date);
-  Date.now = () => real() + (globalThis.canccuGuardShift ?? 0);
+  Date.now = () => real() + (globalThis.lanstageGuardShift ?? 0);
   const fetchReal = globalThis.fetch.bind(globalThis);
   globalThis.fetch = async (input, init) => {
-    const shift = globalThis.canccuGuardShift ?? 0;
+    const shift = globalThis.lanstageGuardShift ?? 0;
     const answer = await fetchReal(input, init);
     const url = typeof input === "string" ? input : String(input?.url ?? input);
     if (shift === 0 || !answer.ok || !url.includes("/device/heartbeat")) return answer;
@@ -38,10 +38,10 @@ export function shiftableClock() {
 
 /** The paged boxes drawn now: each one's region (a problem's `box`), its page and its pages. */
 export function pagedBoxes() {
-  return [...document.querySelectorAll(".canccu-region > .canccu-widget.canccu-is-active[data-fit-pages]")]
+  return [...document.querySelectorAll(".lanstage-region > .lanstage-widget.lanstage-is-active[data-fit-pages]")]
     .filter((w) => Number(w.dataset.fitPages) > 1)
     .map((w) => ({
-      box: [...w.parentElement.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "",
+      box: [...w.parentElement.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "",
       page: Number(w.dataset.fitPage ?? 0),
       pages: Number(w.dataset.fitPages),
     })); // prettier-ignore
@@ -64,7 +64,7 @@ export async function shiftPage(page, want) {
       const now = Date.now();
       let slot = Math.floor(now / ms) + 1;
       while (slot % want.pages !== want.page) slot++;
-      globalThis.canccuGuardShift = (globalThis.canccuGuardShift ?? 0) + slot * ms + lead - now;
+      globalThis.lanstageGuardShift = (globalThis.lanstageGuardShift ?? 0) + slot * ms + lead - now;
     },
     { ms: PAGE_MS, lead: LEAD_MS, want },
   );
@@ -75,7 +75,7 @@ export async function shiftPage(page, want) {
 /** The page's clock back on the server's: the player's next tick shows the page of now again. */
 export const unshift = (page) =>
   page.evaluate(() => {
-    globalThis.canccuGuardShift = 0;
+    globalThis.lanstageGuardShift = 0;
   });
 
 /** `p` named by the page of its box it was found on, "page 2/3", if that box is paged. */

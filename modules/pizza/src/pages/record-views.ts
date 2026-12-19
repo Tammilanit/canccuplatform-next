@@ -3,8 +3,8 @@
  * orders with total, split, payer, settle to and flags; one order's money; the export's preview
  * with the orders it leaves out named. Amounts are the API's; these pages only show them.
  */
-import { html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { DailyRecord, RecordDay } from "../record.js";
 import { PREFIX } from "./kit.js";
 import type { PageCtx } from "./kit.js";
@@ -35,7 +35,7 @@ export function dayChips(
 ): Html {
   const chip = (day: string, label: string) =>
     html`<a
-      class="canccu-button canccu-button--sm ${day === picked ? "canccu-button--primary" : "canccu-button--secondary"}"
+      class="lanstage-button lanstage-button--sm ${day === picked ? "lanstage-button--primary" : "lanstage-button--secondary"}"
       href="${PREFIX}${path}?day=${day}"
       ${day === picked ? html`aria-current="page"` : ""}
       >${label}</a
@@ -98,7 +98,7 @@ const byCallTime = (orders: RecordOrder[]) =>
 export function recordView(c: PageCtx, r: DailyRecord, picked: string, all: RecordDay[]): Html {
   const days = picked === WHOLE ? r.days : r.days.filter((d) => d.day === picked);
   return html`${dayChips(c, all, picked, "crew/record")}
-    ${days.length === 0 ? html`<p class="canccu-muted">${c.t("record.empty")}</p>` : ""}
+    ${days.length === 0 ? html`<p class="lanstage-muted">${c.t("record.empty")}</p>` : ""}
     ${days.map(
       (d) =>
         html`<section>
@@ -117,7 +117,7 @@ export function recordView(c: PageCtx, r: DailyRecord, picked: string, all: Reco
           </ol>
         </section>`,
     )}
-    <a class="canccu-button canccu-button--primary" href="${PREFIX}crew/export?day=${picked}"
+    <a class="lanstage-button lanstage-button--primary" href="${PREFIX}crew/export?day=${picked}"
       >${c.t("record.export")}</a
     >`;
 }
@@ -134,7 +134,7 @@ export function recordOrderView(
   const sum = m.people.reduce((s, p) => s + (p.amount_cents ?? 0), 0);
   const owing = m.people.filter((p) => p.paid !== null);
   // Two panels side by side on a desktop, one column on a phone (amendment 5).
-  return html`<div class="canccu-band">
+  return html`<div class="lanstage-band">
     <div class="pizza-stack">
       <section class="pizza-block">
         <p class="pizza-title">${o.pizzeria} · ${day}</p>
@@ -214,7 +214,7 @@ export function recordOrderView(
                       : ""
                   }</span
                 ></span
-              ><span class="pizza-amount canccu-num"
+              ><span class="pizza-amount lanstage-num"
                 >${p.amount_cents === null ? "—" : euro(c, p.amount_cents)}</span
               >
             </li>`,
@@ -254,8 +254,8 @@ export function exportView(
     </p>
     ${e.left_out.map(
       (l) =>
-        html`<div class="canccu-notice canccu-notice--degraded">
-          <p class="canccu-notice__title">${c.t("export.left_out", { seq: seqOf(l.order_id) })}</p>
+        html`<div class="lanstage-notice lanstage-notice--degraded">
+          <p class="lanstage-notice__title">${c.t("export.left_out", { seq: seqOf(l.order_id) })}</p>
           <p>${c.t("export.left_out_text")}</p>
         </div>`,
     )}
@@ -265,8 +265,8 @@ export function exportView(
         <tr>
           <th>${c.t("export.col_order")}</th>
           <th>${c.t("export.col_nick")}</th>
-          <th class="canccu-num">${c.t("export.col_units")}</th>
-          <th class="canccu-num">${c.t("export.col_amount")}</th>
+          <th class="lanstage-num">${c.t("export.col_units")}</th>
+          <th class="lanstage-num">${c.t("export.col_amount")}</th>
         </tr>
       </thead>
       <tbody>
@@ -275,8 +275,8 @@ export function exportView(
             html`<tr>
               <td>…${(r[col("order_id")] ?? "").slice(-4)}</td>
               <td>${r[col("nick")] ?? ""}</td>
-              <td class="canccu-num">${r[col("units")] ?? ""}</td>
-              <td class="canccu-num">${r[col("amount")] || "—"}</td>
+              <td class="lanstage-num">${r[col("units")] ?? ""}</td>
+              <td class="lanstage-num">${r[col("amount")] || "—"}</td>
             </tr>`,
         )}
       </tbody>
@@ -285,7 +285,7 @@ export function exportView(
     <p class="pizza-muted">${c.t("export.format")}</p>
     <p class="pizza-muted">${c.t("export.spec")}</p>
     <a
-      class="canccu-button canccu-button--primary"
+      class="lanstage-button lanstage-button--primary"
       href="/api/pizza/export.csv${picked === WHOLE ? "" : `?day=${picked}`}"
       download="${e.file_name}"
       >${c.t("export.download")}</a

@@ -6,11 +6,11 @@ import re
 from typing import Any
 
 import pytest
-from canccu_kit import tenant_scope
+from lanstage_kit import tenant_scope
 from conftest import World, owner_and_member
 
-from canccu_admin.declarations import DeclarationError, _groups, _parse
-from canccu_admin.forms import field_html
+from lanstage_admin.declarations import DeclarationError, _groups, _parse
+from lanstage_admin.forms import field_html
 
 ORIGIN = {"origin": "https://admin.example.test"}
 SCREEN = "/admin/settings/screen"
@@ -25,8 +25,8 @@ async def screen_form(world: World, caplog: pytest.LogCaptureFixture) -> Any:
 
 def field_of(text: str, key: str) -> str:
     """The markup of one field, from its label to the next field."""
-    start = text.index(f"for=canccu-field-{key}>")
-    end = text.find('<div class="canccu-field', start)
+    start = text.index(f"for=lanstage-field-{key}>")
+    end = text.find('<div class="lanstage-field', start)
     return text[start : end if end > 0 else None]
 
 
@@ -35,7 +35,7 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
 ) -> None:
     browser = await screen_form(world, caplog)
     text = (await browser.get(SCREEN)).text
-    titles = re.findall(r'<h2 class="canccu-card__title">([^<]+)</h2>', text)
+    titles = re.findall(r'<h2 class="lanstage-card__title">([^<]+)</h2>', text)
     assert titles == [
         "Playing",
         "Motion",
@@ -47,30 +47,30 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
         # The right column's card, after the form (#1240, r5-08a).
         "What the hall sees",
     ]
-    assert '<p class="canccu-card__desc">How long a screen waits before it says so.</p>' in text
+    assert '<p class="lanstage-card__desc">How long a screen waits before it says so.</p>' in text
     # Each setting once, in its group's card.
     assert text.count("name=offline_after_seconds") == 1
     network = text[text.index("When the network is slow") : text.index(">Web pages<")]
     assert "name=heartbeat_seconds" in network and "name=offline_after_seconds" in network
     # Two numbers share a row, as the sheet pairs them.
     assert (
-        '<div class="canccu-form__row"><div class="canccu-field">'
-        '<div class="canccu-field__labelrow"><label' in network
+        '<div class="lanstage-form__row"><div class="lanstage-field">'
+        '<div class="lanstage-field__labelrow"><label' in network
     )
     # The saved value is on the control; "Was" waits hidden until the control differs.
     offline = field_of(text, "offline_after_seconds")
-    assert 'value="45" data-canccu-was="45"' in offline
-    assert "data-canccu-was-hint hidden>Was 45.</p>" in offline
+    assert 'value="45" data-lanstage-was="45"' in offline
+    assert "data-lanstage-was-hint hidden>Was 45.</p>" in offline
     why = "Use a whole number from 15 to 300."
-    assert f'data-canccu-error="{why}" hidden>{why}</p>' in offline
-    assert '<div class="canccu-savebar" data-canccu-savebar>' in text
-    assert 'href="/admin/settings/screen" data-canccu-undo>Undo</a>' in text
-    assert "data-canccu-save>Save</button>" in text
+    assert f'data-lanstage-error="{why}" hidden>{why}</p>' in offline
+    assert '<div class="lanstage-savebar" data-lanstage-savebar>' in text
+    assert 'href="/admin/settings/screen" data-lanstage-undo>Undo</a>' in text
+    assert "data-lanstage-save>Save</button>" in text
     assert 'src="/admin/static/settings.js"' in text
     assert (await browser.get("/admin/static/settings.js")).status_code == 200
     # Wide enough for what the hall sees beside the form (#1240); a part without it stays narrow.
-    assert "canccu-main--narrow" not in text
-    assert "canccu-main--narrow" in (await browser.get("/admin/settings/agenda")).text
+    assert "lanstage-main--narrow" not in text
+    assert "lanstage-main--narrow" in (await browser.get("/admin/settings/agenda")).text
 
 
 async def test_a_refused_save_keeps_what_was_typed(
@@ -95,10 +95,10 @@ async def test_a_refused_save_keeps_what_was_typed(
     # The setting by its label, never its key.
     assert "Mark offline after must be from 15 up to 300." in r.text
     offline = field_of(r.text, "offline_after_seconds")
-    assert 'value="3" data-canccu-was="45"' in offline
-    assert "data-canccu-was-hint>Was 45.</p>" in offline
-    assert "data-canccu-count>1 change not saved</span>" in r.text
-    assert "data-canccu-save>Save again</button>" in r.text
+    assert 'value="3" data-lanstage-was="45"' in offline
+    assert "data-lanstage-was-hint>Was 45.</p>" in offline
+    assert "data-lanstage-count>1 change not saved</span>" in r.text
+    assert "data-lanstage-save>Save again</button>" in r.text
     with tenant_scope("demo"):
         stored = await world.service.get_settings("screen")
     assert stored["values"] == {"offline_after_seconds": 45}
@@ -121,12 +121,12 @@ async def test_a_conflict_compares_with_what_is_saved_now(
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
     assert r.status_code == 409 and "Someone else saved these settings" in r.text
     assert "name=settings_version value=2>" in r.text
-    assert 'value="30" data-canccu-was="60"' in field_of(r.text, "offline_after_seconds")
+    assert 'value="30" data-lanstage-was="60"' in field_of(r.text, "offline_after_seconds")
     # Save again saves over what is saved now.
     r = await browser.post(SCREEN, data={**form, "settings_version": "2"}, headers=ORIGIN)
     assert r.status_code == 303 and r.headers["location"].endswith("?saved=1")
     text = (await browser.get(r.headers["location"])).text
-    assert "<div data-canccu-saved>" in text and "data-canccu-failed" not in text
+    assert "<div data-lanstage-saved>" in text and "data-lanstage-failed" not in text
 
 
 async def test_a_conflict_keeps_only_the_fields_the_user_changed(
@@ -145,7 +145,7 @@ async def test_a_conflict_keeps_only_the_fields_the_user_changed(
     bases = dict(re.findall(r'name="(was\.[a-z_]+)" value="([^"]*)"', text))
     form = {
         **bases,
-        **dict(re.findall(r'name=([a-z_]+) value="([^"]*)" data-canccu-was', text)),
+        **dict(re.findall(r'name=([a-z_]+) value="([^"]*)" data-lanstage-was', text)),
         "settings_version": "1",
         "offline_after_seconds": "30",
         "progress_bars": "on",
@@ -157,10 +157,10 @@ async def test_a_conflict_keeps_only_the_fields_the_user_changed(
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
     assert r.status_code == 409
     # What the user changed is kept; the rest shows what someone else saved, unchanged.
-    assert 'value="30" data-canccu-was="45"' in field_of(r.text, "offline_after_seconds")
-    assert 'value="20" data-canccu-was="20"' in field_of(r.text, "heartbeat_seconds")
+    assert 'value="30" data-lanstage-was="45"' in field_of(r.text, "offline_after_seconds")
+    assert 'value="20" data-lanstage-was="20"' in field_of(r.text, "heartbeat_seconds")
     assert '<input type=hidden name="was.heartbeat_seconds" value="20">' in r.text
-    assert "data-canccu-count>1 change not saved</span>" in r.text
+    assert "data-lanstage-count>1 change not saved</span>" in r.text
 
 
 async def test_a_refused_save_on_a_stale_version_compares_with_what_is_saved_now(
@@ -177,7 +177,7 @@ async def test_a_refused_save_on_a_stale_version_compares_with_what_is_saved_now
     bases = dict(re.findall(r'name="(was\.[a-z_]+)" value="([^"]*)"', text))
     form = {
         **bases,
-        **dict(re.findall(r'name=([a-z_]+) value="([^"]*)" data-canccu-was', text)),
+        **dict(re.findall(r'name=([a-z_]+) value="([^"]*)" data-lanstage-was', text)),
         "settings_version": "1",
         "offline_after_seconds": "3",
         "progress_bars": "on",
@@ -189,10 +189,10 @@ async def test_a_refused_save_on_a_stale_version_compares_with_what_is_saved_now
     assert r.status_code == 400
     assert "Mark offline after must be from 15 up to 300." in r.text
     assert "name=settings_version value=2>" in r.text
-    assert 'value="3" data-canccu-was="45"' in field_of(r.text, "offline_after_seconds")
-    assert 'value="20" data-canccu-was="20"' in field_of(r.text, "heartbeat_seconds")
+    assert 'value="3" data-lanstage-was="45"' in field_of(r.text, "offline_after_seconds")
+    assert 'value="20" data-lanstage-was="20"' in field_of(r.text, "heartbeat_seconds")
     assert '<input type=hidden name="was.heartbeat_seconds" value="20">' in r.text
-    assert "data-canccu-count>1 change not saved</span>" in r.text
+    assert "data-lanstage-count>1 change not saved</span>" in r.text
 
 
 def test_was_names_each_kind_in_words() -> None:
@@ -207,10 +207,10 @@ def test_was_names_each_kind_in_words() -> None:
         },
     )
     assert "Was on.</p>" in field_html(box, False, True)
-    assert 'data-canccu-was=""' in field_html(box, False, False)
+    assert 'data-lanstage-was=""' in field_html(box, False, False)
     assert "Was High contrast.</p>" in field_html(look, "minimal", "high_contrast")
     changed = field_html(hosts, ["a"], ["a", "b"])
-    assert 'data-canccu-was="a, b" data-canccu-list' in changed and "Was a, b.</p>" in changed
+    assert 'data-lanstage-was="a, b" data-lanstage-list' in changed and "Was a, b.</p>" in changed
     assert "Was empty.</p>" in field_html(hosts, ["a"], [])
 
 
@@ -259,12 +259,12 @@ def test_a_timing_strip_beside_a_field_names_its_value() -> None:
         },
     )
     out = field_html(s, 7, 5)
-    strip = re.search(r'<div class="canccu-strip"[^>]*>(.*?)</div>', out)
+    strip = re.search(r'<div class="lanstage-strip"[^>]*>(.*?)</div>', out)
     assert strip is not None
     assert strip.group(1) == (
-        '<span class="canccu-strip__part canccu-strip__part--full">Full screen · '
-        '<span data-canccu-strip-value data-canccu-strip-unit="min">7 min</span></span>'
-        '<span class="canccu-strip__part">then its food box, until collected</span>'
+        '<span class="lanstage-strip__part lanstage-strip__part--full">Full screen · '
+        '<span data-lanstage-strip-value data-lanstage-strip-unit="min">7 min</span></span>'
+        '<span class="lanstage-strip__part">then its food box, until collected</span>'
     )
     with pytest.raises(DeclarationError, match="strip"):
         _parse("screen", {"settings": [{"key": "x", "type": "integer", "strip": [{"full": True}]}]})
@@ -274,8 +274,8 @@ def test_a_group_shows_what_the_hall_sees() -> None:
     """Screens' big moments show, beside their fields, what the hall sees (#1184, r5-08a)."""
     from pathlib import Path
 
-    from canccu_admin.declarations import load_declarations
-    from canccu_admin.settings_form import settings_form
+    from lanstage_admin.declarations import load_declarations
+    from lanstage_admin.settings_form import settings_form
 
     screen = load_declarations(Path(__file__).resolve().parents[1] / "declarations")["screen"]
     moments = next(g for g in screen.groups if g.id == "big_moments")
@@ -291,38 +291,38 @@ def test_a_group_shows_what_the_hall_sees() -> None:
         assert any(full for _, full in by_key[key].strip), key
     html = settings_form(screen.settings, screen.groups, {}, {}, 1, "/settings/screen")
     # In the page's right column beside the form, a card of its own (#1240, r5-08a).
-    assert "canccu-card--previews" not in html
-    assert html.startswith('<div class="canccu-settings-layout"><form ')
-    aside = re.search(r'</form><aside class="canccu-card canccu-previews">(.*)</aside></div>', html)
+    assert "lanstage-card--previews" not in html
+    assert html.startswith('<div class="lanstage-settings-layout"><form ')
+    aside = re.search(r'</form><aside class="lanstage-card lanstage-previews">(.*)</aside></div>', html)
     assert aside is not None
     shown = aside.group(1)
-    assert shown.startswith('<h2 class="canccu-card__title">What the hall sees</h2>')
+    assert shown.startswith('<h2 class="lanstage-card__title">What the hall sees</h2>')
     # The frame's mini screens in the event's colours, drawn by the page itself: nothing heavy,
     # no live screen, picture, frame or script in the form.
-    assert shown.count('<div class="canccu-mini canccu-mini--') == 3
+    assert shown.count('<div class="lanstage-mini lanstage-mini--') == 3
     for heavy in ("<svg", "<img", "<iframe", "<video", "<script", "<link", "<object", "url("):
         assert heavy not in shown, heavy
     for words in ("Pizza is here!", "Collect at the info desk", "Pizza is here", "04:49"):
         assert words in shown, words
     # Each caption above its screen, which names it for a screen reader.
     assert (
-        '<figure class="canccu-previews__item"><figcaption>“Pizza is here”, first minute'
-        '</figcaption><div class="canccu-mini canccu-mini--poster" role="img" '
+        '<figure class="lanstage-previews__item"><figcaption>“Pizza is here”, first minute'
+        '</figcaption><div class="lanstage-mini lanstage-mini--poster" role="img" '
         'aria-label="“Pizza is here”, first minute">'
     ) in shown
     # "Preview on a screen…" in the card, shown with or without edits (the save bar hides while
     # nothing changed), opening Screen studio's zones in a new tab so the edits stay (#1258).
-    bar = html[html.index("data-canccu-savebar") : html.index("</form>")]
-    assert "data-canccu-preview" not in bar
+    bar = html[html.index("data-lanstage-savebar") : html.index("</form>")]
+    assert "data-lanstage-preview" not in bar
     assert shown.endswith(
-        '<a class="canccu-button canccu-button--ghost" href="/admin/screen/zones" target="_blank"'
-        ' rel="noopener" data-canccu-preview>Preview on a screen…</a>'
+        '<a class="lanstage-button lanstage-button--ghost" href="/admin/screen/zones" target="_blank"'
+        ' rel="noopener" data-lanstage-preview>Preview on a screen…</a>'
     )
     # A form with no previews keeps its one column and has neither.
     plain = [g for g in screen.groups if not g.previews]
     alone = settings_form(screen.settings, plain, {}, {}, 1, "/settings/screen")
     assert alone.startswith("<form ")
-    assert "canccu-previews" not in alone and "data-canccu-preview" not in alone
+    assert "lanstage-previews" not in alone and "data-lanstage-preview" not in alone
     with pytest.raises(DeclarationError, match="previews"):
         bad = [{"caption": "c", "look": "nope"}]
         _groups(

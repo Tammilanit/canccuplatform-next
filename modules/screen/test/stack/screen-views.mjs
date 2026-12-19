@@ -113,14 +113,14 @@ export const landscapeOf = (theme) =>
 
 /** What each view of #443 must show (sheets 10, 13 and 16), waited for before its shot. */
 export const NEW_VIEWS = {
-  photo: ".canccu-widget__wall .canccu-widget__tile:nth-child(5) img",
-  "photo-pop": ".canccu-widget__pop img",
-  "ambient-online": ".canccu-region--online .canccu-widget__still",
-  "portrait-right-now": ".canccu-region--right_now .canccu-widget__peak",
+  photo: ".lanstage-widget__wall .lanstage-widget__tile:nth-child(5) img",
+  "photo-pop": ".lanstage-widget__pop img",
+  "ambient-online": ".lanstage-region--online .lanstage-widget__still",
+  "portrait-right-now": ".lanstage-region--right_now .lanstage-widget__peak",
   // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph, its busiest hour under
   // the scale's top (the peak itself is Right now's, #918).
-  dashboard: ".canccu-region--voice .canccu-widget__row",
-  "dashboard-chat": ".canccu-region--online .canccu-widget--activity_graph .canccu-widget__point",
+  dashboard: ".lanstage-region--voice .lanstage-widget__row",
+  "dashboard-chat": ".lanstage-region--online .lanstage-widget--activity_graph .lanstage-widget__point",
 };
 
 /** The surge's strip (sheet 15): before the tint, while it holds with its art, after it ended. */

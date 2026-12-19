@@ -8,8 +8,8 @@
  * padding.
  */
 import { readFile } from "node:fs/promises";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import { bundle, draw, fontFace, launch, screenPage, themeCss } from "./player-browser.js";
 
@@ -54,10 +54,10 @@ async function terminalCss(): Promise<string> {
   ]);
   const bold = faces[1].replace("{font-family", "{font-weight:600;font-family");
   const tokens =
-    ':root{--canccu-font-body:"Barlow Semi Condensed";--canccu-font-heading:"Barlow Semi Condensed";' +
-    '--canccu-font-display:"Barlow Semi Condensed";--canccu-radius:0px;--canccu-border-width:2px;' +
-    "--canccu-gap:1rem;--canccu-safe-inset:56px;--canccu-color-border:#00d8d8;--canccu-color-surface:#1b1b1b;" +
-    "--canccu-color-background:#121212;--canccu-color-text:#d8d8d8;--canccu-color-primary:#00d8d8}";
+    ':root{--lanstage-font-body:"Barlow Semi Condensed";--lanstage-font-heading:"Barlow Semi Condensed";' +
+    '--lanstage-font-display:"Barlow Semi Condensed";--lanstage-radius:0px;--lanstage-border-width:2px;' +
+    "--lanstage-gap:1rem;--lanstage-safe-inset:56px;--lanstage-color-border:#00d8d8;--lanstage-color-surface:#1b1b1b;" +
+    "--lanstage-color-background:#121212;--lanstage-color-text:#d8d8d8;--lanstage-color-primary:#00d8d8}";
   return faces[0] + bold + tokens + (await themeCss("terminal", ["theme.css"]));
 }
 
@@ -71,7 +71,7 @@ afterAll(async () => {
 
 /** Each text's distance past its card's content box (inside the padding), in px; 0 when inside. */
 const intoPadding = () => {
-  const w = document.querySelector<HTMLElement>(".canccu-region--rail > .canccu-widget.canccu-is-active");
+  const w = document.querySelector<HTMLElement>(".lanstage-region--rail > .lanstage-widget.lanstage-is-active");
   if (w === null) return [-1];
   const b = w.getBoundingClientRect();
   const s = getComputedStyle(w);
@@ -90,7 +90,7 @@ describe.skipIf(browser === undefined)("a grown portrait box", { timeout: 120_00
     await p.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
     await draw(p, STATE);
     const problems = (await p.evaluate(inPage)).filter((x) => x.box === "rail");
-    const grown = await p.$eval(".canccu-region--rail > .canccu-widget", (w) => w.dataset.growStep);
+    const grown = await p.$eval(".lanstage-region--rail > .lanstage-widget", (w) => w.dataset.growStep);
     await p.close();
     expect(problems).toEqual([]);
     // #1030 (plan D5): portrait takes the type scale as landscape does, so no box grows its type.
@@ -99,7 +99,7 @@ describe.skipIf(browser === undefined)("a grown portrait box", { timeout: 120_00
 
   it("grows no text into a wide padding", async () => {
     if (browser === undefined || code === undefined) throw new Error("no browser");
-    const wide = "@layer canccu-theme{.canccu-surface--screen .canccu-region--rail>.canccu-widget{padding-right:200px}}"; // prettier-ignore
+    const wide = "@layer lanstage-theme{.lanstage-surface--screen .lanstage-region--rail>.lanstage-widget{padding-right:200px}}"; // prettier-ignore
     const p = await screenPage(browser, code, [1080, 1920], T, (await terminalCss()) + wide);
     await draw(p, STATE);
     await p.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });

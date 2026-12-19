@@ -1,7 +1,7 @@
 // `/api/screen/schedules…` and simulate. Ported from the legacy signage
 // `admin-api-schedules.test.ts` (a malformed body is refused, a window is created, a bad delete is
 // refused), with the contract's revision conflicts (G4), zones and bound windows added.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent } from "../src/content/agenda.js";
 import { DATABASE_URL, call, code, harness } from "./helpers.js";
@@ -63,7 +63,7 @@ describe.skipIf(!DATABASE_URL)("schedules", () => {
       headers: {
         host: "alpha.test",
         "x-forwarded-for": "10.0.0.5",
-        cookie: "canccu_session=admin",
+        cookie: "lanstage_session=admin",
         "content-type": "application/json",
       },
       payload: "{not-json",

@@ -1,7 +1,7 @@
 // Assets as playlists and pushes use them (#285): only this event's assets, with the legacy
 // `playlist-builder.ts` kind rules; what uses an asset keeps it from being deleted and is named
 // in `used_by`; and the tick and simulate read the assets from their tables.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAssets } from "../src/assets/reader.js";
 import { resolveFrame } from "../src/playback/engine.js";

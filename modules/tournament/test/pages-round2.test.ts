@@ -13,7 +13,7 @@ const page = (who: string | null, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 
 describe.skipIf(!DATABASE_URL)("the second fix round", () => {
@@ -107,7 +107,7 @@ describe.skipIf(!DATABASE_URL)("the second fix round", () => {
     expect(r.body).toContain("First win");
     // The finalists' row is full width, above the Photos panel, not inside the band with it.
     expect(r.body.indexOf('aria-label="The finalists"')).toBeLessThan(r.body.indexOf("Photos"));
-    expect(r.body).not.toMatch(/canccu-band">\s*<div class="canccu-card">\s*<h2[^>]*>The final:/);
+    expect(r.body).not.toMatch(/lanstage-band">\s*<div class="lanstage-card">\s*<h2[^>]*>The final:/);
     expect(r.body).toContain("season points");
     expect(r.body.match(/class="trn-tile trn-tile--portrait"/g)?.length).toBe(3);
     expect(r.body).toContain('class="trn-tile"');
@@ -152,7 +152,7 @@ describe("the fix round's styles", () => {
     );
     expect(card).toMatch(/\.trn-pcard__badges \{[^}]*flex-wrap: nowrap;/);
     expect(card).toMatch(
-      /\.trn-pcard__big \{[^}]*font-size: calc\(1\.6 \* var\(--canccu-text-2xl\)\)/,
+      /\.trn-pcard__big \{[^}]*font-size: calc\(1\.6 \* var\(--lanstage-text-2xl\)\)/,
     );
   });
 });

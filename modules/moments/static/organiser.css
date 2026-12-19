@@ -10,7 +10,7 @@
 }
 @media (min-width: 64rem) {
   .moments-priorities {
-    /* canccu-grid: fixed master-detail — shows the picked item beside its list: the order beside the rules */
+    /* lanstage-grid: fixed master-detail — shows the picked item beside its list: the order beside the rules */
     grid-template-columns: 26rem minmax(0, 1fr);
     align-items: start;
   }
@@ -31,14 +31,14 @@
 }
 .moments-order__row {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: an order row's handle, name, stale time */
+  /* lanstage-grid: fixed row — lays out one item's own parts: an order row's handle, name, stale time */
   grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
   gap: 0.25rem;
   align-items: center;
   min-height: 2.75rem;
-  border: 1px solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-tint);
+  border: 1px solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-tint);
 }
 .moments-order__name {
   font-weight: 600;
@@ -60,7 +60,7 @@
 }
 @container order (max-width: 22rem) {
   .moments-order__row {
-    /* canccu-grid: fixed row — lays out one queue item's own parts: handle, name and action */
+    /* lanstage-grid: fixed row — lays out one queue item's own parts: handle, name and action */
     grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   }
   .moments-order__stale {
@@ -77,16 +77,16 @@
   height: 2.75rem;
   padding: 0;
   border: 0;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
   background: transparent;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
   font: inherit;
   letter-spacing: -0.2em;
   cursor: grab;
   touch-action: none;
 }
 .moments-order__handle:focus-visible {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: -2px;
 }
 .moments-order__row--dragging {
@@ -123,7 +123,7 @@
   height: 1080px;
   border: 0;
   transform-origin: 0 0;
-  transform: scale(var(--canccu-preview-scale, 0.2));
+  transform: scale(var(--lanstage-preview-scale, 0.2));
 }
 
 /* The built-in rules: every rule on one grid, so the fields line up from row to row. */
@@ -136,7 +136,7 @@
   gap: 0.75rem 1rem;
   align-items: start;
   padding: 1rem 0;
-  border-bottom: 1px solid var(--canccu-color-border);
+  border-bottom: 1px solid var(--lanstage-color-border);
 }
 .moments-rule:last-child {
   border-bottom: 0;
@@ -144,7 +144,7 @@
 .moments-rule p {
   margin: 0.25rem 0 0;
 }
-.moments-rule label > .canccu-input {
+.moments-rule label > .lanstage-input {
   display: block;
   width: 100%;
   margin-top: 0.25rem;
@@ -159,7 +159,7 @@
 }
 .moments-rule__seconds {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: a rule's seconds field and unit */
+  /* lanstage-grid: fixed row — lays out one item's own parts: a rule's seconds field and unit */
   grid-template-columns: minmax(0, 1fr) 4.5rem;
   gap: 0.25rem 0.5rem;
   align-items: center;
@@ -175,14 +175,14 @@
   width: 100%;
   min-height: 2.75rem;
   margin: 0;
-  accent-color: var(--canccu-color-primary);
+  accent-color: var(--lanstage-color-primary);
 }
 .moments-rule__save {
   justify-self: start;
 }
 @container rules (min-width: 34rem) {
   .moments-rule {
-    /* canccu-grid: fixed table — a rule row's columns */
+    /* lanstage-grid: fixed table — a rule row's columns */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
       "name name"
@@ -195,7 +195,7 @@
 }
 @container rules (min-width: 52rem) {
   .moments-rule {
-    /* canccu-grid: fixed table — keeps its columns in line across rows: a rule's fields at 52 rem */
+    /* lanstage-grid: fixed table — keeps its columns in line across rows: a rule's fields at 52 rem */
     grid-template-columns: 13rem repeat(3, minmax(0, 1fr)) auto;
     grid-template-areas:
       "name class seconds cue save"
@@ -255,11 +255,11 @@
   }
   .moments-history tr {
     padding: 0.5rem 0;
-    border-bottom: 1px solid var(--canccu-color-border);
+    border-bottom: 1px solid var(--lanstage-color-border);
   }
   .moments-history td {
     display: grid;
-    /* canccu-grid: fixed row — lays out one item's own parts: a row as label and value */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a row as label and value */
     grid-template-columns: 6.5rem minmax(0, 1fr);
     gap: 0.75rem;
     padding: 0.25rem 0.75rem;
@@ -267,8 +267,8 @@
   }
   .moments-history td::before {
     content: attr(data-label);
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-xs);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-xs);
     font-weight: 650;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -276,7 +276,7 @@
 }
 
 /* Storyboards (docs/design/grids/05-storyboards.svg): the Fire band, then a card grid per group. */
-.moments-firepanel .canccu-input {
+.moments-firepanel .lanstage-input {
   max-width: 100%;
 }
 .moments-group {
@@ -288,16 +288,16 @@
 }
 .moments-group__title {
   margin: 0;
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
   font-weight: 650;
 }
 /* A group without cards: one dashed line with what to do, no empty grid. */
 .moments-group__none {
   margin: 0.25rem 0 0;
   padding: 0.75rem 1rem;
-  border: 1px dashed var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  color: var(--canccu-ink-muted);
+  border: 1px dashed var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  color: var(--lanstage-ink-muted);
 }
 .moments-preset {
   gap: 0.25rem;
@@ -326,7 +326,7 @@
   gap: 0.25rem;
   padding: 0.25rem;
   border: 2px solid transparent;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
 .moments-photo > input {
@@ -341,21 +341,21 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 .moments-photo__title {
   overflow: hidden;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-xs);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .moments-photo:has(> input:checked) {
-  border-color: var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
 }
 .moments-photo:has(> input:focus-visible) {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: 2px;
 }
 
@@ -379,10 +379,10 @@
   display: grid;
   min-width: 10rem;
   padding: 0.25rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
-  box-shadow: var(--canccu-shadow);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+  box-shadow: var(--lanstage-shadow);
 }
 .moments-menu__list form {
   margin: 0;
@@ -392,19 +392,19 @@
   min-height: 2.5rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: calc(var(--canccu-radius) - 2px);
+  border-radius: calc(var(--lanstage-radius) - 2px);
   background: transparent;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .moments-menu__item:hover,
 .moments-menu__item:focus-visible {
-  background: var(--canccu-tint);
+  background: var(--lanstage-tint);
 }
 .moments-menu__more {
   padding: 0 0.5rem;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-lg);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-lg);
 }

@@ -17,7 +17,7 @@ import type { LayoutProblem } from "./layout-guard.js";
  * any SVG text.
  */
 export function axisProblems(doc: Document = document): LayoutProblem[] {
-  const layout = doc.querySelector(".canccu-layout");
+  const layout = doc.querySelector(".lanstage-layout");
   if (layout === null) return [];
   type Rect = { left: number; right: number; top: number; bottom: number };
   const problems: LayoutProblem[] = [];
@@ -50,15 +50,15 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
     }
     return out;
   };
-  const AXIS = ".canccu-widget__hour, .canccu-widget__tick";
+  const AXIS = ".lanstage-widget__hour, .lanstage-widget__tick";
   const isAxis = (el: Element) => el.matches(AXIS) || el.namespaceURI === "http://www.w3.org/2000/svg"; // prettier-ignore
 
-  for (const region of layout.querySelectorAll(":scope > .canccu-region")) {
+  for (const region of layout.querySelectorAll(":scope > .lanstage-region")) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .canccu-widget.canccu-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
+    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const box = { box: id, name: (type ?? id).replace(/_/g, " ") };
     const texts = [...widget.querySelectorAll("*")].flatMap((el) => {
       if (!seen(el)) return [];
@@ -66,7 +66,7 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
       return rects.length === 0 ? [] : [{ el, rects, axis: isAxis(el) }];
     });
     // The region's own foot: a widget's marks are layoutProblems' to judge.
-    const foot = [...region.querySelectorAll(":scope > .canccu-rotation > *")].filter(seen);
+    const foot = [...region.querySelectorAll(":scope > .lanstage-rotation > *")].filter(seen);
     for (const t of texts)
       for (const m of foot)
         if (t.rects.some((r) => over(r, m.getBoundingClientRect()))) {
@@ -104,7 +104,7 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
  * border) is its box's middle. A portrait screen's header stacks its lines, so it is not judged.
  */
 export function headerProblems(doc: Document = document): LayoutProblem[] {
-  const layout = doc.querySelector(".canccu-layout");
+  const layout = doc.querySelector(".lanstage-layout");
   const view = doc.defaultView;
   if (layout === null || view === null) return [];
   const screen = layout.getBoundingClientRect();
@@ -141,12 +141,12 @@ export function headerProblems(doc: Document = document): LayoutProblem[] {
     return baseline - m.actualBoundingBoxAscent / 2;
   };
 
-  for (const region of layout.querySelectorAll(':scope > .canccu-region[data-role="header"]')) {
+  for (const region of layout.querySelectorAll(':scope > .lanstage-region[data-role="header"]')) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .canccu-widget.canccu-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
+    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const card = widget.getBoundingClientRect();
     const middle = (card.top + card.bottom) / 2;
     for (const item of widget.children) {

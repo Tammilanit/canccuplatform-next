@@ -8,8 +8,8 @@ import {
   TenantResolver,
   createHealth,
   createLogger,
-} from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+} from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { buildApp } from "../src/app.js";
 import type { AuditEntry } from "../src/audit.js";
 import type { AppDeps } from "../src/http.js";
@@ -81,7 +81,7 @@ function fakeTenants(url: string | URL | Request): Promise<Response> {
 
 function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   const s = SESSIONS[id];
   if (s === undefined) {
     return Promise.resolve(
@@ -178,7 +178,7 @@ export async function appWorld(
     ) => {
       keys += 1;
       const headers: Record<string, string> = { host: o.host ?? "demo.test" };
-      if (who !== null) headers.cookie = `canccu_session=${who}`;
+      if (who !== null) headers.cookie = `lanstage_session=${who}`;
       if (method !== "GET")
         headers["idempotency-key"] = o.key ?? `test-key-${String(keys).padStart(4, "0")}`;
       if (body !== undefined)

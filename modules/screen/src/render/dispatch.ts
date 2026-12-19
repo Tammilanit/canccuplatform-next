@@ -14,7 +14,7 @@
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
-import { KitError, holdCount, releaseHeld, requireTenant, withTenant } from "@canccu/kit";
+import { KitError, holdCount, releaseHeld, requireTenant, withTenant } from "@lanstage/kit";
 import { filePath } from "../assets/files.js";
 import { clampToDeck } from "../content/asset-rules.js";
 import { RENDERER_FAILED, RendererUnavailable, openRenderer, renderDeck } from "./client.js";

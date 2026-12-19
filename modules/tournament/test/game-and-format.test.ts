@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)("a session's game and its format", () => {
     const r = await w.app.inject({
       method: "GET",
       url: "/crew/new",
-      headers: { host: "demo.test", cookie: "canccu_session=lead" },
+      headers: { host: "demo.test", cookie: "lanstage_session=lead" },
     });
     expect(r.body).toContain('value="g_arena"');
     expect(r.body).toContain("Steam store link");

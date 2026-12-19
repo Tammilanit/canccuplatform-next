@@ -7,7 +7,7 @@
 import { pushUntil } from "./studio-playlist-builder.js";
 import { ASSET, PAGE, builder } from "./studio-playlist-editor.js";
 
-const { api, failure, reloadWith, say, show } = window.canccuStudio;
+const { api, failure, reloadWith, say, show } = window.lanstageStudio;
 const read = (id) => JSON.parse(document.getElementById(id)?.textContent || "null");
 
 document.querySelector("[data-playlist-pick]")?.addEventListener("change", (e) => {
@@ -32,9 +32,9 @@ create?.addEventListener("submit", async (event) => {
 });
 
 const box = document.querySelector("[data-playlist-editor]");
-const doc = read("canccu-studio-playlist");
+const doc = read("lanstage-studio-playlist");
 if (box && doc)
-  builder(box, doc, box.dataset.write === "true", read("canccu-studio-library") ?? {});
+  builder(box, doc, box.dataset.write === "true", read("lanstage-studio-library") ?? {});
 
 // The library's cards are dragged into the builder by their asset id.
 document.addEventListener("dragstart", (e) => {

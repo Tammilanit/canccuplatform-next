@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MOTION_STYLE, motionStyleOf } from "@canccu/ui";
+import { DEFAULT_MOTION_STYLE, motionStyleOf } from "@lanstage/ui";
 import { displayOf, phaseSource } from "../src/compose/display.js";
 import type { AgendaItem } from "../src/compose/widgets.js";
 

@@ -77,16 +77,16 @@ describe("size tokens against theme.schema.json", () => {
 describe("ui.css :root defaults", () => {
   it("declares exactly one variable per token, equal to the TS default, plus the size tokens", () => {
     const css = stripComments(pkgFile("ui.css"));
-    expect(css).toMatch(/^\s*@layer canccu-base \{/);
+    expect(css).toMatch(/^\s*@layer lanstage-base \{/);
     const root = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     const declared: Record<string, string> = {};
-    for (const m of root.matchAll(/(--canccu-[a-z-]+)\s*:\s*([^;]+);/g)) {
+    for (const m of root.matchAll(/(--lanstage-[a-z-]+)\s*:\s*([^;]+);/g)) {
       expect(declared).not.toHaveProperty(m[1] ?? "");
       declared[m[1] ?? ""] = (m[2] ?? "").trim();
     }
     const expected: Record<string, string> = {};
     for (const [name, value] of Object.entries(SIZE_TOKENS)) {
-      expected[`--canccu-${name.replaceAll("_", "-")}`] = value;
+      expected[`--lanstage-${name.replaceAll("_", "-")}`] = value;
     }
     for (const [name, value] of Object.entries(COLOR_TOKENS))
       expected[cssVar("color", name)] = value;
@@ -94,7 +94,7 @@ describe("ui.css :root defaults", () => {
       expected[cssVar("font", name)] = FONT_STACKS[name];
     }
     // display follows the heading font until a theme sets it
-    expected["--canccu-font-display"] = "var(--canccu-font-heading)";
+    expected["--lanstage-font-display"] = "var(--lanstage-font-heading)";
     expect(declared).toEqual(expected);
   });
 });
@@ -103,9 +103,9 @@ describe("ui.css classes", () => {
   it("styles the screen surface and the state classes inside the base layer", () => {
     const css = stripComments(pkgFile("ui.css"));
     // hub, info and admin need no base rule: they are hooks for themes, set by page()
-    expect(css).toContain(".canccu-surface--screen");
+    expect(css).toContain(".lanstage-surface--screen");
     for (const cls of ["active", "empty", "stale", "offline"]) {
-      expect(css).toContain(`.canccu-is-${cls}`);
+      expect(css).toContain(`.lanstage-is-${cls}`);
     }
     expect(css.trimEnd().endsWith("}")).toBe(true);
     expect(css.match(/@layer/g)).toHaveLength(1);

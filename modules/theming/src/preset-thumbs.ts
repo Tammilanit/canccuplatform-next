@@ -4,8 +4,8 @@
  * font. Fifteen frames of the real player would cost more than the whole page; these stay as live
  * as what they are drawn from, the logo and the plate among it.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Colors } from "./brand.js";
 import { plateColor } from "./logo-plate.js";
 import type { Plate } from "./logo-plate.js";
@@ -29,7 +29,7 @@ export function presetThumbnail(colors: Colors, o: ThumbOptions): Html {
     o.logoUrl === undefined
       ? rect({ x: 10, y: 7, width: 22, height: 8, rx: 2, fill: colors.text_muted })
       : html`${plate === undefined ? "" : rect({ x: 8, y: 5, width: 28, height: 12, rx: o.plate?.shape === "circle" ? 6 : 2, fill: plate })}<image${attrs({ href: o.logoUrl, x: 10, y: 6, width: 24, height: 10, preserveAspectRatio: "xMidYMid meet" })} />`;
-  return html`<svg${attrs({ class: "canccu-studio-thumb", viewBox: "0 0 240 135", role: "img", "aria-hidden": "true" })}>
+  return html`<svg${attrs({ class: "lanstage-studio-thumb", viewBox: "0 0 240 135", role: "img", "aria-hidden": "true" })}>
     <defs>
       <radialGradient${attrs({ id: o.id, cx: "0.85", cy: "0", r: "0.9" })}>
         <stop offset="0"${attrs({ "stop-color": colors.primary, "stop-opacity": "0.28" })} />

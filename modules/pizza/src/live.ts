@@ -8,7 +8,7 @@
  */
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { guestRead, tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
 

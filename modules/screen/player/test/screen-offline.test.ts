@@ -45,9 +45,9 @@ const draw = (screen: Screen, regions: Region[]) =>
   );
 
 const widgetIn = (screen: Screen, id: string) =>
-  screen.root.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  screen.root.querySelector<HTMLElement>(`.lanstage-region--${id} > .lanstage-widget`);
 const stale = (screen: Screen, id: string) =>
-  widgetIn(screen, id)?.classList.contains("canccu-is-stale");
+  widgetIn(screen, id)?.classList.contains("lanstage-is-stale");
 
 let offline = false;
 const host = { serverNow: () => Date.now(), reducedMotion: () => false, offline: () => offline };
@@ -132,7 +132,7 @@ describe("the check-in QR", () => {
       expect(image(screen)).toBe(code.image_url);
       await vi.advanceTimersByTimeAsync(1000);
       expect(image(screen)).toBeNull();
-      expect(widgetIn(screen, "door")?.classList.contains("canccu-is-empty")).toBe(true);
+      expect(widgetIn(screen, "door")?.classList.contains("lanstage-is-empty")).toBe(true);
       screen.stop();
     }
   });
@@ -154,7 +154,7 @@ describe("the check-in QR", () => {
     draw(screen, [
       region("door", widget("checkin_qr", { ...sample, rotates_at: null, valid_until: null })),
     ]);
-    expect(widgetIn(screen, "door")?.classList.contains("canccu-is-empty")).toBe(false);
+    expect(widgetIn(screen, "door")?.classList.contains("lanstage-is-empty")).toBe(false);
     expect(widgetIn(screen, "door")?.textContent).toBe("Check in");
   });
 });

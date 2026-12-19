@@ -1,41 +1,41 @@
 /*
  * Each widget's own look in the Pulse's built-in look (#375: mockups 02–04 of the step 3 brief,
  * sheet 9 of docs/design): the header, the hero and the ticker (the run of show, the venue card
- * and the QRs: rail.css). On screen.css's frame, type scale and unit (`--canccu-u`), and in
- * `canccu-base` like it, so a theme restyles any of it without `!important`.
+ * and the QRs: rail.css). On screen.css's frame, type scale and unit (`--lanstage-u`), and in
+ * `lanstage-base` like it, so a theme restyles any of it without `!important`.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * The header: logo, event and zone on the left, date and clock on the right; no card. A widget's
-   * own rules name the region too, to outweigh `.canccu-region > .canccu-widget` (screen.css).
+   * own rules name the region too, to outweigh `.lanstage-region > .lanstage-widget` (screen.css).
    * Its sides keep the other boxes' inner padding (#900 B), in the screen's unit, not the band's:
    * a theme draws the header as boxes, and the logo and the clock sat on their edges.
    */
-  .canccu-region[data-role="header"] > .canccu-widget {
+  .lanstage-region[data-role="header"] > .lanstage-widget {
     border: 0;
     background: none;
-    padding: 0 calc(2.8 * var(--canccu-band-u));
+    padding: 0 calc(2.8 * var(--lanstage-band-u));
   }
 
   /* A wrapping row, so its one line of date and time centres in the band (`align-content`). */
-  .canccu-region > .canccu-widget--clock {
+  .lanstage-region > .lanstage-widget--clock {
     flex-flow: row wrap;
     justify-content: flex-end;
     align-content: center;
     align-items: baseline;
-    gap: calc(1.8 * var(--canccu-u));
+    gap: calc(1.8 * var(--lanstage-u));
   }
 
   /* In the header the date, a chip and the time stand on one centre line, not on the time's
      baseline (#1107): the date sat low beside the large time. header-line.ts centres each face
      by its capitals. */
-  .canccu-region[data-role="header"] > .canccu-widget--clock {
+  .lanstage-region[data-role="header"] > .lanstage-widget--clock {
     align-items: center;
   }
 
-  .canccu-widget--clock .canccu-widget__big {
-    font-family: var(--canccu-font-body);
-    font-size: calc(5.5 * var(--canccu-u));
+  .lanstage-widget--clock .lanstage-widget__big {
+    font-family: var(--lanstage-font-body);
+    font-size: calc(5.5 * var(--lanstage-u));
     font-weight: 500;
   }
 
@@ -47,11 +47,11 @@
    * above its text, so nothing changes there.
    */
   @media (orientation: landscape) {
-    body.canccu-is-offline .canccu-region > .canccu-widget--clock {
-      margin-right: calc(40vmin - var(--canccu-screen-inset));
+    body.lanstage-is-offline .lanstage-region > .lanstage-widget--clock {
+      margin-right: calc(40vmin - var(--lanstage-screen-inset));
     }
 
-    body.canccu-is-offline .canccu-widget--clock .canccu-widget__meta {
+    body.lanstage-is-offline .lanstage-widget--clock .lanstage-widget__meta {
       display: none;
     }
   }
@@ -61,24 +61,24 @@
    * idle `next`) stacks its kicker, headline and when and where at the top, and its count and bar
    * at the bottom (sheet 9).
    */
-  .canccu-region[data-role="hero"] > .canccu-widget {
+  .lanstage-region[data-role="hero"] > .lanstage-widget {
     justify-content: flex-start;
-    gap: calc(1.6 * var(--canccu-u));
-    padding: calc(4 * var(--canccu-u)) calc(4.4 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
+    padding: calc(4 * var(--lanstage-u)) calc(4.4 * var(--lanstage-u));
     background-image: linear-gradient(
       135deg,
-      color-mix(in srgb, var(--canccu-color-primary) 16%, var(--canccu-color-surface)),
-      var(--canccu-color-surface) 55%,
-      color-mix(in srgb, var(--canccu-color-accent) 12%, var(--canccu-color-surface))
+      color-mix(in srgb, var(--lanstage-color-primary) 16%, var(--lanstage-color-surface)),
+      var(--lanstage-color-surface) 55%,
+      color-mix(in srgb, var(--lanstage-color-accent) 12%, var(--lanstage-color-surface))
     );
   }
 
-  .canccu-region[data-role="hero"] .canccu-widget__meta {
-    font-size: calc(4 * var(--canccu-u));
+  .lanstage-region[data-role="hero"] .lanstage-widget__meta {
+    font-size: calc(4 * var(--lanstage-u));
   }
 
-  .canccu-region[data-role="hero"] .canccu-widget--countdown .canccu-widget__bar {
-    margin-top: calc(1.4 * var(--canccu-u));
+  .lanstage-region[data-role="hero"] .lanstage-widget--countdown .lanstage-widget__bar {
+    margin-top: calc(1.4 * var(--lanstage-u));
   }
 
   /*
@@ -86,57 +86,57 @@
    * grows, so the count and bar sit at the bottom even under a theme that resets every
    * paragraph's margin (the count's `margin-top: auto`).
    */
-  .canccu-widget__when {
+  .lanstage-widget__when {
     flex: 1 0 auto;
     align-content: flex-start;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: calc(1.6 * var(--canccu-u));
-    row-gap: calc(0.6 * var(--canccu-u));
+    column-gap: calc(1.6 * var(--lanstage-u));
+    row-gap: calc(0.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__when .canccu-widget__where {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-widget__when .lanstage-widget__where {
+    font-size: calc(4.4 * var(--lanstage-u));
   }
 
-  .canccu-widget__when .canccu-widget__starts + .canccu-widget__where::before {
+  .lanstage-widget__when .lanstage-widget__starts + .lanstage-widget__where::before {
     content: "· ";
   }
 
-  .canccu-widget__when .canccu-widget__delay {
+  .lanstage-widget__when .lanstage-widget__delay {
     align-self: center;
-    font-size: calc(4 * var(--canccu-u));
+    font-size: calc(4 * var(--lanstage-u));
   }
 
   /* The hero's rotation marks (screen.ts): a bar through the shown widget's time and its dots. */
-  .canccu-rotation {
+  .lanstage-rotation {
     position: absolute;
     z-index: 1;
-    inset: auto calc(4.4 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
+    inset: auto calc(4.4 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u));
     display: flex;
     align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
   }
 
-  .canccu-rotation__bar {
+  .lanstage-rotation__bar {
     flex: 1;
-    margin-right: calc(1.2 * var(--canccu-u));
+    margin-right: calc(1.2 * var(--lanstage-u));
   }
 
-  .canccu-rotation__dot {
-    width: calc(1.2 * var(--canccu-u));
-    height: calc(1.2 * var(--canccu-u));
+  .lanstage-rotation__dot {
+    width: calc(1.2 * var(--lanstage-u));
+    height: calc(1.2 * var(--lanstage-u));
     border-radius: 50%;
-    background: var(--canccu-color-border);
+    background: var(--lanstage-color-border);
   }
 
-  .canccu-rotation__dot.canccu-is-active {
-    background: var(--canccu-color-primary);
+  .lanstage-rotation__dot.lanstage-is-active {
+    background: var(--lanstage-color-primary);
   }
 
-  .canccu-region:has(> .canccu-rotation) > .canccu-widget {
-    padding-bottom: calc(7 * var(--canccu-u));
+  .lanstage-region:has(> .lanstage-rotation) > .lanstage-widget {
+    padding-bottom: calc(7 * var(--lanstage-u));
   }
 
   /*
@@ -147,15 +147,15 @@
    * and put the hours under the bar. The spacer is the foot's whole height over the edge, so the
    * card's padding, whatever the theme makes it, is the gap above the bar.
    */
-  .canccu-layout:not(.canccu-layout--dashboard)
-    > .canccu-region:has(> .canccu-rotation:not(.canccu-rotation--ring))
-    > .canccu-widget:is(.canccu-widget--activity_graph, .canccu-widget--agenda_timeline):not(
-      .canccu-is-claim
+  .lanstage-layout:not(.lanstage-layout--dashboard)
+    > .lanstage-region:has(> .lanstage-rotation:not(.lanstage-rotation--ring))
+    > .lanstage-widget:is(.lanstage-widget--activity_graph, .lanstage-widget--agenda_timeline):not(
+      .lanstage-is-claim
     )::after {
     content: "";
     flex: none;
     order: 99;
-    height: calc(3.6 * var(--canccu-u));
+    height: calc(3.6 * var(--lanstage-u));
   }
 
   /*
@@ -166,70 +166,70 @@
    * playing ranks its games, each row's count with its arrow. The arrow's glyph is drawn here, as
    * the template names only its direction. Colours are the theme's own tokens, not ui.css's inks:
    * an ink is an oklab mix, which the rendered readability check (test/stack/readability.mjs)
-   * cannot read. Under the parent class, or screen.css's `.canccu-widget ul { margin: 0 }` would
+   * cannot read. Under the parent class, or screen.css's `.lanstage-widget ul { margin: 0 }` would
    * win and the row would not take the box's free height around it.
    */
-  .canccu-widget .canccu-widget__stats {
+  .lanstage-widget .lanstage-widget__stats {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: calc(1.2 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
     margin: auto 0;
   }
 
-  .canccu-widget__stat {
+  .lanstage-widget__stat {
     display: flex;
     flex-direction: column;
-    gap: calc(0.6 * var(--canccu-u));
+    gap: calc(0.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__stat .canccu-widget__big,
-  .canccu-widget--now_playing .canccu-widget__meta,
-  .canccu-widget--voice_rooms .canccu-widget__meta {
+  .lanstage-widget__stat .lanstage-widget__big,
+  .lanstage-widget--now_playing .lanstage-widget__meta,
+  .lanstage-widget--voice_rooms .lanstage-widget__meta {
     display: flex;
     align-items: baseline;
-    gap: calc(1 * var(--canccu-u));
+    gap: calc(1 * var(--lanstage-u));
     white-space: nowrap;
   }
 
-  .canccu-widget--now_playing .canccu-widget__meta,
-  .canccu-widget--voice_rooms .canccu-widget__meta {
+  .lanstage-widget--now_playing .lanstage-widget__meta,
+  .lanstage-widget--voice_rooms .lanstage-widget__meta {
     font-weight: 700;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
     font-variant-numeric: tabular-nums;
   }
 
-  .canccu-widget--now_playing .canccu-widget__row:first-child .canccu-widget__name {
-    color: var(--canccu-color-primary);
+  .lanstage-widget--now_playing .lanstage-widget__row:first-child .lanstage-widget__name {
+    color: var(--lanstage-color-primary);
   }
 
   /* The rest of the games, after the named ones: a line that steps back, also when it is alone. */
-  .canccu-widget--now_playing .canccu-widget__row.canccu-widget__row--others .canccu-widget__name {
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget--now_playing .lanstage-widget__row.lanstage-widget__row--others .lanstage-widget__name {
+    color: var(--lanstage-color-text-muted);
   }
 
   /*
    * The arrow at its number's size (#980): beside a number drawn large it was a 33 px mark far
    * from it; at the readability floor beside a small one. Centred on the number's line.
    */
-  .canccu-widget__trend {
+  .lanstage-widget__trend {
     align-self: center;
-    font-family: var(--canccu-font-body);
-    font-size: max(3.4 * var(--canccu-u), 0.42em);
+    font-family: var(--lanstage-font-body);
+    font-size: max(3.4 * var(--lanstage-u), 0.42em);
     font-weight: 800;
     line-height: 1;
   }
 
-  .canccu-widget__trend--up {
-    color: var(--canccu-color-status-ok);
+  .lanstage-widget__trend--up {
+    color: var(--lanstage-color-status-ok);
   }
 
-  .canccu-widget__trend--down {
-    color: var(--canccu-color-status-down);
+  .lanstage-widget__trend--down {
+    color: var(--lanstage-color-status-down);
   }
 
   /* A flat trend draws no mark at all, so only a change catches the eye (v8, fix 4). */
-  .canccu-widget__trend--flat {
+  .lanstage-widget__trend--flat {
     display: none;
   }
 
@@ -237,8 +237,8 @@
    * A Dashboard box is a third of the screen wide: the numbers at the size of the times people
    * look for from the back (screen.css), so three of them fit on one line.
    */
-  .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__big {
-    font-size: calc(5.5 * var(--canccu-u));
+  .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__big {
+    font-size: calc(5.5 * var(--lanstage-u));
   }
 
   /*
@@ -247,44 +247,44 @@
    * number made a line three times too wide for the strip. Only a real strip (dashboard.css).
    */
   @container (aspect-ratio > 2) and (height < 25vmin) {
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__stat {
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__stat {
       gap: 0;
     }
 
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__big {
-      font-size: calc(4.4 * var(--canccu-u));
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__big {
+      font-size: calc(4.4 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__meta {
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__meta {
       line-height: 1.1;
     }
 
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--stats .canccu-widget__title,
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing .canccu-widget__title,
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__title,
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--top_games .canccu-widget__subtitle,
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--voice_rooms .canccu-widget__title {
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__title,
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--now_playing .lanstage-widget__title,
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--top_games .lanstage-widget__title,
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--top_games .lanstage-widget__subtitle,
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--voice_rooms .lanstage-widget__title {
       display: none;
     }
   }
 
   /* The ticker: one calm line (L13) behind its label, fading between texts. */
-  .canccu-region > .canccu-widget--ticker {
+  .lanstage-region > .lanstage-widget--ticker {
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: calc(2.4 * var(--canccu-u));
-    padding: 0 calc(2.4 * var(--canccu-u)) 0 0;
+    gap: calc(2.4 * var(--lanstage-u));
+    padding: 0 calc(2.4 * var(--lanstage-u)) 0 0;
   }
 
-  .canccu-widget--ticker .canccu-widget__label {
+  .lanstage-widget--ticker .lanstage-widget__label {
     align-self: stretch;
     display: flex;
     align-items: center;
-    padding: 0 calc(2.4 * var(--canccu-u));
-    background: var(--canccu-color-primary);
-    color: var(--canccu-color-primary-text);
-    font-size: calc(3.4 * var(--canccu-u));
+    padding: 0 calc(2.4 * var(--lanstage-u));
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -294,62 +294,62 @@
    * The line never ends in "…" (#442): one too wide for its box crawls, or with no motion steps a
    * line at a time (ticker.ts sets `data-fit`). Clipped, never ellipsised, while it is measured.
    */
-  .canccu-widget__line {
+  .lanstage-widget__line {
     flex: 1 1 auto;
     min-width: 0;
     overflow: clip;
     white-space: nowrap;
-    font-size: calc(4.4 * var(--canccu-u));
+    font-size: calc(4.4 * var(--lanstage-u));
     line-height: 1.25;
   }
 
-  .canccu-widget__line[data-fit="crawl"] {
+  .lanstage-widget__line[data-fit="crawl"] {
     mask-image: linear-gradient(90deg, transparent, #000 2%, #000 96%, transparent);
   }
 
-  .canccu-widget__crawl {
+  .lanstage-widget__crawl {
     display: inline-flex;
-    animation: canccu-crawl var(--canccu-crawl-seconds, 30s) linear infinite;
-    animation-delay: var(--canccu-crawl-delay, 0s);
+    animation: lanstage-crawl var(--lanstage-crawl-seconds, 30s) linear infinite;
+    animation-delay: var(--lanstage-crawl-delay, 0s);
   }
 
-  .canccu-widget__run {
+  .lanstage-widget__run {
     flex: none;
-    padding-right: calc(12 * var(--canccu-u));
+    padding-right: calc(12 * var(--lanstage-u));
   }
 
   /* The hidden lines touch it, so no margin (#779); `0px`, as Chromium drops a unitless 0 here. */
-  .canccu-widget__line[data-fit="step"] {
+  .lanstage-widget__line[data-fit="step"] {
     height: 1.25em;
     overflow-clip-margin: 0px;
     white-space: normal;
   }
 
-  .canccu-widget__steps {
+  .lanstage-widget__steps {
     display: block;
   }
 
-  @keyframes canccu-crawl {
+  @keyframes lanstage-crawl {
     to {
       transform: translateX(-50%);
     }
   }
 
-  .canccu-layout[data-ticker="high_contrast"] .canccu-widget--ticker {
+  .lanstage-layout[data-ticker="high_contrast"] .lanstage-widget--ticker {
     background: #000;
     color: #fff;
     font-weight: 700;
   }
 
-  .canccu-layout[data-ticker="minimal"] .canccu-widget--ticker {
+  .lanstage-layout[data-ticker="minimal"] .lanstage-widget--ticker {
     border: 0;
     background: none;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
   }
 
-  .canccu-layout[data-ticker="broadcast"] .canccu-widget--ticker {
-    background: var(--canccu-color-primary);
-    color: var(--canccu-color-primary-text);
+  .lanstage-layout[data-ticker="broadcast"] .lanstage-widget--ticker {
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
     font-weight: 600;
   }
 }

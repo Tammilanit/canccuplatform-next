@@ -6,8 +6,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { deflateRawSync } from "node:zlib";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, requireTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { stringify } from "yaml";
 import yazl from "yazl";
 import type { Audit } from "./audit.js";

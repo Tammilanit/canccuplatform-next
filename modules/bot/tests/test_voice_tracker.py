@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.voice_tracker import VoiceTracker
+from lanstage_bot.voice_tracker import VoiceTracker
 
 ROOMS = {"v1": "Lobby", "v2": "Games"}
 

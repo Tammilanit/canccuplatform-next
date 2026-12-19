@@ -2,7 +2,7 @@
  * An overlay claim takes its own room (#983; contracts/screen.md, Region roles: the claim's
  * template sets the band's place). The bar lay over the boxes' feet, over the coming hours' axis
  * and the QR's caption, so while it shows the grid's last row grows to the bar's height
- * (`--canccu-overlay-band`, screen.css) and the other rows shrink to give it room: the bar fills
+ * (`--lanstage-overlay-band`, screen.css) and the other rows shrink to give it room: the bar fills
  * that row, a box reaching into it ends above it, and what lies wholly in it (the ticker, Hero's
  * run of show) waits under the bar. The composed state keeps its areas; this is the drawing.
  */
@@ -45,7 +45,7 @@ const gridArea = (a: Area): string =>
 
 const rowsOf = (n: number, band: boolean): string =>
   band
-    ? `repeat(${String(n - 1)}, minmax(0, 1fr)) var(--canccu-overlay-band)`
+    ? `repeat(${String(n - 1)}, minmax(0, 1fr)) var(--lanstage-overlay-band)`
     : `repeat(${String(n)}, minmax(0, 1fr))`;
 
 /**
@@ -90,21 +90,21 @@ export function placeRegions(
  */
 export function fitBand(root: HTMLElement): void {
   const bar = root.hasAttribute("data-bar-room")
-    ? root.querySelector<HTMLElement>(".canccu-region--_overlay > .canccu-widget")
+    ? root.querySelector<HTMLElement>(".lanstage-region--_overlay > .lanstage-widget")
     : null;
   if (bar === null) {
-    root.style.removeProperty("--canccu-overlay-grow");
+    root.style.removeProperty("--lanstage-overlay-grow");
     delete root.dataset.bandFit;
     return;
   }
   // Measured once per text and screen size: the fits run every tick.
   const key = `${String(root.clientWidth)}x${String(root.clientHeight)}:${bar.textContent}`;
   if (root.dataset.bandFit !== key) {
-    root.style.removeProperty("--canccu-overlay-grow");
+    root.style.removeProperty("--lanstage-overlay-grow");
     root.dataset.bandFit = key;
   }
   // The border sits outside the scrollable height but inside the row.
   const need = bar.scrollHeight + bar.offsetHeight - bar.clientHeight;
   if (bar.scrollHeight > bar.clientHeight + 1)
-    root.style.setProperty("--canccu-overlay-grow", `${String(need)}px`);
+    root.style.setProperty("--lanstage-overlay-grow", `${String(need)}px`);
 }

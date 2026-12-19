@@ -4,8 +4,8 @@
  * saving: airtime and the sound budget as bars with their caps, each check a sentence with a tick
  * or a warning. Bars are SVG in percentages (the CSP allows no inline style).
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import type { Described } from "./describe.js";
 import { RUN_SOUNDS } from "./round.js";
 import type { StorySettings } from "./store.js";
@@ -39,19 +39,19 @@ function scrubBar(d: Described): Html {
 function preview(o: Side): Html {
   const zone = o.zones[0];
   if (zone === undefined)
-    return html`<section class="canccu-card moments-builder__preview" data-tab="preview">
-      <h2 class="canccu-card__title">Preview</h2>
-      <p class="canccu-small canccu-muted">The preview needs a zone.</p>
+    return html`<section class="lanstage-card moments-builder__preview" data-tab="preview">
+      <h2 class="lanstage-card__title">Preview</h2>
+      <p class="lanstage-small lanstage-muted">The preview needs a zone.</p>
     </section>`;
   const { d } = o;
   const first = d.rounds_at[0];
   // The zone chosen here is also the test-fire's; without the right to take there is no test.
   const zoneName = o.canTake ? "zone" : "preview_zone";
   const form = o.canTake ? "story-test" : undefined;
-  return html`<section class="canccu-card moments-builder__preview" data-tab="preview" id="preview">
+  return html`<section class="lanstage-card moments-builder__preview" data-tab="preview" id="preview">
     <div class="moments-builder__cardhead">
-      <h2 class="canccu-card__title">Preview · <span data-zone-name>${o.zoneName(zone)}</span></h2>
-      <span class="canccu-small canccu-muted"
+      <h2 class="lanstage-card__title">Preview · <span data-zone-name>${o.zoneName(zone)}</span></h2>
+      <span class="lanstage-small lanstage-muted"
         >${first === undefined ? "one round" : `round 1 at ${minutes(first)}`}</span
       >
     </div>
@@ -81,9 +81,9 @@ function preview(o: Side): Html {
         data-story-scrub
       />
     </div>
-    <p class="moments-scrub__meta canccu-small">
+    <p class="moments-scrub__meta lanstage-small">
       <span data-scrub-at>0:00 of ${clock(d.compiled.length_ms)}</span
-      ><span class="canccu-muted">Drag to scrub</span>
+      ><span class="lanstage-muted">Drag to scrub</span>
     </p>
     <div class="moments-preview__controls">
       ${
@@ -103,23 +103,23 @@ function preview(o: Side): Html {
       }
       ${o.canTake ? toggle("sound", "yes", false, "Test with sound", { form: "story-test" }) : ""}
     </div>
-    <div class="canccu-cluster">
+    <div class="lanstage-cluster">
       <button
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         type="button"
         data-story-play
       >
         ▶ Play round
       </button>
       <button
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         type="button"
         data-story-loop
       >
         Whole loop
       </button>
     </div>
-    <p class="canccu-small canccu-muted" data-preview-note>
+    <p class="lanstage-small lanstage-muted" data-preview-note>
       The real player, with the event's theme; placeholders show sample text. Whole loop shortens
       each gap to 2 s.
     </p>
@@ -128,7 +128,7 @@ function preview(o: Side): Html {
 
 function meter(label: string, share: number, said: string, cap?: number): Html {
   return html`<div class="moments-meter">
-    <span class="canccu-small">${label}</span>
+    <span class="lanstage-small">${label}</span>
     <svg class="moments-meter__bar" width="100%" height="14" aria-hidden="true">
       <rect x="0" y="3" width="100%" height="8" rx="4" class="moments-meter__track"></rect>
       <rect
@@ -141,7 +141,7 @@ function meter(label: string, share: number, said: string, cap?: number): Html {
       ></rect>
       ${cap === undefined ? "" : html`<line x1="${pc(cap)}" x2="${pc(cap)}" y1="0" y2="14" class="moments-meter__cap"></line>`}
     </svg>
-    <span class="canccu-small canccu-muted">${said}</span>
+    <span class="lanstage-small lanstage-muted">${said}</span>
   </div>`;
 }
 
@@ -153,11 +153,11 @@ export const checkCount = (d: Described): { ok: number; look: number } => ({
 function checks(o: Side): Html {
   const { d } = o;
   const where = o.fullScreen ? "the full screen" : "the hero";
-  return html`<section class="canccu-card moments-builder__checks" data-tab="preview" id="checks">
-    <h2 class="canccu-card__title">Before you save</h2>
+  return html`<section class="lanstage-card moments-builder__checks" data-tab="preview" id="checks">
+    <h2 class="lanstage-card__title">Before you save</h2>
     ${
       d.loop_share === null
-        ? html`<p class="canccu-small">Airtime on ${where}: one round, no loop to share.</p>`
+        ? html`<p class="lanstage-small">Airtime on ${where}: one round, no loop to share.</p>`
         : meter(
             `Airtime on ${where}`,
             d.loop_share,
@@ -169,7 +169,7 @@ function checks(o: Side): Html {
       d.sounds_per_run / RUN_SOUNDS,
       `${String(d.sounds_per_run)} of ${String(RUN_SOUNDS)} · at most 2 a round`,
     )}
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       A round waits its turn when the hero is held, and plays late rather than never.
     </p>
     <ul class="moments-storychecks">

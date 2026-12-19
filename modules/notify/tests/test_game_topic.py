@@ -12,13 +12,13 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import KitError
+from lanstage_kit import KitError
 from conftest import Env
 from test_delivery import statuses
 from test_quiet import agenda
 from topics import CONTRACT, quiet
 
-from canccu_notify import delivery, registry
+from lanstage_notify import delivery, registry
 
 GAME = "g_100000000000000002"
 STARTED = {

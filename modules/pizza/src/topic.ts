@@ -7,7 +7,7 @@
  * nudge), and the crew that the AI reader stopped (#789 item 11). Notify knows the topic only from this registration, sent at every start by every
  * container (idempotent).
  */
-import type { Logger, ServiceIdentity } from "@canccu/kit";
+import type { Logger, ServiceIdentity } from "@lanstage/kit";
 
 type Condition = { field: string; op: string; value?: unknown };
 

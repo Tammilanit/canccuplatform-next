@@ -5,7 +5,7 @@
  * name for the game (per person, per game), so the next screenshot matches by itself.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import { CREW, checkWritable, crew, idempotent, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";

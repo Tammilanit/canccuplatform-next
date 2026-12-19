@@ -17,15 +17,15 @@ import {
 } from "./studio-playlist-builder.js";
 import { el, itemDetail, itemFields, numberField } from "./studio-playlist-item.js";
 
-const { api, confirmed, counted, failure, reloadWith, say, show } = window.canccuStudio;
+const { api, confirmed, counted, failure, reloadWith, say, show } = window.lanstageStudio;
 export const PAGE = "/admin/screen/content";
-export const ASSET = "application/x-canccu-asset";
-const ITEM = "application/x-canccu-item";
+export const ASSET = "application/x-lanstage-asset";
+const ITEM = "application/x-lanstage-item";
 
 const smallButton = (label, kind = "ghost") =>
   el("button", {
     type: "button",
-    className: `canccu-button canccu-button--${kind} canccu-button--sm`,
+    className: `lanstage-button lanstage-button--${kind} lanstage-button--sm`,
     textContent: label,
   });
 
@@ -60,14 +60,14 @@ export function builder(box, doc, write, library) {
         ? breakDwell(doc.break?.slideshow_dwell_seconds ?? null)
         : state.slideshow_image_seconds,
   });
-  const summary = el("p", { className: "canccu-small canccu-muted" });
-  const run = el("ol", { className: "canccu-studio-run" });
+  const summary = el("p", { className: "lanstage-small lanstage-muted" });
+  const run = el("ol", { className: "lanstage-studio-run" });
   const save = el("button", {
     type: "button",
-    className: "canccu-button canccu-button--primary",
+    className: "lanstage-button lanstage-button--primary",
     textContent: say("playlist.save"),
   });
-  const unsaved = el("span", { className: "canccu-small canccu-muted" });
+  const unsaved = el("span", { className: "lanstage-small lanstage-muted" });
   const changed = () => {
     dirty = true;
     refresh();
@@ -103,9 +103,9 @@ export function builder(box, doc, write, library) {
           el(
             "li",
             {},
-            el("span", { className: "canccu-studio-run__at", textContent: clock(r.start) }),
+            el("span", { className: "lanstage-studio-run__at", textContent: clock(r.start) }),
             el("span", { textContent: library[state.items[r.index].asset_id]?.title ?? "" }),
-            el("span", { className: "canccu-muted", textContent: clock(r.seconds) }),
+            el("span", { className: "lanstage-muted", textContent: clock(r.seconds) }),
           ),
         ),
     );
@@ -118,8 +118,8 @@ export function builder(box, doc, write, library) {
 
   function itemRow(item, i) {
     const asset = library[item.asset_id];
-    const length = el("span", { className: "canccu-studio-item__length" });
-    const error = el("p", { className: "canccu-small canccu-studio-refused", hidden: true });
+    const length = el("span", { className: "lanstage-studio-item__length" });
+    const error = el("p", { className: "lanstage-small lanstage-studio-refused", hidden: true });
     const text = write
       ? null
       : itemDetail(item, asset, slideshow, asPlayed().slideshow_image_seconds);
@@ -127,7 +127,7 @@ export function builder(box, doc, write, library) {
     // being selected.
     const handle = write
       ? el("span", {
-          className: "canccu-studio-item__handle",
+          className: "lanstage-studio-item__handle",
           textContent: "⋮⋮",
           title: say("playlist.drag"),
           draggable: true,
@@ -135,18 +135,18 @@ export function builder(box, doc, write, library) {
       : null;
     const li = el(
       "li",
-      { className: write ? "canccu-studio-item canccu-studio-item--edit" : "canccu-studio-item" },
+      { className: write ? "lanstage-studio-item lanstage-studio-item--edit" : "lanstage-studio-item" },
       handle,
       el(
         "div",
-        { className: "canccu-studio-item__main" },
+        { className: "lanstage-studio-item__main" },
         el("span", {
-          className: "canccu-studio-item__title",
+          className: "lanstage-studio-item__title",
           textContent: asset?.title ?? item.asset_id,
         }),
         text === null
           ? null
-          : el("span", { className: "canccu-small canccu-muted", textContent: ` · ${text}` }),
+          : el("span", { className: "lanstage-small lanstage-muted", textContent: ` · ${text}` }),
       ),
       length,
     );
@@ -159,7 +159,7 @@ export function builder(box, doc, write, library) {
         // The whole row is what moves, so it is what the pointer carries.
         e.dataTransfer.setDragImage?.(li, 0, 0);
       });
-      const tools = el("div", { className: "canccu-studio-item__tools" });
+      const tools = el("div", { className: "lanstage-studio-item__tools" });
       const tool = (label, symbol, act, disabled) => {
         const b = smallButton(symbol);
         Object.assign(b, { ariaLabel: label, title: label, disabled });
@@ -210,11 +210,11 @@ export function builder(box, doc, write, library) {
       const types = [...e.dataTransfer.types];
       if (!types.includes(ASSET) && !types.includes(ITEM)) return;
       e.preventDefault();
-      node.classList.add("canccu-is-active");
+      node.classList.add("lanstage-is-active");
     });
-    node.addEventListener("dragleave", () => node.classList.remove("canccu-is-active"));
+    node.addEventListener("dragleave", () => node.classList.remove("lanstage-is-active"));
     node.addEventListener("drop", (e) => {
-      node.classList.remove("canccu-is-active");
+      node.classList.remove("lanstage-is-active");
       const at = dropIndex(e);
       const assetId = e.dataTransfer.getData(ASSET);
       const from = e.dataTransfer.getData(ITEM);
@@ -232,7 +232,7 @@ export function builder(box, doc, write, library) {
 
   function settings() {
     const name = el("input", {
-      className: "canccu-input",
+      className: "lanstage-input",
       value: state.name,
       maxLength: 80,
       ariaLabel: say("playlist.name"),
@@ -243,17 +243,17 @@ export function builder(box, doc, write, library) {
     });
     const out = el(
       "div",
-      { className: "canccu-studio-builder__settings" },
+      { className: "lanstage-studio-builder__settings" },
       el(
         "label",
-        { className: "canccu-field" },
-        el("span", { className: "canccu-label", textContent: say("playlist.name") }),
+        { className: "lanstage-field" },
+        el("span", { className: "lanstage-label", textContent: say("playlist.name") }),
         name,
       ),
       el(
         "label",
-        { className: "canccu-field", title: say("playlist.priority_hint") },
-        el("span", { className: "canccu-label", textContent: say("playlist.priority") }),
+        { className: "lanstage-field", title: say("playlist.priority_hint") },
+        el("span", { className: "lanstage-label", textContent: say("playlist.priority") }),
         number(say("playlist.priority"), state.priority, 0, (v) => (state.priority = v), {
           max: 999,
         }),
@@ -263,8 +263,8 @@ export function builder(box, doc, write, library) {
       out.append(
         el(
           "label",
-          { className: "canccu-field" },
-          el("span", { className: "canccu-label", textContent: say("playlist.image_seconds") }),
+          { className: "lanstage-field" },
+          el("span", { className: "lanstage-label", textContent: say("playlist.image_seconds") }),
           number(
             say("playlist.image_seconds"),
             state.slideshow_image_seconds,
@@ -281,7 +281,7 @@ export function builder(box, doc, write, library) {
   function adder() {
     const add = el(
       "select",
-      { className: "canccu-input", ariaLabel: say("playlist.add") },
+      { className: "lanstage-input", ariaLabel: say("playlist.add") },
       el("option", { value: "", textContent: say("playlist.add") }),
       ...Object.entries(library).map(([id, a]) =>
         el("option", { value: id, textContent: a.title }),
@@ -292,9 +292,9 @@ export function builder(box, doc, write, library) {
     });
     const zone = el(
       "div",
-      { className: "canccu-studio-builder__drop" },
+      { className: "lanstage-studio-builder__drop" },
       el("span", {
-        className: "canccu-small canccu-muted",
+        className: "lanstage-small lanstage-muted",
         textContent: `+ ${say("playlist.drop")}`,
       }),
       add,
@@ -339,10 +339,10 @@ export function builder(box, doc, write, library) {
 
   function draw() {
     rows = [];
-    const list = el("ol", { className: "canccu-studio-items" }, ...state.items.map(itemRow));
+    const list = el("ol", { className: "lanstage-studio-items" }, ...state.items.map(itemRow));
     if (state.items.length === 0) {
       list.append(
-        el("li", { className: "canccu-small canccu-muted", textContent: say("playlist.empty") }),
+        el("li", { className: "lanstage-small lanstage-muted", textContent: say("playlist.empty") }),
       );
     }
     const parts = [summary];
@@ -350,7 +350,7 @@ export function builder(box, doc, write, library) {
     if (doc.type === "break")
       parts.push(
         el("p", {
-          className: "canccu-small canccu-muted",
+          className: "lanstage-small lanstage-muted",
           textContent: say("playlist.break_note"),
         }),
       );
@@ -359,11 +359,11 @@ export function builder(box, doc, write, library) {
       dropTarget(list);
       parts.push(adder());
     }
-    parts.push(el("h3", { className: "canccu-label", textContent: say("playlist.run") }), run);
+    parts.push(el("h3", { className: "lanstage-label", textContent: say("playlist.run") }), run);
     if (write) {
       const remove = el("button", {
         type: "button",
-        className: "canccu-button canccu-button--danger-ghost canccu-button--sm",
+        className: "lanstage-button lanstage-button--danger-ghost lanstage-button--sm",
         textContent: say("playlist.delete"),
       });
       // Asks once more on the button (studio.js's `confirmed`), then deletes; unsaved edits keep
@@ -381,7 +381,7 @@ export function builder(box, doc, write, library) {
       parts.push(
         el(
           "div",
-          { className: "canccu-cluster canccu-studio-builder__foot" },
+          { className: "lanstage-cluster lanstage-studio-builder__foot" },
           save,
           unsaved,
           remove,

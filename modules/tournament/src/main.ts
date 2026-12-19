@@ -22,7 +22,7 @@ import {
   tenantsWithFiles,
   valkeyCheck,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
 import { processClips } from "./footage-clips.js";
@@ -60,18 +60,18 @@ const TEST_RUN_MS = 5_000;
 const FILES_DIR = "/files";
 
 /** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
-const PLACEHOLDER_KEY = Buffer.from("canccu-local-only-secrets-key-32");
+const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secrets-key-32");
 
 /**
  * The secrets key that seals the reader's provider key, or null without one (no key can then be
  * set, and the reader stays off). The Compose stand-in runs only in a dev version, as in pizza.
  */
 function secretsFromEnv(version: string): SecretBox | null {
-  if (!process.env.CANCCU_SECRETS_KEY?.trim()) return null;
+  if (!process.env.LANSTAGE_SECRETS_KEY?.trim()) return null;
   const box = SecretBox.fromEnv();
-  const raw = process.env.CANCCU_SECRETS_KEY.split(":")[1] ?? "";
+  const raw = process.env.LANSTAGE_SECRETS_KEY.split(":")[1] ?? "";
   if (Buffer.from(raw, "base64").equals(PLACEHOLDER_KEY) && version !== "dev")
-    throw new ConfigError("CANCCU_SECRETS_KEY is the local-only placeholder outside a dev version");
+    throw new ConfigError("LANSTAGE_SECRETS_KEY is the local-only placeholder outside a dev version");
   return box;
 }
 
@@ -81,7 +81,7 @@ function secretsFromEnv(version: string): SecretBox | null {
  * test run's drawn shots and hands any other picture to the real reader (dev-reader.ts).
  */
 function readerOf(version: string, db: Db): Pick<AppDeps, "readerFor" | "devReader"> {
-  const mode = version === "dev" ? process.env.CANCCU_TOURNAMENT_READER : undefined;
+  const mode = version === "dev" ? process.env.LANSTAGE_TOURNAMENT_READER : undefined;
   if (mode === "demo") return { readerFor: new FakeReader().for };
   if (mode !== "fake") return { readerFor: anthropicReader };
   const devReader = new DevReader(db, anthropicReader);
@@ -112,10 +112,10 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -139,10 +139,10 @@ async function main(): Promise<void> {
     tenantsUrl,
     service,
     platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+      process.env.LANSTAGE_SIGNIN_HOSTNAME,
+      process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
     ].filter((h): h is string => !!h),
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const db = poolDb(pool);
@@ -156,13 +156,13 @@ async function main(): Promise<void> {
     service,
     log,
     now,
-    matches: httpMatches(env("CANCCU_MATCHES_URL"), service),
+    matches: httpMatches(env("LANSTAGE_MATCHES_URL"), service),
     // Unset until the games module is deployed: the catalogue is then empty and games go by name.
     // CI's stack finds and reads game art with the fake: no run asks Steam.
     games:
-      process.env.CANCCU_TOURNAMENT_ART === "fake" && config.version === "dev"
-        ? fakeArt(httpGames(process.env.CANCCU_GAMES_URL ?? ""))
-        : httpGames(process.env.CANCCU_GAMES_URL ?? ""),
+      process.env.LANSTAGE_TOURNAMENT_ART === "fake" && config.version === "dev"
+        ? fakeArt(httpGames(process.env.LANSTAGE_GAMES_URL ?? ""))
+        : httpGames(process.env.LANSTAGE_GAMES_URL ?? ""),
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
   listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
 
   // Without it Notify knows no `tournament` topic: no last call, no "where to go" (#948).
-  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
+  void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const app = buildApp(deps);
   await app.listen({ host: "0.0.0.0", port: PORT });

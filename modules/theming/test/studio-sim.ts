@@ -138,7 +138,7 @@ export class World {
     });
     this.doc = this.window.document as unknown as Document;
     this.doc.body.innerHTML = this.server.page();
-    this.doc.addEventListener("canccu-studio-redraw", () => {
+    this.doc.addEventListener("lanstage-studio-redraw", () => {
       this.previewed = undefined;
       this.loadPreviews();
     });
@@ -155,14 +155,14 @@ export class World {
   }
 
   get root(): HTMLElement {
-    return this.doc.querySelector(".canccu-studio") as HTMLElement;
+    return this.doc.querySelector(".lanstage-studio") as HTMLElement;
   }
   /** What the saved label says. */
   get label(): string {
-    return this.doc.querySelector(".canccu-studio-saved")?.lastChild?.textContent ?? "";
+    return this.doc.querySelector(".lanstage-studio-saved")?.lastChild?.textContent ?? "";
   }
   get notice(): string {
-    const el = this.doc.querySelector<HTMLElement>(".canccu-studio-notice");
+    const el = this.doc.querySelector<HTMLElement>(".lanstage-studio-notice");
     return el === null || el.hidden ? "" : el.textContent;
   }
   get conflictShown(): boolean {

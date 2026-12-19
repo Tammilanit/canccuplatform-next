@@ -2,7 +2,7 @@
 
 The shared rules for everyone who works here: maintainers, contributors with write access and fork contributors, whether they use Claude, Cursor, Copilot, Codex or no AI tool at all. This file is the source; tool-specific files (CLAUDE.md and others) only import or point to it.
 
-Monorepo for CanccuPlatform (working name; renamed `canccuplatform` at the switch). It is the system repo of its project: parent issues for cross-module work live here. An event lives in its own repo, which names the platform version it runs; the platform never names an event. Old repos (canccuplatform, canccubot, canccusignage, …) are legacy: a source of proven ideas, code and tests (see Building on the legacy).
+Monorepo for LANstage ([0035](docs/decisions/0035-the-product-is-lanstage.md)); the repo `canccuplatform-next` takes the name `lanstage` at the switch. It is the system repo of its project: parent issues for cross-module work live here. An event lives in its own repo, which names the platform version it runs; the platform never names an event. Old repos (canccuplatform, canccubot, canccusignage, …) are legacy: a source of proven ideas, code and tests (see Building on the legacy).
 
 ## Layout
 - `modules/<name>` — one module each, each its own container: screen, tournament, pizza, bot, admin, games, moments, voices, cast.
@@ -14,7 +14,7 @@ Monorepo for CanccuPlatform (working name; renamed `canccuplatform` at the switc
 - Modules talk only through their API and events (`contracts/`), never through each other's data.
 - Containers keep no state: data and sessions in Postgres, events and caches in Valkey, files in the shared files volume.
 - One version for the whole platform; a release is a git tag.
-- Names use the `canccu` prefix: `CANCCU_` env vars, `@canccu/` npm, `canccu_` / `canccu-` for Python, cookies, CSS and units ([ADR 0017](docs/decisions/0017-naming.md)); `scripts/check-naming` enforces it.
+- Names use the `lanstage` prefix: `LANSTAGE_` env vars, `@lanstage/` npm, `lanstage_` / `lanstage-` for Python, cookies, CSS and units ([ADR 0017](docs/decisions/0017-naming.md), [0036](docs/decisions/0036-internal-names-are-lanstage.md)); `scripts/check-naming` enforces it and refuses the old working name outside its listed exceptions.
 - English throughout. Secrets never in the repo.
 - No editing on the VMs: code reaches them only through a merge to main and the deploy that follows.
 - A change that alters a module's behaviour updates its `contracts/<module>.md` in the same PR (what the screen player draws is `contracts/screen.md`). A change to what CI runs or how a check behaves (`.github/`, `scripts/ci-*`) updates `docs/ci.md` in the same PR.

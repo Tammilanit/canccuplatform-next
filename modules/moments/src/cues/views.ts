@@ -4,8 +4,8 @@
  * and Log, as pills under the Cues tab, each under the same master strip. Every form posts to the
  * page routes (cues/pages.ts), which send it on to the API.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import type { Category, SoundSettings } from "./catalog.js";
 import { notice } from "./controls.js";

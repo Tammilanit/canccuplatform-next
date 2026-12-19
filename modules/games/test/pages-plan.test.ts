@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { sweepArt } from "../src/art.js";
 import {
   ARENA,
@@ -53,7 +53,7 @@ describe.skipIf(!DATABASE_URL)("the Games pages as the plan draws them", () => {
       headers: {
         host: "demo.test",
         "content-type": "application/x-www-form-urlencoded",
-        cookie: `canccu_session=${who}`,
+        cookie: `lanstage_session=${who}`,
       },
       payload,
     });

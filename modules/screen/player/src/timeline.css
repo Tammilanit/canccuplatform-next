@@ -3,103 +3,103 @@
  * minutes a column (src/compose/timeline.ts, timeline-cols.css). Each item is a block the height
  * of its content in its lane, the hour axis with its ticks under the lanes, an open order's close
  * as a small mark on the axis in a band of its own (so its label never meets a block), and the now
- * line with its pill moving along the whole line (widget.ts, fillCountdowns). In `canccu-base`
+ * line with its pill moving along the whole line (widget.ts, fillCountdowns). In `lanstage-base`
  * like widgets.css, so a theme restyles any of it.
  */
-@layer canccu-base {
-  .canccu-widget--agenda_timeline {
+@layer lanstage-base {
+  .lanstage-widget--agenda_timeline {
     container-type: size;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__subtitle {
-    margin: calc(0.4 * var(--canccu-u)) 0 0;
-    color: var(--canccu-color-text-muted, currentColor);
-    font-size: max(2.6vmin, min(calc(3 * var(--canccu-u)), 4cqh));
+  .lanstage-widget--agenda_timeline .lanstage-widget__subtitle {
+    margin: calc(0.4 * var(--lanstage-u)) 0 0;
+    color: var(--lanstage-color-text-muted, currentColor);
+    font-size: max(2.6vmin, min(calc(3 * var(--lanstage-u)), 4cqh));
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__track {
+  .lanstage-widget--agenda_timeline .lanstage-widget__track {
     position: relative;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    margin-top: calc(1 * var(--canccu-u));
-    --canccu-pill-font: max(2.6vmin, min(calc(2.4 * var(--canccu-u)), 3.4cqh));
-    --canccu-pill-pad: calc(0.3 * var(--canccu-u));
-    --canccu-now-width: calc(0.35 * var(--canccu-u));
+    margin-top: calc(1 * var(--lanstage-u));
+    --lanstage-pill-font: max(2.6vmin, min(calc(2.4 * var(--lanstage-u)), 3.4cqh));
+    --lanstage-pill-pad: calc(0.3 * var(--lanstage-u));
+    --lanstage-now-width: calc(0.35 * var(--lanstage-u));
     /* Room for the now pill above the lanes: never less than the pill's own height, or a box
        that clips cuts its top off. */
-    --canccu-line-top: max(
+    --lanstage-line-top: max(
       4.6vmin,
-      min(calc(5 * var(--canccu-u)), 8cqh),
-      calc(1.25 * var(--canccu-pill-font) + 2 * var(--canccu-pill-pad))
+      min(calc(5 * var(--lanstage-u)), 8cqh),
+      calc(1.25 * var(--lanstage-pill-font) + 2 * var(--lanstage-pill-pad))
     );
-    padding-top: var(--canccu-line-top);
+    padding-top: var(--lanstage-line-top);
   }
 
-  .canccu-widget--agenda_timeline :is(.canccu-widget__lanes, .canccu-widget__marks) {
+  .lanstage-widget--agenda_timeline :is(.lanstage-widget__lanes, .lanstage-widget__marks) {
     display: grid;
-    /* canccu-grid: fixed screen — the player's own line: ten-minute columns of tonight's hours */
-    grid-template-columns: repeat(var(--canccu-line-columns, 36), minmax(0, 1fr));
+    /* lanstage-grid: fixed screen — the player's own line: ten-minute columns of tonight's hours */
+    grid-template-columns: repeat(var(--lanstage-line-columns, 36), minmax(0, 1fr));
   }
 
   /* The lanes take the box's height and hold their blocks in the middle of it. */
-  .canccu-widget--agenda_timeline .canccu-widget__lanes {
+  .lanstage-widget--agenda_timeline .lanstage-widget__lanes {
     flex: 1 1 auto;
     min-height: 0;
     align-content: space-evenly;
-    row-gap: min(calc(2 * var(--canccu-u)), 2.4cqh);
+    row-gap: min(calc(2 * var(--lanstage-u)), 2.4cqh);
   }
 
   /*
    * An item's box: as long as it runs, the height of its label. Over the now line (#785, Part 1's
    * shots: it ran through a block's text), so its ground is solid: the kind's tint on the box's
-   * surface, where the see-through box (`--canccu-box-opacity`) would have let the line show.
+   * surface, where the see-through box (`--lanstage-box-opacity`) would have let the line show.
    */
-  .canccu-widget--agenda_timeline .canccu-widget__block {
-    --canccu-line-kind: var(--canccu-color-accent);
+  .lanstage-widget--agenda_timeline .lanstage-widget__block {
+    --lanstage-line-kind: var(--lanstage-color-accent);
     z-index: 1;
     align-self: stretch;
-    border-left: calc(0.6 * var(--canccu-u)) solid var(--canccu-line-kind);
-    border-radius: var(--canccu-card-radius);
-    background: color-mix(in srgb, var(--canccu-line-kind) 22%, var(--canccu-color-surface));
+    border-left: calc(0.6 * var(--lanstage-u)) solid var(--lanstage-line-kind);
+    border-radius: var(--lanstage-card-radius);
+    background: color-mix(in srgb, var(--lanstage-line-kind) 22%, var(--lanstage-color-surface));
   }
 
   /* The starter kinds' colours, as the stage's (stage.css); a theme styles any other. */
-  .canccu-widget--agenda_timeline
-    .canccu-widget__block:is(.canccu-widget__span--tournament, .canccu-widget__span--ceremony) {
-    --canccu-line-kind: var(--canccu-color-primary);
+  .lanstage-widget--agenda_timeline
+    .lanstage-widget__block:is(.lanstage-widget__span--tournament, .lanstage-widget__span--ceremony) {
+    --lanstage-line-kind: var(--lanstage-color-primary);
   }
 
   /*
    * Its label, over the box from its start and on into the room the server gave it, so a short
    * item still says its name; it wraps there, and never reaches another block.
    */
-  .canccu-widget--agenda_timeline .canccu-widget__span {
+  .lanstage-widget--agenda_timeline .lanstage-widget__span {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: min(calc(1.2 * var(--canccu-u)), 1.6cqh) calc(1.6 * var(--canccu-u));
-    border-left: calc(0.6 * var(--canccu-u)) solid transparent;
+    padding: min(calc(1.2 * var(--lanstage-u)), 1.6cqh) calc(1.6 * var(--lanstage-u));
+    border-left: calc(0.6 * var(--lanstage-u)) solid transparent;
     /* Never under the screen's size floor (2.5 % of the short side, test/stack/readability.mjs). */
-    font-size: max(2.6vmin, min(calc(3.4 * var(--canccu-u)), 5cqh));
+    font-size: max(2.6vmin, min(calc(3.4 * var(--lanstage-u)), 5cqh));
   }
 
   /* A late label reaches back from the line's end and ends there. */
-  .canccu-widget--agenda_timeline .canccu-widget__span--end {
+  .lanstage-widget--agenda_timeline .lanstage-widget__span--end {
     align-items: flex-end;
     text-align: end;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark--end {
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark--end {
     justify-self: end;
   }
 
   /* Two lines at most: a long name never pushes the lanes past the box. A name the clamp cuts
      turns the widget into its day schedule (timeline-fit.ts), so no cut name is ever shown. */
-  .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__name {
+  .lanstage-widget--agenda_timeline .lanstage-widget__span .lanstage-widget__name {
     display: -webkit-box;
     min-width: 0;
     overflow: hidden;
@@ -110,8 +110,8 @@
     line-height: 1.25;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__range {
-    font-size: max(2.6vmin, min(calc(2.8 * var(--canccu-u)), 4cqh));
+  .lanstage-widget--agenda_timeline .lanstage-widget__range {
+    font-size: max(2.6vmin, min(calc(2.8 * var(--lanstage-u)), 4cqh));
     /* No opacity: fading the text drops it under the 4.5:1 the check holds it to. */
     color: inherit;
     white-space: nowrap;
@@ -122,70 +122,70 @@
   }
 
   /* The sheet's blocks say what and when; the run of show beside them says where. */
-  .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__where {
+  .lanstage-widget--agenda_timeline .lanstage-widget__span .lanstage-widget__where {
     display: none;
   }
 
   /* The food mark: a small tick on the axis, its label beside it, under the lanes. */
-  .canccu-widget--agenda_timeline .canccu-widget__marks {
-    margin-top: min(calc(1.2 * var(--canccu-u)), 1.6cqh);
+  .lanstage-widget--agenda_timeline .lanstage-widget__marks {
+    margin-top: min(calc(1.2 * var(--lanstage-u)), 1.6cqh);
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark {
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark {
     position: relative;
     width: max-content;
     margin: 0;
-    padding-left: calc(1.4 * var(--canccu-u));
+    padding-left: calc(1.4 * var(--lanstage-u));
     /* Over the now line, like the blocks: its label is never cut by the line. */
     z-index: 1;
-    color: var(--canccu-color-accent);
-    font-size: max(2.6vmin, min(calc(2.6 * var(--canccu-u)), 3.6cqh));
+    color: var(--lanstage-color-accent);
+    font-size: max(2.6vmin, min(calc(2.6 * var(--lanstage-u)), 3.6cqh));
     white-space: nowrap;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark::before {
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark::before {
     content: "";
     position: absolute;
     left: 0;
     top: 50%;
-    border-block: calc(0.6 * var(--canccu-u)) solid transparent;
-    border-right: calc(0.9 * var(--canccu-u)) solid currentColor;
+    border-block: calc(0.6 * var(--lanstage-u)) solid transparent;
+    border-right: calc(0.9 * var(--lanstage-u)) solid currentColor;
     transform: translateY(-50%);
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark--end {
-    padding: 0 calc(1.4 * var(--canccu-u)) 0 0;
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark--end {
+    padding: 0 calc(1.4 * var(--lanstage-u)) 0 0;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark--end::before {
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark--end::before {
     left: auto;
     right: 0;
     border-right: 0;
-    border-left: calc(0.9 * var(--canccu-u)) solid currentColor;
+    border-left: calc(0.9 * var(--lanstage-u)) solid currentColor;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__mark-time {
-    margin-left: calc(0.6 * var(--canccu-u));
+  .lanstage-widget--agenda_timeline .lanstage-widget__mark-time {
+    margin-left: calc(0.6 * var(--lanstage-u));
     font-weight: 700;
   }
 
   /* The hour axis: a tick and its time at each hour, from the line's start to its end. */
-  .canccu-widget--agenda_timeline .canccu-widget__axis {
+  .lanstage-widget--agenda_timeline .lanstage-widget__axis {
     display: flex;
     justify-content: space-between;
-    margin-top: min(calc(1 * var(--canccu-u)), 1.4cqh);
-    padding-top: calc(1.4 * var(--canccu-u));
-    border-top: calc(0.25 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-text, #fff) 35%, transparent);
-    color: var(--canccu-color-text-muted, currentColor);
+    margin-top: min(calc(1 * var(--lanstage-u)), 1.4cqh);
+    padding-top: calc(1.4 * var(--lanstage-u));
+    border-top: calc(0.25 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-color-text, #fff) 35%, transparent);
+    color: var(--lanstage-color-text-muted, currentColor);
     /* The hours in the display face, as frame 10b draws them (the lead's plan-vs-build check). */
-    font-family: var(--canccu-font-display);
+    font-family: var(--lanstage-font-display);
     font-variant-numeric: tabular-nums;
-    font-size: max(2.6vmin, min(calc(2.6 * var(--canccu-u)), 3.6cqh));
+    font-size: max(2.6vmin, min(calc(2.6 * var(--lanstage-u)), 3.6cqh));
   }
 
   /* Each tick has no width, so its time stands centred on its hour; the two ends stay inside. */
-  .canccu-widget--agenda_timeline .canccu-widget__tick {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick {
     position: relative;
     width: 0;
     display: flex;
@@ -194,47 +194,47 @@
   }
 
   /* An hour whose time would touch its neighbour's (timeline-fit.ts): its tick stays, its time goes. */
-  .canccu-widget--agenda_timeline .canccu-widget__tick--off {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick--off {
     visibility: hidden;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__tick--off::before {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick--off::before {
     visibility: visible;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__tick:first-child {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick:first-child {
     justify-content: flex-start;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__tick:last-child {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick:last-child {
     justify-content: flex-end;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__tick::before {
+  .lanstage-widget--agenda_timeline .lanstage-widget__tick::before {
     content: "";
     position: absolute;
     bottom: 100%;
     left: 0;
-    height: calc(1 * var(--canccu-u));
-    margin-bottom: calc(0.3 * var(--canccu-u));
-    border-left: calc(0.25 * var(--canccu-u)) solid currentColor;
+    height: calc(1 * var(--lanstage-u));
+    margin-bottom: calc(0.3 * var(--lanstage-u));
+    border-left: calc(0.25 * var(--lanstage-u)) solid currentColor;
   }
 
   /* The now line: where the clock is along the line, with its pill at the top. */
-  .canccu-widget--agenda_timeline .canccu-widget__now {
+  .lanstage-widget--agenda_timeline .lanstage-widget__now {
     position: absolute;
     height: auto;
     border-radius: 0;
-    top: var(--canccu-line-top);
+    top: var(--lanstage-line-top);
     /* Down to the axis: its time's line and the gap above it. */
-    bottom: calc(1.4 * var(--canccu-u) + 1.2em);
+    bottom: calc(1.4 * var(--lanstage-u) + 1.2em);
     /* Its own width off the run, so at the line's end it still stands inside the track. */
-    left: calc(var(--canccu-progress, 0) * (100% - var(--canccu-now-width)));
+    left: calc(var(--lanstage-progress, 0) * (100% - var(--lanstage-now-width)));
     /* Under the blocks, spans and marks (z-index 1): it never cuts through an item's text. */
     z-index: 0;
-    width: var(--canccu-now-width);
+    width: var(--lanstage-now-width);
     margin: 0;
-    background: var(--canccu-color-text, #fff);
+    background: var(--lanstage-color-text, #fff);
   }
 
   /*
@@ -242,19 +242,19 @@
    * middle at the middle, its right edge at the end, so it never leaves the track (a box that
    * clips would cut it).
    */
-  .canccu-widget--agenda_timeline .canccu-widget__now-pill {
+  .lanstage-widget--agenda_timeline .lanstage-widget__now-pill {
     position: absolute;
     top: 0;
-    left: calc(var(--canccu-progress, 0) * 100%);
-    padding: var(--canccu-pill-pad) calc(1.2 * var(--canccu-u));
+    left: calc(var(--lanstage-progress, 0) * 100%);
+    padding: var(--lanstage-pill-pad) calc(1.2 * var(--lanstage-u));
     border-radius: 999px;
-    background: var(--canccu-color-text, #fff);
-    color: var(--canccu-color-background, #000);
-    font-size: var(--canccu-pill-font);
+    background: var(--lanstage-color-text, #fff);
+    color: var(--lanstage-color-background, #000);
+    font-size: var(--lanstage-pill-font);
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
-    transform: translate(calc(var(--canccu-progress, 0) * -100%), -100%);
+    transform: translate(calc(var(--lanstage-progress, 0) * -100%), -100%);
   }
 
   /*
@@ -263,26 +263,26 @@
    * left to the run of show beside it.
    */
   @container (height < 50vmin) {
-    .canccu-widget--agenda_timeline :is(.canccu-widget__subtitle, .canccu-widget__range) {
+    .lanstage-widget--agenda_timeline :is(.lanstage-widget__subtitle, .lanstage-widget__range) {
       display: none;
     }
 
-    .canccu-widget--agenda_timeline .canccu-widget__lane-3 {
+    .lanstage-widget--agenda_timeline .lanstage-widget__lane-3 {
       display: none;
     }
 
-    .canccu-widget--agenda_timeline .canccu-widget__span {
-      padding-block: calc(0.6 * var(--canccu-u));
+    .lanstage-widget--agenda_timeline .lanstage-widget__span {
+      padding-block: calc(0.6 * var(--lanstage-u));
     }
 
-    .canccu-widget--agenda_timeline .canccu-widget__span .canccu-widget__name {
+    .lanstage-widget--agenda_timeline .lanstage-widget__span .lanstage-widget__name {
       -webkit-line-clamp: 1;
     }
   }
 
   /* Lanes too short for each item's range (timeline-fit.ts): the names stay, their times on the
      axis under them, as in the small box above. */
-  .canccu-widget--agenda_timeline[data-form="names"] .canccu-widget__range {
+  .lanstage-widget--agenda_timeline[data-form="names"] .lanstage-widget__range {
     display: none;
   }
 
@@ -291,44 +291,44 @@
    * whose line would cut a name or leave an item out (timeline-fit.ts sets `data-form`). Names wrap
    * whole; a row the box has no room for is folded away from the last.
    */
-  .canccu-widget--agenda_timeline .canccu-widget__schedule {
+  .lanstage-widget--agenda_timeline .lanstage-widget__schedule {
     display: none;
   }
 
-  .canccu-widget--agenda_timeline[data-form="list"] .canccu-widget__track {
+  .lanstage-widget--agenda_timeline[data-form="list"] .lanstage-widget__track {
     display: none;
   }
 
   /* The rows share the box's height, as the line's lanes do: a tall hero leaves no bare band. */
-  .canccu-widget--agenda_timeline[data-form="list"] .canccu-widget__schedule {
+  .lanstage-widget--agenda_timeline[data-form="list"] .lanstage-widget__schedule {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     justify-content: space-evenly;
-    gap: min(calc(1.4 * var(--canccu-u)), 2.4cqh);
+    gap: min(calc(1.4 * var(--lanstage-u)), 2.4cqh);
     min-height: 0;
-    margin: calc(1.4 * var(--canccu-u)) 0 0;
+    margin: calc(1.4 * var(--lanstage-u)) 0 0;
     padding: 0;
     list-style: none;
-    font-size: max(2.6vmin, min(calc(4.4 * var(--canccu-u)), 7cqh));
+    font-size: max(2.6vmin, min(calc(4.4 * var(--lanstage-u)), 7cqh));
     line-height: 1.25;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__slot {
+  .lanstage-widget--agenda_timeline .lanstage-widget__slot {
     display: flex;
     align-items: baseline;
-    gap: calc(1.6 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
     min-width: 0;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__slot--off {
+  .lanstage-widget--agenda_timeline .lanstage-widget__slot--off {
     display: none;
   }
 
   /* Times down the side, in equal-width digits, so the names start in one column. */
-  .canccu-widget--agenda_timeline .canccu-widget__starts {
+  .lanstage-widget--agenda_timeline .lanstage-widget__starts {
     flex: none;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
     /* The row's size, not the run of show's big start time (screen.css). */
     font-size: inherit;
     line-height: inherit;
@@ -337,22 +337,22 @@
   }
 
   /* The name and its place wrap as one text, so a long name never squeezes the place apart. */
-  .canccu-widget--agenda_timeline .canccu-widget__what {
+  .lanstage-widget--agenda_timeline .lanstage-widget__what {
     flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__name {
+  .lanstage-widget--agenda_timeline .lanstage-widget__slot .lanstage-widget__name {
     font-size: inherit;
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__where {
+  .lanstage-widget--agenda_timeline .lanstage-widget__slot .lanstage-widget__where {
     font-size: inherit;
-    color: var(--canccu-color-text-muted, currentColor);
+    color: var(--lanstage-color-text-muted, currentColor);
   }
 
-  .canccu-widget--agenda_timeline .canccu-widget__slot .canccu-widget__where::before {
+  .lanstage-widget--agenda_timeline .lanstage-widget__slot .lanstage-widget__where::before {
     content: " · ";
   }
 }

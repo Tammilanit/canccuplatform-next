@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_kit.testing.discord import FakeApplication
+from lanstage_kit.testing.discord import FakeApplication
 from conftest import SHARED_ID, Env
 
 

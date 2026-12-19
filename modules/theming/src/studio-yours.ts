@@ -4,8 +4,8 @@
  * go with them, a font pair, corners and the screen's background. One form, saved as it changes
  * (static/studio.js) through `PUT …/draft/brand`; the frames follow before each save answers.
  */
-import { attrs, html, icon, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, icon, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { ROUNDNESS } from "./brand.js";
 import type { Brand } from "./brand.js";
 import { isObject, list } from "./checks.js";
@@ -35,10 +35,10 @@ export const readsWell = (text: string, ground: string): boolean =>
 
 /** A row of chips: radio inputs drawn as segments, the form's own fields. */
 function chips(name: string, options: [string, string][], checked: string): Html {
-  return html`<span class="canccu-studio-segments"
+  return html`<span class="lanstage-studio-segments"
     >${options.map(
       ([value, label]) =>
-        html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name, value, checked: value === checked })}>${label}</label>`,
+        html`<label class="lanstage-studio-segment"><input${attrs({ type: "radio", name, value, checked: value === checked })}>${label}</label>`,
     )}</span
   >`;
 }
@@ -81,7 +81,7 @@ function logoSection(state: StudioState, draft: DraftRow, info: LogoInfo): Html 
     "Shown on the screens, the hub, the organiser pages and in Discord.",
     html`<div data-refresh="logo">
         ${fileDrop({
-          id: "canccu-studio-logo",
+          id: "lanstage-studio-logo",
           name: "logo_file",
           label: "Logo",
           accept: "image/png,image/jpeg,image/webp,image/svg+xml",
@@ -119,7 +119,7 @@ function logoSection(state: StudioState, draft: DraftRow, info: LogoInfo): Html 
 }
 
 const badge = (ok: boolean): Html =>
-  ok ? html`<span class="canccu-badge canccu-badge--ok">${icon("check")}Reads well</span>` : html``;
+  ok ? html`<span class="lanstage-badge lanstage-badge--ok">${icon("check")}Reads well</span>` : html``;
 
 /** A picker with what it colours, whether text reads on it, and the swatches that go with it. */
 function colourChoice(o: {
@@ -135,15 +135,15 @@ function colourChoice(o: {
     .slice(0, 6)
     .map(
       (hex) =>
-        html`<button${attrs({ type: "button", class: "canccu-studio-swatch-pick", "data-action": "swatch", "data-swatch-for": o.name, "data-colour": hex, "aria-label": `Use ${hex}` })}><svg viewBox="0 0 1 1" aria-hidden="true"><rect width="1" height="1"${attrs({ fill: hex })} /></svg></button>`,
+        html`<button${attrs({ type: "button", class: "lanstage-studio-swatch-pick", "data-action": "swatch", "data-swatch-for": o.name, "data-colour": hex, "aria-label": `Use ${hex}` })}><svg viewBox="0 0 1 1" aria-hidden="true"><rect width="1" height="1"${attrs({ fill: hex })} /></svg></button>`,
     );
-  return html`<div class="canccu-studio-colour-choice">
+  return html`<div class="lanstage-studio-colour-choice">
     ${colourField({ name: o.name, label: o.label, value: o.value, required: true })}
-    <p class="canccu-field__hint">
+    <p class="lanstage-field__hint">
       ${o.what} <span data-refresh="reads-${o.name}">${badge(o.reads)}</span>
     </p>
-    <p class="canccu-small canccu-muted">Goes well with</p>
-    <div class="canccu-studio-row" data-refresh="swatches-${o.name}">${swatches}</div>
+    <p class="lanstage-small lanstage-muted">Goes well with</p>
+    <div class="lanstage-studio-row" data-refresh="swatches-${o.name}">${swatches}</div>
   </div>`;
 }
 
@@ -203,14 +203,14 @@ function fontsSection(brand: Brand | undefined, draft: DraftRow): Html {
     heading?: string,
     body?: string,
   ): Html =>
-    html`<label${attrs({ class: `canccu-studio-pair canccu-studio-font--${value || "platform"}` })}><input${attrs({ type: "radio", name: "font_pair", value, checked: value === chosen, "data-heading": heading, "data-body": body })}><span class="canccu-studio-pair__name">${name}</span><span class="canccu-small canccu-muted">${families}</span></label>`;
+    html`<label${attrs({ class: `lanstage-studio-pair lanstage-studio-font--${value || "platform"}` })}><input${attrs({ type: "radio", name: "font_pair", value, checked: value === chosen, "data-heading": heading, "data-body": body })}><span class="lanstage-studio-pair__name">${name}</span><span class="lanstage-small lanstage-muted">${families}</span></label>`;
   const pairs = [...FONT_PAIRS.values()].map((p) =>
     option(p.id, p.name, `${p.heading.family} · ${p.body.family}`, p.heading.family, p.body.family),
   );
   return section(
     "Fonts",
     "Headings and text as a matched pair. All are free fonts served from your own event.",
-    html`<div class="canccu-studio-pairs">
+    html`<div class="lanstage-studio-pairs">
       ${option("", "Platform font", "The device's own")}${pairs}
     </div>`,
   );
@@ -233,32 +233,32 @@ function roundnessOf(brand: Brand | undefined, draft: DraftRow): string {
 export function resetView(state: StudioState): Html {
   const from = presetOf(state);
   if (from === undefined) {
-    return html`<p class="canccu-studio-row" data-refresh="reset">
-      <a class="canccu-button canccu-button--secondary" href="${STUDIO}"
+    return html`<p class="lanstage-studio-row" data-refresh="reset">
+      <a class="lanstage-button lanstage-button--secondary" href="${STUDIO}"
         >Start again from a preset…</a
       >
     </p>`;
   }
   const name = from.name;
   return html`<div data-refresh="reset">
-    <p class="canccu-studio-row">
+    <p class="lanstage-studio-row">
       ${actionButton(html`${icon("refresh")}Reset to ${name}`, { "data-action": "reset-ask" }, "ghost")}
     </p>
     <dialog
-      class="canccu-studio-dialog"
-      id="canccu-studio-reset"
-      aria-labelledby="canccu-studio-reset-title"
+      class="lanstage-studio-dialog"
+      id="lanstage-studio-reset"
+      aria-labelledby="lanstage-studio-reset-title"
     >
-      <h2 id="canccu-studio-reset-title" class="canccu-card__title">Reset to ${name}?</h2>
+      <h2 id="lanstage-studio-reset-title" class="lanstage-card__title">Reset to ${name}?</h2>
       <p>
         The colours, fonts, corners and background go back to the preset's. Your logo and its plate
         stay.
       </p>
-      <p class="canccu-studio-own-note">
+      <p class="lanstage-studio-own-note">
         Your draft has its own CSS, fonts, templates or embeds. Resetting drops them. Export the
         draft first to keep a copy.
       </p>
-      <div class="canccu-studio-row canccu-studio-dialog__actions">
+      <div class="lanstage-studio-row lanstage-studio-dialog__actions">
         ${actionButton("Keep my changes", { "data-action": "dialog-close" })}
         ${actionButton(`Reset to ${name}`, { "data-action": "preset", "data-preset": from.id, "data-scheme": from.scheme }, "primary")}
       </div>
@@ -280,13 +280,13 @@ function ownFont(draft: DraftRow): Html | string {
     (family) =>
       html`<option${attrs({ value: family, selected: family === chosen })}>${family}</option>`,
   );
-  return html`<form class="canccu-studio-form canccu-studio-font" data-action="font">
-    <div class="canccu-field">
-      <label class="canccu-field__label" for="canccu-studio-font">Text font</label>
-      <select class="canccu-input" id="canccu-studio-font" name="body">
+  return html`<form class="lanstage-studio-form lanstage-studio-font" data-action="font">
+    <div class="lanstage-field">
+      <label class="lanstage-field__label" for="lanstage-studio-font">Text font</label>
+      <select class="lanstage-input" id="lanstage-studio-font" name="body">
         <option${attrs({ value: "", selected: chosen === "" })}>System font</option>${options}
       </select>
-      <p class="canccu-field__hint">One of the fonts this theme holds; a pair above replaces it.</p>
+      <p class="lanstage-field__hint">One of the fonts this theme holds; a pair above replaces it.</p>
     </div>
   </form>`;
 }
@@ -306,14 +306,14 @@ export function yoursView(state: StudioState, draft: DraftRow, info: LogoInfo): 
   const hidden = (["logo", "icon"] as const).map((role) => typeof images[role] === "string" ? html`<input${attrs({ type: "hidden", name: role, value: images[role] })}>` : "");
   const advanced =
     draft.manifest.mode === "advanced"
-      ? html`<p class="canccu-studio-advanced-note">
+      ? html`<p class="lanstage-studio-advanced-note">
           This look also has CSS, fonts, templates or embeds: they are under
           <a href="${STUDIO}advanced">Advanced</a>.
         </p>`
       : "";
-  return html`<div class="canccu-studio-controls">
+  return html`<div class="lanstage-studio-controls">
     ${advanced}
-    <form class="canccu-studio-form canccu-studio-yours" data-action="brand">
+    <form class="lanstage-studio-form lanstage-studio-yours" data-action="brand">
       ${hidden}${logoSection(state, draft, info)}${coloursSection(brand, colors, info)}
       ${fontsSection(brand, draft)}
       ${section(
@@ -335,8 +335,8 @@ export function yoursView(state: StudioState, draft: DraftRow, info: LogoInfo): 
     ${ownFont(draft)}
     <div data-refresh="check">${checkView(state.problems, coloursDetails(brand, colors))}</div>
     ${resetView(state)}
-    <p class="canccu-field__hint">Changes are saved as you make them.</p>
-    <p class="canccu-field__hint canccu-studio-publish-hint" data-refresh="publish-hint">
+    <p class="lanstage-field__hint">Changes are saved as you make them.</p>
+    <p class="lanstage-field__hint lanstage-studio-publish-hint" data-refresh="publish-hint">
       ${publishHint(state)}
     </p>
   </div>`;

@@ -5,8 +5,8 @@
  * container from writing over a later step. The tick alone writes playback state, and it also
  * ends expired pushes and announces the ticker's own changes (a window starting or ending).
  */
-import { isTenantId, tenantKey, withTenant } from "@canccu/kit";
-import type { Bus, Logger, SqlClient, TenantContext } from "@canccu/kit";
+import { isTenantId, tenantKey, withTenant } from "@lanstage/kit";
+import type { Bus, Logger, SqlClient, TenantContext } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import type { Settings } from "../health.js";

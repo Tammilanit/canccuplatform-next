@@ -4,9 +4,9 @@
  * `PATCH …/draft/parts` and the file upload (static/studio-advanced.js); the editor checks as you
  * type through `POST …/draft/check` (static/studio-editor.js).
  */
-import type { SqlClient } from "@canccu/kit";
-import { attrs, html, icon } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import type { SqlClient } from "@lanstage/kit";
+import { attrs, html, icon } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { isObject, list } from "./checks.js";
 import type { DraftRow } from "./drafts.js";
 import type { FileStore } from "./files.js";
@@ -80,26 +80,26 @@ function placed(d: DraftRow): Map<string, string> {
 export function ownFontsView(d: DraftRow, families: string[]): Html {
   const held =
     families.length === 0
-      ? html`<p class="canccu-small canccu-muted">No fonts of your own yet.</p>`
-      : html`<p class="canccu-small">Your fonts: ${families.join(", ")}</p>`;
+      ? html`<p class="lanstage-small lanstage-muted">No fonts of your own yet.</p>`
+      : html`<p class="lanstage-small">Your fonts: ${families.join(", ")}</p>`;
   // prettier-ignore
-  const licences = LICENCES.map(([id, label], i) => html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name: "licence", value: id, checked: i === 0 })}>${label}</label>`);
-  return html`<div class="canccu-studio-own">
+  const licences = LICENCES.map(([id, label], i) => html`<label class="lanstage-studio-segment"><input${attrs({ type: "radio", name: "licence", value: id, checked: i === 0 })}>${label}</label>`);
+  return html`<div class="lanstage-studio-own">
     ${held}
-    <details class="canccu-studio-add">
-      <summary class="canccu-button canccu-button--secondary">${icon("plus")}Add a font</summary>
+    <details class="lanstage-studio-add">
+      <summary class="lanstage-button lanstage-button--secondary">${icon("plus")}Add a font</summary>
       <form
-        class="canccu-studio-form"
+        class="lanstage-studio-form"
         data-action="font-add"
         ${attrs({ "data-fonts": JSON.stringify(list(d.manifest.fonts)) })}
       >
-        ${fileDrop({ id: "canccu-studio-font-file", name: "font_file", label: "The font", accept: ".woff2,font/woff2", title: "Choose a WOFF2 file", hint: "Its name in the lists comes from the file's name.", required: true })}
-        ${fileDrop({ id: "canccu-studio-licence-file", name: "licence_file", label: "Its licence", accept: ".txt,.md,text/plain", title: "Choose the licence text", hint: "The licence file that came with the font.", required: true })}
-        <fieldset class="canccu-field canccu-studio-choice">
-          <legend class="canccu-field__label">The licence is</legend>
-          <span class="canccu-studio-segments">${licences}</span>
+        ${fileDrop({ id: "lanstage-studio-font-file", name: "font_file", label: "The font", accept: ".woff2,font/woff2", title: "Choose a WOFF2 file", hint: "Its name in the lists comes from the file's name.", required: true })}
+        ${fileDrop({ id: "lanstage-studio-licence-file", name: "licence_file", label: "Its licence", accept: ".txt,.md,text/plain", title: "Choose the licence text", hint: "The licence file that came with the font.", required: true })}
+        <fieldset class="lanstage-field lanstage-studio-choice">
+          <legend class="lanstage-field__label">The licence is</legend>
+          <span class="lanstage-studio-segments">${licences}</span>
         </fieldset>
-        <button class="canccu-button canccu-button--primary" type="submit">Add the font</button>
+        <button class="lanstage-button lanstage-button--primary" type="submit">Add the font</button>
       </form>
     </details>
   </div>`;
@@ -111,15 +111,15 @@ export function ownFontsView(d: DraftRow, families: string[]): Html {
  */
 function videoView(own: boolean, video: unknown): Html {
   if (!own) {
-    return html`<p class="canccu-small canccu-muted">
+    return html`<p class="lanstage-small lanstage-muted">
       To play a video behind the boxes, add your picture first: it shows while the screen is calm.
     </p>`;
   }
   const playing = typeof video === "string";
   // prettier-ignore
-  return html`<form${attrs({ class: "canccu-studio-form", "data-action": "backdrop-video", "data-video": playing ? video : undefined })}>
-      ${fileDrop({ id: "canccu-studio-video", name: "video_file", label: playing ? "Replace the video" : "A video over the picture", accept: ".mp4,.webm,video/mp4,video/webm", title: "Choose a video", hint: "MP4 or WebM, up to 20 MB, played without sound. It plays when the screen is lively; when it is calm, and for viewers who reduce motion, your picture shows.", required: true })}
-      <span class="canccu-studio-row"><button class="canccu-button canccu-button--secondary" type="submit">Use the video</button>${playing ? html`<button${attrs({ type: "button", class: "canccu-button canccu-button--ghost", "data-action": "backdrop-video-off", "data-video": video })}>No video</button>` : ""}</span>
+  return html`<form${attrs({ class: "lanstage-studio-form", "data-action": "backdrop-video", "data-video": playing ? video : undefined })}>
+      ${fileDrop({ id: "lanstage-studio-video", name: "video_file", label: playing ? "Replace the video" : "A video over the picture", accept: ".mp4,.webm,video/mp4,video/webm", title: "Choose a video", hint: "MP4 or WebM, up to 20 MB, played without sound. It plays when the screen is lively; when it is calm, and for viewers who reduce motion, your picture shows.", required: true })}
+      <span class="lanstage-studio-row"><button class="lanstage-button lanstage-button--secondary" type="submit">Use the video</button>${playing ? html`<button${attrs({ type: "button", class: "lanstage-button lanstage-button--ghost", "data-action": "backdrop-video-off", "data-video": video })}>No video</button>` : ""}</span>
     </form>`;
 }
 
@@ -130,27 +130,27 @@ export function backdropView(state: StudioState, d: DraftRow, url: string | unde
   const video = isObject(brand.backdrop) ? brand.backdrop.video : undefined;
   const own = typeof image === "string";
   if (brandOf(state) === undefined) {
-    return html`<p class="canccu-small canccu-muted">
+    return html`<p class="lanstage-small lanstage-muted">
       Behind the boxes: set the colours in <a href="${STUDIO}yours">Make it yours</a> first.
     </p>`;
   }
   const cycle = own
-    ? html`<button${attrs({ type: "button", class: "canccu-studio-segment", "data-action": "backdrop-cycle", "data-video": typeof video === "string" ? video : undefined })}>
+    ? html`<button${attrs({ type: "button", class: "lanstage-studio-segment", "data-action": "backdrop-cycle", "data-video": typeof video === "string" ? video : undefined })}>
         The looks cycle
       </button>`
-    : html`<span class="canccu-studio-segment" aria-current="true">The looks cycle</span>`;
-  return html`<fieldset class="canccu-field canccu-studio-choice canccu-studio-behind">
-    <legend class="canccu-field__label">Behind the boxes</legend>
-    <span class="canccu-studio-segments"
+    : html`<span class="lanstage-studio-segment" aria-current="true">The looks cycle</span>`;
+  return html`<fieldset class="lanstage-field lanstage-studio-choice lanstage-studio-behind">
+    <legend class="lanstage-field__label">Behind the boxes</legend>
+    <span class="lanstage-studio-segments"
       >${cycle}<span
-        class="canccu-studio-segment"
+        class="lanstage-studio-segment"
         ${attrs({ "aria-current": own ? "true" : undefined })}
         >Your picture</span
       ></span
     >
-    <form class="canccu-studio-form" data-action="backdrop-image">
-      ${fileDrop({ id: "canccu-studio-backdrop", name: "backdrop_file", label: own ? "Replace the picture" : "Your picture", accept: ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp", title: "Choose a picture", hint: "It replaces the cycle of looks, dimmed so text stays readable. The cycle, the game's art, the time of day and the hype are set in Make it yours.", image: own ? url : undefined, required: true })}
-      <button class="canccu-button canccu-button--secondary" type="submit">Use the picture</button>
+    <form class="lanstage-studio-form" data-action="backdrop-image">
+      ${fileDrop({ id: "lanstage-studio-backdrop", name: "backdrop_file", label: own ? "Replace the picture" : "Your picture", accept: ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp", title: "Choose a picture", hint: "It replaces the cycle of looks, dimmed so text stays readable. The cycle, the game's art, the time of day and the hype are set in Make it yours.", image: own ? url : undefined, required: true })}
+      <button class="lanstage-button lanstage-button--secondary" type="submit">Use the picture</button>
     </form>
     ${videoView(own, video)}
   </fieldset>`;
@@ -162,30 +162,30 @@ export function looksView(d: DraftRow): Html {
   const templates = templatesOf(d);
   const body =
     boxes.size === 0
-      ? html`<p class="canccu-small canccu-muted">
+      ? html`<p class="lanstage-small lanstage-muted">
           This theme places no boxes of its own: the screens use the layouts of Screen settings. A
           theme with its own layouts lists its boxes here.
         </p>`
-      : html`<ul class="canccu-studio-looks-list">
+      : html`<ul class="lanstage-studio-looks-list">
             ${[...boxes].map(([type, chosen]) => {
               const mine = Object.entries(templates).filter(([, t]) => t.widget === type);
               const file = templates[chosen]?.file;
               // prettier-ignore
-              return html`<li class="canccu-studio-box"><form class="canccu-studio-box__form" data-action="look" ${attrs({ "data-type": type })}><label class="canccu-studio-box__name"${attrs({ for: `canccu-studio-look-${type}` })}>${boxName(type)}</label><select${attrs({ class: "canccu-input", id: `canccu-studio-look-${type}`, name: `look.${type}` })}><option${attrs({ value: "", selected: chosen === "" })}>Platform look</option>${mine.map(([name]) => html`<option${attrs({ value: name, selected: name === chosen })}>${words(name)} (your look)</option>`)}</select>${file === undefined ? "" : html`<a class="canccu-small"${attrs({ href: `${STUDIO}advanced?edit=${encodeURIComponent(file)}#canccu-studio-editor` })}>Change</a>`}</form></li>`;
+              return html`<li class="lanstage-studio-box"><form class="lanstage-studio-box__form" data-action="look" ${attrs({ "data-type": type })}><label class="lanstage-studio-box__name"${attrs({ for: `lanstage-studio-look-${type}` })}>${boxName(type)}</label><select${attrs({ class: "lanstage-input", id: `lanstage-studio-look-${type}`, name: `look.${type}` })}><option${attrs({ value: "", selected: chosen === "" })}>Platform look</option>${mine.map(([name]) => html`<option${attrs({ value: name, selected: name === chosen })}>${words(name)} (your look)</option>`)}</select>${file === undefined ? "" : html`<a class="lanstage-small"${attrs({ href: `${STUDIO}advanced?edit=${encodeURIComponent(file)}#lanstage-studio-editor` })}>Change</a>`}</form></li>`;
             })}
           </ul>
-          <form class="canccu-studio-row" method="get" action="${STUDIO}advanced">
-            <label class="canccu-small" for="canccu-studio-new-look">New look for</label>
-            <select class="canccu-input" id="canccu-studio-new-look" name="new">
+          <form class="lanstage-studio-row" method="get" action="${STUDIO}advanced">
+            <label class="lanstage-small" for="lanstage-studio-new-look">New look for</label>
+            <select class="lanstage-input" id="lanstage-studio-new-look" name="new">
               ${[...boxes.keys()].map((t) => html`<option${attrs({ value: t })}>${boxName(t)}</option>`)}
             </select>
-            <button class="canccu-button canccu-button--secondary" type="submit">
+            <button class="lanstage-button lanstage-button--secondary" type="submit">
               ${icon("plus")}New look for a box
             </button>
           </form>`;
-  return html`<section class="canccu-studio-section" id="canccu-studio-looks">
-    <h2 class="canccu-card__title">Box looks</h2>
-    <p class="canccu-card__desc">
+  return html`<section class="lanstage-studio-section" id="lanstage-studio-looks">
+    <h2 class="lanstage-card__title">Box looks</h2>
+    <p class="lanstage-card__desc">
       Each box on the screen can use the platform's look or one of yours.
     </p>
     ${body}
@@ -202,20 +202,20 @@ export function editorView(d: DraftRow, e: Editing): Html {
   const chips = [...new Set(e.listed ? files : [...files, e.path])].map(
     (path) =>
       // prettier-ignore
-      html`<a${attrs({ class: "canccu-studio-segment", href: `${STUDIO}advanced?edit=${encodeURIComponent(path)}#canccu-studio-editor`, "aria-current": path === e.path ? "true" : undefined })}>${path.slice(path.indexOf("/") + 1)}</a>`,
+      html`<a${attrs({ class: "lanstage-studio-segment", href: `${STUDIO}advanced?edit=${encodeURIComponent(path)}#lanstage-studio-editor`, "aria-current": path === e.path ? "true" : undefined })}>${path.slice(path.indexOf("/") + 1)}</a>`,
   );
   const lines = e.text.split("\n").length;
   const template = e.path.startsWith("templates/");
   // prettier-ignore
-  return html`<section class="canccu-studio-section" id="canccu-studio-editor">
-    <h2 class="canccu-card__title">${template ? "Your box look" : "Your CSS"}</h2>
-    <p class="canccu-card__desc">For the last details. Checked as you type; nothing unsafe can reach your pages.</p>
-    ${chips.length > 1 ? html`<nav class="canccu-studio-segments" aria-label="Files">${chips}</nav>` : ""}
-    <form${attrs({ class: "canccu-studio-form canccu-studio-editor", "data-action": "editor", "data-path": e.path, "data-listed": e.listed ? "1" : undefined, "data-css": JSON.stringify(cssOf(d)), "data-widget": e.widget, "data-name": e.name })}>
-      <div class="canccu-studio-editor__box"><ol class="canccu-studio-editor__gutter" aria-hidden="true">${Array.from({ length: lines }, () => html`<li></li>`)}</ol><textarea${attrs({ class: "canccu-studio-editor__text", name: "text", "aria-label": template ? "The box look's template" : "The theme's CSS", spellcheck: "false", autocomplete: "off", wrap: "off", rows: Math.max(10, Math.min(lines + 1, 30)) })}>
+  return html`<section class="lanstage-studio-section" id="lanstage-studio-editor">
+    <h2 class="lanstage-card__title">${template ? "Your box look" : "Your CSS"}</h2>
+    <p class="lanstage-card__desc">For the last details. Checked as you type; nothing unsafe can reach your pages.</p>
+    ${chips.length > 1 ? html`<nav class="lanstage-studio-segments" aria-label="Files">${chips}</nav>` : ""}
+    <form${attrs({ class: "lanstage-studio-form lanstage-studio-editor", "data-action": "editor", "data-path": e.path, "data-listed": e.listed ? "1" : undefined, "data-css": JSON.stringify(cssOf(d)), "data-widget": e.widget, "data-name": e.name })}>
+      <div class="lanstage-studio-editor__box"><ol class="lanstage-studio-editor__gutter" aria-hidden="true">${Array.from({ length: lines }, () => html`<li></li>`)}</ol><textarea${attrs({ class: "lanstage-studio-editor__text", name: "text", "aria-label": template ? "The box look's template" : "The theme's CSS", spellcheck: "false", autocomplete: "off", wrap: "off", rows: Math.max(10, Math.min(lines + 1, 30)) })}>
 ${e.text}</textarea></div>
-      <ul class="canccu-studio-editor__problems" aria-live="polite"></ul>
-      <p class="canccu-studio-row"><span class="canccu-small canccu-muted canccu-studio-editor__state">${icon("check")}Checked as you type</span><button class="canccu-button canccu-button--primary" type="submit">${template ? "Save the look" : "Save CSS"}</button></p>
+      <ul class="lanstage-studio-editor__problems" aria-live="polite"></ul>
+      <p class="lanstage-studio-row"><span class="lanstage-small lanstage-muted lanstage-studio-editor__state">${icon("check")}Checked as you type</span><button class="lanstage-button lanstage-button--primary" type="submit">${template ? "Save the look" : "Save CSS"}</button></p>
     </form>
   </section>`;
 }

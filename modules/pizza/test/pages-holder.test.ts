@@ -2,7 +2,7 @@
  * The holder's pages (mockups 07–09) on the server: the checklist from prepare to hand-out, each
  * form the API's own step; who else sees what; Finnish; sign-in.
  */
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import {

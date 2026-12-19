@@ -12,14 +12,14 @@ import { showWall, withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
 (() => {
-  const studio = window.canccuStudio;
+  const studio = window.lanstageStudio;
   const form = document.querySelector("form[data-zone]");
   if (!studio || !form) return;
   const { api, counted, failure, reloadWith, say, show, notice } = studio;
   const UNDO_MS = 10 * 60_000;
-  const PREVIEW_MESSAGE = "canccu-screen-preview";
+  const PREVIEW_MESSAGE = "lanstage-screen-preview";
   const original = JSON.parse(form.dataset.zone);
-  const undoKey = `canccu-studio-undo:${original.key}`;
+  const undoKey = `lanstage-studio-undo:${original.key}`;
   const url = `/api/screen/zones/${encodeURIComponent(original.key)}`;
   const regions = () => [...form.querySelectorAll("section[data-region]")];
   const entriesOf = (r) =>
@@ -45,7 +45,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     for (const li of r.querySelectorAll("[data-widgets] li:not([data-own-dwell])")) {
       // A chip takes no turn (src/compose/build.ts, CHIPS): it has no seconds.
       const chip = JSON.parse(li.dataset.entry).widget === "next_chip";
-      li.querySelector(".canccu-studio-widget__meta").textContent = chip
+      li.querySelector(".lanstage-studio-widget__meta").textContent = chip
         ? say("zone.widget_chip")
         : say("zone.widget_dwell", { seconds: dwellOf(r) });
     }
@@ -71,7 +71,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
         .querySelector("template[data-widget-row]")
         .content.firstElementChild.cloneNode(true);
       row.dataset.entry = JSON.stringify({ widget: choice.value });
-      row.querySelector(".canccu-studio-widget__name").textContent =
+      row.querySelector(".lanstage-studio-widget__name").textContent =
         choice.selectedOptions[0].textContent.trim();
       region.querySelector("[data-widgets]").append(row);
     }
@@ -89,7 +89,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     if (on.checked) delete entry.enabled;
     else entry.enabled = false;
     row.dataset.entry = JSON.stringify(entry);
-    row.classList.toggle("canccu-studio-widget--off", !on.checked);
+    row.classList.toggle("lanstage-studio-widget--off", !on.checked);
     makeOwn(row.closest("[data-region]"));
   });
 
@@ -302,7 +302,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       ...(lines.length ? lines : [say("change.none")]).map((line) => {
         const li = document.createElement("li");
         li.textContent = line;
-        if (!lines.length) li.className = "canccu-muted";
+        if (!lines.length) li.className = "lanstage-muted";
         return li;
       }),
       ...boxes.gapLines(),
@@ -362,7 +362,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     if (r.status === 409 && r.data?.error?.code === "version_conflict") {
       const again = document.createElement("button");
       again.type = "button";
-      again.className = "canccu-button canccu-button--secondary canccu-button--sm";
+      again.className = "lanstage-button lanstage-button--secondary lanstage-button--sm";
       again.textContent = say("zone.reload");
       again.addEventListener("click", () => location.reload());
       show(say("zone.conflict"), again);
@@ -395,7 +395,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   if (undo && undo.until > Date.now() && undo.revision === original.revision) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "canccu-button canccu-button--secondary canccu-button--sm";
+    button.className = "lanstage-button lanstage-button--secondary lanstage-button--sm";
     button.textContent = say("zone.undo");
     button.addEventListener("click", async () => {
       if ((await put({ ...undo.zone, revision: original.revision })) === null) return;

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_kit.testing import assert_tenant_isolation
+from lanstage_kit.testing import assert_tenant_isolation
 from conftest import SHARED_ID, Env
 
 OWN = "100000000000000003"

@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   // Only this origin's own pages can reach a worker; still, take nothing but a list of strings.
   const data = event.data as { type?: unknown; files?: unknown } | null;
-  if (data?.type !== "canccu-screen-files" || !Array.isArray(data.files)) return;
+  if (data?.type !== "lanstage-screen-files" || !Array.isArray(data.files)) return;
   const files = data.files.filter((f): f is string => typeof f === "string");
   event.waitUntil(cache.name(files));
 });

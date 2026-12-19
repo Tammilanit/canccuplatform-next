@@ -48,27 +48,27 @@ A test or CI clip shows the three levels side by side.
 
 The PO at the step 4 gate: "Any page that has a grid should scale." A page of like items fills the width it has, from a 390 px phone to a 2560 px desk, and stays balanced with one item, two or forty. The sheets are in [`grids/`](grids/README.md) (01 the rule; 02–05 On air, the sound library, Devices and the storyboard catalogue, each with few and many items at 1280 px and 1920 px; the phone frames show the many state only, and sheet 05 shows one state per width); the audit of every grid today is [`grids/audit.md`](grids/audit.md). Numbers are at a 16 px rem.
 
-**Collections are one auto-fill grid, with the shared class.** `packages/ui/ui.css` gets `.canccu-grid`; no module writes its own collection columns:
+**Collections are one auto-fill grid, with the shared class.** `packages/ui/ui.css` gets `.lanstage-grid`; no module writes its own collection columns:
 
 ```css
-.canccu-grid {
-  --canccu-grid-min: 18rem;
+.lanstage-grid {
+  --lanstage-grid-min: 18rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--canccu-grid-min)), 1fr));
-  gap: var(--canccu-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lanstage-grid-min)), 1fr));
+  gap: var(--lanstage-gap);
   align-items: stretch;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.canccu-grid > * { min-width: 0; }
-.canccu-grid--small { --canccu-grid-min: 10rem; }
-.canccu-grid--tile { --canccu-grid-min: 7rem; gap: calc(var(--canccu-gap) / 2); }
+.lanstage-grid > * { min-width: 0; }
+.lanstage-grid--small { --lanstage-grid-min: 10rem; }
+.lanstage-grid--tile { --lanstage-grid-min: 7rem; gap: calc(var(--lanstage-gap) / 2); }
 ```
 
-The count tiles over a list (`.canccu-stats`, admin's Health) share the selectors of `.canccu-grid` and `.canccu-grid--small`, so they are small items with no column list of their own.
+The count tiles over a list (`.lanstage-stats`, admin's Health) share the selectors of `.lanstage-grid` and `.lanstage-grid--small`, so they are small items with no column list of their own.
 
-`auto-fill`, never `auto-fit`: the empty tracks stay, so one or two items keep their width. `min(100%, …)` lets a card shrink inside a box narrower than its minimum instead of overflowing it. A card wider than its minimum grows only until one more column fits, so from two columns on a card is at most 1.5 × its minimum plus half a gap (card 440 px, small 248 px, tile 172 px). On a phone under 360 px (288 px of content at 320 px) small items fall to one column and tiles to two; the browser tests cover 320 px. Three sizes are enough: a module never sets `--canccu-grid-min` itself.
+`auto-fill`, never `auto-fit`: the empty tracks stay, so one or two items keep their width. `min(100%, …)` lets a card shrink inside a box narrower than its minimum instead of overflowing it. A card wider than its minimum grows only until one more column fits, so from two columns on a card is at most 1.5 × its minimum plus half a gap (card 440 px, small 248 px, tile 172 px). On a phone under 360 px (288 px of content at 320 px) small items fall to one column and tiles to two; the browser tests cover 320 px. Three sizes are enough: a module never sets `--lanstage-grid-min` itself.
 
 | Size | Min | Phone (358 px) | 1280 px (944 px) | 1920 px (1,584 px) | 2560 px and wider (1,920 px) | Kinds |
 |---|---|---|---|---|---|---|
@@ -78,19 +78,19 @@ The count tiles over a list (`.canccu-stats`, admin's Health) share the selector
 
 Not every list is a grid (see "Choose the form first" above). Its forms on the pages the sheets show: **scenes** are a ranked list in one column, because the first scene whose conditions hold wins (Q18); **cues** (level, cooldown) and **people** (role, last seen) are tables, which already use the width; **playlists** are picked beside the content library, a master–detail page.
 
-**Spacing.** The gap between cards is `--canccu-gap` (1 rem), half that between tiles. The page keeps the shell's padding: 2.5 rem at the sides from 1100 px (beside the 16 rem menu), 1 rem below. Between a page's parts (bands, groups, the grid) the main column's 1.5 rem.
+**Spacing.** The gap between cards is `--lanstage-gap` (1 rem), half that between tiles. The page keeps the shell's padding: 2.5 rem at the sides from 1100 px (beside the 16 rem menu), 1 rem below. Between a page's parts (bands, groups, the grid) the main column's 1.5 rem.
 
-**Wide screens: columns keep coming, up to 120 rem of content.** A collection page, a board or a master–detail editor is a `wide` page: its content is at most 120 rem (1,920 px). The shell's `width: "wide"` option exists today but draws nothing; it becomes `.canccu-main--wide { max-width: 120rem; }`, and pages that are neither keep the 64 rem default (forms 40 rem). At 1920 px the content is 1,584 px; at 2560 px and on an ultra-wide it stops at 1,920 px and keeps the one left edge, the rest empty. Why a limit: past about 1,900 px a row is wider than the eye takes in at once, a page on a 2560 px desk keeps the shape it has on the common 1920 px one, and the bands and headings above the grid stay in reach of the menu.
+**Wide screens: columns keep coming, up to 120 rem of content.** A collection page, a board or a master–detail editor is a `wide` page: its content is at most 120 rem (1,920 px). The shell's `width: "wide"` option exists today but draws nothing; it becomes `.lanstage-main--wide { max-width: 120rem; }`, and pages that are neither keep the 64 rem default (forms 40 rem). At 1920 px the content is 1,584 px; at 2560 px and on an ultra-wide it stops at 1,920 px and keeps the one left edge, the rest empty. Why a limit: past about 1,900 px a row is wider than the eye takes in at once, a page on a 2560 px desk keeps the shape it has on the common 1920 px one, and the bands and headings above the grid stay in reach of the menu.
 
 **Unequal heights: rows align.** `align-items: stretch`: every card in a row is as tall as the row's tallest, and its last action row sits at its foot (a column flex card with `margin-block-start: auto` on the actions), so buttons line up. No masonry: it places a card under the shortest column, so a card that grows live (a zone gets one more waiting moment) sends the cards after it to other columns while the crew aims at them, and the reading order no longer runs left to right. A card's own list shows at most 4 rows, then "+n more", so no card is far taller than its row.
 
 **Side panels go in bands, never in a column beside a collection.** A column of panels beside a grid grows taller than the grid (the screenshot book's On air, P16: one 1,900 px column) or leaves it short.
 - Above the collection: the page's **crew actions** as one band (one row of buttons on a desk), then its **summary** (a count line, the sound desk's master strip, count tiles) and **filters** (one wrapping row of small fields).
-- Below it: **related panels** (Storyboards and Scenes on On air, Recent on Devices) in `.canccu-band`: a flex row that wraps, each panel at least 22 rem and at most 48 rem wide (two panels share a row from 45 rem: 2 × 22 rem and the 1 rem gap), a row of panels as tall as its tallest, so a lone panel never stretches across a 1920 px page.
+- Below it: **related panels** (Storyboards and Scenes on On air, Recent on Devices) in `.lanstage-band`: a flex row that wraps, each panel at least 22 rem and at most 48 rem wide (two panels share a row from 45 rem: 2 × 22 rem and the 1 rem gap), a row of panels as tall as its tallest, so a lone panel never stretches across a 1920 px page.
 
 ```css
-.canccu-band { display: flex; flex-wrap: wrap; gap: var(--canccu-gap); align-items: stretch; }
-.canccu-band > * { flex: 1 1 22rem; min-width: min(100%, 22rem); max-width: 48rem; }
+.lanstage-band { display: flex; flex-wrap: wrap; gap: var(--lanstage-gap); align-items: stretch; }
+.lanstage-band > * { flex: 1 1 22rem; min-width: min(100%, 22rem); max-width: 48rem; }
 ```
 
 Only a master–detail page keeps a column beside its list, because that column shows the item picked in it.
@@ -101,16 +101,16 @@ Only a master–detail page keeps a column beside its list, because that column 
 
 **Phone.** Under about 37 rem of content a card grid is one column (small items keep two, tiles three). The page's order is the phone's order: crew actions first, then the summary and filters, the collection and the panel band, so a screen reader meets them in the same order and no `order` is needed.
 
-**Fixed columns stay where the layout means it:** a form's label and field (`.canccu-form__row`, the builder's two-column fields), a table and its rows, a master–detail editor (the builder, the zone editor, the schedule, the announcement composer and its preview), a row's own parts (a time and a label, a player's controls), a control with a fixed count (the 7 days, the 4 motion levels, the delay chips) and the screens' own layouts (the player's regions, the layout map). Each is marked in its CSS with its kind and reason; the guard below lets the marked ones through.
+**Fixed columns stay where the layout means it:** a form's label and field (`.lanstage-form__row`, the builder's two-column fields), a table and its rows, a master–detail editor (the builder, the zone editor, the schedule, the announcement composer and its preview), a row's own parts (a time and a label, a player's controls), a control with a fixed count (the 7 days, the 4 motion levels, the delay chips) and the screens' own layouts (the player's regions, the layout map). Each is marked in its CSS with its kind and reason; the guard below lets the marked ones through.
 
-**The guard.** A test in `packages/ui` (it runs on every pull request in `lint-types-test (ui)`, so no workflow change) reads every tracked CSS file under `modules/` and `packages/ui/`, and the `grid-template-columns` written from TypeScript and JavaScript, and fails on a column list that is neither `ui.css`'s own `.canccu-grid` nor marked. A justified exception carries the marker on its line or the line above: `/* canccu-grid: fixed <kind> — <reason> */`, the kind one of `form`, `table`, `row`, `master-detail`, `control`, `screen`, `shell`. The full rules and its self-test are in [`grids/README.md`](grids/README.md#the-guard).
+**The guard.** A test in `packages/ui` (it runs on every pull request in `lint-types-test (ui)`, so no workflow change) reads every tracked CSS file under `modules/` and `packages/ui/`, and the `grid-template-columns` written from TypeScript and JavaScript, and fails on a column list that is neither `ui.css`'s own `.lanstage-grid` nor marked. A justified exception carries the marker on its line or the line above: `/* lanstage-grid: fixed <kind> — <reason> */`, the kind one of `form`, `table`, `row`, `master-detail`, `control`, `screen`, `shell`. The full rules and its self-test are in [`grids/README.md`](grids/README.md#the-guard).
 
 ### 4 · Things planned in time are a day schedule (2026-11-21)
 
 The PO: "I don't like the grid based view in some of the mockups. In some a day based schedule (like the schedule view in basic run of the show) is better", made a rule for every page and screen ([0031](../decisions/0031-mini-tournaments-after-v1-day-schedules.md)). A grid of cards hides what comes first and what overlaps; a day schedule shows both.
 
 - **What it covers:** anything planned in time: tournament sessions, a session's matches by time, rounds, screen windows, pizza orders by call time, the agenda.
-- **How it looks:** one day at a time, with the times down the side and the items in time order, like the agenda's run of the show (sheet 5, [`modules/agenda/src/canccu_agenda/day_view.py`](../../modules/agenda/src/canccu_agenda/day_view.py)). Days switch with a day picker.
+- **How it looks:** one day at a time, with the times down the side and the items in time order, like the agenda's run of the show (sheet 5, [`modules/agenda/src/lanstage_agenda/day_view.py`](../../modules/agenda/src/lanstage_agenda/day_view.py)). Days switch with a day picker.
 - **Phone:** the same list, one day at a time.
 - **Grids stay for collections:** amendment 3's auto-fill grid stays for like items with no time order: the sound library, devices, storyboards, photos. Pizza orders, which amendment 3's table lists as cards, are shown by call time as a day schedule wherever they are planned in time.
 - **Built pages** that show timed items as a card grid change in their own issues, not with this amendment. **Research packs** follow it in their next revision; where a sheet or a pack's mockup draws timed items as a grid, this amendment wins.

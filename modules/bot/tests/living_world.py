@@ -9,16 +9,16 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from canccu_kit import Event
+from lanstage_kit import Event
 from conftest import API, NOW, SHARED_ID, Env
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot import food
-from canccu_bot.deps import Deps
-from canccu_bot.living import Editor
-from canccu_bot.rest import RestClient
-from canccu_bot.router import Directory
+from lanstage_bot import food
+from lanstage_bot.deps import Deps
+from lanstage_bot.living import Editor
+from lanstage_bot.rest import RestClient
+from lanstage_bot.router import Directory
 
 HOST = "a.example.test"
 HOLDER_DISCORD_ID = "100000000000000777"

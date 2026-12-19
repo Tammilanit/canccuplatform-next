@@ -76,9 +76,9 @@ interface Placed {
 
 const placed = (page: Page): Promise<Placed> =>
   page.evaluate(() => {
-    const own = document.querySelector<HTMLElement>(".canccu-region--right_now");
+    const own = document.querySelector<HTMLElement>(".lanstage-region--right_now");
     const shown = (id: string) => {
-      const partner = document.querySelector<HTMLElement>(`.canccu-region--${id}`);
+      const partner = document.querySelector<HTMLElement>(`.lanstage-region--${id}`);
       return partner !== null && getComputedStyle(partner).visibility !== "hidden";
     };
     return {

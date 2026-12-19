@@ -3,7 +3,7 @@
  * the organiser shell and the posters name for the event's logo, or its initials without one.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { TenantResolver, withTenant } from "@canccu/kit";
+import { TenantResolver, withTenant } from "@lanstage/kit";
 import { DATABASE_URL, get, harness, seedRevision } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -111,7 +111,7 @@ describe.skipIf(!DATABASE_URL)("the current logo", () => {
     expect(other.statusCode).toBe(200);
     expect(other.body).toContain(">?</text>");
     expect(other.headers["cache-control"]).toBe("private, no-cache");
-    expect(event).toHaveBeenLastCalledWith("draft.test", "canccu_session=member");
+    expect(event).toHaveBeenLastCalledWith("draft.test", "lanstage_session=member");
     // The tenants module failing hides it as well.
     event.mockRejectedValue(new Error("down"));
     const down = await get(h, "/theming/logo", { host: "draft.test", session: "member" });

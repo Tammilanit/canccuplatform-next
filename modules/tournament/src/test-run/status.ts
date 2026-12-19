@@ -2,7 +2,7 @@
  * `status` (#1041): what exists, the hall screens' phase as Screen reads it now, what is next and
  * who acts, and the run's last lines. Reads only.
  */
-import { type SqlClient, withTenant } from "@canccu/kit";
+import { type SqlClient, withTenant } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { screenFeed } from "../screen-feed.js";
 import { atMinute } from "./ctx.js";

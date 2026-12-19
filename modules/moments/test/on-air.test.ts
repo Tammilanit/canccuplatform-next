@@ -44,11 +44,11 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     const page = (await w.call("admin", "GET", "/on-air")).body;
     const at = (s: string) => page.indexOf(s);
     expect(at("moments-onair__crew")).toBeGreaterThan(-1);
-    expect(at("moments-onair__crew")).toBeLessThan(at("canccu-grid moments-onair__zones"));
-    expect(at("canccu-grid moments-onair__zones")).toBeLessThan(
-      at("canccu-band moments-onair__panels"),
+    expect(at("moments-onair__crew")).toBeLessThan(at("lanstage-grid moments-onair__zones"));
+    expect(at("lanstage-grid moments-onair__zones")).toBeLessThan(
+      at("lanstage-band moments-onair__panels"),
     );
-    expect(at("canccu-band moments-onair__panels")).toBeLessThan(at("moments-firepanel"));
+    expect(at("lanstage-band moments-onair__panels")).toBeLessThan(at("moments-firepanel"));
     expect(at("moments-firepanel")).toBeLessThan(at("moments-onair__scenes"));
   });
 
@@ -67,7 +67,7 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     }
     const page = (await w.call("crew", "GET", "/on-air")).body;
     const names = [
-      ...page.matchAll(/<li class="canccu-card moments-zone">\s*<h2[^>]*>([^<]*)</g),
+      ...page.matchAll(/<li class="lanstage-card moments-zone">\s*<h2[^>]*>([^<]*)</g),
     ].map((m) => m[1]);
     expect(names).toEqual(["Bar", "Entrance", "Main hall", "Stage"]);
     const bar = page.slice(page.indexOf(">Bar</h2>"), page.indexOf(">Entrance</h2>"));
@@ -182,7 +182,7 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     );
     const page = (await w.call("crew", "GET", "/on-air")).body;
     const main = page.slice(page.indexOf(">Main hall</h2>"));
-    expect(main).toMatch(/<p class="canccu-small canccu-muted">\s*1 on air · 2 waiting\s*<\/p>/);
+    expect(main).toMatch(/<p class="lanstage-small lanstage-muted">\s*1 on air · 2 waiting\s*<\/p>/);
   });
 
   it("says a story fired on no item is on now, by the take's own clock", async () => {

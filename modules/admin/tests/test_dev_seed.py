@@ -1,4 +1,4 @@
-"""`python -m canccu_admin dev-seed`: the demo event's profile and assets from events/demo on the
+"""`python -m lanstage_admin dev-seed`: the demo event's profile and assets from events/demo on the
 dev server (issue #709). Dev mode only; it loads into an empty event or after the demo profile
 changed, and never over what someone made by hand."""
 
@@ -10,15 +10,15 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from canccu_kit import Bus, tenant_scope
-from canccu_kit.testing import MemoryStreamStore, require_test_database_url
+from lanstage_kit import Bus, tenant_scope
+from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 from conftest import ROOT, World
 
-from canccu_admin import dev_seed
-from canccu_admin.db import PgStore
-from canccu_admin.declarations import load_declarations
-from canccu_admin.profile import make_validator
-from canccu_admin.service import Service
+from lanstage_admin import dev_seed
+from lanstage_admin.db import PgStore
+from lanstage_admin.declarations import load_declarations
+from lanstage_admin.profile import make_validator
+from lanstage_admin.service import Service
 
 
 @pytest.fixture
@@ -134,9 +134,9 @@ async def test_force_outside_dev_mode_is_refused_too(world: World, source: Path)
 @pytest.fixture
 async def pg_service(tmp_path: Path) -> AsyncIterator[Service]:
     """The seed on Postgres, whose clock stamps the load and the settings changes it compares."""
-    url = os.environ.get("CANCCU_DATABASE_URL")
+    url = os.environ.get("LANSTAGE_DATABASE_URL")
     if not url:
-        pytest.skip("CANCCU_DATABASE_URL not set")
+        pytest.skip("LANSTAGE_DATABASE_URL not set")
     await require_test_database_url(url)
     store = await PgStore.connect(url)
     async with store.pool.acquire() as conn:  # the login role: RLS does not bind it

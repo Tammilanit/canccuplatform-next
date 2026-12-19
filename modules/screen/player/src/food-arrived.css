@@ -5,118 +5,118 @@
  * the foot beside the order's QR. The order's other lines hide while it shows. Sizes are the
  * frame's pixels over 10.8 at 1920 × 1080.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* The warm frame: the polish's edge and glow (polish.css) in the warm colour, `!important` as
      the state's own frame, over a theme's box edges (Synthwave's neon) as the reveal's run does.
      These two rules start at the layout, to outweigh food.css (every food box centred, the rail's
      order row shown) and polish.css, which come with as strong selectors. */
-  .canccu-layout .canccu-region > .canccu-widget--food_status:has(> .canccu-widget__arrived) {
-    --canccu-food-warm: var(--canccu-tourney-gold, #f6c453);
-    --canccu-polish-glow: var(--canccu-food-warm);
+  .lanstage-layout .lanstage-region > .lanstage-widget--food_status:has(> .lanstage-widget__arrived) {
+    --lanstage-food-warm: var(--lanstage-tourney-gold, #f6c453);
+    --lanstage-polish-glow: var(--lanstage-food-warm);
     align-items: stretch;
     text-align: start;
-    border-color: color-mix(in srgb, var(--canccu-food-warm) 75%, transparent) !important;
+    border-color: color-mix(in srgb, var(--lanstage-food-warm) 75%, transparent) !important;
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--canccu-food-warm) 30%, transparent),
-      0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-food-warm) 35%, transparent) !important;
+      0 0 0 1px color-mix(in srgb, var(--lanstage-food-warm) 30%, transparent),
+      0 0 calc(2.85 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-food-warm) 35%, transparent) !important;
   }
 
-  .canccu-layout
-    .canccu-region
-    > .canccu-widget--food_status:has(> .canccu-widget__arrived)
-    > :not(.canccu-widget__title, .canccu-widget__arrived) {
+  .lanstage-layout
+    .lanstage-region
+    > .lanstage-widget--food_status:has(> .lanstage-widget__arrived)
+    > :not(.lanstage-widget__title, .lanstage-widget__arrived) {
     display: none;
   }
 
-  .canccu-widget__arrived {
+  .lanstage-widget__arrived {
     flex: 1;
     min-height: 0;
     display: grid;
-    /* canccu-grid: fixed screen — the card's lines over its foot, the QR at the right of the foot */
+    /* lanstage-grid: fixed screen — the card's lines over its foot, the QR at the right of the foot */
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto 1fr auto auto;
-    column-gap: calc(2 * var(--canccu-u));
-    row-gap: calc(0.6 * var(--canccu-u));
+    column-gap: calc(2 * var(--lanstage-u));
+    row-gap: calc(0.6 * var(--lanstage-u));
   }
 
   /* Opposite the box's title, on its line (the title sits just above this grid). */
-  .canccu-widget .canccu-widget__arrived-order {
+  .lanstage-widget .lanstage-widget__arrived-order {
     position: absolute;
-    top: var(--canccu-box-pad-top, calc(2.4 * var(--canccu-u)));
-    right: var(--canccu-box-pad-x, calc(3 * var(--canccu-u)));
+    top: var(--lanstage-box-pad-top, calc(2.4 * var(--lanstage-u)));
+    right: var(--lanstage-box-pad-x, calc(3 * var(--lanstage-u)));
     margin: 0;
-    font-size: calc(3.2 * var(--canccu-u));
-    color: var(--canccu-color-text-muted, currentColor);
+    font-size: calc(3.2 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted, currentColor);
   }
 
-  .canccu-widget .canccu-widget__arrived-title {
+  .lanstage-widget .lanstage-widget__arrived-title {
     grid-column: 1 / -1;
     position: relative;
     width: max-content;
     max-width: 100%;
     margin: 0;
-    font-family: var(--canccu-font-display);
-    font-size: calc(5.6 * var(--canccu-u));
+    font-family: var(--lanstage-font-display);
+    font-size: calc(5.6 * var(--lanstage-u));
     line-height: 1.1;
-    color: var(--canccu-food-warm);
+    color: var(--lanstage-food-warm);
   }
 
   /* A few still sparks after the title, as the frame draws them; they never move. */
-  .canccu-widget__arrived-title::after {
+  .lanstage-widget__arrived-title::after {
     content: "";
     position: absolute;
-    left: calc(100% + 1.4 * var(--canccu-u));
+    left: calc(100% + 1.4 * var(--lanstage-u));
     top: 0;
-    width: calc(9 * var(--canccu-u));
+    width: calc(9 * var(--lanstage-u));
     height: 100%;
     background:
-      radial-gradient(circle, var(--canccu-color-accent) 0 40%, transparent 45%) 20% 10% /
-        calc(1 * var(--canccu-u)) calc(1 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, var(--canccu-food-warm) 0 40%, transparent 45%) 70% 70% /
-        calc(1.2 * var(--canccu-u)) calc(1.2 * var(--canccu-u)) no-repeat,
-      radial-gradient(circle, var(--canccu-color-primary) 0 40%, transparent 45%) 95% 20% /
-        calc(0.9 * var(--canccu-u)) calc(0.9 * var(--canccu-u)) no-repeat;
+      radial-gradient(circle, var(--lanstage-color-accent) 0 40%, transparent 45%) 20% 10% /
+        calc(1 * var(--lanstage-u)) calc(1 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, var(--lanstage-food-warm) 0 40%, transparent 45%) 70% 70% /
+        calc(1.2 * var(--lanstage-u)) calc(1.2 * var(--lanstage-u)) no-repeat,
+      radial-gradient(circle, var(--lanstage-color-primary) 0 40%, transparent 45%) 95% 20% /
+        calc(0.9 * var(--lanstage-u)) calc(0.9 * var(--lanstage-u)) no-repeat;
   }
 
-  .canccu-widget .canccu-widget__arrived-collect {
+  .lanstage-widget .lanstage-widget__arrived-collect {
     grid-column: 1 / -1;
     margin: 0;
-    font-size: calc(3.4 * var(--canccu-u));
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 700;
   }
 
-  .canccu-widget__arrived-collect > strong {
-    color: var(--canccu-color-primary);
+  .lanstage-widget__arrived-collect > strong {
+    color: var(--lanstage-color-primary);
   }
 
-  .canccu-widget .canccu-widget__arrived-counts,
-  .canccu-widget .canccu-widget__arrived-when {
+  .lanstage-widget .lanstage-widget__arrived-counts,
+  .lanstage-widget .lanstage-widget__arrived-when {
     grid-column: 1;
     margin: 0;
-    font-size: calc(2.9 * var(--canccu-u));
-    color: var(--canccu-color-text-muted, currentColor);
+    font-size: calc(2.9 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted, currentColor);
   }
 
-  .canccu-widget .canccu-widget__arrived-counts {
+  .lanstage-widget .lanstage-widget__arrived-counts {
     grid-row: 4;
   }
 
-  .canccu-widget .canccu-widget__arrived-when {
+  .lanstage-widget .lanstage-widget__arrived-when {
     grid-row: 5;
   }
 
-  .canccu-widget__arrived-qr {
+  .lanstage-widget__arrived-qr {
     grid-column: 2;
     grid-row: 4 / 6;
     align-self: end;
-    padding: calc(0.6 * var(--canccu-u));
-    border-radius: calc(0.8 * var(--canccu-u));
+    padding: calc(0.6 * var(--lanstage-u));
+    border-radius: calc(0.8 * var(--lanstage-u));
     background: #fff;
   }
 
-  .canccu-widget__arrived-qr > .canccu-widget__code {
+  .lanstage-widget__arrived-qr > .lanstage-widget__code {
     display: block;
-    width: calc(10 * var(--canccu-u));
+    width: calc(10 * var(--lanstage-u));
     height: auto;
   }
 }

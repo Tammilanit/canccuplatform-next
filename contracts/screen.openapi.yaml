@@ -252,19 +252,19 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
     device:
       type: apiKey
       in: cookie
-      name: canccu_device
+      name: lanstage_device
       description: |
         The device token (contracts/screen.md, Devices). Served only with a request from the event's venue addresses,
         unless the event's venue IP check is off.
     pairing:
       type: apiKey
       in: cookie
-      name: canccu_pairing
+      name: lanstage_pairing
       description: Set by startPairing, so only the browser that asked can collect the device token.
   parameters:
     DeviceId:

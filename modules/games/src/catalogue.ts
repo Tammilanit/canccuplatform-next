@@ -4,8 +4,8 @@
  * Valkey by `catalogue_version` (O4).
  */
 import { createHash } from "node:crypto";
-import { tenantKey } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { CATALOGUE_TTL_MS } from "./cache.js";
 import type { AppDeps } from "./http.js";
 import { keyOf, listGame, listVersion } from "./list.js";

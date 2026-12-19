@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COLOR_TOKENS } from "@canccu/ui";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { PRESETS, presetManifest } from "../src/presets.js";
 import { draftFiles, png } from "./drafting.js";
 import { DATABASE_URL, send } from "./helpers.js";

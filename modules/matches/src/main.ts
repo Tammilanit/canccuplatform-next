@@ -17,7 +17,7 @@ import {
   serviceKeyFromEnv,
   valkeyCheck,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { handleBotEvent } from "./answers.js";
 import { buildApp } from "./app.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
@@ -53,9 +53,9 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -76,13 +76,13 @@ async function main(): Promise<void> {
   const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   const listener = new Bus(listenStore, config.module, log);
   const tenants = new TenantResolver({
-    tenantsUrl: env("CANCCU_TENANTS_URL"),
+    tenantsUrl: env("LANSTAGE_TENANTS_URL"),
     service,
     platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+      process.env.LANSTAGE_SIGNIN_HOSTNAME,
+      process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
     ].filter((h): h is string => !!h),
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const db = poolDb(pool);

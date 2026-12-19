@@ -5,7 +5,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { Bus, RightsChecker, SqlClient, TenantContext } from "@canccu/kit";
+import type { Bus, RightsChecker, SqlClient, TenantContext } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import type { Sources } from "./compose/sources.js";
 import type { Db } from "./db.js";

@@ -5,7 +5,7 @@
  * be on the event's `web_allowlist` setting, and YouTube is the one fixed exception, embedded
  * from youtube-nocookie.com, the origin the screens' CSP frames.
  */
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { invalidRequest } from "../http.js";
 
 const YOUTUBE_HOSTS = new Set([

@@ -175,7 +175,7 @@ describe.skipIf(!DATABASE_URL)("pins", () => {
     await put({ bundle_version: "0.9.0", theme_revision: 3 });
     const state = await call(h, "GET", "/api/screen/device/state", {
       host: "alpha.test",
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
     expect(state.statusCode).toBe(200);
     expect(state.json()).toMatchObject({
@@ -185,7 +185,7 @@ describe.skipIf(!DATABASE_URL)("pins", () => {
     await put({ bundle_version: null, theme_revision: null });
     const after = await call(h, "GET", "/api/screen/device/state", {
       host: "alpha.test",
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
     expect(after.json()).toMatchObject({ bundle: { version: "test" }, theme: { revision: 5 } });
   });

@@ -1,6 +1,6 @@
 // The test-run cleanup's matches part (#1034; contracts/matches.md, Dev only): the run's runs go
 // with everything under them, only on a dev server and only for the tournament; others stay.
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { buildApp } from "../src/app.js";

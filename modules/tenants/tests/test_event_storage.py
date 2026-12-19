@@ -8,10 +8,10 @@ import logging
 from typing import Any
 
 import pytest
-from canccu_kit import SecretUndecryptable
+from lanstage_kit import SecretUndecryptable
 from conftest import SUPERADMIN_HOST, Env, make_tenant, sign_in_superadmin
 
-from canccu_tenants import event_storage
+from lanstage_tenants import event_storage
 
 HOST = "alpha.example.org"
 SECRET = "s3cr3t-key-never-shown"
@@ -51,7 +51,7 @@ async def test_event_admin_sets_s3_storage(env: Env) -> None:
     assert got["kind"] == "s3" and got["set_by"] == "event" and got["secret_set"] is True
     assert got["tested_at"] and got["version"] > 0
     assert env.bucket.methods() == ["PUT", "HEAD", "DELETE"]
-    assert env.bucket.seen[0].key.startswith("alpha/canccu-test/")
+    assert env.bucket.seen[0].key.startswith("alpha/lanstage-test/")
     async with env.client(HOST) as c:
         read = (await c.get(PATH, headers=admin)).json()
     assert read == got

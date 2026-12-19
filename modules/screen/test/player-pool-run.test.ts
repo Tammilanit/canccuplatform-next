@@ -41,7 +41,7 @@ function stateOf(live: readonly LiveType[], layoutId: string): ScreenState {
 }
 
 const typeOf = (el: Element): string =>
-  [...el.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15) ?? "";
+  [...el.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15) ?? "";
 
 /**
  * What a box draws, as its turn: the run of show's Hours page is the coming hours' line in the run
@@ -77,16 +77,16 @@ async function run(state: ScreenState): Promise<Run> {
     const where = new Map<string, string[]>();
     const blank: string[] = [];
     for (const r of pooled) {
-      const box = root.querySelector(`.canccu-region--${r.id}`);
+      const box = root.querySelector(`.lanstage-region--${r.id}`);
       if (box === null || (box as HTMLElement).hidden) continue;
       // On the page: every widget not still waiting, unseen, to fade in; one fading out counts.
       const drawn = [...box.children].filter(
-        (c) => c.classList.contains("canccu-widget") && !c.classList.contains("canccu-slot--in"),
+        (c) => c.classList.contains("lanstage-widget") && !c.classList.contains("lanstage-slot--in"),
       );
       for (const d of drawn) where.set(turnOf(r, d), [...(where.get(turnOf(r, d)) ?? []), r.id]);
       const shows = drawn.map((d) => turnOf(r, d)).filter((t) => live.has(t));
       if (shows.length === 0) blank.push(r.id);
-      const own = box.querySelector(":scope > .canccu-widget.canccu-is-active");
+      const own = box.querySelector(":scope > .lanstage-widget.lanstage-is-active");
       const now = own === null ? "" : turnOf(r, own);
       const list = turns.get(r.id) ?? [];
       if (now !== "" && list.at(-1)?.type !== now) list.push({ type: now, at: s });
@@ -162,7 +162,7 @@ describe("a box's turn is whole (#977)", () => {
     const root = screen.draw({ ...state, regions } as unknown as ScreenState);
     const active = (id: string) =>
       typeOf(
-        root.querySelector(`.canccu-region--${id} > .canccu-widget.canccu-is-active`) as Element,
+        root.querySelector(`.lanstage-region--${id} > .lanstage-widget.lanstage-is-active`) as Element,
       );
     const seen: string[] = [];
     for (let s = 1; s <= 55; s++) {
@@ -195,16 +195,16 @@ describe("a swap goes out, then in (#977)", () => {
     vi.useFakeTimers({ now: POOL_NOW.getTime() + 8000 });
     const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
     const root = screen.draw({ ...state, regions: [rail] } as unknown as ScreenState);
-    const box = root.querySelector(".canccu-region--rail") as HTMLElement;
+    const box = root.querySelector(".lanstage-region--rail") as HTMLElement;
     const outSince = new Map<Element, number>();
     const showSince = new Map<Element, number>();
     for (let ms = 0; ms < 8000; ms += 100) {
       await vi.advanceTimersByTimeAsync(100);
       if (ms % 1000 === 0) screen.tick();
-      for (const w of box.querySelectorAll(":scope > .canccu-widget")) {
+      for (const w of box.querySelectorAll(":scope > .lanstage-widget")) {
         const c = w.classList;
-        if (c.contains("canccu-slot--out") && !outSince.has(w)) outSince.set(w, ms);
-        const hidden = ["--in", "--hold", "--out"].some((s) => c.contains(`canccu-slot${s}`));
+        if (c.contains("lanstage-slot--out") && !outSince.has(w)) outSince.set(w, ms);
+        const hidden = ["--in", "--hold", "--out"].some((s) => c.contains(`lanstage-slot${s}`));
         if (!hidden && !showSince.has(w)) showSince.set(w, ms);
       }
     }
@@ -223,9 +223,9 @@ describe("the out-then-in rule (#977)", () => {
   it("leaves a card's art at the card's opacity", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync("player/src/screen.css", "utf8");
-    const rules = css.match(/\.canccu-slot--(?:out|hold|show) > [^,{]*/g) ?? [];
+    const rules = css.match(/\.lanstage-slot--(?:out|hold|show) > [^,{]*/g) ?? [];
     expect(rules.length).toBeGreaterThan(0);
-    for (const r of rules) expect(r).toContain(":not(.canccu-widget__art)");
+    for (const r of rules) expect(r).toContain(":not(.lanstage-widget__art)");
   });
 });
 
@@ -237,9 +237,9 @@ describe("an idle ticker (#977)", () => {
     const root = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false }).draw(
       state,
     );
-    const box = root.querySelector(".canccu-region--ticker") as HTMLElement;
+    const box = root.querySelector(".lanstage-region--ticker") as HTMLElement;
     expect(box.hidden).toBe(true);
-    expect(box.querySelector(".canccu-widget--logo")).toBeNull();
+    expect(box.querySelector(".lanstage-widget--logo")).toBeNull();
     const w = ticker.widgets[0];
     if (w === undefined) throw new Error("no ticker widget");
     w.view = { ...w.view, text: "Keep the aisles clear", empty: false };
@@ -247,7 +247,7 @@ describe("an idle ticker (#977)", () => {
     const shown = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false }).draw(
       state,
     );
-    expect((shown.querySelector(".canccu-region--ticker") as HTMLElement).hidden).toBe(false);
+    expect((shown.querySelector(".lanstage-region--ticker") as HTMLElement).hidden).toBe(false);
   });
 });
 
@@ -290,17 +290,17 @@ describe("a claim pre-empts the pool (#977)", () => {
       ...state,
       regions: state.regions.map((r) => (r.id === hero.id ? { ...r, claim } : r)),
     } as ScreenState;
-    const box = root.querySelector(`.canccu-region--${hero.id}`) as HTMLElement;
-    const active = () => box.querySelector(":scope > .canccu-widget.canccu-is-active");
+    const box = root.querySelector(`.lanstage-region--${hero.id}`) as HTMLElement;
+    const active = () => box.querySelector(":scope > .lanstage-widget.lanstage-is-active");
     screen.draw(claimed);
     await vi.advanceTimersByTimeAsync(0);
-    expect(active()?.classList.contains("canccu-is-claim")).toBe(true);
+    expect(active()?.classList.contains("lanstage-is-claim")).toBe(true);
     expect(active()?.textContent).toContain("Doors are open");
     for (let i = 0; i < 4; i++) {
       await vi.advanceTimersByTimeAsync(1000);
       screen.tick();
     }
-    expect(active()?.classList.contains("canccu-is-claim")).toBe(true);
+    expect(active()?.classList.contains("lanstage-is-claim")).toBe(true);
     expect(active()?.textContent).toContain("Check in for the next session");
     screen.stop();
   });

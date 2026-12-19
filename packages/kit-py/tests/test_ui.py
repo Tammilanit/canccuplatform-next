@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from canccu_kit import KitError, MissingRight
-from canccu_kit.ui import (
+from lanstage_kit import KitError, MissingRight
+from lanstage_kit.ui import (
     MENU,
     EventInfo,
     bar_for,
@@ -92,12 +92,12 @@ def test_shell_page() -> None:
     assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in doc
     assert "Demo &lt;Event&gt;" in doc and "Demo <Event>" not in doc
     # The Theme studio sits in the menu only: the bar's Screens slot is the Screen studio's.
-    assert '<a class="canccu-menu__item" href="/theming/studio/" aria-current="page">' in doc
+    assert '<a class="lanstage-menu__item" href="/theming/studio/" aria-current="page">' in doc
     assert 'href="/theming/studio/" aria-current="page">Brand kit' in doc
     assert "/agenda/" not in doc and "Quick add" not in doc
     assert '<form method="post" action="/admin/sign-out">' in doc
     assert "Sat 14 \u2013 Sun 15 Mar" in doc
-    assert 'class="canccu-badge canccu-badge--ok">Live' in doc
+    assert 'class="lanstage-badge lanstage-badge--ok">Live' in doc
     assert ">18:42<small>UTC</small></time>" in doc
 
 
@@ -110,9 +110,9 @@ def test_a_menu_item_says_when_its_page_needs_a_look() -> None:
         session=Viewer("admin.settings.read"),
         menu_notes={"health": ("degraded", "1 <slow>")},
     )
-    badge = '<span class="canccu-badge canccu-badge--degraded">1 &lt;slow&gt;</span>'
+    badge = '<span class="lanstage-badge lanstage-badge--degraded">1 &lt;slow&gt;</span>'
     assert f"Health{badge}</a>" in doc
-    assert doc.count("canccu-badge--degraded") == 1
+    assert doc.count("lanstage-badge--degraded") == 1
 
 
 def test_screen_studio_opens_to_a_role_with_content_or_bundle_rights_only() -> None:
@@ -137,7 +137,7 @@ def test_no_clock_before_the_event_starts() -> None:
     doc = shell_page(
         "x", "", description_html="d", event=EVENT, now=datetime(2026, 3, 13, 12, tzinfo=UTC)
     )
-    assert "Starts Sat" in doc and "canccu-clock" not in doc
+    assert "Starts Sat" in doc and "lanstage-clock" not in doc
 
 
 def test_more_leaves_out_what_the_bar_shows() -> None:
@@ -148,8 +148,8 @@ def test_more_leaves_out_what_the_bar_shows() -> None:
         event=EVENT,
         session=Viewer("agenda.items.write", "admin.settings.read"),
     )
-    assert 'class="canccu-menu__item canccu-menu__item--bar" href="/agenda/"' in doc
-    assert 'class="canccu-menu__item" href="/admin/settings"' in doc
+    assert 'class="lanstage-menu__item lanstage-menu__item--bar" href="/agenda/"' in doc
+    assert 'class="lanstage-menu__item" href="/admin/settings"' in doc
     assert "Sat 14 \u2013 Sun 15 Mar \u00b7 Demo Venue" in doc
 
 
@@ -163,7 +163,7 @@ def test_shell_offers_quick_add_with_the_right() -> None:
 def test_archived_event_has_badge_and_banner() -> None:
     archived = EventInfo(**{**EVENT.__dict__, "status": "archived"})
     doc = shell_page("x", "", description_html="d", event=archived, session=Viewer())
-    assert ">Archived<" in doc and "canccu-banner" in doc
+    assert ">Archived<" in doc and "lanstage-banner" in doc
 
 
 def test_an_archived_event_has_no_quick_add_in_the_bar() -> None:
@@ -177,23 +177,23 @@ def test_an_archived_event_has_no_quick_add_in_the_bar() -> None:
 def test_the_header_shows_the_event_s_logo_or_initials() -> None:
     doc = shell_page("x", "", description_html="d", event=EVENT, session=Viewer())
     assert (
-        '<header class="canccu-header"><img class="canccu-header__logo" src="/theming/logo" alt="">'
+        '<header class="lanstage-header"><img class="lanstage-header__logo" src="/theming/logo" alt="">'
     ) in doc
-    assert "canccu-header__logo" not in shell_page("x", "", description_html="d")
+    assert "lanstage-header__logo" not in shell_page("x", "", description_html="d")
 
 
 def test_a_phone_shows_three_tabs_and_the_rest_behind_a_count() -> None:
     labels = ["Live", "Devices", "Zones", "Schedule", "Content", "Ticker"]
     tabs = [(f"/s/{label}", label, label == "Content") for label in labels]
     doc = shell_page("Studio", "", description_html="d", session=Viewer(), tabs=tabs)
-    nav = doc.split('<nav class="canccu-tabs"')[1].split("</nav>")[0]
+    nav = doc.split('<nav class="lanstage-tabs"')[1].split("</nav>")[0]
     assert '<a href="/s/Live">Live</a>' in nav
     assert '<a href="/s/Content" aria-current="page">Content</a>' in nav
     for extra in ("Zones", "Schedule", "Ticker"):
-        assert f'<a class="canccu-tabs__extra" href="/s/{extra}">{extra}</a>' in nav
-    assert 'popovertarget="canccu-tabs-more">3 more</button>' in nav
-    assert '<a href="/s/Zones">Zones</a>' in nav.split('id="canccu-tabs-more"')[1]
-    assert "canccu-tabs__more" not in shell_page(
+        assert f'<a class="lanstage-tabs__extra" href="/s/{extra}">{extra}</a>' in nav
+    assert 'popovertarget="lanstage-tabs-more">3 more</button>' in nav
+    assert '<a href="/s/Zones">Zones</a>' in nav.split('id="lanstage-tabs-more"')[1]
+    assert "lanstage-tabs__more" not in shell_page(
         "x", "", description_html="d", session=Viewer(), tabs=tabs[:3]
     )
 
@@ -232,13 +232,13 @@ def test_refused_change_in_the_module_s_words() -> None:
 
 def test_parts() -> None:
     assert empty_state("calendar", "Nothing yet", "Add one.").startswith(
-        '<div class="canccu-empty">'
+        '<div class="lanstage-empty">'
     )
-    assert 'class="canccu-notice canccu-notice--ok" role="status"' in notice("ok", "Saved")
+    assert 'class="lanstage-notice lanstage-notice--ok" role="status"' in notice("ok", "Saved")
     page = front_page("Sign in", "<h1>Sign in</h1>", event=EVENT, now=NOW)
     assert (
-        '<div class="canccu-poster"><img class="canccu-poster__logo" src="/theming/logo" alt="">'
-        '<div class="canccu-poster__name">Demo &lt;Event&gt;'
+        '<div class="lanstage-poster"><img class="lanstage-poster__logo" src="/theming/logo" alt="">'
+        '<div class="lanstage-poster__name">Demo &lt;Event&gt;'
     ) in page
 
 
@@ -304,16 +304,16 @@ def test_a_signed_in_shell_loads_the_offline_fallback() -> None:
 def test_a_front_page_without_an_event_shows_the_platform_poster() -> None:
     """#708: no event resolves (a dev server, a platform-level sign-in): never an empty poster."""
     page = front_page("Sign in", "<h1>Sign in</h1>")
-    assert '<div class="canccu-poster__name"></div>' not in page
+    assert '<div class="lanstage-poster__name"></div>' not in page
     assert "/theming/logo" not in page  # no event, so theming has no logo to give
     assert (
-        '<div class="canccu-poster canccu-poster--platform">'
-        '<span class="canccu-poster__mark" aria-hidden="true">L</span>'
-        '<div class="canccu-poster__name">LANstage</div>'
-        '<p class="canccu-poster__meta">Organisers and crew sign in here</p></div>'
+        '<div class="lanstage-poster lanstage-poster--platform">'
+        '<span class="lanstage-poster__mark" aria-hidden="true">L</span>'
+        '<div class="lanstage-poster__name">LANstage</div>'
+        '<p class="lanstage-poster__meta">Organisers and crew sign in here</p></div>'
     ) in page
     hub = front_page("Check in", "", surface="hub")
-    assert '<div class="canccu-poster__name">LANstage</div></div>' in hub
+    assert '<div class="lanstage-poster__name">LANstage</div></div>' in hub
     assert "Organisers and crew" not in hub
 
 
@@ -321,14 +321,14 @@ def test_a_front_page_carries_the_privacy_tag_last() -> None:
     """The safety element must be the page's last child, holding text only (packages/ui)."""
     doc = front_page("Check in", "<h1>Check in</h1>", privacy="/notify/privacy")
     assert doc.endswith(
-        '<a class="canccu-privacy-link" href="/notify/privacy">Privacy</a></body></html>'
+        '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a></body></html>'
     )
-    assert "canccu-front--privacy" in doc
-    assert "canccu-privacy-link" not in front_page("Sign in", "")
+    assert "lanstage-front--privacy" in doc
+    assert "lanstage-privacy-link" not in front_page("Sign in", "")
 
 
 def test_initials_are_the_avatars_letters() -> None:
-    from canccu_kit.ui import initials
+    from lanstage_kit.ui import initials
 
     assert initials("demo  player  ii") == "DP"
     assert initials("🎮 Night") == "🎮N"
@@ -336,7 +336,7 @@ def test_initials_are_the_avatars_letters() -> None:
 
 
 def test_local_time_reads_an_unknown_zone_as_utc() -> None:
-    from canccu_kit.ui import local_time
+    from lanstage_kit.ui import local_time
 
     at = datetime(2026, 11, 14, 17, 0, tzinfo=UTC)
     assert local_time(at, "Europe/Helsinki").hour == 19
@@ -347,7 +347,7 @@ def test_a_page_description_is_html_by_name() -> None:
     # The page's own words, which may hold markup (Health's live clock): the name says the caller
     # escapes what it puts in, as it does for `body`.
     doc = shell_page("x", "", description_html='Checked <span data-live="1">now</span>.')
-    assert '<p class="canccu-pagehead__desc">Checked <span data-live="1">now</span>.</p>' in doc
+    assert '<p class="lanstage-pagehead__desc">Checked <span data-live="1">now</span>.</p>' in doc
     with pytest.raises(TypeError):
         shell_page("x", "", description_html="d", description="<b>raw</b>")  # type: ignore[call-arg]
 
@@ -380,7 +380,7 @@ def test_shell_page_refuses_an_empty_description() -> None:
 
 
 def test_plain_page_needs_no_description() -> None:
-    assert "canccu-pagehead__desc" not in shell_page("Not found", "x", plain=True)
+    assert "lanstage-pagehead__desc" not in shell_page("Not found", "x", plain=True)
 
 
 def test_the_short_name_heads_a_phone_and_the_poster_text_the_front_door() -> None:
@@ -395,12 +395,12 @@ def test_the_short_name_heads_a_phone_and_the_poster_text_the_front_door() -> No
     )
     doc = shell_page("X", "", description_html="d", event=named)
     assert (
-        '<span class="canccu-header__title"><span class="canccu-hide-phone">Demo &lt;Event&gt;'
-        '</span><span class="canccu-show-phone">Demo</span></span>'
+        '<span class="lanstage-header__title"><span class="lanstage-hide-phone">Demo &lt;Event&gt;'
+        '</span><span class="lanstage-show-phone">Demo</span></span>'
     ) in doc
-    assert '<span class="canccu-header__title">Demo &lt;Event&gt;</span>' in shell_page(
+    assert '<span class="lanstage-header__title">Demo &lt;Event&gt;</span>' in shell_page(
         "X", "", description_html="d", event=EVENT
     )
     front = front_page("Sign in", "", event=named)
-    assert '<p class="canccu-poster__about">A weekend of &lt;games&gt;.</p>' in front
+    assert '<p class="lanstage-poster__about">A weekend of &lt;games&gt;.</p>' in front
     assert "poster__about" not in front_page("Sign in", "", event=EVENT)

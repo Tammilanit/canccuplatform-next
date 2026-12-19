@@ -9,7 +9,7 @@
  * transaction, so a slow provider holds no lock; a refused key still stops the reader.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn } from "@canccu/kit";
+import { KitError, NotSignedIn } from "@lanstage/kit";
 import { eventArchived, notFound, tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { CALLED_IN } from "./model.js";

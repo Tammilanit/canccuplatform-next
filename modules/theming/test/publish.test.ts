@@ -1,6 +1,6 @@
 /** Publish, restore, the history and the pinned read (contracts/theming.md, Draft, preview, publish). */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import {
   DATABASE_URL,
   caller,
@@ -89,7 +89,7 @@ describe.skipIf(!DATABASE_URL)("theming publish and revisions", () => {
       expect(current.revision).toBe(1);
       expect(current.tokens.colors.accent).toBe("#fbbf24");
       const css = await get(h, current.tokens_css_url as string);
-      expect([css.statusCode, css.body.includes("--canccu-color-accent: #fbbf24;")]).toEqual([
+      expect([css.statusCode, css.body.includes("--lanstage-color-accent: #fbbf24;")]).toEqual([
         200,
         true,
       ]);

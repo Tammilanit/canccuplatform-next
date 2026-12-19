@@ -195,7 +195,7 @@ async function onAirShots({ demo, shot, fail }) {
 
 /** One of the pack's files uploaded to Screen under a title, then linked into the library. */
 async function addSound(demo, title, file) {
-  const boundary = "canccu-grids-shot";
+  const boundary = "lanstage-grids-shot";
   const body = Buffer.concat([
     Buffer.from(
       `--${boundary}\r\ncontent-disposition: form-data; name="title"\r\n\r\n${title}\r\n` +

@@ -40,7 +40,7 @@ export const PRESET_LOOKS = NEW_PRESETS.flatMap(([preset, first, light]) => [
   ],
 ]);
 
-const pathOf = ({ surface }) => `${PREVIEW}${surface}?canccu_theme=draft`;
+const pathOf = ({ surface }) => `${PREVIEW}${surface}?lanstage_theme=draft`;
 
 /** The dry run's lines. */
 export const presetsListed = (at) =>

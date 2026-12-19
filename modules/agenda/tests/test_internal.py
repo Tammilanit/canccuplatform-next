@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from canccu_kit import ServiceIdentity
+from lanstage_kit import ServiceIdentity
 from conftest import KEY, Env, at
 from test_items import add
 

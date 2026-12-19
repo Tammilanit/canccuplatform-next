@@ -3,7 +3,7 @@
 -- newest event applied (UUID v7, which sorts by time), so an event that comes twice or late
 -- changes nothing, as in screen_claims.
 CREATE TABLE screen_zone_sounds (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   zone_key text NOT NULL,
   sound jsonb NOT NULL,
   event_id text COLLATE "C" NOT NULL,
@@ -12,6 +12,6 @@ CREATE TABLE screen_zone_sounds (
 
 ALTER TABLE screen_zone_sounds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_zone_sounds FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_zone_sounds USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_zone_sounds USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON screen_zone_sounds TO canccu_screen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON screen_zone_sounds TO lanstage_screen_app;

@@ -41,13 +41,13 @@ const TO_NEXT = (22_000 - (POOL_NOW.getTime() % 22_000)) % 22_000;
 
 /** The shown rows' parts that reach under the page footer, by their text. */
 function underFooter(id: string): string[] {
-  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
-  const foot = box?.querySelector(":scope > .canccu-widget__pages")?.getBoundingClientRect();
+  const box = document.querySelector<HTMLElement>(`.lanstage-region--${id} > .lanstage-widget`);
+  const foot = box?.querySelector(":scope > .lanstage-widget__pages")?.getBoundingClientRect();
   if (box === null || foot === undefined) return ["no page footer"];
-  return [...box.querySelectorAll(".canccu-widget__row, .canccu-widget__row > *")]
+  return [...box.querySelectorAll(".lanstage-widget__row, .lanstage-widget__row > *")]
     .filter(
       (el) =>
-        el.closest(".canccu-widget__pages") === null &&
+        el.closest(".lanstage-widget__pages") === null &&
         el.getClientRects().length > 0 &&
         el.getBoundingClientRect().bottom > foot.top + 1,
     )
@@ -62,13 +62,13 @@ interface Drawn {
 
 /** The rows folded away, the "+N more" line, and whether a shown row runs past the box. */
 function drawn(id: string): Drawn {
-  const box = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+  const box = document.querySelector<HTMLElement>(`.lanstage-region--${id} > .lanstage-widget`);
   if (box === null) throw new Error("no box");
   const foot = box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom);
-  const shown = [...box.querySelectorAll(".canccu-widget__row")].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+  const shown = [...box.querySelectorAll(".lanstage-widget__row")].filter((r) => r.getClientRects().length > 0); // prettier-ignore
   return {
-    off: box.querySelectorAll(".canccu-widget__row--off").length,
-    more: box.querySelector(".canccu-widget__row--more")?.textContent ?? null,
+    off: box.querySelectorAll(".lanstage-widget__row--off").length,
+    more: box.querySelector(".lanstage-widget__row--more")?.textContent ?? null,
     over: shown.some((r) => r.getBoundingClientRect().bottom > foot + 1),
   };
 }
@@ -95,7 +95,7 @@ describe.skipIf(browser === undefined)(
         await tick(page, TO_NEXT + 500);
         return {
           drawn: await page.evaluate(drawn, "right_now"),
-          days: await page.evaluate(() => [...document.querySelectorAll(".canccu-widget__day")].map((d) => d.textContent)), // prettier-ignore
+          days: await page.evaluate(() => [...document.querySelectorAll(".lanstage-widget__day")].map((d) => d.textContent)), // prettier-ignore
         };
       }); // prettier-ignore
       expect(d.days).toEqual(["Sunday"]);
@@ -126,11 +126,11 @@ describe.skipIf(browser === undefined)(
         async (page) => {
           await tick(page, TO_NEXT + 500);
           return page.evaluate(() => {
-            const foot = document.querySelector(".canccu-region--right_now .canccu-widget__pages");
+            const foot = document.querySelector(".lanstage-region--right_now .lanstage-widget__pages");
             const label = foot
-              ?.querySelector(".canccu-widget__page-label")
+              ?.querySelector(".lanstage-widget__page-label")
               ?.getBoundingClientRect();
-            const dots = foot?.querySelector(".canccu-widget__dots")?.getBoundingClientRect();
+            const dots = foot?.querySelector(".lanstage-widget__dots")?.getBoundingClientRect();
             if (foot === null || label === undefined || dots === undefined) return null;
             const before = getComputedStyle(foot, "::before");
             return { content: before.content, width: parseFloat(before.width), room: dots.left - label.right, image: before.backgroundImage }; // prettier-ignore
@@ -148,7 +148,7 @@ describe.skipIf(browser === undefined)(
         const before = await page.evaluate(drawn, "rail");
         await page.addStyleTag({
           content:
-            ".canccu-widget--agenda_now .canccu-widget__row { padding-block: 30px !important }",
+            ".lanstage-widget--agenda_now .lanstage-widget__row { padding-block: 30px !important }",
         });
         await tick(page, 1000);
         return { before, after: await page.evaluate(drawn, "rail") };
@@ -176,17 +176,17 @@ describe.skipIf(browser === undefined)(
       const d = await inBox("Pulse rail", { entry: entry("agenda_now", next) }, async (page) => {
         await tick(page, TO_NEXT + 500);
         return page.evaluate(() => {
-          const box = document.querySelector<HTMLElement>(".canccu-region--rail > .canccu-widget");
-          const shown = [...(box?.querySelectorAll(".canccu-widget__row") ?? [])].filter((r) => r.getClientRects().length > 0); // prettier-ignore
+          const box = document.querySelector<HTMLElement>(".lanstage-region--rail > .lanstage-widget");
+          const shown = [...(box?.querySelectorAll(".lanstage-widget__row") ?? [])].filter((r) => r.getClientRects().length > 0); // prettier-ignore
           const size = (r: Element | undefined, part: string) => parseFloat(getComputedStyle(r?.querySelector(part) ?? document.body).fontSize); // prettier-ignore
           const foot = box
-            ?.querySelector(":scope > .canccu-widget__pages")
+            ?.querySelector(":scope > .lanstage-widget__pages")
             ?.getBoundingClientRect();
           const inner = box === null ? 0 : box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom); // prettier-ignore
           return {
-            rows: shown.map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""),
-            card: shown[1]?.querySelector(".canccu-widget__in")?.textContent ?? null,
-            timeBig: size(shown[1], ".canccu-widget__starts") > size(shown[2], ".canccu-widget__starts"), // prettier-ignore
+            rows: shown.map((r) => r.querySelector(".lanstage-widget__name")?.textContent ?? ""),
+            card: shown[1]?.querySelector(".lanstage-widget__in")?.textContent ?? null,
+            timeBig: size(shown[1], ".lanstage-widget__starts") > size(shown[2], ".lanstage-widget__starts"), // prettier-ignore
             footGap: foot === undefined ? Number.NaN : inner - foot.bottom,
           };
         });

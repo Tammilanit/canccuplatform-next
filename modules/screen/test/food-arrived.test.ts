@@ -68,9 +68,9 @@ describe("the food box's arrived state (r5-02)", () => {
     expect((live.arrived as Record<string, unknown>).ago_text).toBe("6 min ago");
     const el = drawWidget("food_status", null, { qr: null, stale: false, empty: false, ...live }, []); // prettier-ignore
     const text = (s: string) => el.querySelector(s)?.textContent;
-    expect(text(".canccu-widget__arrived-title")).toBe("Pizza is here");
-    expect(text(".canccu-widget__arrived-collect")).toBe("Collect at the info desk");
-    expect(text(".canccu-widget__arrived-when")).toBe("arrived 23:30 · 6 min ago");
-    expect(el.querySelector(".canccu-widget__arrived-qr img")).not.toBeNull();
+    expect(text(".lanstage-widget__arrived-title")).toBe("Pizza is here");
+    expect(text(".lanstage-widget__arrived-collect")).toBe("Collect at the info desk");
+    expect(text(".lanstage-widget__arrived-when")).toBe("arrived 23:30 · 6 min ago");
+    expect(el.querySelector(".lanstage-widget__arrived-qr img")).not.toBeNull();
   });
 });

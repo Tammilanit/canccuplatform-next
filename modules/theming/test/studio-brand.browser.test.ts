@@ -32,7 +32,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
       scheme: "light",
     });
     expect(saved.manifest.images).toEqual({ logo: "images/logo.png" });
-    expect(await page.locator("img.canccu-studio-drop__logo").count()).toBe(1);
+    expect(await page.locator("img.lanstage-studio-drop__logo").count()).toBe(1);
 
     // A colour picked on the swatch is its hex too; saving without a new file keeps the logo.
     await change(page, () => page.fill('input[data-hex-for="accent"]', "#7c5cff"));
@@ -79,7 +79,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     });
     expect(saved.manifest.images).toEqual({ logo: "images/logo.png" });
     expect(await page.isChecked('input[name="scheme"][value="light"]')).toBe(true);
-    expect(await page.isHidden(".canccu-studio-notice")).toBe(true);
+    expect(await page.isHidden(".lanstage-studio-notice")).toBe(true);
   });
 
   it("keeps an invalid colour as typed and says why, without saving or reloading", async () => {
@@ -96,8 +96,8 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     for (const typed of ["#12", ""]) {
       await field.fill(typed);
       await field.blur();
-      await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
-      expect(await page.textContent(".canccu-studio-notice")).toContain("hex digits");
+      await expect.poll(() => page.isVisible(".lanstage-studio-notice")).toBe(true);
+      expect(await page.textContent(".lanstage-studio-notice")).toContain("hex digits");
       await page.waitForTimeout(300);
       expect(await field.inputValue()).toBe(typed);
       expect(await field.evaluate((el: HTMLInputElement) => el.validity.valid)).toBe(false);
@@ -112,7 +112,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     const res = await fetch(`${s.origin}/api/theming/draft/package`, {
       method: "PUT",
       headers: {
-        cookie: "canccu_session=embedder",
+        cookie: "lanstage_session=embedder",
         origin: s.origin,
         "content-type": "application/zip",
       },
@@ -129,7 +129,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     const accent = page.locator('input[name="accent"]');
     await accent.fill("#7c5cff");
     await accent.blur();
-    await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
+    await expect.poll(() => page.isVisible(".lanstage-studio-notice")).toBe(true);
     await page.selectOption('select[name="body"]', family);
     const font = () =>
       draft().then((d) => (d.manifest.tokens as { fonts?: { body?: string } }).fonts?.body);
@@ -137,7 +137,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     await page.waitForTimeout(500);
     expect(loads).toBe(0);
     expect([await primary.inputValue(), await accent.inputValue()]).toEqual(["abc", "#7c5cff"]);
-    expect(await page.textContent(".canccu-studio-notice")).toContain("hex digits");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("hex digits");
   });
 
   it("stops the saves queued behind one refused as stale, and says another organiser changed it", async () => {
@@ -163,11 +163,11 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     await page.check('input[name="scheme"][value="light"]');
     release();
     await expect
-      .poll(() => page.getAttribute(".canccu-studio", "data-save-state"))
+      .poll(() => page.getAttribute(".lanstage-studio", "data-save-state"))
       .toBe("conflict");
     await page.waitForTimeout(600);
     expect(saves).toBe(1);
-    expect(await page.textContent(".canccu-studio-notice")).toContain("Another organiser");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     expect((await draft()).manifest.brand).toEqual(before);
   });
 
@@ -203,7 +203,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
       page.evaluate((bytes) => {
         const data = new DataTransfer();
         data.items.add(new File([new Uint8Array(bytes)], "dropped.png", { type: "image/png" }));
-        const box = document.querySelector(".canccu-studio-drop");
+        const box = document.querySelector(".lanstage-studio-drop");
         const events = ["dragover", "drop"].map(
           (type) => new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }),
         );
@@ -215,7 +215,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     await savedAfter(page, version);
     expect(taken).toBe(true);
     expect((await draft()).manifest.images).toEqual({ logo: "images/logo.png" });
-    expect(await page.locator("img.canccu-studio-drop__logo").count()).toBe(1);
+    expect(await page.locator("img.lanstage-studio-drop__logo").count()).toBe(1);
   });
 
   it("takes a refused logo out of the draft again and says why", async () => {
@@ -223,8 +223,8 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     const page = await open("/theming/studio/yours");
     const logo = { name: "logo.svg", mimeType: "image/svg+xml", buffer: SCRIPTED };
     await page.setInputFiles('input[name="logo_file"]', logo);
-    await expect.poll(() => page.getAttribute(".canccu-studio", "data-save-state")).toBe("failed");
-    expect(await page.textContent(".canccu-studio-notice")).toContain("images/logo.svg");
+    await expect.poll(() => page.getAttribute(".lanstage-studio", "data-save-state")).toBe("failed");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("images/logo.svg");
     // The page knows the version the refusal left, so the next change saves.
     await typeHex(page, "primary", "#7c5cff");
     const after = await draft();
@@ -240,12 +240,12 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
       tokens: { fonts: { body: "Inter" } },
     });
     const page = await open("/theming/studio/yours");
-    expect(await page.locator('.canccu-pagehead [data-action="publish"]').isDisabled()).toBe(true);
+    expect(await page.locator('.lanstage-pagehead [data-action="publish"]').isDisabled()).toBe(true);
     expect(await page.inputValue('select[name="body"]')).toBe("Inter");
     await act(page, '[data-action="font-system"][data-token="body"]');
     expect((await draft()).problems).toEqual([]);
     // Not the notice of a preview on a screen, which waits hidden above (#444).
-    const title = ".canccu-notice__title:not([data-screen-preview-title])";
+    const title = ".lanstage-notice__title:not([data-screen-preview-title])";
     expect(await page.textContent(title)).toBe("Ready to publish");
     // With no font of its own left, the theme offers only the pairs.
     expect(await page.locator('select[name="body"]').count()).toBe(0);
@@ -255,7 +255,7 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     const res = await fetch(`${s.origin}/api/theming/draft/package`, {
       method: "PUT",
       headers: {
-        cookie: "canccu_session=embedder",
+        cookie: "lanstage_session=embedder",
         origin: s.origin,
         "content-type": "application/zip",
       },

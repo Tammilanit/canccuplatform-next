@@ -55,8 +55,8 @@ async function change(widget: string, first: View, next: View, at = "hero"): Pro
   const region = later.regions.find((r) => r.id === at);
   if (region !== undefined) region.widgets = [box(next)];
   await page.evaluate(() => {
-    (window as unknown as { canccuSizes: string[] }).canccuSizes = [
-      ...document.querySelectorAll(".canccu-widget--voice_rooms .canccu-widget__name"),
+    (window as unknown as { lanstageSizes: string[] }).lanstageSizes = [
+      ...document.querySelectorAll(".lanstage-widget--voice_rooms .lanstage-widget__name"),
     ].map((n) => getComputedStyle(n).fontSize);
   });
   await draw(page, later);
@@ -66,14 +66,14 @@ async function change(widget: string, first: View, next: View, at = "hero"): Pro
 
 /** The texts of the elements now rolling. */
 const rolling = (page: Page) =>
-  page.$$eval(".canccu-fx--roll", (els) => els.map((e) => e.textContent.trim()));
+  page.$$eval(".lanstage-fx--roll", (els) => els.map((e) => e.textContent.trim()));
 
 /** The names of the rows a script animation moves (the slide), and the rows' order. */
 const sliding = (page: Page, row: string) =>
   page.$$eval(row, (rows) =>
     rows
       .filter((r) => r.getAnimations().some((a) => !(a instanceof CSSAnimation)))
-      .map((r) => r.querySelector(".canccu-widget__name")?.textContent.trim() ?? ""),
+      .map((r) => r.querySelector(".lanstage-widget__name")?.textContent.trim() ?? ""),
   );
 
 const GAMES = [
@@ -109,7 +109,7 @@ describe.skipIf(browser === undefined)("the stats boxes on a change", () => {
     const page = await change("top_games", { window_hours: 24, games: GAMES }, { window_hours: 24, games: TOP_A }); // prettier-ignore
     try {
       expect((await rolling(page)).some((t) => t.startsWith("241 h"))).toBe(true);
-      expect((await sliding(page, ".canccu-widget__row")).sort()).toEqual(["Demo Quest", "Demo Racer"]); // prettier-ignore
+      expect((await sliding(page, ".lanstage-widget__row")).sort()).toEqual(["Demo Quest", "Demo Racer"]); // prettier-ignore
     } finally {
       await page.close();
     }
@@ -119,16 +119,16 @@ describe.skipIf(browser === undefined)("the stats boxes on a change", () => {
     // In the rail, a box as small as the Dashboard's, where the rows take a smaller step to fit.
     const page = await change("voice_rooms", VOICE_A, VOICE_B, "rail");
     try {
-      expect((await sliding(page, ".canccu-widget__row")).sort()).toEqual(["Lobby 2", "Match 3 · Team A"]); // prettier-ignore
+      expect((await sliding(page, ".lanstage-widget__row")).sort()).toEqual(["Lobby 2", "Match 3 · Team A"]); // prettier-ignore
       // The rolls, the sweep and the slide played out, and the fits run again.
       for (const step of [100, 1000, 1000]) {
         await page.waitForTimeout(800);
         await tick(page, step);
       }
-      const sizes = await page.$$eval(".canccu-widget--voice_rooms .canccu-widget__name", (ns) =>
+      const sizes = await page.$$eval(".lanstage-widget--voice_rooms .lanstage-widget__name", (ns) =>
         ns.map((n) => getComputedStyle(n).fontSize),
       );
-      const before = await page.evaluate(() => (window as unknown as { canccuSizes: string[] }).canccuSizes); // prettier-ignore
+      const before = await page.evaluate(() => (window as unknown as { lanstageSizes: string[] }).lanstageSizes); // prettier-ignore
       expect(sizes).toEqual(before);
     } finally {
       await page.close();

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /** The motion vocabulary on the screen (contracts/theming.md, Motion vocabulary). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { motionStyleOf } from "@canccu/ui";
+import { motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, SPOTLIGHT_GAP_MS, spotlightParts } from "../src/motion.js";
 import type { Level } from "../src/motion.js";
 
@@ -12,9 +12,9 @@ const T0 = Date.parse("2026-06-01T20:00:00Z");
 function stage(inner: string, type = "stats"): { root: HTMLElement; box: HTMLElement } {
   const root = document.createElement("main");
   const region = document.createElement("div");
-  region.className = "canccu-region";
+  region.className = "lanstage-region";
   const box = document.createElement("div");
-  box.className = `canccu-widget canccu-widget--${type} canccu-is-active`;
+  box.className = `lanstage-widget lanstage-widget--${type} lanstage-is-active`;
   box.innerHTML = inner;
   region.append(box);
   root.append(region);
@@ -26,7 +26,7 @@ describe("the motion layer", () => {
   let layer: MotionLayer;
   beforeEach(() => {
     vi.useFakeTimers();
-    document.body.className = "canccu-surface--screen";
+    document.body.className = "lanstage-surface--screen";
     document.body.replaceChildren();
     layer = new MotionLayer(document.body);
   });
@@ -38,26 +38,26 @@ describe("the motion layer", () => {
     const { root } = stage("");
     layer.apply(root, "party", { ...STYLE, pack: "arcade" }, T0);
     expect([...document.body.classList]).toEqual([
-      "canccu-surface--screen",
-      "canccu-motion--party",
-      "canccu-motion-pack--arcade",
+      "lanstage-surface--screen",
+      "lanstage-motion--party",
+      "lanstage-motion-pack--arcade",
     ]);
     layer.apply(root, "calm", STYLE, T0);
     expect([...document.body.classList].sort()).toEqual([
-      "canccu-motion--calm",
-      "canccu-motion-pack--standard",
-      "canccu-surface--screen",
+      "lanstage-motion--calm",
+      "lanstage-motion-pack--standard",
+      "lanstage-surface--screen",
     ]);
   });
 
   it("rolls a changed number and flaps a changed time, never on the first draw", () => {
     const { root, box } = stage("<b>12</b><span>19:30</span><i>Players</i>");
     layer.apply(root, "calm", STYLE, T0);
-    expect(box.querySelector(".canccu-fx")).toBeNull();
+    expect(box.querySelector(".lanstage-fx")).toBeNull();
     box.innerHTML = "<b>13</b><span>19:45</span><i>Players</i>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
-    expect(box.querySelector("b")?.className).toBe("canccu-fx canccu-fx--roll");
-    expect(box.querySelector("span")?.className).toBe("canccu-fx canccu-fx--flap");
+    expect(box.querySelector("b")?.className).toBe("lanstage-fx lanstage-fx--roll");
+    expect(box.querySelector("span")?.className).toBe("lanstage-fx lanstage-fx--flap");
     expect(box.querySelector("i")?.className).toBe("");
     vi.advanceTimersByTime(700);
     expect(box.querySelector("b")?.className).toBe("");
@@ -68,7 +68,7 @@ describe("the motion layer", () => {
     layer.apply(root, "calm", STYLE, T0);
     box.innerHTML = "<b>13.75</b>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
-    expect(box.querySelector("b")?.className).toBe("canccu-fx canccu-fx--roll");
+    expect(box.querySelector("b")?.className).toBe("lanstage-fx lanstage-fx--roll");
   });
 
   it("plays nothing at none, nor on a clock, nor on a running countdown", () => {
@@ -76,12 +76,12 @@ describe("the motion layer", () => {
     layer.apply(root, "none", STYLE, T0);
     box.innerHTML = "<b>13</b>";
     layer.apply(root, "none", STYLE, T0 + 1000);
-    expect(box.querySelector(".canccu-fx")).toBeNull();
+    expect(box.querySelector(".lanstage-fx")).toBeNull();
     const clock = stage("<b>20:00</b>", "clock");
     layer.apply(clock.root, "party", STYLE, T0);
     clock.box.innerHTML = "<b>20:01</b>";
     layer.apply(clock.root, "party", STYLE, T0 + 60_000);
-    expect(clock.box.querySelector(".canccu-fx")).toBeNull();
+    expect(clock.box.querySelector(".lanstage-fx")).toBeNull();
   });
 
   it("sweeps a changed box at lively, one spotlight every 10 seconds, the next waiting its turn", () => {
@@ -91,18 +91,18 @@ describe("the motion layer", () => {
     layer.apply(root, "lively", STYLE, T0);
     a.box.innerHTML = "<b>2</b>";
     layer.apply(root, "lively", STYLE, T0 + 1000);
-    expect(a.box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
+    expect(a.box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
     b.box.innerHTML = "<b>2</b>";
     layer.apply(root, "lively", STYLE, T0 + 2000);
-    expect(b.box.querySelector(".canccu-fx-layer--sweep")).toBeNull();
+    expect(b.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
     layer.apply(root, "lively", STYLE, T0 + 1000 + SPOTLIGHT_GAP_MS);
-    expect(b.box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
+    expect(b.box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
     // No sweep at calm: only the values change.
     const c = stage("<b>1</b>");
     layer.apply(root, "calm", STYLE, T0 + 60_000);
     c.box.innerHTML = "<b>5</b>";
     layer.apply(root, "calm", STYLE, T0 + 80_000);
-    expect(c.box.querySelector(".canccu-fx-layer--sweep")).toBeNull();
+    expect(c.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
   });
 
   it("adds a pop or a tilt after the sweep at party", () => {
@@ -110,11 +110,11 @@ describe("the motion layer", () => {
     layer.apply(root, "party", STYLE, T0);
     box.innerHTML = "<b>2</b>";
     layer.apply(root, "party", STYLE, T0 + 1000);
-    expect(box.classList.contains("canccu-fx--pop")).toBe(true);
+    expect(box.classList.contains("lanstage-fx--pop")).toBe(true);
   });
 
   const countdown = (startsIn: number) =>
-    `<p>Final</p><time datetime="${new Date(T0 + startsIn).toISOString()}" data-canccu-countdown>00:04:00</time>`;
+    `<p>Final</p><time datetime="${new Date(T0 + startsIn).toISOString()}" data-lanstage-countdown>00:04:00</time>`;
 
   it("spotlights the countdown in its last five minutes, as the level draws it", () => {
     const level = (l: Level, startsIn: number) => {
@@ -122,35 +122,35 @@ describe("the motion layer", () => {
       layer = new MotionLayer(document.body);
       const { root, box } = stage(countdown(startsIn), "countdown");
       layer.apply(root, l, STYLE, T0);
-      return [...box.classList].filter((c) => c.startsWith("canccu-spotlight")).sort();
+      return [...box.classList].filter((c) => c.startsWith("lanstage-spotlight")).sort();
     };
     expect(level("lively", 6 * 60_000)).toEqual([]);
-    expect(level("none", 4 * 60_000)).toEqual(["canccu-spotlight", "canccu-spotlight--outline"]);
-    expect(level("calm", 4 * 60_000)).toEqual(["canccu-spotlight", "canccu-spotlight--outline"]);
+    expect(level("none", 4 * 60_000)).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
+    expect(level("calm", 4 * 60_000)).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
     expect(level("lively", 4 * 60_000)).toEqual([
-      "canccu-spotlight",
-      "canccu-spotlight--glow",
-      "canccu-spotlight--trace",
+      "lanstage-spotlight",
+      "lanstage-spotlight--glow",
+      "lanstage-spotlight--trace",
     ]);
-    expect(level("party", 4 * 60_000)).toContain("canccu-spotlight--burst");
-    expect(document.querySelector(".canccu-fx-layer--burst")).not.toBeNull();
+    expect(level("party", 4 * 60_000)).toContain("lanstage-spotlight--burst");
+    expect(document.querySelector(".lanstage-fx-layer--burst")).not.toBeNull();
   });
 
   it("plays the ring burst once per countdown, not again when its box comes back", () => {
-    const bursts = () => document.querySelectorAll(".canccu-fx-layer--burst").length;
+    const bursts = () => document.querySelectorAll(".lanstage-fx-layer--burst").length;
     const { root, box } = stage(countdown(4 * 60_000), "countdown");
     layer.apply(root, "party", STYLE, T0);
     expect(bursts()).toBe(1);
     vi.advanceTimersByTime(1000);
     // The rotation shows another box, then the countdown again, past the 10-second gap.
-    box.classList.remove("canccu-is-active");
+    box.classList.remove("lanstage-is-active");
     layer.apply(root, "party", STYLE, T0 + 5_000);
-    box.classList.add("canccu-is-active");
+    box.classList.add("lanstage-is-active");
     layer.apply(root, "party", STYLE, T0 + 20_000);
-    expect(box.classList.contains("canccu-spotlight--burst")).toBe(true);
+    expect(box.classList.contains("lanstage-spotlight--burst")).toBe(true);
     expect(bursts()).toBe(0);
     // Another countdown has a burst of its own; its box is drawn again, which resets its classes.
-    box.className = "canccu-widget canccu-widget--countdown canccu-is-active";
+    box.className = "lanstage-widget lanstage-widget--countdown lanstage-is-active";
     box.innerHTML = countdown(6 * 60_000);
     layer.apply(root, "party", STYLE, T0 + 80_000);
     expect(bursts()).toBe(1);
@@ -158,12 +158,12 @@ describe("the motion layer", () => {
 
   it("starts the spotlight only once its box has begun to fade in", () => {
     const { root, box } = stage(countdown(4 * 60_000), "countdown");
-    box.classList.add("canccu-slot--in");
+    box.classList.add("lanstage-slot--in");
     layer.apply(root, "lively", STYLE, T0);
-    expect(box.classList.contains("canccu-spotlight")).toBe(false);
-    box.classList.remove("canccu-slot--in");
+    expect(box.classList.contains("lanstage-spotlight")).toBe(false);
+    box.classList.remove("lanstage-slot--in");
     layer.apply(root, "lively", STYLE, T0 + 250);
-    expect(box.classList.contains("canccu-spotlight")).toBe(true);
+    expect(box.classList.contains("lanstage-spotlight")).toBe(true);
   });
 
   it("ends the spotlight at the start, and holds sweeps back while it lasts", () => {
@@ -172,10 +172,10 @@ describe("the motion layer", () => {
     layer.apply(document.body, "lively", STYLE, T0);
     other.box.innerHTML = "<b>2</b>";
     layer.apply(document.body, "lively", STYLE, T0 + 20_000);
-    expect(other.box.querySelector(".canccu-fx-layer--sweep")).toBeNull();
+    expect(other.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
     layer.apply(document.body, "lively", STYLE, T0 + 4 * 60_000);
-    expect(cd.box.classList.contains("canccu-spotlight")).toBe(false);
-    expect(other.box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
+    expect(cd.box.classList.contains("lanstage-spotlight")).toBe(false);
+    expect(other.box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
   });
 
   it("picks the lively spotlight from the theme", () => {

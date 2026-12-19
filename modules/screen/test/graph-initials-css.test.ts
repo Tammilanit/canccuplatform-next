@@ -12,9 +12,9 @@ const rule = (selector: string) =>
 
 describe("the graph initials' anchors", () => {
   it("hang the first initial from the marks' left edge", () => {
-    expect(rule(".canccu-widget__mark:first-child > .canccu-widget__initial")).toMatch(/left:\s*0/);
+    expect(rule(".lanstage-widget__mark:first-child > .lanstage-widget__initial")).toMatch(/left:\s*0/);
   });
   it("hang the last initial from the marks' right edge", () => {
-    expect(rule(".canccu-widget__mark:last-child > .canccu-widget__initial")).toMatch(/right:\s*0/);
+    expect(rule(".lanstage-widget__mark:last-child > .lanstage-widget__initial")).toMatch(/right:\s*0/);
   });
 });

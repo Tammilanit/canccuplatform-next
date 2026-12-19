@@ -22,7 +22,7 @@ if [ "${1:-}" = "--self-test" ]; then
   }
   mkdir -p "$t/modules/"{ts,py,both,own,empty,lib} "$t/packages/kit-ts" "$t/packages/ui"
   echo '{}' > "$t/packages/kit-ts/package.json"; echo '{}' > "$t/packages/ui/package.json"
-  echo '{"dependencies": {"@canccu/kit": "file:../../packages/kit-ts", "@canccu/ui": "file:../../packages/ui"}}' > "$t/modules/ts/package.json"
+  echo '{"dependencies": {"@lanstage/kit": "file:../../packages/kit-ts", "@lanstage/ui": "file:../../packages/ui"}}' > "$t/modules/ts/package.json"
   echo '{"dependencies": {}}' > "$t/modules/lib/package.json"
   echo '[project]' > "$t/modules/py/pyproject.toml"
   echo '{}' > "$t/modules/both/package.json"; echo '[project]' > "$t/modules/both/pyproject.toml"
@@ -100,10 +100,10 @@ check-module: own failed: ./check" own "$t"
   check "modules/ is not a prefix" 2 "check-module: not a module name: modules/ts" modules/ts "$t"
   # --needs (#302): a CI leg sets up only the toolchains and services the checks use.
   mkdir -p "$t/modules/ts/test" "$t/modules/py/tests" "$t/packages/kit-ts/test"
-  echo 'const url = process.env.CANCCU_DATABASE_URL;' > "$t/modules/ts/test/helpers.ts"
-  echo 'URL = os.environ["CANCCU_VALKEY_URL"]' > "$t/modules/py/tests/conftest.py"
-  printf 'CANCCU_VALKEY_URL\nCANCCU_DATABASE_URL\n' > "$t/packages/kit-ts/test/x.test.ts"
-  echo 'CANCCU_DATABASE_URL' > "$t/modules/both/README.md"
+  echo 'const url = process.env.LANSTAGE_DATABASE_URL;' > "$t/modules/ts/test/helpers.ts"
+  echo 'URL = os.environ["LANSTAGE_VALKEY_URL"]' > "$t/modules/py/tests/conftest.py"
+  printf 'LANSTAGE_VALKEY_URL\nLANSTAGE_DATABASE_URL\n' > "$t/packages/kit-ts/test/x.test.ts"
+  echo 'LANSTAGE_DATABASE_URL' > "$t/modules/both/README.md"
   check "needs: node, and Postgres for a test that reads its URL" 0 "\
 node=true
 python=false
@@ -130,7 +130,7 @@ python=false
 postgres=true
 valkey=true" --needs packages/kit-ts "$t"
   # shellcheck disable=SC2016  # the check reads the URL; it is never expanded here
-  echo 'psql "$CANCCU_DATABASE_URL"' >> "$t/modules/own/check"
+  echo 'psql "$LANSTAGE_DATABASE_URL"' >> "$t/modules/own/check"
   check "needs: an own check that reads a URL gets the service" 0 "\
 node=false
 python=false
@@ -140,11 +140,11 @@ valkey=false" --needs own "$t"
   # Browser legs (#1093): a module with `test:unit` and `test:browser` scripts runs its browser
   # tests in legs of their own, beside a leg of lint, types and the other tests.
   mkdir -p "$t/legs/modules/"{split,half,plain}
-  echo '{"dependencies": {"@canccu/ui": "file:../../packages/ui"}, "scripts": {"test": "vitest run", "test:unit": "u", "test:browser": "b"}}' > "$t/legs/modules/split/package.json"
+  echo '{"dependencies": {"@lanstage/ui": "file:../../packages/ui"}, "scripts": {"test": "vitest run", "test:unit": "u", "test:browser": "b"}}' > "$t/legs/modules/split/package.json"
   echo '{"scripts": {"test:browser": "b"}}' > "$t/legs/modules/half/package.json"
   echo '{"scripts": {"test": "vitest run"}}' > "$t/legs/modules/plain/package.json"
   mkdir -p "$t/legs/packages/ui"; echo '{}' > "$t/legs/packages/ui/package.json"
-  mkdir -p "$t/legs/modules/split/test"; echo 'CANCCU_DATABASE_URL' > "$t/legs/modules/split/test/db.ts"
+  mkdir -p "$t/legs/modules/split/test"; echo 'LANSTAGE_DATABASE_URL' > "$t/legs/modules/split/test/db.ts"
   rm -rf "$t/legs/modules/half"
   check "list names a split module's browser legs after it" 0 '["plain","split","split:browser-1","split:browser-2"]' --list "$t/legs"
   check "a split module's own leg runs test:unit, not every test" 0 "\
@@ -250,8 +250,8 @@ if [ "$needs" = 1 ]; then
   # An own check sets up its own toolchain (screen-render builds its image).
   [ "$own" = 0 ] && [ -f "$root/$dir/package.json" ] && echo node=true || echo node=false
   [ "$own" = 0 ] && [ -f "$root/$dir/pyproject.toml" ] && echo python=true || echo python=false
-  uses CANCCU_DATABASE_URL && echo postgres=true || echo postgres=false
-  uses CANCCU_VALKEY_URL && echo valkey=true || echo valkey=false
+  uses LANSTAGE_DATABASE_URL && echo postgres=true || echo postgres=false
+  uses LANSTAGE_VALKEY_URL && echo valkey=true || echo valkey=false
   exit 0
 fi
 

@@ -9,8 +9,8 @@ from typing import Any
 
 from conftest import SUPERADMIN_HOST, Env, make_tenant, make_user, sign_in_superadmin
 
-from canccu_tenants import seed
-from canccu_tenants.users import AdminUser
+from lanstage_tenants import seed
+from lanstage_tenants.users import AdminUser
 
 TENANT_HOST = "demo.example.test"
 

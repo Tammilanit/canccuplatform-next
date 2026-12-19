@@ -7,10 +7,10 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from canccu_kit.testing.discord import FakeApplication, FakeDiscord, Intents
+from lanstage_kit.testing.discord import FakeApplication, FakeDiscord, Intents
 from fakes import connector
 
-from canccu_bot.client import DiscordClient
+from lanstage_bot.client import DiscordClient
 
 API = "https://discord.test/api/v10"
 

@@ -22,7 +22,7 @@ const server = createServer((req, res) => {
     time_zone: "UTC",
   };
   // As tenants answers a draft event: its name only to a member's session.
-  const member = req.headers.cookie === "canccu_session=member";
+  const member = req.headers.cookie === "lanstage_session=member";
   res.end(JSON.stringify(draft && !member ? { id: "demo", status: "draft" } : event));
 });
 let url = "";
@@ -60,15 +60,15 @@ describe("TenantResolver.event", () => {
     asked.length = 0;
     draft = true;
     const r = new TenantResolver({ tenantsUrl: url });
-    expect(await r.event("demo.localhost", "canccu_session=member")).toMatchObject({
+    expect(await r.event("demo.localhost", "lanstage_session=member")).toMatchObject({
       name: "Demo Event",
     });
-    expect((await r.event("demo.localhost", "canccu_session=guest"))?.name).toBeUndefined();
+    expect((await r.event("demo.localhost", "lanstage_session=guest"))?.name).toBeUndefined();
     expect((await r.event("demo.localhost"))?.name).toBeUndefined();
     expect(asked).toEqual([
       { path: "/api/tenants/current", host: "demo.localhost" },
-      { path: "/api/tenants/current", host: "demo.localhost", cookie: "canccu_session=member" },
-      { path: "/api/tenants/current", host: "demo.localhost", cookie: "canccu_session=guest" },
+      { path: "/api/tenants/current", host: "demo.localhost", cookie: "lanstage_session=member" },
+      { path: "/api/tenants/current", host: "demo.localhost", cookie: "lanstage_session=guest" },
     ]);
     draft = false;
   });
@@ -76,8 +76,8 @@ describe("TenantResolver.event", () => {
   it("keeps the shared answer for an open event whatever the cookie", async () => {
     asked.length = 0;
     const r = new TenantResolver({ tenantsUrl: url });
-    await r.event("demo.localhost", "canccu_session=a");
-    await r.event("demo.localhost", "canccu_session=b");
+    await r.event("demo.localhost", "lanstage_session=a");
+    await r.event("demo.localhost", "lanstage_session=b");
     expect(asked).toEqual([{ path: "/api/tenants/current", host: "demo.localhost" }]);
   });
 
@@ -97,7 +97,7 @@ describe("TenantResolver.event with an injected fetch", () => {
     const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const headers = (init?.headers ?? {}) as Record<string, string>;
       calls.push({ url: input instanceof Request ? input.url : input.toString(), headers });
-      const member = headers.cookie === "canccu_session=member";
+      const member = headers.cookie === "lanstage_session=member";
       const name = draftEvent && !member ? {} : { name: "Fake Event" };
       return Promise.resolve(
         Response.json({ id: "demo", status: draftEvent ? "draft" : "live", ...name }),
@@ -122,12 +122,12 @@ describe("TenantResolver.event with an injected fetch", () => {
     asked.length = 0;
     const fake = fakeFetch(true);
     const r = new TenantResolver({ tenantsUrl: url, fetch: fake.fetch });
-    expect(await r.event("demo.localhost", "canccu_session=member")).toMatchObject({
+    expect(await r.event("demo.localhost", "lanstage_session=member")).toMatchObject({
       name: "Fake Event",
     });
     expect(fake.calls.map((c) => c.headers)).toEqual([
       { host: "demo.localhost" },
-      { host: "demo.localhost", cookie: "canccu_session=member" },
+      { host: "demo.localhost", cookie: "lanstage_session=member" },
     ]);
     expect(asked).toEqual([]);
   });

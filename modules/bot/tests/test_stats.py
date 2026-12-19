@@ -8,7 +8,7 @@ from typing import Any
 
 from conftest import NOW, Env
 
-from canccu_bot.catalogue import Catalogue, ListCopy
+from lanstage_bot.catalogue import Catalogue, ListCopy
 
 HOUR = NOW.replace(minute=0)
 

@@ -47,15 +47,15 @@ describe("the player's default templates", () => {
   it("marks an edited announcement Updated, and carries its ticker line for the ticker role", () => {
     const view = { title: "Pizza is here", body: "At the desk", level: "info" };
     const plain = draw(DEFAULT_TEMPLATES.announcement ?? [], view);
-    expect(plain.querySelector(".canccu-widget__updated")).toBeNull();
-    expect(plain.querySelector(".canccu-widget__ticker-line")).toBeNull();
+    expect(plain.querySelector(".lanstage-widget__updated")).toBeNull();
+    expect(plain.querySelector(".lanstage-widget__ticker-line")).toBeNull();
     const edited = draw(DEFAULT_TEMPLATES.announcement ?? [], {
       ...view,
       updated: true,
       ticker_line: "Pizza is here · At the desk",
     });
-    expect(edited.querySelector(".canccu-widget__updated")?.textContent).toBe("Updated");
-    expect(edited.querySelector(".canccu-widget__ticker-line")?.textContent).toBe(
+    expect(edited.querySelector(".lanstage-widget__updated")?.textContent).toBe("Updated");
+    expect(edited.querySelector(".lanstage-widget__ticker-line")?.textContent).toBe(
       "Pizza is here · At the desk",
     );
   });
@@ -63,7 +63,7 @@ describe("the player's default templates", () => {
   it("labels an announcement's ticker line Urgent or Updated instead of Info", () => {
     const t = (view: Record<string, unknown>) =>
       draw(DEFAULT_TEMPLATES.ticker ?? [], { text: "Semis in 15 min", ...view }).querySelector(
-        ".canccu-widget__label",
+        ".lanstage-widget__label",
       )?.textContent;
     expect(t({})).toBe("Info");
     expect(t({ urgent: true, source: "moments" })).toBe("Urgent");
@@ -74,24 +74,24 @@ describe("the player's default templates", () => {
   it("marks an urgent ticker line's label for the look", () => {
     const label = (view: Record<string, unknown>) =>
       draw(DEFAULT_TEMPLATES.ticker ?? [], { text: "Semis in 15 min", ...view }).querySelector(
-        ".canccu-widget__label",
+        ".lanstage-widget__label",
       );
-    expect(label({ urgent: true })?.querySelector(".canccu-widget__urgent")?.textContent).toBe(
+    expect(label({ urgent: true })?.querySelector(".lanstage-widget__urgent")?.textContent).toBe(
       "Urgent",
     );
-    expect(label({})?.querySelector(".canccu-widget__urgent")).toBeNull();
+    expect(label({})?.querySelector(".lanstage-widget__urgent")).toBeNull();
     expect(
-      label({ urgent: true, updated: true })?.querySelector(".canccu-widget__urgent"),
+      label({ urgent: true, updated: true })?.querySelector(".lanstage-widget__urgent"),
     ).toBeNull();
   });
 
   it("draws the Wi-Fi name and its password each as a part the look keeps on one line (#546)", () => {
     const view = { wifi: { ssid: "demo-guest", password: "lan-party-2026", note: null } };
     const box = draw(DEFAULT_TEMPLATES.venue_info ?? [], view);
-    expect(box.querySelector(".canccu-widget__name")?.textContent).toBe("demo-guest");
-    const password = box.querySelector(".canccu-widget__password");
+    expect(box.querySelector(".lanstage-widget__name")?.textContent).toBe("demo-guest");
+    const password = box.querySelector(".lanstage-widget__password");
     expect(password?.textContent).toBe("lan-party-2026");
-    expect(password?.classList.contains("canccu-widget__meta")).toBe(true);
+    expect(password?.classList.contains("lanstage-widget__meta")).toBe(true);
   });
 
   // contracts/screen.md, Widgets: the food box lists every order (#643, D2) and leads with the
@@ -110,13 +110,13 @@ describe("the player's default templates", () => {
       big_text: "18:30",
       orders,
     });
-    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("Food");
-    const lead = box.querySelector(".canccu-widget__lead");
-    expect(lead?.querySelector(".canccu-widget__label")?.textContent).toBe("Open · closes");
-    expect(lead?.querySelector(".canccu-widget__big")?.textContent).toBe("18:30");
+    expect(box.querySelector(".lanstage-widget__title")?.textContent).toBe("Food");
+    const lead = box.querySelector(".lanstage-widget__lead");
+    expect(lead?.querySelector(".lanstage-widget__label")?.textContent).toBe("Open · closes");
+    expect(lead?.querySelector(".lanstage-widget__big")?.textContent).toBe("18:30");
     // The look hides the first row's status after a lead, which says it (rail.css).
-    expect(lead?.nextElementSibling?.className).toBe("canccu-widget__row");
-    const rows = [...box.querySelectorAll(".canccu-widget__row")].map((r) => r.textContent);
+    expect(lead?.nextElementSibling?.className).toBe("lanstage-widget__row");
+    const rows = [...box.querySelectorAll(".lanstage-widget__row")].map((r) => r.textContent);
     expect(rows).toEqual([
       "Demo PizzeriaOpen · closes 18:30 · 9 pizzas",
       "Demo TrattoriaOn the way · about 19:31",
@@ -127,17 +127,17 @@ describe("the player's default templates", () => {
       big_text: null,
       orders,
     });
-    expect(quiet.querySelector(".canccu-widget__lead")).toBeNull();
+    expect(quiet.querySelector(".lanstage-widget__lead")).toBeNull();
     const claim = draw(DEFAULT_TEMPLATES.food_status ?? [], {
       state: "placed",
       pizzeria_name: "Demo Pizzeria",
       target_at: "2026-01-01T18:30:00Z",
     });
-    expect(claim.querySelector(".canccu-widget__headline")?.textContent).toBe("Demo Pizzeria");
+    expect(claim.querySelector(".lanstage-widget__headline")?.textContent).toBe("Demo Pizzeria");
     expect(claim.textContent).not.toContain("placed");
     expect(claim.querySelector("time")).toBeNull();
-    expect(claim.querySelectorAll(".canccu-widget__row")).toHaveLength(0);
-    expect(claim.querySelector(".canccu-widget__kicker")).toBeNull();
+    expect(claim.querySelectorAll(".lanstage-widget__row")).toHaveLength(0);
+    expect(claim.querySelector(".lanstage-widget__kicker")).toBeNull();
   });
 
   // contracts/screen.md, Trend arrows (#416): the direction in the class, no arrow without one.
@@ -149,14 +149,14 @@ describe("the player's default templates", () => {
       online_trend: "up",
       in_voice_trend: "down",
     });
-    const trends = [...stats.querySelectorAll(".canccu-widget__stats .canccu-widget__trend")].map(
+    const trends = [...stats.querySelectorAll(".lanstage-widget__stats .lanstage-widget__trend")].map(
       (e) => e.className,
     );
     expect(trends).toEqual([
-      "canccu-widget__trend canccu-widget__trend--up",
-      "canccu-widget__trend canccu-widget__trend--down",
+      "lanstage-widget__trend lanstage-widget__trend--up",
+      "lanstage-widget__trend lanstage-widget__trend--down",
     ]);
-    expect(stats.querySelector(".canccu-widget__big")?.textContent).toBe("218");
+    expect(stats.querySelector(".lanstage-widget__big")?.textContent).toBe("218");
     const playing = draw(DEFAULT_TEMPLATES.now_playing ?? [], {
       available: true,
       games: [
@@ -164,9 +164,9 @@ describe("the player's default templates", () => {
         { game_id: "g_2", name: "Demo Racer", players: 23 },
       ],
     });
-    const rows = [...playing.querySelectorAll(".canccu-widget__row")];
-    expect(rows.map((r) => r.querySelector(".canccu-widget__trend")?.className ?? null)).toEqual([
-      "canccu-widget__trend canccu-widget__trend--flat",
+    const rows = [...playing.querySelectorAll(".lanstage-widget__row")];
+    expect(rows.map((r) => r.querySelector(".lanstage-widget__trend")?.className ?? null)).toEqual([
+      "lanstage-widget__trend lanstage-widget__trend--flat",
       null,
     ]);
     // The games not listed and the activities that match no game: counted, never named.
@@ -175,10 +175,10 @@ describe("the player's default templates", () => {
       games: [{ game_id: "g_1", name: "Demo Game", players: 41 }],
       others: { players: 11 },
     });
-    const last = [...others.querySelectorAll(".canccu-widget__row")].at(-1);
-    expect(last?.className).toBe("canccu-widget__row canccu-widget__row--others");
+    const last = [...others.querySelectorAll(".lanstage-widget__row")].at(-1);
+    expect(last?.className).toBe("lanstage-widget__row lanstage-widget__row--others");
     expect(last?.textContent).toBe("Other games11");
-    expect(draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [] }).querySelector(".canccu-widget__row--others")).toBeNull(); // prettier-ignore
+    expect(draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [] }).querySelector(".lanstage-widget__row--others")).toBeNull(); // prettier-ignore
     // The busy voice rooms, each by name with its count (mockup 12).
     const voice = draw(DEFAULT_TEMPLATES.voice_rooms ?? [], {
       rooms: [
@@ -186,15 +186,15 @@ describe("the player's default templates", () => {
         { name: "Match 3 · Team A", member_count: 5 },
       ],
     });
-    expect(voice.querySelector(".canccu-widget__title")?.textContent).toBe("Voice rooms");
-    expect([...voice.querySelectorAll(".canccu-widget__row")].map((r) => r.textContent)).toEqual([
+    expect(voice.querySelector(".lanstage-widget__title")?.textContent).toBe("Voice rooms");
+    expect([...voice.querySelectorAll(".lanstage-widget__row")].map((r) => r.textContent)).toEqual([
       "Lobby14",
       "Match 3 · Team A5",
     ]);
     // A value that is not a direction never adds a class of its own.
     const odd = draw(DEFAULT_TEMPLATES.stats ?? [], { online: 1, online_trend: "up x" });
-    expect(odd.querySelector(".canccu-widget__trend")?.className).toBe(
-      "canccu-widget__trend canccu-widget__trend--upx",
+    expect(odd.querySelector(".lanstage-widget__trend")?.className).toBe(
+      "lanstage-widget__trend lanstage-widget__trend--upx",
     );
   });
 
@@ -206,22 +206,22 @@ describe("the player's default templates", () => {
       scale: [{ value: 15 }, { value: 10 }, { value: 5 }, { value: 0 }],
       points: [{ time_text: "14:00", value: 14, level: 9, tick_text: "14:00" }],
     });
-    expect(graph.querySelector(".canccu-widget__title")?.textContent).toBe("Online · 24 h");
+    expect(graph.querySelector(".lanstage-widget__title")?.textContent).toBe("Online · 24 h");
     expect(graph.textContent).not.toContain("peak");
-    expect(graph.querySelectorAll(".canccu-widget__gridline")).toHaveLength(4);
+    expect(graph.querySelectorAll(".lanstage-widget__gridline")).toHaveLength(4);
   });
 
   // #918: Playing now's title stands first, and a box drawn with nobody playing says so.
   it("says nobody is playing when Playing now has no game to list", () => {
     const empty = draw(DEFAULT_TEMPLATES.now_playing ?? [], { empty: true });
-    expect(empty.querySelector(".canccu-widget__title")?.textContent).toBe("Playing now");
-    expect(empty.querySelector(".canccu-widget__empty")?.textContent).toBe(
+    expect(empty.querySelector(".lanstage-widget__title")?.textContent).toBe("Playing now");
+    expect(empty.querySelector(".lanstage-widget__empty")?.textContent).toBe(
       "Nobody is playing right now",
     );
     const others = draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [], others: { players: 6 } }); // prettier-ignore
-    expect(others.querySelector(".canccu-widget__empty")).toBeNull();
+    expect(others.querySelector(".lanstage-widget__empty")).toBeNull();
     const one = draw(DEFAULT_TEMPLATES.now_playing ?? [], { games: [{ name: "Demo Game", players: 3 }] }); // prettier-ignore
-    expect(one.querySelector(".canccu-widget__empty")).toBeNull();
+    expect(one.querySelector(".lanstage-widget__empty")).toBeNull();
   });
 
   // Sheet 10, Right now: online, in voice and checked in, each peak under its number.
@@ -234,19 +234,19 @@ describe("the player's default templates", () => {
       online_peak: { count: 231, at: "2026-11-20T23:30:00Z", time_text: "01:30" },
       in_voice_peak: { count: 64, at: "2026-11-20T21:00:00Z", time_text: "23:00" },
     });
-    const stats = [...full.querySelectorAll(".canccu-widget__stat")].map((s) => s.textContent);
+    const stats = [...full.querySelectorAll(".lanstage-widget__stat")].map((s) => s.textContent);
     expect(stats).toEqual([
       "218onlinepeak 231 · 01:30",
       "38in voicepeak 64 · 23:00",
       "164checked in",
     ]);
-    expect(full.querySelector(".canccu-widget__still")?.textContent).toBe("218 still online");
+    expect(full.querySelector(".lanstage-widget__still")?.textContent).toBe("218 still online");
     // Before the bot counts, only the check-ins: no empty labels, and no line for Ambient.
     const arrivals = draw(DEFAULT_TEMPLATES.stats ?? [], { checked_in: 0 });
     expect(
-      [...arrivals.querySelectorAll(".canccu-widget__stat")].map((s) => s.textContent),
+      [...arrivals.querySelectorAll(".lanstage-widget__stat")].map((s) => s.textContent),
     ).toEqual(["0checked in"]);
-    expect(arrivals.querySelector(".canccu-widget__still")).toBeNull();
+    expect(arrivals.querySelector(".lanstage-widget__still")).toBeNull();
   });
 
   // Change 6: the wall of five tiles, the lead first with its caption, and the pop over it.
@@ -254,20 +254,20 @@ describe("the player's default templates", () => {
     const tile = (id: string) => ({ url: `/f/${id}.jpg`, caption: id, author_name: null });
     const view = { ...tile("a"), featured: false, tiles: ["a", "b", "c", "d", "e"].map(tile) };
     const wall = draw(DEFAULT_TEMPLATES.photo ?? [], view);
-    const srcs = [...wall.querySelectorAll(".canccu-widget__tile img")].map((i) =>
+    const srcs = [...wall.querySelectorAll(".lanstage-widget__tile img")].map((i) =>
       i.getAttribute("src"),
     );
     expect(srcs).toEqual(["/f/a.jpg", "/f/b.jpg", "/f/c.jpg", "/f/d.jpg", "/f/e.jpg"]);
-    expect(wall.querySelector(".canccu-widget__pop")).toBeNull();
+    expect(wall.querySelector(".lanstage-widget__pop")).toBeNull();
     const pop = draw(DEFAULT_TEMPLATES.photo ?? [], {
       ...view,
       featured: true,
       author_name: "Sam",
     });
-    expect(pop.querySelector(".canccu-widget__pop img")?.getAttribute("src")).toBe("/f/a.jpg");
+    expect(pop.querySelector(".lanstage-widget__pop img")?.getAttribute("src")).toBe("/f/a.jpg");
     // The pop is the frame's print (#1184, r5-05): the caption, then who sent it.
-    expect(pop.querySelector(".canccu-widget__pop figcaption")?.textContent).toBe("a");
-    expect(pop.querySelector(".canccu-widget__pop .canccu-widget__pop-by")?.textContent).toBe("sent by Sam"); // prettier-ignore
+    expect(pop.querySelector(".lanstage-widget__pop figcaption")?.textContent).toBe("a");
+    expect(pop.querySelector(".lanstage-widget__pop .lanstage-widget__pop-by")?.textContent).toBe("sent by Sam"); // prettier-ignore
   });
 
   it("puts the countdown's target in a <time> the player keeps counting", () => {
@@ -277,7 +277,7 @@ describe("the player's default templates", () => {
       ends_text: null,
     });
     expect(box.textContent).toContain("Semis start in");
-    expect(box.querySelector("time.canccu-widget__big")?.getAttribute("datetime")).toBe(
+    expect(box.querySelector("time.lanstage-widget__big")?.getAttribute("datetime")).toBe(
       "2026-01-01T19:30:00Z",
     );
   });

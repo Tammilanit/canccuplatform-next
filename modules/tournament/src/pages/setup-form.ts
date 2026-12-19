@@ -4,8 +4,8 @@
  * The bracket preview sits inside the Format section, with "N signed up so far" at its top right.
  */
 import type { FastifyRequest } from "fastify";
-import { button, field, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, field, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { CatalogueGame } from "../games.js";
 import type { PointsTable, SessionRow } from "../types.js";
 import { segment, sizeBlock } from "./setup-format.js";
@@ -37,10 +37,10 @@ export function fromLocal(v: string | null, zone: string): string | null {
 
 const opt = (v: string, label: string) => ({ value: v, label });
 const dt = (name: string, label: string, value: string, required = false) =>
-  html`<label class="canccu-field"
-    ><span class="canccu-field__label">${label}</span
+  html`<label class="lanstage-field"
+    ><span class="lanstage-field__label">${label}</span
     ><input
-      class="canccu-input"
+      class="lanstage-input"
       type="datetime-local"
       name="${name}"
       ${required ? html`required` : ""}
@@ -156,7 +156,7 @@ function formatSection(i: FormInput): Html {
       <p class="trn-sub">The final, best of</p>
       ${best("final_best_of", st?.final_best_of)}
     </div>
-    <div class="canccu-cluster" data-for="team_best_of_n">
+    <div class="lanstage-cluster" data-for="team_best_of_n">
       ${field({ name: "third_place", label: "Third-place match", type: "checkbox", value: st?.third_place ?? false })}
       ${field({ name: "reset_final", label: "A second final if the losers' side wins", type: "checkbox", value: st?.reset_final ?? false })}
     </div>
@@ -190,8 +190,8 @@ export function sessionForm(i: FormInput): Html {
         ${field({ name: "where", label: "Where", value: s?.place ?? "", options: [opt("", "No place set"), ...known.map((p) => opt(p, p))] })}
         ${field({ name: "where_new", label: "Or a new place", value: "" })}
       </fieldset>
-      <div class="canccu-cluster">
-        ${button({ label: s === null ? "Add the session" : "Save" })}${s === null ? html`<a class="canccu-button canccu-button--ghost" href="/tournament/crew">Cancel</a>` : ""}
+      <div class="lanstage-cluster">
+        ${button({ label: s === null ? "Add the session" : "Save" })}${s === null ? html`<a class="lanstage-button lanstage-button--ghost" href="/tournament/crew">Cancel</a>` : ""}
       </div>
       ${s === null ? html`<p class="trn-hint">Adding a session puts it on the run of show and schedules its steps: nobody has to start them.</p>` : ""}`,
   );

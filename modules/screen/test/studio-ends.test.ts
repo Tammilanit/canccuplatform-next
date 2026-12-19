@@ -39,7 +39,7 @@ beforeAll(async () => {
       <button type="submit">Freeze</button>
     </form>`;
   Object.assign(win, {
-    canccuStudio: {
+    lanstageStudio: {
       api: (method: string, url: string, body: Record<string, unknown>) => {
         calls.push({ method, url, body });
         return Promise.resolve({ ok: true, status: 200, data: {} });

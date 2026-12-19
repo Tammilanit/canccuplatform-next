@@ -13,7 +13,7 @@ const screen = new ServiceIdentity({ module: "screen", key: KEY });
 function checker(): RightsChecker {
   const fake = new FakeAdmin();
   fake.answer = (req) =>
-    jsonResponse(200, sessionBody(req.cookie === "canccu_session=s1" ? ["pizza.orders.read"] : []));
+    jsonResponse(200, sessionBody(req.cookie === "lanstage_session=s1" ? ["pizza.orders.read"] : []));
   return new RightsChecker(fake.client());
 }
 
@@ -110,7 +110,7 @@ describe("Fastify service identity", () => {
     ]);
     res = await a.inject({ url: "/api/admin/orders", headers: screen.headers("admin") });
     expect(res.statusCode).toBe(401);
-    res = await a.inject({ url: "/api/admin/orders", headers: { cookie: "canccu_session=s1" } });
+    res = await a.inject({ url: "/api/admin/orders", headers: { cookie: "lanstage_session=s1" } });
     expect([res.statusCode, res.json()]).toEqual([200, { caller: null, user: "u1" }]);
   });
 });
@@ -170,7 +170,7 @@ describe("Web adapter security", () => {
     expect(await res.json()).toEqual({ caller: "pizza", user: null });
     res = await call("/api/admin/orders", { headers: screen.headers("pizza") });
     expect(res.status).toBe(403);
-    res = await call("/api/admin/orders", { headers: { cookie: "canccu_session=s1" } });
+    res = await call("/api/admin/orders", { headers: { cookie: "lanstage_session=s1" } });
     expect(await res.json()).toEqual({ caller: null, user: "u1" });
   });
 });

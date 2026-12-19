@@ -10,11 +10,11 @@
 # - event-seed copies events/demo/ into the demo tenant's event folder of the files volume
 #   (/files/demo/admin/event), owned by the modules' user (65534, see files-init), before admin
 #   starts.
-# - fake-discord (canccu_kit.testing.discord) stands in for Discord: the bot's shared client
+# - fake-discord (lanstage_kit.testing.discord) stands in for Discord: the bot's shared client
 #   connects to it, so the bot is healthy and its stack tests run without a real guild or token.
 # - session-stub stands in for Discord sign-in, which CI cannot run: the rights checks of admin,
 #   screen, theming, agenda, notify, moments, pizza, bot, tenants and games ask it, not admin, for GET
-#   /api/admin/session. The cookie canccu_session=demo-ci is a session with every admin right,
+#   /api/admin/session. The cookie lanstage_session=demo-ci is a session with every admin right,
 #   screen's content, device (read, pair, write), ticker and zone rights (the push latency test
 #   pairs a screen and changes the ticker; the screenshots set the demo zones up and show the Screen
 #   studio; the Theme studio's screen preview reads a zone's screens to draw it with the draft's
@@ -24,13 +24,13 @@
 #   (the moment latency check starts a crew spotlight; the screenshots show On air, Priorities and
 #   History), which scripts/demo-screenshots shows. Holding rights makes it a member for tenants, so the Screen
 #   studio's Content page reads the event's storage use; it holds no tenants right and is no event
-#   admin, so tenants takes no change from it. The cookie canccu_session=demo-no-role is the
+#   admin, so tenants takes no change from it. The cookie lanstage_session=demo-no-role is the
 #   signed-in person without a role that scripts/demo-screenshots-front.sql adds to admin: the stub
 #   answers it as admin would, so another module's page sends it to "No role yet" rather than to
 #   sign in, which admin would send straight back (a redirect loop only this stub could cause). The
-#   cookies canccu_session=demo-player-1 to -3 are Players 1–3 (u_demo_01–03), signed in without a
+#   cookies lanstage_session=demo-player-1 to -3 are Players 1–3 (u_demo_01–03), signed in without a
 #   role: the pizza shots' order has their pizzas, so its money shows people who owe the holder and
-#   Paid ticks (#704). The cookie canccu_session=demo-event-admin holds demo-ci's rights and the
+#   Paid ticks (#704). The cookie lanstage_session=demo-event-admin holds demo-ci's rights and the
 #   tenants rights the Event page edits with (event, venue info, flags), so the screenshots show
 #   its sections as forms (#782); it is granted rights, not the event-admin role. Any other cookie
 #   is 401 not_signed_in. Every other path goes on to admin, so the modules still read their
@@ -47,9 +47,9 @@ services:
     image: postgres:17.11-alpine
     environment:
       PGHOST: postgres
-      PGUSER: canccu
-      PGDATABASE: canccu
-      PGPASSWORD: ${POSTGRES_PASSWORD:-canccu-local-only}
+      PGUSER: lanstage
+      PGDATABASE: lanstage
+      PGPASSWORD: ${POSTGRES_PASSWORD:-lanstage-local-only}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -76,9 +76,9 @@ services:
 
   tenants:
     environment:
-      CANCCU_PLATFORM_DOMAIN: localhost
-      CANCCU_SUPERADMIN_HOSTNAME: superadmin.localhost  # never a tenant's, as admin's (#1301)
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_PLATFORM_DOMAIN: localhost
+      LANSTAGE_SUPERADMIN_HOSTNAME: superadmin.localhost  # never a tenant's, as admin's (#1301)
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
@@ -112,7 +112,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        cat > /etc/caddy/Caddyfile <<'CANCCU_CADDYFILE'
+        cat > /etc/caddy/Caddyfile <<'LANSTAGE_CADDYFILE'
         {
         	auto_https off
         	admin off
@@ -123,7 +123,7 @@ services:
         :8080 {
         	@demo {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-ci(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-ci(;|$$)
         	}
         	handle @demo {
         		header Content-Type application/json
@@ -131,7 +131,7 @@ services:
         	}
         	@event_admin {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-event-admin(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-event-admin(;|$$)
         	}
         	handle @event_admin {
         		header Content-Type application/json
@@ -139,7 +139,7 @@ services:
         	}
         	@no_role {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-no-role(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-no-role(;|$$)
         	}
         	handle @no_role {
         		header Content-Type application/json
@@ -147,7 +147,7 @@ services:
         	}
         	@player_1 {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-player-1(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-player-1(;|$$)
         	}
         	handle @player_1 {
         		header Content-Type application/json
@@ -155,7 +155,7 @@ services:
         	}
         	@player_2 {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-player-2(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-player-2(;|$$)
         	}
         	handle @player_2 {
         		header Content-Type application/json
@@ -163,7 +163,7 @@ services:
         	}
         	@player_3 {
         		path /api/admin/session
-        		header_regexp Cookie (^|;\s*)canccu_session=demo-player-3(;|$$)
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-player-3(;|$$)
         	}
         	handle @player_3 {
         		header Content-Type application/json
@@ -177,7 +177,7 @@ services:
         		reverse_proxy admin:8080
         	}
         }
-        CANCCU_CADDYFILE
+        LANSTAGE_CADDYFILE
         exec caddy run --adapter caddyfile --config /etc/caddy/Caddyfile
     tmpfs:
       - /data
@@ -193,17 +193,17 @@ services:
 
   admin:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
       # The superadmin hostname's sign-in page for the screenshots (#1301). They run in Caddy's
       # network namespace, so Caddy forwards the loopback, which stands in for the tailnet here
       # beside Tailscale's own prefixes (the stack smoke's tailnet client); its calls through Caddy
       # come from Docker's gateway and stay off it. Both loopbacks: Chromium opens *.localhost on
       # ::1. The Discord client is a placeholder: the page needs one to offer Discord, and no shot
       # goes through to Discord.
-      CANCCU_SUPERADMIN_HOSTNAME: superadmin.localhost
-      CANCCU_TAILSCALE_CIDRS: 100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128
-      CANCCU_DISCORD_CLIENT_ID: "100000000000000009"
-      CANCCU_DISCORD_CLIENT_SECRET: placeholder-client-secret-ci-only-never-a-real-one
+      LANSTAGE_SUPERADMIN_HOSTNAME: superadmin.localhost
+      LANSTAGE_TAILSCALE_CIDRS: 100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128
+      LANSTAGE_DISCORD_CLIENT_ID: "100000000000000009"
+      LANSTAGE_DISCORD_CLIENT_SECRET: placeholder-client-secret-ci-only-never-a-real-one
     depends_on:
       event-seed:
         condition: service_completed_successfully
@@ -214,45 +214,45 @@ services:
 
   screen:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
       # A restricted event's admin paths answer only from the venue or Tailscale. The tests' calls to
       # the published port reach Caddy from the Docker network's gateway, an address of Docker's
       # default pools, so those pools stand in for Tailscale here. A daemon with its own
       # `default-address-pools` gets 403 on the screen tests: add its pools here when running them.
-      CANCCU_TAILSCALE_CIDRS: 172.16.0.0/12,192.168.0.0/16
+      LANSTAGE_TAILSCALE_CIDRS: 172.16.0.0/12,192.168.0.0/16
     depends_on:
       session-stub:
         condition: service_healthy
 
   theming:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
 
   agenda:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
 
   notify:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
 
   moments:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
 
-  # Discord for the stack tests (#121): canccu_kit.testing.discord as a container, REST and
+  # Discord for the stack tests (#121): lanstage_kit.testing.discord as a container, REST and
   # gateway, seeded with the shared application below and one guild. Fixed fake values, as the
   # fake accepts nothing else and holds nothing real; a real install never runs it.
   fake-discord:
@@ -260,10 +260,10 @@ services:
       context: ..
       dockerfile: packages/kit-py/Dockerfile.fake-discord
     environment: &fake-discord-app
-      CANCCU_BOT_APPLICATION_ID: "100000000000000002"
-      CANCCU_BOT_TOKEN: fake-shared-bot-token-for-the-ci-stack-only-never-a-real-one
-      CANCCU_BOT_CLIENT_SECRET: fake-shared-client-secret-ci-only
-      CANCCU_FAKE_DISCORD_GATEWAY_URL: ws://fake-discord:8080/gateway
+      LANSTAGE_BOT_APPLICATION_ID: "100000000000000002"
+      LANSTAGE_BOT_TOKEN: fake-shared-bot-token-for-the-ci-stack-only-never-a-real-one
+      LANSTAGE_BOT_CLIENT_SECRET: fake-shared-client-secret-ci-only
+      LANSTAGE_FAKE_DISCORD_GATEWAY_URL: ws://fake-discord:8080/gateway
     healthcheck:
       test:
         - CMD
@@ -279,11 +279,11 @@ services:
   bot:
     environment:
       <<: *fake-discord-app
-      CANCCU_ADMIN_URL: http://session-stub:8080
-      CANCCU_DISCORD_API_URL: http://fake-discord:8080/api/v10
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_DISCORD_API_URL: http://fake-discord:8080/api/v10
       # The bind's callback answers on the demo host, as on an IP-mode stack whose public origin
       # is its one host, so the screenshots reach its result page.
-      CANCCU_PUBLIC_URL: http://demo.localhost
+      LANSTAGE_PUBLIC_URL: http://demo.localhost
     depends_on:
       session-stub:
         condition: service_healthy
@@ -292,9 +292,9 @@ services:
 
   pizza:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
       # The AI reader's fake: CI reads receipts and menus without calling the provider (#644).
-      CANCCU_PIZZA_READER: fake
+      LANSTAGE_PIZZA_READER: fake
     depends_on:
       session-stub:
         condition: service_healthy
@@ -302,7 +302,7 @@ services:
   # The crew page's buttons reach matches as the person pressing them, so both ask the stub.
   matches:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
     depends_on:
       session-stub:
         condition: service_healthy
@@ -313,21 +313,21 @@ services:
   # games asks the stub, as tournament does below.
   games:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
-      CANCCU_GAMES_LIST_FILE: /repo/events/demo/games-list.json
-      CANCCU_GAMES_SHOT_STATES: "1"
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_GAMES_LIST_FILE: /repo/events/demo/games-list.json
+      LANSTAGE_GAMES_SHOT_STATES: "1"
     depends_on:
       session-stub:
         condition: service_healthy
 
   tournament:
     environment:
-      CANCCU_ADMIN_URL: http://session-stub:8080
+      LANSTAGE_ADMIN_URL: http://session-stub:8080
       # The score-screen reader's demo fake: CI reads every score screen as the demo cup's, without
       # calling the provider (compose.yml's `fake` would hand an unknown picture to it).
-      CANCCU_TOURNAMENT_READER: demo
+      LANSTAGE_TOURNAMENT_READER: demo
       # Game art's fake (#1039): every session's art is a Steam header read as one placeholder.
-      CANCCU_TOURNAMENT_ART: fake
+      LANSTAGE_TOURNAMENT_ART: fake
     depends_on:
       session-stub:
         condition: service_healthy

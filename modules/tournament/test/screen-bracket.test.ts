@@ -1,7 +1,7 @@
 // Where a bracket match sits and where its sides go, as the reveal's frames name them (#1090;
 // s1-redesign 08t1: "Demo Arena 2v2 · Upper round 1 · Match 1", "→ upper semi-final · Team
 // Charlie drops to the lower bracket"), from the core's own formats.
-import { build_format } from "@canccu/tourney-core";
+import { build_format } from "@lanstage/tourney-core";
 import { describe, expect, test } from "vitest";
 import { bracketLate, bracketSpot } from "../src/screen-bracket.js";
 import type { RunMatch, RunView } from "../src/types.js";

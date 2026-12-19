@@ -3,8 +3,8 @@
  * entries take Discord's new names, aliases and Steam sku. An organiser's own name stays (it is
  * kept apart and wins in every read).
  */
-import { withTenant } from "@canccu/kit";
-import type { Outbox } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Outbox } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { refreshList } from "./list.js";
 import type { ListSource, RefreshResult } from "./list.js";

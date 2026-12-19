@@ -1,6 +1,6 @@
 /** Reading a run whole, and the small writes many places share. */
 import { randomUUID } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type {
   Entrant,
   GameRow,

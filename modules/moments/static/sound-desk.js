@@ -223,7 +223,7 @@
         button,
         el("span", "moments-player__title", title),
         wave(input.value),
-        el("span", "moments-player__length canccu-num", `${(Number(length) / 1000).toFixed(1)} s`),
+        el("span", "moments-player__length lanstage-num", `${(Number(length) / 1000).toFixed(1)} s`),
         remove,
       );
       li.append(player);
@@ -232,7 +232,7 @@
     };
     const toChip = (li, input) => {
       const { title, url, length } = li.dataset;
-      const label = el("label", "canccu-chip");
+      const label = el("label", "lanstage-chip");
       Object.assign(label.dataset, { title, url, length });
       input.removeAttribute("aria-label");
       label.append(input, document.createTextNode(`+ ${title}`));

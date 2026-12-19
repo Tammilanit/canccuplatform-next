@@ -18,7 +18,7 @@ export interface Part {
 }
 
 // The theme schema's region id: a part id that fails it could not be named in a zone or a
-// `canccu-region--<id>` class, so such a region is not split.
+// `lanstage-region--<id>` class, so such a region is not split.
 const REGION_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 export const isHubQr = (entry: WidgetEntry): boolean =>

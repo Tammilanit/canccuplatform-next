@@ -8,8 +8,8 @@
  * reader stops on a refused key or an empty account (item 11).
  */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { body, eventArchived, tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { NO_FACTS, authorize } from "./policy.js";
@@ -56,7 +56,7 @@ async function readsSince(c: SqlClient, day: string, billed: boolean): Promise<n
 
 const lockReads = (c: SqlClient) =>
   c.query(
-    `SELECT pg_advisory_xact_lock(hashtext(current_setting('canccu.tenant') || ':pizza-reads'))`,
+    `SELECT pg_advisory_xact_lock(hashtext(current_setting('lanstage.tenant') || ':pizza-reads'))`,
     [],
   );
 

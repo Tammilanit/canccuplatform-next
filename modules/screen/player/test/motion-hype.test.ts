@@ -4,7 +4,7 @@
  * effects the hype lets through within the level, and the level that changes only at a turn.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { motionStyleOf } from "@canccu/ui";
+import { motionStyleOf } from "@lanstage/ui";
 import { CHANGE_FADE_MS, CHANGE_HOLD_MS } from "../src/change-glow.js";
 import { LevelGate } from "../src/level-gate.js";
 import { MotionLayer, SPOTLIGHT_GAP_MS } from "../src/motion.js";
@@ -16,9 +16,9 @@ const T0 = Date.parse("2026-06-01T20:00:00Z");
 function stage(inner: string, type = "stats"): { root: HTMLElement; box: HTMLElement } {
   const root = document.createElement("main");
   const region = document.createElement("div");
-  region.className = "canccu-region";
+  region.className = "lanstage-region";
   const box = document.createElement("div");
-  box.className = `canccu-widget canccu-widget--${type} canccu-is-active`;
+  box.className = `lanstage-widget lanstage-widget--${type} lanstage-is-active`;
   box.innerHTML = inner;
   region.append(box);
   root.append(region);
@@ -38,8 +38,8 @@ describe("the change glow", () => {
   });
 
   const glow = (box: HTMLElement) =>
-    box.classList.contains("canccu-changed")
-      ? Number(box.style.getPropertyValue("--canccu-changed"))
+    box.classList.contains("lanstage-changed")
+      ? Number(box.style.getPropertyValue("--lanstage-changed"))
       : 0;
 
   for (const level of ["none", "calm", "lively", "party"] as Level[]) {
@@ -55,7 +55,7 @@ describe("the change glow", () => {
       layer.apply(root, level, STYLE, T0 + 1000 + CHANGE_HOLD_MS + CHANGE_FADE_MS / 2);
       expect(glow(box)).toBeCloseTo(0.5, 2);
       layer.apply(root, level, STYLE, T0 + 1000 + CHANGE_HOLD_MS + CHANGE_FADE_MS);
-      expect(box.classList.contains("canccu-changed")).toBe(false);
+      expect(box.classList.contains("lanstage-changed")).toBe(false);
     });
   }
 
@@ -64,9 +64,9 @@ describe("the change glow", () => {
     layer.apply(root, "calm", STYLE, T0);
     box.innerHTML = "<b>13</b>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
-    box.className = "canccu-widget canccu-widget--stats canccu-is-active";
+    box.className = "lanstage-widget lanstage-widget--stats lanstage-is-active";
     layer.apply(root, "calm", STYLE, T0 + 2000);
-    expect(box.classList.contains("canccu-changed")).toBe(true);
+    expect(box.classList.contains("lanstage-changed")).toBe(true);
   });
 
   it("glows only for a change a new state brings, never for one the screen's clock makes", () => {
@@ -74,10 +74,10 @@ describe("the change glow", () => {
     layer.apply(root, "calm", STYLE, T0, undefined, 7);
     box.innerHTML = "<b>13</b>";
     layer.apply(root, "calm", STYLE, T0 + 1000, undefined, 7);
-    expect(box.classList.contains("canccu-changed")).toBe(false);
+    expect(box.classList.contains("lanstage-changed")).toBe(false);
     box.innerHTML = "<b>14</b>";
     layer.apply(root, "calm", STYLE, T0 + 2000, undefined, 8);
-    expect(box.classList.contains("canccu-changed")).toBe(true);
+    expect(box.classList.contains("lanstage-changed")).toBe(true);
   });
 
   it("never glows on the first draw or on a clock", () => {
@@ -85,7 +85,7 @@ describe("the change glow", () => {
     layer.apply(root, "lively", STYLE, T0);
     box.innerHTML = "<b>19:31</b>";
     layer.apply(root, "lively", STYLE, T0 + 60_000);
-    expect(box.classList.contains("canccu-changed")).toBe(false);
+    expect(box.classList.contains("lanstage-changed")).toBe(false);
   });
 
   // #1183: the tournament's updates are quiet, so its stage never glows after an update.
@@ -95,8 +95,8 @@ describe("the change glow", () => {
       layer.apply(root, level, STYLE, T0);
       box.innerHTML = "<b>13</b>";
       layer.apply(root, level, STYLE, T0 + 1000);
-      expect(box.classList.contains("canccu-changed")).toBe(false);
-      expect(box.querySelector("b")?.classList.contains("canccu-fx--roll")).toBe(level !== "none");
+      expect(box.classList.contains("lanstage-changed")).toBe(false);
+      expect(box.querySelector("b")?.classList.contains("lanstage-fx--roll")).toBe(level !== "none");
     });
   }
 });
@@ -117,9 +117,9 @@ describe("the effects the hype lets through", () => {
     layer.apply(root, "party", STYLE, T0, phase);
     box.innerHTML = "<b>13</b><i>Players</i>";
     layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, phase);
-    const fx = [...box.querySelectorAll(".canccu-fx-layer")].map((e) => e.className);
-    const moves = ["canccu-fx--pop", "canccu-fx--tilt"].filter((c) => box.classList.contains(c));
-    const rolls = box.querySelectorAll("b.canccu-fx--roll").length;
+    const fx = [...box.querySelectorAll(".lanstage-fx-layer")].map((e) => e.className);
+    const moves = ["lanstage-fx--pop", "lanstage-fx--tilt"].filter((c) => box.classList.contains(c));
+    const rolls = box.querySelectorAll("b.lanstage-fx--roll").length;
     root.remove();
     return [...fx, ...moves, ...(rolls > 0 ? ["roll"] : [])];
   }
@@ -127,10 +127,10 @@ describe("the effects the hype lets through", () => {
   it("rolls numbers when quiet, adds the sweep while building, and the pop while live", () => {
     expect(played("quiet")).toEqual(["roll"]);
     expect(played("after")).toEqual(["roll"]);
-    expect(played("building")).toEqual(["canccu-fx-layer canccu-fx-layer--sweep", "roll"]);
+    expect(played("building")).toEqual(["lanstage-fx-layer lanstage-fx-layer--sweep", "roll"]);
     expect(played("live")).toEqual([
-      "canccu-fx-layer canccu-fx-layer--sweep",
-      "canccu-fx--pop",
+      "lanstage-fx-layer lanstage-fx-layer--sweep",
+      "lanstage-fx--pop",
       "roll",
     ]);
     // A server that sends no hype: the level alone decides, as before.
@@ -145,11 +145,11 @@ describe("the effects the hype lets through", () => {
     layer.apply(root, "party", STYLE, T0, "live", 7);
     box.innerHTML = "<b>Doors open</b><time>Posted 3 min ago</time>";
     layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, "live", 7);
-    expect(box.querySelector(".canccu-fx-layer")).toBeNull();
-    expect(box.classList.contains("canccu-fx--pop") || box.classList.contains("canccu-fx--tilt")).toBe(false); // prettier-ignore
+    expect(box.querySelector(".lanstage-fx-layer")).toBeNull();
+    expect(box.classList.contains("lanstage-fx--pop") || box.classList.contains("lanstage-fx--tilt")).toBe(false); // prettier-ignore
     box.innerHTML = "<b>Doors open now</b><time>Posted 3 min ago</time>";
     layer.apply(root, "party", STYLE, T0 + 2 * SPOTLIGHT_GAP_MS, "live", 8);
-    expect(box.querySelector(".canccu-fx-layer--sweep")).not.toBeNull();
+    expect(box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
   });
 });
 

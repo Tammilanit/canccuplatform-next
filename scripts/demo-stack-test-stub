@@ -13,7 +13,7 @@
 stub_upgrade() {
   # shellcheck disable=SC2034  # $code is the caller's: no HTTP call here, so check names none
   code=
-  local project="canccu-stub-upgrade-$$" head="$TMP/stub-head.json" old="$TMP/stub-old.json" want ok
+  local project="lanstage-stub-upgrade-$$" head="$TMP/stub-head.json" old="$TMP/stub-old.json" want ok
   # The stub alone, no network of the stack's: its fixed subnet would overlap the running one's.
   # Not interpolated, so the stub's `$$` reach the copies as they are written in the file.
   "${COMPOSE[@]}" config --no-interpolate --format json > "$TMP/stack.json" 2> "$TMP/body" || return 1
@@ -26,7 +26,7 @@ stub_upgrade() {
   [ "$want" != "[]" ] || { echo "no rights for demo-ci found in the stub" > "$TMP/body"; return 1; }
   stub() { local f=$1; shift; docker compose -p "$project" -f "$f" "$@"; }
   ask() {
-    stub "$1" exec -T session-stub wget -q -O - --header "Cookie: canccu_session=demo-ci" \
+    stub "$1" exec -T session-stub wget -q -O - --header "Cookie: lanstage_session=demo-ci" \
       http://127.0.0.1:8080/api/admin/session > "$2"
   }
   ok=1

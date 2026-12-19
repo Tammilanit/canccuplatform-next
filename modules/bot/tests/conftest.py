@@ -1,7 +1,7 @@
 """The app against a real Postgres (RLS cannot be faked), with a fake admin session, a fake
 tenants module, the fake Discord and the lease, status and bind keys in memory.
 
-The tests that need Postgres skip unless CANCCU_DATABASE_URL is set; CI runs them in the
+The tests that need Postgres skip unless LANSTAGE_DATABASE_URL is set; CI runs them in the
 `module (bot)` job.
 """
 
@@ -16,22 +16,22 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import Bus, Health, Outbox, SecretBox, ServiceIdentity, TenantResolver
-from canccu_kit.access import TenantContext
-from canccu_kit.errors import MissingRight, NotSignedIn
-from canccu_kit.rights import Session, session_id_from_cookie
-from canccu_kit.testing import MemoryStreamStore, require_test_database_url
-from canccu_kit.testing.discord import FakeDiscord
+from lanstage_kit import Bus, Health, Outbox, SecretBox, ServiceIdentity, TenantResolver
+from lanstage_kit.access import TenantContext
+from lanstage_kit.errors import MissingRight, NotSignedIn
+from lanstage_kit.rights import Session, session_id_from_cookie
+from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
+from lanstage_kit.testing.discord import FakeDiscord
 from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys, connector
 
-from canccu_bot.app import create_app
-from canccu_bot.config import Hosts, SharedApp
-from canccu_bot.db import Db
-from canccu_bot.deps import Deps
-from canccu_bot.discord_api import DiscordApi
-from canccu_bot.status import StatusBoard
+from lanstage_bot.app import create_app
+from lanstage_bot.config import Hosts, SharedApp
+from lanstage_bot.db import Db
+from lanstage_bot.deps import Deps
+from lanstage_bot.discord_api import DiscordApi
+from lanstage_bot.status import StatusBoard
 
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 NOW = datetime(2026, 11, 27, 10, 0, tzinfo=UTC)
 SHARED_ID = "100000000000000002"
 API = "https://discord.test/api/v10"
@@ -88,7 +88,7 @@ class FakeRights:
         self.sessions[user_id] = Session(
             user_id, user_id, frozenset(rights), NOW + timedelta(1), superadmin
         )
-        return {"cookie": f"canccu_session={user_id}"}
+        return {"cookie": f"lanstage_session={user_id}"}
 
 
 @dataclass
@@ -165,7 +165,7 @@ def resolver(contexts: dict[str, TenantContext]) -> TenantResolver:
 @pytest.fixture
 async def db() -> AsyncIterator[Db]:
     if not URL:
-        pytest.skip("needs CANCCU_DATABASE_URL")
+        pytest.skip("needs LANSTAGE_DATABASE_URL")
     await require_test_database_url(URL)  # before connect: it migrates
     db = await Db.connect(URL)
     async with db.pool.acquire() as conn:  # the login role: RLS does not bind it

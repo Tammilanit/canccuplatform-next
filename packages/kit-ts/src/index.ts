@@ -1,4 +1,4 @@
-/** @canccu/kit: shared plumbing for LANstage modules (contracts/admin.md). */
+/** @lanstage/kit: shared plumbing for LANstage modules (contracts/admin.md). */
 export * from "./access.js";
 export * from "./admin.js";
 export * from "./bus.js";

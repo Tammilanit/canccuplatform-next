@@ -41,7 +41,7 @@ function state(display: Record<string, unknown>): ScreenState {
 let reduced = false;
 const host = { serverNow: () => Date.now(), reducedMotion: () => reduced };
 const shown = (root: HTMLElement) =>
-  [...root.querySelectorAll(".canccu-region--rail .canccu-widget__line")].map((l) => l.textContent);
+  [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__line")].map((l) => l.textContent);
 
 describe("the zone's smoothness", () => {
   beforeEach(() => {
@@ -67,11 +67,11 @@ describe("the zone's smoothness", () => {
   it("puts its factor and easing on the screen for the CSS, `smooth` while unset", () => {
     const root = new Screen(host).draw(state({}));
     const smooth = SMOOTHNESS.smooth;
-    expect(root.style.getPropertyValue("--canccu-smoothness")).toBe(String(smooth.factor));
-    expect(root.style.getPropertyValue("--canccu-smooth-ease")).toBe(smooth.ease);
+    expect(root.style.getPropertyValue("--lanstage-smoothness")).toBe(String(smooth.factor));
+    expect(root.style.getPropertyValue("--lanstage-smooth-ease")).toBe(smooth.ease);
     expect(root.dataset.smoothness).toBe("smooth");
     const quick = new Screen(host).draw(state({ smoothness: "quick" }));
-    expect(quick.style.getPropertyValue("--canccu-smoothness")).toBe("1");
+    expect(quick.style.getPropertyValue("--lanstage-smoothness")).toBe("1");
     expect(quick.dataset.smoothness).toBe("quick");
   });
 

@@ -5,8 +5,8 @@
  * hero, 92 px in a box, at 1920 × 1080), sorted by players; the games that do not fit fold into
  * one last row, "+N more games" with the players they hold.
  */
-import { layoutProblems } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Box } from "./box-fill-kit.js";
 import { inBox, poolEntry, start, stop } from "./box-fill-kit.js";
@@ -32,15 +32,15 @@ const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
     { entry: poolEntry("now_playing", games) },
     (page) =>
       page.evaluate(() => {
-        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
+        const el = document.querySelector<HTMLElement>(".lanstage-widget--now_playing");
         if (el === null) throw new Error("no Playing now");
         const count = (row: Element) =>
-          parseFloat(row.querySelector(".canccu-widget__meta")?.textContent ?? "") || 0;
-        const games = [...el.querySelectorAll<HTMLElement>(".canccu-widget__row:not(.canccu-widget__row--others)")]; // prettier-ignore
+          parseFloat(row.querySelector(".lanstage-widget__meta")?.textContent ?? "") || 0;
+        const games = [...el.querySelectorAll<HTMLElement>(".lanstage-widget__row:not(.lanstage-widget__row--others)")]; // prettier-ignore
         const shown = games.filter((r) => r.getClientRects().length > 0);
-        const more = el.querySelector<HTMLElement>(".canccu-widget__row--others");
+        const more = el.querySelector<HTMLElement>(".lanstage-widget__row--others");
         const visible = more !== null && more.getClientRects().length > 0;
-        const line = more?.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])");
+        const line = more?.querySelector<HTMLElement>(".lanstage-widget__folded:not([hidden])");
         // As test/stack/readability.mjs judges it: the line's box inside each ancestor that clips.
         const clippedBy = (e: HTMLElement) => {
           const r = e.getBoundingClientRect();
@@ -73,7 +73,7 @@ const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
         };
         return {
           rows: shown.map((r) => {
-            const name = r.querySelector<HTMLElement>(".canccu-widget__name");
+            const name = r.querySelector<HTMLElement>(".lanstage-widget__name");
             return {
               name: name?.textContent ?? "",
               height: r.getBoundingClientRect().height,
@@ -83,12 +83,12 @@ const drawn = (box: Box, games: number, css = ""): Promise<Drawn> =>
             };
           }),
           hidden: games.filter((r) => r.getClientRects().length === 0).map(count),
-          hiddenNames: games.filter((r) => r.getClientRects().length === 0).map((r) => r.querySelector(".canccu-widget__name")?.textContent ?? ""), // prettier-ignore
+          hiddenNames: games.filter((r) => r.getClientRects().length === 0).map((r) => r.querySelector(".lanstage-widget__name")?.textContent ?? ""), // prettier-ignore
           more: visible
             ? {
-                name: more.querySelector(".canccu-widget__name")?.textContent ?? "",
-                meta: more.querySelector(".canccu-widget__meta")?.textContent ?? "",
-                folded: more.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? "", // prettier-ignore
+                name: more.querySelector(".lanstage-widget__name")?.textContent ?? "",
+                meta: more.querySelector(".lanstage-widget__meta")?.textContent ?? "",
+                folded: more.querySelector<HTMLElement>(".lanstage-widget__folded:not([hidden])")?.textContent ?? "", // prettier-ignore
               }
             : null,
           over: el.scrollHeight > el.clientHeight + 1,
@@ -149,7 +149,7 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
   it("fits the folded line again when a wider web font arrives late", async () => {
     const wide = await readFile(new URL("../../theming/fonts/press-jersey/press-start-2p-400.woff2", import.meta.url)); // prettier-ignore
     const line = () =>
-      document.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])")?.textContent ?? ""; // prettier-ignore
+      document.querySelector<HTMLElement>(".lanstage-widget__folded:not([hidden])")?.textContent ?? ""; // prettier-ignore
     const d = await inBox(
       "Pulse hero",
       { entry: poolEntry("now_playing", 8) },
@@ -165,12 +165,12 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
         await page.waitForTimeout(100);
         await tick(page, 1000);
         const cut = await page.evaluate(() => {
-          const el = document.querySelector<HTMLElement>(".canccu-widget__folded:not([hidden])");
+          const el = document.querySelector<HTMLElement>(".lanstage-widget__folded:not([hidden])");
           return el !== null && el.scrollWidth > el.clientWidth + 1;
         });
         return { before, after: await page.evaluate(line), cut };
       },
-      '.canccu-widget__folded{font-family:"t-late",sans-serif}',
+      '.lanstage-widget__folded{font-family:"t-late",sans-serif}',
     );
     expect(d.before, "the fallback face holds more names").not.toBe(d.after);
     expect(d.cut, `"${d.after}" whole in the wide face`).toBe(false);
@@ -195,8 +195,8 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
       { entry },
       (page) =>
         page.evaluate(() => {
-          const avatar = document.querySelector(".canccu-widget__avatar");
-          const body = getComputedStyle(document.documentElement).getPropertyValue("--canccu-font-body"); // prettier-ignore
+          const avatar = document.querySelector(".lanstage-widget__avatar");
+          const body = getComputedStyle(document.documentElement).getPropertyValue("--lanstage-font-body"); // prettier-ignore
           const probe = document.createElement("span");
           probe.style.fontFamily = body;
           document.body.append(probe);
@@ -216,12 +216,12 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     entry.view.others = { players: 30, game_count: 8 };
     const d = await inBox("Dashboard box", { entry }, (page) =>
       page.evaluate(() => {
-        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
-        const rows = [...(el?.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)") ?? [])]; // prettier-ignore
+        const el = document.querySelector<HTMLElement>(".lanstage-widget--now_playing");
+        const rows = [...(el?.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--others)") ?? [])]; // prettier-ignore
         const hidden = rows.filter((r) => r.getClientRects().length === 0);
-        const more = el?.querySelector(".canccu-widget__row--others");
+        const more = el?.querySelector(".lanstage-widget__row--others");
         const text = (r: Element | null | undefined, part: string) =>
-          r?.querySelector(`.canccu-widget__${part}`)?.textContent ?? "";
+          r?.querySelector(`.lanstage-widget__${part}`)?.textContent ?? "";
         return {
           hidden: hidden.length,
           players: hidden.reduce((sum, r) => sum + (parseFloat(text(r, "meta")) || 0), 0),
@@ -239,7 +239,7 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
 describe.skipIf(browser === undefined)("a long game name on a banner", { timeout: 120_000 }, () => {
   const LONG = "Demo Quest: The Long Winter Campaign";
   const GEOMETRY =
-    ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+    ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
   const guard: () => LayoutProblem[] = layoutProblems;
 
   it.each(["Dashboard box", "Pulse rail", "Pulse hero"] as const)(
@@ -264,7 +264,7 @@ describe.skipIf(browser === undefined)("Playing now's heading aside", { timeout:
       box,
       { entry: poolEntry("now_playing", 5) },
       (page) =>
-      page.evaluate(() => document.querySelector<HTMLElement>(".canccu-widget--now_playing .canccu-widget__subtitle")?.innerText.trim() ?? null), // prettier-ignore
+      page.evaluate(() => document.querySelector<HTMLElement>(".lanstage-widget--now_playing .lanstage-widget__subtitle")?.innerText.trim() ?? null), // prettier-ignore
     );
     expect(aside).toMatch(said);
   });
@@ -281,27 +281,27 @@ describe.skipIf(browser === undefined)("a lone game", { timeout: 120_000 }, () =
     entry.view.games = entry.view.games.map((g) => ({ ...g, art_url: art, facts: [{ text: "since 21:40 · peak 6 at 22:15" }, { text: "9 h tonight" }] })); // prettier-ignore
     const d = await inBox(box, { entry }, (page) =>
       page.evaluate(() => {
-        const el = document.querySelector<HTMLElement>(".canccu-widget--now_playing");
-        const body = el?.querySelector<HTMLElement>(".canccu-widget__body");
-        const row = body?.querySelector<HTMLElement>(".canccu-widget__row");
+        const el = document.querySelector<HTMLElement>(".lanstage-widget--now_playing");
+        const body = el?.querySelector<HTMLElement>(".lanstage-widget__body");
+        const row = body?.querySelector<HTMLElement>(".lanstage-widget__row");
         if (!el || !body || !row) throw new Error("no lone row");
         const b = body.getBoundingClientRect();
         const r = row.getBoundingClientRect();
-        const name = row.querySelector(".canccu-widget__name")?.getBoundingClientRect();
-        const meta = row.querySelector(".canccu-widget__meta")?.getBoundingClientRect();
-        const floor = parseFloat(getComputedStyle(el).getPropertyValue("--canccu-banner-floor"));
-        const u = parseFloat(getComputedStyle(el).getPropertyValue("--canccu-u")) || 0;
+        const name = row.querySelector(".lanstage-widget__name")?.getBoundingClientRect();
+        const meta = row.querySelector(".lanstage-widget__meta")?.getBoundingClientRect();
+        const floor = parseFloat(getComputedStyle(el).getPropertyValue("--lanstage-banner-floor"));
+        const u = parseFloat(getComputedStyle(el).getPropertyValue("--lanstage-u")) || 0;
         return {
           floor: Number.isFinite(floor) ? floor : 9.35 * u,
           body: b.height,
           row: r.height,
           above: r.top - b.top,
           below: b.bottom - r.bottom,
-          facts: [...row.querySelectorAll<HTMLElement>(".canccu-widget__fact")].filter((f) => f.getClientRects().length > 0).length, // prettier-ignore
+          facts: [...row.querySelectorAll<HTMLElement>(".lanstage-widget__fact")].filter((f) => f.getClientRects().length > 0).length, // prettier-ignore
           // The banner's shape: the count beside the name, not under it.
           beside: name !== undefined && meta !== undefined && meta.left >= name.right - 1,
           // The name, the facts and the people sit in the middle of the banner, not at its top.
-          contentMid: name !== undefined ? Math.abs((name.top - r.top) - (r.bottom - (row.querySelector(".canccu-widget__who, .canccu-widget__fact:last-of-type")?.getBoundingClientRect().bottom ?? name.bottom))) : 0, // prettier-ignore
+          contentMid: name !== undefined ? Math.abs((name.top - r.top) - (r.bottom - (row.querySelector(".lanstage-widget__who, .lanstage-widget__fact:last-of-type")?.getBoundingClientRect().bottom ?? name.bottom))) : 0, // prettier-ignore
         };
       }),
     );

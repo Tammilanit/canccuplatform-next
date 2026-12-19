@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import type { IncomingMessage, Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AdminClient } from "@canccu/kit";
+import { AdminClient } from "@lanstage/kit";
 import { hostFetch } from "../src/host-fetch.js";
 
 let server: Server;
@@ -44,7 +44,7 @@ describe("hostFetch", () => {
     seen = [];
     const admin = new AdminClient(base, { fetch: hostFetch });
     const ok = await admin.request("PUT", "/api/admin/settings/pizza", {
-      headers: { host: "demo.test", cookie: "canccu_session=x" },
+      headers: { host: "demo.test", cookie: "lanstage_session=x" },
       json: { settings_version: 1 },
     });
     expect(ok).toEqual({ status: 200, body: { path: "/api/admin/settings/pizza" } });

@@ -13,14 +13,14 @@
    it. They hide under the event's own picture as the glows do (stage.css), and under a game's art
    and its scrim. The layer shows whichever look the cycle holds, so the grid never stops; its
    brightness still follows the hype, as the glows' does (stage-looks.css). */
-.canccu-surface--screen .canccu-stage:not(.canccu-stage--backdrop) .canccu-stage__glow {
-  opacity: calc(0.55 + 0.45 * var(--canccu-hype, 0.5));
+.lanstage-surface--screen .lanstage-stage:not(.lanstage-stage--backdrop) .lanstage-stage__glow {
+  opacity: calc(0.55 + 0.45 * var(--lanstage-hype, 0.5));
 }
 
 /* The horizon is at 66 vh. The disc stands on it, the accent at its top and the primary at the
    horizon; its lower half is cut by stripes that thicken towards the horizon, like the posters of
    the period. */
-.canccu-surface--screen .canccu-stage__glow::after {
+.lanstage-surface--screen .lanstage-stage__glow::after {
   content: "";
   position: absolute;
   top: 34vh;
@@ -28,7 +28,7 @@
   width: 52vh;
   height: 52vh;
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--canccu-color-accent), var(--canccu-color-primary));
+  background: linear-gradient(180deg, var(--lanstage-color-accent), var(--lanstage-color-primary));
   -webkit-mask: linear-gradient(
     180deg,
     #000 0 54%,
@@ -55,7 +55,7 @@
 
 /* The grid: lines in the accent colour from the horizon down, tilted back to it, fading in just
    below it. */
-.canccu-surface--screen .canccu-stage__glow::before {
+.lanstage-surface--screen .lanstage-stage__glow::before {
   content: "";
   position: absolute;
   top: 86vh;
@@ -70,25 +70,25 @@
   background:
     repeating-linear-gradient(
       90deg,
-      color-mix(in srgb, var(--canccu-color-accent) 85%, transparent) 0 3px,
+      color-mix(in srgb, var(--lanstage-color-accent) 85%, transparent) 0 3px,
       transparent 3px 8vh
     ),
     repeating-linear-gradient(
       180deg,
-      color-mix(in srgb, var(--canccu-color-accent) 85%, transparent) 0 3px,
+      color-mix(in srgb, var(--lanstage-color-accent) 85%, transparent) 0 3px,
       transparent 3px 8vh
     );
 }
 
 /* One cell a turn, so the loop has no seam: 8 s a cell at calm, 3.5 s at lively, 1.6 s at party
    (the event's heat, D13). */
-.canccu-motion--calm.canccu-surface--screen .canccu-stage__glow::before {
+.lanstage-motion--calm.lanstage-surface--screen .lanstage-stage__glow::before {
   animation: t-synth-grid 8s linear infinite;
 }
-.canccu-motion--lively.canccu-surface--screen .canccu-stage__glow::before {
+.lanstage-motion--lively.lanstage-surface--screen .lanstage-stage__glow::before {
   animation: t-synth-grid 3.5s linear infinite;
 }
-.canccu-motion--party.canccu-surface--screen .canccu-stage__glow::before {
+.lanstage-motion--party.lanstage-surface--screen .lanstage-stage__glow::before {
   animation: t-synth-grid 1.6s linear infinite;
 }
 @keyframes t-synth-grid {
@@ -102,63 +102,63 @@
 
 /* Neon edges: a static glow in the primary colour around a box that lets the sun and the grid
    show through at its opacity (D11); the contrast rule checks the text over the sun's colours. */
-.canccu-surface--screen .canccu-widget {
-  border: 2px solid color-mix(in srgb, var(--canccu-color-primary) 75%, transparent);
+.lanstage-surface--screen .lanstage-widget {
+  border: 2px solid color-mix(in srgb, var(--lanstage-color-primary) 75%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
-    0 0 28px color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 30%, transparent),
+    0 0 28px color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent);
 }
 
 /* Every box's heading in the heading face, the Info box's label too (#1023): the screen draws all
    of them in the one look these name. */
-.canccu-surface--screen {
-  --canccu-box-heading-font: var(--canccu-font-heading);
+.lanstage-surface--screen {
+  --lanstage-box-heading-font: var(--lanstage-font-heading);
 }
 
-.canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
-  font-family: var(--canccu-font-heading);
+.lanstage-surface--screen .lanstage-widget:not(.lanstage-widget--announcement) .lanstage-widget__title {
+  font-family: var(--lanstage-font-heading);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--canccu-color-primary);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--canccu-color-primary) 55%, transparent);
+  color: var(--lanstage-color-primary);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--lanstage-color-primary) 55%, transparent);
 }
 
 /* The announcement (#780): a big neon frame, the headline in the heading face with a glow. Its
    size and floors across a hall stay the platform's, as in the other presets. */
-.canccu-surface--screen .canccu-widget--announcement {
+.lanstage-surface--screen .lanstage-widget--announcement {
   border-width: 3px;
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--canccu-color-primary) 35%, transparent),
-    0 0 64px color-mix(in srgb, var(--canccu-color-primary) 45%, transparent);
+    0 0 0 2px color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent),
+    0 0 64px color-mix(in srgb, var(--lanstage-color-primary) 45%, transparent);
 }
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget__title {
-  font-family: var(--canccu-font-heading);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--canccu-color-accent) 55%, transparent);
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget__title {
+  font-family: var(--lanstage-font-heading);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--lanstage-color-accent) 55%, transparent);
 }
 
 /* Big numbers in the heading face, with the glow of the sun's two colours. */
-.canccu-surface--screen .canccu-widget--countdown .canccu-widget__body,
-.canccu-surface--screen .canccu-widget--clock {
-  font-family: var(--canccu-font-heading);
+.lanstage-surface--screen .lanstage-widget--countdown .lanstage-widget__body,
+.lanstage-surface--screen .lanstage-widget--clock {
+  font-family: var(--lanstage-font-heading);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--canccu-color-accent) 45%, transparent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--lanstage-color-accent) 45%, transparent);
 }
 
 /* Titillium's text reaches past its line boxes, so a statistic wrapped to a second row of a
    Dashboard box met the first one (the stack's check that statistics never run together): the rows
    stand further apart. */
-.canccu-surface--screen .canccu-widget--stats ul {
-  row-gap: calc(2.4 * var(--canccu-u));
+.lanstage-surface--screen .lanstage-widget--stats ul {
+  row-gap: calc(2.4 * var(--lanstage-u));
 }
 
-.canccu-surface--screen .canccu-widget--ticker {
+.lanstage-surface--screen .lanstage-widget--ticker {
   border-width: 2px 0 0;
-  box-shadow: 0 -6px 24px color-mix(in srgb, var(--canccu-color-accent) 30%, transparent);
+  box-shadow: 0 -6px 24px color-mix(in srgb, var(--lanstage-color-accent) 30%, transparent);
 }
 
 /* A milestone's full screen as its frame (#1240, r5-03): the number in the sun's cyan with its
    glow, under the pink chip. */
-.canccu-surface--screen {
-  --canccu-milestone-number-color: var(--canccu-color-accent);
-  --canccu-milestone-chip-color: var(--canccu-color-primary);
+.lanstage-surface--screen {
+  --lanstage-milestone-number-color: var(--lanstage-color-accent);
+  --lanstage-milestone-chip-color: var(--lanstage-color-primary);
 }

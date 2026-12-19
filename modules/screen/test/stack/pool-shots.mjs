@@ -136,7 +136,7 @@ export const POOL_DRAWN = {
   ...Object.fromEntries(
     Object.keys(POOL_HANDS).map((view) => [
       view,
-      view.includes("playing") ? ".canccu-widget--now_playing .canccu-widget__row" : ".canccu-region--rail .canccu-widget",
+      view.includes("playing") ? ".lanstage-widget--now_playing .lanstage-widget__row" : ".lanstage-region--rail .lanstage-widget",
     ]),
   ),
   ...GRAPH_DRAWN,

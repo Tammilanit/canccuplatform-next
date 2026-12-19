@@ -3,7 +3,7 @@
 // matches hears of the old runs only once the cup's change is committed; and a crew change counts
 // as one even after the person's data was erased.
 import { fileURLToPath } from "node:url";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { type Cup, HAND_MADE, demoCup, seedDemoCup } from "../src/dev-seed.js";

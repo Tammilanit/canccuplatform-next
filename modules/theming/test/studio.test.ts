@@ -1,8 +1,8 @@
 /** The Studio pages under `/theming/studio/` (plan issue-185 D8, D10): brand kit, advanced, history. */
 import { ADVANCED_CONTROLS } from "../src/studio-controls.js";
 import { describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import { pageProblems } from "@canccu/ui";
+import { withTenant } from "@lanstage/kit";
+import { pageProblems } from "@lanstage/ui";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, OUTSIDE_IP, get, send } from "./helpers.js";
@@ -132,15 +132,15 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       const v = draft.draft_version;
       const body = (await page("/theming/studio/yours")).body;
       const hubs = body.match(
-        /src="\/theming\/studio\/preview\/hub\?canccu_theme=draft&amp;v=\d+"/g,
+        /src="\/theming\/studio\/preview\/hub\?lanstage_theme=draft&amp;v=\d+"/g,
       );
       expect(hubs).toEqual([
-        `src="/theming/studio/preview/hub?canccu_theme=draft&amp;v=${v}"`,
-        `src="/theming/studio/preview/hub?canccu_theme=draft&amp;v=${v}"`,
+        `src="/theming/studio/preview/hub?lanstage_theme=draft&amp;v=${v}"`,
+        `src="/theming/studio/preview/hub?lanstage_theme=draft&amp;v=${v}"`,
       ]);
       // The screen is the real player of a zone, given the draft's look; the sample is its fallback.
       expect(body).toContain(
-        `data-fallback-src="/theming/studio/preview/screen?canccu_theme=draft&amp;v=${v}"`,
+        `data-fallback-src="/theming/studio/preview/screen?lanstage_theme=draft&amp;v=${v}"`,
       );
       expect(body).toContain(`data-tokens-css-url="/theming/studio/draft/tokens.css?v=${v}"`);
     });
@@ -149,7 +149,7 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       await t.fresh();
       const body = (await page("/theming/studio/yours")).body;
       expect(body).toMatch(
-        /class="canccu-studio-depth"[\s\S]*data-action="brand"[\s\S]*data-screen-preview/,
+        /class="lanstage-studio-depth"[\s\S]*data-action="brand"[\s\S]*data-screen-preview/,
       );
       const row = /data-refresh="actions"[^>]*>([\s\S]*?)<\/form>/.exec(body)?.[1] ?? "";
       expect(row).toContain("Saved");
@@ -160,13 +160,13 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       // Sheet 6: Discard under the controls, apart from Publish; on a phone Preview and Publish
       // share a row above the bottom bar.
       expect(body).toMatch(
-        /data-action="brand"[\s\S]*canccu-studio-danger-link[^>]*data-action="discard-ask"/,
+        /data-action="brand"[\s\S]*lanstage-studio-danger-link[^>]*data-action="discard-ask"/,
       );
       expect(body).toMatch(
-        /class="canccu-studio-pendbar"[^>]*>\s*<button[^>]*data-action="preview"[\s\S]*data-action="publish"/,
+        /class="lanstage-studio-pendbar"[^>]*>\s*<button[^>]*data-action="preview"[\s\S]*data-action="publish"/,
       );
       // Discard asks first, in a dialog of the page's own.
-      expect(body).toMatch(/<dialog[^>]*canccu-studio-dialog[\s\S]*data-action="discard"/);
+      expect(body).toMatch(/<dialog[^>]*lanstage-studio-dialog[\s\S]*data-action="discard"/);
     });
 
     it("offers the platform font while the draft has no pair, and no text font without fonts", async () => {
@@ -179,11 +179,11 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
     it("says what the page is for in its description, and where the draft stands in the body", async () => {
       await t.fresh();
       const body = (await page("/theming/studio/yours")).body;
-      const desc = /<p class="canccu-pagehead__desc">([\s\S]*?)<\/p>/.exec(body)?.[1];
+      const desc = /<p class="lanstage-pagehead__desc">([\s\S]*?)<\/p>/.exec(body)?.[1];
       expect(desc).toBe(
         "Make the chosen look the event&#39;s own: its logo, colours, fonts and corners.",
       );
-      const where = /<p class="canccu-studio-status">([\s\S]*?)<\/p>/.exec(body)?.[1] ?? "";
+      const where = /<p class="lanstage-studio-status">([\s\S]*?)<\/p>/.exec(body)?.[1] ?? "";
       expect(where).toContain("last changed by you");
       expect(where).toContain("Nothing published yet");
       for (const jargon of ["advanced mode", "Revision 0", "u_admin", "Draft version"]) {
@@ -210,7 +210,7 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       // The field shows the font the problem names, and the problem sits right under it (sheet 6).
       expect(body).toMatch(/<option value="Inter" selected>Inter<\/option>/);
       expect(body).toMatch(
-        /data-action="font"[\s\S]*?<\/form>\s*<div data-refresh="check">\s*<div class="canccu-notice canccu-notice--down"/,
+        /data-action="font"[\s\S]*?<\/form>\s*<div data-refresh="check">\s*<div class="lanstage-notice lanstage-notice--down"/,
       );
       expect(body).not.toContain("theme.yaml#");
     });
@@ -274,17 +274,17 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       for (const none of ["motion", "motion_style.speed", "motion_style.intensity"])
         expect(body).not.toContain(`name="${none}"`);
       expect(body).toContain("Glow and tracing border");
-      expect(body).toContain('class="canccu-studio-editor__text"');
+      expect(body).toContain('class="lanstage-studio-editor__text"');
       expect(body).toContain('data-action="font-add"');
       expect(body).toContain(`data-draft-version="${draft.draft_version}"`);
       expect(body).toContain("Ready to publish");
       // The preview column, as on every depth (D2).
       expect(body).toContain("iframe");
       expect(body).toContain('name="import"');
-      expect(/<p class="canccu-pagehead__desc">([\s\S]*?)<\/p>/.exec(body)?.[1]).toBe(
+      expect(/<p class="lanstage-pagehead__desc">([\s\S]*?)<\/p>/.exec(body)?.[1]).toBe(
         "The theme beyond Make it yours: set each colour, font and size by hand, add your own fonts and picture, or edit the files of the theme.",
       );
-      expect(body).toMatch(/<p class="canccu-studio-status">[\s\S]*Nothing published yet/);
+      expect(body).toMatch(/<p class="lanstage-studio-status">[\s\S]*Nothing published yet/);
     });
 
     it("offers the way back to simple only for an advanced draft", async () => {

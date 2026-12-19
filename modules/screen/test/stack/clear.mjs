@@ -20,14 +20,14 @@ export async function markCoversNothing(page) {
       const r = e.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, name: e.className };
     };
-    const drawn = [...document.querySelectorAll(".canccu-layout *")].filter(
+    const drawn = [...document.querySelectorAll(".lanstage-layout *")].filter(
       // An empty region (the full and overlay layers while nothing claims them) draws nothing.
       (e) =>
         e.childElementCount === 0 &&
-        !e.matches(".canccu-region") &&
+        !e.matches(".lanstage-region") &&
         getComputedStyle(e).visibility !== "hidden",
     );
-    const el = document.querySelector(".canccu-preview-mark");
+    const el = document.querySelector(".lanstage-preview-mark");
     return { mark: el === null ? null : box(el), leaves: drawn.map(box) };
   });
   if (mark === null) throw new Error("the screen shows no Preview mark");
@@ -38,7 +38,7 @@ export async function markCoversNothing(page) {
 /** A popped photo and its credit stop above the hero's rotation marks (change 6's clear band). */
 async function popKeepsBand(page) {
   const rects = await page.evaluate(() =>
-    [".canccu-widget__pop", ".canccu-region--hero .canccu-rotation"].map((s) => {
+    [".lanstage-widget__pop", ".lanstage-region--hero .lanstage-rotation"].map((s) => {
       const r = document.querySelector(s)?.getBoundingClientRect();
       return r === undefined
         ? null
@@ -54,8 +54,8 @@ async function popKeepsBand(page) {
 /** Portrait's Right now holds its numbers inside its padding: its title off the box's edge. */
 async function rightNowFits(page) {
   const fit = await page.evaluate(() => {
-    const box = document.querySelector(".canccu-region--right_now > .canccu-widget--stats");
-    const title = box?.querySelector(".canccu-widget__title");
+    const box = document.querySelector(".lanstage-region--right_now > .lanstage-widget--stats");
+    const title = box?.querySelector(".lanstage-widget__title");
     if (box == null || title == null) return null;
     const pad = parseFloat(getComputedStyle(box).paddingTop);
     const gap = title.getBoundingClientRect().top - box.getBoundingClientRect().top;
@@ -71,7 +71,7 @@ async function rightNowFits(page) {
 /** The hot game says since when it surges (sheet 15). */
 async function surgingSince(page) {
   const text = await page.evaluate(
-    () => document.querySelector(".canccu-widget--hot_game .canccu-widget__since")?.textContent,
+    () => document.querySelector(".lanstage-widget--hot_game .lanstage-widget__since")?.textContent,
   );
   if (!/^Surging since \d\d:\d\d$/.test(text ?? ""))
     throw new Error(`the hot game says ${JSON.stringify(text)}, not since when it surges`);
@@ -121,14 +121,14 @@ export function drawnShare(mask) {
  * What of the hero's box counts as drawn, from the page's facts on each element: text, images
  * and the art bands, the theme band only down to the middle of its fade (drawnShare). A box that
  * only grows (the when-row) does not count, nor the card's art behind the whole box, nor the
- * motion layers (`canccu-fx-layer`), which sweep over all of it.
+ * motion layers (`lanstage-fx-layer`), which sweep over all of it.
  */
 export function drawnParts(elements) {
   return elements.flatMap((e) => {
     if (e.inArt || e.inFx || e.hidden) return [];
-    const band = e.classes.includes("canccu-widget__band");
+    const band = e.classes.includes("lanstage-widget__band");
     if (!band && !e.leaf && !e.text) return [];
-    if (!e.classes.includes("canccu-widget__band--theme")) return [e.extent];
+    if (!e.classes.includes("lanstage-widget__band--theme")) return [e.extent];
     const { top, bottom } = e.extent;
     return [{ ...e.extent, bottom: top + (bottom - top) * drawnShare(e.mask) }];
   });
@@ -152,14 +152,14 @@ export function cutText(box, texts) {
 }
 
 /** The hero's shown box, the first of these found: a claim, else what its rotation shows. */
-const HERO = '.canccu-region[data-role="hero"] > .canccu-widget';
-const HERO_BOX = [`${HERO}.canccu-is-claim`, `${HERO}.canccu-is-active`, HERO];
+const HERO = '.lanstage-region[data-role="hero"] > .lanstage-widget';
+const HERO_BOX = [`${HERO}.lanstage-is-claim`, `${HERO}.lanstage-is-active`, HERO];
 
 /** The selectors a box's fill limit (fillLimit) reads in the page. */
 export const FILL_FACTS = {
-  lists: ".canccu-widget--now_playing, .canccu-widget--top_games, .canccu-widget--voice_rooms",
-  rows: ".canccu-widget__row",
-  numbers: ".canccu-widget--stats",
+  lists: ".lanstage-widget--now_playing, .lanstage-widget--top_games, .lanstage-widget--voice_rooms",
+  rows: ".lanstage-widget__row",
+  numbers: ".lanstage-widget--stats",
 };
 
 /**
@@ -184,14 +184,14 @@ export async function panelFilled(page) {
       const elements = [...box.querySelectorAll("*")].map((e) => ({
         extent: extent(e),
         classes: [...e.classList],
-        inArt: e.closest(".canccu-widget__art") !== null,
-        inFx: e.closest(".canccu-fx-layer") !== null,
+        inArt: e.closest(".lanstage-widget__art") !== null,
+        inFx: e.closest(".lanstage-fx-layer") !== null,
         hidden: getComputedStyle(e).visibility === "hidden",
         leaf: e.childElementCount === 0,
         text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
         mask: getComputedStyle(e).maskImage,
       }));
-      const layout = box.closest(".canccu-layout");
+      const layout = box.closest(".lanstage-layout");
       const fill = {
         list: box.matches(facts.lists),
         rows: box.querySelectorAll(facts.rows).length,
@@ -210,7 +210,7 @@ export async function panelFilled(page) {
     );
 }
 
-/** The hero's claim's title and body as drawn, and the screen's unit (screen.css, `--canccu-u`). */
+/** The hero's claim's title and body as drawn, and the screen's unit (screen.css, `--lanstage-u`). */
 async function heroTexts(page) {
   const found = await page.evaluate((heroBox) => {
     const box = heroBox.map((s) => document.querySelector(s)).find((e) => e !== null);
@@ -220,13 +220,13 @@ async function heroTexts(page) {
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
     const texts = ["title", "body"].flatMap((name) => {
-      const e = box.querySelector(`.canccu-widget__${name}`);
+      const e = box.querySelector(`.lanstage-widget__${name}`);
       if (e === null) return [];
       const { scrollHeight, clientHeight } = e;
       const fontSize = parseFloat(getComputedStyle(e).fontSize);
       return [{ name, extent: extent(e), scrollHeight, clientHeight, fontSize }];
     });
-    const unit = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+    const unit = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
     return { box: extent(box), texts, unit };
   }, HERO_BOX);
   if (found === null || found.texts.length < 2)
@@ -261,12 +261,12 @@ async function showcaseLarge(page) {
  * word (at a hyphen), so guests type what the screen says (#546). The card may wait for its turn.
  */
 export async function venueOnOneLine(page) {
-  await page.waitForSelector(".canccu-widget--venue_info .canccu-widget__name", {
+  await page.waitForSelector(".lanstage-widget--venue_info .lanstage-widget__name", {
     timeout: 30_000,
   });
   const broken = await page.evaluate(() =>
     ["name", "password"].filter((part) => {
-      const e = document.querySelector(`.canccu-widget--venue_info .canccu-widget__${part}`);
+      const e = document.querySelector(`.lanstage-widget--venue_info .lanstage-widget__${part}`);
       if (e === null) return false;
       const range = document.createRange();
       range.selectNodeContents(e);

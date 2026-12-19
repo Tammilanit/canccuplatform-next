@@ -5,8 +5,8 @@
  * said in words as their own block after Save; another tournament and the clone, picked from the
  * series, together in one card.
  */
-import { button, field, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, field, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { TournamentRow, TournamentSettings } from "../types.js";
 import { DEFAULT_TIMINGS } from "../store.js";
 import { CLOSE_BEFORE_MINUTES } from "../sessions.js";
@@ -18,7 +18,7 @@ const box = (name: string, label: string, value: number, min = 0, max = 1000, un
     ><span>${label}</span
     ><span class="trn-box__field"
       ><input
-        class="canccu-input"
+        class="lanstage-input"
         type="number"
         min="${String(min)}"
         max="${String(max)}"
@@ -43,9 +43,9 @@ const row = (label: string, value: Html | string) =>
 function strip(s: TournamentSettings, champion: number, intro: number, card: number): Html {
   const n = s.final_size;
   const part = (text: string, full = false) =>
-    html`<span class="canccu-strip__part${full ? " canccu-strip__part--full" : ""}">${text}</span>`;
+    html`<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}">${text}</span>`;
   const deals = intro > 0 ? Math.floor((intro * 60) / (n * card)) : 0;
-  return html`<div class="canccu-strip" aria-hidden="true">
+  return html`<div class="lanstage-strip" aria-hidden="true">
       ${intro > 0 ? part(`intro: the ${String(n)} finalists' cards in turn, ${String(card)} s each`) : ""}${part("the final")}${part("result")}${part(`Champion, full screen · ${String(champion)} min`, true)}
     </div>
     ${deals > 0 ? html`<p class="trn-hint">With ${String(n)} finalists one round of cards takes ${String(n * card)} s, so the intro plays them ${String(deals)} times.</p>` : ""}`; // prettier-ignore
@@ -82,8 +82,8 @@ const rules = (s: TournamentSettings): Html =>
 export function settingsForm(t: TournamentRow): Html {
   const s = t.settings;
   const awards = s.award_types.map((a) => `${a.name} ${String(a.points)}`).join(" · ");
-  return html`<div class="canccu-card trn-settings">
-    <h2 class="canccu-card__title">${t.name}</h2>
+  return html`<div class="lanstage-card trn-settings">
+    <h2 class="lanstage-card__title">${t.name}</h2>
     ${form(
       "crew/settings",
       html`<input type="hidden" name="tournament_id" value="${t.id}" />
@@ -133,8 +133,8 @@ const cloneForm = (events: { id: string; name: string }[]): Html =>
  * its name. One card, as both make tournaments the page did not have.
  */
 export const moreTournaments = (events: { id: string; name: string }[]): Html =>
-  html`<div class="canccu-card trn-more">
-    <h2 class="canccu-card__title">Another tournament</h2>
+  html`<div class="lanstage-card trn-more">
+    <h2 class="lanstage-card__title">Another tournament</h2>
     <p class="trn-hint">Each has its own sessions and standings; a player may enter several.</p>
     ${form(
       "crew/tournaments",

@@ -97,7 +97,7 @@ jobs:
       # A module secret both versions have keeps the base's value; one this commit adds is new.
       - name: Fresh secrets that live through the upgrade
         run: |
-          echo "CANCCU_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "LANSTAGE_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
           (cd "$RUNNER_TEMP/base" && scripts/stack-smoke env) > "$RUNNER_TEMP/base.env"
           scripts/stack-smoke env > "$RUNNER_TEMP/main.env"
           cat "$RUNNER_TEMP/base.env" >> "$GITHUB_ENV"
@@ -109,14 +109,14 @@ jobs:
           scripts/demo-stack-test --only "" http://127.0.0.1
       - name: The demo event's profile on the base
         run: |
-          curl -fsS -H "Host: demo.localhost" --cookie canccu_session=demo-ci -o "$RUNNER_TEMP/base.zip" http://127.0.0.1/api/admin/profile
+          curl -fsS -H "Host: demo.localhost" --cookie lanstage_session=demo-ci -o "$RUNNER_TEMP/base.zip" http://127.0.0.1/api/admin/profile
           unzip -p "$RUNNER_TEMP/base.zip" profile.yaml > "$RUNNER_TEMP/base.yaml"
       - name: Upgrade in place to this commit
         run: $COMPOSE up -d --build --wait --remove-orphans
       # Before any test imports the demo event again, which would hide a lost one.
       - name: The demo event lived through the upgrade
         run: |
-          curl -fsS -H "Host: demo.localhost" --cookie canccu_session=demo-ci -o "$RUNNER_TEMP/main.zip" http://127.0.0.1/api/admin/profile
+          curl -fsS -H "Host: demo.localhost" --cookie lanstage_session=demo-ci -o "$RUNNER_TEMP/main.zip" http://127.0.0.1/api/admin/profile
           unzip -p "$RUNNER_TEMP/main.zip" profile.yaml > "$RUNNER_TEMP/main.yaml"
           name=$(grep -m1 '^name:' "$RUNNER_TEMP/base.yaml")
           test -n "$name" || { echo "::error::the base exported no event name"; exit 1; }
@@ -349,8 +349,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      CANCCU_VALKEY_URL: redis://127.0.0.1:6379
-      CANCCU_DATABASE_URL: postgres://canccu:canccu-local-only@127.0.0.1:5432/canccu_test
+      LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
+      LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -360,7 +360,7 @@ jobs:
         run: |
           docker compose -f deploy/compose.yml -f deploy/compose.test.yml up -d --wait postgres valkey
           for i in $(seq 1 10); do
-            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U canccu canccu_test && break
+            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U lanstage lanstage_test && break
             [ "$i" = 10 ] && exit 1
             sleep 1
           done
@@ -383,8 +383,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      CANCCU_VALKEY_URL: redis://127.0.0.1:6379
-      CANCCU_DATABASE_URL: postgres://canccu:canccu-local-only@127.0.0.1:5432/canccu_test
+      LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
+      LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -394,7 +394,7 @@ jobs:
         run: |
           docker compose -f deploy/compose.yml -f deploy/compose.test.yml up -d --wait postgres valkey
           for i in $(seq 1 10); do
-            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U canccu canccu_test && break
+            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U lanstage lanstage_test && break
             [ "$i" = 10 ] && exit 1
             sleep 1
           done
@@ -402,7 +402,7 @@ jobs:
       - name: mutmut
         working-directory: packages/kit-py
         env:
-          ONLY: ${{ github.event_name == 'pull_request' && '*canccu_kit.config.*' || '' }}
+          ONLY: ${{ github.event_name == 'pull_request' && '*lanstage_kit.config.*' || '' }}
         run: |
           pip install --quiet -e ".[dev]" mutmut==3.8.1
           mutmut run --max-children 1 ${ONLY:+"$ONLY"}

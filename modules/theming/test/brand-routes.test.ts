@@ -1,7 +1,7 @@
 /** `PUT …/draft/brand` and `POST …/draft/mode` (contracts/theming.md, Brand kit and Advanced mode). */
 import { describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import { COLOR_TOKENS } from "@canccu/ui";
+import { withTenant } from "@lanstage/kit";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { generateColors } from "../src/brand.js";
 import { draftFiles, png, woff2 } from "./drafting.js";
 import { DATABASE_URL, code, get, send } from "./helpers.js";

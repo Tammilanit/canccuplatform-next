@@ -7,8 +7,8 @@
  */
 import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { TenantResolver } from "@canccu/kit";
-import { initials } from "@canccu/ui";
+import type { TenantResolver } from "@lanstage/kit";
+import { initials } from "@lanstage/ui";
 import type { Db } from "./db.js";
 import type { ProfileSource } from "./profile.js";
 import { currentTheme } from "./theme.js";

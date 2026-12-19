@@ -1,7 +1,7 @@
 // The scoring page (mockups plan-scoring, 23, 07): the three sources per person, the marked rows
 // with their one decision, tap to place, ⭐ on a row, Score ready that waits for the marked rows,
 // and after it the result with the lead's correction. Every control is a plain form.
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -23,7 +23,7 @@ const page = (who: string, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", cookie: `canccu_session=${who}` },
+    headers: { host: "demo.test", cookie: `lanstage_session=${who}` },
   });
 const post = (who: string, url: string, fields: Record<string, string>) =>
   w.app.inject({
@@ -32,7 +32,7 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
     },
     payload: new URLSearchParams({
       idempotency_key: `form-${String(Math.random()).slice(2, 12)}`,
@@ -83,7 +83,7 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
     expect(r.body).toMatch(/MVP: Player 2/);
     expect(r.body).toContain("12 kills, the most in the match");
     // Score ready waits: its button is disabled while rows are marked.
-    expect(r.body).toMatch(/<button class="[^"]*canccu-button--lg"[^>]*disabled/);
+    expect(r.body).toMatch(/<button class="[^"]*lanstage-button--lg"[^>]*disabled/);
     expect(r.body).toContain("Read from the screenshots");
   });
 
@@ -230,7 +230,7 @@ describe.skipIf(!DATABASE_URL)("the scoring page", () => {
       url: `/sessions/${s.id}/screen`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=p1",
+        cookie: "lanstage_session=p1",
         "content-type": `multipart/form-data; boundary=${boundary}`,
       },
       payload,

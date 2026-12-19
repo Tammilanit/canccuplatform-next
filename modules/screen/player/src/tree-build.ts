@@ -15,14 +15,14 @@ export const not = (section: string, ...children: TreeNode[]): TreeNode => ({
   inverted: true,
   children,
 });
-/** An element; `cls` names a `canccu-widget__…` part, `extra` adds attributes. */
+/** An element; `cls` names a `lanstage-widget__…` part, `extra` adds attributes. */
 export function el(
   tag: string,
   cls: string | null,
   children: TreeNode[],
   extra: Attrs = {},
 ): TreeNode {
-  const attrs: Attrs = cls === null ? extra : { class: [t(`canccu-widget__${cls}`)], ...extra };
+  const attrs: Attrs = cls === null ? extra : { class: [t(`lanstage-widget__${cls}`)], ...extra };
   return { element: tag, attrs, children };
 }
 export const title = (field: string): TreeNode => el("p", "title", [f(field)]);
@@ -35,7 +35,7 @@ export const img = (field: string, cls: string, alt: TreeNode[] = []): TreeNode 
  * only in the hero; elsewhere the look hides it.
  */
 export const THEME_BAND: TreeNode = el("div", null, [], {
-  class: [t("canccu-widget__band canccu-widget__band--theme")],
+  class: [t("lanstage-widget__band lanstage-widget__band--theme")],
   "aria-hidden": [t("true")],
 });
 
@@ -47,5 +47,5 @@ export const THEME_BAND: TreeNode = el("div", null, [], {
 export const trend = (field: string): TreeNode =>
   sec(
     field,
-    el("span", null, [], { class: [t("canccu-widget__trend canccu-widget__trend--"), f(field)] }),
+    el("span", null, [], { class: [t("lanstage-widget__trend lanstage-widget__trend--"), f(field)] }),
   );

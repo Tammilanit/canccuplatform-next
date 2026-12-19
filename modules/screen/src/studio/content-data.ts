@@ -4,7 +4,7 @@
  * far, and, for writers, the kind and use of every asset, which the upload's replace plan needs
  * for the ids `name-check` answers.
  */
-import type { SqlClient, TenantContext } from "@canccu/kit";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { listAssets } from "../assets/catalog.js";
 import { webOn } from "../assets/routes.js";
 import { isDeck } from "../assets/store.js";

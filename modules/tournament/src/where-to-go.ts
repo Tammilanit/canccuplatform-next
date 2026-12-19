@@ -8,7 +8,7 @@
  * The same answers feed the screen's "not in voice" list (U22) and the lobby's "who is in, who is
  * missing" (the latest lobby roster), kept on the session (migration 004).
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { onSession } from "./store.js";
 import type { Work } from "./store.js";

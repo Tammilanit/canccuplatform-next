@@ -27,7 +27,7 @@ const rules = looks.replace(/\/\*[\s\S]*?\*\//g, "");
 describe("the screen's stylesheet", () => {
   it("sizes all text relative to the layout's short side, at least 2.6 % of it (readable at 20 m)", () => {
     // theming.md, Advanced mode: under 2.5 % of the screen height (27 px at 1080p) is hard to read
-    // across a hall. `--canccu-u` is 1 % of the layout's short side, so 1080p and 4K, landscape and
+    // across a hall. `--lanstage-u` is 1 % of the layout's short side, so 1080p and 4K, landscape and
     // portrait read alike.
     // One line however the formatter breaks a long value.
     const sizes = [...looks.matchAll(/font-size:\s*([^;]+);/g)].map((m) =>
@@ -35,21 +35,21 @@ describe("the screen's stylesheet", () => {
     );
     expect(sizes.length).toBeGreaterThan(5);
     for (const size of sizes) {
-      // An announcement card may carry `--canccu-fit` (fit.ts, E17): the stepped size sits inside
+      // An announcement card may carry `--lanstage-fit` (fit.ts, E17): the stepped size sits inside
       // a `max()` whose floor is the readability floor, so the smallest step still reads.
-      // An announcement's `--canccu-ann-u` is the unit or more: 1 % of the screen's height, also in
+      // An announcement's `--lanstage-ann-u` is the unit or more: 1 % of the screen's height, also in
       // portrait (announce.css, #780).
       const stepped =
-        /^max\(([\d.]+) \* var\(--canccu-(?:ann-)?u\), calc\(([\d.]+) \* var\(--canccu-(?:ann-)?u\) \* var\(--canccu-fit, 1\)\)\)$/.exec(
+        /^max\(([\d.]+) \* var\(--lanstage-(?:ann-)?u\), calc\(([\d.]+) \* var\(--lanstage-(?:ann-)?u\) \* var\(--lanstage-fit, 1\)\)\)$/.exec(
           size,
         );
-      const plain = /^calc\(([\d.]+) \* var\(--canccu-(?:ann-)?u\)\)$/.exec(size);
+      const plain = /^calc\(([\d.]+) \* var\(--lanstage-(?:ann-)?u\)\)$/.exec(size);
       // A size fitted to its box (#980) is capped by the box (`cqh`, `cqw`, a share of its
       // number's `em`), never under its floor in the unit: a small box, or a theme's container
       // inside the widget, shrinks it no further than that.
-      const boxed = /^max\(([\d.]+) \* var\(--canccu-(?:ann-)?u\), (.+)\)$/.exec(size);
+      const boxed = /^max\(([\d.]+) \* var\(--lanstage-(?:ann-)?u\), (.+)\)$/.exec(size);
       const cap = (boxed?.[2] ?? "")
-        .replace(/var\(--canccu-(?:ann-)?u\)|var\(--canccu-fit, 1\)|\b(?:min|calc)\(/g, "")
+        .replace(/var\(--lanstage-(?:ann-)?u\)|var\(--lanstage-fit, 1\)|\b(?:min|calc)\(/g, "")
         .replace(/[\d.]+(?:cqh|cqw|em)?/g, "");
       const capped = boxed !== null && /^[\s()*/,]*$/.test(cap) ? boxed : null;
       const found = stepped ?? plain ?? capped;
@@ -61,14 +61,14 @@ describe("the screen's stylesheet", () => {
 
   it("measures its unit on the layout, so a theme's own containers do not shrink the text", () => {
     // A bare `cqmin` would read the nearest container: a theme's widget, if the theme makes it one.
-    expect(css).toMatch(/@property --canccu-u \{[^}]*syntax: "<length>";[^}]*inherits: true;/);
-    expect(css).toMatch(/\.canccu-layout > \* \{\s*--canccu-u: 1cqmin;\s*\}/);
+    expect(css).toMatch(/@property --lanstage-u \{[^}]*syntax: "<length>";[^}]*inherits: true;/);
+    expect(css).toMatch(/\.lanstage-layout > \* \{\s*--lanstage-u: 1cqmin;\s*\}/);
     // The one-row bands (#779) cap it by the band, read on the band's children: a theme's own
     // container is a child of the band, so it never shrinks the text either.
-    const band = String.raw`--canccu-u: min\(var\(--canccu-band-u\), 100cqh / 6\.2\)`;
+    const band = String.raw`--lanstage-u: min\(var\(--lanstage-band-u\), 100cqh / 6\.2\)`;
     expect(css).toMatch(new RegExp(`\\[data-role="ticker"\\]\\) > \\* \\{\\s*${band};\\s*\\}`));
-    const others = rules.replace(/--canccu-u: 1cqmin/, "").replace(new RegExp(band), "");
-    expect(others).not.toMatch(/--canccu-(?:ann-)?u:[^;]*\dcq/);
+    const others = rules.replace(/--lanstage-u: 1cqmin/, "").replace(new RegExp(band), "");
+    expect(others).not.toMatch(/--lanstage-(?:ann-)?u:[^;]*\dcq/);
     // Text reads its box (#980) only above a floor in the unit (the sizes' test above); a size
     // that reads a container with no floor would shrink with a theme's own container.
     for (const [, size] of others.matchAll(/font-size:\s*([^;]+);/g)) {
@@ -79,8 +79,8 @@ describe("the screen's stylesheet", () => {
 
   it("sits in the platform's base layer, so a theme's CSS overrides it without !important", () => {
     const comment = String.raw`\/\*[\s\S]*?\*\/\s*`;
-    const unit = String.raw`@property --canccu-u \{[^}]*\}\s*`;
-    const layered = String.raw`@layer canccu-base \{[\s\S]*\}\s*$`;
+    const unit = String.raw`@property --lanstage-u \{[^}]*\}\s*`;
+    const layered = String.raw`@layer lanstage-base \{[\s\S]*\}\s*$`;
     expect(css).toMatch(new RegExp(`^(${comment})*${unit}(${comment})*${layered}`));
     for (const file of SHEETS.slice(1)) {
       expect(read(file), file).toMatch(new RegExp(`^(${comment})*${layered}`));
@@ -102,7 +102,7 @@ describe("the screen's stylesheet", () => {
       return flat.split(",").map((s) => s.trim());
     };
     const widgetRules = rules.filter((r) =>
-      subjects(r.selector).some((s) => /\.canccu-region ?> ?\.canccu-widget[^\s>+~]*$/.test(s)),
+      subjects(r.selector).some((s) => /\.lanstage-region ?> ?\.lanstage-widget[^\s>+~]*$/.test(s)),
     );
     expect(widgetRules.some((r) => r.selector.includes("--playlist"))).toBe(true);
     expect(widgetRules.some((r) => r.selector.includes("--embed"))).toBe(true);
@@ -110,7 +110,7 @@ describe("the screen's stylesheet", () => {
       for (const [, value] of body.matchAll(/(?:^|;)\s*position:\s*([^;]+)/g)) {
         expect(value?.trim(), selector).toBe("absolute");
       }
-      if (selector === ".canccu-region > .canccu-widget") continue;
+      if (selector === ".lanstage-region > .lanstage-widget") continue;
       expect(body, selector).not.toMatch(/(?:^|;)\s*(inset|top|right|bottom|left|height):/);
     }
   });
@@ -126,17 +126,17 @@ describe("the screen's stylesheet", () => {
     // ui.css's inks are fixed and do not follow a theme's grounds. The rendered readability check,
     // which read only rgb and srgb colours until #549, took one as black and failed every
     // Dashboard shot at 1.44:1.
-    expect(rules).not.toMatch(/var\(--canccu-ink-/);
+    expect(rules).not.toMatch(/var\(--lanstage-ink-/);
   });
 
   it("draws a QR glyph where a mirror's or preview's code has no image, never a blank square (#414)", () => {
     // A session's mirror or preview of a zone gets its check-in widget as a sample without its code
     // (contracts/screen.md, A zone for a session): the zone page (`data-page="zone"`) draws it.
     // A kiosk's code without an image stays blank, so a broken live code never passes for one.
-    const rule = /\[data-page="zone"\] \.canccu-widget__code:not\(\[src\]\)\s*\{([^}]*)\}/.exec(
+    const rule = /\[data-page="zone"\] \.lanstage-widget__code:not\(\[src\]\)\s*\{([^}]*)\}/.exec(
       rules,
     );
-    expect(rules).not.toMatch(/(^|[{},])\s*\.canccu-widget__code:not\(\[src\]\)/m);
+    expect(rules).not.toMatch(/(^|[{},])\s*\.lanstage-widget__code:not\(\[src\]\)/m);
     expect(rule).not.toBeNull();
     const data = /url\("data:image\/svg\+xml,([^"]+)"\)/.exec(rule?.[1] ?? "");
     expect(data).not.toBeNull();
@@ -149,20 +149,20 @@ describe("the screen's stylesheet", () => {
   });
 
   it("lets the statistics row take the box's free height, against screen.css's list reset", () => {
-    // `.canccu-widget ul { margin: 0 }` (0,1,1) beat a bare `.canccu-widget__stats` (0,1,0).
-    const rule = /(^|\})\s*\.canccu-widget \.canccu-widget__stats\s*\{([^}]*)\}/.exec(rules);
+    // `.lanstage-widget ul { margin: 0 }` (0,1,1) beat a bare `.lanstage-widget__stats` (0,1,0).
+    const rule = /(^|\})\s*\.lanstage-widget \.lanstage-widget__stats\s*\{([^}]*)\}/.exec(rules);
     expect(rule?.[2]).toContain("margin: auto 0;");
-    expect(css).toMatch(/\.canccu-widget ul,[^{]*\{[^}]*margin: 0;/);
+    expect(css).toMatch(/\.lanstage-widget ul,[^{]*\{[^}]*margin: 0;/);
   });
 
   it("keeps a popped photo out of the clear band its rotation marks sit in (change 6)", () => {
     const wall = read("wall.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const band =
-      /\.canccu-region > \.canccu-widget--photo\s*\{[^}]*padding: [^;]* (calc\([^;]*\));/.exec(
+      /\.lanstage-region > \.lanstage-widget--photo\s*\{[^}]*padding: [^;]* (calc\([^;]*\));/.exec(
         wall,
       )?.[1];
-    expect(band).toBe("calc(7 * var(--canccu-u))");
-    const pop = /\.canccu-widget__pop\s*\{[^}]*inset: ([^;]*);/.exec(wall)?.[1];
+    expect(band).toBe("calc(7 * var(--lanstage-u))");
+    const pop = /\.lanstage-widget__pop\s*\{[^}]*inset: ([^;]*);/.exec(wall)?.[1];
     expect(pop).toBe(`0 0 ${band ?? ""}`);
   });
 });
@@ -178,11 +178,11 @@ describe("the box's background on older kiosks", () => {
     const inside = screen.slice(at);
     // The widget's own rule paints the surface plainly, so a browser without color-mix() draws it.
     expect(before).toMatch(
-      /\.canccu-region > \.canccu-widget \{[^}]*background:\s*var\(--canccu-color-surface\);/,
+      /\.lanstage-region > \.lanstage-widget \{[^}]*background:\s*var\(--lanstage-color-surface\);/,
     );
     // The var()-bearing color-mix() declaration is only inside the block, never outside it.
     expect(before).not.toMatch(/background:\s*color-mix\(/);
-    expect(inside).toMatch(/background:\s*color-mix\([^;]*--canccu-box-opacity/);
+    expect(inside).toMatch(/background:\s*color-mix\([^;]*--lanstage-box-opacity/);
   });
 });
 

@@ -4,7 +4,7 @@
  * reactions (D32 A). The crew's queue is the only gate: only an approved item reaches a screen,
  * and every item, a rejected one too, stays for the event's export until the crew deletes it.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { invalid, notFound } from "./errors.js";
 import { DEFAULT_HOSTS, hostOf } from "./footage-links.js";
 import type { Body } from "./validate.js";

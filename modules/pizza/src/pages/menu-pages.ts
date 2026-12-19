@@ -4,7 +4,7 @@
  * audit are the API's own.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { parseMenuCsv } from "../menu-csv.js";
 import { MENU_WRITE } from "../policy.js";

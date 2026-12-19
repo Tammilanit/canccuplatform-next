@@ -5,8 +5,8 @@
  * keyboard path and works without a script. Keep-apart pairs and the leftovers have a panel each.
  * The balance is only a suggestion; everything goes to matches.
  */
-import { button, field, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, field, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { RunView } from "../types.js";
 import { form, press } from "./kit.js";
 
@@ -56,7 +56,7 @@ export function teamMaker(
               name="swap_a"
               value="${id}"
             />
-            <select class="canccu-input" name="swap_b" aria-label="Swap ${name(id)} with">
+            <select class="lanstage-input" name="swap_b" aria-label="Swap ${name(id)} with">
               ${choices.filter((c) => c.value !== id).map((c) => html`<option value="${c.value}">${c.label}</option>`)}</select
             >${button({ label: "Swap", variant: "secondary" })}`,
           "trn-inline",
@@ -86,7 +86,7 @@ export function teamMaker(
 
   const teams = run.teams.map(
     (t) =>
-      html`<article class="canccu-card trn-team" data-team="${t.id}">
+      html`<article class="lanstage-card trn-team" data-team="${t.id}">
         <h3 class="trn-team__title">
           ${t.name}<span class="trn-team__strength">strength ${String(avg(t) ?? "–")}</span>
         </h3>
@@ -121,7 +121,7 @@ export function teamMaker(
       ${chip("Random", "random", current === "random")}${chip("Balanced", "balanced", current === "balanced")}${chip("By hand", "hand", current === "hand")}
     </div>
     ${press(base, "Re-roll", { fields: { op: "build", how: current === "random" ? "random" : "balanced" }, disabled: run.teams.length === 0 || current === "hand" })}
-    ${run.steps.some((s) => s.step === "make_teams" && s.state === "pending") ? press(base, "Done", { variant: "primary", fields: { op: "step", step: "make_teams" } }) : html`<a class="canccu-button canccu-button--primary" href="/tournament/${base}">Done</a>`}
+    ${run.steps.some((s) => s.step === "make_teams" && s.state === "pending") ? press(base, "Done", { variant: "primary", fields: { op: "step", step: "make_teams" } }) : html`<a class="lanstage-button lanstage-button--primary" href="/tournament/${base}">Done</a>`}
   </div>`;
 
   const banner =
@@ -166,8 +166,8 @@ export function teamMaker(
           </li>`,
       ),
   ];
-  const keepApart = html`<section class="canccu-card trn-apart">
-    <h2 class="canccu-card__title">Keep apart</h2>
+  const keepApart = html`<section class="lanstage-card trn-apart">
+    <h2 class="lanstage-card__title">Keep apart</h2>
     <p class="trn-hint">For this session. Never in one team while a split exists.</p>
     <ul class="trn-people">
       ${pairs}
@@ -177,7 +177,7 @@ export function teamMaker(
       ${form(
         base,
         html`<input type="hidden" name="op" value="apart" />
-          <div class="canccu-cluster">
+          <div class="lanstage-cluster">
             ${field({ name: "a", label: "Keep", options: choices })}${field({ name: "b", label: "apart from", options: choices, value: choices[1]?.value ?? "" })}
           </div>
           ${button({ label: "Add the pair", variant: "secondary" })}`,
@@ -188,8 +188,8 @@ export function teamMaker(
   const leftovers =
     run.leftovers.length === 0
       ? ""
-      : html`<section class="canccu-card trn-left" data-team="">
-          <h2 class="canccu-card__title">Leftovers: ${String(run.leftovers.length)}</h2>
+      : html`<section class="lanstage-card trn-left" data-team="">
+          <h2 class="lanstage-card__title">Leftovers: ${String(run.leftovers.length)}</h2>
           <p class="trn-hint">
             ${String(run.entrants.length)} in the lobby, ${String(run.teams.length)} teams of
             ${String(run.teams[0]?.members.length ?? "–")}
@@ -235,12 +235,12 @@ export function teamMaker(
   );
   return html`${controls}${banner}
     <div class="trn-maker" data-maker>
-      <div class="canccu-grid trn-teams">${teams}</div>
+      <div class="lanstage-grid trn-teams">${teams}</div>
       <p class="trn-hint">
         Drag a player onto another to swap them, or onto a team to move them. A pin keeps a player
         in a team through a re-roll.
       </p>
-      <section class="canccu-band">${keepApart}${leftovers}</section>
+      <section class="lanstage-band">${keepApart}${leftovers}</section>
       ${dropForm}
     </div>`;
 }

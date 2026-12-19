@@ -41,7 +41,7 @@ async function inHero<T>(widget: string, view: object, css: (box: Element) => T)
   try {
     await draw(page, state);
     await tick(page, 0);
-    return await page.$eval(`.canccu-widget--${widget}`, css);
+    return await page.$eval(`.lanstage-widget--${widget}`, css);
   } finally {
     await page.close();
   }
@@ -56,9 +56,9 @@ function marks(box: Element): string[][] {
     if (!shape.maskImage.includes("svg")) return "";
     return shape.transform === "none" ? "▲" : "▼";
   };
-  return [...box.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--others)")].map(
+  return [...box.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--others)")].map(
     (row) =>
-      [...row.querySelectorAll<HTMLElement>(".canccu-widget__move, .canccu-widget__tag")]
+      [...row.querySelectorAll<HTMLElement>(".lanstage-widget__move, .lanstage-widget__tag")]
         .filter((m) => getComputedStyle(m).display !== "none")
         .map((m) => `${direction(m)}${m.textContent}`),
   );
@@ -90,7 +90,7 @@ describe.skipIf(browser === undefined)("every list's moves (#1030)", { timeout: 
       { game_id: "g_2", name: "Demo Game 2", rank: 2, hours: 3, level: 1, move: "flat", peak_players: 1, peak_text: "peak: 1 player" }, // prettier-ignore
     ];
     const peaks = await inHero("top_games", { window_hours: 24, games }, (box) =>
-      [...box.querySelectorAll<HTMLElement>(".canccu-widget__peak")]
+      [...box.querySelectorAll<HTMLElement>(".lanstage-widget__peak")]
         .filter((p) => getComputedStyle(p).display !== "none")
         .map((p) => p.textContent),
     );
@@ -99,17 +99,17 @@ describe.skipIf(browser === undefined)("every list's moves (#1030)", { timeout: 
 
   it("Right now draws an up arrow after its check-ins when checked_in_trend is up", async () => {
     const arrow = await inHero("stats", { checked_in: 164, checked_in_trend: "up" }, (box) => {
-      const mark = box.querySelector(".canccu-widget__stat:last-child .canccu-widget__trend");
+      const mark = box.querySelector(".lanstage-widget__stat:last-child .lanstage-widget__trend");
       return mark === null ? null : [mark.className, getComputedStyle(mark).display !== "none"];
     });
-    expect(arrow).toEqual(["canccu-widget__trend canccu-widget__trend--up", true]);
+    expect(arrow).toEqual(["lanstage-widget__trend lanstage-widget__trend--up", true]);
   });
 
   it("draws two rows' names at title and their counts a step over number, a lone row's count at the large hero's display (#1030 D4, #1088 frame 10b)", async () => {
     const sizes = (box: Element) => {
-      const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+      const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
       const at = (sel: string) => [...box.querySelectorAll(sel)].map((e) => (parseFloat(getComputedStyle(e).fontSize) / u).toFixed(1)); // prettier-ignore
-      return { names: at(".canccu-widget__row .canccu-widget__name"), counts: at(".canccu-widget__row .canccu-widget__meta") }; // prettier-ignore
+      return { names: at(".lanstage-widget__row .lanstage-widget__name"), counts: at(".lanstage-widget__row .lanstage-widget__meta") }; // prettier-ignore
     };
     const game = (n: number) => ({ game_id: `g_${String(n)}`, name: `Demo Game ${String(n)}`, players: 10 - n }); // prettier-ignore
     expect(await inHero("now_playing", { available: true, games: [game(1), game(2)] }, sizes)).toEqual({ names: ["5.5", "5.5"], counts: ["12.0", "12.0"] }); // prettier-ignore

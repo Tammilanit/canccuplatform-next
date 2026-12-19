@@ -51,13 +51,13 @@ const advance = async (ms: number) => {
 /** A widget's text without the ticker's "Info" label, which every ticker carries. */
 const unlabelled = (el: Element | null | undefined): string => {
   const copy = el?.cloneNode(true) as Element | undefined;
-  copy?.querySelectorAll(".canccu-widget__label").forEach((label) => {
+  copy?.querySelectorAll(".lanstage-widget__label").forEach((label) => {
     label.remove();
   });
   return copy?.textContent ?? "";
 };
 const shownIn = (screen: Screen, id: string) =>
-  [...(screen.root.querySelector(`.canccu-region--${id}`)?.children ?? [])].map(unlabelled);
+  [...(screen.root.querySelector(`.lanstage-region--${id}`)?.children ?? [])].map(unlabelled);
 
 describe("the screen's layout", () => {
   beforeEach(() => {
@@ -74,10 +74,10 @@ describe("the screen's layout", () => {
     const root = screen.draw(
       state([region("hero", { area: { column: 1, row: 2, columns: 8, rows: 10 }, layer: 1 })]),
     );
-    expect(root.className).toBe("canccu-layout canccu-layout--pulse");
-    expect(root.style.getPropertyValue("--canccu-layout-ratio")).toBe(String(16 / 9));
+    expect(root.className).toBe("lanstage-layout lanstage-layout--pulse");
+    expect(root.style.getPropertyValue("--lanstage-layout-ratio")).toBe(String(16 / 9));
     expect(root.style.getPropertyValue("grid-template-columns")).toBe("repeat(12, minmax(0, 1fr))");
-    const hero = root.querySelector<HTMLElement>(".canccu-region.canccu-region--hero");
+    const hero = root.querySelector<HTMLElement>(".lanstage-region.lanstage-region--hero");
     expect(hero?.style.getPropertyValue("grid-area")).toBe("2 / 1 / span 10 / span 8");
     expect(hero?.style.getPropertyValue("z-index")).toBe("1");
     expect(hero?.dataset.role).toBe("hero");
@@ -89,7 +89,7 @@ describe("the screen's layout", () => {
       widgets: [widget("logo", { url: null, name: "Demo Event" })],
     });
     const zoneOf = (over: Partial<ScreenState>) =>
-      new Screen(host).draw(state([header], over)).querySelector(".canccu-widget__zone")
+      new Screen(host).draw(state([header], over)).querySelector(".lanstage-widget__zone")
         ?.textContent ?? null;
     expect(zoneOf({})).toBe("Main hall");
     const zone = { key: "main", name: "Main hall", epoch: "e1" };
@@ -100,7 +100,7 @@ describe("the screen's layout", () => {
     const idleZone = (show: boolean) =>
       new Screen(host)
         .draw(state([idle], { zone: { ...zone, show_name: show } }))
-        .querySelector(".canccu-widget__zone")?.textContent ?? null;
+        .querySelector(".lanstage-widget__zone")?.textContent ?? null;
     expect(idleZone(true)).toBe("Main hall");
     expect(idleZone(false)).toBeNull();
   });
@@ -112,16 +112,16 @@ describe("the screen's layout", () => {
         layout: { id: "pulse_portrait", aspect: "9:16", grid: { columns: 6, rows: 16 } },
       }),
     );
-    expect(root.style.getPropertyValue("--canccu-layout-ratio")).toBe(String(9 / 16));
+    expect(root.style.getPropertyValue("--lanstage-layout-ratio")).toBe(String(9 / 16));
     expect(root.style.getPropertyValue("grid-template-rows")).toBe("repeat(16, minmax(0, 1fr))");
   });
 
   it("keeps its elements for the same layout, and starts over for another", () => {
     const screen = new Screen(host);
     const first = screen.draw(state([region("rail")]));
-    const rail = first.querySelector(".canccu-region--rail");
+    const rail = first.querySelector(".lanstage-region--rail");
     expect(screen.draw(state([region("rail")]))).toBe(first);
-    expect(first.querySelector(".canccu-region--rail")).toBe(rail);
+    expect(first.querySelector(".lanstage-region--rail")).toBe(rail);
     const other = screen.draw(
       state([region("rail")], {
         layout: { id: "split", aspect: "16:9", grid: { columns: 2, rows: 1 } },
@@ -152,7 +152,7 @@ describe("what a region shows", () => {
     screen.start();
     expect(shownIn(screen, "rail")).toEqual(["one"]);
     expect(
-      screen.root.querySelector(".canccu-widget")?.classList.contains("canccu-is-active"),
+      screen.root.querySelector(".lanstage-widget")?.classList.contains("lanstage-is-active"),
     ).toBe(true);
     await advance(5000);
     expect(shownIn(screen, "rail").at(-1)).toBe("two");
@@ -170,8 +170,8 @@ describe("what a region shows", () => {
     screen.start();
     await advance(5000);
     expect(shownIn(screen, "rail")).toEqual(["one", "two"]);
-    const [out] = screen.root.querySelectorAll(".canccu-region--rail > *");
-    expect(out?.classList.contains("canccu-slot--out")).toBe(true);
+    const [out] = screen.root.querySelectorAll(".lanstage-region--rail > *");
+    expect(out?.classList.contains("lanstage-slot--out")).toBe(true);
     await advance(fadeMs("moderate", undefined));
     expect(shownIn(screen, "rail")).toEqual(["two"]);
     reduced = true;
@@ -221,13 +221,13 @@ describe("what a region shows", () => {
       });
     screen.draw(state([region("rail")], motion));
     screen.draw(state([ticker("Now", false)], motion));
-    const incoming = screen.root.querySelector(".canccu-region--rail > :last-child");
-    expect(incoming?.classList.contains("canccu-slot--in")).toBe(true);
+    const incoming = screen.root.querySelector(".lanstage-region--rail > :last-child");
+    expect(incoming?.classList.contains("lanstage-slot--in")).toBe(true);
     screen.draw(state([ticker("Later", true)], motion));
     expect(incoming?.textContent).toContain("Later");
-    expect(incoming?.classList.contains("canccu-slot--in")).toBe(true);
-    expect(incoming?.classList.contains("canccu-is-stale")).toBe(true);
-    expect(incoming?.classList.contains("canccu-is-active")).toBe(true);
+    expect(incoming?.classList.contains("lanstage-slot--in")).toBe(true);
+    expect(incoming?.classList.contains("lanstage-is-stale")).toBe(true);
+    expect(incoming?.classList.contains("lanstage-is-active")).toBe(true);
   });
 
   it("changes a shown widget's data in place, without a fade", () => {
@@ -237,12 +237,12 @@ describe("what a region shows", () => {
         widgets: [widget("agenda_now", { title: "Now", items: [{ name, state: "now" }] })],
       });
     screen.draw(state([agenda("Dinner")], { display: { motion: "moderate", drift: false } }));
-    const before = screen.root.querySelector(".canccu-widget");
+    const before = screen.root.querySelector(".lanstage-widget");
     screen.draw(
       state([agenda("Dinner, moved")], { display: { motion: "moderate", drift: false } }),
     );
     expect(shownIn(screen, "rail")).toHaveLength(1);
-    expect(screen.root.querySelector(".canccu-widget")).toBe(before);
+    expect(screen.root.querySelector(".lanstage-widget")).toBe(before);
     expect(before?.textContent).toContain("Dinner, moved");
   });
 
@@ -263,11 +263,11 @@ describe("what a region shows", () => {
       ]),
     );
     screen.start();
-    const time = () => screen.root.querySelector(".canccu-region--hero time")?.textContent;
+    const time = () => screen.root.querySelector(".lanstage-region--hero time")?.textContent;
     expect(time()).toBe("01:30:00");
     await advance(61_000);
     expect(time()).toBe("01:28:59");
-    expect(screen.root.querySelector(".canccu-widget--clock")?.textContent).toContain("18:01");
+    expect(screen.root.querySelector(".lanstage-widget--clock")?.textContent).toContain("18:01");
   });
 
   it("keeps the countdown's spotlight when new data redraws it in place", async () => {
@@ -296,14 +296,14 @@ describe("what a region shows", () => {
     screen.draw(hero("Semis start in"));
     screen.start();
     await advance(fadeMs("calm", undefined));
-    const box = screen.root.querySelector(".canccu-region--hero .canccu-widget");
+    const box = screen.root.querySelector(".lanstage-region--hero .lanstage-widget");
     const spotlit = () =>
-      [...(box?.classList ?? [])].filter((c) => c.startsWith("canccu-spotlight")).sort();
-    expect(spotlit()).toEqual(["canccu-spotlight", "canccu-spotlight--outline"]);
+      [...(box?.classList ?? [])].filter((c) => c.startsWith("lanstage-spotlight")).sort();
+    expect(spotlit()).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
     screen.draw(hero("Semis, moved, start in"));
-    expect(screen.root.querySelector(".canccu-region--hero .canccu-widget")).toBe(box);
+    expect(screen.root.querySelector(".lanstage-region--hero .lanstage-widget")).toBe(box);
     expect(box?.textContent).toContain("moved");
-    expect(spotlit()).toEqual(["canccu-spotlight", "canccu-spotlight--outline"]);
+    expect(spotlit()).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
   });
 
   it("shows the idle choice when nothing takes part: logo, blank, collapse", () => {
@@ -321,13 +321,13 @@ describe("what a region shows", () => {
         },
       }),
     );
-    const at = (id: string) => screen.root.querySelector<HTMLElement>(`.canccu-region--${id}`);
-    expect(at("a")?.querySelector(".canccu-widget--logo img")?.getAttribute("src")).toBe(
+    const at = (id: string) => screen.root.querySelector<HTMLElement>(`.lanstage-region--${id}`);
+    expect(at("a")?.querySelector(".lanstage-widget--logo img")?.getAttribute("src")).toBe(
       "/theming/a/l.svg",
     );
     expect(at("b")?.children.length).toBe(0);
     expect(at("c")?.hidden).toBe(true);
-    expect(at("d")?.querySelector(".canccu-widget--logo .canccu-widget__name")?.textContent).toBe(
+    expect(at("d")?.querySelector(".lanstage-widget--logo .lanstage-widget__name")?.textContent).toBe(
       "Demo Event",
     );
   });
@@ -361,12 +361,12 @@ describe("burn-in drift", () => {
     const screen = new Screen(host);
     const root = screen.draw(state([region("rail")], { display: { motion: "none", drift: true } }));
     screen.start();
-    expect(Number(root.style.getPropertyValue("--canccu-drift-x"))).toBeCloseTo(0);
-    expect(Number(root.style.getPropertyValue("--canccu-drift-y"))).toBeCloseTo(1);
+    expect(Number(root.style.getPropertyValue("--lanstage-drift-x"))).toBeCloseTo(0);
+    expect(Number(root.style.getPropertyValue("--lanstage-drift-y"))).toBeCloseTo(1);
     await advance(15 * 60_000);
-    expect(Number(root.style.getPropertyValue("--canccu-drift-x"))).toBeCloseTo(-1);
+    expect(Number(root.style.getPropertyValue("--lanstage-drift-x"))).toBeCloseTo(-1);
     screen.draw(state([region("rail")], { display: { motion: "none", drift: false } }));
-    expect(root.style.getPropertyValue("--canccu-drift-x")).toBe("");
+    expect(root.style.getPropertyValue("--lanstage-drift-x")).toBe("");
   });
 });
 
@@ -389,7 +389,7 @@ describe("the playlist on the screen", () => {
     muted: true,
   });
   const src = (screen: Screen) =>
-    [...screen.root.querySelectorAll(".canccu-region--hero img")].at(-1)?.getAttribute("src");
+    [...screen.root.querySelectorAll(".lanstage-region--hero img")].at(-1)?.getAttribute("src");
 
   it("goes on to the next frame by itself when the item ends, before any push", async () => {
     const screen = new Screen(host);
@@ -410,7 +410,7 @@ describe("the playlist on the screen", () => {
     const screen = new Screen(host);
     const video = { ...frame("v.mp4", 0), kind: "video", muted: false };
     const hero = region("hero", { widgets: [widget("playlist", { item: video }, 60)] });
-    const el = () => screen.root.querySelector<HTMLVideoElement>(".canccu-region--hero video");
+    const el = () => screen.root.querySelector<HTMLVideoElement>(".lanstage-region--hero video");
     screen.draw(state([hero], { sound: { enabled: true } }));
     expect(el()?.muted).toBe(false);
     screen.draw(state([hero], { sound: { enabled: false } }));

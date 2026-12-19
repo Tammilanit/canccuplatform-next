@@ -1,6 +1,6 @@
 """The transactional outbox against a real Postgres (RLS cannot be faked).
 
-Runs only when CANCCU_DATABASE_URL is set, as test_postgres_integration.py. Table and role names
+Runs only when LANSTAGE_DATABASE_URL is set, as test_postgres_integration.py. Table and role names
 are this test's own, so it shares a database with the others.
 """
 
@@ -15,14 +15,14 @@ from typing import Any
 import asyncpg
 import pytest
 
-from canccu_kit import Bus, Outbox, tenant_transaction
-from canccu_kit.db import TENANT_COLUMN_SQL, rls_sql
-from canccu_kit.testing import MemoryStreamStore
+from lanstage_kit import Bus, Outbox, tenant_transaction
+from lanstage_kit.db import TENANT_COLUMN_SQL, rls_sql
+from lanstage_kit.testing import MemoryStreamStore
 
-URL = os.environ.get("CANCCU_DATABASE_URL", "")
-APP_ROLE = "canccu_kit_test_outbox_app"
+URL = os.environ.get("LANSTAGE_DATABASE_URL", "")
+APP_ROLE = "lanstage_kit_test_outbox_app"
 
-pytestmark = pytest.mark.skipif(not URL, reason="CANCCU_DATABASE_URL is not set")
+pytestmark = pytest.mark.skipif(not URL, reason="LANSTAGE_DATABASE_URL is not set")
 
 
 class FlakyStore(MemoryStreamStore):

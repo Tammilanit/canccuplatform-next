@@ -10,7 +10,7 @@ import { holderKeys } from "../player/src/motion.js";
 function box(rows: [string, string][]): HTMLElement {
   const el = document.createElement("div");
   el.innerHTML = rows
-    .map(([time, count]) => `<p class="canccu-widget__line"><time class="canccu-widget__at">${time}</time><span class="canccu-widget__count">${count}</span></p>`)
+    .map(([time, count]) => `<p class="lanstage-widget__line"><time class="lanstage-widget__at">${time}</time><span class="lanstage-widget__count">${count}</span></p>`)
     .join(""); // prettier-ignore
   return el;
 }
@@ -45,7 +45,7 @@ describe("the motion layer's keys", () => {
     const before = textsOf(holderKeys(box(rows)));
     const el = box(next);
     const keyOf = new Map([...holderKeys(el, before)].map(([k, h]) => [h, k]));
-    return [...el.querySelectorAll(".canccu-widget__count")].map((h) =>
+    return [...el.querySelectorAll(".lanstage-widget__count")].map((h) =>
       before.get(keyOf.get(h) ?? ""),
     );
   }

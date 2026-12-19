@@ -4,7 +4,7 @@
  * no count of the last minutes is kept, and players per game from the bot's module read, read again
  * on `bot.presence.counted` at most every 30 s. Counts only, never who.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import {
   keepVoice,

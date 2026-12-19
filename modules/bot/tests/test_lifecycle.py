@@ -9,14 +9,14 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
-from canccu_kit import Event, new_id
-from canccu_kit.testing import tenant_event
+from lanstage_kit import Event, new_id
+from lanstage_kit.testing import tenant_event
 from conftest import SHARED_ID, Env
 from test_guild import bound, slow_discord
 from test_look import HOST, Outside, look
 
-from canccu_bot.lifecycle import on_platform, on_tenant
-from canccu_bot.router import Directory
+from lanstage_bot.lifecycle import on_platform, on_tenant
+from lanstage_bot.router import Directory
 
 
 def platform_event(type: str, **data: str) -> Event:

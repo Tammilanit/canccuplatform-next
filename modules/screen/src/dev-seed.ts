@@ -269,7 +269,7 @@ async function seedTicker(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
 
 export async function seedDemoScreen(api: SeedApi, o: SeedOptions): Promise<string[]> {
   if (o.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${o.version}, not dev: nothing changed`);
+    throw new Refused(`LANSTAGE_VERSION is ${o.version}, not dev: nothing changed`);
   const dir = join(o.filesRoot, o.tenant, "screen");
   const file = join(dir, "dev-seed.json");
   const text = await readFile(file, "utf8").catch(() => null);

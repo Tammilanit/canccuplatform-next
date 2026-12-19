@@ -5,9 +5,9 @@
  * sound and its log line commit with what caused them; the minute and hour counts are Valkey's (D15),
  * added once the transaction commits.
  */
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { randomUUID } from "node:crypto";
-import { requireTenant } from "@canccu/kit";
+import { requireTenant } from "@lanstage/kit";
 import { FADE_SECONDS } from "./catalog.js";
 import type { Effect } from "./catalog.js";
 import { LEAD_MS, decide, pickNotLast, pump } from "./decide.js";

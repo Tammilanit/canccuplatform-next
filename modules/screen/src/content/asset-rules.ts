@@ -3,7 +3,7 @@
  * assets only, with the kind rules of the legacy signage `playlist-builder.ts`; and slide ranges
  * kept within a deck that changed, as its `asset-replace.ts` did (`clampToSlideCount`).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { isDeck } from "../assets/store.js";
 import { readAssets } from "../assets/reader.js";
 import { invalidRequest } from "../http.js";

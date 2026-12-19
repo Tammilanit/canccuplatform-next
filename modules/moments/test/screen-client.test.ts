@@ -1,6 +1,6 @@
 /** Moments' calls of Screen's images, zone names and food hold (contracts/screen.md, For Moments) over a fake Screen. */
 import { describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { screenClient } from "../src/cues/screen.js";
 
 const service = new ServiceIdentity({ module: "moments", key: "k".repeat(32) });

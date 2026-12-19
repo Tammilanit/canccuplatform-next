@@ -6,11 +6,11 @@ tenants module does."""
 from __future__ import annotations
 
 import httpx
-from canccu_kit import SERVICE_HEADER, ServiceIdentity
+from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 from conftest import Env
 from test_bind import bind
 
-from canccu_bot.access import UsersReader
+from lanstage_bot.access import UsersReader
 
 KEY = b"k" * 32
 

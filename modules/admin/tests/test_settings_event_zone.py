@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 import yaml
-from canccu_kit import ServiceIdentity, tenant_scope
+from lanstage_kit import ServiceIdentity, tenant_scope
 from conftest import SERVICE_KEY, World, owner_and_member
 
 ORIGIN = {"origin": "https://admin.example.test"}

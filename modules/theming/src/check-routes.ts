@@ -5,8 +5,8 @@
  * theme.yaml through the one draft write path, so every check runs on the result.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
-import { KitError } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { KitError } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import type { Manifest, Problem } from "./checks.js";
 import { cssReasons } from "./css.js";

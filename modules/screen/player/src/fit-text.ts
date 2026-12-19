@@ -2,41 +2,41 @@
  * A long announcement fits its box (contracts/moments.md, Templates and placeholders; E17): its
  * title and body are written at the look's size and step down while the text overflows the card,
  * never below half, and claims.css holds the type at the readability floor besides. The step is
- * `--canccu-fit`, which claims.css and hero.css multiply into the type sizes, so a theme keeps its
+ * `--lanstage-fit`, which claims.css and hero.css multiply into the type sizes, so a theme keeps its
  * own scale. A storyboard's step at hero size (hero.css, #625) steps down the same way, also while
  * a word runs out across its box: a sting's one word at 230 px is wider than a narrow hero; and so
  * do the food box (food.css), and a countdown and a hot game in any box (box-fill.css, claims.css).
  *
  * This is the fit cascade's text profile (#1088): every box the list engine (fit-engine.ts) does
  * not fit. A box on the type scale (type-scale.css) takes the scale's whole steps down to meta,
- * its floor, with `data-canccu-down`; `--canccu-fit` scales only the sizes the scale does not set
+ * its floor, with `data-lanstage-down`; `--lanstage-fit` scales only the sizes the scale does not set
  * (a sting's one word, a hero's countdown), where the scale has no steps to take.
  */
 import { measureEpoch, restyled, scaleOf } from "./fit.js";
 
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
-const FOOD = ".canccu-widget--food_status";
+const FOOD = ".lanstage-widget--food_status";
 /**
  * An announcement anywhere; a claim's step of the types hero.css draws large; the food box, whose
  * pizzeria and pickup note are the holder's own words, of any length (#775), but not as the
  * ticker's one line, which runs along the edge as the ticker's own.
  */
 const FITTED = [
-  ".canccu-widget--announcement",
+  ".lanstage-widget--announcement",
   ...["sting", "title_card", "countdown", "qr", "photo"].map(
-    (type) => `.canccu-widget--${type}.canccu-is-claim`,
+    (type) => `.lanstage-widget--${type}.lanstage-is-claim`,
   ),
-  `.canccu-region:not([data-role="ticker"]) > ${FOOD}`,
+  `.lanstage-region:not([data-role="ticker"]) > ${FOOD}`,
   // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
   // less room than its shape (the Dashboard hero's turn marks), steps them down; and Right now's
   // numbers, which since #1030 keep the type scale's steps in a portrait strip too.
   ...["countdown", "hot_game", "stats"].map(
     (type) =>
-      `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
+      `.lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--${type}`,
   ),
   // The milestone's box (#1248, r5-04): its number at the display step steps down before it is
   // cut. Full screen it has its own sizes (celebrate.css), off the type scale.
-  '.canccu-region:not([data-role="header"], [data-role="ticker"], [data-role="full"]) > .canccu-widget--milestone',
+  '.lanstage-region:not([data-role="header"], [data-role="ticker"], [data-role="full"]) > .lanstage-widget--milestone',
 ].join(", ");
 
 export function fitAnnouncements(root: ParentNode): void {
@@ -47,7 +47,7 @@ export function fitAnnouncements(root: ParentNode): void {
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${fitText(box)}`;
     if (box.dataset.fit === key) continue;
     // An announcement in the ticker role runs one line along the edge, wider than its box.
-    const across = !box.classList.contains("canccu-widget--announcement");
+    const across = !box.classList.contains("lanstage-widget--announcement");
     const inBox = box.matches(IN_BOX);
     const milestone = box.matches(MILESTONE);
     const over = () =>
@@ -66,12 +66,12 @@ export function fitAnnouncements(root: ParentNode): void {
     if (clamps) clampParts(box).forEach(clearClamp);
     // The food box's note gives way at each step before its lead and pizzeria step down.
     const food = box.matches(FOOD);
-    delete box.dataset.canccuUnder;
+    delete box.dataset.lanstageUnder;
     stepDown(box, food ? () => (clampLines(box, over), over()) : over);
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
     // again without it.
-    if (over() && !across && box.querySelector(".canccu-widget__details") !== null) {
+    if (over() && !across && box.querySelector(".lanstage-widget__details") !== null) {
       box.setAttribute("data-no-details", "");
       stepDown(box, over);
     }
@@ -82,8 +82,8 @@ export function fitAnnouncements(root: ParentNode): void {
     // not its words (an Important with art in the Dashboard's hero, announce-levels.mjs).
     if (box.matches(HERO_CLAIM) && over()) {
       for (let under = 1; under <= UNDER && over(); under += 1)
-        box.dataset.canccuUnder = String(under);
-      if (over()) delete box.dataset.canccuUnder;
+        box.dataset.lanstageUnder = String(under);
+      if (over()) delete box.dataset.lanstageUnder;
     }
     if (clamps) clampLines(box, over);
     box.dataset.fit = key;
@@ -98,16 +98,16 @@ export function fitAnnouncements(root: ParentNode): void {
  */
 function fitText(box: HTMLElement): string {
   const text = box.textContent;
-  if (box.classList.contains("canccu-widget--countdown")) return text.replace(/\d/g, "0");
-  const trends = [...box.querySelectorAll(".canccu-widget__trend")].map((t) => t.className);
+  if (box.classList.contains("lanstage-widget--countdown")) return text.replace(/\d/g, "0");
+  const trends = [...box.querySelectorAll(".lanstage-widget__trend")].map((t) => t.className);
   return trends.length === 0 ? text : `${text}:${trends.join(",")}`;
 }
 
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =
-  '.canccu-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .canccu-widget--announcement';
+  '.lanstage-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .lanstage-widget--announcement';
 
-const MILESTONE = ".canccu-widget--milestone";
+const MILESTONE = ".lanstage-widget--milestone";
 
 /**
  * Whether the milestone's number runs past its own width, or its parts past the box's padding.
@@ -119,7 +119,7 @@ const MILESTONE = ".canccu-widget--milestone";
 function milestoneOver(box: HTMLElement): boolean {
   const s = getComputedStyle(box);
   const [left, right] = [parseFloat(s.paddingLeft), box.clientWidth - parseFloat(s.paddingRight)];
-  const big = box.querySelector<HTMLElement>(".canccu-widget__big");
+  const big = box.querySelector<HTMLElement>(".lanstage-widget__big");
   // Centred, a number with no break in it grows past the box's sides; stretched, past its own.
   if (
     big !== null &&
@@ -139,7 +139,7 @@ function milestoneOver(box: HTMLElement): boolean {
 
 /** Whether a stat of Right now's reaches into the box's padding at its foot. */
 function statsPastFoot(box: HTMLElement): boolean {
-  const stats = box.querySelectorAll<HTMLElement>(".canccu-widget__stat");
+  const stats = box.querySelectorAll<HTMLElement>(".lanstage-widget__stat");
   if (stats.length === 0) return false;
   const { foot, px } = footOf(box);
   return [...stats].some((stat) => stat.getBoundingClientRect().bottom > foot + px);
@@ -166,10 +166,10 @@ const CROWDED = 0.125;
  * so only an overlap past an eighth of the smaller height counts.
  */
 function statsCrowded(box: HTMLElement): boolean {
-  const drawn = [...box.querySelectorAll<HTMLElement>(".canccu-widget__stat")].map((stat) => {
+  const drawn = [...box.querySelectorAll<HTMLElement>(".lanstage-widget__stat")].map((stat) => {
     // The text runs and the arrows only: the number and its label are flex items as wide as
     // their column, so a range over the whole stat would count their boxes, not the ink.
-    const rects = [...stat.querySelectorAll(".canccu-widget__trend")].map((a) =>
+    const rects = [...stat.querySelectorAll(".lanstage-widget__trend")].map((a) =>
       a.getBoundingClientRect(),
     );
     const walk = stat.ownerDocument.createTreeWalker(stat, NodeFilter.SHOW_TEXT);
@@ -217,9 +217,9 @@ function pastFoot(box: HTMLElement): boolean {
 function clampParts(box: HTMLElement): (HTMLElement | null)[] {
   // The food box's pickup note, the holder's own words of any length, at the scale's meta floor
   // in Portrait's half venue rail (#1030): it ends in "…", else goes; the hub has it whole.
-  if (box.matches(FOOD)) return [...box.querySelectorAll<HTMLElement>(".canccu-widget__detail")];
-  return [".canccu-widget__body", ".canccu-widget__title"].map((part) =>
-    box.querySelector<HTMLElement>(`.canccu-widget__level > ${part}`),
+  if (box.matches(FOOD)) return [...box.querySelectorAll<HTMLElement>(".lanstage-widget__detail")];
+  return [".lanstage-widget__body", ".lanstage-widget__title"].map((part) =>
+    box.querySelector<HTMLElement>(`.lanstage-widget__level > ${part}`),
   );
 }
 
@@ -251,29 +251,29 @@ function clampLines(box: HTMLElement, over: () => boolean): void {
   }
 }
 
-/** A claim in the hero, which may step under the hall's floors (`data-canccu-under`, 1 to 3). */
-const HERO_CLAIM = '.canccu-region[data-role="hero"] > .canccu-is-claim';
+/** A claim in the hero, which may step under the hall's floors (`data-lanstage-under`, 1 to 3). */
+const HERO_CLAIM = '.lanstage-region[data-role="hero"] > .lanstage-is-claim';
 const UNDER = 3;
 
 /** The largest step at which `over` is false, else the last. */
 function stepDown(box: HTMLElement, over: () => boolean): void {
   let i = 0;
-  box.style.setProperty("--canccu-fit", "1");
+  box.style.setProperty("--lanstage-fit", "1");
   // A box on the type scale (type-scale.css) steps its parts a whole step down instead (#1030).
-  box.dataset.canccuDown = "0";
+  box.dataset.lanstageDown = "0";
   while (over() && i < STEPS.length - 1) {
     i += 1;
-    box.style.setProperty("--canccu-fit", String(STEPS[i]));
-    box.dataset.canccuDown = String(i);
+    box.style.setProperty("--lanstage-fit", String(STEPS[i]));
+    box.dataset.lanstageDown = String(i);
   }
 }
 
 /** The venue card's Wi-Fi: guests type its name and password, so neither is ever cut (#985). */
 const TYPED = ["name", "password"]
-  .map((part) => `.canccu-widget--venue_info .canccu-widget__${part}`)
+  .map((part) => `.lanstage-widget--venue_info .lanstage-widget__${part}`)
   .join(", ");
 /** The header's event name: beside a logo in a narrow header, a wide face ran it past its line. */
-const BANNER = '.canccu-region[data-role="header"] > .canccu-widget--logo > .canccu-widget__name';
+const BANNER = '.lanstage-region[data-role="header"] > .lanstage-widget--logo > .lanstage-widget__name';
 
 /**
  * Each typed text on one line, stepped down the type scale while it runs past its line (#1030:
@@ -290,12 +290,12 @@ export function fitTyped(root: ParentNode): void {
     const banner = text.matches(BANNER);
     const steps = banner
       ? ["band", "row", "meta"]
-      : text.matches(".canccu-widget__name")
+      : text.matches(".lanstage-widget__name")
         ? ["title", "row", "meta"]
         : ["meta"];
     const over = () => text.scrollWidth > text.clientWidth;
     for (const step of steps) {
-      text.dataset.canccuStep = step;
+      text.dataset.lanstageStep = step;
       if (!over()) break;
     }
     if (over() && !banner) text.dataset.wrap = "";
@@ -304,7 +304,7 @@ export function fitTyped(root: ParentNode): void {
 }
 
 /** The graph's head (#1006): its heading and its peak on one line, whatever the theme's font. */
-const HEADS = ".canccu-widget--activity_graph > .canccu-widget__head";
+const HEADS = ".lanstage-widget--activity_graph > .lanstage-widget__head";
 /** The peak in two balanced lines takes a little over half its one line's width. */
 const STACKED = 0.56;
 
@@ -319,9 +319,9 @@ const STACKED = 0.56;
  */
 export function fitHeads(root: ParentNode): void {
   const layout =
-    root instanceof HTMLElement && root.matches(".canccu-layout")
+    root instanceof HTMLElement && root.matches(".lanstage-layout")
       ? root
-      : root.querySelector<HTMLElement>(".canccu-layout");
+      : root.querySelector<HTMLElement>(".lanstage-layout");
   if (layout === null) return;
   const heads = [...layout.querySelectorAll<HTMLElement>(HEADS)].filter((h) => h.clientWidth > 0);
   // Measured once per heads, their widths and the fonts and sheets; a new step is a new sheet.
@@ -345,7 +345,7 @@ export function fitHeads(root: ParentNode): void {
     // The drawn width over the box's scale: the px set here are layout px (fit.ts `scaleOf`).
     const width = meta.getBoundingClientRect().width / scaleOf(head.parentElement ?? head);
     Object.assign(meta.style, { width: `${String(Math.ceil(width * STACKED))}px`, whiteSpace: "normal", textWrap: "balance", textAlign: "end", lineHeight: "1.1" }); // prettier-ignore
-    head.style.columnGap = "calc(1 * var(--canccu-u))";
+    head.style.columnGap = "calc(1 * var(--lanstage-u))";
   }
   // The type scale's one step down (#1030): every heading to meta, together, so they stay alike.
   let step = "";

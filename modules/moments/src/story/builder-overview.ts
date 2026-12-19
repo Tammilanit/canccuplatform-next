@@ -4,8 +4,8 @@
  * chip that opens its own small form; a condition not set waits under "Add a condition". The
  * fields are those form.ts reads.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { ADD_TRIGGERS } from "./form.js";
 import { triggerText } from "./describe.js";
 import { DOMAIN_TYPES, ENERGIES } from "./model.js";
@@ -132,7 +132,7 @@ function triggerFields(t: Trigger, i: number): Html {
         ),
       )}${text("value", "Reaches (empty: a new peak)", t.at)}`;
     case "take":
-      return html`<p class="canccu-small canccu-muted moments-field--wide">
+      return html`<p class="lanstage-small lanstage-muted moments-field--wide">
         The crew fire it from On air and the phone.
       </p>`;
   }
@@ -157,7 +157,7 @@ function triggers(st: Story): Html[] {
   chips.push(
     chip(
       `Again: ${mode.toLowerCase()}`,
-      html`<p class="canccu-small canccu-muted">When it is triggered again while it runs.</p>
+      html`<p class="lanstage-small lanstage-muted">When it is triggered again while it runs.</p>
         ${segmented("run_mode", RUN_MODES, st.run_mode, { label: "When it is triggered again" })}`,
     ),
     chip(
@@ -165,7 +165,7 @@ function triggers(st: Story): Html[] {
       html`<div class="moments-grid">
           ${field("add_trigger", "Plays also when", select("add_trigger", "add_trigger", [["", "—"], ...ADD_TRIGGERS.map((x) => [x, TRIGGER_NAMES[x]] as const)], ""))}
         </div>
-        ${change("add", "trigger", "Add it", "canccu-button canccu-button--secondary canccu-button--sm")}`,
+        ${change("add", "trigger", "Add it", "lanstage-button lanstage-button--secondary lanstage-button--sm")}`,
       { add: true },
     ),
   );
@@ -238,10 +238,10 @@ function conditions(st: Story, zones: string[], zoneName: ZoneName): Html[] {
       body: text("cooldown", "Cooldown (min)", k.cooldown_minutes === 0 ? "" : k.cooldown_minutes),
     },
   ];
-  const zoneBody = html`<div class="canccu-chips">
+  const zoneBody = html`<div class="lanstage-chips">
       ${zones.map(
         (z) =>
-          html`<label class="canccu-chip"
+          html`<label class="lanstage-chip"
             ><input
               type="checkbox"
               name="zone"
@@ -251,7 +251,7 @@ function conditions(st: Story, zones: string[], zoneName: ZoneName): Html[] {
           >`,
       )}
     </div>
-    <p class="canccu-small canccu-muted">None ticked: every zone.</p>
+    <p class="lanstage-small lanstage-muted">None ticked: every zone.</p>
     ${toggle("item_zone", "yes", k.item_zone, "The item's zone, else all")}`;
   return [
     chip(zonesLabel(st, zoneName), zoneBody),
@@ -279,7 +279,7 @@ function conditions(st: Story, zones: string[], zoneName: ZoneName): Html[] {
 }
 
 export function overviewCard(st: Story, zones: string[], zoneName: ZoneName): Html {
-  return html`<section class="canccu-card moments-builder__overview" data-tab="overview">
+  return html`<section class="lanstage-card moments-builder__overview" data-tab="overview">
     <div class="moments-chiprow">
       <label class="moments-chiprow__label" for="name"><strong>Name</strong></label>
       <div class="moments-chiprow__chips">${textInput("name", "name", st.name)}</div>

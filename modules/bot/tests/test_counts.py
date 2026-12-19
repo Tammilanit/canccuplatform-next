@@ -8,13 +8,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from canccu_kit import tenant_scope
-from canccu_kit.testing import tenant_event
+from lanstage_kit import tenant_scope
+from lanstage_kit.testing import tenant_event
 from conftest import SHARED_ID, Env
 
-from canccu_bot import lifecycle
-from canccu_bot.feeds import Feeds
-from canccu_bot.router import FEEDS, Directory
+from lanstage_bot import lifecycle
+from lanstage_bot.feeds import Feeds
+from lanstage_bot.router import FEEDS, Directory
 
 GUILD = "100000000000000501"
 FLAGS = sorted(set(FEEDS.values()))

@@ -77,25 +77,25 @@ describe("drawnParts", () => {
 
   it("counts text, leaves and the art bands, not a box that only holds others", () => {
     const parts = drawnParts([
-      part(["canccu-widget__title"], { leaf: false, text: true }),
-      part(["canccu-widget__band"], { leaf: false }),
-      part(["canccu-widget__when"], { leaf: false }),
+      part(["lanstage-widget__title"], { leaf: false, text: true }),
+      part(["lanstage-widget__band"], { leaf: false }),
+      part(["lanstage-widget__when"], { leaf: false }),
     ]);
     expect(parts).toHaveLength(2);
   });
 
   it("skips the motion layers over the box, the card's art and what is hidden", () => {
-    expect(drawnParts([part(["canccu-fx-layer", "canccu-fx-layer--sweep"], { inFx: true })])).toEqual([]); // prettier-ignore
-    expect(drawnParts([part(["canccu-widget__art"], { inArt: true })])).toEqual([]);
-    expect(drawnParts([part(["canccu-widget__title"], { hidden: true })])).toEqual([]);
+    expect(drawnParts([part(["lanstage-fx-layer", "lanstage-fx-layer--sweep"], { inFx: true })])).toEqual([]); // prettier-ignore
+    expect(drawnParts([part(["lanstage-widget__art"], { inArt: true })])).toEqual([]);
+    expect(drawnParts([part(["lanstage-widget__title"], { hidden: true })])).toEqual([]);
   });
 
   it("counts the theme band down to the middle of its mask's fade, not the faded rest", () => {
-    const band = ["canccu-widget__band", "canccu-widget__band--theme"];
+    const band = ["lanstage-widget__band", "lanstage-widget__band--theme"];
     const mask = "linear-gradient(rgb(0, 0, 0) 55%, rgba(0, 0, 0, 0))";
     expect(drawnParts([part(band, { leaf: false, mask })])).toEqual([at(0, 100, 500, 255)]);
     // A band with a class that only starts like it is not the art band.
-    expect(drawnParts([part(["canccu-widget__band-name"], { leaf: false })])).toEqual([]);
+    expect(drawnParts([part(["lanstage-widget__band-name"], { leaf: false })])).toEqual([]);
   });
 });
 

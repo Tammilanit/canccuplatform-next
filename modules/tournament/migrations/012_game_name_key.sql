@@ -11,10 +11,10 @@ DO $$
 DECLARE t text;
 BEGIN
   FOR t IN SELECT tenant_id FROM tournament_tenants LOOP
-    PERFORM set_config('canccu.tenant', t, true);
+    PERFORM set_config('lanstage.tenant', t, true);
     UPDATE tournament_game_names SET name_key = name;
   END LOOP;
-  PERFORM set_config('canccu.tenant', '', true);
+  PERFORM set_config('lanstage.tenant', '', true);
 END $$;
 ALTER TABLE tournament_game_names ALTER COLUMN name_key DROP DEFAULT;
 DROP INDEX tournament_game_names_name;

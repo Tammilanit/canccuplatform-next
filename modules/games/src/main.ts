@@ -1,7 +1,7 @@
 /** Start games: config, migrations as the migration role, then serve as the app role. */
 import pg from "pg";
 import sharp from "sharp";
-import { pictures, readArtLink } from "@canccu/kit/art";
+import { pictures, readArtLink } from "@lanstage/kit/art";
 import {
   AdminClient,
   Bus,
@@ -24,7 +24,7 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   valkeyCheck,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { buildApp } from "./app.js";
 import { sweepArt } from "./art.js";
 import { tenantsAudit } from "./audit.js";
@@ -72,9 +72,9 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -95,16 +95,16 @@ async function main(): Promise<void> {
   const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   const listener = new Bus(listenStore, config.module, log);
   const cache = ValkeyCache.fromUrl(config.valkeyUrl);
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   const platformHosts = [
-    process.env.CANCCU_SIGNIN_HOSTNAME,
-    process.env.CANCCU_SUPERADMIN_HOSTNAME,
+    process.env.LANSTAGE_SIGNIN_HOSTNAME,
+    process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
   ].filter((h): h is string => !!h);
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
     platformHosts,
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const settings = new SettingsClient(new AdminClient(config.adminUrl), config.module, { service });
@@ -112,10 +112,10 @@ async function main(): Promise<void> {
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const now = () => new Date();
   // The demo's stand-in for Discord's list (O5): CI's stack never fetches the real one.
-  const listFile = process.env.CANCCU_GAMES_LIST_FILE;
+  const listFile = process.env.LANSTAGE_GAMES_LIST_FILE;
   const source = listFile ? fileSource(listFile) : discordSource();
-  const botUrl = process.env.CANCCU_BOT_URL ?? "http://bot:8080";
-  const notifyUrl = process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080";
+  const botUrl = process.env.LANSTAGE_BOT_URL ?? "http://bot:8080";
+  const notifyUrl = process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080";
   const deps = {
     db,
     outbox,
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
       sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
     },
     members: everySessionIsMember,
-    shotStates: process.env.CANCCU_GAMES_SHOT_STATES === "1",
+    shotStates: process.env.LANSTAGE_GAMES_SHOT_STATES === "1",
     surgeRule: (tenant: string) =>
       withTenant(tenant, async () => {
         await settings.ensure();
@@ -193,7 +193,7 @@ async function main(): Promise<void> {
     next.unref();
   };
   // Without it Notify knows no `game` topic: a follow has nothing to deliver.
-  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
+  void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
   // At once: a new install has no list until the first refresh.
   void runRefresh();
   resend.unref();

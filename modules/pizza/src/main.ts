@@ -22,7 +22,7 @@ import {
   valkeyCheck,
   withTenant,
   eventFiles,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { anthropicReader } from "./anthropic-reader.js";
 import { buildApp } from "./app.js";
 import { FakeReader } from "./fake-reader.js";
@@ -45,18 +45,18 @@ const OUTBOX_RETRY_MS = 2000;
 const UPKEEP_MS = 3_600_000;
 
 /** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
-const PLACEHOLDER_KEY = Buffer.from("canccu-local-only-secrets-key-32");
+const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secrets-key-32");
 
 /**
  * The secrets key that seals the AI reader's provider key, or null without one (no key can then be
  * set, and the reader stays off). The Compose stand-in runs only in a dev version.
  */
 function secretsFromEnv(version: string): SecretBox | null {
-  if (!process.env.CANCCU_SECRETS_KEY?.trim()) return null;
+  if (!process.env.LANSTAGE_SECRETS_KEY?.trim()) return null;
   const box = SecretBox.fromEnv();
-  const raw = process.env.CANCCU_SECRETS_KEY.split(":")[1] ?? "";
+  const raw = process.env.LANSTAGE_SECRETS_KEY.split(":")[1] ?? "";
   if (Buffer.from(raw, "base64").equals(PLACEHOLDER_KEY) && version !== "dev")
-    throw new ConfigError("CANCCU_SECRETS_KEY is the local-only placeholder outside a dev version");
+    throw new ConfigError("LANSTAGE_SECRETS_KEY is the local-only placeholder outside a dev version");
   return box;
 }
 
@@ -84,9 +84,9 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -108,15 +108,15 @@ async function main(): Promise<void> {
   const listener = new Bus(listenStore, config.module, log);
   // The pages' live streams read pizza's own event streams, on a connection of their own.
   const liveStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
     platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+      process.env.LANSTAGE_SIGNIN_HOSTNAME,
+      process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
     ].filter((h): h is string => !!h),
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const admin = new AdminClient(config.adminUrl);
   const rights = new RightsChecker(admin, { service });
@@ -148,7 +148,7 @@ async function main(): Promise<void> {
     secrets: secretsFromEnv(config.version),
     // CI's stack reads with the fake reader: no run ever calls the provider (the plan).
     readerFor:
-      process.env.CANCCU_PIZZA_READER === "fake" && config.version === "dev"
+      process.env.LANSTAGE_PIZZA_READER === "fake" && config.version === "dev"
         ? new FakeReader().for
         : anthropicReader,
     // The Food settings page calls admin's settings API as the person, on the event's Host.
@@ -187,7 +187,7 @@ async function main(): Promise<void> {
   });
 
   // Without it Notify knows no `food` topic, and no phone hears of an order.
-  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
+  void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const app = buildApp(deps);
   await app.listen({ host: "0.0.0.0", port: PORT });

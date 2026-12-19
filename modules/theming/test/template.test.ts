@@ -205,7 +205,7 @@ describe("parseTemplate", () => {
     ["src from a field that is no image address", `<img src="{{name}}">`, "src"],
     ["an unstable class", `<p class="t-a legacy">x</p>`, "legacy"],
     ["a class built from data alone", `<p class="{{state}}">x</p>`, "class"],
-    ["a stable class lengthened by data", `<p class="canccu-badge--{{state}}">x</p>`, "class"],
+    ["a stable class lengthened by data", `<p class="lanstage-badge--{{state}}">x</p>`, "class"],
     ["a section joined to a class name", `<p class="t-a{{#x}}-on{{/x}}">x</p>`, "class"],
   ])("refuses %s", (_name, source, named) => {
     expect(refused(source)).toContain(named);

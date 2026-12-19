@@ -11,16 +11,16 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
-from canccu_kit import ACTING_HEADER, ServiceIdentity, tenant_scope
+from lanstage_kit import ACTING_HEADER, ServiceIdentity, tenant_scope
 from conftest import API, SHARED_ID, Env
 from fakes import MemoryKeys
 from test_framework import BOT_ADMIN, GUILD, HOST, KEY, FakeLook
 
-from canccu_bot.acting import ActingClient
-from canccu_bot.commands import COMMANDS
-from canccu_bot.components import ComponentKeys
-from canccu_bot.interactions import Interactions
-from canccu_bot.rest import RestClient
+from lanstage_bot.acting import ActingClient
+from lanstage_bot.commands import COMMANDS
+from lanstage_bot.components import ComponentKeys
+from lanstage_bot.interactions import Interactions
+from lanstage_bot.rest import RestClient
 
 PLAYER, STRANGER, CREW = "100000000000000901", "100000000000000902", "100000000000000903"
 CDN = "https://cdn.discordapp.com/attachments/1/2/team.jpg"

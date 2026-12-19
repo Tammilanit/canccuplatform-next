@@ -6,10 +6,10 @@ import asyncio
 import json
 from typing import Any
 
-from canccu_kit import Bus
-from canccu_kit.testing import MemoryStreamStore
+from lanstage_kit import Bus
+from lanstage_kit.testing import MemoryStreamStore
 
-from canccu_bot.status import ClientEvents
+from lanstage_bot.status import ClientEvents
 
 READY = {"status": "ready", "error_code": None, "since": "2026-11-27T10:00:00Z"}
 FAILED = {"status": "failed", "error_code": "token_invalid", "since": "2026-11-27T10:01:00Z"}

@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import httpx
-from canccu_kit import ServiceIdentity, tenant_scope
+from lanstage_kit import ServiceIdentity, tenant_scope
 from conftest import SERVICE_KEY, World
 
 

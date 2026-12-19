@@ -2,7 +2,7 @@
  * Studio → Cues, the sound desk (#626, the step 4 polish sheets 01, 03 and 04): the four sub-pages
  * under one master strip, drawn and used as a browser does. The editor is cue-editor-pages.test.ts.
  */
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { DATABASE_URL, T0, freshDatabase } from "./helpers.js";
@@ -22,7 +22,7 @@ const text = (body: string) =>
 
 /** The log's words without the outcome chips' tooltips, which are shown on demand (#782). */
 const logText = (body: string) =>
-  text(body.replace(/<span[^>]*class="canccu-tip__text"[^>]*>[^<]*<\/span>/g, " "));
+  text(body.replace(/<span[^>]*class="lanstage-tip__text"[^>]*>[^<]*<\/span>/g, " "));
 
 run("the sound desk", () => {
   let pool: pg.Pool;

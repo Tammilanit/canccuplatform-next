@@ -55,7 +55,7 @@ async function drawn<T>(look: (page: import("playwright-core").Page) => Promise<
 
 /** Each row's meta as the look draws it: whether its move mark shows, and the mark's glyph. */
 const movesOf = () =>
-  drawn((page) => page.$$eval(".canccu-widget--top_games .canccu-widget__move", (marks) =>
+  drawn((page) => page.$$eval(".lanstage-widget--top_games .lanstage-widget__move", (marks) =>
     marks.map((m) => ({
       shown: getComputedStyle(m).display !== "none",
       text: getComputedStyle(m, "::before").content,
@@ -77,12 +77,12 @@ describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, 
   // underlines, and the leader's art over the whole box under its veil did not show.
   it("draws no bar under the names, and the leader's art at the box's right", async () => {
     const look = await drawn((page) =>
-      page.$eval(".canccu-widget--top_games", (box) => {
-        const art = box.querySelector(":scope > .canccu-widget__art");
+      page.$eval(".lanstage-widget--top_games", (box) => {
+        const art = box.querySelector(":scope > .lanstage-widget__art");
         const b = box.getBoundingClientRect();
         const a = art?.getBoundingClientRect();
         return {
-          bars: box.querySelectorAll(".canccu-widget__row .canccu-widget__bar").length,
+          bars: box.querySelectorAll(".lanstage-widget__row .lanstage-widget__bar").length,
           art: a === undefined ? null : { right: Math.round(b.right - a.right), from: (a.left - b.left) / b.width }, // prettier-ignore
         };
       }),

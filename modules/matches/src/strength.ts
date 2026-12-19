@@ -2,8 +2,8 @@
  * What earlier runs of the same game say (design section 8, D13): each player's strength for the
  * balance suggestion and the seeding, and last time's keep-apart pairs as a suggestion.
  */
-import type { SqlClient } from "@canccu/kit";
-import { shuffle, type Rng } from "@canccu/tourney-core";
+import type { SqlClient } from "@lanstage/kit";
+import { shuffle, type Rng } from "@lanstage/tourney-core";
 import type { Placement, Run } from "./types.js";
 
 /** Strength is 0..100: 100 always won, 0 always last; someone new counts as the average. */

@@ -2,7 +2,7 @@
  * What Make it yours shows about the draft's logo (plan issue-784 D5, D13): the plate check's
  * advice and the logo's own colours, both kept by the stored file's name (its content's hash).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import { logoPalette } from "./colour-match.js";
 import type { DraftRow } from "./drafts.js";

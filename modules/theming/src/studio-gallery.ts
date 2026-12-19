@@ -3,8 +3,8 @@
  * thumbnails, one click applying one to the draft (`PUT /api/theming/draft/preset`). The event's
  * logo and its plate stay whichever is picked, so the thumbnails draw them too.
  */
-import { attrs, html, icon, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, icon, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { isObject } from "./checks.js";
 import { plateOf } from "./logo-plate.js";
 import { presetThumbnail } from "./preset-thumbs.js";
@@ -14,7 +14,7 @@ import { ROUNDNESS } from "./brand.js";
 import { STUDIO, actionButton, card } from "./studio-views.js";
 import { mineSection } from "./studio-mine.js";
 import type { StudioState } from "./studio-views.js";
-import { cssVar } from "@canccu/ui";
+import { cssVar } from "@lanstage/ui";
 
 const KINDS: Record<Scheme["kind"], string> = {
   dark: "Dark",
@@ -78,13 +78,13 @@ function schemeButton(
   o: { chosen: boolean; allowed: boolean },
 ): Html {
   const thumb = presetThumbnail(schemeColors(scheme), {
-    id: `canccu-thumb-${preset.id}-${scheme.id}`,
+    id: `lanstage-thumb-${preset.id}-${scheme.id}`,
     logoUrl: state.logoUrl,
     plate: state.draft === undefined ? undefined : plateOf(state.draft.manifest),
     headingFamily: headingOf(preset),
     radius: radiusOf(preset),
   });
-  return html`<button${attrs({ type: "button", class: "canccu-studio-scheme", "data-action": "preset", "data-preset": preset.id, "data-scheme": scheme.id, "data-vars": colorVars(schemeColors(scheme)), "aria-pressed": o.chosen ? "true" : "false", disabled: !o.allowed })}>${thumb}<span class="canccu-studio-scheme__name">${scheme.name}${o.chosen ? icon("check") : ""}</span><span class="canccu-small canccu-muted">${KINDS[scheme.kind]}</span></button>`;
+  return html`<button${attrs({ type: "button", class: "lanstage-studio-scheme", "data-action": "preset", "data-preset": preset.id, "data-scheme": scheme.id, "data-vars": colorVars(schemeColors(scheme)), "aria-pressed": o.chosen ? "true" : "false", disabled: !o.allowed })}>${thumb}<span class="lanstage-studio-scheme__name">${scheme.name}${o.chosen ? icon("check") : ""}</span><span class="lanstage-small lanstage-muted">${KINDS[scheme.kind]}</span></button>`;
 }
 
 function presetSection(
@@ -94,16 +94,16 @@ function presetSection(
   embedsAllowed: boolean,
 ): Html {
   const allowed = embedsAllowed || !preset.embeds;
-  return html`<section class="canccu-studio-preset">
-    <h2 class="canccu-studio-preset__title">
+  return html`<section class="lanstage-studio-preset">
+    <h2 class="lanstage-studio-preset__title">
       ${preset.name}
       ${
         preset.description === undefined
           ? ""
-          : html`<span class="canccu-small canccu-muted">${preset.description}</span>`
+          : html`<span class="lanstage-small lanstage-muted">${preset.description}</span>`
       }
     </h2>
-    <div class="canccu-studio-schemes">
+    <div class="lanstage-studio-schemes">
       ${preset.schemes.map((s) =>
         schemeButton(state, preset, s, { chosen: chosen === `${preset.id}/${s.id}`, allowed }),
       )}
@@ -120,7 +120,7 @@ export function galleryView(state: StudioState, embedsAllowed: boolean): Html {
   const missing =
     held.length === 0
       ? ""
-      : html`<p class="canccu-field__hint">
+      : html`<p class="lanstage-field__hint">
           ${held.join(" and ")} hold embeds, which your role doesn't include. If you need them, ask
           an event owner to add embeds to your role.
         </p>`;
@@ -129,16 +129,16 @@ export function galleryView(state: StudioState, embedsAllowed: boolean): Html {
       ? card(
           "Or keep what screens show now",
           html`<p>Edit a copy of the current theme instead of a preset.</p>
-            <p class="canccu-studio-row">
+            <p class="lanstage-studio-row">
               ${actionButton("Start from the current theme", { "data-action": "start" })}
             </p>`,
         )
-      : html`<p class="canccu-studio-next">
-          <a class="canccu-button canccu-button--primary" href="${STUDIO}yours"
+      : html`<p class="lanstage-studio-next">
+          <a class="lanstage-button lanstage-button--primary" href="${STUDIO}yours"
             >Make it yours${icon("right")}</a
           >
         </p>`;
-  return html`<div class="canccu-studio-controls" data-refresh="gallery">
+  return html`<div class="lanstage-studio-controls" data-refresh="gallery">
     ${notice({
       kind: "info",
       title: "Pick a look, then make it yours",
@@ -159,14 +159,14 @@ export function galleryView(state: StudioState, embedsAllowed: boolean): Html {
  */
 export function startView(state: StudioState): Html {
   const what = state.current > 0 ? "the published look" : "the look the event shows now";
-  return html`<div class="canccu-studio-controls">
+  return html`<div class="lanstage-studio-controls">
     ${card(
       `A draft of ${what}`,
       html`<p>
           Opening this tab starts a draft of ${what}: your changes go into it, and screens keep the
           look as it is until you publish. To use a different look, pick one in Pick a look.
         </p>
-        <p class="canccu-studio-row">
+        <p class="lanstage-studio-row">
           ${actionButton("Start the draft", { "data-action": "start", "data-autostart": true }, "primary")}
         </p>`,
     )}

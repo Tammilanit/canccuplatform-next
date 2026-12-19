@@ -53,7 +53,7 @@ describe.skipIf(!DATABASE_URL)("the content widgets", () => {
     (
       await call(h, "GET", "/api/screen/device/state", {
         host: "alpha.test",
-        cookies: { canccu_device: token },
+        cookies: { lanstage_device: token },
       })
     ).json<State>();
   const widget = (s: State, type: string) =>

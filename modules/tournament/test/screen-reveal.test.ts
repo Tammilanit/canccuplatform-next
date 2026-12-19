@@ -2,7 +2,7 @@
 // 09a–c): the run of frames and their seconds, the awards with their icon and reason, the whole
 // standings with the moves, the award marks and the cut (a tie at the cut named), and the recap.
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -14,7 +14,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
-import { build_format } from "@canccu/tourney-core";
+import { build_format } from "@lanstage/tourney-core";
 import { bestStat, revealSequence } from "../src/screen-reveal.js";
 import type { RunView } from "../src/types.js";
 

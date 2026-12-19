@@ -44,14 +44,14 @@ async def test_a_guest_sees_the_poster_now_and_next_the_public_pages_and_the_cre
     text = text_of(r)
     assert r.status_code == 200
     # The sign-in front page's poster, in the hub's look.
-    assert 'class="canccu-poster__name">Demo Event<' in text
-    assert "canccu-surface--hub" in text
+    assert 'class="lanstage-poster__name">Demo Event<' in text
+    assert "lanstage-surface--hub" in text
     assert "<h1>What's on</h1>" in text
     assert "Opening show" in text and "Main stage · until 17:45" in text
     assert "Pizza run" in text and "18:30" in text and "+10 min" in text
-    assert '<a class="canccu-front-door__link" href="/pizza/">' in text and "Food" in text
+    assert '<a class="lanstage-front-door__link" href="/pizza/">' in text and "Food" in text
     assert "Crew & organisers" in text and 'href="/admin/">' in text and "Sign in" in text
-    assert '<a class="canccu-privacy-link" href="/notify/privacy">Privacy</a></body>' in text
+    assert '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a></body>' in text
     # Now and next are read as the guest reads them, on the event's hostname.
     assert env.hub.asked_now == [(HOST, None)]
 
@@ -65,7 +65,7 @@ async def test_its_headers_keep_it_unframed_and_uncached(env: Env) -> None:
 async def test_a_signed_in_person_is_offered_admin_and_reads_as_themselves(env: Env) -> None:
     text = text_of(await front(env, "u_a"))
     assert "Open admin" in text and 'href="/admin/">' in text
-    assert env.hub.asked_now == [(HOST, "canccu_session=u_a")]
+    assert env.hub.asked_now == [(HOST, "lanstage_session=u_a")]
 
 
 async def test_nothing_on_says_so_and_an_unreachable_agenda_leaves_its_part_out(env: Env) -> None:
@@ -73,7 +73,7 @@ async def test_nothing_on_says_so_and_an_unreachable_agenda_leaves_its_part_out(
     env.hub.now = None
     r = await front(env)
     assert r.status_code == 200
-    assert "Nothing on the run of show" not in r.text and "canccu-front-door__now" not in r.text
+    assert "Nothing on the run of show" not in r.text and "lanstage-front-door__now" not in r.text
     assert "Crew & organisers" in text_of(r)
 
 
@@ -86,7 +86,7 @@ async def test_a_switched_off_module_is_not_linked(env: Env) -> None:
 async def test_the_front_door_links_games_while_it_is_on(env: Env) -> None:
     # The hub's Games pages (#1267, Q4): a card here until the App track's tab bar exists.
     text = text_of(await front(env))
-    assert '<a class="canccu-front-door__link" href="/games/">' in text and "Games" in text
+    assert '<a class="lanstage-front-door__link" href="/games/">' in text and "Games" in text
     env.contexts["ev-a"]["flags"] = {"games.enabled": False}
     assert 'href="/games/"' not in text_of(await front(env))
 
@@ -125,7 +125,7 @@ async def test_a_draft_shows_guests_only_that_it_is_not_open_yet(env: Env) -> No
     text = text_of(await front(env))
     assert "Not open yet" in text and "Opening show" not in text and 'href="/pizza/"' not in text
     # No empty poster: the platform's, as on a front door no event claims (#708).
-    assert "canccu-poster--platform" in text and "Crew & organisers" in text
+    assert "lanstage-poster--platform" in text and "Crew & organisers" in text
     assert env.hub.asked_now == []
 
 
@@ -153,7 +153,7 @@ async def test_a_host_no_event_claims_answers_a_page_not_json(env: Env) -> None:
     r = await front(env, host="nobody.example.test")
     text = text_of(r)
     assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
-    assert "No event here" in text and "canccu-poster--platform" in text
+    assert "No event here" in text and "lanstage-poster--platform" in text
     assert "Crew & organisers" in text
 
 

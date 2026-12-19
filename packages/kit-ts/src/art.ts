@@ -1,7 +1,7 @@
 /**
  * Game art (contracts/games.md, Art; the Games track's L3 note), one implementation for every
  * module that copies art: the art order, reading a picture behind a link, and re-encoding it.
- * Imported as `@canccu/kit/art`. The kit is linked into a module and pruned to its own
+ * Imported as `@lanstage/kit/art`. The kit is linked into a module and pruned to its own
  * dependencies, so it never imports `sharp` itself: the module hands in its own (`pictures`).
  *
  * Screens and pages read images only from the event's hostname (`img-src 'self'`), so art is

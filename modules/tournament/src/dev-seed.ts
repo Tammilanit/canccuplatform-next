@@ -17,7 +17,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { parse } from "yaml";
 import { ArtFiles, storedArt, withArtFiles } from "./game-art.js";
 import { resolveGame } from "./games.js";

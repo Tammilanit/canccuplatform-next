@@ -7,7 +7,7 @@
 -- set_by says who set it: an event admin's target must pass the address guard at every
 -- connection; the superadmin's may be private (a MinIO at the venue).
 CREATE TABLE IF NOT EXISTS storage_targets (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   id bigserial NOT NULL,
   endpoint text NOT NULL,
   region text NOT NULL,
@@ -28,17 +28,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS storage_targets_current ON storage_targets (te
 
 ALTER TABLE storage_targets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_targets FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON storage_targets USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON storage_targets USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE ON storage_targets TO canccu_tenants_app;
-GRANT USAGE ON SEQUENCE storage_targets_id_seq TO canccu_tenants_app;
+GRANT SELECT, INSERT, UPDATE ON storage_targets TO lanstage_tenants_app;
+GRANT USAGE ON SEQUENCE storage_targets_id_seq TO lanstage_tenants_app;
 
 -- One row per file a module offered while the event had a bucket. pending: on the platform,
 -- waiting for the mover; stored: in the bucket, its local copy deleted and its bytes released
 -- from the quota; deleting: the module deleted it, the bucket copy goes next. generation makes
 -- the last call win when a file is offered, deleted and offered again during an upload.
 CREATE TABLE IF NOT EXISTS storage_items (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   module text NOT NULL,
   path text NOT NULL,
   bytes bigint NOT NULL CHECK (bytes >= 0),
@@ -59,6 +59,6 @@ CREATE INDEX IF NOT EXISTS storage_items_due ON storage_items (tenant_id, state,
 
 ALTER TABLE storage_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_items FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON storage_items USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON storage_items USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON storage_items TO canccu_tenants_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage_items TO lanstage_tenants_app;

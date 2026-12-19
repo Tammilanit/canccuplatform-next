@@ -3,7 +3,7 @@
  * `metric: messages`, Peaks: `messages_peak`): the hourly `bot.messages.counted`, kept 24 hours,
  * each hour's total as its bar. Counts only: no text, author or channel ever reaches Screen.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { keepMessages, messagesOf, readMessages } from "../src/compose/messages.js";
 import { presenceFacts } from "../src/compose/stats.js";

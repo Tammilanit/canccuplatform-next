@@ -7,8 +7,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KitError, withTenant } from "@canccu/kit";
-import type { Bus, EventFiles, SqlClient } from "@canccu/kit";
+import { KitError, withTenant } from "@lanstage/kit";
+import type { Bus, EventFiles, SqlClient } from "@lanstage/kit";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { recount } from "../src/assets/upkeep.js";
 import type { Db } from "../src/db.js";
@@ -29,7 +29,7 @@ describe.skipIf(!DATABASE_URL)("render dispatch failures", () => {
   let renderer: FakeRenderer;
   beforeAll(async () => {
     h = await harness();
-    dir = await mkdtemp(join(tmpdir(), "canccu-render-failures-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-render-failures-"));
   });
   afterAll(async () => {
     await h.close();

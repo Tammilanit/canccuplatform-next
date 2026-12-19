@@ -1,6 +1,6 @@
 import pytest
 
-from canccu_screen_render.inspect import Limits, RenderError, inspect_pptx, sniff
+from lanstage_screen_render.inspect import Limits, RenderError, inspect_pptx, sniff
 from decks import (
     EXTERNAL_IMAGE_REL,
     HYPERLINK_REL,

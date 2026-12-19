@@ -7,10 +7,10 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
-from canccu_kit import AdminError
-from canccu_kit.testing import discord as fake_discord
+from lanstage_kit import AdminError
+from lanstage_kit.testing import discord as fake_discord
 
-from canccu_bot.gateway import Connector, GatewayClosed
+from lanstage_bot.gateway import Connector, GatewayClosed
 
 
 class _Adapted:

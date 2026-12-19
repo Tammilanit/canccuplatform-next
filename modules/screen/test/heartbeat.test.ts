@@ -28,7 +28,7 @@ describe.skipIf(!DATABASE_URL)("heartbeat and health", () => {
   const beat = (token: string, body: Record<string, unknown> = {}, host = "alpha.test") =>
     call(h, "POST", "/api/screen/device/heartbeat", {
       host,
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: { ...BASE, ...body },
     });
   const health = async (id: string, host = "alpha.test"): Promise<Health | undefined> =>

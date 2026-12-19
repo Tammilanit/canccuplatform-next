@@ -1,5 +1,5 @@
 // The test run's row (#1041): one run at a time per event, one driver per tick, pause and resume.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { poolDb } from "../src/db.js";

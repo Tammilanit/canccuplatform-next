@@ -2,8 +2,8 @@
  * The legacy request checks, ported (`validate.ts` of the signup site): every failure is a 400
  * `invalid_request` that names its field. Menus gained prices and descriptions (D7 B, D10).
  */
-import { KitError } from "@canccu/kit";
-import type { ErrorBody } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ErrorBody } from "@lanstage/kit";
 import type { ItemKind, MenuEntry, MenuInput } from "./model.js";
 
 export class InvalidBody extends KitError {

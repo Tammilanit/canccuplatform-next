@@ -229,7 +229,7 @@ describe.skipIf(!DATABASE_URL)("the energy level", () => {
     const page = (session: string) =>
       call(h, "GET", "/admin/screen/zones", { session }).then((r) => r.body);
     const body = await page("admin");
-    expect(body).toContain('<h2 class="canccu-card__title">Motion</h2>');
+    expect(body).toContain('<h2 class="lanstage-card__title">Motion</h2>');
     expect(body).toContain("Glow and tracing border");
     expect(body).toContain('/admin/screen/static/studio-motion.js"');
     expect(body).toContain("Right now: Hall is Calm (build-up).");
@@ -241,7 +241,7 @@ describe.skipIf(!DATABASE_URL)("the energy level", () => {
     h.settingsDown.value = true;
     const res = await call(h, "GET", "/admin/screen/zones", { session: "admin" });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('<h2 class="canccu-card__title">Motion</h2>');
+    expect(res.body).toContain('<h2 class="lanstage-card__title">Motion</h2>');
     expect(res.body).toContain('data-version="0"');
     expect(res.body).toMatch(/value="lively"[^>]*checked/);
   });

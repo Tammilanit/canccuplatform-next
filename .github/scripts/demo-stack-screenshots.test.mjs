@@ -41,7 +41,7 @@ function runScript(step) {
 
 // Runs the count step with a stand-in `gh` whose artifact list of the run is `names`.
 function countStep({ names, shots }) {
-  const dir = mkdtempSync(join(tmpdir(), "canccu-shots-merge-"));
+  const dir = mkdtempSync(join(tmpdir(), "lanstage-shots-merge-"));
   try {
     const gh = join(dir, "gh");
     writeFileSync(gh, `#!/bin/sh\nprintf '%s' "$FAKE_NAMES"\n`);

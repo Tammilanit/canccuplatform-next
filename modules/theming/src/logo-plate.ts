@@ -47,13 +47,13 @@ export const plateColor = (plate: Plate, surface: string): string =>
  */
 export function plateVars(plate: LogoPlate | undefined): Record<string, string> {
   if (plate === undefined || plate.kind === "none") return {};
-  const color = plate.kind === "surface" ? "var(--canccu-color-surface)" : PLATE_COLORS[plate.kind];
+  const color = plate.kind === "surface" ? "var(--lanstage-color-surface)" : PLATE_COLORS[plate.kind];
   return {
-    "--canccu-logo-plate": color,
-    "--canccu-logo-plate-radius": plate.shape === "circle" ? "50%" : "var(--canccu-radius)",
-    "--canccu-logo-plate-padding": String(PLATE_PADDING[plate.padding]),
+    "--lanstage-logo-plate": color,
+    "--lanstage-logo-plate-radius": plate.shape === "circle" ? "50%" : "var(--lanstage-radius)",
+    "--lanstage-logo-plate-padding": String(PLATE_PADDING[plate.padding]),
     // A circle is square around the logo, which keeps its proportions inside (object-fit).
-    ...(plate.shape === "circle" ? { "--canccu-logo-plate-aspect": "1" } : {}),
+    ...(plate.shape === "circle" ? { "--lanstage-logo-plate-aspect": "1" } : {}),
   };
 }
 

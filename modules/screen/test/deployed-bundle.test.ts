@@ -37,7 +37,7 @@ async function status(file: string, commit: string, result = "ok"): Promise<void
 }
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "canccu-screen-deployed-"));
+  root = await mkdtemp(join(tmpdir(), "lanstage-screen-deployed-"));
 });
 afterAll(async () => {
   await rm(root, { recursive: true, force: true });
@@ -234,7 +234,7 @@ describe.skipIf(!DATABASE_URL)("a paired kiosk after a dev deploy", () => {
     expect(next.data.bundle).toEqual({ version: "test-fedcba9" });
     sse.close();
     const polled = await call(h, "GET", "/api/screen/device/state", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
     expect(polled.json<{ bundle: unknown }>().bundle).toEqual({ version: "test-fedcba9" });
     const page = await call(h, "GET", "/screen/", { host: "alpha.test" });

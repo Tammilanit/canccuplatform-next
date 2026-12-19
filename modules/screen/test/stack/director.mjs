@@ -100,10 +100,10 @@ async function untilTurn(page, periodS, offsetMs) {
 async function nextFeature(page, seen) {
   const drawn = await page.waitForFunction(
     (seen) => {
-      const shown = [...document.querySelectorAll(".canccu-region--hero > .canccu-widget.canccu-is-active")]
-        .filter((w) => !w.classList.contains("canccu-slot--in") && !w.classList.contains("canccu-slot--out"))
+      const shown = [...document.querySelectorAll(".lanstage-region--hero > .lanstage-widget.lanstage-is-active")]
+        .filter((w) => !w.classList.contains("lanstage-slot--in") && !w.classList.contains("lanstage-slot--out"))
         .at(-1);
-      const type = [...(shown?.classList ?? [])].find((c) => c.startsWith("canccu-widget--"));
+      const type = [...(shown?.classList ?? [])].find((c) => c.startsWith("lanstage-widget--"));
       return type !== undefined && !seen.includes(type) && type;
     },
     seen,
@@ -127,15 +127,15 @@ export async function directorStrip(page, view, shoot) {
     graphs += await graphsScaled(page);
   };
   if (view === "director-ring") {
-    await page.waitForSelector(".canccu-region--hero .canccu-widget--hot_game.canccu-is-active");
-    await page.waitForSelector(".canccu-rotation--ring");
+    await page.waitForSelector(".lanstage-region--hero .lanstage-widget--hot_game.lanstage-is-active");
+    await page.waitForSelector(".lanstage-rotation--ring");
     await page.waitForTimeout(1000);
     await frame(1);
     await page.waitForTimeout(5000);
     return frame(2);
   }
   if (view === "director-line") {
-    await page.waitForSelector(".canccu-region--hero .canccu-rotation__bar");
+    await page.waitForSelector(".lanstage-region--hero .lanstage-rotation__bar");
     // What is drawn now is left out once, so the first frame too is 2 s into its turn.
     let drawn = await nextFeature(page, []);
     const shot = [];

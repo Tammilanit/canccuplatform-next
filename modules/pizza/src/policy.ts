@@ -4,7 +4,7 @@
  * answer says through what the caller may act: a crew right (`crew`, `right`) is an override the
  * routes audit (D16), and counts only where admin is reachable (contracts/tenants.md, Admin access).
  */
-import { AdminAccessRestricted, KitError, MissingRight, NotSignedIn } from "@canccu/kit";
+import { AdminAccessRestricted, KitError, MissingRight, NotSignedIn } from "@lanstage/kit";
 import type { OrderState } from "./model.js";
 
 export const OPEN = "pizza.order.open";

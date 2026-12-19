@@ -13,7 +13,7 @@
  * of the run's ids, so a filter the delete lacks shows as not clean.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError, ServiceForbidden, type SqlClient, isTenantId, withTenant } from "@canccu/kit";
+import { KitError, ServiceForbidden, type SqlClient, isTenantId, withTenant } from "@lanstage/kit";
 import { claimKey } from "./cues/counters.js";
 import type { AppDeps } from "./http.js";
 import { lockMoment } from "./store.js";

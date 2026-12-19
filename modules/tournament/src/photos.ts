@@ -10,7 +10,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
-import { type EventFiles, KitError, requireTenant } from "@canccu/kit";
+import { type EventFiles, KitError, requireTenant } from "@lanstage/kit";
 
 const TYPES: Record<string, "jpeg" | "png" | "webp"> = {
   "image/jpeg": "jpeg",

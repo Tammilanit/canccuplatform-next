@@ -6,8 +6,8 @@
  * lost pub/sub message left out.
  */
 import { PassThrough } from "node:stream";
-import { withTenant } from "@canccu/kit";
-import type { Bus, Logger, TenantContext } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Bus, Logger, TenantContext } from "@lanstage/kit";
 import type { ComposeDeps } from "../compose/state.js";
 import type { RunningPreview } from "../preview/state.js";
 import { noteSentBundle } from "./device-state.js";

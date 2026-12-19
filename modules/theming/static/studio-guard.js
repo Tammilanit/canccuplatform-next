@@ -73,7 +73,7 @@ if (notice !== null && list !== null && frame !== null) {
     delete notice.dataset.checked;
   };
 
-  frame.addEventListener("canccu-screen-drawn", drawn);
+  frame.addEventListener("lanstage-screen-drawn", drawn);
   frame.addEventListener("load", loaded);
   // Drawn before this script ran.
   if (frame.dataset.drawn !== undefined) drawn();

@@ -127,20 +127,20 @@ async function drawIn(
     },
   ];
   const css = late
-    ? '.canccu-widget--agenda_timeline .canccu-widget__span{font-family:"t-late",sans-serif}'
+    ? '.lanstage-widget--agenda_timeline .lanstage-widget__span{font-family:"t-late",sans-serif}'
     : "";
   const page = await screenPage(browser, code, size, now, css);
   await draw(page, state);
   if (late) await lateFont(page);
   let folded = 0;
   if (grow !== undefined) {
-    folded = await page.$$eval(".canccu-widget__stair-row--off", (rows) => rows.length);
+    folded = await page.$$eval(".lanstage-widget__stair-row--off", (rows) => rows.length);
     hero.area = grow.to;
     await draw(page, state);
     await tick(page, 1000);
   }
   const drawn = await page.evaluate(() => {
-    const widget = document.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
+    const widget = document.querySelector<HTMLElement>(".lanstage-widget--agenda_timeline");
     if (widget === null) throw new Error("the coming hours were not drawn");
     const shown = (e: Element) =>
       getComputedStyle(e).display !== "none" && e.getClientRects().length > 0;
@@ -153,16 +153,16 @@ async function drawIn(
       const r = e.getBoundingClientRect();
       return r.right > box.right + 1 || r.bottom > box.bottom + 1;
     };
-    const labels = [...widget.querySelectorAll(".canccu-widget__span")].filter(shown).map((s) => ({
-      name: s.querySelector(".canccu-widget__name")?.textContent ?? "",
-      cut: [...s.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]
+    const labels = [...widget.querySelectorAll(".lanstage-widget__span")].filter(shown).map((s) => ({
+      name: s.querySelector(".lanstage-widget__name")?.textContent ?? "",
+      cut: [...s.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]
         .filter(shown)
         .some((e) => cut(e) || outside(e)),
     }));
-    const rows = [...widget.querySelectorAll(".canccu-widget__slot")].filter(shown).map((row) => ({
+    const rows = [...widget.querySelectorAll(".lanstage-widget__slot")].filter(shown).map((row) => ({
       text: [
         ...row.querySelectorAll(
-          ".canccu-widget__starts, .canccu-widget__name, .canccu-widget__where",
+          ".lanstage-widget__starts, .lanstage-widget__name, .lanstage-widget__where",
         ),
       ]
         .filter(shown)
@@ -171,7 +171,7 @@ async function drawIn(
       cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
     }));
     // The stair (frame 10b): a row an item in a narrow box, its name one line beside its bar.
-    const stair = [...widget.querySelectorAll(".canccu-widget__stair-label")]
+    const stair = [...widget.querySelectorAll(".lanstage-widget__stair-label")]
       .filter(shown)
       .map((l) => ({
         name: l.textContent,
@@ -179,11 +179,11 @@ async function drawIn(
         outside: outside(l),
         // Wider than its whole row: the one name that may end in "…" (#1088).
         wide: l.scrollWidth > (l.parentElement?.clientWidth ?? 0) + 1,
-        overAxis: l.getBoundingClientRect().bottom > (widget.querySelector(".canccu-widget__axis")?.getBoundingClientRect().top ?? Infinity) + 1, // prettier-ignore
+        overAxis: l.getBoundingClientRect().bottom > (widget.querySelector(".lanstage-widget__axis")?.getBoundingClientRect().top ?? Infinity) + 1, // prettier-ignore
       }));
     return {
       form: widget.dataset.form ?? "line",
-      items: widget.querySelectorAll(".canccu-widget__span").length,
+      items: widget.querySelectorAll(".lanstage-widget__span").length,
       labels,
       stair,
       rows,

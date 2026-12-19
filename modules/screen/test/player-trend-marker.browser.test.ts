@@ -39,13 +39,13 @@ interface Mark {
   raise: number;
 }
 
-const MARKS = ".canccu-widget__trend, .canccu-widget__move";
+const MARKS = ".lanstage-widget__trend, .lanstage-widget__move";
 
 const marksIn = (box: Box, entry: Json): Promise<{ glyphs: string[]; marks: Mark[] }> =>
   inBox(box, { entry }, (page) =>
     page.evaluate((selector) => {
       const glyphs: string[] = [];
-      for (const el of document.querySelectorAll<HTMLElement>(".canccu-layout *")) {
+      for (const el of document.querySelectorAll<HTMLElement>(".lanstage-layout *")) {
         for (const pseudo of ["::before", "::after"]) {
           const c = getComputedStyle(el, pseudo).content;
           if (/[▲▼]/.test(c)) glyphs.push(`${el.className}${pseudo}`);

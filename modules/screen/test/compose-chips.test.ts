@@ -3,7 +3,7 @@
  * hours, from 30 minutes before their time until they are done, nearest first. The clock's view
  * carries all that are due; the screen shows two at a time (header-chips.ts).
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chipsChangeAt, headerChips } from "../src/compose/chips.js";
 import { applyFoodEvent } from "../src/compose/food.js";

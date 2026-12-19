@@ -29,11 +29,11 @@
 <text x="1068" y="370.3" font-size="14" fill="#374151" font-weight="400" text-anchor="start">nothing else</text>
 <rect x="1442" y="250" width="360" height="230" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4"/>
 <text x="1622" y="370" font-size="15" fill="#111827" font-weight="700" text-anchor="middle"></text>
-<text x="1468" y="286" font-size="17" fill="#111827" font-weight="700" text-anchor="start">OS user: canccu-review</text>
+<text x="1468" y="286" font-size="17" fill="#111827" font-weight="700" text-anchor="start">OS user: lanstage-review</text>
 <text x="1468" y="320" font-size="15" fill="#374151" font-weight="400" text-anchor="start">reviewer sessions</text>
 <text x="1468" y="350" font-size="14" fill="#374151" font-weight="400" text-anchor="start">the token in its own home, mode 600; no login</text>
 <text x="1468" y="370.3" font-size="14" fill="#374151" font-weight="400" text-anchor="start">shell</text>
 <path d="M1402,420 L1442,420" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<text x="1042" y="540" font-size="13.5" fill="#374151" font-weight="600" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">sudoers: dev ALL=(canccu-review) NOPASSWD: /usr/local/bin/canccu-review-run</text>
+<text x="1042" y="540" font-size="13.5" fill="#374151" font-weight="600" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">sudoers: dev ALL=(lanstage-review) NOPASSWD: /usr/local/bin/lanstage-review-run</text>
 <text x="1042" y="590" font-size="15" fill="#374151" font-weight="400" text-anchor="start">A maintainer sets it up once per VM, following setup/README.md (O8 B); the review gate is unchanged.</text>
 </svg>

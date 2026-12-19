@@ -6,8 +6,8 @@
  * live; parts marked `data-refresh` are drawn again after each save, the rest stays as it is.
  */
 import { saveMineButton, saveMineDialog } from "./studio-mine.js";
-import { attrs, html, icon } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, icon } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { contrastRatio } from "./contrast.js";
 import { screenButton, screenDialog, screenNotice } from "./studio-screen.js";
 import { fillTokens } from "./tokens.js";
@@ -42,7 +42,7 @@ const CHIPS: [string, string, [string, string][]][] = [
 ];
 
 const draftQuery = (v: number | undefined): string =>
-  v === undefined ? "" : `?canccu_theme=draft&v=${v}`;
+  v === undefined ? "" : `?lanstage_theme=draft&v=${v}`;
 
 /**
  * The screen is the real player of one of the event's zones (screen's virtual screen) at 1920 ×
@@ -52,11 +52,11 @@ const draftQuery = (v: number | undefined): string =>
 function screenFrame(state: StudioState, v: number | undefined): Html {
   const t = state.screenTheme;
   const fallback = `${STUDIO}preview/screen${draftQuery(v)}`;
-  return html`<figure class="canccu-studio-preview canccu-studio-preview--screen"><div class="canccu-studio-preview__head"><figcaption class="canccu-small canccu-muted">Screen <span class="canccu-studio-zone"></span></figcaption><select class="canccu-input canccu-studio-zones" aria-label="Zone" hidden></select><button class="canccu-button canccu-button--secondary canccu-button--sm canccu-studio-full-close" type="button" data-action="preview-close">${icon("close")}Close</button></div><div class="canccu-studio-preview__box"><iframe${attrs({ class: "canccu-studio-preview__frame", title: "Screen preview", "data-preview": true, "data-screen-preview": true, "data-fallback-src": fallback, "data-tokens-css-url": t?.tokens_css_url, "data-css-url": t?.css_url ?? undefined, "data-logo-url": t?.logo_url ?? undefined, "data-templates": t === undefined ? undefined : JSON.stringify(t.templates), "data-layouts": t === undefined ? undefined : JSON.stringify(t.layouts), "data-backdrop": t === undefined ? undefined : JSON.stringify(t.backdrop), tabindex: "-1" })}></iframe></div><button class="canccu-studio-tap" type="button" data-action="preview">${icon("monitor")}Tap to open full size</button></figure>`;
+  return html`<figure class="lanstage-studio-preview lanstage-studio-preview--screen"><div class="lanstage-studio-preview__head"><figcaption class="lanstage-small lanstage-muted">Screen <span class="lanstage-studio-zone"></span></figcaption><select class="lanstage-input lanstage-studio-zones" aria-label="Zone" hidden></select><button class="lanstage-button lanstage-button--secondary lanstage-button--sm lanstage-studio-full-close" type="button" data-action="preview-close">${icon("close")}Close</button></div><div class="lanstage-studio-preview__box"><iframe${attrs({ class: "lanstage-studio-preview__frame", title: "Screen preview", "data-preview": true, "data-screen-preview": true, "data-fallback-src": fallback, "data-tokens-css-url": t?.tokens_css_url, "data-css-url": t?.css_url ?? undefined, "data-logo-url": t?.logo_url ?? undefined, "data-templates": t === undefined ? undefined : JSON.stringify(t.templates), "data-layouts": t === undefined ? undefined : JSON.stringify(t.layouts), "data-backdrop": t === undefined ? undefined : JSON.stringify(t.backdrop), tabindex: "-1" })}></iframe></div><button class="lanstage-studio-tap" type="button" data-action="preview">${icon("monitor")}Tap to open full size</button></figure>`;
 }
 
 const hubFrame = ([surface, label]: [string, string], v: number | undefined): Html =>
-  html`<figure${attrs({ class: `canccu-studio-preview canccu-studio-preview--${surface}` })}><div class="canccu-studio-preview__box"><iframe${attrs({ class: "canccu-studio-preview__frame", "data-surface": surface, src: `${STUDIO}preview/hub${draftQuery(v)}`, title: `${label} preview`, "data-preview": true, tabindex: "-1" })}></iframe></div><figcaption class="canccu-small canccu-muted">${label}</figcaption></figure>`;
+  html`<figure${attrs({ class: `lanstage-studio-preview lanstage-studio-preview--${surface}` })}><div class="lanstage-studio-preview__box"><iframe${attrs({ class: "lanstage-studio-preview__frame", "data-surface": surface, src: `${STUDIO}preview/hub${draftQuery(v)}`, title: `${label} preview`, "data-preview": true, tabindex: "-1" })}></iframe></div><figcaption class="lanstage-small lanstage-muted">${label}</figcaption></figure>`;
 
 /**
  * What a chip row says when the draft's background cannot answer it (#895): a theme may keep the
@@ -76,18 +76,18 @@ function chips(state: StudioState): Html {
   const backdrop = state.screenTheme?.backdrop;
   const still = (name: string): boolean =>
     name === "scene" ? backdrop?.hype === false : backdrop?.daylight === false;
-  return html`<div class="canccu-studio-chips" data-refresh="chips">
+  return html`<div class="lanstage-studio-chips" data-refresh="chips">
     ${CHIPS.map(
       ([name, label, options]) =>
-        html`<fieldset${attrs({ class: "canccu-studio-chips__row", disabled: still(name) })}>
-          <legend class="canccu-small canccu-muted">${label}</legend>
-          <span class="canccu-studio-segments"
+        html`<fieldset${attrs({ class: "lanstage-studio-chips__row", disabled: still(name) })}>
+          <legend class="lanstage-small lanstage-muted">${label}</legend>
+          <span class="lanstage-studio-segments"
             >${options.map(
               ([value, text]) =>
-                html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name: `canccu-live-${name}`, value, disabled: still(name) })}>${text}</label>`,
+                html`<label class="lanstage-studio-segment"><input${attrs({ type: "radio", name: `lanstage-live-${name}`, value, disabled: still(name) })}>${text}</label>`,
             )}</span
           >
-          ${still(name) ? html`<p class="canccu-small canccu-muted">${STILL[name]}</p>` : ""}
+          ${still(name) ? html`<p class="lanstage-small lanstage-muted">${STILL[name]}</p>` : ""}
         </fieldset>`,
     )}
   </div>`;
@@ -95,12 +95,12 @@ function chips(state: StudioState): Html {
 
 /** On a phone one frame shows at a time (sheet 1, 390 px); studio-previews.css reads the choice. */
 const frameSwitch = html`<span
-  class="canccu-studio-segments canccu-studio-surfaces"
+  class="lanstage-studio-segments lanstage-studio-surfaces"
   role="radiogroup"
   aria-label="Preview"
   >${[["screen", "Screen"], ...HUBS].map(
     ([surface, label]) =>
-      html`<label class="canccu-studio-segment"><input${attrs({ type: "radio", name: "canccu-studio-surface", value: surface, checked: surface === "screen" })}>${label}</label>`,
+      html`<label class="lanstage-studio-segment"><input${attrs({ type: "radio", name: "lanstage-studio-surface", value: surface, checked: surface === "screen" })}>${label}</label>`,
   )}</span
 >`;
 
@@ -109,33 +109,33 @@ const frameSwitch = html`<span
  * the drawn screen and lists it here. A warning only: Publish stays open.
  */
 const guardNotice = html`<div
-  class="canccu-notice canccu-notice--warn canccu-studio-guard"
+  class="lanstage-notice lanstage-notice--warn lanstage-studio-guard"
   role="status"
   data-layout-guard
   hidden
 >
   ${icon("warn")}
-  <div class="canccu-notice__body">
-    <p class="canccu-notice__title">This look breaks the screen's layout</p>
-    <ul class="canccu-studio-problems" data-layout-guard-list></ul>
-    <p class="canccu-small">Publishing still works, but every screen will show it like this.</p>
+  <div class="lanstage-notice__body">
+    <p class="lanstage-notice__title">This look breaks the screen's layout</p>
+    <ul class="lanstage-studio-problems" data-layout-guard-list></ul>
+    <p class="lanstage-small">Publishing still works, but every screen will show it like this.</p>
   </div>
 </div>`;
 
 export function previewColumn(state: StudioState): Html {
   const v = state.draft?.draft_version;
   return html`<section
-    class="canccu-studio-column canccu-studio-previews"
+    class="lanstage-studio-column lanstage-studio-previews"
     aria-label="Live preview"
   >
-    <p class="canccu-studio-column__head">
-      <span class="canccu-overline">Live preview</span>
-      <span class="canccu-small canccu-muted"
+    <p class="lanstage-studio-column__head">
+      <span class="lanstage-overline">Live preview</span>
+      <span class="lanstage-small lanstage-muted"
         >${v === undefined ? "What the event shows now" : "Follows your changes live"}</span
       >
     </p>
     ${frameSwitch}${screenFrame(state, v)}${guardNotice}${chips(state)}
-    <div class="canccu-studio-previews__row">${HUBS.map((hub) => hubFrame(hub, v))}</div>
+    <div class="lanstage-studio-previews__row">${HUBS.map((hub) => hubFrame(hub, v))}</div>
     ${v === undefined ? "" : screenButton}
   </section>`;
 }
@@ -149,13 +149,13 @@ function isLight(background: string): boolean {
 }
 
 const discardDialog = html`<dialog
-  class="canccu-studio-dialog"
-  id="canccu-studio-discard"
-  aria-labelledby="canccu-studio-discard-title"
+  class="lanstage-studio-dialog"
+  id="lanstage-studio-discard"
+  aria-labelledby="lanstage-studio-discard-title"
 >
-  <h2 id="canccu-studio-discard-title" class="canccu-card__title">Discard the draft?</h2>
+  <h2 id="lanstage-studio-discard-title" class="lanstage-card__title">Discard the draft?</h2>
   <p>Its changes and files are dropped. Every screen and page keeps the published theme, as now.</p>
-  <div class="canccu-studio-row canccu-studio-dialog__actions">
+  <div class="lanstage-studio-row lanstage-studio-dialog__actions">
     ${actionButton("Keep editing", { "data-action": "dialog-close" })}
     ${actionButton("Discard the draft", { "data-action": "discard" }, "danger")}
   </div>
@@ -168,26 +168,26 @@ const discardDialog = html`<dialog
 // On every draft page, though only a light draft's Publish opens it: a save without a reload can
 // turn the draft light, and the refreshed Publish then asks.
 const lightDialog = html`<dialog
-  class="canccu-studio-dialog"
-  id="canccu-studio-light"
-  aria-labelledby="canccu-studio-light-title"
+  class="lanstage-studio-dialog"
+  id="lanstage-studio-light"
+  aria-labelledby="lanstage-studio-light-title"
 >
-  <h2 id="canccu-studio-light-title" class="canccu-card__title">A light look on venue screens</h2>
+  <h2 id="lanstage-studio-light-title" class="lanstage-card__title">A light look on venue screens</h2>
   <p>
     This draft is light. In a dark hall a light screen is bright and tiring, and it lights the room.
     Phones and organiser pages are fine.
   </p>
-  <div class="canccu-studio-row canccu-studio-dialog__actions">
+  <div class="lanstage-studio-row lanstage-studio-dialog__actions">
     ${actionButton("Keep editing", { "data-action": "dialog-close" })}
     ${actionButton("Publish as it is", { "data-action": "publish" }, "primary")}
   </div>
 </dialog>`;
 
 /** Import (D17): a package zip replaces the draft, or starts one. */
-const importControl = html`<form class="canccu-studio-import" data-action="import">
-  <label class="canccu-button canccu-button--secondary" for="canccu-studio-import"
+const importControl = html`<form class="lanstage-studio-import" data-action="import">
+  <label class="lanstage-button lanstage-button--secondary" for="lanstage-studio-import"
     >${icon("plus")}Import</label
-  ><input${attrs({ class: "canccu-studio-file", type: "file", id: "canccu-studio-import", name: "import", accept: ".zip,application/zip" })}>
+  ><input${attrs({ class: "lanstage-studio-file", type: "file", id: "lanstage-studio-import", name: "import", accept: ".zip,application/zip" })}>
 </form>`;
 
 /**
@@ -212,11 +212,11 @@ export function depthFrame(state: StudioState, viewerId: string | undefined) {
     },
     "primary",
   );
-  const saved = html`<span class="canccu-studio-saved canccu-small canccu-muted" aria-live="polite"
+  const saved = html`<span class="lanstage-studio-saved lanstage-small lanstage-muted" aria-live="polite"
     >${icon("check")}Saved</span
   >`;
   const exportLink = html`<a
-    class="canccu-button canccu-button--secondary"
+    class="lanstage-button lanstage-button--secondary"
     href="/api/theming/draft/package"
     download
     >${icon("download")}Export</a
@@ -224,10 +224,10 @@ export function depthFrame(state: StudioState, viewerId: string | undefined) {
   return {
     where,
     // Twice: in the title row, and on a phone in the row above the bottom bar (sheet 6).
-    actions: html`<span class="canccu-cluster" data-refresh="actions"
+    actions: html`<span class="lanstage-cluster" data-refresh="actions"
       >${saved}${saveMineButton}${exportLink}${importControl}${publish}</span
     >`,
-    extra: html`<div class="canccu-studio-pendbar" data-refresh="pendbar">
+    extra: html`<div class="lanstage-studio-pendbar" data-refresh="pendbar">
         ${actionButton(html`${icon("monitor")}Preview`, { "data-action": "preview" })}${publish}
       </div>
       ${screenNotice}${discardDialog}${lightDialog}${screenDialog}${saveMineDialog}`,
@@ -238,10 +238,10 @@ export function depthFrame(state: StudioState, viewerId: string | undefined) {
 export function discardView(state: StudioState): Html {
   const back =
     state.current > 0 ? "goes back to the published theme" : "keeps the event profile's look";
-  return html`<div class="canccu-studio-discard">
-    <button type="button" class="canccu-studio-danger-link" data-action="discard-ask">
+  return html`<div class="lanstage-studio-discard">
+    <button type="button" class="lanstage-studio-danger-link" data-action="discard-ask">
       Discard draft…
     </button>
-    <p class="canccu-small canccu-muted">Drops the draft's changes and ${back}. It asks first.</p>
+    <p class="lanstage-small lanstage-muted">Drops the draft's changes and ${back}. It asks first.</p>
   </div>`;
 }

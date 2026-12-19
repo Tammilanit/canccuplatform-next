@@ -22,7 +22,7 @@ export function form(
     headers: {
       host,
       "content-type": "application/x-www-form-urlencoded",
-      ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+      ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
     },
     payload: body,
   });
@@ -33,7 +33,7 @@ export function view(w: World, who: string | null, url: string, host = "demo.tes
   return w.app.inject({
     method: "GET",
     url,
-    headers: { host, ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host, ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 }
 
@@ -74,7 +74,7 @@ export function upload(
     headers: {
       host: "demo.test",
       "content-type": `multipart/form-data; boundary=${boundary}`,
-      ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+      ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
       ...headers,
     },
     payload: Buffer.concat(parts),

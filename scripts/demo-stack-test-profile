@@ -57,7 +57,7 @@ PY
     # Each part by name, its id in the Log name column (UX audit A2); the test module hello is
     # left out of Health (deploy/compose.yml); screen's render check is a part of its own.
     status_is 200 && grep -q '<b>Admin</b>' "$TMP/body" && grep -q '<b>Run of show</b>' "$TMP/body" \
-      && grep -q '<code class="canccu-muted">agenda</code>' "$TMP/body" \
+      && grep -q '<code class="lanstage-muted">agenda</code>' "$TMP/body" \
       && grep -q '<b>Screen rendering</b>' "$TMP/body"
   }
   check "${TESTS[11]}" names_the_parts

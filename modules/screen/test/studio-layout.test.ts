@@ -54,17 +54,17 @@ function page(saved: Record<string, { area?: Area; hidden?: boolean }>) {
     })
     .join("");
   win.document.body.innerHTML = `
-    <script type="application/json" id="canccu-studio-text">${JSON.stringify(TEXT)}</script>
-    <p class="canccu-studio-notice" role="status" hidden></p>
+    <script type="application/json" id="lanstage-studio-text">${JSON.stringify(TEXT)}</script>
+    <p class="lanstage-studio-notice" role="status" hidden></p>
     <form data-zone='${JSON.stringify({ key: "main", layout_id: "pulse", hero_region: null, regions: {} })}'
       data-region-names='${JSON.stringify(NAMES)}' data-layout-names='{"pulse":"Pulse"}' data-layout="pulse">
       <div data-grid="12 12" data-boxes>${boxes}</div>
       <div data-hidden-boxes hidden></div>
       <ul data-changes></ul>
     </form>`;
-  // studio.js as the page runs it: it puts its helpers on window.canccuStudio.
+  // studio.js as the page runs it: it puts its helpers on window.lanstageStudio.
   win.eval(STUDIO_JS);
-  const studio = (win as unknown as { canccuStudio: Studio }).canccuStudio;
+  const studio = (win as unknown as { lanstageStudio: Studio }).lanstageStudio;
   const form = win.document.querySelector("form") as HTMLElement;
   const list = form.querySelector("[data-changes]") as HTMLElement;
   // The zone page's part (studio-zone.js): the gap lines go under the changes.
@@ -77,7 +77,7 @@ function page(saved: Record<string, { area?: Area; hidden?: boolean }>) {
     },
   });
   list.replaceChildren(...(editor.gapLines() as HTMLElement[]));
-  return { form, list, notice: win.document.querySelector(".canccu-studio-notice") as HTMLElement };
+  return { form, list, notice: win.document.querySelector(".lanstage-studio-notice") as HTMLElement };
 }
 const heroArea = (form: HTMLElement) =>
   (form.querySelector('[data-pick="hero"]') as HTMLElement).style.gridArea;
@@ -90,8 +90,8 @@ describe("a gap's warning", () => {
   it("is the shared warn notice, naming every box beside it, with Fill the gap", () => {
     const { list } = page({ hero: { area: { column: 1, row: 2, columns: 7, rows: 10 } } });
     const line = list.querySelector("li") as HTMLElement;
-    expect(line.classList.contains("canccu-notice")).toBe(true);
-    expect(line.classList.contains("canccu-notice--warn")).toBe(true);
+    expect(line.classList.contains("lanstage-notice")).toBe(true);
+    expect(line.classList.contains("lanstage-notice--warn")).toBe(true);
     expect(line.textContent).toContain(
       "1 column between Hero and Side rail is empty, beside Venue card too",
     );

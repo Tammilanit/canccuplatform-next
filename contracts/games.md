@@ -69,7 +69,7 @@ Right `games.catalogue.moderate` (event admins hold it through their role); hidi
 - `PATCH` with `store_links` sets the organiser's own store links (at most 5, each `{store, url}`, https); `null` brings back the list's (additive, #1264).
 
 ## Art
-Every game carries art that holds up wherever it is drawn (the L3 note, D7; additive, #1264). The **art order** is one implementation in kit-ts (`@canccu/kit/art`), which Tournament's art copy uses too:
+Every game carries art that holds up wherever it is drawn (the L3 note, D7; additive, #1264). The **art order** is one implementation in kit-ts (`@lanstage/kit/art`), which Tournament's art copy uses too:
 - **Lists** use the square **icon**: Discord's application icon from the list.
 - **Heroes, cards and banners** use the **large picture**: Steam's `library_hero.jpg` (3840×1240), then its `capsule_616x353.jpg`, through the list's Steam sku (an organiser's `store_ids.steam` wins), then Discord's cover image. A game without any has no large picture: `art.cover` and `cover_url` are `null`, never the icon, so nothing upscales an icon.
 - **Each picture carries its own width** (`art.icon`, `art.cover`: `{url, width, height}`), so a face uses it only where the drawn width is at most 1.5 times that width; when nothing is big enough it draws the generated per-game art with the icon at its real size (widgets.md).

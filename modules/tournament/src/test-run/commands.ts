@@ -4,7 +4,7 @@
  * and `start` waits for the set-up to print the links. Every other verb is quick.
  */
 import { randomInt } from "node:crypto";
-import { type SqlClient, withTenant } from "@canccu/kit";
+import { type SqlClient, withTenant } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { Refused } from "../test-cleanup/run.js";
 import type { AdminDev } from "./people.js";

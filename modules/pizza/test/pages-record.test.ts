@@ -80,12 +80,12 @@ describe.skipIf(!DATABASE_URL)("the daily record and the export (mockup 12)", ()
     const r = await view(w, "treasurer", "/crew/record?day=2026-10-29");
     expect(r.body).toMatch(/<time[^>]*class="pizza-schedule__time"[^>]*>18:00<\/time\s*>/);
     expect(r.body).toContain("pizza-schedule");
-    expect(r.body).not.toContain("canccu-main--narrow");
+    expect(r.body).not.toContain("lanstage-main--narrow");
     // Each order is a line of the schedule, as on the Orders tab, not a box of its own (#771).
     expect(r.body).not.toContain("pizza-card");
     expect(r.body).toContain('class="pizza-slot"');
     const shot = await view(w, "treasurer", "/crew/export?day=2026-10-29");
-    expect(shot.body).not.toContain("canccu-main--narrow");
+    expect(shot.body).not.toContain("lanstage-main--narrow");
   });
 
   it("lists the day's orders by call time, not by number", async () => {

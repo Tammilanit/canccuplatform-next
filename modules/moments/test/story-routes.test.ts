@@ -4,7 +4,7 @@
  * to default, fire with its item, test-fire one round on one zone, Stop loop and Skip to finale.
  */
 import type pg from "pg";
-import { TenantResolver } from "@canccu/kit";
+import { TenantResolver } from "@lanstage/kit";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { storeAgenda } from "../src/scene-store.js";
 import { addZone } from "../src/store.js";

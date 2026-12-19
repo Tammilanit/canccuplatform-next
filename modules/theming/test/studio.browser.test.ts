@@ -17,7 +17,7 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
   it("starts a draft from a look in the gallery", async () => {
     const page = await open("/theming/studio/");
     await act(page, '[data-action="preset"][data-preset="level-up"][data-scheme="sunset"]');
-    expect(await page.getAttribute(".canccu-studio", "data-draft-version")).toBe("1");
+    expect(await page.getAttribute(".lanstage-studio", "data-draft-version")).toBe("1");
     expect((await draft()).manifest.mode).toBe("advanced");
   });
 
@@ -25,7 +25,7 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     const res = await fetch(`${s.origin}/api/theming/draft/package`, {
       method: "PUT",
       headers: {
-        cookie: "canccu_session=embedder",
+        cookie: "lanstage_session=embedder",
         origin: s.origin,
         "content-type": "application/zip",
       },
@@ -39,8 +39,8 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     });
     await page.goto(`${s.origin}/theming/studio/yours`, { waitUntil: "domcontentloaded" });
     // Both Publish buttons, the title row's and the phone row's, wait for the previews.
-    const publish = page.locator('.canccu-pagehead [data-action="publish"]');
-    const phonePublish = page.locator('.canccu-studio-pendbar [data-action="publish"]');
+    const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
+    const phonePublish = page.locator('.lanstage-studio-pendbar [data-action="publish"]');
     // The screen (the sample, with no zones here), the phone and the hub page.
     await expect.poll(() => held.length).toBe(3);
     expect(await publish.isDisabled()).toBe(true);
@@ -53,8 +53,8 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
 
     // The reload after publishing loads its previews unheld.
     await page.unroute("**/theming/studio/preview/**");
-    await act(page, '.canccu-pagehead [data-action="publish"]');
-    expect(await page.textContent(".canccu-studio-status")).toContain(
+    await act(page, '.lanstage-pagehead [data-action="publish"]');
+    expect(await page.textContent(".lanstage-studio-status")).toContain(
       "Screens show the published theme",
     );
   });
@@ -110,14 +110,14 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
         .frame({ url: /\/screen\/zones\/main$/ })
         ?.evaluate(() => (window as { posted?: unknown }).posted);
     await expect.poll(posted).toMatchObject({
-      type: "canccu-screen-preview",
+      type: "lanstage-screen-preview",
       state: {
         state_version: 3,
         theme: { tokens_css_url: `/theming/studio/draft/tokens.css?v=${v}`, css_url: null },
       },
     });
-    expect(await page.textContent(".canccu-studio-zone")).toContain("Main hall");
-    expect(await page.locator(".canccu-studio-zones option").count()).toBe(2);
+    expect(await page.textContent(".lanstage-studio-zone")).toContain("Main hall");
+    expect(await page.locator(".lanstage-studio-zones option").count()).toBe(2);
   });
 
   it("puts the preview first on a phone, one at a time, and Publish above the bottom bar", async () => {
@@ -129,26 +129,26 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
         .locator(sel)
         .first()
         .evaluate((el) => el.getBoundingClientRect().top);
-    expect(await top(".canccu-studio-preview--screen")).toBeLessThan(
+    expect(await top(".lanstage-studio-preview--screen")).toBeLessThan(
       await top('form[data-action="brand"]'),
     );
-    expect(await page.locator(".canccu-pagehead [data-action='publish']").isVisible()).toBe(false);
-    expect(await page.locator(".canccu-studio-pendbar [data-action='publish']").isVisible()).toBe(
+    expect(await page.locator(".lanstage-pagehead [data-action='publish']").isVisible()).toBe(false);
+    expect(await page.locator(".lanstage-studio-pendbar [data-action='publish']").isVisible()).toBe(
       true,
     );
-    expect(await page.locator(".canccu-studio-preview--phone").isVisible()).toBe(false);
-    await page.click('.canccu-studio-surfaces input[value="phone"]');
-    expect(await page.locator(".canccu-studio-preview--phone").isVisible()).toBe(true);
-    expect(await page.locator(".canccu-studio-preview--screen").isVisible()).toBe(false);
-    await page.click('.canccu-studio-surfaces input[value="screen"]');
+    expect(await page.locator(".lanstage-studio-preview--phone").isVisible()).toBe(false);
+    await page.click('.lanstage-studio-surfaces input[value="phone"]');
+    expect(await page.locator(".lanstage-studio-preview--phone").isVisible()).toBe(true);
+    expect(await page.locator(".lanstage-studio-preview--screen").isVisible()).toBe(false);
+    await page.click('.lanstage-studio-surfaces input[value="screen"]');
     // The way to full size sits under the thumbnail, never over the screen it shows (#406).
     const thumbEnd = await page
-      .locator(".canccu-studio-preview--screen .canccu-studio-preview__box")
+      .locator(".lanstage-studio-preview--screen .lanstage-studio-preview__box")
       .evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(await top(".canccu-studio-tap")).toBeGreaterThanOrEqual(thumbEnd);
-    await page.click(".canccu-studio-tap");
+    expect(await top(".lanstage-studio-tap")).toBeGreaterThanOrEqual(thumbEnd);
+    await page.click(".lanstage-studio-tap");
     expect(
-      await page.locator(".canccu-studio-preview--screen.canccu-studio-preview--full").isVisible(),
+      await page.locator(".lanstage-studio-preview--screen.lanstage-studio-preview--full").isVisible(),
     ).toBe(true);
   });
 
@@ -162,8 +162,8 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     }
     const page = await open("/theming/studio/history");
     await act(page, '[data-action="restore"][data-revision="1"]');
-    expect(await page.getAttribute(".canccu-studio", "data-current-revision")).toBe("3");
-    expect(await page.textContent(".canccu-studio-revisions")).toContain("restored from 1");
+    expect(await page.getAttribute(".lanstage-studio", "data-current-revision")).toBe("3");
+    expect(await page.textContent(".lanstage-studio-revisions")).toContain("restored from 1");
   });
 
   it("uploads a package and goes back to simple", async () => {
@@ -199,9 +199,9 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     });
     await page.check('input[name="scheme"][value="light"]');
     await expect
-      .poll(() => page.getAttribute(".canccu-studio", "data-save-state"))
+      .poll(() => page.getAttribute(".lanstage-studio", "data-save-state"))
       .toBe("conflict");
-    const notice = page.locator(".canccu-studio-notice");
+    const notice = page.locator(".lanstage-studio-notice");
     expect(await notice.isVisible()).toBe(true);
     expect(await notice.textContent()).toContain("Another organiser changed this draft");
     expect((await draft()).manifest.brand).toMatchObject({ scheme: "dark" });
@@ -212,9 +212,9 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     const page = await open("/theming/studio/yours");
     // Discard asks first, in the page's own dialog.
     await page.click('[data-action="discard-ask"]');
-    expect(await page.locator("#canccu-studio-discard").isVisible()).toBe(true);
+    expect(await page.locator("#lanstage-studio-discard").isVisible()).toBe(true);
     await act(page, '[data-action="discard"]');
-    expect(await page.getAttribute(".canccu-studio", "data-draft-version")).toBeNull();
+    expect(await page.getAttribute(".lanstage-studio", "data-draft-version")).toBeNull();
     expect((await api("GET", "/api/theming/draft")).status).toBe(404);
   });
 });

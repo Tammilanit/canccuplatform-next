@@ -4,7 +4,7 @@
  * until it is deleted, and stays the event's own under RLS.
  */
 import { readFile } from "node:fs/promises";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
@@ -177,7 +177,7 @@ describe.skipIf(!DATABASE_URL)("my presets", () => {
     expect(gallery).toContain("Your looks");
     expect(gallery).toContain(`data-preset="${id}"`);
     expect(gallery).toContain("Spring look");
-    expect(gallery).toContain('data-mine-ask="canccu-studio-mine-save"');
+    expect(gallery).toContain('data-mine-ask="lanstage-studio-mine-save"');
     const applied = await apply({ preset: id, draft_version: spring.draft_version });
     expect(applied.statusCode).toBe(200);
     const yours = (await get(t.h, "/theming/studio/yours", { session: "embedder" })).body;

@@ -1,7 +1,7 @@
 """Smoke test against a running renderer, through its socket volume (CI's compose job).
 
-    docker run --rm --network none -v <project>_render-socket:/run/canccu-render \
-      canccu-screen-render-test python tests/smoke.py
+    docker run --rm --network none -v <project>_render-socket:/run/lanstage-render \
+      lanstage-screen-render-test python tests/smoke.py
 """
 
 import json
@@ -10,7 +10,7 @@ import struct
 
 from decks import pdf_pages
 
-SOCKET = "/run/canccu-render/render.sock"
+SOCKET = "/run/lanstage-render/render.sock"
 
 
 def main() -> None:

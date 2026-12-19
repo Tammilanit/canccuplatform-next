@@ -9,12 +9,12 @@ import html
 import json
 from typing import Any
 
-from canccu_kit.page_check import page_problems
+from lanstage_kit.page_check import page_problems
 from conftest import SHARED_ID, Env
 from fakes import FakeSettings
 from test_guild import bound
 
-from canccu_bot.guild import unbind
+from lanstage_bot.guild import unbind
 
 OWN = "100000000000000077"
 
@@ -112,9 +112,9 @@ async def test_a_bound_event_shows_six_cards_and_four_tabs(env: Env) -> None:
     assert r.status_code == 200
     assert page_problems(r.text) == []
     for card in ("Bot", "Server", "Commands", "Activity", "Posts and DMs", "Check"):
-        assert f'<p class="canccu-overline">{card}</p>' in r.text
+        assert f'<p class="lanstage-overline">{card}</p>' in r.text
     assert "The platform's bot · Ready" in words(r) and "Demo Community" in r.text
-    tabs = r.text.split('class="canccu-tabs"', 1)[1].split("</nav>", 1)[0]
+    tabs = r.text.split('class="lanstage-tabs"', 1)[1].split("</nav>", 1)[0]
     assert [t in tabs for t in ("Overview", "Channels", "Commands", "Check")] == [True] * 4
     assert "Roles" not in tabs  # rights from roles wait for #763
     assert 'class="bot-tabmenu' in r.text and "1 of 4" in r.text
@@ -219,7 +219,7 @@ async def test_an_archived_event_leads_on_to_the_next_event(env: Env) -> None:
             await bound(env)
         text = words(await page(env, "/"))
         assert "Connect your event's Discord server" not in text
-        assert '<a class="canccu-button canccu-button--primary" href="/admin/event#series">' in text
+        assert '<a class="lanstage-button lanstage-button--primary" href="/admin/event#series">' in text
         assert "Clone into the next event" in text
         assert "Unbinding and clearing the bot still work." in text
     assert "Demo Community · bound" in text
@@ -240,7 +240,7 @@ async def test_the_overview_on_a_phone_leads_with_what_needs_doing(env: Env) -> 
     assert ["Being registered." in looks[0], "Not run yet" in looks[1]] == [True, True]
     assert text.index("bot-card--degraded") < text.index('class="bot-fine"')
     # A plain timed list (ui.css's history): no box per line (bot.css draws none).
-    assert 'class="canccu-history bot-history"' in text
+    assert 'class="lanstage-history bot-history"' in text
     css = (await page(env, "/static/bot.css")).text
     assert ".bot-history li" not in css
 

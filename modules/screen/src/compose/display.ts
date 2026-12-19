@@ -2,8 +2,8 @@
  * `ScreenState.display` (contracts/screen.md, Motion and burn-in drift): how the zone's screens
  * move. The player lowers the level once more under `prefers-reduced-motion`; nothing raises it.
  */
-import { DEFAULT_MOTION_STYLE, legacyMotion, motionStyleOf } from "@canccu/ui";
-import type { MotionStyle } from "@canccu/ui";
+import { DEFAULT_MOTION_STYLE, legacyMotion, motionStyleOf } from "@lanstage/ui";
+import type { MotionStyle } from "@lanstage/ui";
 import {
   eventMotion,
   hypedLevel,

@@ -127,7 +127,7 @@ describe.skipIf(browser === undefined)("the Food pages in Chromium", { timeout: 
     await schedule.getByRole("link", { name: /Order 1 · Demo Pizzeria/ }).click();
     await page.getByLabel("Why").fill("The holder went home");
     await page.getByRole("button", { name: "Take over" }).click();
-    await page.locator(".canccu-history", { hasText: "Taken over by Crew" }).waitFor();
+    await page.locator(".lanstage-history", { hasText: "Taken over by Crew" }).waitFor();
     expect(((await state()).holder as { name: string }).name).toBe("Crew");
     expect(w.audit.at(-1)).toMatchObject({ reason: "The holder went home" });
 
@@ -139,7 +139,7 @@ describe.skipIf(browser === undefined)("the Food pages in Chromium", { timeout: 
     expect(await small.locator(".pizza-schedule").textContent()).toContain(
       "Order 1 · Demo Pizzeria",
     );
-    const tabs = small.locator(".canccu-tabs > a");
+    const tabs = small.locator(".lanstage-tabs > a");
     expect(await tabs.count()).toBe(4);
     for (const tab of await tabs.all()) expect(await tab.isVisible()).toBe(true);
     await desk.close();
@@ -381,16 +381,16 @@ describe.skipIf(browser === undefined)("the Food pages in Chromium", { timeout: 
     await page.goto(`${s.origin}/pizza/crew/settings`);
     const field = page.locator("input[name=release_after_minutes]");
     await page
-      .locator('[data-canccu-for="pizza-release_after_minutes"][data-canccu-pick="240"]')
+      .locator('[data-lanstage-for="pizza-release_after_minutes"][data-lanstage-pick="240"]')
       .click();
     expect(await field.inputValue()).toBe("240");
     await page
-      .locator('[data-canccu-for="pizza-release_after_minutes"][data-canccu-step="1"]')
+      .locator('[data-lanstage-for="pizza-release_after_minutes"][data-lanstage-step="1"]')
       .click();
     expect(await field.inputValue()).toBe("241");
     await field.fill("720");
     await page
-      .locator('[data-canccu-for="pizza-release_after_minutes"][data-canccu-step="1"]')
+      .locator('[data-lanstage-for="pizza-release_after_minutes"][data-lanstage-step="1"]')
       .click();
     expect(await field.inputValue()).toBe("720");
     await context.close();

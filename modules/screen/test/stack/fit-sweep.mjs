@@ -67,13 +67,13 @@ export function fitViews(layout, base = (s) => s) {
   for (const n of FIT_COUNTS)
     for (let turn = 0; turn < FIT_TYPES.length; turn++) {
       const held = Object.fromEntries(boxes.map((id, i) => [id, FIT_TYPES[(i + turn) % FIT_TYPES.length]])); // prettier-ignore
-      const drawn = boxes.map((id) => `.canccu-region--${id} > .canccu-widget--${held[id]}`).join(", "); // prettier-ignore
+      const drawn = boxes.map((id) => `.lanstage-region--${id} > .lanstage-widget--${held[id]}`).join(", "); // prettier-ignore
       const entries = Object.fromEntries(boxes.map((id) => [id, fitEntry(held[id], n)]));
       views.push([`fit-${layout}-${String(n)}-turn${String(turn + 1)}`, (s) => holding(base(s), entries), drawn]); // prettier-ignore
     }
   // The nick first in each box's list, a type a box, as one place at a time wants (turns.ts).
   const nick = Object.fromEntries(boxes.map((id, i) => [id, fitEntry(FIT_TYPES[i % FIT_TYPES.length], 24, NICK)])); // prettier-ignore
-  views.push([`fit-${layout}-nick`, (s) => holding(base(s), nick), `.canccu-region--${boxes[0]} > .canccu-widget`]); // prettier-ignore
+  views.push([`fit-${layout}-nick`, (s) => holding(base(s), nick), `.lanstage-region--${boxes[0]} > .lanstage-widget`]); // prettier-ignore
   return views;
 }
 
@@ -81,5 +81,5 @@ export function fitViews(layout, base = (s) => s) {
 export const presetView = (base = (s) => s) => [
   "fit-preset-board-90-nick",
   (s) => holding(base(s), { right_now: fitEntry("leaderboard", 90, NICK) }),
-  ".canccu-region--right_now > .canccu-widget--leaderboard",
+  ".lanstage-region--right_now > .lanstage-widget--leaderboard",
 ];

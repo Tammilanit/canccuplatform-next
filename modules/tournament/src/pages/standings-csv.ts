@@ -1,6 +1,6 @@
 /** The standings as a CSV file for the crew (mockup 08's Export). */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import type { StandingRow } from "../points.js";
 import { chosen } from "./crew.js";

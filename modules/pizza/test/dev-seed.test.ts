@@ -7,7 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import {
   ARRIVED_TAKEAWAY,
   CALLED_IN_TAKEAWAY,

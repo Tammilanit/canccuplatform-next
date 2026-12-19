@@ -1,7 +1,7 @@
 /** The wiki check (contracts/games.md, The wiki check, LAN wikis), against a stub wiki. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { WIKI_GAP_MS, runWikiCheck } from "../src/wiki-check.js";
 import { DATABASE_URL, PILOTS, RACING, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";

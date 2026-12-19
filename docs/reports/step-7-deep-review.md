@@ -58,7 +58,7 @@ One finding blocks. The footage file route grants the crew branch without the ev
 ## Test quality
 
 - **No skipped, emptied or weakened test was found.**
-  - The diff adds about 229 `describe.skipIf(!DATABASE_URL)` blocks. Every CI leg sets `CANCCU_DATABASE_URL` (`.github/actions/check-module`), so these tests run in CI. A leg without Postgres would fail; it would not skip.
+  - The diff adds about 229 `describe.skipIf(!DATABASE_URL)` blocks. Every CI leg sets `LANSTAGE_DATABASE_URL` (`.github/actions/check-module`), so these tests run in CI. A leg without Postgres would fail; it would not skip.
   - The browser suites throw under `CI` instead of skipping.
   - Each test case removed from a file that existed at step-6 was traced: it moved to another file, or it changed with a product decision (#883).
 - **No test that cannot fail was found.** There is no un-awaited `rejects`, no snapshot-only test, and no try/catch that swallows an assertion.
@@ -81,7 +81,7 @@ Non-blocking:
 - [security] modules/tournament/src/screen-feed.ts:380 — `/internal/tournament/screen` takes any module's valid service identity, but the contract (`contracts/tournament.md:75`) says "Screen only". The route never checks that `request.service === "screen"`. It can be reached only from inside the stack.
 - [correctness] modules/tournament/src/views.ts:112 — `sidesOf` falls back to `run.teams` before the matches exist. As a result, the public `GET /api/tournament/sessions/{id}` shows the team maker's draft teams, which `routes-me-play.ts:41` treats as the crew's draft until Make teams.
 - [test-gap] modules/tournament/src/routes-footage.ts:117 — no test has an outsider ask for `?original=1` on approved footage. Dropping that condition would serve every original publicly, and no test would fail.
-- [test-gap] modules/admin/src/canccu_admin/main.py:136 — nothing tests that `Auth` gets the dev store only when the version is `dev`.
+- [test-gap] modules/admin/src/lanstage_admin/main.py:136 — nothing tests that `Auth` gets the dev store only when the version is `dev`.
 - [docs] contracts/matches/runs.openapi.yaml:99 — `POST /api/matches/runs/{run_id}/rosters` is served (`routes-results.ts:173`) and described in `matches.md:88`, but the OpenAPI lists only `get` for this path.
 - [docs] contracts/matches/internal.openapi.yaml:98 — the internal `PATCH /internal/matches/runs/{run_id}` body is `Settings`, which has no `mode` or `game`. The code reads both, and the tournament sends both.
 - [docs] contracts/tournament.md:154 — the error list leaves out three codes the module answers: 409 `request_decided` (`routes-players.ts:141`), 400 `image_invalid` (`photos.ts:68`) and 503 `tenants_unavailable` (`audit.ts:38`).

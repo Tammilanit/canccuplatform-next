@@ -7,7 +7,7 @@ import pytest
 from conftest import Env, at
 from test_items import add
 
-from canccu_agenda import announce, model
+from lanstage_agenda import announce, model
 
 
 async def test_show_now_offers_the_announcement_and_says_who_hears_it(env: Env) -> None:

@@ -88,10 +88,10 @@ interface Seen {
   node: Element | null;
 }
 
-const stageEl = (): HTMLElement => document.querySelector(".canccu-stage") as HTMLElement;
+const stageEl = (): HTMLElement => document.querySelector(".lanstage-stage") as HTMLElement;
 const part = (name: string): HTMLElement =>
-  stageEl().querySelector(`.canccu-stage__${name}`) as HTMLElement;
-const has = (c: string): boolean => stageEl().classList.contains(`canccu-stage--${c}`);
+  stageEl().querySelector(`.lanstage-stage__${name}`) as HTMLElement;
+const has = (c: string): boolean => stageEl().classList.contains(`lanstage-stage--${c}`);
 
 const SEE: Record<Layer, () => Seen> = {
   picture: () => ({
@@ -203,11 +203,11 @@ describe("each layer's fade", () => {
   it.each([
     // The picture (and its video, in the same layer) fades with the scrim over it, so the bare
     // picture never shows for the scrim's 2 s.
-    ["picture", ".canccu-stage__backdrop", 2],
-    ["art tint", ".canccu-stage__art", 2],
-    ["particles", ".canccu-stage__look > *", 40],
-    ["game art", ".canccu-stage__game", 3],
-    ["scrim", ".canccu-stage__scrim", 2],
+    ["picture", ".lanstage-stage__backdrop", 2],
+    ["art tint", ".lanstage-stage__art", 2],
+    ["particles", ".lanstage-stage__look > *", 40],
+    ["game art", ".lanstage-stage__game", 3],
+    ["scrim", ".lanstage-stage__scrim", 2],
   ])("%s fades over its length", (_layer, selector, seconds) => {
     expect(fadeOf(selector)).toBe(seconds);
   });

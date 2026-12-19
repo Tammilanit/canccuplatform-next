@@ -7,8 +7,8 @@
  * when nothing refers to them.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
-import { KitError } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { KitError } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import type { Manifest } from "./checks.js";
 import type { DraftDeps } from "./draft-routes.js";

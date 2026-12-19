@@ -233,7 +233,7 @@ export async function findStoredValues(
 
 /**
  * Rejects unless `client` is connected to a database whose name ends in `_test`. Module tests drop
- * and empty their tables, and a test database may share its server with a local stack's `canccu`
+ * and empty their tables, and a test database may share its server with a local stack's `lanstage`
  * one, so only the name tells them apart (docs/ci.md, modules). The server answers, not the URL,
  * so `PGDATABASE` and URL parameters cannot slip past. Call it before the first DROP or TRUNCATE.
  */

@@ -3,8 +3,8 @@
  * caller's own: their orders (D14) and the privacy export and delete (contracts/README.md).
  */
 import type { FastifyInstance } from "fastify";
-import { NotSignedIn } from "@canccu/kit";
-import type { SqlClient, TenantContext } from "@canccu/kit";
+import { NotSignedIn } from "@lanstage/kit";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { buildExport, exportId } from "./export-csv.js";
 import type { ExportOrder } from "./export-csv.js";
 import { tenantOf, whoIs } from "./http.js";
@@ -148,7 +148,7 @@ export function recordRoutes(app: FastifyInstance, deps: AppDeps): void {
     return reply
       .header("content-type", "text/csv; charset=utf-8")
       .header("content-disposition", `attachment; filename="${out.file_name}"`)
-      .header("canccu-left-out", out.left_out.map((l) => l.order_id).join(","))
+      .header("lanstage-left-out", out.left_out.map((l) => l.order_id).join(","))
       .send(out.csv);
   });
 

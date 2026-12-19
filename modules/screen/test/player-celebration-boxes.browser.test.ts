@@ -8,7 +8,7 @@
  * (food-arrived, milestone-party).
  */
 import { readFile } from "node:fs/promises";
-import { screenStill } from "@canccu/ui/layout-guard.js";
+import { screenStill } from "@lanstage/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import { bundle, draw, launch, presetCss, screenPage, synthwaveCss } from "./player-browser.js";
 import { withPops } from "./stack/handed-pops.mjs";
@@ -45,18 +45,18 @@ describe.skipIf(browser === undefined)("the food box's arrived card", { timeout:
       try {
         await draw(page, state);
         const got = await page.$eval(
-          ".canccu-widget--food_status:has(> .canccu-widget__arrived)",
+          ".lanstage-widget--food_status:has(> .lanstage-widget__arrived)",
           (box) => {
             const style = getComputedStyle(box);
-            const warm = getComputedStyle(box).getPropertyValue("--canccu-food-warm").trim();
+            const warm = getComputedStyle(box).getPropertyValue("--lanstage-food-warm").trim();
             const probe = document.createElement("i");
             probe.style.color = warm;
             box.append(probe);
             const gold = getComputedStyle(probe).color;
             probe.remove();
             const shown = [...box.children].filter((c) => c.getClientRects().length > 0).map((c) => c.className); // prettier-ignore
-            const title = box.querySelector(".canccu-widget__arrived-title");
-            const head = box.querySelector(".canccu-widget__title");
+            const title = box.querySelector(".lanstage-widget__arrived-title");
+            const head = box.querySelector(".lanstage-widget__title");
             const left = (e: Element | null) => (e?.getBoundingClientRect().left ?? 0) - box.getBoundingClientRect().left; // prettier-ignore
             return { border: style.borderTopColor, gold, shown, titleLeft: left(title), headLeft: left(head), width: box.getBoundingClientRect().width }; // prettier-ignore
           },
@@ -68,7 +68,7 @@ describe.skipIf(browser === undefined)("the food box's arrived card", { timeout:
           return (c.match(/\d+/g) ?? []).slice(0, 3).map(Number);
         };
         expect(rgb(got.border), JSON.stringify(got)).toEqual([246, 196, 83]);
-        expect(got.shown, JSON.stringify(got)).toEqual(["canccu-widget__title", "canccu-widget__arrived"]); // prettier-ignore
+        expect(got.shown, JSON.stringify(got)).toEqual(["lanstage-widget__title", "lanstage-widget__arrived"]); // prettier-ignore
         // "Food" and "Pizza is here" start at the box's padding, as the frame sets them.
         expect(got.headLeft, JSON.stringify(got)).toBeLessThan(0.1 * got.width);
         expect(got.titleLeft, JSON.stringify(got)).toBeLessThan(0.1 * got.width);
@@ -89,20 +89,20 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
         await draw(page, state);
         // The number rises to its place as the card arrives (pops.css): measure where it settles.
         await page.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
-        const got = await page.$eval(".canccu-region--rail > .canccu-widget--milestone", (box) => {
+        const got = await page.$eval(".lanstage-region--rail > .lanstage-widget--milestone", (box) => {
           const rect = (s: string) => {
             const el = box.querySelector(s);
             if (el === null) throw new Error(`no ${s}`);
             return el.getBoundingClientRect();
           };
           const b = box.getBoundingClientRect();
-          const head = rect(".canccu-widget__kicker");
-          const big = rect(".canccu-widget__big");
-          const reached = rect(".canccu-widget__reached");
-          const bar = rect(".canccu-widget__drain");
-          const note = box.querySelector(".canccu-widget__kicker-note");
+          const head = rect(".lanstage-widget__kicker");
+          const big = rect(".lanstage-widget__big");
+          const reached = rect(".lanstage-widget__reached");
+          const bar = rect(".lanstage-widget__drain");
+          const note = box.querySelector(".lanstage-widget__kicker-note");
           const noteFont = note === null ? 0 : parseFloat(getComputedStyle(note).fontSize);
-          return { left: b.left, right: b.right, height: b.height, head: head.right - head.left, note: rect(".canccu-widget__kicker-note").right, noteHeight: rect(".canccu-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
+          return { left: b.left, right: b.right, height: b.height, head: head.right - head.left, note: rect(".lanstage-widget__kicker-note").right, noteHeight: rect(".lanstage-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
         });
         const width = got.right - got.left;
         expect(got.head, JSON.stringify(got)).toBeGreaterThan(0.8 * width);

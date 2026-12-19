@@ -37,7 +37,7 @@ async def page(env: Env) -> str:
 async def test_an_urgent_one_is_a_banner_above_whats_on_until_the_crew_lifts_it(env: Env) -> None:
     env.hub.live = [live("urgent", "Semis in 15 min", "Players to the stage now")]
     text = await page(env)
-    banner = text.index('class="canccu-front-door__urgent" role="alert"')
+    banner = text.index('class="lanstage-front-door__urgent" role="alert"')
     assert banner < text.index("<h1>What's on</h1>")
     assert "Semis in 15 min" in text and "Players to the stage now" in text
     assert "Stays here until the crew lifts it" in text
@@ -60,9 +60,9 @@ async def test_important_leads_whats_on_as_a_large_card_and_info_is_a_quiet_row(
     # Importants first, newest first as Moments lists them; the Info row after them; now and next
     # after all of them.
     assert whats_on < finals < pizza < raffle < text.index("Opening show")
-    assert text.count('class="canccu-front-door__important"') == 2
-    assert text.count('class="canccu-front-door__info"') == 1
-    assert "canccu-i--flag" in text and "canccu-i--food" in text and "canccu-i--megaphone" in text
+    assert text.count('class="lanstage-front-door__important"') == 2
+    assert text.count('class="lanstage-front-door__info"') == 1
+    assert "lanstage-i--flag" in text and "lanstage-i--food" in text and "lanstage-i--megaphone" in text
     # The time left, in words and as a bar: sent a minute ago, two of three minutes left.
     assert "2 min left" in text and '<progress max="180" value="120"' in text
 
@@ -70,10 +70,10 @@ async def test_important_leads_whats_on_as_a_large_card_and_info_is_a_quiet_row(
 async def test_none_live_and_moments_down_leave_the_page_as_it_was(env: Env) -> None:
     env.hub.live = []
     text = await page(env)
-    assert "canccu-front-door__announcements" not in text and 'role="alert"' not in text
+    assert "lanstage-front-door__announcements" not in text and 'role="alert"' not in text
     env.hub.live = None
     text = await page(env)
-    assert "canccu-front-door__announcements" not in text and "Crew & organisers" in text
+    assert "lanstage-front-door__announcements" not in text and "Crew & organisers" in text
 
 
 async def test_a_visitor_the_info_page_mode_keeps_out_sees_none(env: Env) -> None:

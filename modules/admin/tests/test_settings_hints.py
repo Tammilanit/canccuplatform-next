@@ -9,12 +9,12 @@ import pytest
 from conftest import World
 from test_settings_form import ORIGIN, SCREEN, field_of, screen_form
 
-from canccu_admin.db import SettingsChange
-from canccu_admin.declarations import DeclarationError, _parse
-from canccu_admin.forms import field_html, from_form
-from canccu_admin.service import BadSettings
-from canccu_admin.settings_form import failure
-from canccu_admin.settings_view import last_changes
+from lanstage_admin.db import SettingsChange
+from lanstage_admin.declarations import DeclarationError, _parse
+from lanstage_admin.forms import field_html, from_form
+from lanstage_admin.service import BadSettings
+from lanstage_admin.settings_form import failure
+from lanstage_admin.settings_view import last_changes
 
 
 def one(**item: Any) -> Any:
@@ -27,15 +27,15 @@ async def test_the_screen_form_draws_the_sheets_labels_and_hints(
 ) -> None:
     text = (await (await screen_form(world, caplog)).get(SCREEN)).text
     heartbeat = field_of(text, "heartbeat_seconds")
-    assert heartbeat.startswith("for=canccu-field-heartbeat_seconds>Heartbeat</label>")
-    assert 'canccu-inputgroup__add">seconds</span>' in heartbeat
+    assert heartbeat.startswith("for=lanstage-field-heartbeat_seconds>Heartbeat</label>")
+    assert 'lanstage-inputgroup__add">seconds</span>' in heartbeat
     # The declared help line first, then the bounds and the default.
     assert (
-        '<p class="canccu-field__hint">How often a screen checks in. From 5 to 60. Default: 15.</p>'
+        '<p class="lanstage-field__hint">How often a screen checks in. From 5 to 60. Default: 15.</p>'
         in (heartbeat)
     )
     offline = field_of(text, "offline_after_seconds")
-    assert offline.startswith("for=canccu-field-offline_after_seconds>Mark offline after<")
+    assert offline.startswith("for=lanstage-field-offline_after_seconds>Mark offline after<")
     assert (
         "Shorter: more false alarms on a slow uplink. From 15 to 300. Default: 45.</p>" in offline
     )
@@ -44,7 +44,7 @@ async def test_the_screen_form_draws_the_sheets_labels_and_hints(
     bars = field_of(text, "progress_bars")
     assert ">Show progress bars</label>" in bars
     assert (
-        '<p class="canccu-field__hint">A thin bar under each rotating slide. Default: on.</p>'
+        '<p class="lanstage-field__hint">A thin bar under each rotating slide. Default: on.</p>'
         in bars
     )
 
@@ -71,8 +71,8 @@ def test_numbers_and_text_with_a_default_are_required() -> None:
     assert " required" in field_html(wait, None) and " required" in field_html(zone, None)
     assert " required" not in field_html(asset, None) + field_html(hosts, None)
     # The browser says why, as the server does.
-    assert 'data-canccu-error="Use a whole number from 1 to 9." hidden>' in field_html(wait, None)
-    assert '<p class="canccu-field__error" data-canccu-error="Needs a value." hidden>' in (
+    assert 'data-lanstage-error="Use a whole number from 1 to 9." hidden>' in field_html(wait, None)
+    assert '<p class="lanstage-field__error" data-lanstage-error="Needs a value." hidden>' in (
         field_html(zone, None)
     )
     for s in (wait, zone, one(type="number", default=1.5)):

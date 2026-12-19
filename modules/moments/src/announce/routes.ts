@@ -1,8 +1,8 @@
 /** The announcements API (contracts/moments.md, Announcements; moments/announcements.openapi.yaml). */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 import { invalid, zonesOf } from "../content.js";
 import { ANNOUNCE, crewAction, failure, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";

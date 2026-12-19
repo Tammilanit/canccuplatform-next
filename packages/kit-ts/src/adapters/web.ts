@@ -40,7 +40,7 @@ export function healthHandler(health: Health): FetchHandler {
 }
 
 /**
- * Run `handler` only when the request's canccu_session holds `right`. With `service`, a request
+ * Run `handler` only when the request's lanstage_session holds `right`. With `service`, a request
  * carrying the service header is a module's: it passes for the module's own rights only, and the
  * handler gets a null session and the calling module. The session is typed nullable on purpose,
  * so a handler cannot forget the module case.

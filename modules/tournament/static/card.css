@@ -1,25 +1,25 @@
 /* The player card (mockup 08 part 3, D24): a coloured band with the name, a round avatar or the portrait
    photo over it, the nickname, gold-outlined badges, season points and best result. The band's accent
-   is one of the theme's palette, a different one per card. The finalists' cards sit in a .canccu-grid:
+   is one of the theme's palette, a different one per card. The finalists' cards sit in a .lanstage-grid:
    stacked on the phone, side by side on a PC. */
 .trn-pcard {
-  --trn-accent: var(--canccu-color-primary);
+  --trn-accent: var(--lanstage-color-primary);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
   text-align: center;
 }
 .trn-pcard--a1 {
-  --trn-accent: var(--canccu-color-accent);
+  --trn-accent: var(--lanstage-color-accent);
 }
 .trn-pcard--a2 {
-  --trn-accent: var(--canccu-color-status-ok);
+  --trn-accent: var(--lanstage-color-status-ok);
 }
 .trn-pcard--a3 {
-  --trn-accent: var(--canccu-color-status-degraded);
+  --trn-accent: var(--lanstage-color-status-degraded);
 }
 .trn-pcard__band {
   display: flex;
@@ -27,8 +27,8 @@
   min-height: 4.5rem;
   padding: 0.5rem 0.75rem;
   background: var(--trn-accent);
-  color: var(--canccu-color-background);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-color-background);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
 }
 .trn-pcard__pic {
@@ -44,24 +44,24 @@
   justify-content: center;
   width: 5rem;
   height: 5rem;
-  border: 0.25rem solid var(--canccu-color-surface);
+  border: 0.25rem solid var(--lanstage-color-surface);
   border-radius: 50%;
   background: var(--trn-accent);
-  color: var(--canccu-color-background);
-  font-size: var(--canccu-text-2xl);
+  color: var(--lanstage-color-background);
+  font-size: var(--lanstage-text-2xl);
   font-weight: 700;
 }
 .trn-pcard__photo {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
 }
 .trn-pcard:not(.trn-pcard--hero) .trn-pcard__photo {
   width: 5rem;
   height: 5rem;
   aspect-ratio: 1;
-  border: 0.25rem solid var(--canccu-color-surface);
+  border: 0.25rem solid var(--lanstage-color-surface);
   border-radius: 50%;
 }
 .trn-pcard__info {
@@ -74,11 +74,11 @@
 }
 .trn-pcard__name {
   margin: 0;
-  font-size: var(--canccu-text-2xl);
+  font-size: var(--lanstage-text-2xl);
 }
 .trn-pcard__motto {
   margin: 0;
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
   font-weight: 600;
 }
 /* The badges in one row (sheet 08, #948): a narrow card cuts the last ones rather than wrap. */
@@ -97,10 +97,10 @@
   flex: none;
   white-space: nowrap;
   padding: 0.25rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-accent);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-accent);
   border-radius: 999px;
-  color: var(--canccu-color-accent);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-color-accent);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
 }
 .trn-pcard__foot {
@@ -111,10 +111,10 @@
   width: 100%;
   margin-top: auto;
   padding-top: 0.75rem;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
   text-align: left;
-  color: var(--canccu-color-text-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-color-text-muted);
+  font-size: var(--lanstage-text-sm);
 }
 .trn-pcard__points,
 .trn-pcard__best {
@@ -139,13 +139,13 @@
 }
 /* The season points the card's biggest number (sheet 08, #948): past the scale's largest step. */
 .trn-pcard__big {
-  color: var(--canccu-color-text);
-  font-size: calc(1.6 * var(--canccu-text-2xl));
+  color: var(--lanstage-color-text);
+  font-size: calc(1.6 * var(--lanstage-text-2xl));
   line-height: 1;
 }
 .trn-pcard__place {
   color: var(--trn-accent);
-  font-size: var(--canccu-text-xl);
+  font-size: var(--lanstage-text-xl);
 }
 
 /* The champions' hero: the picture fills the left column, the info the right; stacked on the phone. */
@@ -172,7 +172,7 @@
 @media (min-width: 48rem) {
   .trn-pcard--hero {
     display: grid;
-    /* canccu-grid: fixed master-detail — the champion's picture beside their info */
+    /* lanstage-grid: fixed master-detail — the champion's picture beside their info */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     gap: 2rem;
     align-items: start;

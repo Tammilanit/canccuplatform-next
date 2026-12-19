@@ -46,12 +46,12 @@ chromium --kiosk https://<event hostname>/screen/ \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   --disable-backgrounding-occluded-windows \
   --disable-pinch --overscroll-history-navigation=0 \
-  --user-data-dir="$HOME/.config/canccu-kiosk"
+  --user-data-dir="$HOME/.config/lanstage-kiosk"
 ```
 
 ### Windows example (Edge)
 ```bat
-"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk https://<event hostname>/screen/ --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required --no-first-run --disable-session-crashed-bubble --hide-crash-restore-bubble --disable-features=Translate,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-pinch --overscroll-history-navigation=0 --user-data-dir=C:\canccu-kiosk
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk https://<event hostname>/screen/ --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required --no-first-run --disable-session-crashed-bubble --hide-crash-restore-bubble --disable-features=Translate,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-pinch --overscroll-history-navigation=0 --user-data-dir=C:\lanstage-kiosk
 ```
 
 To run the check page, start the same command once with `/screen/check` in place of `/screen/`, then switch back.

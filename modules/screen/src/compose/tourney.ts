@@ -7,7 +7,7 @@
  * phase from its timeline; Screen only draws it. A run's purpose decides the flows: only a
  * `tournament_session` phase is drawn as the tournament's (a mini tournament's are not built).
  */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { chainOf } from "./claims.js";
 import type { Override } from "./claims.js";
 import { isFood } from "./food.js";

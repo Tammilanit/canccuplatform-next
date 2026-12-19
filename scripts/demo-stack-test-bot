@@ -87,7 +87,7 @@ DELETE FROM bot_bindings WHERE tenant_id = 'demo';" || ok=0
     [ "$ok" = 1 ]
   }
   living_sql() {
-    "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+    "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
       -c "BEGIN; $1 COMMIT;" > "$TMP/body"
   }
   # living_xadd MODULE TYPE DATA: an event on the demo event's stream, in the kit's envelope.

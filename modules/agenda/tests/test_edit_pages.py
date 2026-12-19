@@ -5,17 +5,17 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from canccu_kit import KitError, tenant_scope
+from lanstage_kit import KitError, tenant_scope
 from conftest import CREW, NOW, Env, at
 from test_items import add
 
-from canccu_agenda import edits
+from lanstage_agenda import edits
 
 
 def variant(html: str, following: int, announce: int) -> str:
     """The rows and buttons confirm.css shows when these boxes are ticked (delay_pages.py)."""
     start = html.index(f'data-following="{following}" data-announce="{announce}"')
-    end = html.find('class="canccu-agenda-variant"', start)
+    end = html.find('class="lanstage-agenda-variant"', start)
     return html[start : end if end != -1 else len(html)]
 
 
@@ -36,11 +36,11 @@ async def test_delay_confirms_what_moves_what_stays_and_who_hears(env: Env) -> N
     assert "Also move the 2 items after it" in choose.text
     assert 'name="following" value=1>' in choose.text
     assert 'name="announce" value=1 checked>' in choose.text
-    assert "Pick how long" in choose.text and "canccu-agenda-variant" not in choose.text
+    assert "Pick how long" in choose.text and "lanstage-agenda-variant" not in choose.text
     # The confirm shows at once, with the defaults ticked: no separate preview step.
     text = confirm.text
     assert 'name="following" value=1>' in text and 'name="announce" value=1 checked>' in text
-    assert '<h2 class="canccu-card__title">Delay it by 15 min?</h2>' in text
+    assert '<h2 class="lanstage-card__title">Delay it by 15 min?</h2>' in text
     both = variant(text, 1, 1)
     assert "Running, so its start stays; it ends <b>18:15</b> <s>18:00</s>" in both
     assert "Semis <b>18:45</b> <s>18:30</s> · Breakfast <b>09:15</b> <s>09:00</s>" in both
@@ -79,7 +79,7 @@ async def test_a_delay_chip_opens_the_confirm_over_the_day(env: Env) -> None:
     assert "<dialog" not in day.text
     assert f'href="{back}&amp;delay={semis["id"]}&amp;minutes=10">+10</a>' in day.text
     text = opened.text
-    sheet = text.split('<dialog open class="canccu-agenda-sheet"')[1].split("</dialog>")[0]
+    sheet = text.split('<dialog open class="lanstage-agenda-sheet"')[1].split("</dialog>")[0]
     assert ">Delay Semis by 10 min?</h2>" in sheet
     assert f'action="/agenda/items/{semis["id"]}/delay"' in sheet
     assert 'name="revision" value="1"' in sheet and 'name="minutes" value="10"' in sheet
@@ -90,11 +90,11 @@ async def test_a_delay_chip_opens_the_confirm_over_the_day(env: Env) -> None:
     assert ">Delay and tell everyone</button>" in variant(sheet, 0, 1)
     assert "Final <b>19:40</b> <s>19:30</s>" in variant(sheet, 1, 1)
     assert ">Delay 2 items quietly</button>" in variant(sheet, 1, 0)
-    assert f'class="canccu-button canccu-button--secondary" href="{back}">Don' in sheet
-    assert f'canccu-agenda-sheet__close" href="{back}">' in sheet
-    assert f'<a class="canccu-agenda-scrim" href="{back}"' in text
+    assert f'class="lanstage-button lanstage-button--secondary" href="{back}">Don' in sheet
+    assert f'lanstage-agenda-sheet__close" href="{back}">' in sheet
+    assert f'<a class="lanstage-agenda-scrim" href="{back}"' in text
     # The day stays under it, its picked item included.
-    assert "canccu-agenda-list" in text and ">Semis</a></h2>" in text
+    assert "lanstage-agenda-list" in text and ">Semis</a></h2>" in text
     # Only for those who may delay, and only for an item there is.
     assert "<dialog" not in crew.text and "<dialog" not in gone.text
 
@@ -182,7 +182,7 @@ async def test_enter_in_other_previews_the_typed_minutes_not_a_chip(env: Env) ->
         typed = await c.get(f"/items/{item['id']}/delay?other=-20&following=1", headers=h)
         chip = await c.get(f"/items/{item['id']}/delay?minutes=15&other=-20", headers=h)
     # The form's first button, the one Enter uses, sends no chip.
-    first = form.split('canccu-agenda-choice">')[1].split("<button ")[1].split("</button>")[0]
+    first = form.split('lanstage-agenda-choice">')[1].split("<button ")[1].split("</button>")[0]
     assert "name=" not in first and "formmethod=get" in first
     assert "Bring it forward 20 min?" in typed.text and ">Bring forward quietly<" in typed.text
     assert "Delay it by 15 min?" in chip.text  # a tapped chip wins

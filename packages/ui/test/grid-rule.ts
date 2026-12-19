@@ -1,6 +1,6 @@
 /**
  * The grid guard's checker (amendment 3, docs/design/grids/README.md#the-guard). Pure: it takes a
- * file's path and text and returns what breaks the rule. A collection takes `.canccu-grid`; a
+ * file's path and text and returns what breaks the rule. A collection takes `.lanstage-grid`; a
  * layout whose columns are meant to be fixed carries the marker with its kind and reason, which
  * the reviewer checks against amendment 3's list of fixed layouts.
  */
@@ -26,9 +26,9 @@ export interface Finding {
 
 const UI_CSS = "packages/ui/ui.css";
 const HINT =
-  "a collection takes `.canccu-grid`; a fixed layout takes the marker with its kind and reason";
-const SIZES = "a module never sets --canccu-grid-min: the three sizes are ui.css's";
-const MARKER = /canccu-grid:\s*fixed\b(.*)$/;
+  "a collection takes `.lanstage-grid`; a fixed layout takes the marker with its kind and reason";
+const SIZES = "a module never sets --lanstage-grid-min: the three sizes are ui.css's";
+const MARKER = /lanstage-grid:\s*fixed\b(.*)$/;
 
 /** The tracked files the guard reads, in the order given. */
 export function guardedFiles(paths: readonly string[]): string[] {
@@ -74,9 +74,9 @@ export function checkGrids(file: string, text: string): Finding[] {
 interface Declaration {
   line: number;
   text: string;
-  /** `ui.css`'s own `.canccu-grid` rule. */
+  /** `ui.css`'s own `.lanstage-grid` rule. */
   allowed: boolean;
-  /** A `--canccu-grid-min` outside `ui.css`'s grid rules. */
+  /** A `--lanstage-grid-min` outside `ui.css`'s grid rules. */
   sizes: boolean;
 }
 
@@ -145,9 +145,9 @@ function declaration(file: string, buf: string, line: number, prelude: string): 
     .replace(/\s+/g, " ")
     .trim();
   const selectors = prelude.split(",").map((s) => s.trim());
-  const ownRule = file === UI_CSS && selectors.includes(".canccu-grid");
-  if (prop === "--canccu-grid-min") {
-    const sizes = file === UI_CSS && selectors.some((s) => /^\.canccu-grid(--[a-z]+)?$/.test(s));
+  const ownRule = file === UI_CSS && selectors.includes(".lanstage-grid");
+  if (prop === "--lanstage-grid-min") {
+    const sizes = file === UI_CSS && selectors.some((s) => /^\.lanstage-grid(--[a-z]+)?$/.test(s));
     return sizes ? null : { line, text: `${prop}: ${value}`, allowed: false, sizes: true };
   }
   if (prop === "grid-template-columns") {
@@ -175,7 +175,7 @@ function scriptDeclarations(raw: readonly string[]): Declaration[] {
     const columns =
       /\bgridTemplateColumns\s*[=:]/.test(code) ||
       /setProperty\(\s*["'`]grid-template-columns["'`]/.test(code);
-    const sizes = /["'`]--canccu-grid-min["'`]/.test(code);
+    const sizes = /["'`]--lanstage-grid-min["'`]/.test(code);
     if (columns || sizes) {
       out.push({
         line: i + 1,

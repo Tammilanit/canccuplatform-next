@@ -6,7 +6,7 @@
   // The player previews draw a 1920 × 1080 screen, scaled to their box's width (organiser.css).
   const scaled = new ResizeObserver((entries) => {
     for (const { target } of entries)
-      target.style.setProperty("--canccu-preview-scale", String(target.clientWidth / 1920));
+      target.style.setProperty("--lanstage-preview-scale", String(target.clientWidth / 1920));
   });
   for (const box of document.querySelectorAll(".moments-preview__frame")) scaled.observe(box);
   // Emergency (mockup 07): only a 2-second hold sends; a click or a short press does nothing.
@@ -176,7 +176,7 @@
       });
       if (!res.ok) return say("Screen could not draw the preview just now.");
       frame.contentWindow.postMessage(
-        { type: "canccu-screen-preview", state: await res.json() },
+        { type: "lanstage-screen-preview", state: await res.json() },
         location.origin,
       );
       say(ranks.length === 0 ? "Nothing is live: the zone plays its rotation." : "");
@@ -262,7 +262,7 @@
           updated: false,
         });
       }
-      announce.contentWindow.postMessage({ type: "canccu-screen-preview", state }, location.origin);
+      announce.contentWindow.postMessage({ type: "lanstage-screen-preview", state }, location.origin);
     };
     // The frame's player listens once it has loaded; drawing again on load covers a slow frame.
     announce.addEventListener("load", () => void draw());

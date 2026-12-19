@@ -53,10 +53,10 @@ export const PVB_REVEAL = {
   "pvb-tourney-09c-standings-40": ["dashboard", hand(F.HEAT_SESSION, F.pageOwn("standings-wide", F.STANDINGS_40), { bleed: false }), "tr-standings"], // prettier-ignore
 };
 
-const SCOPE = ".canccu-region--_full";
+const SCOPE = ".lanstage-region--_full";
 /** The frame's own part, drawn and on, waited for before the shot. */
 export const PVB_REVEAL_DRAWN = Object.fromEntries(
-  Object.entries(PVB_REVEAL).map(([view, [, , part]]) => [view, `${SCOPE} .canccu-widget__tourney--reveal .canccu-widget__${part}`]), // prettier-ignore
+  Object.entries(PVB_REVEAL).map(([view, [, , part]]) => [view, `${SCOPE} .lanstage-widget__tourney--reveal .lanstage-widget__${part}`]), // prettier-ignore
 );
 
 /**
@@ -64,17 +64,17 @@ export const PVB_REVEAL_DRAWN = Object.fromEntries(
  * nicks may end in "…" (the fit check of #1088 for the reveal's frames).
  */
 export async function revealFits(page) {
-  if ((await page.$(".canccu-widget__footage-media")) !== null)
+  if ((await page.$(".lanstage-widget__footage-media")) !== null)
     await page.waitForFunction(() => {
-      const img = document.querySelector(".canccu-widget__footage-media");
+      const img = document.querySelector(".lanstage-widget__footage-media");
       return !(img instanceof HTMLImageElement) || (img.complete && img.naturalWidth > 0);
     });
   await stageStill(page, SCOPE);
   const cut = await page.$$eval(
-    `${SCOPE} .canccu-widget__tourney *`,
+    `${SCOPE} .lanstage-widget__tourney *`,
     (els, [scope, nicks]) => {
-      const stage = document.querySelector(`${scope} .canccu-widget--tournament`).getBoundingClientRect(); // prettier-ignore
-      const body = document.querySelector(`${scope} .canccu-widget__tourney-body`);
+      const stage = document.querySelector(`${scope} .lanstage-widget--tournament`).getBoundingClientRect(); // prettier-ignore
+      const body = document.querySelector(`${scope} .lanstage-widget__tourney-body`);
       const tall = body.scrollHeight > body.clientHeight + 1 ? [`the frame: taller than its stage (${body.scrollHeight} > ${body.clientHeight} px; past its foot: ${[...body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1).map((e) => `${e.className} ${Math.round(e.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom)}`).slice(0, 4).join(", ")})`] : []; // prettier-ignore
       return els
         .filter((el) => {

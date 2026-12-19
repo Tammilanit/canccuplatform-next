@@ -3,8 +3,8 @@
  * Ignored. Games are found only on Discord's list: nothing here takes a typed name. Each action
  * shows only to whoever holds its right (a crew preset sees a narrow page).
  */
-import { attrs, emptyState, html, icon, notice } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, emptyState, html, icon, notice } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { Game } from "../model.js";
 import { mainLine, playedLine, whenLabel } from "./crew-data.js";
 import type { IgnoredRow, Played, Row } from "./crew-data.js";
@@ -43,15 +43,15 @@ export const press = (
     o.fields ?? {},
   ).map(
     ([k, v]) => html`<input type="hidden" name="${k}" value="${v}" />`,
-  )}<button${attrs({ type: "submit", class: o.cls ?? "canccu-button canccu-button--secondary canccu-button--sm", "aria-label": o.aria })}>${label}</button></form>`;
+  )}<button${attrs({ type: "submit", class: o.cls ?? "lanstage-button lanstage-button--secondary lanstage-button--sm", "aria-label": o.aria })}>${label}</button></form>`;
 
 /** The search field over Discord's list (Add a game, Ignore a game): a plain GET. */
 function searchForm(name: "add_q" | "ignore_q", label: string, value: string): Html {
   return html`<form method="get" action="${CREW}" class="gms-search" role="search">
-    <label class="canccu-field__label" for="gms-${name}">${label}</label>
-    <div class="canccu-inputgroup">
+    <label class="lanstage-field__label" for="gms-${name}">${label}</label>
+    <div class="lanstage-inputgroup">
       <input
-        class="canccu-input"
+        class="lanstage-input"
         id="gms-${name}"
         name="${name}"
         type="search"
@@ -60,7 +60,7 @@ function searchForm(name: "add_q" | "ignore_q", label: string, value: string): H
         maxlength="60"
         autocomplete="off"
       />
-      <button class="canccu-button canccu-button--secondary" type="submit">Search</button>
+      <button class="lanstage-button lanstage-button--secondary" type="submit">Search</button>
     </div>
   </form>`;
 }
@@ -73,16 +73,16 @@ function results(
 ): Slot {
   if (q === "") return "";
   if (hits.length === 0)
-    return html`<p class="canccu-muted gms-none">Nothing on Discord's list matches "${q}".</p>`;
-  return html`<ul class="canccu-list gms-results" aria-label="From Discord's list">
+    return html`<p class="lanstage-muted gms-none">Nothing on Discord's list matches "${q}".</p>`;
+  return html`<ul class="lanstage-list gms-results" aria-label="From Discord's list">
     ${hits.map(
       ({ game, row }) =>
         // The event's entry carries the art copies; the list's own game has none.
-        html`<li class="canccu-list__row">
-          ${gameIcon(row?.game ?? game)}<span class="canccu-list__main"
-            ><span class="canccu-list__title">${game.name}</span
-            ><span class="canccu-list__meta">${line(game, row)}</span></span
-          ><span class="canccu-list__end">${end(game, row)}</span>
+        html`<li class="lanstage-list__row">
+          ${gameIcon(row?.game ?? game)}<span class="lanstage-list__main"
+            ><span class="lanstage-list__title">${game.name}</span
+            ><span class="lanstage-list__meta">${line(game, row)}</span></span
+          ><span class="lanstage-list__end">${end(game, row)}</span>
         </li>`,
     )}
   </ul>`;
@@ -99,17 +99,17 @@ export function mainGamesCard(
   const n = p.featured.length;
   const rows = p.featured.map(
     (r, i) =>
-      html`<li class="canccu-list__row gms-main__row" data-game="${r.game.id}">
+      html`<li class="lanstage-list__row gms-main__row" data-game="${r.game.id}">
         <span class="gms-grip" aria-hidden="true">⠿</span>
-        <span class="gms-place canccu-num">${i + 1}</span>${gameIcon(r.game)}
-        <span class="canccu-list__main"
-          ><span class="canccu-list__title">${r.game.name}</span
-          ><span class="canccu-list__meta">${mainLine(r)}</span></span
+        <span class="gms-place lanstage-num">${i + 1}</span>${gameIcon(r.game)}
+        <span class="lanstage-list__main"
+          ><span class="lanstage-list__title">${r.game.name}</span
+          ><span class="lanstage-list__meta">${mainLine(r)}</span></span
         >
-        <span class="canccu-list__end gms-main__end">
-          ${i > 0 ? press(`${CREW}/featured`, "↑", { fields: { op: "up", game_id: r.game.id }, cls: "canccu-button canccu-button--ghost canccu-button--icon", aria: `Move ${r.game.name} up` }) : ""}
-          ${i < n - 1 ? press(`${CREW}/featured`, "↓", { fields: { op: "down", game_id: r.game.id }, cls: "canccu-button canccu-button--ghost canccu-button--icon", aria: `Move ${r.game.name} down` }) : ""}
-          ${press(`${CREW}/featured`, icon("close"), { fields: { op: "remove", game_id: r.game.id }, cls: "canccu-button canccu-button--ghost canccu-button--icon", aria: `Remove ${r.game.name} from main games` })}
+        <span class="lanstage-list__end gms-main__end">
+          ${i > 0 ? press(`${CREW}/featured`, "↑", { fields: { op: "up", game_id: r.game.id }, cls: "lanstage-button lanstage-button--ghost lanstage-button--icon", aria: `Move ${r.game.name} up` }) : ""}
+          ${i < n - 1 ? press(`${CREW}/featured`, "↓", { fields: { op: "down", game_id: r.game.id }, cls: "lanstage-button lanstage-button--ghost lanstage-button--icon", aria: `Move ${r.game.name} down` }) : ""}
+          ${press(`${CREW}/featured`, icon("close"), { fields: { op: "remove", game_id: r.game.id }, cls: "lanstage-button lanstage-button--ghost lanstage-button--icon", aria: `Remove ${r.game.name} from main games` })}
         </span>
       </li>`,
   );
@@ -120,7 +120,7 @@ export function mainGamesCard(
           title: "No main games yet",
           text: "Main games lead the hub and every game picker. Search Discord's list to add one.",
         })
-      : html`<ol class="canccu-list gms-main" data-gms-order>
+      : html`<ol class="lanstage-list gms-main" data-gms-order>
             ${rows}
           </ol>
           <form method="post" action="${CREW}/featured" class="gms-order" hidden>
@@ -135,18 +135,18 @@ export function mainGamesCard(
     q,
     (g, row) =>
       row?.featured === true
-        ? html`<span class="canccu-badge canccu-badge--plain">Already a main game</span>`
+        ? html`<span class="lanstage-badge lanstage-badge--plain">Already a main game</span>`
         : press(`${CREW}/featured`, "Add", { fields: { op: "add", game_id: g.id } }),
     (g, row) => (row?.featured === true ? "Already a main game" : hereLine(g, row)),
   );
-  return html`<section class="canccu-card gms-panel" aria-labelledby="gms-main-title">
+  return html`<section class="lanstage-card gms-panel" aria-labelledby="gms-main-title">
     <div class="gms-panel__head">
-      <h2 class="canccu-card__title" id="gms-main-title">Main games</h2>
-      <span class="canccu-muted canccu-small">${n === 1 ? "1 game" : `${n} games`}</span>
+      <h2 class="lanstage-card__title" id="gms-main-title">Main games</h2>
+      <span class="lanstage-muted lanstage-small">${n === 1 ? "1 game" : `${n} games`}</span>
     </div>
-    <p class="canccu-card__desc">First in the hub and in every game picker. Drag to order.</p>
+    <p class="lanstage-card__desc">First in the hub and in every game picker. Drag to order.</p>
     ${searchForm("add_q", "Add a game", q)}${add}${list}
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       Any number of games. Cloning the event for its next edition keeps them.
     </p>
   </section>`;
@@ -172,7 +172,7 @@ function menu(r: Row, can: Can): Slot {
   if (items.length === 0) return "";
   return html`<details class="gms-menu">
     <summary
-      class="canccu-button canccu-button--ghost canccu-button--icon"
+      class="lanstage-button lanstage-button--ghost lanstage-button--icon"
       aria-label="Actions for ${g.name}"
     >
       ${icon("more")}
@@ -192,23 +192,23 @@ export function mostPlayedCard(p: Played, can: Can, all: boolean, discordSetup: 
           text: "Games come from what people play on the event's Discord. The list fills by itself.",
           ...(discordSetup
             ? {
-                action: html`<a class="canccu-button canccu-button--secondary" href="/bot/"
+                action: html`<a class="lanstage-button lanstage-button--secondary" href="/bot/"
                   >Open Discord setup</a
                 >`,
               }
             : {}),
         })
-      : html`<ol class="canccu-list gms-played">
+      : html`<ol class="lanstage-list gms-played">
             ${rows.map(
               (r, i) =>
-                html`<li class="canccu-list__row">
-                  <span class="gms-place canccu-num">${i + 1}</span>${gameIcon(r.game)}
-                  <span class="canccu-list__main"
-                    ><span class="canccu-list__title">${r.game.name}</span
-                    ><span class="canccu-list__meta">${playedLine(r)}</span></span
+                html`<li class="lanstage-list__row">
+                  <span class="gms-place lanstage-num">${i + 1}</span>${gameIcon(r.game)}
+                  <span class="lanstage-list__main"
+                    ><span class="lanstage-list__title">${r.game.name}</span
+                    ><span class="lanstage-list__meta">${playedLine(r)}</span></span
                   >
-                  <span class="canccu-list__end"
-                    >${r.featured ? html`<span class="canccu-badge canccu-badge--primary gms-badge">Main game</span>` : ""}${menu(r, can)}</span
+                  <span class="lanstage-list__end"
+                    >${r.featured ? html`<span class="lanstage-badge lanstage-badge--primary gms-badge">Main game</span>` : ""}${menu(r, can)}</span
                   >
                 </li>`,
             )}
@@ -221,11 +221,11 @@ export function mostPlayedCard(p: Played, can: Can, all: boolean, discordSetup: 
         title: "Play time can't be read right now",
         text: "The list stands in the catalogue's order until the Discord bot answers again.",
       });
-  return html`<section class="canccu-card gms-panel" aria-labelledby="gms-played-title">
-    <h2 class="canccu-card__title" id="gms-played-title">Most played here</h2>
-    <p class="canccu-card__desc">Player-hours since the statistics started.</p>
+  return html`<section class="lanstage-card gms-panel" aria-labelledby="gms-played-title">
+    <h2 class="lanstage-card__title" id="gms-played-title">Most played here</h2>
+    <p class="lanstage-card__desc">Player-hours since the statistics started.</p>
     ${down}${body}
-    <p class="canccu-small canccu-muted">Only games on Discord's list are counted here.</p>
+    <p class="lanstage-small lanstage-muted">Only games on Discord's list are counted here.</p>
   </section>`;
 }
 
@@ -237,19 +237,19 @@ export function ignoredCard(
 ): Html {
   const list =
     rows.length === 0
-      ? html`<p class="canccu-muted gms-none">Nothing is ignored.</p>`
-      : html`<ul class="canccu-list">
+      ? html`<p class="lanstage-muted gms-none">Nothing is ignored.</p>`
+      : html`<ul class="lanstage-list">
           ${rows.map(
             (r) =>
-              html`<li class="canccu-list__row">
+              html`<li class="lanstage-list__row">
                 ${r.game === null ? letterTile(r.name) : gameIcon(r.game)}
-                <span class="canccu-list__main"
-                  ><span class="canccu-list__title">${r.name}</span
-                  ><span class="canccu-list__meta"
+                <span class="lanstage-list__main"
+                  ><span class="lanstage-list__title">${r.name}</span
+                  ><span class="lanstage-list__meta"
                     >${r.by === null ? "Ignored" : html`<span class="gms-wide">Ignored </span>by ${r.by}`}${r.at === null ? "" : ` · ${whenLabel(r.at, zone)}`}</span
                   ></span
                 >
-                <span class="canccu-list__end"
+                <span class="lanstage-list__end"
                   >${press(gamePath(r.id, "/unignore"), "Un-ignore")}</span
                 >
               </li>`,
@@ -260,15 +260,15 @@ export function ignoredCard(
     q,
     (g) =>
       html`<a
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         href="${gamePath(g.id, "/ignore")}"
         >Ignore</a
       >`,
     hereLine,
   );
-  return html`<section class="canccu-card gms-panel" aria-labelledby="gms-ignored-title">
-    <h2 class="canccu-card__title" id="gms-ignored-title">Ignored</h2>
-    <p class="canccu-card__desc">
+  return html`<section class="lanstage-card gms-panel" aria-labelledby="gms-ignored-title">
+    <h2 class="lanstage-card__title" id="gms-ignored-title">Ignored</h2>
+    <p class="lanstage-card__desc">
       Not a game at this event: left out of every count, list and screen. Un-ignore brings back its
       hours.
     </p>
@@ -278,15 +278,15 @@ export function ignoredCard(
 
 /** The ask before an ignore (the pack's sheet 06, "Hide" there is Ignore). */
 export function ignoreDialog(g: Game): Html {
-  return html`<section class="canccu-card canccu-dialog" aria-labelledby="gms-ask">
-    <h2 class="canccu-card__title" id="gms-ask">Ignore ${g.name}?</h2>
+  return html`<section class="lanstage-card lanstage-dialog" aria-labelledby="gms-ask">
+    <h2 class="lanstage-card__title" id="gms-ask">Ignore ${g.name}?</h2>
     <p>
       It leaves every count, list and screen, never gets hot, and doesn't come back when people play
       it. Followers keep their follow if you un-ignore it.
     </p>
-    <div class="canccu-dialog__actions">
-      <a class="canccu-button canccu-button--ghost" href="${CREW}">Cancel</a>
-      ${press(gamePath(g.id, "/ignore"), "Ignore", { cls: "canccu-button canccu-button--danger" })}
+    <div class="lanstage-dialog__actions">
+      <a class="lanstage-button lanstage-button--ghost" href="${CREW}">Cancel</a>
+      ${press(gamePath(g.id, "/ignore"), "Ignore", { cls: "lanstage-button lanstage-button--danger" })}
     </div>
   </section>`;
 }

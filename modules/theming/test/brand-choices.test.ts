@@ -116,11 +116,11 @@ describe.skipIf(!DATABASE_URL)("the brand's choices", () => {
     expect(current.tokens.sizes.radius).toBe("1rem");
     for (const url of [current.tokens_css_url, current.admin_tokens_css_url]) {
       const css = await text(url);
-      expect(css).toContain("--canccu-logo-plate: #f7f7f8;");
-      expect(css).toContain("--canccu-logo-plate-radius: 50%;");
-      expect(css).toContain("--canccu-logo-plate-padding: 0.25;");
-      expect(css).toContain("--canccu-radius: 1rem;");
-      expect(css).toContain('--canccu-font-heading: "Space Grotesk"');
+      expect(css).toContain("--lanstage-logo-plate: #f7f7f8;");
+      expect(css).toContain("--lanstage-logo-plate-radius: 50%;");
+      expect(css).toContain("--lanstage-logo-plate-padding: 0.25;");
+      expect(css).toContain("--lanstage-radius: 1rem;");
+      expect(css).toContain('--lanstage-font-heading: "Space Grotesk"');
       expect(css).toContain('url("/theming/fonts/space-inter/inter-400.woff2")');
     }
     expect(current.backdrop).toMatchObject({
@@ -146,9 +146,9 @@ describe.skipIf(!DATABASE_URL)("the brand's choices", () => {
     const css = await text(
       (await publish(res.json<{ draft: Draft }>().draft.draft_version)).tokens_css_url,
     );
-    expect(css).toContain("--canccu-logo-plate: var(--canccu-color-surface);");
-    expect(css).toContain("--canccu-logo-plate-radius: var(--canccu-radius);");
-    expect(css).toContain("--canccu-logo-plate-padding: 0.08;");
+    expect(css).toContain("--lanstage-logo-plate: var(--lanstage-color-surface);");
+    expect(css).toContain("--lanstage-logo-plate-radius: var(--lanstage-radius);");
+    expect(css).toContain("--lanstage-logo-plate-padding: 0.08;");
   });
 
   it("answers the backdrop's defaults for a theme without one, and draws no plate", async () => {
@@ -159,7 +159,7 @@ describe.skipIf(!DATABASE_URL)("the brand's choices", () => {
       daylight: true,
       hype: true,
     });
-    expect(await text(current.tokens_css_url)).not.toContain("--canccu-logo-plate");
+    expect(await text(current.tokens_css_url)).not.toContain("--lanstage-logo-plate");
   });
 
   it("refuses a pair the platform does not hold, a plate it does not know, and a picture not in the draft", async () => {

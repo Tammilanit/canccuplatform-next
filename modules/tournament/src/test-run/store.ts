@@ -2,7 +2,7 @@
  * The test run's row (#1041, contracts/tournament.md, Dev only: the test run). The command writes
  * it; the driver (driver.ts) takes it on each tick. Every write is one transaction of the caller.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { Refused } from "../test-cleanup/run.js";
 
 export type RunState = "running" | "paused" | "done" | "cleaning" | "cleaned";
@@ -57,7 +57,7 @@ export async function insertRun(c: SqlClient, run: TestRun, now: Date): Promise<
   const active = await activeRun(c);
   if (active !== null) throw busy(active);
   try {
-    await c.query(`SAVEPOINT canccu_test_run`);
+    await c.query(`SAVEPOINT lanstage_test_run`);
     await c.query(
       `INSERT INTO tournament_test_runs (${COLUMNS}, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
@@ -83,11 +83,11 @@ export async function insertRun(c: SqlClient, run: TestRun, now: Date): Promise<
         now,
       ],
     );
-    await c.query(`RELEASE SAVEPOINT canccu_test_run`);
+    await c.query(`RELEASE SAVEPOINT lanstage_test_run`);
   } catch (err) {
     // Two starts at once: the partial unique index lets one win.
     if ((err as { code?: string }).code !== "23505") throw err;
-    await c.query(`ROLLBACK TO SAVEPOINT canccu_test_run`);
+    await c.query(`ROLLBACK TO SAVEPOINT lanstage_test_run`);
     const other = await activeRun(c);
     throw other === null ? new Refused("another run is starting") : busy(other);
   }

@@ -3,8 +3,8 @@
  * final's ranking, the awards given, and each session's winners. A hero and ranked lists, never a
  * grid of cards. Pure: the page gives it what it read.
  */
-import { dayLabel, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { dayLabel, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { PlayerCard } from "../player-card.js";
 import { playerCardView } from "./player-card-view.js";
 

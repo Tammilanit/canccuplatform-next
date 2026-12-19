@@ -32,8 +32,8 @@ export const POSTER: TreeNode[] = [
     el("p", "poster-head", [el("span", "poster-chip", [t("Food")]), f("body")]),
     el("p", "poster-title", [f("title"), t("!")]),
     DRAIN,
-    // The food picture comes from announce.css's `--canccu-ann-picture` of the food art.
-    el("div", null, [], { class: [t("canccu-widget__poster-art canccu-widget__ann-art--food")], "aria-hidden": [t("true")] }), // prettier-ignore
+    // The food picture comes from announce.css's `--lanstage-ann-picture` of the food art.
+    el("div", null, [], { class: [t("lanstage-widget__poster-art lanstage-widget__ann-art--food")], "aria-hidden": [t("true")] }), // prettier-ignore
     el("div", "poster-main", [
       sec("food_poster", el("p", "poster-counts", [el("strong", null, [f("counts")]), f("by")])),
       sec("food_poster", el("div", "poster-pickup", [el("span", "poster-pickup-label", [t("Collect at")]), el("strong", "poster-pickup-place", [f("pickup")])])), // prettier-ignore

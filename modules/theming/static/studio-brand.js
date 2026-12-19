@@ -6,10 +6,10 @@
 "use strict";
 
 (() => {
-  const { call, query, draftVersion, Invalid } = window.canccuStudio;
+  const { call, query, draftVersion, Invalid } = window.lanstageStudio;
   const IMAGE_EXTS = { png: "png", jpg: "jpg", jpeg: "jpg", webp: "webp", svg: "svg" };
   /** Every answer goes to the page's one idea of the draft (studio-live.js). */
-  const answered = (version) => window.canccuStudioDraft?.answered(version);
+  const answered = (version) => window.lanstageStudioDraft?.answered(version);
   /** The file itself was refused: sending it again would only be refused again. */
   class Refused extends Error {}
   const refused = (err) =>
@@ -61,7 +61,7 @@
     }
     const icon = f.namedItem("icon")?.value;
     const embed = f.namedItem("embed_color").value.trim();
-    const choices = window.canccuStudioChoices?.(form) ?? {};
+    const choices = window.lanstageStudioChoices?.(form) ?? {};
     const saved = await call("PUT", "/api/theming/draft/brand", {
       draft_version: version,
       primary: f.namedItem("primary").value,
@@ -97,5 +97,5 @@
 
   for (const save of [saveBrand, saveFont]) Object.assign(save, { autosave: true, live: true });
   // studio-advanced.js sets the registry before this script runs, studio-mine.js adds to it after.
-  window.canccuStudioActions = { ...window.canccuStudioActions, brand: saveBrand, font: saveFont };
+  window.lanstageStudioActions = { ...window.lanstageStudioActions, brand: saveBrand, font: saveFont };
 })();

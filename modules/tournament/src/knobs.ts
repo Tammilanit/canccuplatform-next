@@ -2,8 +2,8 @@
  * The session knobs that move or end it (design section 5): delay (E2) and cancel (E9), from the
  * crew's API and from the run's own Delay and Cancel on the crew page (derive.ts).
  */
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict } from "./errors.js";
 import type { AppDeps } from "./http.js";
 import { onSession, remember } from "./store.js";

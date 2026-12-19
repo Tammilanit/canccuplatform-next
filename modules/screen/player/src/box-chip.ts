@@ -36,9 +36,9 @@ export function syncChip(
   let held = chip;
   if (held === null || drawnJson.get(held) !== json) {
     const fresh = document.createElement("div");
-    fresh.className = "canccu-region__chip";
+    fresh.className = "lanstage-region__chip";
     const widget = drawWidget(entry.widget, entry.template ?? null, entry.view, templates);
-    widget.classList.add("canccu-is-active");
+    widget.classList.add("lanstage-is-active");
     fresh.append(widget);
     drawnJson.set(fresh, json);
     held?.remove();
@@ -47,7 +47,7 @@ export function syncChip(
   }
   if (held.parentElement !== box) box.append(held);
   const target = Date.parse(String(entry.view.target_at));
-  const times = box.querySelectorAll(":scope > .canccu-widget.canccu-is-active time[datetime]");
+  const times = box.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active time[datetime]");
   const told = [...times].some((t) => Date.parse(t.getAttribute("datetime") ?? "") === target);
   held.hidden = !(target > nowMs) || told;
   return held;

@@ -6,8 +6,8 @@
  * from the strip and moves steps, and without it a step opens through the address and moves with
  * its Move buttons, which save.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import type { Described, StepCard } from "./describe.js";
 import { STEP_TEMPLATES } from "./form.js";
@@ -110,13 +110,13 @@ function strip(o: Builder): Html {
     </li>`;
   });
   return html`<fieldset
-    class="canccu-card moments-builder__strip"
+    class="lanstage-card moments-builder__strip"
     data-tab="round"
     ${o.canWrite ? "" : "disabled"}
   >
     <legend class="moments-visually-hidden">The round</legend>
-    <h2 class="canccu-card__title">The round</h2>
-    <p class="canccu-small canccu-muted">
+    <h2 class="lanstage-card__title">The round</h2>
+    <p class="lanstage-small lanstage-muted">
       ${secs(d.compiled.length_ms)} · ${String(d.compiled.steps.length)} steps
     </p>
     <ol
@@ -127,7 +127,7 @@ function strip(o: Builder): Html {
       ${items}
     </ol>
     ${change("add_step", "yes", "+ Add a step", "moments-step-add")}
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       Drag to reorder, or the arrow keys on a
       step.${
         rep === null
@@ -154,7 +154,7 @@ function strip(o: Builder): Html {
       { add: rep === null },
     )}
     <div class="moments-field moments-size">
-      <span class="canccu-field__label">Size on screen, every step</span>
+      <span class="lanstage-field__label">Size on screen, every step</span>
       ${segmented(
         "full_screen",
         [
@@ -190,7 +190,7 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
   >
     <legend class="moments-visually-hidden">Step ${String(i + 1)}</legend>
     <div class="moments-stepform__head">
-      <h2 class="canccu-card__title" data-step-head>
+      <h2 class="lanstage-card__title" data-step-head>
         Step ${String(i + 1)} · ${nameOf(s.template)}
       </h2>
       <span class="moments-stepform__moves">
@@ -215,12 +215,12 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
       </span>
       ${change(p("remove"), "yes", "Remove step")}
     </div>
-    <div class="canccu-field moments-field--wide">
-      <span class="canccu-field__label">Shows</span>
-      <div class="canccu-chips" role="radiogroup" aria-label="Shows">
+    <div class="lanstage-field moments-field--wide">
+      <span class="lanstage-field__label">Shows</span>
+      <div class="lanstage-chips" role="radiogroup" aria-label="Shows">
         ${STEP_TEMPLATES.map(
           (t) =>
-            html`<label class="canccu-chip"
+            html`<label class="lanstage-chip"
               ><input
                 type="radio"
                 name="${p("template")}"
@@ -239,11 +239,11 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
       ${field(p("asset"), "Video or YouTube asset", input("asset", str(c.asset_id)), { name: "asset", for: "video", hint: "From Screen → Content." })}
       ${field(p("video_seconds"), "Its length in seconds", input("video_seconds", str(c.duration_seconds)), { name: "video_seconds", for: "video", hint: "YouTube only: a file's is read." })}
     </div>
-    ${filled.length === 0 ? "" : html`<p class="canccu-small canccu-muted moments-fills">Fills with: ${filled.join(" · ")}</p>`}
+    ${filled.length === 0 ? "" : html`<p class="lanstage-small lanstage-muted moments-fills">Fills with: ${filled.join(" · ")}</p>`}
     <div class="moments-grid">
-      <div class="canccu-field moments-field" data-field="seconds">
+      <div class="lanstage-field moments-field" data-field="seconds">
         <span class="moments-field__top"
-          ><label class="canccu-field__label" for="${p("seconds")}">Seconds</label
+          ><label class="lanstage-field__label" for="${p("seconds")}">Seconds</label
           ><output data-seconds-out for="${p("seconds")}"
             >${String(s.duration_seconds)} s</output
           ></span
@@ -259,7 +259,7 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
           value="${String(s.duration_seconds)}"
           data-seconds
         />
-        <p class="canccu-field__hint${card.under_floor ? " moments-warn" : ""}">${floor}</p>
+        <p class="lanstage-field__hint${card.under_floor ? " moments-warn" : ""}">${floor}</p>
       </div>
       ${field(
         p("transition"),
@@ -297,9 +297,9 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
       o.placeholders.length === 0
         ? ""
         : html`<div class="moments-placeholders">
-            <span class="canccu-field__label">Placeholders</span>
-            <div class="canccu-chips">
-              ${o.placeholders.map((x) => html`<button class="canccu-chip moments-mono" type="button" data-insert="{${x}}">{${x}}</button>`)}
+            <span class="lanstage-field__label">Placeholders</span>
+            <div class="lanstage-chips">
+              ${o.placeholders.map((x) => html`<button class="lanstage-chip moments-mono" type="button" data-insert="{${x}}">{${x}}</button>`)}
             </div>
           </div>`
     }
@@ -320,7 +320,7 @@ export interface Builder {
 export function roundColumns(o: Builder): Html {
   return html`${strip(o)}
     <fieldset
-      class="canccu-card moments-builder__step"
+      class="lanstage-card moments-builder__step"
       id="step-form"
       data-tab="round"
       ${o.canWrite ? "" : "disabled"}

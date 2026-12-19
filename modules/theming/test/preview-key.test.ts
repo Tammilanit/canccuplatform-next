@@ -1,7 +1,7 @@
 // The draft on a screen and the current tokens for pages (contracts/theming.md, Draft, preview,
 // publish: On a screen; Reading the current theme: The current tokens, for pages; #432, #444).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import {
   DATABASE_URL,
   OUTSIDE_IP,

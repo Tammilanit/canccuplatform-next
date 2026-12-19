@@ -4,7 +4,7 @@
  * contracts/tournament.md, Events). Delivery is at least once: each event is applied once
  * (`tournament_seen`), and the run is kept only when its revision is newer (E12).
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { cancelSession, shiftTimes } from "./knobs.js";
 import { leaderboardChanged } from "./points.js";

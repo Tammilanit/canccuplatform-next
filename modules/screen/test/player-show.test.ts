@@ -34,42 +34,42 @@ describe("the evening's stories on the screen", () => {
   it("spotlights one player card at a time, its headline above it", () => {
     const spotlights = { title: "Spotlight", cards: [card("Kestrel", "3 podiums in a row"), card("Pike", "First win ever")] }; // prettier-ignore
     const el = drawn("player_spotlight", { spotlights });
-    expect(texts(el, ".canccu-widget__title")).toEqual(["Spotlight"]);
-    expect(texts(el, ".canccu-widget__show-headline")).toEqual(["3 podiums in a row", "First win ever"]); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tourney-name")).toEqual(["Kestrel", "Pike"]);
-    expect(texts(el, ".canccu-widget__tourney-initial")).toEqual(["K", "P"]);
-    expect(texts(el, ".canccu-widget__tourney-badges li").slice(0, 2)).toEqual(["Podium ×3", "First win"]); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__title")).toEqual(["Spotlight"]);
+    expect(texts(el, ".lanstage-widget__show-headline")).toEqual(["3 podiums in a row", "First win ever"]); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__tourney-name")).toEqual(["Kestrel", "Pike"]);
+    expect(texts(el, ".lanstage-widget__tourney-initial")).toEqual(["K", "P"]);
+    expect(texts(el, ".lanstage-widget__tourney-badges li").slice(0, 2)).toEqual(["Podium ×3", "First win"]); // prettier-ignore
     dealFinalists(el, DEAL_MS);
-    const on = el.querySelectorAll(".canccu-widget__show-deal.canccu-is-on");
+    const on = el.querySelectorAll(".lanstage-widget__show-deal.lanstage-is-on");
     expect(on).toHaveLength(1);
-    expect(texts(on[0] as Element, ".canccu-widget__tourney-name")).toEqual(["Pike"]);
+    expect(texts(on[0] as Element, ".lanstage-widget__tourney-name")).toEqual(["Pike"]);
   });
 
   it("puts a stat's number first, then who and where", () => {
     const stat_highlights = { title: "Tonight's numbers", cards: [{ stat: "kills", title: "Most kills tonight", name: "Nova", initial: "N", value: 24, text: "24 kills", session: "Demo Arena 5v5" }] }; // prettier-ignore
     const el = drawn("stat_highlight", { stat_highlights });
-    expect(texts(el, ".canccu-widget__show-kicker")).toEqual(["Most kills tonight"]);
-    expect(texts(el, ".canccu-widget__show-value")).toEqual(["24 kills"]);
-    expect(texts(el, ".canccu-widget__show-who")).toEqual(["N Nova"]);
-    expect(texts(el, ".canccu-widget__show-session")).toEqual(["Demo Arena 5v5"]);
+    expect(texts(el, ".lanstage-widget__show-kicker")).toEqual(["Most kills tonight"]);
+    expect(texts(el, ".lanstage-widget__show-value")).toEqual(["24 kills"]);
+    expect(texts(el, ".lanstage-widget__show-who")).toEqual(["N Nova"]);
+    expect(texts(el, ".lanstage-widget__show-session")).toEqual(["Demo Arena 5v5"]);
   });
 
   it("sets the two rivals face to face with their wins", () => {
     const rivalry = { title: "Rivalry", a: { name: "Kestrel", initial: "K", wins: 2 }, b: { name: "Juno", initial: "J", wins: 2 }, played: 4, text: "2–2 tonight" }; // prettier-ignore
     const el = drawn("rivalry", { rivalry });
-    expect(texts(el, ".canccu-widget__show-rival")).toEqual(["K Kestrel 2", "J Juno 2"]);
-    expect(texts(el, ".canccu-widget__show-vs")).toEqual(["vs"]);
-    expect(texts(el, ".canccu-widget__show-line")).toEqual(["2–2 tonight"]);
+    expect(texts(el, ".lanstage-widget__show-rival")).toEqual(["K Kestrel 2", "J Juno 2"]);
+    expect(texts(el, ".lanstage-widget__show-vs")).toEqual(["vs"]);
+    expect(texts(el, ".lanstage-widget__show-line")).toEqual(["2–2 tonight"]);
   });
 
   it("shows the climber's places gained and the move", () => {
     const climber = { title: "Biggest climber", name: "Pike", initial: "P", before: 9, after: 4, delta: 5, points: 9, text: "9th → 4th tonight" }; // prettier-ignore
     const el = drawn("climber", { climber });
-    expect(texts(el, ".canccu-widget__show-value")).toEqual(["5"]);
+    expect(texts(el, ".lanstage-widget__show-value")).toEqual(["5"]);
     // The places gained carry the drawn trend marker (#1088), never a ▲ glyph.
-    expect(el.querySelector(".canccu-widget__show-value .canccu-widget__trend--up")).not.toBeNull();
-    expect(texts(el, ".canccu-widget__show-who")).toEqual(["P Pike"]);
-    expect(texts(el, ".canccu-widget__show-line")).toEqual(["9th → 4th tonight"]);
+    expect(el.querySelector(".lanstage-widget__show-value .lanstage-widget__trend--up")).not.toBeNull();
+    expect(texts(el, ".lanstage-widget__show-who")).toEqual(["P Pike"]);
+    expect(texts(el, ".lanstage-widget__show-line")).toEqual(["9th → 4th tonight"]);
   });
 
   it("recaps the session: its podium, its awards and its best stat", () => {
@@ -85,9 +85,9 @@ describe("the evening's stories on the screen", () => {
       stat: { text: "Most kills: Nova · 24" },
     };
     const el = drawn("session_recap", { recap });
-    expect(texts(el, ".canccu-widget__show-session")).toEqual(["Demo Arena 5v5"]);
-    expect(texts(el, ".canccu-widget__show-podium li")).toEqual(["1st N Nova 4", "2nd J Juno 3"]);
-    expect(texts(el, ".canccu-widget__show-awards li")).toEqual(["MVP · Nova +2", "Most kills: Nova · 24"]); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__show-session")).toEqual(["Demo Arena 5v5"]);
+    expect(texts(el, ".lanstage-widget__show-podium li")).toEqual(["1st N Nova 4", "2nd J Juno 3"]);
+    expect(texts(el, ".lanstage-widget__show-awards li")).toEqual(["MVP · Nova +2", "Most kills: Nova · 24"]); // prettier-ignore
   });
 
   it("deals the best moments beside the tournament's photo", () => {
@@ -100,11 +100,11 @@ describe("the evening's stories on the screen", () => {
       ],
     };
     const el = drawn("best_moments", { best_moments });
-    expect(el.querySelector(".canccu-widget__show-photo")?.getAttribute("src")).toBe("/api/tournament/photos/ph_1"); // prettier-ignore
-    expect(texts(el, ".canccu-widget__show-deal .canccu-widget__show-value")).toEqual(["Nova takes 1st", "MVP +2"]); // prettier-ignore
+    expect(el.querySelector(".lanstage-widget__show-photo")?.getAttribute("src")).toBe("/api/tournament/photos/ph_1"); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__show-deal .lanstage-widget__show-value")).toEqual(["Nova takes 1st", "MVP +2"]); // prettier-ignore
     dealFinalists(el, 0);
-    expect(el.querySelectorAll(".canccu-widget__show-deal.canccu-is-on")).toHaveLength(1);
+    expect(el.querySelectorAll(".lanstage-widget__show-deal.lanstage-is-on")).toHaveLength(1);
     const plain = drawn("best_moments", { best_moments: { ...best_moments, photo_url: null } });
-    expect(plain.querySelector(".canccu-widget__show-photo")).toBeNull();
+    expect(plain.querySelector(".lanstage-widget__show-photo")).toBeNull();
   });
 });

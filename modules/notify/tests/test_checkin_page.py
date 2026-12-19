@@ -10,7 +10,7 @@ import pytest
 from conftest import DOWN_HOST, NOW, Env
 from test_checkin import code, recorded
 
-from canccu_notify import checkin
+from lanstage_notify import checkin
 
 
 async def page(env: Env, query: str, user: str | None = None) -> httpx.Response:

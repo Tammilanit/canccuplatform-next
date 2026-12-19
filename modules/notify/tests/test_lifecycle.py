@@ -5,12 +5,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_kit import Event, tenant_scope
+from lanstage_kit import Event, tenant_scope
 from conftest import Env, at
 from test_me import seed_person
 from topics import game, play
 
-from canccu_notify import lifecycle
+from lanstage_notify import lifecycle
 
 TABLES = (
     "notify_subscriptions", "notify_people", "notify_follows", "notify_notifications",

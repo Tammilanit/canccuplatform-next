@@ -3,8 +3,8 @@
  * confirms out. One small interface, so another vision model can replace the provider; CI uses
  * `FakeReader` and never calls one.
  */
-import { KitError } from "@canccu/kit";
-import type { ErrorBody } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ErrorBody } from "@lanstage/kit";
 
 /** One line of a receipt as read: a menu item or an extra (a delivery fee, a discount). */
 export interface ReceiptLine {

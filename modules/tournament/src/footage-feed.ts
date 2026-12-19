@@ -5,7 +5,7 @@
  * clock shows the item the rules give it. A clip plays at most one slot, muted unless the crew
  * allowed low sound for it.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { fileUrl } from "./footage.js";
 
 /** One showing: also a clip's longest play (D22: "about 30 s at most"). */

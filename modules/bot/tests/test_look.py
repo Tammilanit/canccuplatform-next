@@ -6,15 +6,15 @@ from __future__ import annotations
 from dataclasses import replace
 
 import httpx
-from canccu_kit import SERVICE_HEADER, ServiceIdentity
-from canccu_kit.testing import tenant_event
+from lanstage_kit import SERVICE_HEADER, ServiceIdentity
+from lanstage_kit.testing import tenant_event
 from conftest import SHARED_ID, Env
 from test_bind import bind, organiser
 from test_guild import bound
 
-from canccu_bot.lifecycle import on_tenant
-from canccu_bot.look import EventLook, Look, set_nickname
-from canccu_bot.router import Directory
+from lanstage_bot.lifecycle import on_tenant
+from lanstage_bot.look import EventLook, Look, set_nickname
+from lanstage_bot.router import Directory
 
 KEY = b"bot-tests-service-key-0123456789abcdef"
 HOST = "a.example.test"

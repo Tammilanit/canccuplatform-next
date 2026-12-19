@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL)("the menu", () => {
       url: `/orders/${id}/add`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=mikko",
+        cookie: "lanstage_session=mikko",
         "content-type": "application/x-www-form-urlencoded",
       },
       payload: "idempotency_key=own-two-0001&kind=custom&toppings=kinkku&toppings=ananas",

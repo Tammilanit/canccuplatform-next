@@ -3,8 +3,8 @@
  * run's placements through the tournament's points table (D2), the standings by D3's chain, and
  * the recalculation when the lead changes the table after publishing.
  */
-import { points as pointsOf, standings } from "@canccu/tourney-core";
-import type { SqlClient } from "@canccu/kit";
+import { points as pointsOf, standings } from "@lanstage/tourney-core";
+import type { SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { mustTournament } from "./store.js";
 import { keepVersion } from "./versions.js";

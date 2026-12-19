@@ -9,11 +9,11 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit.testing.discord import FakeApplication, Intents
+from lanstage_kit.testing.discord import FakeApplication, Intents
 from conftest import Env
 from test_credentials import code, own_body, put
 
-from canccu_bot.lease import lease_key, lease_value
+from lanstage_bot.lease import lease_key, lease_value
 
 
 def in_a_server(env: Env, **options: Any) -> FakeApplication:

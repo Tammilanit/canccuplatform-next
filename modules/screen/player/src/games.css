@@ -1,12 +1,12 @@
 /*
  * The boxes of games (#917): a row the box has no room for, folded into "Other games"
  * (rows-fit.ts), and the Top games widget (docs/design/stage.html's Top games). On screen.css's
- * frame and unit, and in `canccu-base` like widgets.css, so a theme restyles any of it.
+ * frame and unit, and in `lanstage-base` like widgets.css, so a theme restyles any of it.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* A row the box has no room for (rows-fit.ts): a game folded into "Other games", or a run of
      show's later item. */
-  .canccu-widget__row.canccu-widget__row--off {
+  .lanstage-widget__row.lanstage-widget__row--off {
     display: none;
   }
 
@@ -16,25 +16,25 @@
    * banners' type (#1088, frame r2-10b). The unit is taken at the box, so the list's own scaled
    * unit never refers to itself.
    */
-  .canccu-widget:is(
-    .canccu-widget--now_playing,
-    .canccu-widget--top_games,
-    .canccu-widget--voice_rooms
+  .lanstage-widget:is(
+    .lanstage-widget--now_playing,
+    .lanstage-widget--top_games,
+    .lanstage-widget--voice_rooms
   ) {
-    --canccu-rows-u: var(--canccu-u);
+    --lanstage-rows-u: var(--lanstage-u);
   }
 
-  .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms
+  .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms
     )
-    > .canccu-widget__body {
-    --canccu-u: var(--canccu-rows-u);
+    > .lanstage-widget__body {
+    --lanstage-u: var(--lanstage-rows-u);
   }
 
-  .canccu-widget--now_playing[data-rows-tight] > .canccu-widget__body {
-    gap: calc(0.5 * var(--canccu-u));
+  .lanstage-widget--now_playing[data-rows-tight] > .lanstage-widget__body {
+    gap: calc(0.5 * var(--lanstage-u));
     line-height: 1.05;
   }
 
@@ -43,160 +43,160 @@
    * move against an hour ago.
    */
   /* The window beside the heading, on its line (#1030): the rows keep the box's height. */
-  .canccu-widget--top_games .canccu-widget__subtitle {
+  .lanstage-widget--top_games .lanstage-widget__subtitle {
     position: absolute;
-    inset-block-start: calc(2 * var(--canccu-u));
-    inset-inline-end: calc(2.8 * var(--canccu-u));
+    inset-block-start: calc(2 * var(--lanstage-u));
+    inset-inline-end: calc(2.8 * var(--lanstage-u));
     margin: 0;
-    line-height: calc(4.8 * var(--canccu-u));
-    color: var(--canccu-color-text-muted);
+    line-height: calc(4.8 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget--top_games .canccu-widget__body {
-    gap: calc(0.5 * var(--canccu-u));
+  .lanstage-widget--top_games .lanstage-widget__body {
+    gap: calc(0.5 * var(--lanstage-u));
   }
 
   /* "rising" is the move's own ▲ (#1030); "new" stands in the move column. */
-  .canccu-widget--top_games:not([data-roomy]) .canccu-widget__peak {
+  .lanstage-widget--top_games:not([data-roomy]) .lanstage-widget__peak {
     display: none;
   }
 
-  .canccu-widget--top_games .canccu-widget__tag--rising {
+  .lanstage-widget--top_games .lanstage-widget__tag--rising {
     display: none;
   }
 
-  .canccu-widget--top_games .canccu-widget__row {
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: rank, game and hours */
-    grid-template-columns: calc(4 * var(--canccu-u)) minmax(0, 1fr) auto;
+  .lanstage-widget--top_games .lanstage-widget__row {
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: rank, game and hours */
+    grid-template-columns: calc(4 * var(--lanstage-u)) minmax(0, 1fr) auto;
     align-items: center;
-    min-height: calc(4 * var(--canccu-u));
+    min-height: calc(4 * var(--lanstage-u));
   }
 
   /* The rank and the hours in the display face, the rank in the accent colour (frame r2-10c). */
-  .canccu-widget--top_games .canccu-widget__rank {
-    font-family: var(--canccu-font-display);
-    font-size: calc(3.8 * var(--canccu-u));
+  .lanstage-widget--top_games .lanstage-widget__rank {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(3.8 * var(--lanstage-u));
     font-weight: 800;
     text-align: center;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
 
   /* No bar under the names: it read as a link's underline (the lead's plan-vs-build check). */
-  .canccu-widget--top_games .canccu-widget__game {
+  .lanstage-widget--top_games .lanstage-widget__game {
     min-width: 0;
   }
 
   /* The leader's art at the box's right under a lighter veil, fading into the box's ground to
      the left (frame r2-10c), not a veiled ground over the whole box, where it did not show. */
-  .canccu-widget--top_games > .canccu-widget__art {
+  .lanstage-widget--top_games > .lanstage-widget__art {
     inset-inline-start: 35%;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 55%);
     mask-image: linear-gradient(to right, transparent, #000 55%);
   }
 
-  .canccu-widget--top_games > .canccu-widget__art::after {
-    opacity: calc(0.6 * var(--canccu-card-veil, 1));
+  .lanstage-widget--top_games > .lanstage-widget__art::after {
+    opacity: calc(0.6 * var(--lanstage-card-veil, 1));
   }
 
   /*
    * A name wraps to a second line rather than be cut (#1006): as a flex box it was cut with no
    * "…" ("World of Warcraft: F"). Two lines at most, the second ending in "…" only past them.
    */
-  .canccu-widget--top_games .canccu-widget__name {
+  .lanstage-widget--top_games .lanstage-widget__name {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     min-width: 0;
     overflow: clip;
     overflow-wrap: anywhere;
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: calc(3.6 * var(--lanstage-u));
     line-height: 1.05;
     text-wrap: balance;
   }
 
-  .canccu-widget--top_games .canccu-widget__row:first-child .canccu-widget__name {
-    color: var(--canccu-color-primary);
+  .lanstage-widget--top_games .lanstage-widget__row:first-child .lanstage-widget__name {
+    color: var(--lanstage-color-primary);
   }
 
   /* A grown short list has the room a full one lacks: each game's peak beside its hours. */
-  .canccu-widget--top_games[data-rows-grown] .canccu-widget__peak {
+  .lanstage-widget--top_games[data-rows-grown] .lanstage-widget__peak {
     display: inline;
   }
 
-  .canccu-widget--top_games .canccu-widget__peak {
-    font-family: var(--canccu-font-body, inherit);
+  .lanstage-widget--top_games .lanstage-widget__peak {
+    font-family: var(--lanstage-font-body, inherit);
     font-weight: 400;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
   /* How many games the server's own "Other games" holds: read by rows-fit.ts, never drawn. */
-  .canccu-widget__unlisted {
+  .lanstage-widget__unlisted {
     display: none;
   }
 
-  .canccu-widget--top_games .canccu-widget__row--others .canccu-widget__name {
+  .lanstage-widget--top_games .lanstage-widget__row--others .lanstage-widget__name {
     grid-column: 2;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget__tag {
-    padding: 0 calc(0.8 * var(--canccu-u));
-    border-radius: calc(99 * var(--canccu-u));
-    background: var(--canccu-color-accent);
-    color: var(--canccu-color-background);
-    font-size: calc(2.8 * var(--canccu-u));
+  .lanstage-widget__tag {
+    padding: 0 calc(0.8 * var(--lanstage-u));
+    border-radius: calc(99 * var(--lanstage-u));
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-background);
+    font-size: calc(2.8 * var(--lanstage-u));
     font-weight: 800;
     white-space: nowrap;
   }
 
-  .canccu-widget__bar {
+  .lanstage-widget__bar {
     display: block;
     width: 10%;
-    height: calc(0.7 * var(--canccu-u));
-    border-radius: calc(1 * var(--canccu-u));
-    background: var(--canccu-color-primary);
+    height: calc(0.7 * var(--lanstage-u));
+    border-radius: calc(1 * var(--lanstage-u));
+    background: var(--lanstage-color-primary);
     transform-origin: left;
-    animation: canccu-bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: lanstage-bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
-  .canccu-layout[data-motion="none"] .canccu-widget__bar {
+  .lanstage-layout[data-motion="none"] .lanstage-widget__bar {
     animation: none;
   }
 
-  .canccu-widget__bar--2 {
+  .lanstage-widget__bar--2 {
     width: 20%;
   }
-  .canccu-widget__bar--3 {
+  .lanstage-widget__bar--3 {
     width: 30%;
   }
-  .canccu-widget__bar--4 {
+  .lanstage-widget__bar--4 {
     width: 40%;
   }
-  .canccu-widget__bar--5 {
+  .lanstage-widget__bar--5 {
     width: 50%;
   }
-  .canccu-widget__bar--6 {
+  .lanstage-widget__bar--6 {
     width: 60%;
   }
-  .canccu-widget__bar--7 {
+  .lanstage-widget__bar--7 {
     width: 70%;
   }
-  .canccu-widget__bar--8 {
+  .lanstage-widget__bar--8 {
     width: 80%;
   }
-  .canccu-widget__bar--9 {
+  .lanstage-widget__bar--9 {
     width: 90%;
   }
-  .canccu-widget__bar--10 {
+  .lanstage-widget__bar--10 {
     width: 100%;
   }
 
-  .canccu-widget--top_games .canccu-widget__meta {
+  .lanstage-widget--top_games .lanstage-widget__meta {
     display: flex;
     align-items: baseline;
-    gap: calc(0.8 * var(--canccu-u));
-    font-family: var(--canccu-font-display);
-    font-size: calc(3.6 * var(--canccu-u));
+    gap: calc(0.8 * var(--lanstage-u));
+    font-family: var(--lanstage-font-display);
+    font-size: calc(3.6 * var(--lanstage-u));
     /* Its smaller tag and move sit on the row's baseline; a taller line would grow every row and
      * fold the 5th game (#1030). */
     line-height: 1.05;
@@ -205,38 +205,38 @@
     white-space: nowrap;
   }
 
-  .canccu-widget__move {
-    font-size: calc(2.8 * var(--canccu-u));
+  .lanstage-widget__move {
+    font-size: calc(2.8 * var(--lanstage-u));
     font-weight: 800;
   }
 
-  .canccu-widget__move--up {
-    color: var(--canccu-color-status-ok);
+  .lanstage-widget__move--up {
+    color: var(--lanstage-color-status-ok);
   }
 
-  .canccu-widget__move--down {
-    color: var(--canccu-color-status-down);
+  .lanstage-widget__move--down {
+    color: var(--lanstage-color-status-down);
   }
 
   /* No move draws no mark, as a flat trend (widgets.css): a bare dash after the hours read as a
      cut-off number (#985). */
-  .canccu-widget__move--flat {
+  .lanstage-widget__move--flat {
     display: none;
   }
 
   /* Top games' moves count since each game's last place (#1108), so most rows hold still for
      hours: the PO asked for "–" on a game whose place never changed, muted beside the arrows. */
-  .canccu-widget--top_games .canccu-widget__move--flat {
+  .lanstage-widget--top_games .lanstage-widget__move--flat {
     display: inline;
     margin-inline-start: 0.22em;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget--top_games .canccu-widget__move--flat::before {
+  .lanstage-widget--top_games .lanstage-widget__move--flat::before {
     content: "–";
   }
 
-  @keyframes canccu-bar-grow {
+  @keyframes lanstage-bar-grow {
     from {
       transform: scaleX(0);
     }

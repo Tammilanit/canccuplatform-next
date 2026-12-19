@@ -29,19 +29,19 @@ const whoLines = (box: Box, css: string): Promise<Who[]> =>
       page.evaluate(() =>
         [
           ...document.querySelectorAll<HTMLElement>(
-            ".canccu-widget--now_playing .canccu-widget__row",
+            ".lanstage-widget--now_playing .lanstage-widget__row",
           ),
         ]
-          .filter((r) => r.getClientRects().length > 0 && r.querySelector(".canccu-widget__who"))
+          .filter((r) => r.getClientRects().length > 0 && r.querySelector(".lanstage-widget__who"))
           .map((r) => {
             // The line's shown form: the two nicks, or the folded one (who-fit.ts).
             const seen = (sel: string) =>
               [...r.querySelectorAll<HTMLElement>(sel)].find((e) => e.getClientRects().length > 0) ?? null; // prettier-ignore
-            const nicks = seen(".canccu-widget__nicks");
-            const more = seen(".canccu-widget__more");
+            const nicks = seen(".lanstage-widget__nicks");
+            const more = seen(".lanstage-widget__more");
             return {
-              game: r.querySelector(".canccu-widget__name")?.textContent ?? "",
-              players: parseFloat(r.querySelector(".canccu-widget__meta")?.textContent ?? "") || 0,
+              game: r.querySelector(".lanstage-widget__name")?.textContent ?? "",
+              players: parseFloat(r.querySelector(".lanstage-widget__meta")?.textContent ?? "") || 0,
               nicks: nicks?.textContent ?? "",
               more: more === null ? 0 : Number(more.textContent.slice(1)),
               cut: nicks !== null && nicks.scrollWidth > nicks.clientWidth + 1,

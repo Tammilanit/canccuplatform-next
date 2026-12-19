@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Auto-deploy of main (dev mode): while CANCCU_VERSION in deploy/.env is `dev`, bring this host to
+# Auto-deploy of main (dev mode): while LANSTAGE_VERSION in deploy/.env is `dev`, bring this host to
 # origin/main and the module images CI pushed for it (`:dev`), check health, and on failure go
-# back to the previous commit and images and open an issue. Run by canccu-deploy.timer as root.
+# back to the previous commit and images and open an issue. Run by lanstage-deploy.timer as root.
 # Usage: deploy [--dry-run]
 # Exit 0 = deployed, nothing new, waiting for images, or not in dev mode; 1 = the deploy failed and
 # was rolled back, or holds one that did; 2 = something is missing, unreachable or refused.
 # It fills the secrets deploy/.env lacks, as setup/install does, brings the stack up after any fill
-# (issue #1203) and recreates every service at once after a new CANCCU_SERVICE_KEY (issue #1146).
+# (issue #1203) and recreates every service at once after a new LANSTAGE_SERVICE_KEY (issue #1146).
 # Every run writes its result to status.json in the state directory and in the stack's
 # deploy-status volume, where the hello module reads it for its health (issue #197).
-# deploy/.env (CANCCU_ENV_FILE replaces it): CANCCU_VERSION; CANCCU_DEV_HOSTNAMES (the demo event's
-# names on this host, see dev_seed); CANCCU_DEPLOY_IMAGES (default ghcr.io/<owner>/<repo>
-# of the origin remote); CANCCU_DEPLOY_GITHUB_TOKEN (opens the issue: Issues read and write on the repo).
-# Environment: CANCCU_DEPLOY_STATE (state dir; default $STATE_DIRECTORY or /var/lib/canccu-deploy),
-# CANCCU_DEPLOY_WAIT (seconds to wait for health, default 30), CANCCU_DEPLOY_FIREWALL (default setup/firewall).
+# deploy/.env (LANSTAGE_ENV_FILE replaces it): LANSTAGE_VERSION; LANSTAGE_DEV_HOSTNAMES (the demo event's
+# names on this host, see dev_seed); LANSTAGE_DEPLOY_IMAGES (default ghcr.io/<owner>/<repo>
+# of the origin remote); LANSTAGE_DEPLOY_GITHUB_TOKEN (opens the issue: Issues read and write on the repo).
+# Environment: LANSTAGE_DEPLOY_STATE (state dir; default $STATE_DIRECTORY or /var/lib/lanstage-deploy),
+# LANSTAGE_DEPLOY_WAIT (seconds to wait for health, default 30), LANSTAGE_DEPLOY_FIREWALL (default setup/firewall).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 # shellcheck source=setup/lib.sh
@@ -34,12 +34,12 @@ tools() {
   command -v git >/dev/null || die "git not found"
   command -v curl >/dev/null || die "curl not found"
 }
-env_file=${CANCCU_ENV_FILE:-deploy/.env}
+env_file=${LANSTAGE_ENV_FILE:-deploy/.env}
 # Compose reads deploy/.env on its own; another env file holds the secrets this run fills.
 dc() { docker compose --env-file "$env_file" -f deploy/compose.yml "$@"; }
 if [ "$dry" = 1 ]; then
   tools
-  echo "would stop unless CANCCU_VERSION in $env_file is dev"
+  echo "would stop unless LANSTAGE_VERSION in $env_file is dev"
   # without the file the version is dev and the run stops on the file, so no secret would be filled
   [ -e "$env_file" ] || { echo "would stop: no $env_file: run setup/install first (setup/README.md)"; exit 2; }
   fillsecrets "$env_file"
@@ -47,18 +47,18 @@ if [ "$dry" = 1 ]; then
   for s in "check the checkout is clean and on main" \
     "git fetch origin main" "docker pull <module>:dev for every module with a Dockerfile" \
     "wait until every image was built from origin/main (org.opencontainers.image.revision)" \
-    "setup/firewall check" "git merge --ff-only origin/main and tag the images as canccuplatform-<module>:latest" \
-    "docker compose --env-file $env_file -f deploy/compose.yml up -d --wait --no-build (with --force-recreate once after a new CANCCU_SERVICE_KEY), then check health through Caddy" \
+    "setup/firewall check" "git merge --ff-only origin/main and tag the images as lanstage-<module>:latest" \
+    "docker compose --env-file $env_file -f deploy/compose.yml up -d --wait --no-build (with --force-recreate once after a new LANSTAGE_SERVICE_KEY), then check health through Caddy" \
     "on failure: go back to the previous commit and images and open an issue" \
-    "when healthy: give the demo event the CANCCU_DEV_HOSTNAMES and load the demo profile (once per commit and names)" \
+    "when healthy: give the demo event the LANSTAGE_DEV_HOSTNAMES and load the demo profile (once per commit and names)" \
     "write the result to status.json (state directory and the deploy-status volume)"; do echo "would $s"; done
   exit 0
 fi
 
-version=$(envval "$env_file" CANCCU_VERSION); version=${version:-dev}
-state=${CANCCU_DEPLOY_STATE:-${STATE_DIRECTORY:-/var/lib/canccu-deploy}}
-# The compose project is named canccuplatform (deploy/compose.yml), so its deploy-status volume is this.
-status_volume=canccuplatform_deploy-status
+version=$(envval "$env_file" LANSTAGE_VERSION); version=${version:-dev}
+state=${LANSTAGE_DEPLOY_STATE:-${STATE_DIRECTORY:-/var/lib/lanstage-deploy}}
+# The compose project is named lanstage (deploy/compose.yml), so its deploy-status volume is this.
+status_volume=lanstage_deploy-status
 owner=; norecord=0
 
 # status_dir: where the stack's deploy-status volume lives on this host (rootful Docker)
@@ -120,7 +120,7 @@ fillsecrets "$env_file"
 # it switches (waiting for images, a failed pull).
 recreate=$state/recreate; bringup=$state/bringup
 if [ "${#filled[@]}" -gt 0 ]; then : > "$bringup" || die "cannot write $bringup"; fi
-if [[ " ${filled[*]} " == *" CANCCU_SERVICE_KEY "* ]]; then : > "$recreate" || die "cannot write $recreate"; fi
+if [[ " ${filled[*]} " == *" LANSTAGE_SERVICE_KEY "* ]]; then : > "$recreate" || die "cannot write $recreate"; fi
 
 # git runs as the owner of the checkout, so root never writes into a user's checkout.
 owner=$(stat -c %U .) || die "cannot read the owner of $PWD"
@@ -128,10 +128,10 @@ g() { if [ "$owner" = "$(id -un)" ]; then git "$@"; else runuser -u "$owner" -- 
 
 url=$(g remote get-url origin) || die "the checkout has no origin remote"
 slug=$(github_slug "$url") || die "origin ($url) is not a GitHub repository"
-images=$(envval "$env_file" CANCCU_DEPLOY_IMAGES); images=${images:-ghcr.io/${slug,,}}
-token=$(envval "$env_file" CANCCU_DEPLOY_GITHUB_TOKEN)
-wait_s=${CANCCU_DEPLOY_WAIT:-30}
-firewall=${CANCCU_DEPLOY_FIREWALL:-setup/firewall}
+images=$(envval "$env_file" LANSTAGE_DEPLOY_IMAGES); images=${images:-ghcr.io/${slug,,}}
+token=$(envval "$env_file" LANSTAGE_DEPLOY_GITHUB_TOKEN)
+wait_s=${LANSTAGE_DEPLOY_WAIT:-30}
+firewall=${LANSTAGE_DEPLOY_FIREWALL:-setup/firewall}
 
 # pull_failed IMAGE DOCKER_ERROR: stop with why the pull failed, in plain words, and what to do.
 # The registry's answer goes to the log only: it may name hosts and addresses of this network,
@@ -152,7 +152,7 @@ pull_failed() {
       die "cannot reach the registry $reg to pull $1: check this host's network, DNS and proxy ('curl -sI https://$reg/v2/' should answer)" ;;
     *"manifest unknown"*|*"not found"*)
       die "$1 is not in the registry: the Images workflow has not pushed it (docs/ci.md#images); check its last run on main" ;;
-    *) die "cannot pull $1: the registry gave an answer this script does not know; it is in the log (journalctl -u canccu-deploy)" ;;
+    *) die "cannot pull $1: the registry gave an answer this script does not know; it is in the log (journalctl -u lanstage-deploy)" ;;
   esac
 }
 
@@ -160,7 +160,7 @@ declare -A new old
 modules=(); current=; target=; key=; caddy=0
 pending=$state/pending
 
-# switch: bring up the stack as the checkout and the canccuplatform-<module>:latest tags are now,
+# switch: bring up the stack as the checkout and the lanstage-<module>:latest tags are now,
 # and check its health; 0 = healthy. Services the checkout no longer lists are removed. Caddy reads
 # deploy/Caddyfile through a bind mount, which compose up does not reload, so it is recreated when
 # the Caddyfile differs between the two commits.
@@ -182,7 +182,7 @@ switch() {
     cid=$(dc ps -q "$m" 2>/dev/null)
     [ -z "$cid" ] && continue
     ids=$(docker inspect -f '{{.Image}}' "$cid") || return 1
-    [ "$ids" = "$(docker image inspect -f '{{.Id}}' "canccuplatform-$m:latest")" ] || { say "$m does not run the image it should"; return 1; }
+    [ "$ids" = "$(docker image inspect -f '{{.Id}}' "lanstage-$m:latest")" ] || { say "$m does not run the image it should"; return 1; }
     # A module with no network (screen-render) has no route to curl: its Compose healthcheck counts.
     if [ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$cid")" = none ]; then routeless+=("$m:$cid"); else checked+=("$m"); fi
   done
@@ -203,7 +203,7 @@ switch() {
   say "health check failed: $u"; return 1
 }
 
-# dev_seed: the demo event on this host's own names (CANCCU_DEV_HOSTNAMES, the first primary),
+# dev_seed: the demo event on this host's own names (LANSTAGE_DEV_HOSTNAMES, the first primary),
 # with the demo profile (issue #709) and its demo content (#715, #788): a run of show for today and
 # tomorrow, the profile's menus with an open order and a takeaway one called in, a Moments story
 # for the run of show's raffle and each day's announcements (agenda first: Moments looks the
@@ -214,13 +214,13 @@ switch() {
 # the next run.
 dev_seed() {
   local names key part cmd
-  read -ra names <<<"$(envval "$env_file" CANCCU_DEV_HOSTNAMES | tr ',' ' ')"
+  read -ra names <<<"$(envval "$env_file" LANSTAGE_DEV_HOSTNAMES | tr ',' ' ')"
   key="$target ${names[*]} $(date -u +%FT%H)"
   [ "$(cat "$state/dev-seed" 2>/dev/null)" = "$key" ] && return 0
-  if [ "${#names[@]}" -gt 0 ] && ! dc exec -T tenants python -m canccu_tenants dev-hostnames "${names[@]}"; then
+  if [ "${#names[@]}" -gt 0 ] && ! dc exec -T tenants python -m lanstage_tenants dev-hostnames "${names[@]}"; then
     echo "warning: the dev seed could not give the demo event its hostnames; trying again on the next run" >&2; return 0
   fi
-  for part in "admin python -m canccu_admin dev-seed" "agenda python -m canccu_agenda dev-seed" \
+  for part in "admin python -m lanstage_admin dev-seed" "agenda python -m lanstage_agenda dev-seed" \
     "pizza node dist/dev-seed-cli.js" "moments node dist/dev-seed-cli.js" \
     "screen node dist/dev-seed-cli.js" "tournament node dist/dev-seed-cli.js"; do
     read -ra cmd <<<"$part"
@@ -262,7 +262,7 @@ rollback() {
   local m rolled="rolled back to ${current:0:7}, health ok"
   g reset -q --keep "$current" || rolled="ROLLBACK FAILED: cannot reset the checkout to ${current:0:7}"
   for m in "${modules[@]}"; do
-    [ -n "${old[$m]}" ] && { docker tag "${old[$m]}" "canccuplatform-$m:latest" || rolled="ROLLBACK FAILED: cannot tag the previous image of $m"; }
+    [ -n "${old[$m]}" ] && { docker tag "${old[$m]}" "lanstage-$m:latest" || rolled="ROLLBACK FAILED: cannot tag the previous image of $m"; }
   done
   case "$rolled" in ROLLBACK*) ;; *) switch || rolled="ROLLBACK FAILED: the previous version is not healthy either" ;; esac
   local db
@@ -279,7 +279,7 @@ Find out why the dev host could not deploy main at $target ($1), fix it on main,
 Result of the automatic rollback: $rolled.
 
 ## Acceptance criteria
-- [ ] The cause is found (on the host: journalctl -u canccu-deploy and dc logs)
+- [ ] The cause is found (on the host: journalctl -u lanstage-deploy and dc logs)
 - [ ] A fix is merged to main and the next auto-deploy logs \"health ok\"
 
 ## Files likely involved
@@ -288,9 +288,9 @@ Depends on the cause: the modules or deploy/ files changed in ${target:0:7}.
 ## Out of scope
 Changes on the host itself: code reaches it only through a merge to main.
 
-Auto-deploy holds this commit and these images, and keeps failing, until a new merge or new images arrive. To retry the same ones on the host: sudo rm $state/failed && sudo systemctl start canccu-deploy"
+Auto-deploy holds this commit and these images, and keeps failing, until a new merge or new images arrive. To retry the same ones on the host: sudo rm $state/failed && sudo systemctl start lanstage-deploy"
   if [ -z "$token" ]; then
-    echo "error: no CANCCU_DEPLOY_GITHUB_TOKEN in $env_file, so no issue was opened" >&2
+    echo "error: no LANSTAGE_DEPLOY_GITHUB_TOKEN in $env_file, so no issue was opened" >&2
   else
     tmp=$(mktemp) || exit 1
     printf '{"title":%s,"body":%s,"labels":["module:deploy"]}' "$(json "$title")" "$(json "$body")" > "$tmp"
@@ -311,7 +311,7 @@ if [ -s "$pending" ]; then
     module) modules+=("$a"); old[$a]=${b#-} ;;
   esac; done < "$pending"
   key=$(sed -n 's/^key //p' "$pending")
-  for m in "${modules[@]}"; do new[$m]=$(docker image inspect -f '{{.Id}}' "canccuplatform-$m:latest" 2>/dev/null || true); done
+  for m in "${modules[@]}"; do new[$m]=$(docker image inspect -f '{{.Id}}' "lanstage-$m:latest" 2>/dev/null || true); done
   say "an earlier deploy of ${target:0:7} was interrupted; checking it now"
   if [ "$(g rev-parse --verify -q 'HEAD^{commit}')" = "$target" ] && switch; then deployed; fi
   rollback "the deploy was interrupted and is not healthy"
@@ -344,7 +344,7 @@ for m in "${modules[@]}"; do
   rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$images/$m:dev")
   if [ "$rev" != "$target" ]; then norecord=1; say "waiting for the images of ${target:0:7} ($m:dev was built from ${rev:0:7})"; exit 0; fi
   new[$m]=$(docker image inspect -f '{{.Id}}' "$images/$m:dev") || die "cannot inspect $images/$m:dev"
-  old[$m]=$(docker image inspect -f '{{.Id}}' "canccuplatform-$m:latest" 2>/dev/null || true)
+  old[$m]=$(docker image inspect -f '{{.Id}}' "lanstage-$m:latest" 2>/dev/null || true)
 done
 
 if [ "${#missing_new[@]}" -gt 0 ]; then
@@ -358,7 +358,7 @@ for m in "${modules[@]}"; do [ "${new[$m]}" = "${old[$m]}" ] || changed=1; done
 key="$target"; for m in "${modules[@]}"; do key+=" $m=${new[$m]}"; done
 if [ -f "$state/failed" ] && [ "$(cat "$state/failed")" = "$key" ]; then
   # keep failing, so the unit stays failed until something new arrives
-  fail_msg="holding: ${target:0:7} with these images failed before and was rolled back; a new merge or new images retry (to retry these now: sudo rm $state/failed && sudo systemctl start canccu-deploy)"
+  fail_msg="holding: ${target:0:7} with these images failed before and was rolled back; a new merge or new images retry (to retry these now: sudo rm $state/failed && sudo systemctl start lanstage-deploy)"
   echo "error: $fail_msg" >&2
   exit 1
 fi
@@ -372,6 +372,6 @@ if ! { echo "current $current"; echo "target $target"; echo "caddy $caddy"; echo
 then die "cannot write $pending"; fi
 say "deploying ${target:0:7} (from ${current:0:7})"
 g merge -q --ff-only "$target" || { rm -f "$pending"; die "cannot fast-forward the checkout to ${target:0:7}"; }
-for m in "${modules[@]}"; do docker tag "${new[$m]}" "canccuplatform-$m:latest" || rollback "cannot tag the image of $m"; done
+for m in "${modules[@]}"; do docker tag "${new[$m]}" "lanstage-$m:latest" || rollback "cannot tag the image of $m"; done
 if switch; then deployed; fi
 rollback "the stack did not become healthy with the new images"

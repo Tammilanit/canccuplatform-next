@@ -5,7 +5,7 @@
  * not under way with `FOR UPDATE SKIP LOCKED`, so a second scheduler (a replica, or the next tick
  * while this one waits on matches) passes them by, and a restart picks up what is due.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { SCHEDULE, onSession, remember } from "./store.js";
 import type { Work } from "./store.js";

@@ -3,24 +3,24 @@
 // edges, and any text a box cuts off at its top or foot. Playwright sends the function's text to
 // the page, so it uses nothing from this module.
 export function lookProbe() {
-  const layout = document.querySelector(".canccu-layout");
+  const layout = document.querySelector(".lanstage-layout");
   const unit = parseFloat(
-    getComputedStyle(layout.firstElementChild).getPropertyValue("--canccu-u"),
+    getComputedStyle(layout.firstElementChild).getPropertyValue("--lanstage-u"),
   );
   const round = (n) => Math.round(n);
   const boxes = [];
-  for (const el of layout.querySelectorAll(":scope > .canccu-region")) {
+  for (const el of layout.querySelectorAll(":scope > .lanstage-region")) {
     if (el.hidden) continue;
     const widget = [
-      ...el.querySelectorAll(":scope > .canccu-widget.canccu-is-active"),
+      ...el.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active"),
     ].at(-1);
     if (widget === undefined) continue;
     const r = el.getBoundingClientRect();
     const id = [...el.classList]
-      .find((c) => c.startsWith("canccu-region--"))
+      .find((c) => c.startsWith("lanstage-region--"))
       .slice(15);
     const shows = [...widget.classList]
-      .find((c) => c.startsWith("canccu-widget--"))
+      .find((c) => c.startsWith("lanstage-widget--"))
       ?.slice(15);
     const box = {
       x: round(r.x),
@@ -74,7 +74,7 @@ export function lookProbe() {
         continue;
       // A stepping ticker line (reduced motion) wraps its text taller than its one-line box on
       // purpose and shows one line at a time (ticker.ts), so its clip is not a cut-off.
-      if (t.closest('.canccu-widget__line[data-fit="step"]') !== null) continue;
+      if (t.closest('.lanstage-widget__line[data-fit="step"]') !== null) continue;
       if (r.top < w.top - 1 || r.bottom > w.bottom + 1) {
         cut.push(`${b.id}: "${t.textContent.trim().slice(0, 24)}"`);
       }

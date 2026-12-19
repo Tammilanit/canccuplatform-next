@@ -21,12 +21,12 @@ let added: [string, (event: unknown) => void][] = [];
 
 function load(body: string): void {
   win.document.body.innerHTML = `
-    <script type="application/json" id="canccu-studio-text">${JSON.stringify(TEXT)}</script>
-    <p class="canccu-studio-notice" role="status" hidden></p>${body}`;
+    <script type="application/json" id="lanstage-studio-text">${JSON.stringify(TEXT)}</script>
+    <p class="lanstage-studio-notice" role="status" hidden></p>${body}`;
   win.eval(STUDIO_JS);
 }
 
-const notice = () => win.document.querySelector(".canccu-studio-notice") as HTMLElement;
+const notice = () => win.document.querySelector(".lanstage-studio-notice") as HTMLElement;
 const button = () => win.document.querySelector("[data-call]") as unknown as HTMLButtonElement;
 
 beforeEach(() => {
@@ -102,7 +102,7 @@ describe("the way to sign in from Devices", () => {
     win.history.replaceState(null, "", "/admin/screen/devices#pair=ab12-cd34");
     win.document.body.innerHTML = `<a href="/admin/sign-in?next=%2Fadmin%2Fscreen%2Fdevices" data-sign-in>Sign in</a>${notice}`;
     win.eval(SIGNIN_JS);
-    expect(win.sessionStorage.getItem("canccu-studio-pair")).toBe("AB12CD34");
+    expect(win.sessionStorage.getItem("lanstage-studio-pair")).toBe("AB12CD34");
     expect(replace).toHaveBeenCalledWith(
       `${win.location.origin}/admin/sign-in?next=%2Fadmin%2Fscreen%2Fdevices`,
     );
@@ -114,7 +114,7 @@ describe("the way to sign in from Devices", () => {
     win.history.replaceState(null, "", "/admin/screen/devices");
     win.document.body.innerHTML = `<a href="/admin/sign-in" data-sign-in>Sign in</a>${notice}`;
     win.eval(SIGNIN_JS);
-    expect(win.sessionStorage.getItem("canccu-studio-pair")).toBeNull();
+    expect(win.sessionStorage.getItem("lanstage-studio-pair")).toBeNull();
   });
 
   it("over plain http, keeps the code and says to open https instead of a sign-in that loops (#783)", () => {
@@ -123,7 +123,7 @@ describe("the way to sign in from Devices", () => {
     win.history.replaceState(null, "", "/admin/screen/devices#pair=ab12-cd34");
     win.document.body.innerHTML = `<a href="/admin/sign-in" data-sign-in>Sign in</a>${notice}`;
     win.eval(SIGNIN_JS);
-    expect(win.sessionStorage.getItem("canccu-studio-pair")).toBe("AB12CD34");
+    expect(win.sessionStorage.getItem("lanstage-studio-pair")).toBe("AB12CD34");
     expect(replace).not.toHaveBeenCalled();
     const shown = win.document.querySelector("[data-insecure]") as unknown as { hidden: boolean };
     expect(shown.hidden).toBe(false);

@@ -26,9 +26,9 @@ function ticker(width: number, needed: number, lineHeight = 40, wrapped = 40): H
   const root = document.createElement("main");
   document.body.append(root);
   root.innerHTML =
-    '<section class="canccu-region"><div class="canccu-widget canccu-widget--ticker">' +
-    '<p class="canccu-widget__label">Info</p><p class="canccu-widget__line"></p></div></section>';
-  const line = one(root, ".canccu-widget__line");
+    '<section class="lanstage-region"><div class="lanstage-widget lanstage-widget--ticker">' +
+    '<p class="lanstage-widget__label">Info</p><p class="lanstage-widget__line"></p></div></section>';
+  const line = one(root, ".lanstage-widget__line");
   line.textContent = TEXT;
   Object.defineProperty(line, "clientWidth", { get: () => width });
   Object.defineProperty(line, "scrollWidth", { get: () => needed });
@@ -37,12 +37,12 @@ function ticker(width: number, needed: number, lineHeight = 40, wrapped = 40): H
   Object.defineProperty(steps, "scrollHeight", {
     configurable: true,
     get(this: HTMLElement) {
-      return this.classList.contains("canccu-widget__steps") ? wrapped : 0;
+      return this.classList.contains("lanstage-widget__steps") ? wrapped : 0;
     },
   });
   return root;
 }
-const lineOf = (root: HTMLElement) => one(root, ".canccu-widget__line");
+const lineOf = (root: HTMLElement) => one(root, ".lanstage-widget__line");
 
 /**
  * Every built-in ticker line measures `width` px wide holding `needed` px, but only on the page:
@@ -52,7 +52,7 @@ function layOutLines(width: number, needed: number): void {
   const size = (px: number) => ({
     configurable: true,
     get(this: HTMLElement) {
-      return this.isConnected && this.classList.contains("canccu-widget__line") ? px : 0;
+      return this.isConnected && this.classList.contains("lanstage-widget__line") ? px : 0;
     },
   });
   Object.defineProperty(HTMLElement.prototype, "clientWidth", size(width));
@@ -105,7 +105,7 @@ describe("the ticker's line", () => {
     fitTickers(root, "moderate", 0);
     const line = lineOf(root);
     expect(line.dataset.fit).toBe("crawl");
-    const runs = [...line.querySelectorAll(".canccu-widget__run")];
+    const runs = [...line.querySelectorAll(".lanstage-widget__run")];
     expect(runs.map((r) => r.textContent)).toEqual([TEXT, TEXT]);
     expect(runs[0]?.getAttribute("aria-hidden")).toBeNull();
     expect(runs[1]?.getAttribute("aria-hidden")).toBe("true");
@@ -117,8 +117,8 @@ describe("the ticker's line", () => {
     fitTickers(calm, "calm", 0);
     fitTickers(moderate, "moderate", 0);
     expect(lineOf(calm).dataset.fit).toBe("crawl");
-    expect(lineOf(calm).style.getPropertyValue("--canccu-crawl-seconds")).toBe(
-      lineOf(moderate).style.getPropertyValue("--canccu-crawl-seconds"),
+    expect(lineOf(calm).style.getPropertyValue("--lanstage-crawl-seconds")).toBe(
+      lineOf(moderate).style.getPropertyValue("--lanstage-crawl-seconds"),
     );
   });
 
@@ -127,7 +127,7 @@ describe("the ticker's line", () => {
     fitTickers(root, "none", 0);
     const line = lineOf(root);
     expect(line.dataset.fit).toBe("step");
-    const steps = one(line, ".canccu-widget__steps");
+    const steps = one(line, ".lanstage-widget__steps");
     expect(steps.textContent).toBe(TEXT);
     expect(steps.style.transform).toBe("translateY(-0%)");
     fitTickers(root, "none", STEP_MS);
@@ -144,14 +144,14 @@ describe("the ticker's line", () => {
     fitTickers(root, "none", 0);
     const line = lineOf(root);
     expect(line.dataset.fit).toBe("step");
-    expect(line.querySelectorAll(".canccu-widget__run")).toHaveLength(0);
+    expect(line.querySelectorAll(".lanstage-widget__run")).toHaveLength(0);
   });
 
   it("waits off the page: a line not laid out is measured once it is on the page", () => {
     layOutLines(1600, 2400);
     const root = document.createElement("main");
     root.innerHTML =
-      '<div class="canccu-widget canccu-widget--ticker"><p class="canccu-widget__line"></p></div>';
+      '<div class="lanstage-widget lanstage-widget--ticker"><p class="lanstage-widget__line"></p></div>';
     lineOf(root).textContent = TEXT;
     fitTickers(root, "moderate", 0);
     expect(lineOf(root).dataset.fit).toBeUndefined();
@@ -166,15 +166,15 @@ describe("the ticker's line", () => {
     layOutLines(1600, 2400);
     const root = document.createElement("main");
     root.innerHTML =
-      '<div class="canccu-widget canccu-widget--ticker"><p class="canccu-widget__line"></p></div>';
+      '<div class="lanstage-widget lanstage-widget--ticker"><p class="lanstage-widget__line"></p></div>';
     lineOf(root).textContent = TEXT;
     document.body.append(root);
     fitTickers(root, "moderate", 0, 180);
-    const seconds = lineOf(root).style.getPropertyValue("--canccu-crawl-seconds");
+    const seconds = lineOf(root).style.getPropertyValue("--lanstage-crawl-seconds");
     root.remove();
     fitTickers(root, "moderate", 0, 400);
     expect(lineOf(root).dataset.speed).toBe("180");
-    expect(lineOf(root).style.getPropertyValue("--canccu-crawl-seconds")).toBe(seconds);
+    expect(lineOf(root).style.getPropertyValue("--lanstage-crawl-seconds")).toBe(seconds);
     document.body.append(root);
     fitTickers(root, "moderate", 0, 400);
     expect(lineOf(root).dataset.speed).toBe("400");

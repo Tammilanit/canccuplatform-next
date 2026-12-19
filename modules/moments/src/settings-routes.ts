@@ -1,8 +1,8 @@
 /** Priorities, rules, history and privacy (contracts/moments.md). */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { Session, SqlClient } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError } from "@lanstage/kit";
+import type { Session, SqlClient } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 import { CLASSES, checkOrder, rankOf } from "./arbiter.js";
 import type { Class, Orders } from "./arbiter.js";
 import { forgetUser } from "./consumer.js";

@@ -13,7 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from canccu_kit import (
+from lanstage_kit import (
     ACTING_HEADER,
     SERVICE_HEADER,
     NotSignedIn,
@@ -23,7 +23,7 @@ from canccu_kit import (
     ServiceUnauthenticated,
     tenant_scope,
 )
-from canccu_kit.starlette import install, require_right
+from lanstage_kit.starlette import install, require_right
 
 from .conftest import FakeAdmin, json_response
 
@@ -104,7 +104,7 @@ async def test_acting_answers_are_never_cached(admin: FakeAdmin) -> None:
 async def test_without_an_acting_header_the_cookie_still_decides(admin: FakeAdmin) -> None:
     admin.handler = lambda r: json_response(200, body(["pizza.order.manage"]))
     with tenant_scope("demo"):
-        await checker(admin).from_headers({"cookie": "canccu_session=s1"})
+        await checker(admin).from_headers({"cookie": "lanstage_session=s1"})
     assert admin.requests[0].url.path == "/api/admin/session"
 
 

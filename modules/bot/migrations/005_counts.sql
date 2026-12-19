@@ -5,7 +5,7 @@
 -- survived (the bot was down). Minute rows are working data, folded per hour and kept 48 hours;
 -- hour rows stay with the event, anonymous, until the event is deleted.
 CREATE TABLE IF NOT EXISTS bot_counts_minute (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   minute timestamptz NOT NULL,
   members integer,
   online integer,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS bot_counts_minute (
 );
 
 CREATE TABLE IF NOT EXISTS bot_counts_hour (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   hour timestamptz NOT NULL,
   minutes integer NOT NULL,
   members numeric(10, 2),
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS bot_counts_hour (
 );
 
 CREATE TABLE IF NOT EXISTS bot_activity_hour (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   hour timestamptz NOT NULL,
   name text NOT NULL,
   application_id text,
@@ -45,21 +45,21 @@ CREATE TABLE IF NOT EXISTS bot_activity_hour (
 
 ALTER TABLE bot_counts_minute ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_counts_minute FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON bot_counts_minute
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON bot_counts_minute
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE bot_counts_hour ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_counts_hour FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON bot_counts_hour
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON bot_counts_hour
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE bot_activity_hour ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bot_activity_hour FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON bot_activity_hour
-  USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON bot_activity_hour
+  USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 GRANT SELECT, INSERT, DELETE ON bot_counts_minute, bot_counts_hour, bot_activity_hour
-  TO canccu_bot_app;
+  TO lanstage_bot_app;

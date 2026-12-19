@@ -69,12 +69,12 @@ describe("the effects at the other levels", () => {
 
 describe("the layer", () => {
   it("names its effects in its class", () => {
-    const el = { className: "canccu-widget__fx canccu-widget__fx--confetti-sparkles" } as Element;
+    const el = { className: "lanstage-widget__fx lanstage-widget__fx--confetti-sparkles" } as Element;
     expect(effectsOf(el)).toEqual(["confetti", "sparkles"]);
   });
 
   it("adds the fireworks of a `party` token only at motion party (food: decision 6)", () => {
-    const el = { className: "canccu-widget__fx canccu-widget__fx--confetti-sparkles-party" } as Element; // prettier-ignore
+    const el = { className: "lanstage-widget__fx lanstage-widget__fx--confetti-sparkles-party" } as Element; // prettier-ignore
     expect(effectsOf(el, "lively")).toEqual(["confetti", "sparkles"]);
     expect(effectsOf(el, "none")).toEqual(["confetti", "sparkles"]);
     expect(effectsOf(el, "party")).toEqual(["confetti", "fireworks", "sparkles"]);

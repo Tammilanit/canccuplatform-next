@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from canccu_bot.guard import guarded, is_event_url, strip_foreign_links
+from lanstage_bot.guard import guarded, is_event_url, strip_foreign_links
 
 HOSTS = ["demo.example.test"]
 

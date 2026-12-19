@@ -165,12 +165,12 @@
   // Placeholders go into the field last used in the open step (its first text field before that).
   let last = null;
   root.addEventListener("focusin", (event) => {
-    if (event.target.matches("[data-step-form] input.canccu-input")) last = event.target;
+    if (event.target.matches("[data-step-form] input.lanstage-input")) last = event.target;
   });
   for (const b of root.querySelectorAll("[data-insert]"))
     b.addEventListener("click", () => {
       const f = b.closest("[data-step-form]");
-      const input = last && f.contains(last) ? last : f.querySelector("input.canccu-input");
+      const input = last && f.contains(last) ? last : f.querySelector("input.lanstage-input");
       const at = input.selectionStart ?? input.value.length;
       input.value = input.value.slice(0, at) + b.dataset.insert + input.value.slice(at);
       input.dispatchEvent(new window.Event("input", { bubbles: true }));
@@ -235,7 +235,7 @@
         expires_at: new Date(now - offsetMs + length).toISOString(),
       };
     }
-    frame.contentWindow.postMessage({ type: "canccu-screen-preview", state }, location.origin);
+    frame.contentWindow.postMessage({ type: "lanstage-screen-preview", state }, location.origin);
   };
   // Play moves the scrub along with the round; touching the scrub stops it.
   let playing = null;

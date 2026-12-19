@@ -11,9 +11,9 @@ COPY modules/tenants/ modules/tenants/
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/tenants/pyproject.toml \
  && pip install ./modules/tenants
 WORKDIR /repo/modules/tenants
-ENV CANCCU_MIGRATIONS_DIR=/repo/modules/tenants/migrations \
-    CANCCU_FLAGS_FILE=/repo/contracts/flags.yaml \
-    CANCCU_DEMO_PROFILE=/repo/events/demo/profile.yaml
+ENV LANSTAGE_MIGRATIONS_DIR=/repo/modules/tenants/migrations \
+    LANSTAGE_FLAGS_FILE=/repo/contracts/flags.yaml \
+    LANSTAGE_DEMO_PROFILE=/repo/events/demo/profile.yaml
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "canccu_tenants.main"]
+CMD ["python", "-m", "lanstage_tenants.main"]

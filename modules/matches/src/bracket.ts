@@ -16,7 +16,7 @@ import {
   record_result,
   type Format,
   type Template,
-} from "@canccu/tourney-core";
+} from "@lanstage/tourney-core";
 import type { Work } from "./act.js";
 import { conflict, invalid } from "./errors.js";
 import { isBracket } from "./settings.js";

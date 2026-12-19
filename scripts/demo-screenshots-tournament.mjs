@@ -11,7 +11,7 @@ import { api, page, portraitPng, putPhoto, share } from "./demo-screenshots-tour
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 
-const PLAYERS = ["canccu_session=demo-player-1", "canccu_session=demo-player-2", "canccu_session=demo-player-3"];
+const PLAYERS = ["lanstage_session=demo-player-1", "lanstage_session=demo-player-2", "lanstage_session=demo-player-3"];
 const GUEST = null;
 const SOLO = "<solo>";
 const TEAMS = "<teams>";

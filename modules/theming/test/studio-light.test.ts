@@ -50,7 +50,7 @@ describe("publishing a light look", () => {
     const body = page(stateOf(LIGHT, "light"));
     // Both Publish buttons (title row and the phone's row) open the warning instead.
     expect(body.match(/data-action="light-ask"/g)).toHaveLength(2);
-    const dialog = /<dialog[^>]*id="canccu-studio-light"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
+    const dialog = /<dialog[^>]*id="lanstage-studio-light"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
     expect(dialog).toContain("A light look on venue screens");
     expect(dialog).toContain("a light screen is bright and tiring");
     expect(dialog).toMatch(/data-action="dialog-close"[\s\S]*data-action="publish"/);
@@ -65,7 +65,7 @@ describe("publishing a light look", () => {
     const body = page(stateOf(DARK, "dark"));
     expect(body).not.toContain("light-ask");
     // The dialog is held for a save that turns the draft light; a dark draft never opens it.
-    const dialog = /<dialog[^>]*id="canccu-studio-light"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
+    const dialog = /<dialog[^>]*id="lanstage-studio-light"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
     expect(dialog).not.toBe("");
     expect(body.replace(dialog, "").match(/data-action="publish"/g)).toHaveLength(2);
   });
@@ -76,7 +76,7 @@ describe("preview on a screen (#444, sheet 6)", () => {
     const body = page(stateOf(DARK, "dark"));
     expect(body.match(/data-screen-preview="open"/g)).toHaveLength(1);
     expect(body).toContain("Preview on a screen…");
-    const dialog = /<dialog[^>]*id="canccu-studio-screen"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
+    const dialog = /<dialog[^>]*id="lanstage-studio-screen"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
     expect(dialog).toContain("Preview the draft on a screen");
     expect(dialog).toContain("data-screen-preview-list");
     for (const [value, label] of [
@@ -95,6 +95,6 @@ describe("preview on a screen (#444, sheet 6)", () => {
 
   it("is not offered without a draft", () => {
     const none = yours({ ...stateOf(DARK, "dark"), draft: undefined });
-    expect(none).not.toContain("canccu-studio-screen");
+    expect(none).not.toContain("lanstage-studio-screen");
   });
 });

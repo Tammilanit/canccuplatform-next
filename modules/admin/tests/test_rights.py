@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from canccu_kit import MissingRight, NotSignedIn
+from lanstage_kit import MissingRight, NotSignedIn
 from conftest import PUBLIC, World, owner_and_member
 
 
@@ -13,19 +13,19 @@ async def test_rights_are_checked_through_the_kit(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner, member = await owner_and_member(world, caplog)
-    cookie = f"canccu_session={owner}"
+    cookie = f"lanstage_session={owner}"
     assert (await world.checker.check(cookie, "admin.rights.write")).user_name == "Olli"
     with pytest.raises(MissingRight):
-        await world.checker.check(f"canccu_session={member}", "admin.settings.read")
+        await world.checker.check(f"lanstage_session={member}", "admin.settings.read")
     with pytest.raises(NotSignedIn):
-        await world.checker.check("canccu_session=made-up", "admin.settings.read")
+        await world.checker.check("lanstage_session=made-up", "admin.settings.read")
     r = await world.browser(member).get("/api/admin/settings/admin")
     assert r.status_code == 403 and r.json()["error"]["code"] == "missing_right"
 
 
 async def test_owner_makes_a_member_admin(world: World, caplog: pytest.LogCaptureFixture) -> None:
     _, member = await owner_and_member(world, caplog)
-    member_cookie = f"canccu_session={member}"
+    member_cookie = f"lanstage_session={member}"
     with pytest.raises(MissingRight):  # also fills the kit's 30 s cache
         await world.checker.check(member_cookie, "admin.settings.write")
     page = await world.client.get("/admin/people")

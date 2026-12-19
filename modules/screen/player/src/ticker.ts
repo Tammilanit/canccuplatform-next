@@ -2,7 +2,7 @@
  * The built-in ticker never ends in "…" (#442; design sheets 9–11): a line wider than its box
  * crawls, and where the screen has no motion (`none`, or the device's reduced motion) it steps
  * through the text a line at a time instead. A theme's own ticker template draws itself and is
- * left alone: only the built-in line (`canccu-widget__line`) is fitted.
+ * left alone: only the built-in line (`lanstage-widget__line`) is fitted.
  */
 import type { Motion } from "./display.js";
 
@@ -29,7 +29,7 @@ export function fitTickers(
   nowMs: number,
   speed = DEFAULT_SPEED,
 ): void {
-  const lines = root.querySelectorAll<HTMLElement>(".canccu-widget--ticker .canccu-widget__line");
+  const lines = root.querySelectorAll<HTMLElement>(".lanstage-widget--ticker .lanstage-widget__line");
   for (const line of lines) fit(line, motion, nowMs, speed);
 }
 
@@ -51,8 +51,8 @@ function fit(line: HTMLElement, motion: Motion, nowMs: number, speed: number): v
     return;
   }
   line.replaceChildren(text);
-  line.style.removeProperty("--canccu-crawl-seconds");
-  line.style.removeProperty("--canccu-crawl-delay");
+  line.style.removeProperty("--lanstage-crawl-seconds");
+  line.style.removeProperty("--lanstage-crawl-delay");
   line.dataset.text = text;
   if (line.scrollWidth <= line.clientWidth) {
     line.dataset.fit = "fits";
@@ -62,7 +62,7 @@ function fit(line: HTMLElement, motion: Motion, nowMs: number, speed: number): v
   if (moving === "crawl") crawl(line, text, nowMs, speed);
   else {
     const steps = document.createElement("span");
-    steps.className = "canccu-widget__steps";
+    steps.className = "lanstage-widget__steps";
     steps.textContent = text;
     line.replaceChildren(steps);
     // The line box is one line tall (widgets.css), so the wrapped text's height counts its lines.
@@ -75,10 +75,10 @@ function fit(line: HTMLElement, motion: Motion, nowMs: number, speed: number): v
 /** Two runs of the text in a track that slides by one run, so the loop never shows a gap. */
 function crawl(line: HTMLElement, text: string, nowMs: number, speed: number): void {
   const track = document.createElement("span");
-  track.className = "canccu-widget__crawl";
+  track.className = "lanstage-widget__crawl";
   for (const copy of [false, true]) {
     const run = document.createElement("span");
-    run.className = "canccu-widget__run";
+    run.className = "lanstage-widget__run";
     run.textContent = text;
     if (copy) run.setAttribute("aria-hidden", "true");
     track.append(run);
@@ -93,19 +93,19 @@ function crawl(line: HTMLElement, text: string, nowMs: number, speed: number): v
  * page reloaded) goes on from there instead of starting over, and a zone's screens agree.
  */
 function time(line: HTMLElement, nowMs: number, speed: number): void {
-  const track = line.querySelector<HTMLElement>(".canccu-widget__crawl");
+  const track = line.querySelector<HTMLElement>(".lanstage-widget__crawl");
   if (track === null) return;
   const shortSide = Math.min(window.innerWidth, window.innerHeight) || 1080;
   const seconds = Math.max(track.scrollWidth / 2 / ((speed * shortSide) / 1080), 1);
   const into = (nowMs / 1000) % seconds;
   line.dataset.speed = String(speed);
-  line.style.setProperty("--canccu-crawl-seconds", `${String(seconds)}s`);
-  line.style.setProperty("--canccu-crawl-delay", `${String(-into)}s`);
+  line.style.setProperty("--lanstage-crawl-seconds", `${String(seconds)}s`);
+  line.style.setProperty("--lanstage-crawl-delay", `${String(-into)}s`);
 }
 
 /** Shows line `k` of the wrapped text, by the server's clock, so every screen of a zone agrees. */
 function step(line: HTMLElement, nowMs: number): void {
-  const steps = line.querySelector<HTMLElement>(".canccu-widget__steps");
+  const steps = line.querySelector<HTMLElement>(".lanstage-widget__steps");
   const count = Number(line.dataset.lines ?? "1");
   if (steps === null || count < 1) return;
   const k = Math.floor(nowMs / STEP_MS) % count;

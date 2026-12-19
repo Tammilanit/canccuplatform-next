@@ -10,7 +10,7 @@ import { replacePlan } from "./studio-replace-plan.js";
 // The builder and Push now share the page (mockup 10).
 import "./studio-playlists.js";
 
-const { api, failure, reloadWith, say, show } = window.canccuStudio;
+const { api, failure, reloadWith, say, show } = window.lanstageStudio;
 const ASSETS = "/api/screen/assets";
 
 /** 412 MB: binary units, one decimal under 10, as the page's server-drawn sizes. */
@@ -48,7 +48,7 @@ if (storage) {
       // The share used; CSS keeps a sliver visible, so a little use never reads as none.
       const percent = Math.min(100, (s.used_bytes / s.quota_bytes) * 100);
       storage.querySelector("[role=meter]").setAttribute("aria-valuenow", percent.toFixed(1));
-      storage.querySelector(".canccu-studio-storage__fill").style.width = `${percent}%`;
+      storage.querySelector(".lanstage-studio-storage__fill").style.width = `${percent}%`;
       storage.hidden = false;
     })
     .catch(() => {});
@@ -95,7 +95,7 @@ if (drop) {
   const input = drop.querySelector("[data-upload-input]");
   const planBox = drop.querySelector("[data-upload-plan]");
   const list = drop.querySelector("[data-upload-list]");
-  const index = JSON.parse(document.getElementById("canccu-studio-assets")?.textContent || "{}");
+  const index = JSON.parse(document.getElementById("lanstage-studio-assets")?.textContent || "{}");
   let busy = false;
 
   /** Same-named assets per file, by `name-check` (at most 100 names a call). */
@@ -127,12 +127,12 @@ if (drop) {
     list.hidden = false;
     list.replaceChildren();
     const rows = files.map((file) => {
-      const status = el("span", { className: "canccu-small canccu-muted" }, say("upload.waiting"));
+      const status = el("span", { className: "lanstage-small lanstage-muted" }, say("upload.waiting"));
       const bar = el("progress", { max: 100, value: 0 });
       const row = el(
         "li",
         {},
-        el("span", { className: "canccu-studio-uploads__name" }, file.name),
+        el("span", { className: "lanstage-studio-uploads__name" }, file.name),
         bar,
         status,
       );
@@ -158,7 +158,7 @@ if (drop) {
         added += 1;
         status.textContent = say(target ? "upload.replaced" : "upload.added");
       } else {
-        row.classList.add("canccu-studio-uploads__refused");
+        row.classList.add("lanstage-studio-uploads__refused");
         status.textContent = refusal(r.status, r.data);
       }
     }
@@ -169,7 +169,7 @@ if (drop) {
     }
     const again = el(
       "button",
-      { type: "button", className: "canccu-button canccu-button--secondary canccu-button--sm" },
+      { type: "button", className: "lanstage-button lanstage-button--secondary lanstage-button--sm" },
       say("upload.show"),
     );
     again.addEventListener("click", () => location.reload());
@@ -188,14 +188,14 @@ if (drop) {
           row.append(
             el(
               "p",
-              { className: "canccu-small canccu-muted" },
+              { className: "lanstage-small lanstage-muted" },
               say(entry.reason === "batch" ? "upload.reason_batch" : "upload.reason_kind"),
             ),
           );
           return [row];
         }
         const pick = (choice) => {
-          const id = `canccu-studio-plan-${i}-${choice}`;
+          const id = `lanstage-studio-plan-${i}-${choice}`;
           const radio = el("input", {
             type: "radio",
             name: `plan-${i}`,
@@ -209,18 +209,18 @@ if (drop) {
           });
           return el(
             "label",
-            { className: "canccu-studio-choice", htmlFor: id },
+            { className: "lanstage-studio-choice", htmlFor: id },
             radio,
             say(choice === "keep" ? "upload.keep" : "upload.replace"),
           );
         };
         row.append(
-          el("div", { className: "canccu-studio-choices" }, pick("keep"), pick("replace")),
+          el("div", { className: "lanstage-studio-choices" }, pick("keep"), pick("replace")),
         );
         if (entry.eligible.length > 1 && (entry.choice === "replace" || entry.needsPick)) {
           const select = el(
             "select",
-            { className: "canccu-input", ariaLabel: say("upload.pick") },
+            { className: "lanstage-input", ariaLabel: say("upload.pick") },
             el("option", { value: "" }, say("upload.pick")),
           );
           for (const m of entry.eligible) {
@@ -235,15 +235,15 @@ if (drop) {
           });
           row.append(select);
           if (entry.needsPick)
-            row.append(el("p", { className: "canccu-small" }, say("upload.pick_one")));
+            row.append(el("p", { className: "lanstage-small" }, say("upload.pick_one")));
         }
         if (entry.onlyOneUsed)
           row.append(
-            el("p", { className: "canccu-small canccu-muted" }, say("upload.only_one_used")),
+            el("p", { className: "lanstage-small lanstage-muted" }, say("upload.only_one_used")),
           );
         return [row];
       });
-      const controls = el("div", { className: "canccu-cluster" });
+      const controls = el("div", { className: "lanstage-cluster" });
       if (rows.length > 1) {
         const all = el("input", { type: "checkbox", checked: state.choice === "replace" });
         all.addEventListener("change", () => {
@@ -252,14 +252,14 @@ if (drop) {
           draw();
         });
         controls.append(
-          el("label", { className: "canccu-field--check" }, all, " ", say("upload.replace_all")),
+          el("label", { className: "lanstage-field--check" }, all, " ", say("upload.replace_all")),
         );
       }
       const start = el(
         "button",
         {
           type: "button",
-          className: "canccu-button canccu-button--primary",
+          className: "lanstage-button lanstage-button--primary",
           disabled: plan.some((e) => e.needsPick),
         },
         say("upload.start"),
@@ -267,13 +267,13 @@ if (drop) {
       start.addEventListener("click", () => upload(files, plan));
       const cancel = el(
         "button",
-        { type: "button", className: "canccu-button canccu-button--ghost" },
+        { type: "button", className: "lanstage-button lanstage-button--ghost" },
         say("upload.cancel"),
       );
       cancel.addEventListener("click", () => (planBox.hidden = true));
       controls.append(start, cancel);
       planBox.replaceChildren(
-        el("ul", { className: "canccu-studio-plan__list" }, ...rows),
+        el("ul", { className: "lanstage-studio-plan__list" }, ...rows),
         controls,
       );
       planBox.hidden = false;
@@ -310,14 +310,14 @@ if (drop) {
     drop.addEventListener(type, (e) => {
       if (card(e)) return;
       e.preventDefault();
-      drop.classList.add("canccu-is-active");
+      drop.classList.add("lanstage-is-active");
     });
   }
-  drop.addEventListener("dragleave", () => drop.classList.remove("canccu-is-active"));
+  drop.addEventListener("dragleave", () => drop.classList.remove("lanstage-is-active"));
   drop.addEventListener("drop", (e) => {
     if (card(e)) return;
     e.preventDefault();
-    drop.classList.remove("canccu-is-active");
+    drop.classList.remove("lanstage-is-active");
     const files = e.dataTransfer?.files ?? [];
     // A link dragged in from a browser tab goes to the band's link field, for its title.
     const url = files.length === 0 ? e.dataTransfer?.getData("text/uri-list").split("\n")[0] : "";

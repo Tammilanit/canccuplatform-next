@@ -2,7 +2,7 @@
  * The 24-hour preview (contracts/games.md, The preview; O2): the event's kept minute counts
  * replayed through the surge rule with the settings the organiser is trying, before they save.
  */
-import { AdminUnavailable } from "@canccu/kit";
+import { AdminUnavailable } from "@lanstage/kit";
 import type { FastifyInstance } from "fastify";
 import { invalid } from "./errors.js";
 import { MODERATE, checkOn, crew } from "./http.js";

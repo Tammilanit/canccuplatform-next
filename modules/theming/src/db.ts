@@ -1,9 +1,9 @@
 /** Postgres access: every request's work runs in one tenant transaction as the theming app role. */
 import type pg from "pg";
-import { requireTenant, tenantTransaction, trackTransactions } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { requireTenant, tenantTransaction, trackTransactions } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 
-export const APP_ROLE = "canccu_theming_app";
+export const APP_ROLE = "lanstage_theming_app";
 
 export interface Db {
   /** Run `fn` in one transaction for the current tenant; RLS binds the app role it runs as. */

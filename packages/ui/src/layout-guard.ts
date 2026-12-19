@@ -13,7 +13,7 @@ export type LayoutCheck = "cut" | "outside" | "headings" | "padding" | "marks" |
 
 /**
  * The screens' type scale (#1030, docs/plans/issue-1030.md): every text in a box is one of these
- * sizes times the box's unit (`--canccu-u`): meta, heading and row, band, title, number, display.
+ * sizes times the box's unit (`--lanstage-u`): meta, heading and row, band, title, number, display.
  */
 export const TYPE_STEPS = [3.4, 4, 4.4, 5.5, 8, 16] as const;
 
@@ -29,11 +29,11 @@ export interface LayoutProblem {
 }
 
 /**
- * Every problem of the screen drawn in `doc` now. A box is a drawn region of `.canccu-layout` and
+ * Every problem of the screen drawn in `doc` now. A box is a drawn region of `.lanstage-layout` and
  * the widget it shows; content is its text, line by line, and its images.
  */
 export function layoutProblems(doc: Document = document): LayoutProblem[] {
-  const layout = doc.querySelector(".canccu-layout");
+  const layout = doc.querySelector(".lanstage-layout");
   if (layout === null) return [];
   const view = doc.defaultView;
   if (view === null) return [];
@@ -131,12 +131,12 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
    * a box its label is its heading (#1023, the Info box), and the hero draws a claim its own way.
    */
   const headingOf = (widget: Element, role: string) => {
-    const claim = widget.classList.contains("canccu-is-claim");
+    const claim = widget.classList.contains("lanstage-is-claim");
     if (claim && role === "hero") return null;
     const top = widget.getBoundingClientRect();
     const kinds = claim
-      ? ".canccu-widget__kicker"
-      : ".canccu-widget__title, .canccu-widget__heading, .canccu-widget__kicker";
+      ? ".lanstage-widget__kicker"
+      : ".lanstage-widget__title, .lanstage-widget__heading, .lanstage-widget__kicker";
     return (
       [...widget.querySelectorAll(kinds)].find(
         (h) => seen(h) && h.getBoundingClientRect().top < top.top + top.height / 3,
@@ -145,12 +145,12 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
   };
 
   const boxes: { id: string; name: string; region: Element; widget: Element }[] = [];
-  for (const region of layout.querySelectorAll(":scope > .canccu-region")) {
+  for (const region of layout.querySelectorAll(":scope > .lanstage-region")) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .canccu-widget.canccu-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("canccu-region--"))?.slice(15) ?? "";
-    const type = [...widget.classList].find((c) => c.startsWith("canccu-widget--"))?.slice(15);
+    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const heading = headingOf(widget, (region as HTMLElement).dataset.role ?? "");
     const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");
     boxes.push({ id, name, region, widget });
@@ -165,7 +165,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
 
   const marksOf = (widget: Element) => [
     ...widget.querySelectorAll(
-      ".canccu-rotation__bar, .canccu-rotation__dot, .canccu-rotation--ring, [role=progressbar], progress",
+      ".lanstage-rotation__bar, .lanstage-rotation__dot, .lanstage-rotation--ring, [role=progressbar], progress",
     ),
   ];
 
@@ -188,9 +188,9 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
     // large type over the background is no box), not in a hero claim drawn at hero size on purpose
     // (hero.css, tourney.css: no theme could fix it, #1256; a hero announcement steps on the scale)
     // or the hero's hot game (its frames' sizes, #1265), and only where the box has a unit.
-    const unit = parseFloat(css(box.widget).getPropertyValue("--canccu-u"));
-    const ownSize = role === "hero" && ((box.widget.classList.contains("canccu-is-claim") && /\bcanccu-widget--(sting|title_card|photo|qr|countdown|tournament)\b/.test(box.widget.className)) || box.widget.classList.contains("canccu-widget--hot_game")); // prettier-ignore
-    const scaled = !over && role !== "backdrop" && unit > 0 && !layout.classList.contains("canccu-layout--ambient") && !ownSize; // prettier-ignore
+    const unit = parseFloat(css(box.widget).getPropertyValue("--lanstage-u"));
+    const ownSize = role === "hero" && ((box.widget.classList.contains("lanstage-is-claim") && /\blanstage-widget--(sting|title_card|photo|qr|countdown|tournament)\b/.test(box.widget.className)) || box.widget.classList.contains("lanstage-widget--hot_game")); // prettier-ignore
+    const scaled = !over && role !== "backdrop" && unit > 0 && !layout.classList.contains("lanstage-layout--ambient") && !ownSize; // prettier-ignore
     let edgeHit: Element | undefined;
     // A list's items ending in "…": one nick too wide at the floor may (rule 7, #1088), no more.
     const dotted = new Map<Element, Element[]>();
@@ -207,7 +207,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
         add("scale", box, el, `its text is ${String(Math.round(px))} px, off the type scale (${STEPS.map((n) => String(Math.round(n * unit))).join(", ")} px)`); // prettier-ignore
       // A box's number at the display step: the large hero's (#1030 D6) and the milestone box's, a
       // celebration (#1248, r5-04), only; in any other box it outshouts the screen.
-      else if (scaled && el.classList.contains("canccu-widget__big") && Math.abs(px - (STEPS.at(-1) ?? 0) * unit) <= 0.5 && !box.widget.matches("[data-large], .canccu-widget--milestone")) // prettier-ignore
+      else if (scaled && el.classList.contains("lanstage-widget__big") && Math.abs(px - (STEPS.at(-1) ?? 0) * unit) <= 0.5 && !box.widget.matches("[data-large], .lanstage-widget--milestone")) // prettier-ignore
         add("scale", box, el, `its number is ${String(Math.round(px))} px, the display step, which only the large hero and the milestone box take`); // prettier-ignore
       // A glow cut into a rectangle by the text's own clip (#1088, r2-style.md: only ellipsized
       // text may clip): its blur reaches past the clip's padding box.
@@ -362,7 +362,7 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
  * ticker's crawl, a glow) is part of the screen. Closes over nothing, as `layoutProblems`.
  */
 export function screenStill(doc: Document = document): boolean {
-  if (doc.querySelector(".canccu-slot--in, .canccu-slot--out") !== null) return false;
+  if (doc.querySelector(".lanstage-slot--in, .lanstage-slot--out") !== null) return false;
   return doc.getAnimations().every((a) => {
     const t = a.effect?.getComputedTiming();
     return (

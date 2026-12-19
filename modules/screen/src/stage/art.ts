@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { request as httpRequest } from "node:http";
-import { tenantKey } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
 import sharp from "sharp";
 import { sniff } from "../assets/sniff.js";
 import type { Kv } from "../kv.js";

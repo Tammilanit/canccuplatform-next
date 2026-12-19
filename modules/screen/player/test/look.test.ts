@@ -19,7 +19,7 @@ const draw = (type: string, view: Record<string, unknown>): HTMLElement => {
   return box;
 };
 const textOf = (box: ParentNode, cls: string): string | undefined =>
-  box.querySelector(`.canccu-widget__${cls}`)?.textContent ?? undefined;
+  box.querySelector(`.lanstage-widget__${cls}`)?.textContent ?? undefined;
 
 describe("the built-in templates", () => {
   it("draws the logo beside the event's name and the zone's", () => {
@@ -47,7 +47,7 @@ describe("the built-in templates", () => {
     const items = [{ name: "Dinner", state: "now", starts_text: "18:00", ends_text: "19:15" }];
     const box = draw("agenda_now", { title: "Now and next", items });
     expect(box.textContent).not.toContain("Now and next");
-    expect(box.querySelector(".canccu-widget__heading")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__heading")).toBeNull();
     expect(textOf(box, "state")).toBe("now");
   });
 
@@ -87,14 +87,14 @@ describe("the built-in templates", () => {
     expect(textOf(box, "headline")).toBe("Grand final");
     // When and where it starts, and its delay as the badge; not its end (sheet 9).
     expect(textOf(box, "when")).toBe("18:30Stage+15 min");
-    expect(box.querySelector(".canccu-widget__delay--delayed")).not.toBeNull();
+    expect(box.querySelector(".lanstage-widget__delay--delayed")).not.toBeNull();
     expect(box.textContent).not.toContain("21:45");
-    const bar = box.querySelector<HTMLElement>(".canccu-widget__bar");
+    const bar = box.querySelector<HTMLElement>(".lanstage-widget__bar");
     expect(bar?.getAttribute("datetime")).toBe("2026-03-14T18:30:00Z");
     fillCountdowns(box, T0);
     // Half an hour of the hour the bar spans is left.
-    expect(bar?.style.getPropertyValue("--canccu-progress")).toBe("0.5");
-    expect(box.querySelector(".canccu-widget__big")?.textContent).toBe("00:30:00");
+    expect(bar?.style.getPropertyValue("--lanstage-progress")).toBe("0.5");
+    expect(box.querySelector(".lanstage-widget__big")?.textContent).toBe("00:30:00");
     expect(bar?.textContent).toBe("");
   });
 
@@ -112,8 +112,8 @@ describe("the built-in templates", () => {
       const box = draw("checkin_qr", view);
       fillCountdowns(box, T0);
       return box
-        .querySelector<HTMLElement>(".canccu-widget__bar")
-        ?.style.getPropertyValue("--canccu-progress");
+        .querySelector<HTMLElement>(".lanstage-widget__bar")
+        ?.style.getPropertyValue("--lanstage-progress");
     };
     // 12 s left of a 30 s period, 45 s of 60 s, 3 s of 15 s.
     expect(progress(code(30, 12))).toBe("0.6");
@@ -130,7 +130,7 @@ describe("the built-in templates", () => {
       valid_until: new Date(T0 + 100_000).toISOString(),
     });
     fillCountdowns(box, T0);
-    expect(box.querySelector(".canccu-widget__bar")?.textContent).toBe("");
+    expect(box.querySelector(".lanstage-widget__bar")?.textContent).toBe("");
   });
 
   it("draws no check-in bar when the code's period is unknown", () => {
@@ -141,7 +141,7 @@ describe("the built-in templates", () => {
       rotates_at: new Date(T0 + 12_000).toISOString(),
       valid_until: null,
     });
-    expect(box.querySelector(".canccu-widget__bar")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__bar")).toBeNull();
   });
 
   it("names what a claim brings: an announcement, a hot game", () => {
@@ -203,15 +203,15 @@ describe("the screen's own parts of the look", () => {
       widgets: [widget("logo", { url: null, name: "Demo Event" })],
     });
     const root = screen.draw(state([header]));
-    expect(root.querySelector(".canccu-widget__zone")?.textContent).toBe("Main hall");
+    expect(root.querySelector(".lanstage-widget__zone")?.textContent).toBe("Main hall");
   });
 
   it("names the zone only in the header, not in a logo elsewhere", () => {
     const logo = widget("logo", { url: null, name: "Demo Event" });
     const header = region("header", { widgets: [logo] });
     const root = new Screen(host).draw(state([header, region("rail", { widgets: [logo] })]));
-    expect(root.querySelectorAll(".canccu-widget__zone")).toHaveLength(1);
-    expect(root.querySelector(".canccu-region--rail .canccu-widget__zone")).toBeNull();
+    expect(root.querySelectorAll(".lanstage-widget__zone")).toHaveLength(1);
+    expect(root.querySelector(".lanstage-region--rail .lanstage-widget__zone")).toBeNull();
   });
 
   it("names the zone in the header when the theme has no logo", () => {
@@ -221,7 +221,7 @@ describe("the screen's own parts of the look", () => {
     const s = state([region("header", { widgets: [] })]);
     expect(s.theme.logo_url).toBeNull();
     const root = screen.draw(s);
-    expect(root.querySelector(".canccu-widget--logo .canccu-widget__zone")?.textContent).toBe(
+    expect(root.querySelector(".lanstage-widget--logo .lanstage-widget__zone")?.textContent).toBe(
       "Main hall",
     );
   });
@@ -234,21 +234,21 @@ describe("the screen's own parts of the look", () => {
     }); // prettier-ignore
     vi.setSystemTime(T0 + 14_000);
     const root = screen.draw(state([hero]));
-    const rotation = root.querySelector<HTMLElement>(".canccu-region--hero .canccu-rotation");
-    const dots = rotation?.querySelectorAll(".canccu-rotation__dot") ?? [];
+    const rotation = root.querySelector<HTMLElement>(".lanstage-region--hero .lanstage-rotation");
+    const dots = rotation?.querySelectorAll(".lanstage-rotation__dot") ?? [];
     expect(dots).toHaveLength(3);
-    expect([...dots].map((d) => d.classList.contains("canccu-is-active"))).toEqual([
+    expect([...dots].map((d) => d.classList.contains("lanstage-is-active"))).toEqual([
       false,
       true,
       false,
     ]);
-    expect(rotation?.style.getPropertyValue("--canccu-progress")).toBe("0.4");
+    expect(rotation?.style.getPropertyValue("--lanstage-progress")).toBe("0.4");
   });
 
   it("draws no rotation marks for a region that shows one thing", () => {
     const screen = new Screen(host);
     const root = screen.draw(state([region("hero")]));
-    expect(root.querySelector(".canccu-rotation")).toBeNull();
+    expect(root.querySelector(".lanstage-rotation")).toBeNull();
   });
 
   it('says "Next on stage" only on the idle next countdown, not on any countdown', () => {
@@ -256,7 +256,7 @@ describe("the screen's own parts of the look", () => {
     expect(textOf(draw("countdown", next), "kicker")).toBeUndefined();
     const idle = region("hero", { widgets: [], idle: "next", idle_view: { widget: "countdown", view: { ...next, qr: null, stale: false, empty: false } } }); // prettier-ignore
     const root = new Screen(host).draw(state([idle]));
-    expect(root.querySelector(".canccu-widget__kicker")?.textContent).toBe("Next on stage");
+    expect(root.querySelector(".lanstage-widget__kicker")?.textContent).toBe("Next on stage");
   });
 
   describe("the hero and the rail as one", () => {
@@ -271,9 +271,9 @@ describe("the screen's own parts of the look", () => {
     it("says when and where the hero's item starts, with its delay, and leaves it off the rail", () => {
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows })] });
       const root = new Screen(host).draw(state([hero, rail]));
-      const when = root.querySelector(".canccu-region--hero .canccu-widget__when");
+      const when = root.querySelector(".lanstage-region--hero .lanstage-widget__when");
       expect(when?.textContent).toBe("19:30Stage+15 min");
-      const names = [...root.querySelectorAll(".canccu-region--rail .canccu-widget__name")];
+      const names = [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")];
       expect(names.map((n) => n.textContent)).toEqual(["Dinner"]);
     });
 
@@ -285,14 +285,14 @@ describe("the screen's own parts of the look", () => {
       // The countdown's turn in the rail's rotation.
       vi.setSystemTime(T0 + 12_000);
       const root = new Screen(host).draw(state([hero, rail]));
-      expect(root.querySelector(".canccu-region--rail .canccu-widget--countdown")).toBeNull();
-      expect(root.querySelector(".canccu-region--rail .canccu-widget__name")?.textContent).toBe(
+      expect(root.querySelector(".lanstage-region--rail .lanstage-widget--countdown")).toBeNull();
+      expect(root.querySelector(".lanstage-region--rail .lanstage-widget__name")?.textContent).toBe(
         "Dinner",
       );
       // The hero still finds its item's place in the run of show the rail is not showing.
       vi.setSystemTime(T0 + 2_000);
       const other = new Screen(host).draw(state([hero, { ...rail, order: [1] }]));
-      expect(other.querySelector(".canccu-region--hero .canccu-widget__where")?.textContent).toBe(
+      expect(other.querySelector(".lanstage-region--hero .lanstage-widget__where")?.textContent).toBe(
         "Stage",
       );
     });
@@ -301,13 +301,13 @@ describe("the screen's own parts of the look", () => {
       const only = rows.slice(1);
       const rail = region("rail", { widgets: [widget("agenda_now", { items: only })] });
       const root = new Screen(host).draw(state([hero, rail]));
-      const box = root.querySelector(".canccu-region--rail");
-      expect(box?.querySelector(".canccu-widget--agenda_now")).toBeNull();
-      expect(box?.querySelector(".canccu-widget--logo")).not.toBeNull();
+      const box = root.querySelector(".lanstage-region--rail");
+      expect(box?.querySelector(".lanstage-widget--agenda_now")).toBeNull();
+      expect(box?.querySelector(".lanstage-widget--logo")).not.toBeNull();
       // The event's card, not a second header: the zone is the header's alone.
-      expect(box?.querySelector(".canccu-widget__zone")).toBeNull();
+      expect(box?.querySelector(".lanstage-widget__zone")).toBeNull();
       // The hero still takes its item's place and delay from the row the rail leaves out.
-      expect(root.querySelector(".canccu-region--hero .canccu-widget__when")?.textContent).toBe(
+      expect(root.querySelector(".lanstage-region--hero .lanstage-widget__when")?.textContent).toBe(
         "19:30Stage+15 min",
       );
     });
@@ -329,9 +329,9 @@ describe("the screen's own parts of the look", () => {
       };
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows })], claim });
       const root = new Screen(host).draw(state([hero, rail]));
-      const box = root.querySelector(".canccu-region--rail");
-      expect(box?.querySelector(".canccu-widget--countdown")).not.toBeNull();
-      expect(box?.querySelector(".canccu-widget--agenda_now")).toBeNull();
+      const box = root.querySelector(".lanstage-region--rail");
+      expect(box?.querySelector(".lanstage-widget--countdown")).not.toBeNull();
+      expect(box?.querySelector(".lanstage-widget--agenda_now")).toBeNull();
     });
 
     // #397: `later` is what comes after next, so the rail's Next is the item after the hero's.
@@ -340,33 +340,33 @@ describe("the screen's own parts of the look", () => {
     it("shows the item after the hero's as the rail's Next, with its delay", () => {
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows, later: [final] })] }); // prettier-ignore
       const root = new Screen(host).draw(state([hero, rail]));
-      const box = root.querySelector(".canccu-region--rail");
-      const names = [...(box?.querySelectorAll(".canccu-widget__name") ?? [])];
+      const box = root.querySelector(".lanstage-region--rail");
+      const names = [...(box?.querySelectorAll(".lanstage-widget__name") ?? [])];
       expect(names.map((n) => n.textContent)).toEqual(["Dinner", "Final"]);
-      const after = box?.querySelectorAll(".canccu-widget__row")[1];
-      expect(after?.classList).toContain("canccu-widget__row--delayed");
-      expect(after?.querySelector(".canccu-widget__delay")?.textContent).toBe("+10 min");
+      const after = box?.querySelectorAll(".lanstage-widget__row")[1];
+      expect(after?.classList).toContain("lanstage-widget__row--delayed");
+      expect(after?.querySelector(".lanstage-widget__delay")?.textContent).toBe("+10 min");
     });
 
     it("fills the rail with the item after next when the hero takes its only row", () => {
       const only = rows.slice(1);
       const rail = region("rail", { widgets: [widget("agenda_now", { items: only, later: [final] })] }); // prettier-ignore
       const root = new Screen(host).draw(state([hero, rail]));
-      const names = [...root.querySelectorAll(".canccu-region--rail .canccu-widget__name")];
+      const names = [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")];
       expect(names.map((n) => n.textContent)).toEqual(["Final"]);
     });
 
     it("puts `later` after the rail's own rows when the hero shows something else", () => {
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows, later: [final] })] }); // prettier-ignore
       const root = new Screen(host).draw(state([region("hero"), rail]));
-      const names = [...root.querySelectorAll(".canccu-region--rail .canccu-widget__name")];
+      const names = [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")];
       expect(names.map((n) => n.textContent)).toEqual(["Dinner", "Semis", "Final"]);
     });
 
     it("keeps the rail whole when the hero shows something else", () => {
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows })] });
       const root = new Screen(host).draw(state([region("hero"), rail]));
-      expect(root.querySelectorAll(".canccu-region--rail .canccu-widget__name")).toHaveLength(2);
+      expect(root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")).toHaveLength(2);
     });
   });
 
@@ -387,8 +387,8 @@ describe("the screen's own parts of the look", () => {
       expires_at: null,
     };
     const root = screen.draw(state([region("rail", { claim })]));
-    expect(root.querySelector(".canccu-region--rail .canccu-widget")?.classList).toContain(
-      "canccu-is-claim",
+    expect(root.querySelector(".lanstage-region--rail .lanstage-widget")?.classList).toContain(
+      "lanstage-is-claim",
     );
   });
 });

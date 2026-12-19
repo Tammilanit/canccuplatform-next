@@ -3,7 +3,7 @@
  * files (plan issue-185 D7, D9; contracts/theming.md, Draft, preview, publish).
  */
 import { describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, code, get, send } from "./helpers.js";
@@ -65,7 +65,7 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       }
     });
 
-    it("show the current theme without canccu_theme=draft", async () => {
+    it("show the current theme without lanstage_theme=draft", async () => {
       await terminal();
       const res = await as("/theming/studio/preview/screen");
       const current = await get(t.h, "/api/theming/current");
@@ -76,13 +76,13 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         "/theming/studio/static/preview.css",
         theme.tokens_css_url,
       ]);
-      expect(res.body).toContain("canccu-surface--screen");
+      expect(res.body).toContain("lanstage-surface--screen");
     });
 
-    it("show the draft with canccu_theme=draft: its tokens, its CSS and its logo", async () => {
+    it("show the draft with lanstage_theme=draft: its tokens, its CSS and its logo", async () => {
       const draft = await terminal();
       const v = draft.draft_version;
-      const res = await as(`/theming/studio/preview/screen?canccu_theme=draft&v=${v}`);
+      const res = await as(`/theming/studio/preview/screen?lanstage_theme=draft&v=${v}`);
       expect(links(res.body)).toEqual([
         "/theming/studio/static/ui.css",
         "/theming/current/tokens.css",
@@ -91,22 +91,22 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         `/theming/studio/draft/theme.css?v=${v}`,
       ]);
       expect(res.body).toMatch(
-        /class="canccu-header__logo" src="\/theming\/draft\/[0-9a-f]{64}\.svg"/,
+        /class="lanstage-header__logo" src="\/theming\/draft\/[0-9a-f]{64}\.svg"/,
       );
-      expect(res.body).toContain("canccu-layout");
-      expect(res.body).toContain("canccu-widget");
+      expect(res.body).toContain("lanstage-layout");
+      expect(res.body).toContain("lanstage-widget");
     });
 
-    it("show the current theme for canccu_theme=draft while there is no draft", async () => {
-      const res = await as("/theming/studio/preview/hub?canccu_theme=draft&v=3");
+    it("show the current theme for lanstage_theme=draft while there is no draft", async () => {
+      const res = await as("/theming/studio/preview/hub?lanstage_theme=draft&v=3");
       expect(links(res.body).some((l) => l.startsWith("/theming/studio/draft/"))).toBe(false);
-      expect(res.body).toContain("canccu-surface--hub");
+      expect(res.body).toContain("lanstage-surface--hub");
     });
 
     it("draw the organiser pages as they are: the shell with the draft's admin tokens", async () => {
       const draft = await terminal();
       const v = draft.draft_version;
-      const res = await as(`/theming/studio/preview/admin?canccu_theme=draft&v=${v}`);
+      const res = await as(`/theming/studio/preview/admin?lanstage_theme=draft&v=${v}`);
       // Every organiser page links the event's admin tokens (#432), so the preview does, the
       // draft's after the current ones.
       expect(links(res.body)).toEqual([
@@ -115,21 +115,21 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         "/theming/studio/static/preview.css",
         `/theming/studio/draft/admin-tokens.css?v=${v}`,
       ]);
-      expect(res.body).toContain("canccu-surface--admin");
-      expect(res.body).toContain('class="canccu-header"');
-      expect(res.body).toContain('class="canccu-tabs"');
+      expect(res.body).toContain("lanstage-surface--admin");
+      expect(res.body).toContain('class="lanstage-header"');
+      expect(res.body).toContain('class="lanstage-tabs"');
     });
 
     it("draw the hub's Now card without a badge that means nothing", async () => {
       const res = await as("/theming/studio/preview/hub");
-      expect(res.body).not.toContain("canccu-badge--ok");
-      expect(res.body).toContain("canccu-badge--late");
+      expect(res.body).not.toContain("lanstage-badge--ok");
+      expect(res.body).toContain("lanstage-badge--late");
       expect(res.body).toContain("Turn on alerts");
     });
 
     it("draw the Discord card in the embed colour, the primary's unless the brand sets one", async () => {
       const draft = await t.fresh();
-      let res = await as("/theming/studio/preview/discord?canccu_theme=draft");
+      let res = await as("/theming/studio/preview/discord?lanstage_theme=draft");
       expect(res.body).toContain('fill="#3b82f6"');
       res = await send(t.h, "PUT", "/api/theming/draft/brand", {
         draft_version: draft.draft_version,
@@ -139,10 +139,10 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         embed_color: "#12ab34",
       });
       expect(res.statusCode).toBe(200);
-      res = await as("/theming/studio/preview/discord?canccu_theme=draft");
+      res = await as("/theming/studio/preview/discord?lanstage_theme=draft");
       expect(res.body).toContain('fill="#12ab34"');
       // A whole embed: who posts it, the message and its text, as the bot sends it.
-      expect(res.body).toContain('class="canccu-preview-discord__author"');
+      expect(res.body).toContain('class="lanstage-preview-discord__author"');
       expect(res.body).toContain("Dinner is 15 min late");
     });
   });
@@ -162,7 +162,7 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       expect(tokens.headers["content-type"]).toMatch(/^text\/css/);
       expect(tokens.headers["cache-control"]).toBe("no-store");
       expect(tokens.headers["x-content-type-options"]).toBe("nosniff");
-      expect(tokens.body).toContain("--canccu-color-background: #f8fafc;");
+      expect(tokens.body).toContain("--lanstage-color-background: #f8fafc;");
       const admin = await as("/theming/studio/draft/admin-tokens.css");
       expect(admin.body).toContain(":root");
     });
@@ -173,13 +173,13 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       res = await t.put(
         "css/a.css",
         res.json<DraftBody>().draft_version,
-        Buffer.from(".canccu-page { background: url(images/bg.png); }"),
+        Buffer.from(".lanstage-page { background: url(images/bg.png); }"),
       );
       expect(res.statusCode).toBe(200);
       await listCss("css/a.css");
       const css = await as("/theming/studio/draft/theme.css");
       expect(css.statusCode).toBe(200);
-      expect(css.body).toContain("@layer canccu-theme");
+      expect(css.body).toContain("@layer lanstage-theme");
       expect(css.body).toMatch(/url\("?\/theming\/draft\/[0-9a-f]{64}\.png"?\)/);
       expect(css.body).not.toContain("/theming/a/");
     });
@@ -250,7 +250,7 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         expect(res.headers["content-type"]).toMatch(new RegExp(`^${type}`));
         expect(res.headers["x-content-type-options"]).toBe("nosniff");
       }
-      expect((await as("/theming/studio/static/ui.css", "")).body).toContain("@layer canccu-base");
+      expect((await as("/theming/studio/static/ui.css", "")).body).toContain("@layer lanstage-base");
       expect((await as("/theming/studio/static/../package.json", "")).statusCode).toBe(404);
       expect((await as("/theming/studio/static/other.js", "")).statusCode).toBe(404);
       for (const name of ["constructor", "toString", "hasOwnProperty"]) {
@@ -260,14 +260,14 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
 
     it("keep the preview's own rules under the theme's layer", async () => {
       const css = (await as("/theming/studio/static/preview.css", "")).body;
-      expect(css.trim()).toMatch(/^(\/\*[\s\S]*?\*\/\s*)?@layer canccu-base \{[\s\S]*\}$/);
+      expect(css.trim()).toMatch(/^(\/\*[\s\S]*?\*\/\s*)?@layer lanstage-base \{[\s\S]*\}$/);
     });
   });
 
   it("shows no logo for a draft without one", async () => {
     const draft = await t.fresh();
     await t.put("images/x.png", draft.draft_version, await png());
-    const res = await as("/theming/studio/preview/hub?canccu_theme=draft");
-    expect(res.body).not.toContain("canccu-header__logo");
+    const res = await as("/theming/studio/preview/hub?lanstage_theme=draft");
+    expect(res.body).not.toContain("lanstage-header__logo");
   });
 });

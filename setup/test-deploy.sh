@@ -12,7 +12,7 @@ stubs=$scratch/stubs; mkdir -p "$stubs/bin"
 cat > "$stubs/bin/docker" <<'STUB'
 #!/bin/sh
 S=$STUB; echo "docker $*" >> "$S/log"
-mod() { m=${1##*/}; m=${m%:*}; m=${m#canccuplatform-}; echo "$m"; }
+mod() { m=${1##*/}; m=${m%:*}; m=${m#lanstage-}; echo "$m"; }
 case "$1" in
   info) exit 0 ;;
   pull) [ ! -e "$S/pull_fail" ] || { cat "$S/pull_fail" >&2; exit 1; }
@@ -25,7 +25,7 @@ case "$1" in
     case "$2" in
       rm) exit 0 ;;
       inspect) case "$5" in
-        canccuplatform-*) [ -e "$S/live_$(mod "$5")" ] && cat "$S/live_$(mod "$5")" ;;
+        lanstage-*) [ -e "$S/live_$(mod "$5")" ] && cat "$S/live_$(mod "$5")" ;;
         *) case "$4" in *revision*) cat "$S/rev" ;; *) cat "$S/remote_$(mod "$5")" ;; esac ;;
       esac ;;
     esac ;;
@@ -34,7 +34,7 @@ case "$1" in
       *" exec -T "*" dev-"*) [ ! -e "$S/seed_fail" ] || { echo "refused: seed stub" >&2; exit 1; } ;;
       *" logs "*) cat "$S/logs_$last" 2>/dev/null ;; *" up "*) if [ -e "$S/up_kill" ]; then rm "$S/up_kill"; kill -TERM "$PPID"; fi; exit "$(cat "$S/up_rc")" ;; *" ps "*) echo "c_$last" ;; esac ;;
   inspect) case "$3" in
-      *NetworkMode*) if [ -e "$S/sockonly_${4#c_}" ]; then echo none; else echo canccuplatform_default; fi ;;
+      *NetworkMode*) if [ -e "$S/sockonly_${4#c_}" ]; then echo none; else echo lanstage_default; fi ;;
       *Health*) cat "$S/health_${4#c_}" 2>/dev/null || echo healthy ;;
       *) cat "$S/live_${4#c_}" ;;
     esac ;;
@@ -78,7 +78,7 @@ printf '#!/bin/sh\nif [ "$*" = "-u +%%FT%%H" ]; then cat "$STUB/hour"; else exec
 chmod +x "$stubs/bin/"* "$stubs/firewall"
 old=1111111111111111111111111111111111111111; new=2222222222222222222222222222222222222222
 # the secrets an installed host has; without them deploy fills them (#1146)
-keys='CANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\nCANCCU_SERVICE_KEY=k\n'
+keys='LANSTAGE_SECRETS_KEY=1:k\nLANSTAGE_NOTIFY_VAPID_PRIVATE_KEY=k\nLANSTAGE_BOT_ADMIN_KEY=k\nLANSTAGE_SERVICE_KEY=k\n'
 # fresh [ENV]: reset the stub state: the checkout is at $old, the registry has images built from $new
 fresh() {
   st=$(mktemp -d "$scratch/st.XXXXXX"); mkdir "$st/state" "$st/vol"
@@ -86,9 +86,9 @@ fresh() {
   echo 0 > "$st/up_rc"; echo 0 > "$st/fw_rc"; echo 2026-11-21T10 > "$st/hour"; : > "$st/log"
   for m in hello admin; do echo "sha256:old$m" > "$st/live_$m"; echo "sha256:new$m" > "$st/remote_$m"; done
   # shellcheck disable=SC2034  # read by logged and notlogged in setup/test.sh
-  stub=$st; denv=$(envfile "CANCCU_VERSION=dev\nCANCCU_DEPLOY_GITHUB_TOKEN=test-token\n$keys${1:-}")
+  stub=$st; denv=$(envfile "LANSTAGE_VERSION=dev\nLANSTAGE_DEPLOY_GITHUB_TOKEN=test-token\n$keys${1:-}")
 }
-dep() { exits "$1" "$2" env STUB="$st" DOCKER_CONFIG="$st/dockercfg" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" CANCCU_DEPLOY_STATE="$st/state" CANCCU_DEPLOY_FIREWALL="$stubs/firewall" CANCCU_DEPLOY_WAIT=1 setup/deploy; }
+dep() { exits "$1" "$2" env STUB="$st" DOCKER_CONFIG="$st/dockercfg" PATH="$stubs/bin:$PATH" LANSTAGE_ENV_FILE="$denv" LANSTAGE_DEPLOY_STATE="$st/state" LANSTAGE_DEPLOY_FIREWALL="$stubs/firewall" LANSTAGE_DEPLOY_WAIT=1 setup/deploy; }
 # status NAME ERE...: the status file in the state directory and the copy in the stack's volume
 # both match every ERE
 status() {
@@ -100,7 +100,7 @@ status() {
 }
 issues() { if [ "$( { wc -l < "$st/issues"; } 2>/dev/null || echo 0)" = "$2" ]; then pass "$1"; else bad "$1 (want $2 issues)" "$(cat "$st/issues" 2>/dev/null)"; fi; }
 
-fresh 'CANCCU_VERSION=v0.1.0\n'; echo '{}' > "$st/state/status.json"; echo '{}' > "$st/vol/status.json"
+fresh 'LANSTAGE_VERSION=v0.1.0\n'; echo '{}' > "$st/state/status.json"; echo '{}' > "$st/vol/status.json"
 dep "deploy does nothing unless the platform version is dev" 0
 if [ ! -e "$st/state/status.json" ] && [ ! -e "$st/vol/status.json" ]; then pass "deploy removes the status file when auto-deploy is off"; else bad "deploy removes the status file when auto-deploy is off"; fi
 has "deploy says auto-deploy is off" "not dev"
@@ -157,7 +157,7 @@ fresh; touch "$st/caddy_stale"; dep "deploy while caddy runs an older Caddyfile 
 logged "deploy recreates caddy whenever its running Caddyfile differs" "force-recreate caddy"
 if [ "$(grep -n 'force-recreate caddy' "$st/log" | head -1 | cut -d: -f1)" -lt "$(grep -n 'curl .*/health' "$st/log" | head -1 | cut -d: -f1)" ]
 then pass "caddy is recreated before the health checks"; else bad "caddy is recreated before the health checks" "$(cat "$st/log")"; fi
-fresh; touch "$st/bad_sha256:newhello" "$st/bad_sha256:oldhello"; echo "FATAL: password authentication failed for user canccu_app" > "$st/logs_admin"
+fresh; touch "$st/bad_sha256:newhello" "$st/bad_sha256:oldhello"; echo "FATAL: password authentication failed for user lanstage_app" > "$st/logs_admin"
 dep "a failed deploy whose previous version cannot start on the database" 1
 has "the rollback says the previous version cannot start on the current database" "ROLLBACK FAILED.*admin cannot start on the current database"
 if grep -q 'cannot start on the current database' "$st/issues"; then pass "the issue names the database as the rollback's problem"; else bad "the issue names the database as the rollback's problem" "$(cat "$st/issues")"; fi
@@ -198,8 +198,8 @@ issues "a resumed healthy deploy opens no issue" 0
 fresh; echo 1 > "$st/up_rc"; dep "deploy whose containers do not become healthy" 1
 issues "an unhealthy stack opens an issue" 1
 
-fresh 'CANCCU_DEPLOY_GITHUB_TOKEN=\n'; touch "$st/bad_sha256:newhello"; dep "a failed deploy without a token" 1
-has "deploy says it cannot open an issue without a token" "CANCCU_DEPLOY_GITHUB_TOKEN"
+fresh 'LANSTAGE_DEPLOY_GITHUB_TOKEN=\n'; touch "$st/bad_sha256:newhello"; dep "a failed deploy without a token" 1
+has "deploy says it cannot open an issue without a token" "LANSTAGE_DEPLOY_GITHUB_TOKEN"
 if [ "$(cat "$st/head")" = "$old" ]; then pass "a failed deploy without a token still rolls back"; else bad "a failed deploy without a token still rolls back"; fi
 
 fresh; echo " M modules/hello/src/x.ts" > "$st/dirty"; dep "deploy refuses a checkout with local changes" 2
@@ -254,26 +254,26 @@ status "a rolled-back deploy is a failure and names the commit the host still ru
 dep "the held deploy on the next run" 1
 status "holding a failed deploy keeps counting failures" '"failures":2' '"error":"[^"]*holding'
 fresh; touch "$st/no_volume"; dep "deploy without the stack's status volume" 0
-has "deploy says it could not hand the status to the stack" "warning: .*canccuplatform_deploy-status"
+has "deploy says it could not hand the status to the stack" "warning: .*lanstage_deploy-status"
 if [ -s "$st/state/status.json" ]; then pass "deploy still writes the status file in its state directory"; else bad "deploy still writes the status file in its state directory"; fi
-fresh "CANCCU_DEPLOY_IMAGES='registry.example.org/canccu'\n"; dep "deploy with a quoted CANCCU_DEPLOY_IMAGES" 0
-logged "deploy reads quoted values from deploy/.env" "docker pull -q registry.example.org/canccu/hello:dev"
-if docker compose -f deploy/compose.yml config 2>/dev/null | grep -q 'name: canccuplatform_deploy-status' \
-  && docker compose -f deploy/compose.yml config --format json 2>/dev/null | jq -e '.services.hello.volumes[] | select(.source == "deploy-status" and .target == "/run/canccu-deploy" and .read_only)' >/dev/null && grep -q 'CANCCU_DEPLOY_STATUS_FILE: /run/canccu-deploy/status.json' deploy/compose.yml
+fresh "LANSTAGE_DEPLOY_IMAGES='registry.example.org/lanstage'\n"; dep "deploy with a quoted LANSTAGE_DEPLOY_IMAGES" 0
+logged "deploy reads quoted values from deploy/.env" "docker pull -q registry.example.org/lanstage/hello:dev"
+if docker compose -f deploy/compose.yml config 2>/dev/null | grep -q 'name: lanstage_deploy-status' \
+  && docker compose -f deploy/compose.yml config --format json 2>/dev/null | jq -e '.services.hello.volumes[] | select(.source == "deploy-status" and .target == "/run/lanstage-deploy" and .read_only)' >/dev/null && grep -q 'LANSTAGE_DEPLOY_STATUS_FILE: /run/lanstage-deploy/status.json' deploy/compose.yml
 then pass "the stack mounts the volume deploy writes the status to into hello, read-only"
 else bad "the stack mounts the volume deploy writes the status to into hello, read-only"; fi
 
 # The dev server's demo event (#709): its hostnames and the demo profile, after a healthy deploy.
-seeds='compose --env-file [^ ]+ -f deploy/compose.yml exec -T admin python -m canccu_admin dev-seed$'
-names='compose --env-file [^ ]+ -f deploy/compose.yml exec -T tenants python -m canccu_tenants dev-hostnames'
-fresh 'CANCCU_DEV_HOSTNAMES="devbox.lan, devbox.tail0.example.test"\n'; dep "deploy with dev hostnames" 0
+seeds='compose --env-file [^ ]+ -f deploy/compose.yml exec -T admin python -m lanstage_admin dev-seed$'
+names='compose --env-file [^ ]+ -f deploy/compose.yml exec -T tenants python -m lanstage_tenants dev-hostnames'
+fresh 'LANSTAGE_DEV_HOSTNAMES="devbox.lan, devbox.tail0.example.test"\n'; dep "deploy with dev hostnames" 0
 logged "deploy gives the demo event the dev hostnames, in order" "$names devbox.lan devbox.tail0.example.test$"
 logged "deploy loads the demo profile into the demo event" "$seeds"
 # Then the demo content (#715), agenda before Moments, which looks up the run of show's raffle.
 order=$(grep -Eo 'exec -T (admin|agenda|pizza|moments|screen) ' "$st/log" | awk '{print $3}' | paste -sd' ')
 if [ "$order" = "admin agenda pizza moments screen" ]; then pass "deploy seeds the run of show, the food, Moments and the screens after the demo profile, in order"
 else bad "deploy seeds the run of show, the food, Moments and the screens after the demo profile, in order" "$(cat "$st/log")"; fi
-logged "deploy seeds the run of show" 'exec -T agenda python -m canccu_agenda dev-seed$'
+logged "deploy seeds the run of show" 'exec -T agenda python -m lanstage_agenda dev-seed$'
 logged "deploy seeds the food" 'exec -T pizza node dist/dev-seed-cli.js$'
 logged "deploy seeds Moments" 'exec -T moments node dist/dev-seed-cli.js$'
 logged "deploy seeds the screens' photos, loop and ticker lines (#788)" 'exec -T screen node dist/dev-seed-cli.js$'
@@ -281,41 +281,41 @@ logged "deploy seeds the screens' photos, loop and ticker lines (#788)" 'exec -T
 notlogged "an up-to-date run seeds nothing again" "dev-hostnames|dev-seed"
 echo 2026-11-21T11 > "$st/hour"; dep "the next run, an hour later" 0
 logged "deploy seeds again each hour, so the run of show and the demo order stay current" "$seeds"
-denv=$(envfile "CANCCU_VERSION=dev\nCANCCU_DEV_HOSTNAMES=devbox.lan\n$keys"); dep "a run after the dev hostnames changed" 0
+denv=$(envfile "LANSTAGE_VERSION=dev\nLANSTAGE_DEV_HOSTNAMES=devbox.lan\n$keys"); dep "a run after the dev hostnames changed" 0
 logged "deploy seeds again when the dev hostnames change" "$names devbox.lan$"
 fresh; dep "deploy without dev hostnames" 0
 notlogged "deploy names no hostnames when none are set" "dev-hostnames"
 logged "deploy still loads the demo profile (IP mode serves it)" "$seeds"
-fresh 'CANCCU_DEV_HOSTNAMES=devbox.lan\n'; touch "$st/seed_fail"; dep "a deploy whose seed fails stays deployed" 0
+fresh 'LANSTAGE_DEV_HOSTNAMES=devbox.lan\n'; touch "$st/seed_fail"; dep "a deploy whose seed fails stays deployed" 0
 has "deploy warns that the seed failed" "warning: .*dev seed"
 : > "$st/log"; rm "$st/seed_fail"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"; dep "the next run after a failed seed" 0
 logged "a failed seed is retried on the next run" "$seeds"
-fresh 'CANCCU_DEV_HOSTNAMES=devbox.lan\n'; touch "$st/bad_sha256:newhello"; dep "a failed deploy" 1
+fresh 'LANSTAGE_DEV_HOSTNAMES=devbox.lan\n'; touch "$st/bad_sha256:newhello"; dep "a failed deploy" 1
 notlogged "a failed deploy seeds nothing" "dev-hostnames|dev-seed"
-fresh 'CANCCU_VERSION=v0.1.0\nCANCCU_DEV_HOSTNAMES=devbox.lan\n'; dep "deploy outside dev mode" 0
+fresh 'LANSTAGE_VERSION=v0.1.0\nLANSTAGE_DEV_HOSTNAMES=devbox.lan\n'; dep "deploy outside dev mode" 0
 notlogged "nothing is seeded outside dev mode" "dev-hostnames|dev-seed"
 
 # Secrets added to the stack after a host's install (#1146): deploy fills the empty or missing ones
 # as install does, never a set one, and recreates every service at once after a new service key.
-dry() { exits "$1" 0 env STUB="$st" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" setup/deploy --dry-run; }
-fresh; denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_SERVICE_KEY=\n'); cp "$denv" "$st/env.before"; chmod 644 "$denv"
+dry() { exits "$1" 0 env STUB="$st" PATH="$stubs/bin:$PATH" LANSTAGE_ENV_FILE="$denv" setup/deploy --dry-run; }
+fresh; denv=$(envfile 'LANSTAGE_VERSION=dev\nLANSTAGE_SERVICE_KEY=\n'); cp "$denv" "$st/env.before"; chmod 644 "$denv"
 dry "deploy --dry-run on an env file without secrets"
-for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY CANCCU_SERVICE_KEY; do
+for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY LANSTAGE_SERVICE_KEY; do
   has "deploy --dry-run names $n, which it would fill" "would generate $n in $denv"
 done
 if cmp -s "$denv" "$st/env.before"; then pass "deploy --dry-run changes nothing"; else bad "deploy --dry-run changes nothing" "$(cat "$denv")"; fi
 dep "deploy on an env file without secrets" 0
-if [ "$(grep -c '^CANCCU_SERVICE_KEY=' "$denv")" = 1 ] && grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
-then pass "deploy writes one 64-hex CANCCU_SERVICE_KEY"; else bad "deploy writes one 64-hex CANCCU_SERVICE_KEY" "$(cat "$denv")"; fi
-for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY; do
+if [ "$(grep -c '^LANSTAGE_SERVICE_KEY=' "$denv")" = 1 ] && grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
+then pass "deploy writes one 64-hex LANSTAGE_SERVICE_KEY"; else bad "deploy writes one 64-hex LANSTAGE_SERVICE_KEY" "$(cat "$denv")"; fi
+for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY; do
   if [ "$(grep -cE "^$n=.+" "$denv")" = 1 ]; then pass "deploy fills a missing $n"; else bad "deploy fills a missing $n" "$(cat "$denv")"; fi
 done
 if [ "$(stat -c %a "$denv")" = 600 ]; then pass "deploy leaves the env file readable by its owner only"; else bad "deploy leaves the env file readable by its owner only" "$(stat -c %a "$denv")"; fi
-skey=$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")
+skey=$(sed -n 's/^LANSTAGE_SERVICE_KEY=//p' "$denv")
 hasnt "deploy never prints a generated secret" "${skey:-no key}"
 logged "a new service key recreates the whole stack at once" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans --force-recreate$"
 : > "$st/log"; dep "deploy again after it filled the secrets" 0
-if [ "$(sed -n 's/^CANCCU_SERVICE_KEY=//p' "$denv")" = "$skey" ]; then pass "a second deploy keeps the generated service key"
+if [ "$(sed -n 's/^LANSTAGE_SERVICE_KEY=//p' "$denv")" = "$skey" ]; then pass "a second deploy keeps the generated service key"
 else bad "a second deploy keeps the generated service key" "$(cat "$denv")"; fi
 has "the second deploy is up to date" "up to date"
 notlogged "the second deploy recreates nothing" "compose .* up "
@@ -323,25 +323,25 @@ dry "deploy --dry-run on an env file with every secret"
 hasnt "deploy --dry-run fills no set secret" "would generate"
 hasnt "deploy --dry-run brings nothing up for a fill when no secret is missing" "would bring the stack up after the fill"
 
-fresh; denv=$(envfile "CANCCU_VERSION=dev\n${keys/CANCCU_SERVICE_KEY=k/CANCCU_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
+fresh; denv=$(envfile "LANSTAGE_VERSION=dev\n${keys/LANSTAGE_SERVICE_KEY=k/LANSTAGE_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
 dep "deploy with a service key set by the operator" 0
 if cmp -s "$denv" "$st/env.before"
 then pass "deploy never replaces a set service key"; else bad "deploy never replaces a set service key" "$(cat "$denv")"; fi
 notlogged "a kept service key recreates nothing but caddy" "remove-orphans --force-recreate"
 
 # some editors save the last line without a newline; the appended key must not join it
-fresh; denv=$(envfile "${keys/CANCCU_SERVICE_KEY=k\\n/}CANCCU_VERSION=dev")
+fresh; denv=$(envfile "${keys/LANSTAGE_SERVICE_KEY=k\\n/}LANSTAGE_VERSION=dev")
 dep "deploy on an env file whose last line has no final newline" 0
-if grep -qx 'CANCCU_VERSION=dev' "$denv" && grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
+if grep -qx 'LANSTAGE_VERSION=dev' "$denv" && grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
 then pass "deploy keeps the last line and writes the key on its own line"; else bad "deploy keeps the last line and writes the key on its own line" "$(cat "$denv")"; fi
 
 fresh; echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"
-denv=$(envfile 'CANCCU_VERSION=dev\nCANCCU_SECRETS_KEY=1:k\nCANCCU_NOTIFY_VAPID_PRIVATE_KEY=k\nCANCCU_BOT_ADMIN_KEY=k\n')
+denv=$(envfile 'LANSTAGE_VERSION=dev\nLANSTAGE_SECRETS_KEY=1:k\nLANSTAGE_NOTIFY_VAPID_PRIVATE_KEY=k\nLANSTAGE_BOT_ADMIN_KEY=k\n')
 dep "an up-to-date deploy that fills the service key" 0
 logged "a new service key recreates the stack even with nothing new to deploy" "remove-orphans --force-recreate$"
 has "that deploy is healthy" "health ok"
 
-fresh; echo 3333333333333333333333333333333333333333 > "$st/rev"; denv=$(envfile 'CANCCU_VERSION=dev\n')
+fresh; echo 3333333333333333333333333333333333333333 > "$st/rev"; denv=$(envfile 'LANSTAGE_VERSION=dev\n')
 dep "deploy that fills the service key and then waits for images" 0
 notlogged "waiting for images starts nothing" "compose .* up "
 echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, once the images are there" 0
@@ -352,7 +352,7 @@ notlogged "the stack is recreated once only" "compose .* up "
 # Any other filled secret brings an up-to-date stack up too, so compose recreates the services whose
 # environment changed, but not every service (#1203).
 uptodate() { echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"; sed -i "/^$1=/d" "$denv"; }
-for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY; do
+for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY; do
   fresh; uptodate "$n"; dry "deploy --dry-run on an up-to-date host without $n"
   has "deploy --dry-run says it would bring the stack up after filling $n" "would bring the stack up after the fill"
   dep "an up-to-date deploy that fills $n" 0
@@ -363,12 +363,12 @@ for n in CANCCU_SECRETS_KEY CANCCU_NOTIFY_VAPID_PRIVATE_KEY CANCCU_BOT_ADMIN_KEY
   notlogged "the run after filling $n starts nothing" "compose .* up "
 done
 # Without a secrets key the stack sealed with compose's placeholder (version 1): the filled key takes another and retires it.
-fresh; uptodate CANCCU_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=
-has "deploy --dry-run says it would retire compose's placeholder secrets key" "would retire compose's placeholder secrets key in CANCCU_SECRETS_KEYS_RETIRED"
+fresh; uptodate LANSTAGE_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=
+has "deploy --dry-run says it would retire compose's placeholder secrets key" "would retire compose's placeholder secrets key in LANSTAGE_SECRETS_KEYS_RETIRED"
 dep "a deploy that fills the secrets key" 0
-if grep -qE '^CANCCU_SECRETS_KEY=2:[A-Za-z0-9+/]{43}=$' "$denv" && grep -qx "CANCCU_SECRETS_KEYS_RETIRED=$ph" "$denv"
+if grep -qE '^LANSTAGE_SECRETS_KEY=2:[A-Za-z0-9+/]{43}=$' "$denv" && grep -qx "LANSTAGE_SECRETS_KEYS_RETIRED=$ph" "$denv"
 then pass "a filled secrets key is version 2, with the placeholder retired"; else bad "a filled secrets key is version 2, with the placeholder retired" "$(grep SECRETS "$denv")"; fi
-fresh; uptodate CANCCU_BOT_ADMIN_KEY; echo 3333333333333333333333333333333333333333 > "$st/rev"
+fresh; uptodate LANSTAGE_BOT_ADMIN_KEY; echo 3333333333333333333333333333333333333333 > "$st/rev"
 dep "an up-to-date deploy that fills a secret and then waits for images" 0
 notlogged "waiting for images after a fill starts nothing" "compose .* up "
 echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, with nothing new to deploy" 0
@@ -376,15 +376,15 @@ logged "the stack is brought up on a later run when the run that filled a secret
 : > "$st/log"; dep "the run after that one" 0
 notlogged "the stack is brought up once only after a fill" "compose .* up "
 
-fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'CANCCU_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
+fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'LANSTAGE_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
 if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
 
-fresh; denv=$(envfile 'CANCCU_VERSION=v0.1.0\n'); cp "$denv" "$st/env.before"; dep "deploy outside dev mode, without secrets" 0
+fresh; denv=$(envfile 'LANSTAGE_VERSION=v0.1.0\n'); cp "$denv" "$st/env.before"; dep "deploy outside dev mode, without secrets" 0
 if cmp -s "$denv" "$st/env.before"; then pass "deploy fills no secret outside dev mode"; else bad "deploy fills no secret outside dev mode" "$(cat "$denv")"; fi
 fresh; denv=$st/missing.env; dep "deploy without an env file" 2
 has "deploy says the env file is missing" "no $st/missing.env"
 if [ ! -e "$denv" ]; then pass "deploy writes no env file of its own"; else bad "deploy writes no env file of its own" "$(cat "$denv")"; fi
-exits "deploy --dry-run without an env file stops as the run would" 2 env STUB="$st" PATH="$stubs/bin:$PATH" CANCCU_ENV_FILE="$denv" setup/deploy --dry-run
+exits "deploy --dry-run without an env file stops as the run would" 2 env STUB="$st" PATH="$stubs/bin:$PATH" LANSTAGE_ENV_FILE="$denv" setup/deploy --dry-run
 has "deploy --dry-run says it would stop on the missing env file" "would stop: no $st/missing.env"
 hasnt "deploy --dry-run without an env file claims no secret it would fill" "would generate"
 
@@ -394,7 +394,7 @@ sstub=$scratch/sstub; mkdir -p "$sstub"
 # shellcheck disable=SC2016  # $1, $2 and $@ belong to the stub script
 printf '#!/bin/sh\nif [ "$1 $2" = "-c %%u:%%g" ]; then echo "$(id -u):0"; else exec %s "$@"; fi\n' "$(command -v stat)" > "$sstub/stat"
 chmod +x "$sstub/stat"
-ifresh 'CANCCU_VERSION=dev\nCANCCU_SERVICE_KEY=\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done
-exits "a plain-user install on a user:root env file with an empty secret" 0 env STUB="$ist" PATH="$sstub:$istubs/bin:$PATH" CANCCU_ENV_FILE="$ienv" setup/install
+ifresh 'LANSTAGE_VERSION=dev\nLANSTAGE_SERVICE_KEY=\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done
+exits "a plain-user install on a user:root env file with an empty secret" 0 env STUB="$ist" PATH="$sstub:$istubs/bin:$PATH" LANSTAGE_ENV_FILE="$ienv" setup/install
 hasnt "a plain-user install never tries to chown the env file" "cannot chown"
-if grep -qE '^CANCCU_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a plain-user install fills the empty secret"; else bad "a plain-user install fills the empty secret" "$(cat "$ienv")"; fi
+if grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a plain-user install fills the empty secret"; else bad "a plain-user install fills the empty secret" "$(cat "$ienv")"; fi
