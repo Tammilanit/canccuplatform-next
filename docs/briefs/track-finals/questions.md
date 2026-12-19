@@ -6,9 +6,20 @@ Every open question the research for [the Finals track brief](../track-finals.md
 
 The themes: **U** who uses it and how · **L** look and feel · **D** data and integrations · **E** edge cases and failure · **O** operations and scale · **P** plan and scope.
 
-**Decide first** (they change the most): D17 (how the platform gets the app's news), D9 (what the app must expose), D7 (how the bot reaches the app), U17 (the `/finals` command), P2 (the issue set), P5 (the order).
+**Refreshed against main at `79fdd1a1f6c35258e5394055aa84a11e7e3786fc`** (#1310, 2026-12-19). Every question that stays ends with a *Refresh (#1310)* line: its status and where the answer or the new context is on main. Options and recommendations are kept as written, for the record. Of the 35 that now stay:
+- **Decided before the refresh (4):** P1, D15, L12, D18, still decided; the open parts of L12 (who draws the cards, the font) and D18 (the role ids) are still open, D18's narrower.
+- **Answered since the pack (1):** U17, by the product owner on 2026-11-28 in epic #161.
+- **Answered in part by main or the roadmap (7):** D7, D10, O4, O5, O9, P4, P5; each line names the part left.
+- **Still open (21):** U2, U9, U10, L6, L7, L9, D8, D9, D14, D16, D17, E7, E8, E11, E13, O1, O7, P2, P3, P6, P7.
+- **New (2), each raised by main:** [L13](#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look) (the fit rule and the celebration rules in the app's look) and [D19](#d19-where-the-events-finals-connection-lives) (where the event's connection lives, now that the bot holds provider secrets).
 
-**Already decided, so not asked again:** Finals is integrated as the existing app, THE FINALS mini tourney, unchanged, as an external app at the Apps track's level 3, the pilot of #193; hosting is the host's choice (its own server, or a container beside the platform; we never host it for other events) and the platform connects per event, with the app's address and a write-only bearer secret set by an event admin, no app set meaning Finals is off (#683); a person signed in to the platform opens Finals from the hub signed in, through the app's own link that the platform asks for (D18); Finals and Tournament stay apart (a champion shows on the screen and in Moments, no Tournament points); on screen the Finals cards keep the app's own graphics and theming inside the platform's frame (L12); the general core for Tournament and Games is its own later issue and the app stays on its current core until it chooses to move (0030). There is no `finals` module on the kit, no storage and no pages of our own. The standalone app stays independent with no data sync, and the bot's `/finals` talks to it through the provider contract ([0025](../../decisions/0025-finals-and-games-modules.md), [contracts/finals.md](../../../contracts/finals.md)); the platform's own links carry no token ([0010](../../decisions/0010-scope.md); the hub's route makes the app's link per click and never stores or shows it, D18); every account is a Discord account ([0027](../../decisions/0027-product-decisions-2026-11-07-08.md)); the Finals track registers `/finals` under its own flag on the bot's command framework (step 6 pack, P8); the finals cards are built by this track against the step 12 pack's drawings (step 12 pack, D12).
+Three dropped questions (D1, D12, E9) carry a refresh line too, because main settled what they weighed; they stay dropped.
+
+**Decide first** (refreshed): D19 (where the connection lives: it decides who calls the app), D17 (how the platform gets the app's news), D9 (what the app must expose), L13 (the fit and celebration rules in the app's look) and P2 (the issue set). U17 and P5 are answered (P5 in part, by the roadmap's order) and D7 in part.
+
+*Before the refresh:* **Decide first** (they change the most): D17 (how the platform gets the app's news), D9 (what the app must expose), D7 (how the bot reaches the app), U17 (the `/finals` command), P2 (the issue set), P5 (the order).
+
+**Already decided, so not asked again:** Finals is integrated as the existing app, THE FINALS mini tourney, unchanged, as an external app at the Apps track's level 3, the pilot of #193; hosting is the host's choice (its own server, or a container beside the platform; we never host it for other events) and the platform connects per event, with the app's address and a write-only bearer secret set by an event admin, no app set meaning Finals is off (#683); a person signed in to the platform opens Finals from the hub signed in, through the app's own link that the platform asks for (D18); Finals and Tournament stay apart (a champion shows on the screen and in Moments, no Tournament points); on screen the Finals cards keep the app's own graphics and theming inside the platform's frame (L12); the general core for Tournament and Games is its own later issue and the app stays on its current core until it chooses to move (0030). There is no `finals` module on the kit, no storage and no pages of our own. The standalone app stays independent with no data sync, and the bot's `/finals` talks to it through the provider contract ([0025](../../decisions/0025-finals-and-games-modules.md), [contracts/finals.md](../../../contracts/finals.md)); the platform's own links carry no token ([0010](../../decisions/0010-scope.md); the hub's route makes the app's link per click and never stores or shows it, D18); every account is a Discord account ([0027](../../decisions/0027-product-decisions-2026-11-07-08.md)); the Finals track registers `/finals` under its own flag on the bot's command framework (step 6 pack, P8); the finals cards are built by this track (step 12 pack, D12), in the app's own look rather than that pack's drawings (L12).
 
 A question marked **contract** needs a contract change if the recommendation is taken; all of them are additive except the removal of the stub's provisional platform base (D7).
 
@@ -27,6 +38,8 @@ Joining happens in the app. The platform adds doors to it, never a second sign-u
 - **A.** Four doors to the app's own page: a tile or link in the hub that opens it signed in (D18), `/finals` and its Register button in Discord, the QR on the screen's "Finals are open" card (it opens the hub's Finals tile, not the app, so the sign-in comes first), and the crew's word. The app keeps one entry per person; the platform holds none.
 - **B.** The hub's tile only.
 - **Recommendation: A** ([mockup 03](03-discord.svg), [mockup 12](12-venue-screen.svg)). The exit criterion asks for one sign-up through the hub's link and one through `/finals`; the QR is how the hall finds the tile. The tile and the QR link to plain URLs with no token in them (0010); the hub's tile goes through a platform route that makes the person's link at that moment (D18).
+
+*Refresh (#1310):* **Still open; main changes its shape.** The hub's front door on main has no tiles: it is one "At the event" list of links (Food, Play, Games), each shown while its module's `<module>.enabled` flag is on (`modules/notify/src/canccu_notify/front_door_views.py:15-23` and `:189-199`). So the tile becomes one row in that list, shown while an app is set; [sheet 18](18-hub-tile-and-handoff.svg) panel 1 is redrawn to it. A signed-out visitor goes through the sign-in first, as the Games pages do (`modules/games/src/pages/kit.ts:16-22`).
 
 ### U3. Solo, teams or both
 > **Dropped (0030):** The app keeps its modes and its team builder as they are. Kept below as the record of what was weighed.
@@ -75,11 +88,15 @@ The legacy: the teams in a match report the order; two matching reports from dif
 - **B.** Only the Discord posts, as the legacy.
 - **Recommendation: A.** People choose their channels in the hub. **Contract:** the topic in notify.md's registry.
 
+*Refresh (#1310):* **Still open.** Notify's registry has no `finals` topic (`contracts/notify.md:36-56`); `finals` is already one of the sources Notify accepts (`modules/notify/src/canccu_notify/consumer.py:24`). A topic's triggers must be events its owner module emits (`contracts/notify.md:291`), and there is no `finals` module, so who republishes the app's news as `finals.*` is [D19](#d19-where-the-events-finals-connection-lives).
+
 ### U10. Spectators
 The app closes every page and read to anyone without a session (its read gate), because it is public on the internet.
 - **A.** The venue screen and the hub's tile show the bracket and the champion from the app's reads, to whoever is in the hall or on the hub; the app's own pages keep their gate. The platform sends the app no viewer.
 - **B.** Only members see Finals on the platform.
 - **Recommendation: A** ([mockup 12](12-venue-screen.svg)). The bracket is the show; the screen has no viewer to sign in. The reads the screen needs are public data (names, places, round), never a lobby code or a Discord id (D9).
+
+*Refresh (#1310):* **Still open.** [0034](../../decisions/0034-names-are-public.md) (names are public) backs A: players' names may show on any screen. A Discord id and a lobby code still never do.
 
 ### U11. The crew
 > **Dropped (0030):** The app keeps its admins (by Discord role); no "Finals crew" role on the platform. Kept below as the record of what was weighed.
@@ -123,6 +140,8 @@ The legacy listed players left out when a season started early, and had a live s
 - **A.** Keep the live shape exactly: one command, the status line, Register and Withdraw (Yes / No), the name dialog, the link button; only the provider behind it changes (D7, O9).
 - **B.** Subcommands, as the stub reads.
 - **Recommendation: A** ([mockup 03](03-discord.svg)). Players already use it; buttons need no typing on a phone; the stub's words follow the code. The switch to the new bot (#121) needs the same shape so nothing is lost. If the app later adds the person's team and next match to its status read, the line may show it; nothing waits for that.
+
+*Refresh (#1310):* **Answered (the product owner, 2026-11-28, in epic #161):** A. `/finals` works exactly like the legacy bot's at `12f2b03` (status line, link button, Register with the cleaned server nickname and the name form, Withdraw with its Yes / No, the provider's error replies), with the legacy command's tests ported as equivalence tests; the switch must not be felt. Main has every part the command needs from the framework (#840: `Caller` with the nickname and role ids, `modules/bot/src/canccu_bot/framework.py:55-63`; stateless buttons, `components.py`; link buttons that expire; the provider call, `providers.py:106`; the guard, `guard.py`), proved by the test command `/trial` (`modules/bot/tests/trial.py`). The switch runbook lists the behaviours to hold the two commands against (`modules/bot/README.md`, The switch, item 1). Only the command itself is left.
 
 ### U18. Availability voting
 > **Dropped (0030):** The app keeps availability voting. Kept below as the record of what was weighed.
@@ -171,11 +190,15 @@ The legacy uses the game's own mode names for its rounds.
 - **C.** A, plus a takeover for every decided group.
 - **Recommendation: A.** C would crowd the screen every few minutes; the hero bracket shows each result as it lands. "Teams drawn" and the bracket need the app to expose them (D9); without them the screen shows B. **Contract:** Moments rules and presets, a `bracket` view-model for a tree (D10).
 
+*Refresh (#1310):* **Still open.** The Pulse hero is still the screen's hero (`contracts/screen.md`, The Pulse hero). The tournament now owns the screen in its window, with a takeover arc and full-screen frames (`contracts/screen.md:298-302`, #1098, #1227); Finals' four moments are Moments rules instead, so how far they take the same arc is [L13](#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look).
+
 ### L7. Moments' `finals` class
 moments.md already has a `finals` class (rank 55), used today by the built-in `finals_result` rule for the tournament's final (`session.is_final`).
 - **A.** Keep one class for "a final is being decided", shared by the tournament's final and this module's moments.
 - **B.** Rename the existing use, or add a second class for this module.
 - **Recommendation: A.** One class keeps the priority order simple and nothing is renamed (B would be a breaking change to a published enum, high risk, its own PR). The new rules are `finals_open`, `finals_drawn` and `finals_champion`, each with a preset. **Contract:** additive rules and presets.
+
+*Refresh (#1310):* **Still open; one fact changed.** The `finals` class is rank **65** now, not 55: #777 moved it above `storyboard` and `tournament` (`contracts/moments.md:30` and `:37`). `finals_result` is still the tournament's final (`contracts/moments.md:103`, `modules/moments/src/rules.ts:97-120`), and it is off while the tournament's Champion preset is on (`contracts/moments.md:269`, `modules/moments/src/story/presets.ts:65`). Rules are a fixed list in code (`rules.ts:57`), so each new rule is code plus a row in moments.md; presets are platform data an event copies on first use. A still holds.
 
 ### L8. Ranking changes on show
 > **Dropped (0030):** Rankings stay in the app; the platform shows none. Kept below as the record of what was weighed.
@@ -188,6 +211,8 @@ The legacy shows each nickname's change (+3, −2) in a finished season, on by d
 - **A.** A takeover with the team and its players, from the champion the app reports (D9), in the app's own look (L12) ([mockup 12](12-venue-screen.svg)).
 - **B.** A, plus the champions list in rotation, once the app exposes it.
 - **Recommendation: A now, B when the app offers the list.** Photos stay out: personal data with consent and storage rules the app does not have.
+
+*Refresh (#1310):* **Still open.** On main the tournament's champion is a full-screen claim with all four effects and the drain bar for its whole hold (`champion_minutes`, 10 by default; `modules/screen/src/compose/tourney.ts:122-127` and `:148-155`, `contracts/tournament.md:32-34`). The Moments template `winner_card` has no effects slot (`modules/screen/player/src/templates.ts:286-290`; effects draw only in templates with the `FX` slot, `templates-window.ts:38-48`), so a Finals champion through `finals_result`'s template would get none. That is [L13](#l13-the-fit-rule-and-the-celebration-rules-in-the-apps-look).
 
 ### L10. The organiser pages
 > **Dropped (0030):** No organiser pages on the platform; the app keeps its admin pages. Kept below as the record of what was weighed.
@@ -208,6 +233,15 @@ Decided (the product owner, 2026-11-20): on screen Finals keeps the app's own gr
 - **C.** The platform's screen theme (the step 12 pack's drawings). Not chosen: it contradicts the note above.
 - **Recommendation: A now, with B's token read when the app offers it.** An app-drawn card (B's second form) cannot take the screen's timing, safe areas or the Pulse's side boxes, and puts a screen's layout in the app; tokens keep layout with the platform and the look with the app. **Open inside it:** the app's type is Bahnschrift (Arial Narrow and Impact behind it), which the screens may lack; shipping a licensed condensed italic face with the preset is the product owner's decision. **Contract:** additive look fields in the Moments presets and Screen's `bracket`, and later in the provider contract ([mockups 12 and 13](12-venue-screen.svg)).
 
+*Refresh (#1310):* **Still decided; the open part is still open.** Nothing on main gives a module its own look on the screen: a theme picks a template per widget type (`looks`, `contracts/theming.md:178`), and that is the theme's choice. B's second form has a mechanism on main, the framed `web` asset from the `web_allowlist` (`contracts/screen.md:463`, `:474`), the legacy finals cards' way, but it still cannot take the fit rule or the screen's timing. The font question stands.
+
+### L13. The fit rule and the celebration rules in the app's look
+New in the refresh (#1310). Main raised it: since the pack, every screen box follows the fit rule (grow, scale down the type scale to a 33 px floor, condense, at most three pages, then "+N more"; text is never cut: [widgets.md](../../design/widgets.md#fit-rules), #1088), and full-screen celebrations follow shared rules: a full-screen claim, a hold, the drain bar, the effects (confetti, fireworks, streamers, sparkles) and boxes at 70% of the theme's box opacity (`contracts/screen.md:303`, #1184, #1227). The tournament's champion takes all of them (`modules/screen/src/compose/tourney.ts:148-155`); the Moments `winner_card` takes none (it has no effects slot). L12 keeps the app's graphics and theming, so the session decides which of these platform rules Finals' cards follow.
+- **A.** The platform's rules, the app's look: the bracket and the champions list follow the fit rule like every box (the app's italic uppercase type steps down the same scale; a long bracket pages by round; a name ends in "…" only at the floor); the champion is a full-screen claim with the hold, the drain bar and the effects, drawn in the app's gold and red; the trophy, the team bars and the connectors stay the app's.
+- **B.** As A, but no effects or drain bar: the champion card stays exactly the app's card, only placed and timed by the platform.
+- **C.** The app's cards as they are, outside the fit rule (fixed sizes, scaled as one picture).
+- **Recommendation: A.** "Text is never cut" is what keeps a screen readable across the hall, and the app's cards were drawn for a browser, not a 1920 × 1080 screen read from twenty metres; scaling a fixed card (C) breaks the 33 px floor on a twelve-team bracket. The effects are the screen's grammar for "a champion is crowned", and drawn in the app's own colours they keep its look. The mockups ([12](12-venue-screen.svg), [13](13-champions-and-rankings.svg)) are not redrawn for this: they show the look, which L12 decided, and this question is open. **Contract:** additive fields in Moments' presets and Screen's templates (an effects slot in the champion's template).
+
 ## D · Data and integrations
 
 ### D1. The shared tourney core
@@ -216,6 +250,8 @@ Decided (the product owner, 2026-11-20): on screen Finals keeps the app's own gr
 - **A.** Pin a release tag the same way; fixes go upstream first as a new tag.
 - **B.** The platform forks it.
 - **Recommendation: A.** A fork is the vendored copy 0025 rules out. v1.0.1 lacks the reshuffle's bound and still exports `TEAMS_PER_SEASON` ([E9](#e9-the-format-mix-up-and-the-reshuffle)); those go upstream in a new tag.
+
+*Refresh (#1310):* the general core is built in this repo as `@canccu/tourney-core` 2.0.0 (#952), from finals-core v1.0.1 with its ISC licence and its author's attribution (`packages/tourney-core/README.md:5`), with the THE FINALS preset (`src/presets/finals.ts`); Tournament and Matches use it. The app is still on its own pin.
 
 ### D2. Git tag or npm
 > **Dropped (0030):** See D1: the platform pins no core. Kept below as the record of what was weighed.
@@ -257,10 +293,14 @@ The live provider (the app) answers under `/api/provider` with a bearer secret; 
 - **B.** Keep one root and the fixed suffix.
 - **Recommendation: A.** It is the smallest change to the live client (it drops the fixed suffix) and the one place that knows the app's address and secret. The stub marks its base provisional, so removing it is not a breaking change to a released contract, but the review should look at it **Contract:** finals.md.
 
+*Refresh (#1310):* **Answered in part.** The bot's provider client on main already takes a full base from its caller and adds the bearer (`modules/bot/src/canccu_bot/providers.py:106-124`), so A is how the client works; and the bot already holds a bearer secret per event and provider, write-only and sealed (`PUT /api/bot/providers/{provider}/secret`, `contracts/bot.md:116-119`). Left: the app's address and public origin (main has no setting for them), and removing the stub's platform base (`contracts/finals.md:16-22` already marks it superseded).
+
 ### D8. The full finals contract
 - **A.** `contracts/finals.md` becomes the contract of an external app (the mini tourney): the provider part as the app answers it today, with fixtures (D14); the reads and events the app exposes (D9); the events the platform republishes; the settings (O4). Shared OpenAPI components keep it small.
 - **B.** Keep the stub as it is.
 - **Recommendation: A**, split by part and shipped with the package that first uses each part ([0029](../../decisions/0029-additive-contracts-ship-with-consumers.md)).
+
+*Refresh (#1310):* **Still open.** `contracts/finals.md` is still the provisional stub (`:1-3`), now with two notes: 0030's (no platform provider, `:5`) and the hub as a second caller of `POST {base}/links` (`:7`). There is no `finals.openapi.yaml`.
 
 ### D9. What the app must expose
 Today the app's provider API gives the bot a status, sign-up and a link, and its other reads sit behind the read gate with a payload-less SSE ping. The screen and Moments need more.
@@ -268,11 +308,15 @@ Today the app's provider API gives the bot a status, sign-up and a link, and its
 - **B.** Only status: the screen shows "open", "started" and "champion" cards, no bracket.
 - **Recommendation: A.** The bracket on the Pulse is the point of the screen part. The additions go to the app's author as a request and into the provider contract as additive fields (P4, D17).
 
+*Refresh (#1310):* **Still open.** The app's side was not re-read (the mini tourney's repo is out of scope for this refresh); what the app exposes is as read at `1a4fe2a`.
+
 ### D10. The screen's bracket widget
 step 12's pack draws `bracket` as a session's heats and says "the tree waits for the Finals track".
 - **A.** Extend `bracket` additively with a tree view-model (rounds, groups, places, connectors, the live round), fed by the app's bracket read (D9).
 - **B.** A new `finals_bracket` widget.
 - **Recommendation: A.** One widget, one look; the tournament's heats and this tree are the same picture at different depths. **Contract:** additive fields in screen.md.
+
+*Refresh (#1310):* **Answered in part.** `bracket` is no longer heats only: #948 added each match's `round` and `winner`, and `columns` by round with `won`, `lost` and `open` (`contracts/screen.md:107`), and the tournament's live page draws rounds as columns with the final apart (`modules/screen/player/src/templates-window.ts:242-305`). The widget's default template is still a flat list (`templates.ts:185-205`). So A narrows to the additive fields Finals' groups lack (places in a group of three or four, the connectors, the live round), on top of `columns`.
 
 ### D11. The run of show
 > **Dropped (0030):** Finals seasons are not mirrored into the run of show. Kept below as the record of what was weighed.
@@ -286,6 +330,8 @@ step 12's pack draws `bracket` as a session's heats and says "the tree waits for
 - **B.** A one-time roster import (nicknames and rankings) the crew matches to users.
 - **Recommendation: A.** 0004 allows only the bot's data; the step 6 pack's import of the bot's finals state file covers the cards' last state, which nothing on the platform needs. B would need a new record.
 
+*Refresh (#1310):* [0033](../../decisions/0033-nothing-migrated-only-the-token-moves.md) supersedes 0004: nothing is migrated, the legacy bot's finals state included; only its token moves.
+
 ### D13. The game and its arenas
 > **Dropped (0030):** The game and its arenas stay the app's. Kept below as the record of what was weighed.
 - **A.** Until the Games track's catalogue holds them, the game's name, arenas and round names are a module setting; then they come from the catalogue.
@@ -298,18 +344,26 @@ The app's `test/provider.test.js` already pins the live behaviour: the bearer on
 - **B.** Test the bot's client against a hand-made stub only.
 - **Recommendation: A** (0025's known limit). The fixtures live in `contracts/`; the app's author is told of any change before it ships.
 
+*Refresh (#1310):* **Still open.** The bot's provider tests already call a provider named `finals` against a fake (`modules/bot/tests/test_providers.py`, `test_framework.py:143-221`); the equivalence tests the product owner asked for (U17) are the legacy cog's cases at `12f2b03`, and the runbook's list is the manual check.
+
 ### D15. The Apps track
 - **Decided (0030).** Finals is an external app at the Apps track's level 3, the pilot of #193; the platform talks to it through the provider contract and what D9 adds. The platform builds no app interface for it here, and the app stays independent of the platform with no data sync (0025).
+
+*Refresh (#1310):* **Still decided.** #193 is still open, its research pack not started; nothing of level 3 (manifest, scopes, webhooks, a scoped token) is on main.
 
 ### D16. What the platform sends the app, and what leaves with a person
 - **A.** The platform sends the app only what `/finals` already sends (the Discord id, the name and the role ids, on the hub's link, D18) and nothing else. The app's data stay in the app, outside the platform's export, delete and 12-month anonymisation (0027); the hub's privacy page says so beside the tile.
 - **B.** The contract adds a call the platform makes when it erases a user, and the app deletes or anonymises that person.
 - **Recommendation: A now.** B is a request to the app's author and a new record, not this track's; a `Roadmap note:` if the product owner wants it.
 
+*Refresh (#1310):* **Still open.** The hub's privacy page exists, as static text (`/notify/privacy`, `modules/notify/src/canccu_notify/checkin_page.py:236-258`); a Finals line can go there now. Export and delete in the hub wait for step 11's privacy centre (roadmap, step 11, item 5). [0034](../../decisions/0034-names-are-public.md) keeps export, delete and retention as they were.
+
 ### D17. How the platform gets the app's news
 - **A.** The app posts signed events to a platform endpoint (the Apps track's level-3 connection, #193), which republishes them as `finals.*`.
 - **B.** The platform reads the app's status and bracket (every 30 seconds while a season runs), as the legacy watcher does.
 - **Recommendation: B until the pilot's connector exists, then A.** B needs only the reads of D9 and is proven by the legacy watcher; A is the clean end state. The contract names the events either way.
+
+*Refresh (#1310):* **Still open.** A is not available: #193 has built no connector. B needs the bearer for the reads behind the app's read gate, so whoever holds the secret makes the reads ([D19](#d19-where-the-events-finals-connection-lives)).
 
 ### D18. Sign-in through the platform
 Mockup: [18](18-hub-tile-and-handoff.svg).
@@ -320,6 +374,15 @@ What the link call needs for a caller that is not the bot is listed in [the brie
 - **B.** From Discord at sign-in (a scope that reads the member in the event's server), kept with the session.
 - **C.** None from the hub: its link is never admin, and Finals admins come in through `/finals`.
 - **Recommendation: C first, then A.** C needs nothing new and admins already use `/finals`; A adds admin from the hub once the bot module has the guild, without a new sign-in scope. B asks every attendee for a wider Discord permission for one app.
+
+*Refresh (#1310):* **Still decided; the open part is narrower.** Main settles three things around it. The person's Discord id is there: any Discord user can sign in through admin's sign-in, which the hub's pages already use (`modules/admin/src/canccu_admin/auth.py:222-257`, `modules/games/src/pages/kit.ts:16`), and modules read the id with `GET /internal/tenants/users/{user_id}` (`contracts/tenants.md:157`). The sign-in asks Discord for `identify` only, no guilds (`modules/admin/src/canccu_admin/discord.py:12-13`); #52 adds `guilds.members.read` only if role sync needs it. The bot keeps no member's roles that another module could read (`live.py` holds status, activities and voice; rights from roles, #763, are not built). So A and B both need new work, and C is the only one available today. Where the bearer for the call lives is [D19](#d19-where-the-events-finals-connection-lives).
+
+### D19. Where the event's Finals connection lives
+New in the refresh (#1310). Main raised it: the bot already holds a bearer secret per event and provider, write-only, sealed and bound to the event and the provider (`PUT /api/bot/providers/{provider}/secret`, `contracts/bot.md:116-119`, #840), but three callers need the app: the bot's `/finals`, the hub's link (D18) and the reads for the screen and Moments (D9, D17). A secret sealed in one module opens nowhere else, and a Notify topic can only be fed by events its owner module emits (`contracts/notify.md:291`), while there is no `finals` module to own `finals.*` (0030).
+- **A.** The bot holds the whole connection: the address, the public address and the secret (its existing provider secret), with a "test connection" check like the event storage's (`contracts/tenants.md:85-87`). It is the platform's one caller of the app: `/finals`, an internal link call the hub's route asks it for (the person's Discord id and name in, the checked URL out), and the reads, which it republishes as the platform's Finals events.
+- **B.** The connection lives in the module that draws the hub (Notify) or in admin's settings, and the bot reads the secret from there over the internal network.
+- **C.** Each caller keeps its own copy of the secret, typed in twice.
+- **Recommendation: A.** The secret is already in the bot, the bot's client already knows the provider's errors, and one module keeps the address, the origin check and the rate of calls to the app; B moves a secret over the wire, and C doubles it. The catch is that the hub's link then needs the bot module running (not the bot in Discord): the "unavailable" state (E7) covers it. Who emits the platform's Finals events (`bot.finals.*` or `finals.*` from the bot) is part of the answer. **Contract:** bot.md (the connection, the internal link call, the events), finals.md (the caller).
 
 ## E · Edge cases and failure
 
@@ -362,9 +425,13 @@ The legacy did not revert ranking changes when a season was deleted.
 - **A.** `/finals` says "try again later" (one sentence for every failure); the screen shows the last Finals card until its window ends and nothing else for Finals; the hub's tile needs no bot. The app's page is no door on its own (its read gate shows nothing to a visitor without a session), so when the platform cannot reach the app there is no link to offer: the fallback is `/finals` in Discord while the bot runs, and otherwise a plain "Finals is unavailable right now" state; the app works without the platform.
 - **Recommendation: A** ([mockup 18](18-hub-tile-and-handoff.svg), [mockup 03](03-discord.svg)).
 
+*Refresh (#1310):* **Still open.** The bot's client already turns a 5xx or a network failure into `Unreachable` and a 4xx code into `Refused` (`modules/bot/src/canccu_bot/providers.py:106-124`), which is A's one "try again later".
+
 ### E8. Names
 - **A.** The bot cleans the nickname to the live rule (letters, digits, spaces, `_ - .`, 18 at most) and sends it; the app is the final judge, and its reason or the name dialog is shown. The platform keeps no name rule of its own.
 - **Recommendation: A** ([mockup 03](03-discord.svg)).
+
+*Refresh (#1310):* **Still open.** The framework's name form is proved by `/trial`'s "Another name" (`modules/bot/tests/trial.py`).
 
 ### E9. The format mix-up and the reshuffle
 > **Dropped (0030):** The mix-up and the reshuffle live in the app and the core; they go to their author as a follow-up (brief, Roadmap notes). Kept below as the record of what was weighed.
@@ -372,6 +439,8 @@ The inventory's bug 1: a full solo `fourqc` season is saved as `four`; its probl
 - **A.** The module stores the season's chosen format and never derives it from a team count (an early start picks among the formats the organiser allowed); the reshuffle gets a bound in a new core tag; regression tests in the module and the core.
 - **B.** Fix both in the core only (a helper that maps a count and a preference to a format).
 - **Recommendation: A.** The mix-up is in the consumer's lookup, so only the consumer can guard it; the bound belongs in the core because both consumers run it. The off-LAN app's author hears of both (P4).
+
+*Refresh (#1310):* both are fixed in our core (#952): `fourqc` is never guessed from a count (`packages/tourney-core/src/presets/finals.ts:139-145`, test `test/finals-q5.test.ts`), and the reshuffle stops after `NO_REPEAT_TRIES` with a fixed swap (`src/engine.ts:7`, `:25`). The app's own call sites change only when it moves to the core.
 
 ### E10. Debug fill
 > **Dropped (0030):** The app keeps its own debug fill. Kept below as the record of what was weighed.
@@ -383,6 +452,8 @@ The app cancels a season while open or running and keeps it in history.
 - **A.** The app reports it (D9); the screen card is removed at once and the channel post says the season was cancelled.
 - **Recommendation: A.**
 
+*Refresh (#1310):* **Still open** (the app's side; not re-read).
+
 ### E12. Late arrivals
 > **Dropped (0030):** The app keeps its own late-arrival rules. Kept below as the record of what was weighed.
 - **A.** A started season takes no sign-ups; late players can follow and join the substitutes' list.
@@ -392,6 +463,8 @@ The app cancels a season while open or running and keeps it in history.
 - **A.** `/finals` and the hub tile work for any Discord user of the server, as today; the platform gates nothing by event membership, because the app also serves people between events.
 - **B.** Only event members.
 - **Recommendation: A.**
+
+*Refresh (#1310):* **Still open.** On main nobody is gated by membership yet: Notify counts every valid session as a member until #150 (`modules/notify/src/canccu_notify/access.py:57-63`), and the Games pages are open to guests (`contracts/notify.md:363`). A matches main.
 
 ### E14. Clone and archive
 > **Dropped (0030):** No clone or archive: the platform holds no Finals data. Kept below as the record of what was weighed.
@@ -412,6 +485,8 @@ An event of 2,000 may watch a season. The load is the spectators' reads and the 
 - **A.** The platform reads the app once per change (D17) and serves the screen and the hub from its own cache; no viewer connects to the app through us, and the app's own SSE stays its own.
 - **Recommendation: A.**
 
+*Refresh (#1310):* **Still open.**
+
 ### O2. Live updates on phones
 > **Dropped (0030):** The app keeps its own live updates; the platform reads through its cache (O1). Kept below as the record of what was weighed.
 - **A.** The hub's live channel (App track), keyed to the season's revision.
@@ -426,10 +501,14 @@ An event of 2,000 may watch a season. The load is the spectators' reads and the 
 - **A.** Per event: the connection (the address the platform calls; as an optional second field, the public address people open, the same by default; its bearer secret write-only and encrypted; a "test connection" check; none set means Finals is off), show Finals on the screen (on), the open and started card windows (15 and 10 minutes, the legacy's), which app (O9). The hub tile has no setting of its own: it shows when an app is set ([mockup 18](18-hub-tile-and-handoff.svg)).
 - **Recommendation: A.** **Contract:** settings in finals.md.
 
+*Refresh (#1310):* **Answered in part.** The secret half is on main in the bot (D7). For the address, the public address and "test connection" main has a pattern: the event storage target, with a test before every save (422 `storage_test_failed`) and a guard on the address (`contracts/tenants.md:85-87`). "Off" on main is a flag per module (`<module>.enabled`, #745); `contracts/flags.yaml` has no `finals` flag. Where the connection lives is [D19](#d19-where-the-events-finals-connection-lives).
+
 ### O5. Rights
 - **A.** No new right or role: the settings (O4) use the event admin's existing settings right.
 - **B.** A `finals.settings.write` right of its own.
 - **Recommendation: A.** Four settings do not need a role. B costs a preset and a contract part.
+
+*Refresh (#1310):* **Answered in part.** A provider's secret in the bot needs the event-admin role itself (`contracts/bot.md:311`); the other third-party key on main, the pizza reader's, uses `admin.integrations.write` (`contracts/pizza.md:143`). So no new right is needed either way; which of the two depends on D19.
 
 ### O6. Audit
 > **Dropped (0030):** No audit on the platform; the app has its own admin trail, if any. Kept below as the record of what was weighed.
@@ -439,6 +518,8 @@ An event of 2,000 may watch a season. The load is the spectators' reads and the 
 ### O7. Demo data
 - **A.** `events/demo/` carries a fixed feed of the app's events and reads (a season open, one decided bracket, a champion) so screens, Moments and screenshots work without the live app. The exit's end-to-end run is on a test instance of the app, which the demo event points at.
 - **Recommendation: A.** The screenshots and CI need data that never changes.
+
+*Refresh (#1310):* **Still open.** `events/demo/` has no Finals data yet.
 
 ### O8. Upgrading the core
 > **Dropped (0030):** The platform pins no core (D1). Kept below as the record of what was weighed.
@@ -450,6 +531,8 @@ The live bot holds three values for its one provider: the root, the bearer, and 
 - **A.** The Discord side follows the event's connection (O4): no app set means `/finals` is off; otherwise the bot uses the app's address, public origin (the second field, the same address by default) and secret that the event admin set ([mockup 03](03-discord.svg)). There is no separate bot-side secret.
 - **B.** The same without "off".
 - **Recommendation: A.** One place holds the address and secret; the secret is write-only. **Contract:** the setting in finals.md and bot.md.
+
+*Refresh (#1310):* **Answered in part:** as D7 and O4. The bot already stores the secret per event and provider; the address, the public origin and "off" are left.
 
 ### O10. Discord roles and the Finals crew
 > **Dropped (0030):** The app keeps its admins by Discord role as it is. Kept below as the record of what was weighed.
@@ -463,11 +546,17 @@ The off-LAN app makes anyone holding a listed Discord role an admin, decided whe
 ### P1. The direction
 - **Decided (0030).** Integration: the existing app unchanged, plus what the platform adds around it ([the brief](../track-finals.md#recommended-direction-integration)). Directions A, B and C are the record of what was weighed; C is not chosen.
 
+*Refresh (#1310):* **Still decided.**
+
 ### P2. The issue set
 - **Recommendation:** as the brief's [Proposed issue changes](../track-finals.md#proposed-issue-changes): the integration only.
 
+*Refresh (#1310):* **Still open.** Epic #161's Planned list is already rewritten to the integration (sign-in through the platform, `/finals`, the screen cards and Moments, the hub link), as this pack proposed; no child issues exist yet.
+
 ### P3. The exit criterion
 - **Recommendation:** as the brief's [Proposed exit criteria](../track-finals.md#proposed-exit-criteria): a season runs end to end on the app (the demo event points at a test instance), with one sign-up through the hub's link and one through `/finals` on the new bot, its bracket on a venue screen and the champion in Moments.
+
+*Refresh (#1310):* **Still open.** The roadmap's exit is narrower than this pack's: "a season runs end to end on the deployed app connected to the demo tenant, with one sign-up through the hub link and one through `/finals` in the new bot" (roadmap, step 9); the epic's acceptance adds the bracket on a venue screen and the champion in Moments, as here.
 
 ### P4. Aligning with the app's author
 The core is released and the provider contract is implemented and live; what is left is what the app must expose (D9), the fixtures (D14) and, for the author, the two core fixes (the reshuffle's bound and the unused export).
@@ -475,18 +564,26 @@ The core is released and the provider contract is implemented and live; what is 
 - **B.** The platform builds only on what the app answers today.
 - **Recommendation: A.** B gives the screen cards and no bracket (D9 B).
 
+*Refresh (#1310):* **Answered in part.** The two core fixes are made in our core: `@canccu/tourney-core` 2.0.0 (#952) never guesses `fourqc` (`packages/tourney-core/src/presets/finals.ts:139-145`), bounds the reshuffle (`NO_REPEAT_TRIES`, `src/engine.ts:7`) and drops `TEAMS_PER_SEASON`; the app takes them when it moves to the core, which it chooses (0030). What the app must expose (D9) and the fixtures (D14) are still to agree with its author.
+
 ### P5. Order against the bot, the hub and the Apps track
 The bot module (step 6), the hub's frame (App track) and the pilot (#193) are not built; Moments, Screen and Notify are.
 - **A.** The contract first, then the screen and Moments on the demo feed (O7), then `/finals` when the bot's command framework exists, and the hub tile with its signed-in link when the hub's frame exists. The exit waits for the bot, the hub and the app's additions.
 - **B.** Wait for all three before starting.
 - **Recommendation: A.** The screen part needs neither the bot nor the hub.
 
+*Refresh (#1310):* **Answered in part.** The bot module is built (step 6, #121 closed), so `/finals` no longer waits. The hub has its front door and pages in the hub's frame, but not its signed-in form: the central sign-in (#52) is open and step 11 starts after it. #193 has not started. The product owner has since set the step's place (2026-12-19, #1311): step 9 runs after step 10 and waits for #52, which its sign-in and the hub link need ([roadmap](../../roadmap.md#9-finals)). What is left is the order inside the step: the brief's [Now, and after Go public](../track-finals.md#now-and-after-go-public) lists what needs nothing from #52 and can go first.
+
 ### P6. The plan issue
 The pack's issue exists (#172); the plan issue ("docs(briefs): Finals track: plan") does not, so nothing is blocked by it yet.
 - **Recommendation:** the lead opens it and blocks the track's build issues on it, as the briefs README says.
+
+*Refresh (#1310):* **Still open.** There is still no plan issue for this track; #172 is closed with this pack.
 
 ### P7. The labels
 #172 carries `module:games`; no `finals` module will exist.
 - **A.** Each issue carries the label of the module it touches (`module:screen`, `module:moments`, `module:bot`, `module:kit` for the contract).
 - **B.** A `module:finals` label for the track.
 - **Recommendation: A.** 0030 builds no module, and a label for none would be an empty one.
+
+*Refresh (#1310):* **Still open.**
