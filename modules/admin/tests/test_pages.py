@@ -6,8 +6,8 @@ import re
 from datetime import timedelta
 
 import pytest
-from lanstage_kit import tenant_scope
 from conftest import START, World, owner_and_member
+from lanstage_kit import tenant_scope
 
 from lanstage_admin.health import Check, Part
 
@@ -178,7 +178,9 @@ async def test_a_part_in_trouble_says_what_it_means_and_offers_a_way_on(
     text = (await world.browser(owner).get("/admin/health-view")).text
     assert "No answer since 11:57. Messages wait and go out when it is back." in text
     # Keyed by part, so an open one stays open when health.js swaps the table.
-    way = '<details class="lanstage-way" data-lanstage-part="notify"><summary>What to check</summary>'
+    way = (
+        '<details class="lanstage-way" data-lanstage-part="notify"><summary>What to check</summary>'
+    )
     assert way in text
     assert "<code>notify</code>" in text
     assert "valkey: slow" in text

@@ -191,7 +191,9 @@
   .lanstage-region
     > .lanstage-widget.lanstage-widget--now_playing
     > .lanstage-widget__body
-    > .lanstage-widget__row:only-child:not(.lanstage-widget__row--others):has(> .lanstage-widget__cover) {
+    > .lanstage-widget__row:only-child:not(.lanstage-widget__row--others):has(
+      > .lanstage-widget__cover
+    ) {
     display: grid;
     flex: none;
     align-content: center;

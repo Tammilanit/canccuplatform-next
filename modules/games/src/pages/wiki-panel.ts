@@ -30,7 +30,9 @@ function state(s: WikiOut): Html {
       </p>`
     : "";
   if (s.main_url === null && s.pattern === null)
-    return html`<p class="lanstage-muted">No wiki yet: games show no wiki link until you set one.</p>
+    return html`<p class="lanstage-muted">
+        No wiki yet: games show no wiki link until you set one.
+      </p>
       ${lan}`;
   if (s.pattern === null)
     return html`<p class="lanstage-muted">No pattern: every game links to the wiki's main page.</p>

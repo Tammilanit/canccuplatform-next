@@ -122,7 +122,9 @@ export function sessionList(zone: string, sessions: Loaded[], lead: boolean): Ht
       text: "A session is one game of the tournament: people sign up, the game master runs it from its timeline.",
       ...(lead
         ? {
-            action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}crew/new"
+            action: html`<a
+              class="lanstage-button lanstage-button--primary"
+              href="${PREFIX}crew/new"
               >New session</a
             >`,
           }

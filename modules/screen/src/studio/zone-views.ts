@@ -69,7 +69,9 @@ export function zonesView(
     <form class="lanstage-form" data-new-zone>
       ${labelled("lanstage-studio-zone-name", t("zones.new_name"), html`<input class="lanstage-input" id="lanstage-studio-zone-name" name="name" required maxlength="80" />`)}
       ${labelled("lanstage-studio-zone-key", t("zones.new_key"), html`<input class="lanstage-input" id="lanstage-studio-zone-key" name="key" required pattern="[a-z0-9][a-z0-9_\\-]{1,31}" />`, t("zones.new_key_hint"))}
-      <button class="lanstage-button lanstage-button--primary" type="submit">${t("zones.add")}</button>
+      <button class="lanstage-button lanstage-button--primary" type="submit">
+        ${t("zones.add")}
+      </button>
     </form>
   </section>`;
   return html`${list}${c.rights.has(ZONES_WRITE) ? add : ""}`;
@@ -232,13 +234,20 @@ export function zoneEditorView(
       </ul>
     </div>
     <div class="lanstage-cluster lanstage-studio-savebar__actions">
-      <button class="lanstage-button lanstage-button--secondary" type="button" data-discard disabled>
+      <button
+        class="lanstage-button lanstage-button--secondary"
+        type="button"
+        data-discard
+        disabled
+      >
         ${t("zone.discard")}</button
       ><button class="lanstage-button lanstage-button--primary" type="submit" data-save disabled>
         ${save}
       </button>
     </div>
-    <p class="lanstage-small lanstage-muted lanstage-studio-savebar__hint">${t("zone.undo_hint")}</p>
+    <p class="lanstage-small lanstage-muted lanstage-studio-savebar__hint">
+      ${t("zone.undo_hint")}
+    </p>
   </section>`;
   const remove = html`<div class="lanstage-studio-remove"><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
   const row = html`<template data-widget-row

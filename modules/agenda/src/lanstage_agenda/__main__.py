@@ -30,7 +30,9 @@ async def seed(force: bool) -> str:
     # Refused before anything connects: outside dev mode the command touches nothing.
     if config.version != "dev":
         raise SystemExit(f"refused: LANSTAGE_VERSION is {config.version}, not dev: nothing changed")
-    missing = [n for n in ("LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL") if not os.environ.get(n)]
+    missing = [
+        n for n in ("LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL") if not os.environ.get(n)
+    ]
     if missing:
         raise SystemExit(f"missing environment variable(s): {', '.join(missing)}")
     try:

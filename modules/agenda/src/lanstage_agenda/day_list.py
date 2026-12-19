@@ -170,7 +170,8 @@ def days_html(days: list[date], current: date, filters: str, now_line: bool) -> 
         else ""
     )
     return (
-        f'<div class="lanstage-agenda-bar"><nav class="lanstage-agenda-days" aria-label="Days">{links}'
+        '<div class="lanstage-agenda-bar"><nav class="lanstage-agenda-days" '
+        f'aria-label="Days">{links}'
         f"</nav>{filters}{jump}</div>"
     )
 

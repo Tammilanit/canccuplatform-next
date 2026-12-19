@@ -111,7 +111,13 @@ export function linksDialog(g: Game, note: string, can: Can): Html {
   const notes = can.notes
     ? html`<div class="lanstage-field">
         <label class="lanstage-field__label" for="gms-note">Notes</label>
-        <textarea class="lanstage-input gms-note" id="gms-note" name="note" rows="8" maxlength="4000">
+        <textarea
+          class="lanstage-input gms-note"
+          id="gms-note"
+          name="note"
+          rows="8"
+          maxlength="4000"
+        >
 ${note}</textarea>
         <p class="lanstage-field__hint">
           Markdown. Shown only to signed-in members of the event, on the game's page and in

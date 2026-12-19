@@ -324,7 +324,9 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       );
       const c = card(tight(res.body));
       expect(regions(c)[0]).toBe("Hero:<strong>Welcome loop</strong>");
-      expect(c).toContain('<select class="lanstage-input" id="lanstage-sched-at-zone" name="at_zone">');
+      expect(c).toContain(
+        '<select class="lanstage-input" id="lanstage-sched-at-zone" name="at_zone">',
+      );
       expect(c).toContain('<option value="main" selected>Main</option>');
       // The calendar stays on every zone.
       expect(c).toContain('<input type="hidden" name="zone" value="all"');

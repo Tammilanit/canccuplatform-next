@@ -102,7 +102,9 @@ export const PAGES = sec(
     el("span", "dots", [
       sec(
         "pages",
-        el("span", null, [], { class: [t("lanstage-widget__dot lanstage-widget__dot--"), f("state")] }),
+        el("span", null, [], {
+          class: [t("lanstage-widget__dot lanstage-widget__dot--"), f("state")],
+        }),
       ),
     ]),
   ]),

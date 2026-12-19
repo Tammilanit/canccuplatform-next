@@ -28,12 +28,15 @@
   .lanstage-widget__tourney--last-call .lanstage-widget__tw-main > .lanstage-widget__drain {
     margin-block: calc(1.4 * var(--lanstage-u)) 0;
   }
-  .lanstage-widget__tourney:has(> .lanstage-widget__tourney-stage--final) > .lanstage-widget__tw-heading,
+  .lanstage-widget__tourney:has(> .lanstage-widget__tourney-stage--final)
+    > .lanstage-widget__tw-heading,
   .lanstage-widget__tourney-stage--final .lanstage-widget__tw-signed,
   .lanstage-widget__tourney-stage--final .lanstage-widget__tw-aside > .lanstage-widget__tw-already {
     display: none;
   }
-  .lanstage-widget__tourney:has(> .lanstage-widget__tourney-stage--final.lanstage-widget__tourney-body)
+  .lanstage-widget__tourney:has(
+      > .lanstage-widget__tourney-stage--final.lanstage-widget__tourney-body
+    )
     .lanstage-widget__tw-chip {
     background: var(--lanstage-tw-gold);
   }

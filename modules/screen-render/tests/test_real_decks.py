@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from decks import EXTERNAL_IMAGE_REL, add_slide_rel, fodp, pdf_pages, png_header, with_entries
 from lanstage_screen_render.convert import fc_matcher, render, run
 from lanstage_screen_render.inspect import Limits, RenderError
-from decks import EXTERNAL_IMAGE_REL, add_slide_rel, fodp, pdf_pages, png_header, with_entries
 
 pytestmark = pytest.mark.skipif(not shutil.which("soffice"), reason="needs the render image")
 ODD_FONT = "Nobody Has This Font"

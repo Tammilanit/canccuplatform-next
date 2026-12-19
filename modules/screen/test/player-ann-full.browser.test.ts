@@ -46,12 +46,12 @@ describe.skipIf(browser === undefined)("the full-screen important announcement",
           card.append(probe);
           const radius = getComputedStyle(probe).borderTopLeftRadius;
           probe.remove();
-          const boxes = [...card.querySelectorAll(".lanstage-widget__aside > .lanstage-widget")].map(
-            (b) => {
-              const s = getComputedStyle(b);
-              return { radius: s.borderTopLeftRadius, pad: [s.paddingTop, s.paddingLeft].map(parseFloat) }; // prettier-ignore
-            },
-          );
+          const boxes = [
+            ...card.querySelectorAll(".lanstage-widget__aside > .lanstage-widget"),
+          ].map((b) => {
+            const s = getComputedStyle(b);
+            return { radius: s.borderTopLeftRadius, pad: [s.paddingTop, s.paddingLeft].map(parseFloat) }; // prettier-ignore
+          });
           const left = [...card.querySelectorAll(".lanstage-widget__left, .lanstage-widget__timebar")].filter(shown); // prettier-ignore
           return { text: card.textContent, left: left.length, radius, boxes };
         },

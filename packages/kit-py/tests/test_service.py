@@ -167,6 +167,8 @@ def test_the_bot_admin_key_is_optional_long_and_never_the_placeholder_on_a_relea
         bot_admin_key_from_env({"LANSTAGE_BOT_ADMIN_KEY": "short"})
     placeholder = "lanstage-local-only-bot-admin-key-change-me"
     with pytest.raises(ConfigError):
-        bot_admin_key_from_env({"LANSTAGE_BOT_ADMIN_KEY": placeholder, "LANSTAGE_VERSION": "v1.0.0"})
+        bot_admin_key_from_env(
+            {"LANSTAGE_BOT_ADMIN_KEY": placeholder, "LANSTAGE_VERSION": "v1.0.0"}
+        )
     dev = {"LANSTAGE_BOT_ADMIN_KEY": placeholder, "LANSTAGE_VERSION": "dev"}
     assert bot_admin_key_from_env(dev) == placeholder.encode()

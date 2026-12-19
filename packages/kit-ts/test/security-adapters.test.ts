@@ -13,7 +13,10 @@ const screen = new ServiceIdentity({ module: "screen", key: KEY });
 function checker(): RightsChecker {
   const fake = new FakeAdmin();
   fake.answer = (req) =>
-    jsonResponse(200, sessionBody(req.cookie === "lanstage_session=s1" ? ["pizza.orders.read"] : []));
+    jsonResponse(
+      200,
+      sessionBody(req.cookie === "lanstage_session=s1" ? ["pizza.orders.read"] : []),
+    );
   return new RightsChecker(fake.client());
 }
 

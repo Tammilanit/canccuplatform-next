@@ -127,7 +127,11 @@
     padding: calc(2.4 * var(--lanstage-u)) calc(2.8 * var(--lanstage-u));
     border: calc(0.35 * var(--lanstage-u)) solid var(--lanstage-tourney-gold);
     border-radius: calc(1.6 * var(--lanstage-u));
-    background: color-mix(in srgb, var(--lanstage-tourney-gold) 12%, var(--lanstage-color-background));
+    background: color-mix(
+      in srgb,
+      var(--lanstage-tourney-gold) 12%,
+      var(--lanstage-color-background)
+    );
   }
 
   .lanstage-widget__tourney-final-name {
@@ -229,7 +233,11 @@
     gap: calc(1 * var(--lanstage-u)) calc(3 * var(--lanstage-u));
     padding: calc(1.8 * var(--lanstage-u)) calc(3 * var(--lanstage-u));
     border-radius: calc(1.6 * var(--lanstage-u));
-    background: color-mix(in srgb, var(--lanstage-tourney-gold) 14%, var(--lanstage-color-background));
+    background: color-mix(
+      in srgb,
+      var(--lanstage-tourney-gold) 14%,
+      var(--lanstage-color-background)
+    );
   }
 
   .lanstage-widget__tourney-voice-title {

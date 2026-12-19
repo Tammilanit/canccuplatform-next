@@ -18,7 +18,9 @@ describe("stage-looks.css", () => {
 
   it("moves nothing at none, and draws no particles there", () => {
     expect(css).not.toMatch(/lanstage-motion--none[^{]*\{[^}]*animation/);
-    expect(css).toMatch(/body\.lanstage-motion--none \.lanstage-stage__particles \{\s*display: none;/);
+    expect(css).toMatch(
+      /body\.lanstage-motion--none \.lanstage-stage__particles \{\s*display: none;/,
+    );
     for (const m of css.matchAll(/animation: ([^;]*);/g)) {
       const s = Number(/(\d+)s/.exec(m[1] ?? "")?.[1]);
       expect(s, m[1]).toBeGreaterThanOrEqual(10);

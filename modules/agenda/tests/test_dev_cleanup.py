@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit import Health, ServiceIdentity
 from conftest import KEY, Env
+from lanstage_kit import Health, ServiceIdentity
 from test_mirror import feed, items, session
 
 from lanstage_agenda.app import create_app

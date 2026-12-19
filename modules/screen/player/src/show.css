@@ -154,7 +154,8 @@
     width: 1.4em;
     aspect-ratio: 1;
     border-radius: 50%;
-    border: calc(0.25 * var(--lanstage-show-k) * var(--lanstage-u)) solid var(--lanstage-color-accent);
+    border: calc(0.25 * var(--lanstage-show-k) * var(--lanstage-u)) solid
+      var(--lanstage-color-accent);
     background: var(--lanstage-color-surface);
     font-family: var(--lanstage-font-display);
     font-size: 0.8em;

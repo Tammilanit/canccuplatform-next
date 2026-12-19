@@ -326,7 +326,9 @@ describe.skipIf(!DATABASE_URL)("Food settings", () => {
     expect(r.body).toContain("From 1 to 20. Default: 3.");
     // Durations: quick picks inside the bounds, a stepper with its unit; no slider.
     expect(r.body).not.toContain('type="range"');
-    expect(r.body).toMatch(/data-lanstage-for="pizza-last_call_minutes"[^>]*data-lanstage-pick="10"/);
+    expect(r.body).toMatch(
+      /data-lanstage-for="pizza-last_call_minutes"[^>]*data-lanstage-pick="10"/,
+    );
     expect(r.body).not.toMatch(
       /data-lanstage-for="pizza-last_call_minutes"[^>]*data-lanstage-pick="90"/,
     );

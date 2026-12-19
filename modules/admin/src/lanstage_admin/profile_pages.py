@@ -77,13 +77,15 @@ def _replace_card(folder: str | None, problem: KitError | None, again: bool) -> 
         if folder
         else ""
         if problem
-        else '<p class="lanstage-muted lanstage-small">The event folder holds no profile to load.</p>'
+        else '<p class="lanstage-muted lanstage-small">'
+        "The event folder holds no profile to load.</p>"
     )
     return (
         '<section class="lanstage-card"><h2 class="lanstage-card__title">Replace with another '
         'profile</h2><p class="lanstage-card__desc">Replaces settings and look, and can\'t be '
         f"undone. Run of show and people stay. Both ask first.</p>{broken}"
-        f'<div class="lanstage-cluster">{load}<a class="lanstage-button lanstage-button--danger-ghost" '
+        f'<div class="lanstage-cluster">{load}<a class="lanstage-button '
+        'lanstage-button--danger-ghost" '
         f'href="{BASE}/profile/upload">Upload a profile…</a></div></section>'
     )
 

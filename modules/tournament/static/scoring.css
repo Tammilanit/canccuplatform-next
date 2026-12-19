@@ -184,7 +184,11 @@
   font-size: var(--lanstage-text-sm);
 }
 .trn-sc__row--bad > * {
-  background: color-mix(in srgb, var(--lanstage-color-status-down) 14%, var(--lanstage-color-surface));
+  background: color-mix(
+    in srgb,
+    var(--lanstage-color-status-down) 14%,
+    var(--lanstage-color-surface)
+  );
 }
 .trn-sc__row--bad > :first-child {
   border-left-color: var(--lanstage-color-status-down);

@@ -140,6 +140,7 @@ def settings_list(rows: list[tuple[str, str, str, str, str, str]]) -> str:
         for href, ico, title, about, values, changed in rows
     )
     return (
-        f'<section class="lanstage-card lanstage-card--flush"><div class="lanstage-list">{items}</div>'
+        f'<section class="lanstage-card lanstage-card--flush"><div class="lanstage-list">{items}'
+        "</div>"
         "</section>"
     )

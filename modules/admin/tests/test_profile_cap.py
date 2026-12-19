@@ -6,8 +6,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import pytest
-from lanstage_kit import tenant_scope
 from conftest import World, owner_and_member
+from lanstage_kit import tenant_scope
 from starlette.requests import Request
 
 from lanstage_admin import profile

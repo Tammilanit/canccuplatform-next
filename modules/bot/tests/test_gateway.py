@@ -8,8 +8,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import pytest
-from lanstage_kit.testing.discord import FakeDiscord, Intents
 from fakes import connector
+from lanstage_kit.testing.discord import FakeDiscord, Intents
 
 from lanstage_bot.gateway import Connector, GatewayClosed, GatewayShard, Transport, backoff
 

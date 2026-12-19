@@ -6,8 +6,8 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-from lanstage_kit import ConfigError
 from fakepush import decrypt, verify_vapid
+from lanstage_kit import ConfigError
 
 from lanstage_notify import webpush
 

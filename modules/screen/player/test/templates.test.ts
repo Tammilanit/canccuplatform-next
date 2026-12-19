@@ -149,9 +149,9 @@ describe("the player's default templates", () => {
       online_trend: "up",
       in_voice_trend: "down",
     });
-    const trends = [...stats.querySelectorAll(".lanstage-widget__stats .lanstage-widget__trend")].map(
-      (e) => e.className,
-    );
+    const trends = [
+      ...stats.querySelectorAll(".lanstage-widget__stats .lanstage-widget__trend"),
+    ].map((e) => e.className);
     expect(trends).toEqual([
       "lanstage-widget__trend lanstage-widget__trend--up",
       "lanstage-widget__trend lanstage-widget__trend--down",

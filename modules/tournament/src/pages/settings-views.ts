@@ -43,7 +43,9 @@ const row = (label: string, value: Html | string) =>
 function strip(s: TournamentSettings, champion: number, intro: number, card: number): Html {
   const n = s.final_size;
   const part = (text: string, full = false) =>
-    html`<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}">${text}</span>`;
+    html`<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}"
+      >${text}</span
+    >`;
   const deals = intro > 0 ? Math.floor((intro * 60) / (n * card)) : 0;
   return html`<div class="lanstage-strip" aria-hidden="true">
       ${intro > 0 ? part(`intro: the ${String(n)} finalists' cards in turn, ${String(card)} s each`) : ""}${part("the final")}${part("result")}${part(`Champion, full screen · ${String(champion)} min`, true)}

@@ -127,7 +127,11 @@ const replaceDialog = html`<dialog
     logo and its plate stay. Export the draft first to keep a copy.
   </p>
   <div class="lanstage-studio-row lanstage-studio-dialog__actions">
-    <button type="button" class="lanstage-button lanstage-button--secondary" data-action="dialog-close">
+    <button
+      type="button"
+      class="lanstage-button lanstage-button--secondary"
+      data-action="dialog-close"
+    >
       Keep my draft
     </button>
     <button type="button" class="lanstage-button lanstage-button--primary" data-action="replace">

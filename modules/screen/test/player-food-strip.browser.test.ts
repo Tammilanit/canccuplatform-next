@@ -153,7 +153,9 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       expect(before.shadow).not.toBe("none");
       await tick(page, 3 * step - 700);
       const during = await frame();
-      expect(await page.$eval(".lanstage-layout", (l) => l.hasAttribute("data-breakin"))).toBe(true);
+      expect(await page.$eval(".lanstage-layout", (l) => l.hasAttribute("data-breakin"))).toBe(
+        true,
+      );
       expect(during.opacity).toBe("1");
       expect(during.shadow).not.toBe("none");
     } finally {

@@ -14,8 +14,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
-from lanstage_kit import KitError
 from jsonschema import Draft202012Validator
+from lanstage_kit import KitError
 
 CURRENT_VERSION = 1
 MAX_ZIP_BYTES = 50 * 1024 * 1024

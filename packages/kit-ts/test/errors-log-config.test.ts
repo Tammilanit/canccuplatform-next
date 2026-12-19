@@ -45,7 +45,11 @@ describe("config", () => {
       adminUrl: "http://admin:8000",
     });
     expect(() =>
-      loadConfig({ LANSTAGE_MODULE: "screen", LANSTAGE_VERSION: "v0.1.0", LANSTAGE_VALKEY_URL: "" }),
+      loadConfig({
+        LANSTAGE_MODULE: "screen",
+        LANSTAGE_VERSION: "v0.1.0",
+        LANSTAGE_VALKEY_URL: "",
+      }),
     ).toThrow(
       new ConfigError("missing environment variable(s): LANSTAGE_VALKEY_URL, LANSTAGE_ADMIN_URL"),
     );

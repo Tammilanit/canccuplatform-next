@@ -67,7 +67,9 @@ describe("the evening's stories on the screen", () => {
     const el = drawn("climber", { climber });
     expect(texts(el, ".lanstage-widget__show-value")).toEqual(["5"]);
     // The places gained carry the drawn trend marker (#1088), never a ▲ glyph.
-    expect(el.querySelector(".lanstage-widget__show-value .lanstage-widget__trend--up")).not.toBeNull();
+    expect(
+      el.querySelector(".lanstage-widget__show-value .lanstage-widget__trend--up"),
+    ).not.toBeNull();
     expect(texts(el, ".lanstage-widget__show-who")).toEqual(["P Pike"]);
     expect(texts(el, ".lanstage-widget__show-line")).toEqual(["9th → 4th tonight"]);
   });

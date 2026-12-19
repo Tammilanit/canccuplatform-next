@@ -77,7 +77,11 @@ function page(saved: Record<string, { area?: Area; hidden?: boolean }>) {
     },
   });
   list.replaceChildren(...(editor.gapLines() as HTMLElement[]));
-  return { form, list, notice: win.document.querySelector(".lanstage-studio-notice") as HTMLElement };
+  return {
+    form,
+    list,
+    notice: win.document.querySelector(".lanstage-studio-notice") as HTMLElement,
+  };
 }
 const heroArea = (form: HTMLElement) =>
   (form.querySelector('[data-pick="hero"]') as HTMLElement).style.gridArea;

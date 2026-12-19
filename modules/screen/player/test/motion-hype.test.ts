@@ -96,7 +96,9 @@ describe("the change glow", () => {
       box.innerHTML = "<b>13</b>";
       layer.apply(root, level, STYLE, T0 + 1000);
       expect(box.classList.contains("lanstage-changed")).toBe(false);
-      expect(box.querySelector("b")?.classList.contains("lanstage-fx--roll")).toBe(level !== "none");
+      expect(box.querySelector("b")?.classList.contains("lanstage-fx--roll")).toBe(
+        level !== "none",
+      );
     });
   }
 });
@@ -118,7 +120,9 @@ describe("the effects the hype lets through", () => {
     box.innerHTML = "<b>13</b><i>Players</i>";
     layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, phase);
     const fx = [...box.querySelectorAll(".lanstage-fx-layer")].map((e) => e.className);
-    const moves = ["lanstage-fx--pop", "lanstage-fx--tilt"].filter((c) => box.classList.contains(c));
+    const moves = ["lanstage-fx--pop", "lanstage-fx--tilt"].filter((c) =>
+      box.classList.contains(c),
+    );
     const rolls = box.querySelectorAll("b.lanstage-fx--roll").length;
     root.remove();
     return [...fx, ...moves, ...(rolls > 0 ? ["roll"] : [])];

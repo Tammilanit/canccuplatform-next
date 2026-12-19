@@ -86,7 +86,9 @@ describe("next_chip", () => {
     expect(chip?.textContent).toContain("Semifinals");
     expect(chip?.querySelector(".lanstage-widget__chip-time")?.textContent).toBe("12 min");
     // The box's own turn is still drawn beside it.
-    expect(root.querySelector(".lanstage-region--rail > .lanstage-widget--agenda_now")).not.toBeNull();
+    expect(
+      root.querySelector(".lanstage-region--rail > .lanstage-widget--agenda_now"),
+    ).not.toBeNull();
   });
 
   it("stays the same chip while the box turns, and goes once its item has started", () => {
@@ -164,7 +166,9 @@ describe("the milestone and photo pop templates", () => {
       until: at(10_000),
     }, []); // prettier-ignore
     expect(el.querySelector("img.lanstage-widget__image")).not.toBeNull();
-    expect(el.querySelector(".lanstage-widget__pop-print > img.lanstage-widget__image")).not.toBeNull();
+    expect(
+      el.querySelector(".lanstage-widget__pop-print > img.lanstage-widget__image"),
+    ).not.toBeNull();
     expect(el.querySelector(".lanstage-widget__pop-head")?.textContent).toBe("Just inPhoto wall");
     expect(el.querySelector(".lanstage-widget__pop-sparkles")).not.toBeNull();
     expect(el.querySelector(".lanstage-widget__caption")?.textContent).toBe("The finals");

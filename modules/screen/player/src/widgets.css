@@ -204,7 +204,9 @@
   }
 
   /* The rest of the games, after the named ones: a line that steps back, also when it is alone. */
-  .lanstage-widget--now_playing .lanstage-widget__row.lanstage-widget__row--others .lanstage-widget__name {
+  .lanstage-widget--now_playing
+    .lanstage-widget__row.lanstage-widget__row--others
+    .lanstage-widget__name {
     color: var(--lanstage-color-text-muted);
   }
 
@@ -260,10 +262,22 @@
     }
 
     .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__title,
-    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--now_playing .lanstage-widget__title,
-    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--top_games .lanstage-widget__title,
-    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--top_games .lanstage-widget__subtitle,
-    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--voice_rooms .lanstage-widget__title {
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--now_playing
+      .lanstage-widget__title,
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--top_games
+      .lanstage-widget__title,
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--top_games
+      .lanstage-widget__subtitle,
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--voice_rooms
+      .lanstage-widget__title {
       display: none;
     }
   }

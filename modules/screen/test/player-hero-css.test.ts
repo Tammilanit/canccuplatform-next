@@ -70,7 +70,9 @@ describe("hero.css, the hero rule", () => {
     );
     expect(size(`${STEP_IN_HERO} .lanstage-widget__title`)).toBe(fit(88, 160));
     expect(size(`${STEP_IN_HERO} .lanstage-widget__body`)).toBe(fit(44, 60));
-    expect(size(`${STEP_IN_HERO} .lanstage-widget__count .lanstage-widget__big`)).toBe(fit(88, 330));
+    expect(size(`${STEP_IN_HERO} .lanstage-widget__count .lanstage-widget__big`)).toBe(
+      fit(88, 330),
+    );
     expect(size(`${STEP_IN_HERO}.lanstage-widget--sting .lanstage-widget__big`)).toBe(fit(88, 230));
     // Full screen (Midnight, Premiere's countdown): the countdown 420 px, the sting 300 px.
     expect(
@@ -145,7 +147,9 @@ describe("hero.css, the hero rule", () => {
       "color: var(--lanstage-color-status-degraded);",
     );
     expect(
-      ruleOf(".lanstage-region > .lanstage-widget.lanstage-is-claim:has(.lanstage-widget__level--urgent)"),
+      ruleOf(
+        ".lanstage-region > .lanstage-widget.lanstage-is-claim:has(.lanstage-widget__level--urgent)",
+      ),
     ).toContain("border-color: var(--lanstage-color-status-degraded);");
   });
 
@@ -154,17 +158,23 @@ describe("hero.css, the hero rule", () => {
     // On the region, which carries `.lanstage-cue` (applyCue(drawn.el)); a child's property never
     // reaches the region's ::after.
     expect(
-      ruleOf(".lanstage-region:has(> .lanstage-widget.lanstage-is-claim .lanstage-widget__level--urgent)"),
+      ruleOf(
+        ".lanstage-region:has(> .lanstage-widget.lanstage-is-claim .lanstage-widget__level--urgent)",
+      ),
     ).toContain("--lanstage-cue-ink: var(--lanstage-color-status-degraded);");
     expect(
-      ruleOf(".lanstage-region > .lanstage-widget.lanstage-is-claim:has(.lanstage-widget__level--urgent)"),
+      ruleOf(
+        ".lanstage-region > .lanstage-widget.lanstage-is-claim:has(.lanstage-widget__level--urgent)",
+      ),
     ).not.toContain("--lanstage-cue-ink");
     const cues = read("cues.css").replace(/\/\*[\s\S]*?\*\//g, "");
     // The primary only as the ink's fallback, never on its own.
-    expect(cues.replaceAll("var(--lanstage-cue-ink, var(--lanstage-color-primary))", "")).not.toContain(
-      "--lanstage-color-primary",
+    expect(
+      cues.replaceAll("var(--lanstage-cue-ink, var(--lanstage-color-primary))", ""),
+    ).not.toContain("--lanstage-color-primary");
+    expect(cues.match(/var\(--lanstage-cue-ink, var\(--lanstage-color-primary\)\)/g)?.length).toBe(
+      3,
     );
-    expect(cues.match(/var\(--lanstage-cue-ink, var\(--lanstage-color-primary\)\)/g)?.length).toBe(3);
   });
 
   // #638 (V5): the ticker's URGENT label sat on the accent ground.

@@ -8,8 +8,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from lanstage_kit import NotSignedIn
 from conftest import CALLBACK, PUBLIC, START, World, first_run_code, owner_and_member
+from lanstage_kit import NotSignedIn
 
 from lanstage_admin.auth import ABSOLUTE, IDLE
 from lanstage_admin.roles import ROLE_RIGHTS
@@ -80,7 +80,9 @@ async def test_authorize_redirect_uses_the_public_url(world: World) -> None:
     assert query["scope"] == ["identify"] and query["response_type"] == ["code"]
     assert query["code_challenge_method"] == ["S256"] and query["client_id"] == ["client-1"]
     cookie = r.headers["set-cookie"]
-    assert "lanstage_sign_in=" in cookie and "HttpOnly" in cookie and "Path=/admin/sign-in" in cookie
+    assert (
+        "lanstage_sign_in=" in cookie and "HttpOnly" in cookie and "Path=/admin/sign-in" in cookie
+    )
 
 
 async def test_sign_in_sets_a_postgres_session_cookie(world: World) -> None:
@@ -177,7 +179,9 @@ async def test_sign_out(world: World) -> None:
     token = world.client.cookies["lanstage_session"]
     r = await world.client.post("/api/admin/session/sign-out")
     assert r.status_code == 204
-    assert 'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    assert (
+        'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    )
     r = await world.browser(token).get("/api/admin/session")
     assert r.status_code == 401 and r.json()["error"]["code"] == "not_signed_in"
 
@@ -191,7 +195,9 @@ async def test_sign_out_api_always_clears_the_cookie(world: World, cookie: str |
         world.clock[0] = START + IDLE + timedelta(seconds=1)
     r = await world.browser(cookie).post("/api/admin/session/sign-out")
     assert r.status_code == 204
-    assert 'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    assert (
+        'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    )
 
 
 @pytest.mark.parametrize("how", ["api", "page", "expired", "signed in again"])

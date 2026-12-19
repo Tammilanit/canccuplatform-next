@@ -273,7 +273,8 @@ const TYPED = ["name", "password"]
   .map((part) => `.lanstage-widget--venue_info .lanstage-widget__${part}`)
   .join(", ");
 /** The header's event name: beside a logo in a narrow header, a wide face ran it past its line. */
-const BANNER = '.lanstage-region[data-role="header"] > .lanstage-widget--logo > .lanstage-widget__name';
+const BANNER =
+  '.lanstage-region[data-role="header"] > .lanstage-widget--logo > .lanstage-widget__name';
 
 /**
  * Each typed text on one line, stepped down the type scale while it runs past its line (#1030:

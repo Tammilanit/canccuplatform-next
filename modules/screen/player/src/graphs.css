@@ -11,7 +11,11 @@
   .lanstage-widget--activity_graph {
     --lanstage-game-1: var(--lanstage-color-primary);
     --lanstage-game-2: var(--lanstage-color-accent);
-    --lanstage-game-3: color-mix(in srgb, var(--lanstage-color-primary), var(--lanstage-color-accent));
+    --lanstage-game-3: color-mix(
+      in srgb,
+      var(--lanstage-color-primary),
+      var(--lanstage-color-accent)
+    );
     --lanstage-game-4: var(--lanstage-color-text);
     --lanstage-game-5: var(--lanstage-color-text-muted);
   }
@@ -297,7 +301,8 @@
     visibility: hidden;
   }
 
-  .lanstage-widget--activity_graph:has(.lanstage-widget__legend-game) .lanstage-widget__gridline::after {
+  .lanstage-widget--activity_graph:has(.lanstage-widget__legend-game)
+    .lanstage-widget__gridline::after {
     visibility: visible;
   }
 

@@ -102,7 +102,8 @@ def _stepper(fid: str, control: str, unit: str) -> str:
 def _picks(fid: str, p: dict[str, Any]) -> str:
     low, high = p.get("min", 1), p.get("max", 10**6)
     buttons = "".join(
-        f'<button type=button class="lanstage-chip" data-lanstage-for="{fid}" data-lanstage-pick={n}>'
+        f'<button type=button class="lanstage-chip" data-lanstage-for="{fid}" '
+        f"data-lanstage-pick={n}>"
         f"{n} min</button>"
         for n in PICKS
         if low <= n <= high
@@ -144,7 +145,8 @@ def _form(found: dict[str, Any], every: Mapping[str, dict[str, Any]]) -> str:
     links = ""
     if "custom" in found:
         links = (
-            f' <a class="lanstage-button lanstage-button--secondary" href="{TOPICS}/{esc(key)}/edit">'
+            ' <a class="lanstage-button lanstage-button--secondary" '
+            f'href="{TOPICS}/{esc(key)}/edit">'
             f'Edit</a> <a class="lanstage-button lanstage-button--secondary"'
             f' href="{TOPICS}/{esc(key)}/remove">Remove…</a>'
         )

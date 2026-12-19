@@ -125,8 +125,14 @@ describe("the motion layer", () => {
       return [...box.classList].filter((c) => c.startsWith("lanstage-spotlight")).sort();
     };
     expect(level("lively", 6 * 60_000)).toEqual([]);
-    expect(level("none", 4 * 60_000)).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
-    expect(level("calm", 4 * 60_000)).toEqual(["lanstage-spotlight", "lanstage-spotlight--outline"]);
+    expect(level("none", 4 * 60_000)).toEqual([
+      "lanstage-spotlight",
+      "lanstage-spotlight--outline",
+    ]);
+    expect(level("calm", 4 * 60_000)).toEqual([
+      "lanstage-spotlight",
+      "lanstage-spotlight--outline",
+    ]);
     expect(level("lively", 4 * 60_000)).toEqual([
       "lanstage-spotlight",
       "lanstage-spotlight--glow",

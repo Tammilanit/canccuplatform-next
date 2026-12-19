@@ -120,7 +120,8 @@ export const NEW_VIEWS = {
   // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph, its busiest hour under
   // the scale's top (the peak itself is Right now's, #918).
   dashboard: ".lanstage-region--voice .lanstage-widget__row",
-  "dashboard-chat": ".lanstage-region--online .lanstage-widget--activity_graph .lanstage-widget__point",
+  "dashboard-chat":
+    ".lanstage-region--online .lanstage-widget--activity_graph .lanstage-widget__point",
 };
 
 /** The surge's strip (sheet 15): before the tint, while it holds with its art, after it ended. */

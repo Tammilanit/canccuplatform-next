@@ -44,6 +44,7 @@
     text-wrap: pretty;
   }
 
+  /* prettier-ignore */
   .lanstage-region:not([data-role="ticker"]) > .lanstage-widget--announcement > .lanstage-widget__level {
     position: relative;
     z-index: 1;
@@ -75,6 +76,7 @@
 
   /* The sizes by role, never under the floors: 6 and 3.5 of the screen's height (sheet 1: a 68 px
      title and a 40 px line in the rail at 1080p; sheet 2: 150 px in the hero). */
+  /* prettier-ignore */
   .lanstage-region > .lanstage-widget--announcement .lanstage-widget__title {
     margin: 0;
     font-size: max(6 * var(--lanstage-ann-u), calc(6.3 * var(--lanstage-ann-u) * var(--lanstage-fit, 1)));
@@ -91,6 +93,7 @@
 
   /* The font's own line height: a theme's font pair may stand taller than 1.2 em, and its glyphs
      would then reach past the box (2–3 px at 4K and in portrait). */
+  /* prettier-ignore */
   .lanstage-region:not([data-role="ticker"]) > .lanstage-widget--announcement .lanstage-widget__body {
     line-height: normal;
   }
@@ -104,6 +107,7 @@
     );
   }
 
+  /* prettier-ignore */
   .lanstage-region--_full > .lanstage-widget--announcement.lanstage-is-claim .lanstage-widget__title {
     font-size: max(
       6 * var(--lanstage-ann-u),
@@ -111,6 +115,7 @@
     );
   }
 
+  /* prettier-ignore */
   .lanstage-region[data-role="hero"]
     > .lanstage-widget--announcement.lanstage-is-claim
     .lanstage-widget__body,
@@ -149,6 +154,7 @@
   }
 
   /* A card too tall at its last step gives up the line (fit-text.ts, #983). */
+  /* prettier-ignore */
   .lanstage-region[data-role] > .lanstage-widget--announcement[data-no-details] .lanstage-widget__details,
   .lanstage-region--_full > .lanstage-widget--announcement[data-no-details] .lanstage-widget__details {
     display: none;
@@ -321,6 +327,7 @@
    * Urgent and the emergency (D1, D6; sheet 5): a huge title, the instruction, no decoration; the
    * instruction band along the bottom in the ticker's place, on every layout.
    */
+  /* prettier-ignore */
   .lanstage-region--_full
     > .lanstage-widget--announcement:has(.lanstage-widget__level--urgent)
     .lanstage-widget__title,

@@ -268,7 +268,8 @@
     flex: 1 1 0;
     height: auto;
     min-height: 0;
-    margin: calc(-4 * var(--lanstage-u)) calc(-4.4 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u));
+    margin: calc(-4 * var(--lanstage-u)) calc(-4.4 * var(--lanstage-u))
+      calc(2.4 * var(--lanstage-u));
     /*
      * Faded out by a mask, not a veil of `surface`: the card's own ground shows through, seamless.
      * Opaque past half its height, so a tall band over a short text (a showcase) leaves no quarter

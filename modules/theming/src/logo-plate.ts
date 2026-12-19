@@ -47,7 +47,8 @@ export const plateColor = (plate: Plate, surface: string): string =>
  */
 export function plateVars(plate: LogoPlate | undefined): Record<string, string> {
   if (plate === undefined || plate.kind === "none") return {};
-  const color = plate.kind === "surface" ? "var(--lanstage-color-surface)" : PLATE_COLORS[plate.kind];
+  const color =
+    plate.kind === "surface" ? "var(--lanstage-color-surface)" : PLATE_COLORS[plate.kind];
   return {
     "--lanstage-logo-plate": color,
     "--lanstage-logo-plate-radius": plate.shape === "circle" ? "50%" : "var(--lanstage-radius)",

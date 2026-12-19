@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from lanstage_kit import Event
 from conftest import Env
+from lanstage_kit import Event
 from living_world import item, text, world
 from test_run_of_show import DOORS
 

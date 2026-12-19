@@ -76,7 +76,8 @@ describe("preview on a screen (#444, sheet 6)", () => {
     const body = page(stateOf(DARK, "dark"));
     expect(body.match(/data-screen-preview="open"/g)).toHaveLength(1);
     expect(body).toContain("Preview on a screen…");
-    const dialog = /<dialog[^>]*id="lanstage-studio-screen"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
+    const dialog =
+      /<dialog[^>]*id="lanstage-studio-screen"[\s\S]*?<\/dialog>/.exec(body)?.[0] ?? "";
     expect(dialog).toContain("Preview the draft on a screen");
     expect(dialog).toContain("data-screen-preview-list");
     for (const [value, label] of [

@@ -153,23 +153,27 @@ async function drawIn(
       const r = e.getBoundingClientRect();
       return r.right > box.right + 1 || r.bottom > box.bottom + 1;
     };
-    const labels = [...widget.querySelectorAll(".lanstage-widget__span")].filter(shown).map((s) => ({
-      name: s.querySelector(".lanstage-widget__name")?.textContent ?? "",
-      cut: [...s.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]
-        .filter(shown)
-        .some((e) => cut(e) || outside(e)),
-    }));
-    const rows = [...widget.querySelectorAll(".lanstage-widget__slot")].filter(shown).map((row) => ({
-      text: [
-        ...row.querySelectorAll(
-          ".lanstage-widget__starts, .lanstage-widget__name, .lanstage-widget__where",
-        ),
-      ]
-        .filter(shown)
-        .map((c) => c.textContent.trim())
-        .join(" · "),
-      cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
-    }));
+    const labels = [...widget.querySelectorAll(".lanstage-widget__span")]
+      .filter(shown)
+      .map((s) => ({
+        name: s.querySelector(".lanstage-widget__name")?.textContent ?? "",
+        cut: [...s.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]
+          .filter(shown)
+          .some((e) => cut(e) || outside(e)),
+      }));
+    const rows = [...widget.querySelectorAll(".lanstage-widget__slot")]
+      .filter(shown)
+      .map((row) => ({
+        text: [
+          ...row.querySelectorAll(
+            ".lanstage-widget__starts, .lanstage-widget__name, .lanstage-widget__where",
+          ),
+        ]
+          .filter(shown)
+          .map((c) => c.textContent.trim())
+          .join(" · "),
+        cut: [row, ...row.querySelectorAll("*")].filter(shown).some((e) => cut(e) || outside(e)),
+      }));
     // The stair (frame 10b): a row an item in a narrow box, its name one line beside its bar.
     const stair = [...widget.querySelectorAll(".lanstage-widget__stair-label")]
       .filter(shown)

@@ -97,5 +97,9 @@
 
   for (const save of [saveBrand, saveFont]) Object.assign(save, { autosave: true, live: true });
   // studio-advanced.js sets the registry before this script runs, studio-mine.js adds to it after.
-  window.lanstageStudioActions = { ...window.lanstageStudioActions, brand: saveBrand, font: saveFont };
+  window.lanstageStudioActions = {
+    ...window.lanstageStudioActions,
+    brand: saveBrand,
+    font: saveFont,
+  };
 })();

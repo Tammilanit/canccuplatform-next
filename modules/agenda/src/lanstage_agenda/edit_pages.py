@@ -142,7 +142,8 @@ def _announce_form(row: Any, kinds: Any, channels: list[str]) -> str:
     )
     return (
         '<fieldset class="lanstage-agenda-fieldset"><legend>Announcement</legend>'
-        '<label class="lanstage-field lanstage-field--check"><input class=lanstage-check type=checkbox'
+        '<label class="lanstage-field lanstage-field--check"><input class=lanstage-check '
+        "type=checkbox"
         " name=announce value=1> Announce it too</label>"
         + field(
             "Message (optional)",

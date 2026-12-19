@@ -122,7 +122,9 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       expect(body, url).not.toContain("<p>Screens are frozen");
     }
     // The banner says what GET /api/screen/pin says: never to someone without its read rights.
-    expect((await page("/admin/screen/zones", "zoner")).body).not.toContain("lanstage-studio-frozen");
+    expect((await page("/admin/screen/zones", "zoner")).body).not.toContain(
+      "lanstage-studio-frozen",
+    );
     const pins = (await page("/admin/screen/pins", "admin")).body;
     expect(pins).toContain("Unfreeze");
     expect(pins).toContain(

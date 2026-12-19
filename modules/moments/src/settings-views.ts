@@ -116,7 +116,12 @@ export function prioritiesView(o: {
             data-order-input
             value="${o.order.join(",")}"
           /><input type="hidden" name="revision" value="${o.revision}" />
-          <button class="lanstage-button lanstage-button--primary" type="submit" name="do" value="save">
+          <button
+            class="lanstage-button lanstage-button--primary"
+            type="submit"
+            name="do"
+            value="save"
+          >
             Save order
           </button>
           ${o.scope === "" ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="reset">Reset to default</button>` : o.own.includes(o.scope) ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="follow">Follow the event order</button>` : ""}
@@ -132,7 +137,9 @@ export function prioritiesView(o: {
     o.preview === null
       ? ""
       : html`<section class="lanstage-card moments-preview">
-          <h2 class="lanstage-card__title">Preview: what ${o.zoneName(o.preview.zone)} would show</h2>
+          <h2 class="lanstage-card__title">
+            Preview: what ${o.zoneName(o.preview.zone)} would show
+          </h2>
           <p class="lanstage-small lanstage-muted">
             With what is live now, ranked by the order on this page.
           </p>

@@ -168,7 +168,9 @@
   }
 
   /* Every 25 s the title pulses once and the sweep replays lightly; at `calm` a soft fade. */
-  :is(.lanstage-motion--lively, .lanstage-motion--party) .lanstage-ann--reemphasis .lanstage-widget__title {
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--reemphasis
+    .lanstage-widget__title {
     transform-origin: left center;
     animation: lanstage-ann-pop 800ms ease-in-out;
   }

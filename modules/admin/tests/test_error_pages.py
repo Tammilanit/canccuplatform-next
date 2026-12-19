@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import httpx
 import pytest
+from conftest import World, owner_and_member
 from lanstage_kit import NotSignedIn
 from lanstage_kit.rights import Session
-from conftest import World, owner_and_member
 
 
 async def test_a_mistyped_page_address_draws_the_not_found_page(

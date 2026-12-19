@@ -16,11 +16,11 @@ from pathlib import Path
 import httpx
 import pytest
 import yaml
+from conftest import SERVICE_KEY, SIGNIN_HOST, StoreProbe, fake_resolver
+from fakes import FakeTenants
 from lanstage_kit import Bus, Health, NoTenant, ServiceIdentity, tenant_scope
 from lanstage_kit.rights import Session
 from lanstage_kit.testing import MemoryStreamStore, assert_tenant_isolation
-from conftest import SERVICE_KEY, SIGNIN_HOST, StoreProbe, fake_resolver
-from fakes import FakeTenants
 
 from lanstage_admin.app import create_app
 from lanstage_admin.auth import Auth

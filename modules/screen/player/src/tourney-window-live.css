@@ -104,7 +104,9 @@
   .lanstage-widget__tw-race > li {
     display: grid;
     /* lanstage-grid: fixed screen — rank, avatar, the bar's lane, points */
-    grid-template-columns: calc(4 * var(--lanstage-u)) auto minmax(0, 1fr) calc(7 * var(--lanstage-u));
+    grid-template-columns: calc(4 * var(--lanstage-u)) auto minmax(0, 1fr) calc(
+        7 * var(--lanstage-u)
+      );
     align-items: center;
     gap: calc(1.4 * var(--lanstage-u));
     font-size: max(var(--lanstage-tw-min), calc(3.4 * var(--lanstage-u)));

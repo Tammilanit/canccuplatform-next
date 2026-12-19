@@ -81,7 +81,10 @@ export function logView(o: {
     return `${PREFIX}cues/log${s === "" ? "" : `?${s}`}`;
   };
   const chip = (label: string, change: LogQuery, current: boolean) =>
-    html`<a class="lanstage-chip" href="${link(change)}" aria-current="${current ? "true" : "false"}"
+    html`<a
+      class="lanstage-chip"
+      href="${link(change)}"
+      aria-current="${current ? "true" : "false"}"
       >${label}</a
     >`;
   const filters = html`<div class="moments-logbar">

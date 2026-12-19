@@ -302,8 +302,12 @@ describe("the hero's features", () => {
     const marks = [...box.querySelectorAll(".lanstage-widget__marks .lanstage-widget__mark")];
     expect(marks.map((m) => m.textContent)).toEqual(["", "DG"]);
     expect(marks[1]?.classList).toContain("lanstage-widget__mark--10");
-    expect(box.querySelectorAll(".lanstage-widget__point .lanstage-widget__initial")).toHaveLength(0);
-    const legend = [...box.querySelectorAll(".lanstage-widget__legend .lanstage-widget__legend-game")];
+    expect(box.querySelectorAll(".lanstage-widget__point .lanstage-widget__initial")).toHaveLength(
+      0,
+    );
+    const legend = [
+      ...box.querySelectorAll(".lanstage-widget__legend .lanstage-widget__legend-game"),
+    ];
     expect(legend.map((g) => g.textContent)).toEqual(["Demo Game", "Demo Quest"]);
     expect(legend[1]?.classList).toContain("lanstage-widget__legend-game--2");
   });

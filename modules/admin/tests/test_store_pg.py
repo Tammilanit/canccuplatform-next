@@ -14,9 +14,9 @@ from urllib.parse import urlsplit
 
 import asyncpg
 import pytest
+from conftest import StoreProbe
 from lanstage_kit import NoTenant, tenant_scope
 from lanstage_kit.testing import assert_tenant_isolation, require_test_database_url
-from conftest import StoreProbe
 
 from lanstage_admin.db import APP_ROLE, MIGRATIONS, PgStore
 

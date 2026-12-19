@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from lanstage_kit import KitError, tenant_scope
 from conftest import CREW, NOW, Env, at
+from lanstage_kit import KitError, tenant_scope
 from test_items import add
 
 from lanstage_agenda import edits

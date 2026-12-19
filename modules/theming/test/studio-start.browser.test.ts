@@ -76,7 +76,9 @@ describe.skipIf(browser === undefined)("a depth without a draft", { timeout: 40_
     });
     await page.goto(`${s.origin}/theming/studio/advanced`);
     await page.waitForSelector(".lanstage-studio-notice:not([hidden])", { timeout: 15_000 });
-    expect(await page.textContent(".lanstage-studio-notice")).toContain("Your role doesn't include");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain(
+      "Your role doesn't include",
+    );
     expect(new URL(page.url()).pathname).toBe("/theming/studio/advanced");
     // Once refused, it offers the start as a button instead of trying again by itself.
     expect(await page.locator('[data-action="start"]').isVisible()).toBe(true);

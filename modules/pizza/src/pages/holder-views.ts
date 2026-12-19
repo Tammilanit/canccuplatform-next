@@ -84,7 +84,9 @@ export function checklistView(
             >${c.t("check.open_call")}</a
           >`
         : o.state === "placed"
-          ? html`<a class="lanstage-button lanstage-button--primary pizza-wide" href="${base(o)}/here"
+          ? html`<a
+              class="lanstage-button lanstage-button--primary pizza-wide"
+              href="${base(o)}/here"
               >${c.t("check.its_here")}</a
             >`
           : o.state === "arrived"
@@ -200,7 +202,9 @@ export function callView(c: PageCtx, o: OrderView, summary: Summary): Html {
     ${
       phone === null
         ? html`<p class="pizza-muted">${c.t("call.no_phone")}</p>`
-        : html`<a class="lanstage-button pizza-go pizza-wide" href="tel:${phone.replace(/\s+/g, "")}"
+        : html`<a
+            class="lanstage-button pizza-go pizza-wide"
+            href="tel:${phone.replace(/\s+/g, "")}"
             >📞 ${c.t("pizzeria.call", { phone })}</a
           >`
     }

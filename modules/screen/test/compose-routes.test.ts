@@ -233,7 +233,10 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
   const host = "alpha.test";
   const version = async (token: string) =>
     (
-      await call(h, "GET", "/api/screen/device/state", { host, cookies: { lanstage_device: token } })
+      await call(h, "GET", "/api/screen/device/state", {
+        host,
+        cookies: { lanstage_device: token },
+      })
     ).json<State>().state_version;
   const placeIn = async (id: string) => {
     await call(h, "GET", "/api/screen/zones", { host, session: "admin" });

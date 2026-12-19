@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit import Event, tenant_scope
 from conftest import Env, at
+from lanstage_kit import Event, tenant_scope
 from test_me import seed_person
 from topics import game, play
 

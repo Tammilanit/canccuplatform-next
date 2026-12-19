@@ -90,7 +90,10 @@ describe.skipIf(browser === undefined)("a grown portrait box", { timeout: 120_00
     await p.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
     await draw(p, STATE);
     const problems = (await p.evaluate(inPage)).filter((x) => x.box === "rail");
-    const grown = await p.$eval(".lanstage-region--rail > .lanstage-widget", (w) => w.dataset.growStep);
+    const grown = await p.$eval(
+      ".lanstage-region--rail > .lanstage-widget",
+      (w) => w.dataset.growStep,
+    );
     await p.close();
     expect(problems).toEqual([]);
     // #1030 (plan D5): portrait takes the type scale as landscape does, so no box grows its type.

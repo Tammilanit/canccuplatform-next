@@ -161,7 +161,9 @@ def button(label: str, variant: str = "secondary", *, cls: str = "", **attrs: st
 
 
 def link(href: str, label: str, variant: str = "secondary") -> str:
-    return f'<a class="lanstage-button lanstage-button--{variant}" href="{esc(href)}">{esc(label)}</a>'
+    return (
+        f'<a class="lanstage-button lanstage-button--{variant}" href="{esc(href)}">{esc(label)}</a>'
+    )
 
 
 def answer_notice(request: Request) -> str:

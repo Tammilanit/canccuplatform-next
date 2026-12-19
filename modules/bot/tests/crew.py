@@ -11,9 +11,9 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
-from lanstage_kit import ACTING_HEADER, ServiceIdentity, tenant_scope
 from conftest import API, SHARED_ID, Env
 from fakes import MemoryKeys
+from lanstage_kit import ACTING_HEADER, ServiceIdentity, tenant_scope
 from test_framework import BOT_ADMIN, GUILD, HOST, KEY, FakeLook
 
 from lanstage_bot.acting import ActingClient

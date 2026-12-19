@@ -191,7 +191,9 @@ describe("compileCss", () => {
       ],
       served,
     );
-    expect(css).toBe("@layer lanstage-theme{@layer lanstage-base{.lanstage-page{color:red!important}}}");
+    expect(css).toBe(
+      "@layer lanstage-theme{@layer lanstage-base{.lanstage-page{color:red!important}}}",
+    );
   });
 
   it("refuses to compile CSS that fails its checks or names a file it cannot serve", () => {

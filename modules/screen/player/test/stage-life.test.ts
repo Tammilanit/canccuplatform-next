@@ -114,7 +114,9 @@ describe("the living stage", () => {
   it("puts the look under every other layer, behind the boxes and the header", () => {
     const el = draw();
     const parts = [...el.children].map((c) => c.className);
-    expect(parts.indexOf("lanstage-stage__look")).toBeLessThan(parts.indexOf("lanstage-stage__glow"));
+    expect(parts.indexOf("lanstage-stage__look")).toBeLessThan(
+      parts.indexOf("lanstage-stage__glow"),
+    );
     expect(parts.indexOf("lanstage-stage__daylight")).toBeLessThan(
       parts.indexOf("lanstage-stage__game"),
     );

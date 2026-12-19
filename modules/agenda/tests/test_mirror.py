@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from lanstage_kit import Event, tenant_scope
 from conftest import NOW, Env, at
+from lanstage_kit import Event, tenant_scope
 from test_timers import run_at
 
 from lanstage_agenda import mirror

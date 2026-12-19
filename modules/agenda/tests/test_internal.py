@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from lanstage_kit import ServiceIdentity
 from conftest import KEY, Env, at
+from lanstage_kit import ServiceIdentity
 from test_items import add
 
 URL = "/internal/agenda/items"

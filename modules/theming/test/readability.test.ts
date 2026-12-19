@@ -76,9 +76,9 @@ describe("text_small", () => {
     expect(small(".t-b { & .t-a { font-size: 12px; } }")).toHaveLength(1);
     expect(small("@media (min-width: 1px) { .t-a { font-size: 12px; } }")).toHaveLength(1);
     expect(small(".t-a { @media (min-width: 1px) { font-size: 12px; } }")).toHaveLength(1);
-    expect(small(".lanstage-surface--info { @media (min-width: 1px) { font-size: 12px; } }")).toEqual(
-      [],
-    );
+    expect(
+      small(".lanstage-surface--info { @media (min-width: 1px) { font-size: 12px; } }"),
+    ).toEqual([]);
     expect(small("@keyframes t-grow { from { font-size: 1px; } to { font-size: 40px; } }")).toEqual(
       [],
     );

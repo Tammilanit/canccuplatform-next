@@ -45,7 +45,8 @@ def signed_out() -> str:
 def not_a_member() -> str:
     return (
         _head("Join the event first: playing is for its members.")
-        + '<a class="lanstage-button lanstage-button--primary lanstage-button--lg lanstage-button--block"'
+        + '<a class="lanstage-button lanstage-button--primary lanstage-button--lg '
+        'lanstage-button--block"'
         ' href="/notify/join">Join the event</a>' + _sessions_link("See the sessions")
     )
 

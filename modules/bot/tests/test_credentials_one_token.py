@@ -9,8 +9,8 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit.testing.discord import FakeApplication, Intents
 from conftest import Env
+from lanstage_kit.testing.discord import FakeApplication, Intents
 from test_credentials import code, own_body, put
 
 from lanstage_bot.lease import lease_key, lease_value

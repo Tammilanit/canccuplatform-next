@@ -76,7 +76,9 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
         crumb: { href: `${PREFIX}crew?day=${o.day}`, label: c.t("crew.title") },
         wide: true,
         // The holder's pages work for the crew too: call mode, the hand-out list.
-        actions: html`<a class="lanstage-button lanstage-button--secondary" href="${PREFIX}hold/${o.id}"
+        actions: html`<a
+          class="lanstage-button lanstage-button--secondary"
+          href="${PREFIX}hold/${o.id}"
           >${c.t("crew.holder_pages")}</a
         >`,
         body: orderView(c, o, history.entries as HistoryEntry[], request.query.error),

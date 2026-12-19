@@ -187,9 +187,11 @@ export async function foodFits(page) {
 }
 
 /** A storyboard's message card on air in the hero (Moments' Pizza order open story). */
-const HERO_CARD = '.lanstage-region[data-role="hero"] > .lanstage-widget--title_card.lanstage-is-claim';
+const HERO_CARD =
+  '.lanstage-region[data-role="hero"] > .lanstage-widget--title_card.lanstage-is-claim';
 /** Pizza is here: the `pizza` rule's poster, full screen only since #1184 (frame r5-01). */
-const FULL_HERE = '.lanstage-region[data-role="full"] > .lanstage-widget--announcement.lanstage-is-claim';
+const FULL_HERE =
+  '.lanstage-region[data-role="full"] > .lanstage-widget--announcement.lanstage-is-claim';
 
 /**
  * The room's screen at the order's `step` (the pizza shots), ready for its shot. The hero first:

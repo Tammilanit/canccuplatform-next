@@ -289,7 +289,9 @@ export function suggestionsCard(
     <p class="trn-sc__sub">With its grounds. You decide.</p>
     ${
       sheet.suggestions.length === 0
-        ? html`<p class="lanstage-muted">No suggestions: the screenshots show no stats to go by.</p>`
+        ? html`<p class="lanstage-muted">
+            No suggestions: the screenshots show no stats to go by.
+          </p>`
         : sheet.suggestions.map((s) => {
             const r = rowOf(s.name);
             const key = r?.key ?? null;

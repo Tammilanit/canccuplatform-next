@@ -56,7 +56,9 @@ function secretsFromEnv(version: string): SecretBox | null {
   const box = SecretBox.fromEnv();
   const raw = process.env.LANSTAGE_SECRETS_KEY.split(":")[1] ?? "";
   if (Buffer.from(raw, "base64").equals(PLACEHOLDER_KEY) && version !== "dev")
-    throw new ConfigError("LANSTAGE_SECRETS_KEY is the local-only placeholder outside a dev version");
+    throw new ConfigError(
+      "LANSTAGE_SECRETS_KEY is the local-only placeholder outside a dev version",
+    );
   return box;
 }
 

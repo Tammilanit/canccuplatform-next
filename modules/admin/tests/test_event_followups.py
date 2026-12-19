@@ -9,9 +9,9 @@ from datetime import UTC, datetime
 from typing import cast
 
 import pytest
+from conftest import World, owner_and_member
 from lanstage_kit import TenantContext
 from lanstage_kit.rights import Session
-from conftest import World, owner_and_member
 from test_event_page import event_page, section
 from test_event_save import BASICS, ORIGIN, owner, sent
 

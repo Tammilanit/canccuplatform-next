@@ -49,8 +49,8 @@ A profile sets tokens by name under `theme.colors` (`#rrggbb` or `#rrggbbaa`) an
 | `display`     | `system-ui`    | Big screen text (follows `heading` in `ui.css`) |
 | `mono`        | `ui-monospace` | `code`                                          |
 
-| `theme.sizes`  | Default  | Custom property         | Used for                  |
-| -------------- | -------- | ----------------------- | ------------------------- |
+| `theme.sizes`  | Default  | Custom property           | Used for                  |
+| -------------- | -------- | ------------------------- | ------------------------- |
 | `radius`       | `0.5rem` | `--lanstage-radius`       | Corner radius             |
 | `border_width` | `1px`    | `--lanstage-border-width` | Card, input, header lines |
 | `gap`          | `1rem`   | `--lanstage-gap`          | Page grid gap             |

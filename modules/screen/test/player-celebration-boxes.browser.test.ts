@@ -89,21 +89,24 @@ describe.skipIf(browser === undefined)("a milestone's box", { timeout: 60_000 },
         await draw(page, state);
         // The number rises to its place as the card arrives (pops.css): measure where it settles.
         await page.waitForFunction(still, undefined, { timeout: 20_000, polling: 250 });
-        const got = await page.$eval(".lanstage-region--rail > .lanstage-widget--milestone", (box) => {
-          const rect = (s: string) => {
-            const el = box.querySelector(s);
-            if (el === null) throw new Error(`no ${s}`);
-            return el.getBoundingClientRect();
-          };
-          const b = box.getBoundingClientRect();
-          const head = rect(".lanstage-widget__kicker");
-          const big = rect(".lanstage-widget__big");
-          const reached = rect(".lanstage-widget__reached");
-          const bar = rect(".lanstage-widget__drain");
-          const note = box.querySelector(".lanstage-widget__kicker-note");
-          const noteFont = note === null ? 0 : parseFloat(getComputedStyle(note).fontSize);
-          return { left: b.left, right: b.right, height: b.height, head: head.right - head.left, note: rect(".lanstage-widget__kicker-note").right, noteHeight: rect(".lanstage-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
-        });
+        const got = await page.$eval(
+          ".lanstage-region--rail > .lanstage-widget--milestone",
+          (box) => {
+            const rect = (s: string) => {
+              const el = box.querySelector(s);
+              if (el === null) throw new Error(`no ${s}`);
+              return el.getBoundingClientRect();
+            };
+            const b = box.getBoundingClientRect();
+            const head = rect(".lanstage-widget__kicker");
+            const big = rect(".lanstage-widget__big");
+            const reached = rect(".lanstage-widget__reached");
+            const bar = rect(".lanstage-widget__drain");
+            const note = box.querySelector(".lanstage-widget__kicker-note");
+            const noteFont = note === null ? 0 : parseFloat(getComputedStyle(note).fontSize);
+            return { left: b.left, right: b.right, height: b.height, head: head.right - head.left, note: rect(".lanstage-widget__kicker-note").right, noteHeight: rect(".lanstage-widget__kicker-note").height, noteFont, above: big.top - head.bottom, below: bar.top - reached.bottom }; // prettier-ignore
+          },
+        );
         const width = got.right - got.left;
         expect(got.head, JSON.stringify(got)).toBeGreaterThan(0.8 * width);
         expect(got.right - got.note, JSON.stringify(got)).toBeLessThan(0.1 * width);

@@ -56,7 +56,8 @@ async def list_page(request: Request) -> Response:
         f"{icon('plus')}New template</a>"
     )
     body = (
-        f'<section class="lanstage-card lanstage-card--flush"><div class="lanstage-list">{items}</div>'
+        f'<section class="lanstage-card lanstage-card--flush"><div class="lanstage-list">{items}'
+        "</div>"
         "</section>"
         if items
         else '<section class="lanstage-card">'

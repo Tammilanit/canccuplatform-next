@@ -41,7 +41,8 @@ const tip = (label: string, hint: string): Html =>
 const head = (c: Control, id: string): Html =>
   html`<span class="lanstage-studio-control__head"
     ><label class="lanstage-studio-control__label" ${attrs({ for: id })}>${c.label}</label
-    >${tip(c.label, c.hint)}<span class="lanstage-small lanstage-muted lanstage-studio-control__what"
+    >${tip(c.label, c.hint)}<span
+      class="lanstage-small lanstage-muted lanstage-studio-control__what"
       >${c.what}</span
     ></span
   >`;

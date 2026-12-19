@@ -96,7 +96,8 @@ def picks(s: Setting, unit: str, fid: str) -> str:
         last = len(fits) - 1
         fits = [fits[round(i * last / (_MOST_PICKS - 1))] for i in range(_MOST_PICKS)]
     buttons = "".join(
-        f'<button type=button class="lanstage-chip" data-lanstage-for="{fid}" data-lanstage-pick={n}>'
+        f'<button type=button class="lanstage-chip" data-lanstage-for="{fid}" '
+        f"data-lanstage-pick={n}>"
         f"{_duration(n, unit)}</button>"
         for n in fits
     )
@@ -130,6 +131,7 @@ def preview(value: str) -> str:
     page = value if URL_RE.fullmatch(value) else ""
     shown = "" if page else " hidden"
     return (
-        f'<a class="lanstage-field__preview" data-lanstage-preview{shown} href="{html.escape(page)}" '
+        f'<a class="lanstage-field__preview" data-lanstage-preview{shown} '
+        f'href="{html.escape(page)}" '
         f'target=_blank rel="noopener noreferrer">{html.escape(f"Open {page}" if page else "")}</a>'
     )

@@ -15,11 +15,11 @@ from typing import Any
 
 import httpx
 import pytest
+from fake_s3 import FakeS3
 from lanstage_kit import Bus, Health, SecretBox, ServiceIdentity
 from lanstage_kit.errors import NotSignedIn
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
-from fake_s3 import FakeS3
 
 from lanstage_tenants.app import create_app
 from lanstage_tenants.caller import Caller

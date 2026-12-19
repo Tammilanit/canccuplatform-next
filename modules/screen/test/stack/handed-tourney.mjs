@@ -127,12 +127,18 @@ const EVERYONE = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "T
 /** What each view draws before its shot: the phase's own section on the whole stage. */
 export const TOURNEY_DRAWN = Object.fromEntries([
   ...KINDS.map((kind) => [viewOf(kind), `.lanstage-region--_full .lanstage-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
-  [FOOTAGE_VIEW, ".lanstage-region--_full .lanstage-widget__tw-footage .lanstage-widget__footage-media"],
+  [
+    FOOTAGE_VIEW,
+    ".lanstage-region--_full .lanstage-widget__tw-footage .lanstage-widget__footage-media",
+  ],
   ["tourney-last-call-box", ".lanstage-region--hero .lanstage-widget__tourney--last-call"],
   ["tourney-last-call-final", ".lanstage-region--_full .lanstage-widget__tw-everyone-names li"],
   [SIXTY, ".lanstage-region--_full .lanstage-widget__tw-everyone-more"],
   ...PAGE_VIEWS.map((view) => [view, ".lanstage-region--_full .lanstage-widget__tourney--live"]),
-  [LIVE_FOOTAGE, ".lanstage-region--_full .lanstage-widget__tw-shot .lanstage-widget__footage-media"],
+  [
+    LIVE_FOOTAGE,
+    ".lanstage-region--_full .lanstage-widget__tw-shot .lanstage-widget__footage-media",
+  ],
 ]);
 
 /**

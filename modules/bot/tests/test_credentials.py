@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit.testing.discord import FakeApplication
 from conftest import SHARED_ID, Env
+from lanstage_kit.testing.discord import FakeApplication
 
 
 async def put(env: Env, body: dict[str, Any], headers: dict[str, str] | None = None) -> Any:

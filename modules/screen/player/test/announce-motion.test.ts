@@ -54,7 +54,8 @@ function mount(level: string, region = "_full", more: Record<string, unknown> = 
   return { root, box };
 }
 const has = (box: HTMLElement, cls: string) => box.classList.contains(`lanstage-ann--${cls}`);
-const particles = (box: HTMLElement) => box.querySelectorAll(".lanstage-widget__ambient > i").length;
+const particles = (box: HTMLElement) =>
+  box.querySelectorAll(".lanstage-widget__ambient > i").length;
 
 describe("an announcement's motion on the screen", () => {
   it("breaks Important in, dims the rest, and keeps a full screen alive", () => {

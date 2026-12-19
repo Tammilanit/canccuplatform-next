@@ -223,7 +223,11 @@
         button,
         el("span", "moments-player__title", title),
         wave(input.value),
-        el("span", "moments-player__length lanstage-num", `${(Number(length) / 1000).toFixed(1)} s`),
+        el(
+          "span",
+          "moments-player__length lanstage-num",
+          `${(Number(length) / 1000).toFixed(1)} s`,
+        ),
         remove,
       );
       li.append(player);

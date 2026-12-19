@@ -39,7 +39,9 @@ async def redeem(
     world: World, token: str, caller: str = "pizza", tenant: str = "demo"
 ) -> tuple[int, Any]:
     r = await world.internal.get(
-        SESSION, params={"tenant_id": tenant}, headers={**signed(caller), "x-lanstage-acting": token}
+        SESSION,
+        params={"tenant_id": tenant},
+        headers={**signed(caller), "x-lanstage-acting": token},
     )
     return r.status_code, r.json()
 

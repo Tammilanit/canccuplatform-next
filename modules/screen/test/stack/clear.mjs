@@ -157,7 +157,8 @@ const HERO_BOX = [`${HERO}.lanstage-is-claim`, `${HERO}.lanstage-is-active`, HER
 
 /** The selectors a box's fill limit (fillLimit) reads in the page. */
 export const FILL_FACTS = {
-  lists: ".lanstage-widget--now_playing, .lanstage-widget--top_games, .lanstage-widget--voice_rooms",
+  lists:
+    ".lanstage-widget--now_playing, .lanstage-widget--top_games, .lanstage-widget--voice_rooms",
   rows: ".lanstage-widget__row",
   numbers: ".lanstage-widget--stats",
 };

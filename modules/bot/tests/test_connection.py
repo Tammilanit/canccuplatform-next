@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit.testing import assert_tenant_isolation
 from conftest import SHARED_ID, Env
+from lanstage_kit.testing import assert_tenant_isolation
 
 OWN = "100000000000000003"
 READY = {"status": "ready", "error_code": None, "since": "2026-11-27T10:00:00Z"}

@@ -156,7 +156,9 @@ export function cueEditor(o: {
         </div>
       </details>
     </div>
-    <p class="lanstage-small lanstage-muted">Plays right after the sound; counts once in the budget.</p>
+    <p class="lanstage-small lanstage-muted">
+      Plays right after the sound; counts once in the budget.
+    </p>
   </fieldset>`;
   const timing = html` ${slider({ id: "level", name: "level", label: "Level", min: 0, max: 100, value: level, format: "pct", enabled: true })}
     <p class="lanstage-small lanstage-muted" data-heard data-master="${String(s.volume)}">

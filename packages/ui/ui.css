@@ -60,7 +60,11 @@
       var(--lanstage-color-text)
     );
     --lanstage-tint: color-mix(in srgb, var(--lanstage-color-text) 6%, transparent);
-    --lanstage-raised: color-mix(in srgb, var(--lanstage-color-surface) 86%, var(--lanstage-color-text));
+    --lanstage-raised: color-mix(
+      in srgb,
+      var(--lanstage-color-surface) 86%,
+      var(--lanstage-color-text)
+    );
     --lanstage-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 24px -8px rgb(0 0 0 / 0.35);
     /* Type 12 · 14 · 16 · 18 · 22 · 28 px; space 4 · 8 · 12 · 16 · 24 · 32 px. */
     --lanstage-text-xs: 0.75rem;
@@ -275,7 +279,11 @@
     gap: 1.25rem;
     padding: 1rem 0.75rem;
     color: inherit;
-    background: color-mix(in srgb, var(--lanstage-color-surface) 45%, var(--lanstage-color-background));
+    background: color-mix(
+      in srgb,
+      var(--lanstage-color-surface) 45%,
+      var(--lanstage-color-background)
+    );
     border: 0;
     border-right: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
@@ -357,7 +365,11 @@
     font-weight: 700;
     font-size: var(--lanstage-text-xs);
     color: var(--lanstage-on-primary);
-    background: linear-gradient(135deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
+    background: linear-gradient(
+      135deg,
+      var(--lanstage-color-primary),
+      var(--lanstage-color-accent)
+    );
   }
   .lanstage-content {
     grid-area: main;
@@ -486,7 +498,11 @@
     margin-bottom: 1rem;
     border-radius: calc(var(--lanstage-radius) + 4px);
     color: var(--lanstage-on-primary);
-    background: linear-gradient(135deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
+    background: linear-gradient(
+      135deg,
+      var(--lanstage-color-primary),
+      var(--lanstage-color-accent)
+    );
     font-family: var(--lanstage-font-display);
     font-size: 2rem;
     font-weight: 800;
@@ -1584,7 +1600,11 @@
     font: inherit;
     font-size: 0.9375rem;
     color: var(--lanstage-color-text);
-    background: color-mix(in srgb, var(--lanstage-color-background) 70%, var(--lanstage-color-surface));
+    background: color-mix(
+      in srgb,
+      var(--lanstage-color-background) 70%,
+      var(--lanstage-color-surface)
+    );
     border: var(--lanstage-border-width) solid var(--lanstage-line-field);
     border-radius: var(--lanstage-radius);
   }
@@ -1794,7 +1814,8 @@
     border-radius: var(--lanstage-radius);
     font-size: 0.9375rem;
     background: color-mix(in oklab, var(--lanstage-n) 13%, var(--lanstage-color-surface));
-    border: var(--lanstage-border-width) solid color-mix(in oklab, var(--lanstage-n) 45%, transparent);
+    border: var(--lanstage-border-width) solid
+      color-mix(in oklab, var(--lanstage-n) 45%, transparent);
   }
   .lanstage-notice > .lanstage-i {
     margin-top: 0.1rem;
@@ -2655,8 +2676,8 @@
     height: 1.2cqw;
     border-radius: 1cqw;
     background:
-      linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent)) 0 0 / 70% 100%
-        no-repeat,
+      linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent)) 0 0 / 70%
+        100% no-repeat,
       var(--lanstage-mini-line);
   }
   .lanstage-mini__names {

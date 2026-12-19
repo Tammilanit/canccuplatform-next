@@ -29,7 +29,8 @@
     justify-content: flex-start;
     gap: 0;
     text-align: start;
-    padding: calc(3.2 * var(--lanstage-u)) calc(4.4 * var(--lanstage-u)) calc(2.6 * var(--lanstage-u));
+    padding: calc(3.2 * var(--lanstage-u)) calc(4.4 * var(--lanstage-u))
+      calc(2.6 * var(--lanstage-u));
   }
 
   .lanstage-region > .lanstage-widget--hot_game[data-lanstage-down="1"] {
@@ -46,7 +47,8 @@
     --hot-type-meta: var(--lanstage-type-meta);
     --hot-type-who: var(--lanstage-type-meta);
   }
-  .lanstage-region > .lanstage-widget--hot_game:is([data-lanstage-down="3"], [data-lanstage-down="4"]) {
+  .lanstage-region
+    > .lanstage-widget--hot_game:is([data-lanstage-down="3"], [data-lanstage-down="4"]) {
     --hot-type-players: var(--lanstage-type-meta);
     --hot-type-title: var(--lanstage-type-meta);
     --hot-type-follow: var(--lanstage-type-meta);
@@ -96,7 +98,9 @@
      whatever the name or the count (the left gutter, right of since when, between the title and
      the QR, right of the rise, above the bars), never on a word or a face (the product owner). */
   @container (height >= 64vmin) and (width >= 96vmin) {
-    .lanstage-region[data-role="hero"] > .lanstage-widget--hot_game > .lanstage-widget__art::before {
+    .lanstage-region[data-role="hero"]
+      > .lanstage-widget--hot_game
+      > .lanstage-widget__art::before {
       content: "";
       position: absolute;
       inset: 0;
@@ -292,7 +296,11 @@
     margin-inline-start: -0.4em;
     border-radius: 50%;
     border: 0.08em solid color-mix(in srgb, var(--lanstage-color-text) 70%, transparent);
-    background: color-mix(in srgb, var(--lanstage-color-primary) 35%, var(--lanstage-color-surface));
+    background: color-mix(
+      in srgb,
+      var(--lanstage-color-primary) 35%,
+      var(--lanstage-color-surface)
+    );
     font-size: var(--hot-type-initial, 1em);
   }
   .lanstage-widget__hot-who .lanstage-widget__avatar:first-child {
@@ -345,7 +353,8 @@
       color-mix(in srgb, var(--lanstage-hot) 70%, #ff6a3d)
     );
     opacity: 1;
-    box-shadow: 0 0 calc(1 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-hot) 75%, transparent);
+    box-shadow: 0 0 calc(1 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-hot) 75%, transparent);
   }
   .lanstage-widget__hot-bar--1 {
     --hot-level: 1;

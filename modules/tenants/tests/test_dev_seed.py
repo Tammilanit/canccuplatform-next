@@ -9,8 +9,8 @@ from typing import cast
 
 import pytest
 import yaml
-from lanstage_kit.access import TenantContext, VenueIpRefused, check_screen_access
 from conftest import Env, make_tenant
+from lanstage_kit.access import TenantContext, VenueIpRefused, check_screen_access
 
 from lanstage_tenants import dev_seed, seed
 

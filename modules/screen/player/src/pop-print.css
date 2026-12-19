@@ -136,8 +136,8 @@
 
   @media (prefers-reduced-motion: no-preference) {
     body:is(.lanstage-motion--lively, .lanstage-motion--party) .lanstage-widget__pop-sparkles {
-      animation: lanstage-pop-twinkle calc(1600ms * var(--lanstage-fx-speed, 1)) ease-in-out infinite
-        alternate;
+      animation: lanstage-pop-twinkle calc(1600ms * var(--lanstage-fx-speed, 1)) ease-in-out
+        infinite alternate;
     }
   }
 

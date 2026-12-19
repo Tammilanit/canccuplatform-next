@@ -120,7 +120,8 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
             ${t("window.new_title")}
           </h2>
           <button class="lanstage-button lanstage-button--ghost" type="button" data-close>
-            <span class="lanstage-i lanstage-i--close" aria-hidden="true"></span>${t("window.close")}
+            <span class="lanstage-i lanstage-i--close" aria-hidden="true"></span
+            >${t("window.close")}
           </button>
         </div>
         <div class="lanstage-studio-sheet__body lanstage-form">
@@ -172,7 +173,9 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
             </p>
           </fieldset>
           <div class="lanstage-studio-fieldset" data-kind="bound" hidden>
-            <label class="lanstage-field__label" for="lanstage-sched-item">${t("window.item")}</label>
+            <label class="lanstage-field__label" for="lanstage-sched-item"
+              >${t("window.item")}</label
+            >
             <select
               class="lanstage-input"
               id="lanstage-sched-item"

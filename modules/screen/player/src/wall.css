@@ -120,7 +120,11 @@
     min-width: 0;
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__body > li + li {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__body
+    > li
+    + li {
     padding-top: 0;
     border-top: 0;
   }
@@ -144,7 +148,9 @@
     overflow-wrap: anywhere;
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--delayed {
     grid-template-areas: "state delay" "name name" "until where";
     /* lanstage-grid: fixed screen — the player's or a layout's own grid: a delayed row */
     grid-template-columns: auto 1fr;
@@ -152,7 +158,10 @@
 
   /* Its venue rail is two rows high too: a QR's caption goes beside its code, not under it. */
   .lanstage-layout--pulse_portrait .lanstage-region--venue_rail-2 .lanstage-widget__qr,
-  .lanstage-layout--pulse_portrait .lanstage-region--venue_rail .lanstage-widget--qr .lanstage-widget__qr {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region--venue_rail
+    .lanstage-widget--qr
+    .lanstage-widget__qr {
     flex-direction: row;
     text-align: start;
   }
@@ -191,7 +200,10 @@
     text-align: center;
   }
 
-  .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--stats .lanstage-widget__stat:only-child {
+  .lanstage-layout--dashboard
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:only-child {
     gap: calc(1 * var(--lanstage-u));
   }
 

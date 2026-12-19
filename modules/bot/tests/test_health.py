@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit import Health
 from fakes import MemoryKeys
+from lanstage_kit import Health
 
 from lanstage_bot.checks import discord_checks
 from lanstage_bot.status import StatusBoard

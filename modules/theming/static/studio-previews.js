@@ -10,7 +10,8 @@
   const scaled = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const width = parseFloat(getComputedStyle(target).getPropertyValue("--lanstage-studio-w"));
-      if (width > 0) target.style.setProperty("--lanstage-studio-scale", target.clientWidth / width);
+      if (width > 0)
+        target.style.setProperty("--lanstage-studio-scale", target.clientWidth / width);
     }
   });
   for (const box of document.querySelectorAll(".lanstage-studio-preview__box")) scaled.observe(box);
@@ -277,7 +278,9 @@
   function isSurface(frame) {
     const doc = frame.contentDocument;
     return (
-      doc !== null && doc.readyState === "complete" && doc.querySelector(".lanstage-surface") !== null
+      doc !== null &&
+      doc.readyState === "complete" &&
+      doc.querySelector(".lanstage-surface") !== null
     );
   }
   const shown = (frame) =>

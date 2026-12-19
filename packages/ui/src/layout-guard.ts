@@ -147,9 +147,12 @@ export function layoutProblems(doc: Document = document): LayoutProblem[] {
   const boxes: { id: string; name: string; region: Element; widget: Element }[] = [];
   for (const region of layout.querySelectorAll(":scope > .lanstage-region")) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(
+      -1,
+    );
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const id =
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
     const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const heading = headingOf(widget, (region as HTMLElement).dataset.role ?? "");
     const name = (heading === null ? "" : words(heading)) || (type ?? id).replace(/_/g, " ");

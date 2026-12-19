@@ -8,8 +8,8 @@ import html
 import re
 from typing import Any
 
-from lanstage_kit.page_check import page_problems
 from conftest import Env
+from lanstage_kit.page_check import page_problems
 from test_pages import topic_types
 from topics import schedule
 
@@ -114,7 +114,9 @@ async def test_every_advanced_control_has_a_tooltip(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")
     form = kind.split("<form", 1)[1]
-    controls = len(re.findall(r"<input class=lanstage-switch|<input class=\"lanstage-input\"", form))
+    controls = len(
+        re.findall(r"<input class=lanstage-switch|<input class=\"lanstage-input\"", form)
+    )
     assert controls >= 4  # on, two channels, the lead time
     assert form.count('class="lanstage-tip__info"') >= controls
 

@@ -10,9 +10,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from conftest import NOW, Env
 from lanstage_kit import DEMO_TENANT, Event, tenant_scope
 from lanstage_kit.rights import Session
-from conftest import NOW, Env
 
 from lanstage_agenda import dev_seed, items, mirror, model, store
 

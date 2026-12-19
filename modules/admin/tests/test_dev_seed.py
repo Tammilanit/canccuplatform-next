@@ -10,9 +10,9 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
+from conftest import ROOT, World
 from lanstage_kit import Bus, tenant_scope
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
-from conftest import ROOT, World
 
 from lanstage_admin import dev_seed
 from lanstage_admin.db import PgStore

@@ -48,7 +48,8 @@
     box-shadow:
       0 0 0 calc(1.4 * var(--lanstage-u))
         color-mix(in srgb, var(--lanstage-tourney-gold) 22%, transparent),
-      0 0 calc(7 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-tourney-gold) 45%, transparent);
+      0 0 calc(7 * var(--lanstage-u))
+        color-mix(in srgb, var(--lanstage-tourney-gold) 45%, transparent);
     rotate: -1.5deg;
   }
 
@@ -203,7 +204,10 @@
     display: none;
   }
 
-  .lanstage-widget__tourney:is(.lanstage-widget__tourney--reveal, .lanstage-widget__tourney--champion)
+  .lanstage-widget__tourney:is(
+      .lanstage-widget__tourney--reveal,
+      .lanstage-widget__tourney--champion
+    )
     > .lanstage-widget__tourney-confetti {
     display: block;
     position: absolute;

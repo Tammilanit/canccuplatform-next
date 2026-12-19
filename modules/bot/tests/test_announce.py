@@ -11,9 +11,9 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import create_logger
 from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash, submit
+from lanstage_kit import create_logger
 from logs import kept_session_handlers
 from test_framework import HOST
 

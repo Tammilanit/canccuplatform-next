@@ -234,7 +234,8 @@ def people_routes(auth: Auth, need: Need, on_event: OnEvent | None) -> list[Rout
         elif more > 0:
             href = esc(_query(q=query, role=role, show="all"))
             foot = (
-                f'<p class="lanstage-people__end">{more} more people · <a href="{href}">Show</a></p>'
+                f'<p class="lanstage-people__end">{more} more people · <a href="{href}">Show</a>'
+                "</p>"
             )
         else:
             foot = ""

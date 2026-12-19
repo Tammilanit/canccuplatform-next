@@ -51,7 +51,11 @@
   .lanstage-widget--hot_game > .lanstage-widget__drain > .lanstage-widget__bar {
     height: calc(0.8 * var(--lanstage-u));
     background:
-      linear-gradient(90deg, var(--lanstage-hot), color-mix(in srgb, var(--lanstage-hot) 70%, #ff6a3d))
+      linear-gradient(
+          90deg,
+          var(--lanstage-hot),
+          color-mix(in srgb, var(--lanstage-hot) 70%, #ff6a3d)
+        )
         0 0 / calc((1 - var(--lanstage-progress, 0)) * 100%) 100% no-repeat,
       color-mix(in srgb, var(--lanstage-color-border) 60%, transparent);
   }
@@ -109,7 +113,8 @@
     .lanstage-widget__row:not(.lanstage-widget__row--others):has(> .lanstage-widget__hot-flame) {
     --lanstage-hot: var(--lanstage-color-status-degraded);
     border-color: var(--lanstage-hot);
-    box-shadow: 0 0 calc(2 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-hot) 45%, transparent);
+    box-shadow: 0 0 calc(2 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-hot) 45%, transparent);
 
     & .lanstage-widget__name,
     & .lanstage-widget__meta {

@@ -254,7 +254,10 @@ describe.skipIf(browser === undefined)("the coming hours' now line", { timeout: 
         const list = await page.$eval(".lanstage-widget--agenda_timeline", (w) => {
           const shown = (sel: string) => (w.querySelector(sel)?.getClientRects().length ?? 0) > 0;
           return (w as HTMLElement).dataset.form === "list"
-            ? { line: shown(".lanstage-widget__now"), schedule: shown(".lanstage-widget__schedule") }
+            ? {
+                line: shown(".lanstage-widget__now"),
+                schedule: shown(".lanstage-widget__schedule"),
+              }
             : null;
         });
         if (list !== null) {

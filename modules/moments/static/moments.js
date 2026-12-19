@@ -262,7 +262,10 @@
           updated: false,
         });
       }
-      announce.contentWindow.postMessage({ type: "lanstage-screen-preview", state }, location.origin);
+      announce.contentWindow.postMessage(
+        { type: "lanstage-screen-preview", state },
+        location.origin,
+      );
     };
     // The frame's player listens once it has loaded; drawing again on load covers a slow frame.
     announce.addEventListener("load", () => void draw());

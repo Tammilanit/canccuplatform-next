@@ -46,7 +46,12 @@
   }
 
   .lanstage-widget[data-fit-lean]
-    :is(.lanstage-widget__avatar, .lanstage-widget__second, .lanstage-widget__who, .lanstage-widget__fact) {
+    :is(
+      .lanstage-widget__avatar,
+      .lanstage-widget__second,
+      .lanstage-widget__who,
+      .lanstage-widget__fact
+    ) {
     display: none;
   }
 

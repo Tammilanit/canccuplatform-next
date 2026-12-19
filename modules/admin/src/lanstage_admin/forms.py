@@ -122,7 +122,8 @@ def field_html(s: Setting, value: Any, was: Any = _SAME) -> str:
     saved = control_value(s, was)
     hidden = "" if control_value(s, value) != saved else " hidden"
     was_html = (
-        f'<p class="lanstage-field__hint" data-lanstage-was-hint{hidden}>{html.escape(_was(s, was))}'
+        '<p class="lanstage-field__hint" '
+        f"data-lanstage-was-hint{hidden}>{html.escape(_was(s, was))}"
         "</p>"
     )
     marks = f' data-lanstage-was="{html.escape(saved)}"'
@@ -143,7 +144,9 @@ def field_html(s: Setting, value: Any, was: Any = _SAME) -> str:
     hint, after = "", ""
     attrs = f"id={fid} name={name}{marks}"
     if s.choices_from == "timezones":
-        control = controls.zone_select(str(value), f"id={fid} name={name} data-lanstage-zones{marks}")
+        control = controls.zone_select(
+            str(value), f"id={fid} name={name} data-lanstage-zones{marks}"
+        )
     elif s.choices and s.type == "string":
         control = controls.select(s, value, _words, attrs)
     elif s.format == "color":

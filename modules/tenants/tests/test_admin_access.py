@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lanstage_kit import DEMO_TENANT
 from conftest import Env, make_tenant
+from lanstage_kit import DEMO_TENANT
 
 from lanstage_tenants.core import Files
 from lanstage_tenants.seed import seed_demo

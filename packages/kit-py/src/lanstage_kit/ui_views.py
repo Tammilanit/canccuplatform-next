@@ -31,7 +31,9 @@ def _event_poster(event: EventInfo, now: datetime | None) -> str:
     """The event's poster: its logo, name, dates, venue and poster text."""
     name = event.name or ""
     about = (
-        f'<p class="lanstage-poster__about">{esc(event.description)}</p>' if event.description else ""
+        f'<p class="lanstage-poster__about">{esc(event.description)}</p>'
+        if event.description
+        else ""
     )
     long = " lanstage-poster__name--long" if len(name) > 28 else ""
     venue = (

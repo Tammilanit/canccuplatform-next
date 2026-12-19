@@ -170,7 +170,9 @@ export function shareView(o: {
                 ${o.mine.map(
                   (f) =>
                     html`<li class="lanstage-list__row">
-                      <span class="lanstage-list__icon" aria-hidden="true">${KIND_ICON[f.kind]}</span>
+                      <span class="lanstage-list__icon" aria-hidden="true"
+                        >${KIND_ICON[f.kind]}</span
+                      >
                       <div class="lanstage-list__main">
                         <p class="lanstage-list__title">${title(f)}</p>
                         <p class="lanstage-list__meta">

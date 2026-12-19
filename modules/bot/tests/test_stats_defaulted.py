@@ -15,9 +15,9 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from lanstage_kit import ServiceIdentity
 from conftest import Env
 from fakes import FakeSettings
+from lanstage_kit import ServiceIdentity
 from test_guild import bound
 from test_pages import page, ready, words
 from test_presence_paths import KEY

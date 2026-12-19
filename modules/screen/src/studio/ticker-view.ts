@@ -85,7 +85,8 @@ export function tickerView(c: ViewContext, now: TickerNow, held: TickerHeld): Ht
     data-ticker${attrs({ "data-time-zone": c.timeZone })}
   >
     <div class="lanstage-field">
-      <label class="lanstage-field__label" for="lanstage-studio-ticker-text">${t("ticker.text")}</label
+      <label class="lanstage-field__label" for="lanstage-studio-ticker-text"
+        >${t("ticker.text")}</label
       ><textarea
         class="lanstage-input"
         id="lanstage-studio-ticker-text"

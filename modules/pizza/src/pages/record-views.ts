@@ -255,7 +255,9 @@ export function exportView(
     ${e.left_out.map(
       (l) =>
         html`<div class="lanstage-notice lanstage-notice--degraded">
-          <p class="lanstage-notice__title">${c.t("export.left_out", { seq: seqOf(l.order_id) })}</p>
+          <p class="lanstage-notice__title">
+            ${c.t("export.left_out", { seq: seqOf(l.order_id) })}
+          </p>
           <p>${c.t("export.left_out_text")}</p>
         </div>`,
     )}

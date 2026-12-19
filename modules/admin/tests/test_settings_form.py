@@ -6,8 +6,8 @@ import re
 from typing import Any
 
 import pytest
-from lanstage_kit import tenant_scope
 from conftest import World, owner_and_member
+from lanstage_kit import tenant_scope
 
 from lanstage_admin.declarations import DeclarationError, _groups, _parse
 from lanstage_admin.forms import field_html
@@ -293,7 +293,9 @@ def test_a_group_shows_what_the_hall_sees() -> None:
     # In the page's right column beside the form, a card of its own (#1240, r5-08a).
     assert "lanstage-card--previews" not in html
     assert html.startswith('<div class="lanstage-settings-layout"><form ')
-    aside = re.search(r'</form><aside class="lanstage-card lanstage-previews">(.*)</aside></div>', html)
+    aside = re.search(
+        r'</form><aside class="lanstage-card lanstage-previews">(.*)</aside></div>', html
+    )
     assert aside is not None
     shown = aside.group(1)
     assert shown.startswith('<h2 class="lanstage-card__title">What the hall sees</h2>')
@@ -315,7 +317,8 @@ def test_a_group_shows_what_the_hall_sees() -> None:
     bar = html[html.index("data-lanstage-savebar") : html.index("</form>")]
     assert "data-lanstage-preview" not in bar
     assert shown.endswith(
-        '<a class="lanstage-button lanstage-button--ghost" href="/admin/screen/zones" target="_blank"'
+        '<a class="lanstage-button lanstage-button--ghost" href="/admin/screen/zones" '
+        'target="_blank"'
         ' rel="noopener" data-lanstage-preview>Preview on a screen…</a>'
     )
     # A form with no previews keeps its one column and has neither.

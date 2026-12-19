@@ -9,8 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from lanstage_kit import NotSignedIn, tenant_scope
 from conftest import PUBLIC, SUPERADMIN_HOST, TAILNET_IP, World, owner_and_member
+from lanstage_kit import NotSignedIn, tenant_scope
 
 from lanstage_admin.auth import digest
 from lanstage_admin.discord import Discord

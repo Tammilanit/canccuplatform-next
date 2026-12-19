@@ -79,7 +79,8 @@ def _switch_form(found: dict[str, Any], *, enabled: bool, label: str, undo: bool
     return (
         f'<form method=post action="{TOPICS}/{esc(key)}" class="lanstage-notify-switchform">'
         f"{fields}{switch('enabled', label, enabled, SWITCH_TIP)}"
-        '<button class="lanstage-button lanstage-button--secondary lanstage-notify-save">Save</button>'
+        '<button class="lanstage-button lanstage-button--secondary lanstage-notify-save">Save'
+        "</button>"
         "</form>"
     )
 
@@ -92,7 +93,8 @@ def _example(reg: dict[str, Any], zone: str, today: date) -> str:
         '<figure class="lanstage-notify-example"><div class="lanstage-notify-example__phone">'
         f'<p class="lanstage-notify-example__title">{esc(title)}</p><p>{esc(body)}</p>'
         '<span class="lanstage-notify-muted">now</span></div>'
-        "<figcaption class=lanstage-notify-muted>Example of what a phone shows</figcaption></figure>"
+        "<figcaption class=lanstage-notify-muted>Example of what a phone shows</figcaption>"
+        "</figure>"
     )
 
 
@@ -114,7 +116,8 @@ def _kind(found: dict[str, Any], zone: str, today: date, writable: bool) -> str:
     control = _switch_form(found, enabled=enabled, label=f"{title} on") if writable else ""
     return (
         f'<section class="lanstage-card lanstage-notify-kind" id="{esc(reg["key"])}">'
-        f'<div class="lanstage-notify-kind__head"><h3 class="lanstage-card__title">{esc(title)}</h3>'
+        f'<div class="lanstage-notify-kind__head"><h3 class="lanstage-card__title">{esc(title)}'
+        "</h3>"
         f'<span class="lanstage-cluster">{chips}</span></div>{about}'
         f"{_example(reg, zone, today)}{control}</section>"
     )
@@ -168,13 +171,15 @@ async def topics_page(request: Request) -> Response:
             + "</div>"
         )
     lead = (
-        '<div class="lanstage-notify-kinds__head"><h2 class="lanstage-notify-group" id="kinds-title">'
+        '<div class="lanstage-notify-kinds__head"><h2 class="lanstage-notify-group" '
+        'id="kinds-title">'
         f"Kinds of notification</h2>{info_tip(SWITCH_TIP)}</div>"
         "<p class=lanstage-notify-muted>Switch off a kind and nobody at this event gets it."
         " People's own choices are kept.</p>"
     )
     advanced = (
-        f'<a class="lanstage-button lanstage-button--secondary" href="{TOPICS}/advanced">Advanced</a>'
+        f'<a class="lanstage-button lanstage-button--secondary" href="{TOPICS}/advanced">Advanced'
+        "</a>"
     )
     new = (
         f'<a class="lanstage-button lanstage-button--primary" href="{TOPICS}/new">'

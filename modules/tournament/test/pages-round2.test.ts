@@ -107,7 +107,9 @@ describe.skipIf(!DATABASE_URL)("the second fix round", () => {
     expect(r.body).toContain("First win");
     // The finalists' row is full width, above the Photos panel, not inside the band with it.
     expect(r.body.indexOf('aria-label="The finalists"')).toBeLessThan(r.body.indexOf("Photos"));
-    expect(r.body).not.toMatch(/lanstage-band">\s*<div class="lanstage-card">\s*<h2[^>]*>The final:/);
+    expect(r.body).not.toMatch(
+      /lanstage-band">\s*<div class="lanstage-card">\s*<h2[^>]*>The final:/,
+    );
     expect(r.body).toContain("season points");
     expect(r.body.match(/class="trn-tile trn-tile--portrait"/g)?.length).toBe(3);
     expect(r.body).toContain('class="trn-tile"');

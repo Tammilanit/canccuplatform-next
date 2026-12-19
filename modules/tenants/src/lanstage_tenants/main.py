@@ -63,7 +63,9 @@ def env() -> Env:
         platform_domain=opt("LANSTAGE_PLATFORM_DOMAIN"),
         files_root=os.environ.get("LANSTAGE_FILES_ROOT", "/files"),
         flags_file=Path(os.environ.get("LANSTAGE_FLAGS_FILE", "/repo/contracts/flags.yaml")),
-        demo_profile=Path(os.environ.get("LANSTAGE_DEMO_PROFILE", "/repo/events/demo/profile.yaml")),
+        demo_profile=Path(
+            os.environ.get("LANSTAGE_DEMO_PROFILE", "/repo/events/demo/profile.yaml")
+        ),
     )
 
 

@@ -292,9 +292,9 @@ describe("the screen's own parts of the look", () => {
       // The hero still finds its item's place in the run of show the rail is not showing.
       vi.setSystemTime(T0 + 2_000);
       const other = new Screen(host).draw(state([hero, { ...rail, order: [1] }]));
-      expect(other.querySelector(".lanstage-region--hero .lanstage-widget__where")?.textContent).toBe(
-        "Stage",
-      );
+      expect(
+        other.querySelector(".lanstage-region--hero .lanstage-widget__where")?.textContent,
+      ).toBe("Stage");
     });
 
     it("shows the rail's idle choice, never an empty card, when its only row is the hero's", () => {
@@ -366,7 +366,9 @@ describe("the screen's own parts of the look", () => {
     it("keeps the rail whole when the hero shows something else", () => {
       const rail = region("rail", { widgets: [widget("agenda_now", { items: rows })] });
       const root = new Screen(host).draw(state([region("hero"), rail]));
-      expect(root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")).toHaveLength(2);
+      expect(root.querySelectorAll(".lanstage-region--rail .lanstage-widget__name")).toHaveLength(
+        2,
+      );
     });
   });
 

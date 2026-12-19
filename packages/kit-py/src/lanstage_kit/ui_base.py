@@ -350,9 +350,8 @@ def tabs_nav(title: str, tabs: Sequence[tuple[str, str, bool]]) -> str:
     rest = [t for i, t in enumerate(tabs) if i not in shown]
     more = (
         '<button class="lanstage-tabs__more" type="button" popovertarget="lanstage-tabs-more">'
-        f'{len(rest)} more</button><div class="lanstage-tabs__menu" id="lanstage-tabs-more" popover>'
-        + "".join(link(*t) for t in rest)
-        + "</div>"
+        f'{len(rest)} more</button><div class="lanstage-tabs__menu" id="lanstage-tabs-more" '
+        "popover>" + "".join(link(*t) for t in rest) + "</div>"
         if rest
         else ""
     )
@@ -389,5 +388,6 @@ def document(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{esc(full)}</title>{links}</head>"
-        f'<body class="lanstage-page lanstage-surface lanstage-surface--{surface}">{body}</body></html>'
+        f'<body class="lanstage-page lanstage-surface lanstage-surface--{surface}">{body}</body>'
+        "</html>"
     )

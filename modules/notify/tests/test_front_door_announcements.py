@@ -62,7 +62,11 @@ async def test_important_leads_whats_on_as_a_large_card_and_info_is_a_quiet_row(
     assert whats_on < finals < pizza < raffle < text.index("Opening show")
     assert text.count('class="lanstage-front-door__important"') == 2
     assert text.count('class="lanstage-front-door__info"') == 1
-    assert "lanstage-i--flag" in text and "lanstage-i--food" in text and "lanstage-i--megaphone" in text
+    assert (
+        "lanstage-i--flag" in text
+        and "lanstage-i--food" in text
+        and "lanstage-i--megaphone" in text
+    )
     # The time left, in words and as a bar: sent a minute ago, two of three minutes left.
     assert "2 min left" in text and '<progress max="180" value="120"' in text
 

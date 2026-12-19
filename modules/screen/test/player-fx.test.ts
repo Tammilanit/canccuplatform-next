@@ -69,7 +69,9 @@ describe("the effects at the other levels", () => {
 
 describe("the layer", () => {
   it("names its effects in its class", () => {
-    const el = { className: "lanstage-widget__fx lanstage-widget__fx--confetti-sparkles" } as Element;
+    const el = {
+      className: "lanstage-widget__fx lanstage-widget__fx--confetti-sparkles",
+    } as Element;
     expect(effectsOf(el)).toEqual(["confetti", "sparkles"]);
   });
 

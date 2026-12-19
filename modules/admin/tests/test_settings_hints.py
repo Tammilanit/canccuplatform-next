@@ -31,8 +31,8 @@ async def test_the_screen_form_draws_the_sheets_labels_and_hints(
     assert 'lanstage-inputgroup__add">seconds</span>' in heartbeat
     # The declared help line first, then the bounds and the default.
     assert (
-        '<p class="lanstage-field__hint">How often a screen checks in. From 5 to 60. Default: 15.</p>'
-        in (heartbeat)
+        '<p class="lanstage-field__hint">How often a screen checks in. From 5 to 60. Default: 15.'
+        "</p>" in (heartbeat)
     )
     offline = field_of(text, "offline_after_seconds")
     assert offline.startswith("for=lanstage-field-offline_after_seconds>Mark offline after<")

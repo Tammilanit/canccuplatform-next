@@ -1,6 +1,5 @@
 import pytest
 
-from lanstage_screen_render.inspect import Limits, RenderError, inspect_pptx, sniff
 from decks import (
     EXTERNAL_IMAGE_REL,
     HYPERLINK_REL,
@@ -10,6 +9,7 @@ from decks import (
     png_header,
     with_entries,
 )
+from lanstage_screen_render.inspect import Limits, RenderError, inspect_pptx, sniff
 
 
 def code_of(fn, *args, **kwargs) -> tuple[str, str]:

@@ -81,7 +81,8 @@ async function run(state: ScreenState): Promise<Run> {
       if (box === null || (box as HTMLElement).hidden) continue;
       // On the page: every widget not still waiting, unseen, to fade in; one fading out counts.
       const drawn = [...box.children].filter(
-        (c) => c.classList.contains("lanstage-widget") && !c.classList.contains("lanstage-slot--in"),
+        (c) =>
+          c.classList.contains("lanstage-widget") && !c.classList.contains("lanstage-slot--in"),
       );
       for (const d of drawn) where.set(turnOf(r, d), [...(where.get(turnOf(r, d)) ?? []), r.id]);
       const shows = drawn.map((d) => turnOf(r, d)).filter((t) => live.has(t));
@@ -162,7 +163,9 @@ describe("a box's turn is whole (#977)", () => {
     const root = screen.draw({ ...state, regions } as unknown as ScreenState);
     const active = (id: string) =>
       typeOf(
-        root.querySelector(`.lanstage-region--${id} > .lanstage-widget.lanstage-is-active`) as Element,
+        root.querySelector(
+          `.lanstage-region--${id} > .lanstage-widget.lanstage-is-active`,
+        ) as Element,
       );
     const seen: string[] = [];
     for (let s = 1; s <= 55; s++) {

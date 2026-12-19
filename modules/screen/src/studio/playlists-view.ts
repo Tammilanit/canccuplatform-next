@@ -89,7 +89,10 @@ function playlistPanel(c: ViewContext, d: PlaylistsData, library: ContentData["q
           data-playlist-editor
           ${attrs({ "data-write": String(write) })}
         ></div>`;
-  return html`<section class="lanstage-card lanstage-studio-panel" aria-label="${t("playlist.title")}">
+  return html`<section
+    class="lanstage-card lanstage-studio-panel"
+    aria-label="${t("playlist.title")}"
+  >
     <div class="lanstage-studio-panel__head">
       <h2 class="lanstage-studio-panel__title">${t("playlist.title")}</h2>
       ${pick}${write ? newPlaylist(c) : ""}
@@ -148,7 +151,9 @@ function pushForm(c: ViewContext, d: PlaylistsData, zones: readonly ZoneSummary[
         ${preset("at", t("push.at"), false, at)}
       </div>
     </fieldset>
-    <button class="lanstage-button lanstage-button--primary" type="submit">${t("push.submit")}</button>
+    <button class="lanstage-button lanstage-button--primary" type="submit">
+      ${t("push.submit")}
+    </button>
   </form>`;
 }
 
@@ -215,7 +220,9 @@ export const contentPage = (
 ): Html =>
   html`<div class="lanstage-studio-content">
     <div class="lanstage-studio-content__grid">
-      <div class="lanstage-studio-content__main">${contentView(c, content, d.chosen?.id ?? "")}</div>
+      <div class="lanstage-studio-content__main">
+        ${contentView(c, content, d.chosen?.id ?? "")}
+      </div>
       <aside class="lanstage-studio-content__side">
         ${playlistsView(c, d, zones, content.query)}
       </aside>

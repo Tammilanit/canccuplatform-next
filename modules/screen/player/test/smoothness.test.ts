@@ -41,7 +41,9 @@ function state(display: Record<string, unknown>): ScreenState {
 let reduced = false;
 const host = { serverNow: () => Date.now(), reducedMotion: () => reduced };
 const shown = (root: HTMLElement) =>
-  [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__line")].map((l) => l.textContent);
+  [...root.querySelectorAll(".lanstage-region--rail .lanstage-widget__line")].map(
+    (l) => l.textContent,
+  );
 
 describe("the zone's smoothness", () => {
   beforeEach(() => {

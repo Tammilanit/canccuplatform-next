@@ -141,7 +141,12 @@ export function pizzeriaView(c: PageCtx, p: PizzeriaView, error?: string, reader
         ${menu.base === null ? c.t("menus.no_own") : c.t("menus.own", { n: menu.toppings.filter((t) => t.hidden !== true).length })}
       </p>
       <div class="lanstage-cluster">
-        <button class="lanstage-button lanstage-button--primary" type="submit" name="do" value="save">
+        <button
+          class="lanstage-button lanstage-button--primary"
+          type="submit"
+          name="do"
+          value="save"
+        >
           ${c.t("menus.save")}
         </button>
         <button

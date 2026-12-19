@@ -174,7 +174,9 @@ const screenForm = (session: string, sample: boolean): Html =>
         accept="image/jpeg,image/png,image/webp"
         required
       />Send the score screen</label
-    ><button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>Send</button>
+    ><button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>
+      Send
+    </button>
     <p class="trn-hint">The game master checks it; it counts only when they add it.</p>
     ${sample ? sampleLink(session) : ""}
   </form>`;

@@ -46,7 +46,8 @@
       color-mix(in srgb, var(--lanstage-color-accent) 40%, transparent) 50%,
       transparent 65%
     );
-    animation: lanstage-milestone-sweep calc(1400ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s both;
+    animation: lanstage-milestone-sweep calc(1400ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s
+      both;
   }
 
   /* Party: rings that spread from the number, once (the catalogue's ring burst). */
@@ -61,7 +62,8 @@
     border: calc(0.8 * var(--lanstage-u)) solid var(--lanstage-color-accent);
     border-radius: 50%;
     pointer-events: none;
-    animation: lanstage-milestone-burst calc(1100ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s both;
+    animation: lanstage-milestone-burst calc(1100ms * var(--lanstage-fx-speed, 1)) ease-out 0.9s
+      both;
   }
 
   /* A new photo over the whole box as the frame's print (pop-print.css). */
@@ -85,7 +87,8 @@
   body:is(.lanstage-motion--lively, .lanstage-motion--party)
     .lanstage-widget--photo_pop
     .lanstage-widget__caption {
-    animation: lanstage-caption-type calc(1200ms * var(--lanstage-fx-speed, 1)) steps(24, end) 0.6s both;
+    animation: lanstage-caption-type calc(1200ms * var(--lanstage-fx-speed, 1)) steps(24, end) 0.6s
+      both;
   }
 
   /*

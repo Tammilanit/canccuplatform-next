@@ -85,7 +85,8 @@ describe("the reveal's frames in the player (#1090)", () => {
     expect(texts(el, ".lanstage-widget__tr-line")).toEqual(["then 2nd Pike · 3rd Kestrel · and 2 who took part"]); // prettier-ignore
     // No cup line over the frames: each frame has its own kicker.
     expect(el.querySelector(".lanstage-widget__tourney-over")).toBeNull();
-    const on = () => texts(el, ".lanstage-widget__tr-frame.lanstage-is-on .lanstage-widget__tr-kicker");
+    const on = () =>
+      texts(el, ".lanstage-widget__tr-frame.lanstage-is-on .lanstage-widget__tr-kicker");
     turnFrames(el, NOW.getTime() + 2000);
     expect(on()).toEqual(["Demo Game Warm-up · result"]);
     turnFrames(el, NOW.getTime() + 20_000);
@@ -99,7 +100,9 @@ describe("the reveal's frames in the player (#1090)", () => {
     const match = { ...REVEAL, results: REVEAL.results.slice(0, 2).map((r) => ({ ...r, points: null })), score: { winner: 2, other: 1 }, advances_to: "the final" }; // prettier-ignore
     const el = drawn(2, match);
     const winner = el.querySelector(".lanstage-widget__tr-frame--winner") as HTMLElement;
-    expect(texts(winner, ".lanstage-widget__tr-slam .lanstage-widget__tr-score")).toEqual(["2 – 1"]);
+    expect(texts(winner, ".lanstage-widget__tr-slam .lanstage-widget__tr-score")).toEqual([
+      "2 – 1",
+    ]);
     expect(texts(winner, ".lanstage-widget__tr-line")).toEqual(["→ the final"]);
   });
 

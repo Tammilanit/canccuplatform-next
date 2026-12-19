@@ -64,7 +64,9 @@
     color: var(--lanstage-color-text);
   }
 
-  .lanstage-region[data-role="ticker"] > .lanstage-widget--food_status .lanstage-widget__meta::before {
+  .lanstage-region[data-role="ticker"]
+    > .lanstage-widget--food_status
+    .lanstage-widget__meta::before {
     content: "· ";
   }
 }

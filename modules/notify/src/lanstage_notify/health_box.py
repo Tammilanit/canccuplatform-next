@@ -128,7 +128,8 @@ def box_html(health: dict[str, Any], zone: str, actions: str = "") -> str:
     return (
         '<section class="lanstage-card lanstage-notify-health" id="health"'
         ' aria-labelledby="health-title"><div class="lanstage-notify-kinds__head">'
-        f'<h2 class="lanstage-card__title" id="health-title">{esc(TITLE)}</h2>{info_tip(ABOUT)}</div>'
+        f'<h2 class="lanstage-card__title" id="health-title">{esc(TITLE)}</h2>{info_tip(ABOUT)}'
+        "</div>"
         f'<ul class="lanstage-notify-health__rows">{"".join(rows)}</ul>{actions}</section>'
     )
 

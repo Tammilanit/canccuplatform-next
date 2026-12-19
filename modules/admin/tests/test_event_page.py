@@ -7,9 +7,9 @@ import re
 from datetime import UTC, datetime
 
 import pytest
+from conftest import World, owner_and_member
 from lanstage_kit.page_check import page_problems
 from lanstage_kit.rights import Session
-from conftest import World, owner_and_member
 
 from lanstage_admin.event_views import event_view
 from lanstage_admin.event_widgets import EventData

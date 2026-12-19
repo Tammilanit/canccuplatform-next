@@ -157,7 +157,8 @@ def _radios(kind: str) -> str:
         rows.append(
             f'<div class="lanstage-field lanstage-field--check"><input class="lanstage-check" '
             f'type=radio name=storage_kind value="{value}"{" checked" if value == kind else ""} '
-            f'id="ev-storage-{value}" data-lanstage-storage-kind><label class="lanstage-field__label" '
+            f'id="ev-storage-{value}" data-lanstage-storage-kind><label '
+            'class="lanstage-field__label" '
             f'for="ev-storage-{value}">{esc(label)}</label> {extra}'
             f'<p class="lanstage-field__hint">{esc(hint)}</p>{link}</div>'
         )
@@ -243,9 +244,12 @@ def storage_section(session: Session, data: EventData, retry: Retry | None) -> s
         + _bucket_fields(target, typed, _zone(data))
         + f'<input type=hidden name="version" value="{esc(target.get("version", 0))}">'
         '<div class="lanstage-cluster"><button class="lanstage-button lanstage-button--secondary" '
-        f'type=submit formaction="{ACTION}/test" data-lanstage-storage-test>Test connection</button>'
-        '<button class="lanstage-button lanstage-button--primary" type=submit data-lanstage-storage-save>'
-        f"Save</button></div><div aria-live=polite data-lanstage-storage-answer>{answer}</div></form>"
+        f'type=submit formaction="{ACTION}/test" data-lanstage-storage-test>Test connection'
+        "</button>"
+        '<button class="lanstage-button lanstage-button--primary" type=submit '
+        "data-lanstage-storage-save>"
+        f"Save</button></div><div aria-live=polite data-lanstage-storage-answer>{answer}</div>"
+        "</form>"
     )
     return card("storage", "Storage", head + chip + _usage(data) + form + SCRIPT)
 

@@ -38,7 +38,8 @@ export const RAIL_HELD = [
 export const POP_DRAWN = {
   "milestone-party": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
   "milestone-calm": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
-  "milestone-full": ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
+  "milestone-full":
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-full-name":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "photo-pop-over-hero": ".lanstage-region--hero > .lanstage-widget--photo_pop img",

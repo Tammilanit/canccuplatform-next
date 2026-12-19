@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from lanstage_kit import Health, ServiceIdentity, TenantResolver
 from conftest import KEY, Env
+from lanstage_kit import Health, ServiceIdentity, TenantResolver
 
 from lanstage_notify.app import create_app
 

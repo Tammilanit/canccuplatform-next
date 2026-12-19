@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 
 import pytest
-from lanstage_kit import MissingRight, NotSignedIn
 from conftest import PUBLIC, World, owner_and_member
+from lanstage_kit import MissingRight, NotSignedIn
 
 
 async def test_rights_are_checked_through_the_kit(

@@ -215,7 +215,11 @@ export function pickView(
             data-filter
           />
         </label>
-        <button class="lanstage-button lanstage-button--secondary" type="submit" form="pizza-filter">
+        <button
+          class="lanstage-button lanstage-button--secondary"
+          type="submit"
+          form="pizza-filter"
+        >
           ${c.t("pick.filter_go")}
         </button>
       </div>

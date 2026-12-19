@@ -59,7 +59,9 @@ describe("an announcement's card by level", () => {
       card({ level: "emergency" }).querySelector(".lanstage-widget__band-from--body"),
     ).not.toBeNull();
     expect(
-      card({ level: "urgent", ticker_line: "x" }).querySelector(".lanstage-widget__band-from--line"),
+      card({ level: "urgent", ticker_line: "x" }).querySelector(
+        ".lanstage-widget__band-from--line",
+      ),
     ).not.toBeNull();
     expect(card({ level: "info" }).querySelector("[class*=band-from]")).toBeNull();
     expect(card({ level: "info" }).querySelector(".lanstage-widget__instruction")).toBeNull();

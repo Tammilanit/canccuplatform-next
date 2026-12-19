@@ -172,8 +172,8 @@
     background: repeating-radial-gradient(
       circle,
       transparent 0 calc(8.4 * var(--lanstage-u)),
-      color-mix(in srgb, var(--lanstage-color-primary) 50%, transparent) calc(8.4 * var(--lanstage-u))
-        calc(8.65 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-color-primary) 50%, transparent)
+        calc(8.4 * var(--lanstage-u)) calc(8.65 * var(--lanstage-u))
     );
     mask-image: radial-gradient(circle, #000 30%, transparent 70%);
   }
@@ -181,7 +181,8 @@
     body:is(.lanstage-motion--lively, .lanstage-motion--party)
       .lanstage-widget--milestone
       > .lanstage-widget__rings {
-      animation: lanstage-milestone-ripple calc(2400ms * var(--lanstage-fx-speed, 1)) linear infinite;
+      animation: lanstage-milestone-ripple calc(2400ms * var(--lanstage-fx-speed, 1)) linear
+        infinite;
     }
   }
   @keyframes lanstage-milestone-ripple {

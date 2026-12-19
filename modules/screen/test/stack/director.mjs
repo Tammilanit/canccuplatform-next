@@ -127,7 +127,9 @@ export async function directorStrip(page, view, shoot) {
     graphs += await graphsScaled(page);
   };
   if (view === "director-ring") {
-    await page.waitForSelector(".lanstage-region--hero .lanstage-widget--hot_game.lanstage-is-active");
+    await page.waitForSelector(
+      ".lanstage-region--hero .lanstage-widget--hot_game.lanstage-is-active",
+    );
     await page.waitForSelector(".lanstage-rotation--ring");
     await page.waitForTimeout(1000);
     await frame(1);

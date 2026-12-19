@@ -242,7 +242,8 @@ def auth_routes(
                     or '<p class="lanstage-muted">Enter the first-run code from admin\'s log, then'
                     " sign in with Discord: that Discord account becomes the owner.</p>"
                 )
-                + '<form method=post><div class="lanstage-field"><label class="lanstage-field__label"'
+                + '<form method=post><div class="lanstage-field"><label '
+                'class="lanstage-field__label"'
                 ' for="lanstage-field-code">First-run code</label><input class="lanstage-input"'
                 ' id="lanstage-field-code" name=code autocomplete=off required></div>'
                 '<button class="lanstage-button lanstage-button--primary lanstage-button--lg '

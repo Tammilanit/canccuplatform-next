@@ -7,8 +7,8 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from lanstage_kit.testing.discord import FakeApplication, FakeDiscord, Intents
 from fakes import connector
+from lanstage_kit.testing.discord import FakeApplication, FakeDiscord, Intents
 
 from lanstage_bot.client import DiscordClient
 

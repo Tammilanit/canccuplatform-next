@@ -263,7 +263,9 @@ export function poolCard(
     return html`<li class="lanstage-studio-pool__row">
       <span class="lanstage-studio-pool__text"
         ><label class="lanstage-studio-pool__name" for="${f}">${name}</label
-        ><span class="lanstage-studio-pool__now lanstage-studio-pool__now--${look}">${now}</span></span
+        ><span class="lanstage-studio-pool__now lanstage-studio-pool__now--${look}"
+          >${now}</span
+        ></span
       ><span class="lanstage-studio-pool__size"
         >${t(`pool.size.${sizeOf(min)}` as "pool.size.small")}</span
       ><input

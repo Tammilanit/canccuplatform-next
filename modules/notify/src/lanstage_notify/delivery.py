@@ -304,7 +304,8 @@ async def _forget_if_idle(conn: Any) -> None:
         )
     ):
         await conn.execute(
-            "DELETE FROM notify_delivery_tenants WHERE tenant_id = current_setting('lanstage.tenant')"
+            "DELETE FROM notify_delivery_tenants WHERE tenant_id = "
+            "current_setting('lanstage.tenant')"
         )
 
 

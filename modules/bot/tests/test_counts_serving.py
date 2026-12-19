@@ -8,8 +8,8 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from lanstage_kit.testing.discord import FakeGuild
 from conftest import API, SHARED_ID, Env
+from lanstage_kit.testing.discord import FakeGuild
 from test_counts import FLAGS, T0, at, game, of
 
 from lanstage_bot import lifecycle

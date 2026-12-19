@@ -143,7 +143,9 @@ describe.skipIf(browser === undefined)("what no theme can break", { timeout: 120
       const title = graph?.querySelector<HTMLElement>(
         ".lanstage-widget__head > .lanstage-widget__title",
       );
-      const meta = graph?.querySelector<HTMLElement>(".lanstage-widget__head > .lanstage-widget__meta");
+      const meta = graph?.querySelector<HTMLElement>(
+        ".lanstage-widget__head > .lanstage-widget__meta",
+      );
       const t = title?.getBoundingClientRect();
       const m = meta?.getBoundingClientRect();
       const g = graph?.getBoundingClientRect();

@@ -205,8 +205,9 @@ describe("one place at a time for the rotation's own items (D7)", () => {
     const root = screen.draw(state([hero, venue]));
     const shows = (type: string) =>
       [
-        ...(box(root, "venue_rail")?.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active") ??
-          []),
+        ...(box(root, "venue_rail")?.querySelectorAll(
+          ":scope > .lanstage-widget.lanstage-is-active",
+        ) ?? []),
       ]
         .at(-1)
         ?.classList.contains(`lanstage-widget--${type}`) === true;

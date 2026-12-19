@@ -134,7 +134,11 @@
     flex: 1;
     min-height: calc(0.6 * var(--lanstage-u));
     border-radius: calc(0.4 * var(--lanstage-u)) calc(0.4 * var(--lanstage-u)) 0 0;
-    background: linear-gradient(180deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
+    background: linear-gradient(
+      180deg,
+      var(--lanstage-color-primary),
+      var(--lanstage-color-accent)
+    );
   }
 
   .lanstage-widget__point:last-child {

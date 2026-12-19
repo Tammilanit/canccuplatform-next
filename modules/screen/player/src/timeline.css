@@ -67,7 +67,10 @@
 
   /* The starter kinds' colours, as the stage's (stage.css); a theme styles any other. */
   .lanstage-widget--agenda_timeline
-    .lanstage-widget__block:is(.lanstage-widget__span--tournament, .lanstage-widget__span--ceremony) {
+    .lanstage-widget__block:is(
+      .lanstage-widget__span--tournament,
+      .lanstage-widget__span--ceremony
+    ) {
     --lanstage-line-kind: var(--lanstage-color-primary);
   }
 

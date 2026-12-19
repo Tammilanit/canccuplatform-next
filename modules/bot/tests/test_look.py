@@ -6,9 +6,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 import httpx
+from conftest import SHARED_ID, Env
 from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 from lanstage_kit.testing import tenant_event
-from conftest import SHARED_ID, Env
 from test_bind import bind, organiser
 from test_guild import bound
 

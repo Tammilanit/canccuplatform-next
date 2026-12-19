@@ -68,7 +68,11 @@ export async function stripNamesCountdown(page) {
  * running one counts. Runs in the page, so it closes over nothing.
  */
 export function drawnWhole(doc = document) {
-  if (doc.querySelector(".lanstage-region > .lanstage-slot--in, .lanstage-region > .lanstage-slot--out"))
+  if (
+    doc.querySelector(
+      ".lanstage-region > .lanstage-slot--in, .lanstage-region > .lanstage-slot--out",
+    )
+  )
     return false;
   const rail = doc.querySelector(".lanstage-region--rail");
   if (rail === null) return true;

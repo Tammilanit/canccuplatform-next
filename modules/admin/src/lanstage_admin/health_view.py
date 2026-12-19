@@ -133,7 +133,8 @@ def _live(check: Check, zone: str) -> tuple[str, str]:
         + f'<td class="lanstage-hide-phone lanstage-num">{esc(p.version)}</td>'
         f'<td class="lanstage-hide-phone lanstage-num">'
         f"{'no answer' if p.answer_ms is None else f'{p.answer_ms} ms'}</td>"
-        f'<td class="lanstage-hide-phone"><code class="lanstage-muted">{esc(p.key)}</code></td></tr>'
+        f'<td class="lanstage-hide-phone"><code class="lanstage-muted">{esc(p.key)}</code></td>'
+        "</tr>"
         for p in parts
     )
     table = (

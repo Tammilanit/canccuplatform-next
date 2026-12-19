@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from lanstage_kit.testing.discord import Intents
 from conftest import SHARED_ID, Env
+from lanstage_kit.testing.discord import Intents
 from test_purposes import EVERYDAY, MANAGER, create, put, server
 
 from lanstage_bot.perms import ADD_REACTIONS, PIN_MESSAGES, SEND_MESSAGES, VIEW_CHANNEL

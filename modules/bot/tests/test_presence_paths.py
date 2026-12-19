@@ -8,8 +8,8 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from lanstage_kit import ServiceIdentity
 from conftest import NOW, SHARED_ID, Env
+from lanstage_kit import ServiceIdentity
 
 from lanstage_bot.catalogue import Catalogue
 from lanstage_bot.live import GuildLive

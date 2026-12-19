@@ -73,7 +73,8 @@ def discord(public: str | None) -> Discord | None:
     if client_id and secret and public:
         return Discord(client_id, secret, f"{public}{CALLBACK_PATH}")
     logging.getLogger("lanstage.admin").warning(
-        "Discord sign-in is off: it needs LANSTAGE_DISCORD_CLIENT_ID, LANSTAGE_DISCORD_CLIENT_SECRET"
+        "Discord sign-in is off: it needs LANSTAGE_DISCORD_CLIENT_ID, "
+        "LANSTAGE_DISCORD_CLIENT_SECRET"
         " and LANSTAGE_PUBLIC_URL"
     )
     return None
@@ -82,7 +83,8 @@ def discord(public: str | None) -> Discord | None:
 def platform(identity: ServiceIdentity) -> Platform | None:
     """The superadmin hostname's sign-in (#1301): the same Discord application, with the
     hostname's own redirect URI (`https://<superadmin hostname>/admin/sign-in/callback`, registered
-    with Discord beside the public one). Without LANSTAGE_SUPERADMIN_HOSTNAME, no platform sign-in."""
+    with Discord beside the public one). Without LANSTAGE_SUPERADMIN_HOSTNAME, no platform
+    sign-in."""
     host = os.environ.get("LANSTAGE_SUPERADMIN_HOSTNAME", "").strip()
     if not host:
         return None

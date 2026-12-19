@@ -101,7 +101,9 @@ def platform_signed_in_card(user_name: str) -> str:
         PLATFORM
         + "<h1>Signed in</h1>"
         + f"<p>You're signed in as {esc(user_name)}, a superadmin of this platform.</p>"
-        + sign_out_form("Sign out", "lanstage-button lanstage-button--secondary lanstage-button--block")
+        + sign_out_form(
+            "Sign out", "lanstage-button lanstage-button--secondary lanstage-button--block"
+        )
     )
 
 
@@ -116,7 +118,8 @@ def no_role_card(user_name: str, event_name: str | None) -> str:
         " People. This page lets you in as soon as they do.</p>"
         + _link(f"{BASE}/", "Check again")
         + sign_out_form(
-            "Sign in as someone else", "lanstage-button lanstage-button--ghost lanstage-button--block"
+            "Sign in as someone else",
+            "lanstage-button lanstage-button--ghost lanstage-button--block",
         )
     )
 
@@ -154,7 +157,8 @@ def offline_view() -> str:
     """Served by sw.js when the phone has no connection; amber, as nothing is wrong with the
     event, and shell.js reloads it once the phone is back online."""
     again = (
-        f'<a class="lanstage-button lanstage-button--primary" href="">{icon("refresh")}Try again</a>'
+        f'<a class="lanstage-button lanstage-button--primary" href="">{icon("refresh")}Try again'
+        "</a>"
     )
     return _error(
         "warn",

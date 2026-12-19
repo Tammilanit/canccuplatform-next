@@ -41,7 +41,8 @@ const whoLines = (box: Box, css: string): Promise<Who[]> =>
             const more = seen(".lanstage-widget__more");
             return {
               game: r.querySelector(".lanstage-widget__name")?.textContent ?? "",
-              players: parseFloat(r.querySelector(".lanstage-widget__meta")?.textContent ?? "") || 0,
+              players:
+                parseFloat(r.querySelector(".lanstage-widget__meta")?.textContent ?? "") || 0,
               nicks: nicks?.textContent ?? "",
               more: more === null ? 0 : Number(more.textContent.slice(1)),
               cut: nicks !== null && nicks.scrollWidth > nicks.clientWidth + 1,

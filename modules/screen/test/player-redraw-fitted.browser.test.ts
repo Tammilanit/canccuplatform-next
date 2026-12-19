@@ -50,7 +50,9 @@ function redraw(page: Page, region: string, parts: string, next: unknown): Promi
   return page.evaluate(
     async ({ id, sel, state }) => {
       const slotOf = () => {
-        const el = document.querySelector<HTMLElement>(`.lanstage-region--${id} > .lanstage-widget`);
+        const el = document.querySelector<HTMLElement>(
+          `.lanstage-region--${id} > .lanstage-widget`,
+        );
         if (el === null) throw new Error(`the region ${id} shows no widget`);
         return el;
       };

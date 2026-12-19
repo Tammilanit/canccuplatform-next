@@ -16,13 +16,13 @@ from typing import Any
 
 import httpx
 import pytest
+from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys, connector
 from lanstage_kit import Bus, Health, Outbox, SecretBox, ServiceIdentity, TenantResolver
 from lanstage_kit.access import TenantContext
 from lanstage_kit.errors import MissingRight, NotSignedIn
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 from lanstage_kit.testing.discord import FakeDiscord
-from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys, connector
 
 from lanstage_bot.app import create_app
 from lanstage_bot.config import Hosts, SharedApp

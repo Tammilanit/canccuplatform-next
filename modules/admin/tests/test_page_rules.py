@@ -4,8 +4,8 @@ every status chip, a label and a tooltip on every icon-only button (lanstage_kit
 from __future__ import annotations
 
 import pytest
-from lanstage_kit.page_check import page_problems
 from conftest import World, owner_and_member
+from lanstage_kit.page_check import page_problems
 
 PAGES = [
     "/admin/",

@@ -8,8 +8,8 @@
 @layer lanstage-base {
   .lanstage-cue {
     --lanstage-cue-move: calc(600ms * var(--lanstage-fx-speed, 1));
-    animation: var(--lanstage-cue-anim, none) var(--lanstage-cue-move) var(--lanstage-fx-ease, ease-out)
-      var(--lanstage-cue-delay, 0s) both;
+    animation: var(--lanstage-cue-anim, none) var(--lanstage-cue-move)
+      var(--lanstage-fx-ease, ease-out) var(--lanstage-cue-delay, 0s) both;
   }
 
   /* The frame and glow: on from the start, fading after the hold. In `--lanstage-cue-ink`, which an
@@ -22,7 +22,8 @@
     pointer-events: none;
     border-radius: inherit;
     box-shadow:
-      inset 0 0 0 calc(0.4 * var(--lanstage-u)) var(--lanstage-cue-ink, var(--lanstage-color-primary)),
+      inset 0 0 0 calc(0.4 * var(--lanstage-u))
+        var(--lanstage-cue-ink, var(--lanstage-color-primary)),
       0 0 calc(3 * var(--lanstage-u) * var(--lanstage-fx-intensity, 1))
         color-mix(in srgb, var(--lanstage-cue-ink, var(--lanstage-color-primary)) 55%, transparent);
     animation: lanstage-cue-fade var(--lanstage-cue-fade, 10s) linear
@@ -38,7 +39,8 @@
     z-index: 2;
     pointer-events: none;
     border-radius: inherit;
-    border: calc(0.4 * var(--lanstage-u)) solid var(--lanstage-cue-ink, var(--lanstage-color-primary));
+    border: calc(0.4 * var(--lanstage-u)) solid
+      var(--lanstage-cue-ink, var(--lanstage-color-primary));
     opacity: 0;
     animation: lanstage-cue-ring calc(1200ms * var(--lanstage-fx-speed, 1)) ease-out
       var(--lanstage-cue-delay, 0s) 1;

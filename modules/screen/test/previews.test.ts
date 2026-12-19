@@ -50,9 +50,9 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
   const end = (id: string) =>
     call(h, "DELETE", `/api/screen/devices/${id}/preview`, { session: "admin" });
   const stateOf = async (token: string) =>
-    (await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })).json<
-      Record<string, unknown>
-    >();
+    (
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
+    ).json<Record<string, unknown>>();
   const ahead = (minutes: number) => new Date(h.clock.now + minutes * 60_000).toISOString();
 
   it("is refused for a device with no zone of its own, a bad body, or without the right", async () => {

@@ -10,8 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 import asyncpg
 import httpx
 import pytest
-from lanstage_kit import TenantsUnavailable
 from conftest import SHARED_ID, Env
+from lanstage_kit import TenantsUnavailable
 from test_bind import bind, callback, organiser, start, state_of
 
 from lanstage_bot import commands

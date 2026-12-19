@@ -172,7 +172,9 @@ const lightDialog = html`<dialog
   id="lanstage-studio-light"
   aria-labelledby="lanstage-studio-light-title"
 >
-  <h2 id="lanstage-studio-light-title" class="lanstage-card__title">A light look on venue screens</h2>
+  <h2 id="lanstage-studio-light-title" class="lanstage-card__title">
+    A light look on venue screens
+  </h2>
   <p>
     This draft is light. In a dark hall a light screen is bright and tiring, and it lights the room.
     Phones and organiser pages are fine.
@@ -212,7 +214,9 @@ export function depthFrame(state: StudioState, viewerId: string | undefined) {
     },
     "primary",
   );
-  const saved = html`<span class="lanstage-studio-saved lanstage-small lanstage-muted" aria-live="polite"
+  const saved = html`<span
+    class="lanstage-studio-saved lanstage-small lanstage-muted"
+    aria-live="polite"
     >${icon("check")}Saved</span
   >`;
   const exportLink = html`<a
@@ -242,6 +246,8 @@ export function discardView(state: StudioState): Html {
     <button type="button" class="lanstage-studio-danger-link" data-action="discard-ask">
       Discard draft…
     </button>
-    <p class="lanstage-small lanstage-muted">Drops the draft's changes and ${back}. It asks first.</p>
+    <p class="lanstage-small lanstage-muted">
+      Drops the draft's changes and ${back}. It asks first.
+    </p>
   </div>`;
 }

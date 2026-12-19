@@ -116,7 +116,9 @@ async function drawn(type: string, shape: keyof typeof BOXES, games = 8): Promis
       lowest = Math.max(lowest, r.bottom);
       smallest = Math.min(smallest, parseFloat(getComputedStyle(el).fontSize));
     }
-    const rows = [...w.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--others)")];
+    const rows = [
+      ...w.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--others)"),
+    ];
     return {
       fits: w.scrollHeight <= w.clientHeight + 1,
       games: rows.filter((r) => getComputedStyle(r).display !== "none").length,

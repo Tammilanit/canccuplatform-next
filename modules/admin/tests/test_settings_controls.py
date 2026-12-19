@@ -116,8 +116,8 @@ def test_on_or_off_is_a_switch() -> None:
     box = one(type="boolean", label="Show progress bars", default=True)
     html = field_html(box, None)
     assert (
-        '<input class="lanstage-switch" type=checkbox role=switch id=lanstage-field-k name=k checked'
-        in html
+        '<input class="lanstage-switch" type=checkbox role=switch id=lanstage-field-k name=k '
+        "checked" in html
     )
 
 
@@ -205,7 +205,8 @@ def test_a_colour_is_a_swatch() -> None:
     accent = one(type="string", label="Accent", format="color", default="#ff8800")
     html = field_html(accent, "#00aa33")
     assert (
-        '<input class="lanstage-swatch" type=color id=lanstage-field-k name=k value="#00aa33"' in html
+        '<input class="lanstage-swatch" type=color id=lanstage-field-k name=k value="#00aa33"'
+        in html
     )
     assert "Default: #ff8800." in html
 
@@ -233,7 +234,9 @@ def test_every_field_says_what_it_is_for_with_an_example_and_its_default() -> No
     )
     html = field_html(note, None)
     assert 'placeholder="Back at 18:00"' in html
-    assert '<p class="lanstage-field__hint">Shown on the Food page while ordering is off.</p>' in html
+    assert (
+        '<p class="lanstage-field__hint">Shown on the Food page while ordering is off.</p>' in html
+    )
     leads = one(type="list", items="integer", label="Leads (minutes)", default=[30, 10])
     assert "Separate them with commas. Default: 30, 10.</p>" in field_html(leads, None)
     box = one(type="boolean", label="Bars", help="A thin bar.", default=False)

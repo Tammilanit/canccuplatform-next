@@ -9,9 +9,9 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
-from lanstage_kit import Event
 from conftest import NOW, Env
 from fakes import FakeSettings
+from lanstage_kit import Event
 from test_framework import FakeLook
 from test_guild import bound
 

@@ -147,7 +147,8 @@ describe("an announcement too tall at its last step", () => {
     const shrinking = withDetails(m);
     fitAnnouncements(shrinking);
     expect(cardOf(shrinking).hasAttribute("data-no-details")).toBe(true);
-    (cardOf(shrinking).querySelector(".lanstage-widget__title") as HTMLElement).textContent = "Short";
+    (cardOf(shrinking).querySelector(".lanstage-widget__title") as HTMLElement).textContent =
+      "Short";
     m.need = 100;
     fitAnnouncements(shrinking);
     expect(cardOf(shrinking).hasAttribute("data-no-details")).toBe(false);

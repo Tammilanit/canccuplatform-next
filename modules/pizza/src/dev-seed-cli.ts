@@ -29,7 +29,10 @@ async function run(force: boolean): Promise<string[]> {
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
   const pizzerias = await demoPizzerias(process.env.LANSTAGE_DEMO_EVENT_DIR ?? "/repo/events/demo");
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const tenants = new TenantResolver({ tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "", service });
+  const tenants = new TenantResolver({
+    tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "",
+    service,
+  });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
   const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });

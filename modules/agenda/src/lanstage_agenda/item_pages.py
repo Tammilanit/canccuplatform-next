@@ -55,7 +55,8 @@ def _form(
     starts_day = iso_day(starts[:10])
     return (
         (notice(error, "error") if error else "")
-        + f'<form method=post action="{action}" class="lanstage-agenda-form lanstage-agenda-choice">'
+        + f'<form method=post action="{action}" class="lanstage-agenda-form '
+        'lanstage-agenda-choice">'
         + (hidden({"revision": revision}) if revision else "")
         + field(
             "Title",
@@ -305,7 +306,8 @@ def _move_preview(
         + ' class="lanstage-agenda-actions">'
         + hidden({**keep, "confirm": "1"})
         + button("Move it" if fields["announce"] else "Move it quietly")
-        + f'<a class="lanstage-button lanstage-button--secondary" href="{BASE}/items/{esc(row["id"])}">'
+        + '<a class="lanstage-button lanstage-button--secondary" '
+        f'href="{BASE}/items/{esc(row["id"])}">'
         "Back</a></form>"
     )
     return page(request, f"Move {row['title']}", body, description=MOVE_ABOUT)

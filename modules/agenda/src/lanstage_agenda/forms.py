@@ -56,7 +56,8 @@ def defaults_fields(values: Mapping[str, Any]) -> str:
     """Location, zone, reminders and channels: the fields an item and a template share."""
     notify = values.get("notify")
     boxes = "".join(
-        f'<label class="lanstage-field lanstage-field--check"><input class=lanstage-check type=checkbox'
+        '<label class="lanstage-field lanstage-field--check"><input class=lanstage-check '
+        "type=checkbox"
         f" name=notify_{c}{' checked' if notify is not None and c in notify else ''}>"
         f" {esc(label)}</label>"
         for c, label in CHANNEL_LABELS.items()

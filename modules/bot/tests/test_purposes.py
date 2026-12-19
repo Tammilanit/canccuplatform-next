@@ -8,9 +8,9 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from conftest import SHARED_ID, Env
 from lanstage_kit import KitError, tenant_scope
 from lanstage_kit.testing.discord import FakeGuild
-from conftest import SHARED_ID, Env
 from test_guild import bound
 
 from lanstage_bot import purposes

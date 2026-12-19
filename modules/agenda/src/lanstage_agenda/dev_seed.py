@@ -1,7 +1,7 @@
 """The demo run of show on the dev server (#715): `setup/deploy` runs
-`python -m lanstage_agenda dev-seed` after admin's seed (#709), in dev mode only, so the demo event's
-agenda has something to show and to demo with. The items fall on today and tomorrow of the event's
-time zone, counted from the day of the run, so a demo is always current.
+`python -m lanstage_agenda dev-seed` after admin's seed (#709), in dev mode only, so the demo
+event's agenda has something to show and to demo with. The items fall on today and tomorrow of the
+event's time zone, counted from the day of the run, so a demo is always current.
 
 The seed adds through the same path as `POST /api/agenda/items`, as its own actor (no user), so
 screens, phones, reminders and Moments see ordinary items. It owns the agenda while every change

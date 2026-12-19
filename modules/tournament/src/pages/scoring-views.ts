@@ -94,7 +94,10 @@ function awardForm(base: string, r: RowJson, types: FullSheet["award_types"]): H
           />
           <label for="${id}-reason">Reason (one line on the hall screens)</label>
           <input id="${id}-reason" name="reason" class="lanstage-input" maxlength="80" />
-          <button class="lanstage-button lanstage-button--primary lanstage-button--sm" type="submit">
+          <button
+            class="lanstage-button lanstage-button--primary lanstage-button--sm"
+            type="submit"
+          >
             Add award
           </button>`,
       )}

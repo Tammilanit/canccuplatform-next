@@ -21,7 +21,9 @@ def _id() -> str:
 
 def _text(tip_id: str, words: str, hidden: bool = False) -> str:
     aria = ' aria-hidden="true"' if hidden else ""
-    return f'<span role="tooltip" id="{tip_id}" class="lanstage-tip__text"{aria}>{esc(words)}</span>'
+    return (
+        f'<span role="tooltip" id="{tip_id}" class="lanstage-tip__text"{aria}>{esc(words)}</span>'
+    )
 
 
 def tooltip(trigger_html: str, words: str, *, repeats_label: bool = False) -> str:
@@ -30,7 +32,9 @@ def tooltip(trigger_html: str, words: str, *, repeats_label: bool = False) -> st
     the trigger twice."""
     tip_id = _id()
     if repeats_label:
-        return f'<span class="lanstage-tip">{trigger_html}{_text(tip_id, words, hidden=True)}</span>'
+        return (
+            f'<span class="lanstage-tip">{trigger_html}{_text(tip_id, words, hidden=True)}</span>'
+        )
     named = _FIRST_TAG.sub(rf'<\1 aria-describedby="{tip_id}"', trigger_html, count=1)
     return f'<span class="lanstage-tip">{named}{_text(tip_id, words)}</span>'
 

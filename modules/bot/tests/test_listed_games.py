@@ -7,8 +7,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from lanstage_kit import ServiceIdentity
 from conftest import Env
+from lanstage_kit import ServiceIdentity
 from test_presence_paths import KEY, get, serving
 from test_stats import HOUR, catalogue, hour, played
 from test_stats_window import internal, settings, stats

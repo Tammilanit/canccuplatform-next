@@ -123,7 +123,11 @@
       padding: calc(1.2 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
       border: 1px solid color-mix(in srgb, var(--lanstage-color-accent) 70%, transparent);
       border-radius: calc(1.2 * var(--lanstage-u));
-      background: color-mix(in srgb, var(--lanstage-color-accent) 12%, var(--lanstage-color-surface));
+      background: color-mix(
+        in srgb,
+        var(--lanstage-color-accent) 12%,
+        var(--lanstage-color-surface)
+      );
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__starts,
@@ -181,7 +185,10 @@
       font-size: var(--lanstage-type-meta) !important;
     }
 
-    &:is(:first-child:not(.lanstage-widget__row--now), .lanstage-widget__row--now + .lanstage-widget__row)
+    &:is(
+        :first-child:not(.lanstage-widget__row--now),
+        .lanstage-widget__row--now + .lanstage-widget__row
+      )
       .lanstage-widget__starts {
       font-size: var(--lanstage-type-title) !important;
     }

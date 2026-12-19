@@ -108,7 +108,9 @@ export function liveView(
     return html`<section class="lanstage-card lanstage-studio-zone">
       ${thumb(z.key, t("live.open", { zone: z.name }), { href: zoneFrame(z.key) })}
       <h2 class="lanstage-card__title">${z.name}</h2>
-      <p class="lanstage-small lanstage-muted" ${attrs({ "data-live": `zone-${z.key}` })}>${count}</p>
+      <p class="lanstage-small lanstage-muted" ${attrs({ "data-live": `zone-${z.key}` })}>
+        ${count}
+      </p>
     </section>`;
   });
   return zones.length === 0

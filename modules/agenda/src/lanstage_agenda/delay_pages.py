@@ -142,7 +142,9 @@ def _confirm(
     """One set of rows and buttons per combination of the two choices; confirm.css shows the one
     the ticked boxes name. Every button posts the same form, so what is sent is what is ticked."""
     tz, now = zone_of(request), deps(request).now()
-    back = f'<a class="lanstage-button lanstage-button--secondary" href="{esc(back)}">Don\'t delay</a>'
+    back = (
+        f'<a class="lanstage-button lanstage-button--secondary" href="{esc(back)}">Don\'t delay</a>'
+    )
     out = ""
     after = plans.get(True)
     later = [] if not after or isinstance(after, KitError) else after.moves
@@ -151,7 +153,9 @@ def _confirm(
         for told_ in (True, False):
             tags = f'data-following="{int(following)}" data-announce="{int(told_)}"'
             if isinstance(plan, KitError):
-                out += f'<div class="lanstage-agenda-variant" {tags}>{notice(plan.message, "error")}'
+                out += (
+                    f'<div class="lanstage-agenda-variant" {tags}>{notice(plan.message, "error")}'
+                )
                 out += f'<div class="lanstage-agenda-confirm-actions">{back}</div></div>'
                 continue
             rows = facts(plan, row, kinds, channels, tz, now, told_, later)
@@ -202,7 +206,9 @@ async def confirm(
         "Off: nothing is announced. Screens and the hub still show the new time.",
     )
     if not raw:
-        hint = '<p class="lanstage-agenda-muted">Pick how long to see what moves and who is told.</p>'
+        hint = (
+            '<p class="lanstage-agenda-muted">Pick how long to see what moves and who is told.</p>'
+        )
         return Confirm("", choices, hint, 0)
     try:
         minutes = edits.minutes_of(as_int(raw))

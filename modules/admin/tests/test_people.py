@@ -9,8 +9,8 @@ import json
 from datetime import timedelta
 
 import pytest
-from lanstage_kit import NotSignedIn
 from conftest import START, World, first_run_code, owner_and_member
+from lanstage_kit import NotSignedIn
 
 from lanstage_admin.auth_db import User
 

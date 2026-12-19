@@ -4,8 +4,8 @@ Discord id from the sign-in lives until #150 brings users and identities here.""
 from __future__ import annotations
 
 import httpx
-from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 from conftest import SERVICE_KEY, Env
+from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 
 from lanstage_tenants.users import AdminUser, AdminUsers
 

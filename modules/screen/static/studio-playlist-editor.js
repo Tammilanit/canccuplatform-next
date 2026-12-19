@@ -135,7 +135,7 @@ export function builder(box, doc, write, library) {
       : null;
     const li = el(
       "li",
-      { className: write ? "lanstage-studio-item lanstage-studio-item--edit" : "lanstage-studio-item" },
+      { className: `lanstage-studio-item${write ? " lanstage-studio-item--edit" : ""}` },
       handle,
       el(
         "div",
@@ -342,7 +342,10 @@ export function builder(box, doc, write, library) {
     const list = el("ol", { className: "lanstage-studio-items" }, ...state.items.map(itemRow));
     if (state.items.length === 0) {
       list.append(
-        el("li", { className: "lanstage-small lanstage-muted", textContent: say("playlist.empty") }),
+        el("li", {
+          className: "lanstage-small lanstage-muted",
+          textContent: say("playlist.empty"),
+        }),
       );
     }
     const parts = [summary];

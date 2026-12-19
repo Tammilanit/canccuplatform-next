@@ -172,7 +172,9 @@ describe.skipIf(browser === undefined)(
         try {
           const found = await page.evaluate(() => {
             const hero = document.querySelector(".lanstage-region--hero");
-            const foot = hero?.querySelector(":scope > .lanstage-rotation")?.getBoundingClientRect();
+            const foot = hero
+              ?.querySelector(":scope > .lanstage-rotation")
+              ?.getBoundingClientRect();
             const labels =
               [...(hero?.querySelectorAll(".lanstage-widget__hour, .lanstage-widget__tick") ?? [])] // prettier-ignore
                 .filter(

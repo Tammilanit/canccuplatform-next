@@ -10,7 +10,8 @@ export const REDESIGN_DRAWN = {
     ".lanstage-region--rail > .lanstage-widget--agenda_now.lanstage-is-active",
   "dashboard-run-of-show-hours":
     ".lanstage-region--rail > .lanstage-widget--agenda_timeline.lanstage-is-active",
-  "dashboard-header-chips": ".lanstage-widget--clock > .lanstage-widget__chip:not([data-chip-away])",
+  "dashboard-header-chips":
+    ".lanstage-widget--clock > .lanstage-widget__chip:not([data-chip-away])",
 };
 
 /** Next holds 12 s and Hours 10 s: a page found again after the cross-fade holds for the shot. */

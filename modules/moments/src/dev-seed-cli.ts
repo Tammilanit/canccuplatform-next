@@ -30,7 +30,10 @@ async function run(force: boolean): Promise<string> {
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
   const agenda = await httpAgenda(process.env.LANSTAGE_AGENDA_URL ?? "", service)(DEMO_TENANT);
   if (agenda === null) throw new Error("the agenda module did not answer");
-  const tenants = new TenantResolver({ tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "", service });
+  const tenants = new TenantResolver({
+    tenantsUrl: process.env.LANSTAGE_TENANTS_URL ?? "",
+    service,
+  });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
   const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });

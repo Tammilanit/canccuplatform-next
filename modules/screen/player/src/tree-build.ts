@@ -47,5 +47,7 @@ export const THEME_BAND: TreeNode = el("div", null, [], {
 export const trend = (field: string): TreeNode =>
   sec(
     field,
-    el("span", null, [], { class: [t("lanstage-widget__trend lanstage-widget__trend--"), f(field)] }),
+    el("span", null, [], {
+      class: [t("lanstage-widget__trend lanstage-widget__trend--"), f(field)],
+    }),
   );

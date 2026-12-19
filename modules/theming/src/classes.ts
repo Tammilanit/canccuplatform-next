@@ -49,7 +49,9 @@ const STABLE = new Set([
   ...["", "--none", "--calm", "--lively", "--party"].map((m) => `lanstage-motion${m}`),
   ...["", "--standard", "--broadcast", "--arcade"].map((m) => `lanstage-motion-pack${m}`),
   ...["", "--roll", "--flap", "--sweep", "--pop", "--tilt"].map((m) => `lanstage-fx${m}`),
-  ...["", "--outline", "--glow", "--trace", "--pop", "--burst"].map((m) => `lanstage-spotlight${m}`),
+  ...["", "--outline", "--glow", "--trace", "--pop", "--burst"].map(
+    (m) => `lanstage-spotlight${m}`,
+  ),
   ...[
     "",
     "__backdrop",

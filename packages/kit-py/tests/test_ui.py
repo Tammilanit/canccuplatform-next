@@ -177,7 +177,8 @@ def test_an_archived_event_has_no_quick_add_in_the_bar() -> None:
 def test_the_header_shows_the_event_s_logo_or_initials() -> None:
     doc = shell_page("x", "", description_html="d", event=EVENT, session=Viewer())
     assert (
-        '<header class="lanstage-header"><img class="lanstage-header__logo" src="/theming/logo" alt="">'
+        '<header class="lanstage-header"><img class="lanstage-header__logo" src="/theming/logo" '
+        'alt="">'
     ) in doc
     assert "lanstage-header__logo" not in shell_page("x", "", description_html="d")
 
@@ -237,7 +238,8 @@ def test_parts() -> None:
     assert 'class="lanstage-notice lanstage-notice--ok" role="status"' in notice("ok", "Saved")
     page = front_page("Sign in", "<h1>Sign in</h1>", event=EVENT, now=NOW)
     assert (
-        '<div class="lanstage-poster"><img class="lanstage-poster__logo" src="/theming/logo" alt="">'
+        '<div class="lanstage-poster"><img class="lanstage-poster__logo" src="/theming/logo" '
+        'alt="">'
         '<div class="lanstage-poster__name">Demo &lt;Event&gt;'
     ) in page
 

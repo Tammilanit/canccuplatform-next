@@ -10,9 +10,9 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
+from conftest import API, NOW, SHARED_ID, Env
 from lanstage_kit import Event, tenant_scope
 from lanstage_kit.testing.discord import FakeGuild
-from conftest import API, NOW, SHARED_ID, Env
 from test_dms import HeldClient
 from test_framework import FakeLook
 from test_guild import bound

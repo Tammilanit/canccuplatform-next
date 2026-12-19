@@ -63,7 +63,9 @@ export const SAMPLES: Record<string, { title: string; surface: Surface; body: ()
               Dinner <span class="lanstage-badge lanstage-badge--late">+15 min</span>
             </h2>
             <p>Café · until 19:15</p>
-            <button class="lanstage-button lanstage-button--primary" type="button">Order pizza</button>
+            <button class="lanstage-button lanstage-button--primary" type="button">
+              Order pizza
+            </button>
           </section>
           <section class="lanstage-card">
             <h2 class="lanstage-card__title">Tournament final</h2>
@@ -78,7 +80,10 @@ export const SAMPLES: Record<string, { title: string; surface: Surface; body: ()
             <p class="lanstage-muted">6 more today</p>
           </section>
         </div>
-        <button class="lanstage-button lanstage-button--primary lanstage-button--block" type="button">
+        <button
+          class="lanstage-button lanstage-button--primary lanstage-button--block"
+          type="button"
+        >
           Turn on alerts
         </button>`,
   },

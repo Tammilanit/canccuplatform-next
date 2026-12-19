@@ -127,7 +127,11 @@ if (drop) {
     list.hidden = false;
     list.replaceChildren();
     const rows = files.map((file) => {
-      const status = el("span", { className: "lanstage-small lanstage-muted" }, say("upload.waiting"));
+      const status = el(
+        "span",
+        { className: "lanstage-small lanstage-muted" },
+        say("upload.waiting"),
+      );
       const bar = el("progress", { max: 100, value: 0 });
       const row = el(
         "li",
@@ -169,7 +173,10 @@ if (drop) {
     }
     const again = el(
       "button",
-      { type: "button", className: "lanstage-button lanstage-button--secondary lanstage-button--sm" },
+      {
+        type: "button",
+        className: "lanstage-button lanstage-button--secondary lanstage-button--sm",
+      },
       say("upload.show"),
     );
     again.addEventListener("click", () => location.reload());

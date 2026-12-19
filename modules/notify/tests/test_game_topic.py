@@ -12,8 +12,8 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import KitError
 from conftest import Env
+from lanstage_kit import KitError
 from test_delivery import statuses
 from test_quiet import agenda
 from topics import CONTRACT, quiet

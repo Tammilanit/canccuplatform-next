@@ -50,7 +50,8 @@ body.lanstage-surface--screen[class*="lanstage-motion--"] {
       transparent 65%
     );
     opacity: 0;
-    animation: lanstage-sweep calc(1100ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease) forwards;
+    animation: lanstage-sweep calc(1100ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease)
+      forwards;
   }
 
   .lanstage-fx--pop {

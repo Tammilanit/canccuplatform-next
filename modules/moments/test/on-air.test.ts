@@ -182,7 +182,9 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     );
     const page = (await w.call("crew", "GET", "/on-air")).body;
     const main = page.slice(page.indexOf(">Main hall</h2>"));
-    expect(main).toMatch(/<p class="lanstage-small lanstage-muted">\s*1 on air · 2 waiting\s*<\/p>/);
+    expect(main).toMatch(
+      /<p class="lanstage-small lanstage-muted">\s*1 on air · 2 waiting\s*<\/p>/,
+    );
   });
 
   it("says a story fired on no item is on now, by the take's own clock", async () => {

@@ -30,7 +30,11 @@ describe("the stage", () => {
     expect(stageLook(stage, "party", T0).art).not.toBeNull();
     for (const level of ["none", "calm"] as const) {
       expect(stageLook(stage, level, T0)).toEqual({
-        classes: ["lanstage-stage", "lanstage-stage--kind-tournament", "lanstage-stage--phase-peak"],
+        classes: [
+          "lanstage-stage",
+          "lanstage-stage--kind-tournament",
+          "lanstage-stage--phase-peak",
+        ],
         art: null,
       });
     }
@@ -124,10 +128,12 @@ describe("the theme's own picture (theming.md, The two backgrounds)", () => {
       const { root, layer } = fresh();
       layer.apply(undefined, "lively", T0, backdrop);
       const el = stageOf(root);
-      expect(el.classList.contains("lanstage-stage--backdrop"), JSON.stringify(backdrop)).toBe(false);
-      expect(el.querySelector<HTMLElement>(".lanstage-stage__backdrop")?.style.backgroundImage).toBe(
-        "",
+      expect(el.classList.contains("lanstage-stage--backdrop"), JSON.stringify(backdrop)).toBe(
+        false,
       );
+      expect(
+        el.querySelector<HTMLElement>(".lanstage-stage__backdrop")?.style.backgroundImage,
+      ).toBe("");
     }
   });
 

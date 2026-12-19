@@ -16,8 +16,8 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from lanstage_kit import Bus, KitError, tenant_file
 from jsonschema import Draft202012Validator
+from lanstage_kit import Bus, KitError, tenant_file
 
 from . import profile as prof
 from .db import Store

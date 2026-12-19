@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fakepush import FakePushService
 from lanstage_kit import (
     Bus,
     Event,
@@ -29,7 +30,6 @@ from lanstage_kit.access import TenantContext
 from lanstage_kit.errors import AdminError, AdminUnavailable, NotSignedIn
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
-from fakepush import FakePushService
 
 from lanstage_notify import consumer
 from lanstage_notify.app import create_app

@@ -367,7 +367,10 @@ export function scenesPageView(o: {
       o.canWrite
         ? html`<form method="post" action="${PREFIX}scenes/reset">
             <input type="hidden" name="revision" value="${o.revision}" />
-            <button class="lanstage-button lanstage-button--ghost lanstage-button--block" type="submit">
+            <button
+              class="lanstage-button lanstage-button--ghost lanstage-button--block"
+              type="submit"
+            >
               Reset to default
             </button>
           </form>`

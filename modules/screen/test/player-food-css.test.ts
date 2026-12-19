@@ -36,7 +36,9 @@ describe("food.css", () => {
     expect(rules).not.toMatch(/__lead\s*\+/);
     // Anywhere the box is drawn, beside an announcement too (the aside is in no region of its own);
     // a row's status only, so a theme's template that prints one in `__meta` keeps it (#1256).
-    expect(rulesOf(`${BOX} .lanstage-widget__row .lanstage-widget__meta`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${BOX} .lanstage-widget__row .lanstage-widget__meta`)).toMatch(
+      /display:\s*none;/,
+    );
     expect(rulesOf(`${BOX} .lanstage-widget__meta`)).not.toMatch(/display:\s*none;/);
     expect(rulesOf(`${TICKER} .lanstage-widget__meta`)).toMatch(/display:\s*inline;/);
     expect(rulesOf(`${TICKER} .lanstage-widget__detail`)).toMatch(/display:\s*none;/);
@@ -92,7 +94,9 @@ describe("food.css", () => {
   // on the region is the box's.
   it("draws the venue rail's parts as cards of their own, the box its region: one frame", () => {
     const rail = read("rail.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(rail).not.toMatch(/\.lanstage-region--venue_rail(-2)? > \.lanstage-widget|\.lanstage-cue/);
+    expect(rail).not.toMatch(
+      /\.lanstage-region--venue_rail(-2)? > \.lanstage-widget|\.lanstage-cue/,
+    );
     // The seam moves the regions themselves, the gap between them kept; a rail that is not split
     // keeps to its column. Both edges hang on one condition, so they move together in any order.
     const split = String.raw`\.lanstage-layout:has\(> \.lanstage-region--venue_rail-2:not\(\[hidden\]\)\) > `;

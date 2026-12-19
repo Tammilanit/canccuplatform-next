@@ -223,7 +223,8 @@ def history(view: View, o: Overview) -> str:
     return (
         '<section><h2 class="bot-h2">What happened</h2>'
         f'<ul class="lanstage-history bot-history">{items}</ul>'
-        '<p class="lanstage-muted lanstage-small">Never shown on this page: names, tokens, Discord ids '
+        '<p class="lanstage-muted lanstage-small">Never shown on this page: names, tokens, Discord '
+        "ids "
         "or who set off a rate limit.</p></section>"
     )
 

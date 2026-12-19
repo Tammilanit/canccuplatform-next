@@ -291,7 +291,8 @@ def check(name: str, label: str, on: bool, hint: str = "") -> str:
     """A checkbox as a row, its hint under it; it posts `1` when ticked and nothing otherwise."""
     hint_html = f'<span class="lanstage-field__hint">{esc(hint)}</span>' if hint else ""
     return (
-        '<label class="lanstage-field lanstage-field--check"><input class=lanstage-check type=checkbox'
+        '<label class="lanstage-field lanstage-field--check"><input class=lanstage-check '
+        "type=checkbox"
         f' name="{esc(name)}" value=1{" checked" if on else ""}>'
         f'<span class="lanstage-field__label">{esc(label)}</span>{hint_html}</label>'
     )

@@ -35,7 +35,9 @@ describe.skipIf(browser === undefined)("My presets in Chromium", { timeout: 60_0
     await expect.poll(() => look.count()).toBe(1);
     expect(await look.textContent()).toContain("Spring look");
 
-    await page.locator('#lanstage-studio-mine [data-mine-ask="lanstage-studio-mine-delete"]').click();
+    await page
+      .locator('#lanstage-studio-mine [data-mine-ask="lanstage-studio-mine-delete"]')
+      .click();
     const ask = page.locator("#lanstage-studio-mine-delete[open]");
     await ask.waitFor();
     expect(await ask.locator(".lanstage-studio-mine-name").textContent()).toBe("Spring look");
@@ -43,7 +45,9 @@ describe.skipIf(browser === undefined)("My presets in Chromium", { timeout: 60_0
       page.waitForEvent("load"),
       ask.locator('[data-action="mine-delete"]').click(),
     ]);
-    expect(await page.locator('#lanstage-studio-mine button[data-action="preset"]').count()).toBe(0);
+    expect(await page.locator('#lanstage-studio-mine button[data-action="preset"]').count()).toBe(
+      0,
+    );
     const listed = (await (await api("GET", "/api/theming/presets")).json()) as { mine: unknown[] };
     expect(listed.mine).toEqual([]);
   });

@@ -327,9 +327,9 @@ describe("what a region shows", () => {
     );
     expect(at("b")?.children.length).toBe(0);
     expect(at("c")?.hidden).toBe(true);
-    expect(at("d")?.querySelector(".lanstage-widget--logo .lanstage-widget__name")?.textContent).toBe(
-      "Demo Event",
-    );
+    expect(
+      at("d")?.querySelector(".lanstage-widget--logo .lanstage-widget__name")?.textContent,
+    ).toBe("Demo Event");
   });
 
   it("draws with the theme's templates and passes the ticker's appearance on", () => {

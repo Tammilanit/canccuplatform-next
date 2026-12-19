@@ -48,9 +48,15 @@ function preview(o: Side): Html {
   // The zone chosen here is also the test-fire's; without the right to take there is no test.
   const zoneName = o.canTake ? "zone" : "preview_zone";
   const form = o.canTake ? "story-test" : undefined;
-  return html`<section class="lanstage-card moments-builder__preview" data-tab="preview" id="preview">
+  return html`<section
+    class="lanstage-card moments-builder__preview"
+    data-tab="preview"
+    id="preview"
+  >
     <div class="moments-builder__cardhead">
-      <h2 class="lanstage-card__title">Preview · <span data-zone-name>${o.zoneName(zone)}</span></h2>
+      <h2 class="lanstage-card__title">
+        Preview · <span data-zone-name>${o.zoneName(zone)}</span>
+      </h2>
       <span class="lanstage-small lanstage-muted"
         >${first === undefined ? "one round" : `round 1 at ${minutes(first)}`}</span
       >

@@ -125,8 +125,9 @@ describe.skipIf(browser === undefined)("the stats boxes on a change", () => {
         await page.waitForTimeout(800);
         await tick(page, step);
       }
-      const sizes = await page.$$eval(".lanstage-widget--voice_rooms .lanstage-widget__name", (ns) =>
-        ns.map((n) => getComputedStyle(n).fontSize),
+      const sizes = await page.$$eval(
+        ".lanstage-widget--voice_rooms .lanstage-widget__name",
+        (ns) => ns.map((n) => getComputedStyle(n).fontSize),
       );
       const before = await page.evaluate(() => (window as unknown as { lanstageSizes: string[] }).lanstageSizes); // prettier-ignore
       expect(sizes).toEqual(before);

@@ -84,20 +84,22 @@ async function axisOf(hours: number, css = "") {
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
-  const ticks = await page.$$eval(".lanstage-widget--agenda_timeline .lanstage-widget__tick", (els) =>
-    els.map((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const r = range.getBoundingClientRect();
-      return {
-        off: el.classList.contains("lanstage-widget__tick--off"),
-        face: getComputedStyle(el).fontFamily,
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        bottom: r.bottom,
-      };
-    }),
+  const ticks = await page.$$eval(
+    ".lanstage-widget--agenda_timeline .lanstage-widget__tick",
+    (els) =>
+      els.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return {
+          off: el.classList.contains("lanstage-widget__tick--off"),
+          face: getComputedStyle(el).fontFamily,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+        };
+      }),
   );
   await page.close();
   return ticks;

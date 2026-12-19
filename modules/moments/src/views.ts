@@ -379,7 +379,8 @@ export function spotlightView(o: {
         The screens say "From the crew"; the history keeps your name.
       </p>
       <div class="lanstage-cluster">
-        <button class="lanstage-button lanstage-button--primary" type="submit">Start spotlight</button
+        <button class="lanstage-button lanstage-button--primary" type="submit">
+          Start spotlight</button
         ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}on-air">Cancel</a>
       </div>
     </form>`;

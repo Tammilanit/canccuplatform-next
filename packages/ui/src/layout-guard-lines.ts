@@ -55,9 +55,12 @@ export function axisProblems(doc: Document = document): LayoutProblem[] {
 
   for (const region of layout.querySelectorAll(":scope > .lanstage-region")) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(
+      -1,
+    );
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const id =
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
     const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const box = { box: id, name: (type ?? id).replace(/_/g, " ") };
     const texts = [...widget.querySelectorAll("*")].flatMap((el) => {
@@ -143,9 +146,12 @@ export function headerProblems(doc: Document = document): LayoutProblem[] {
 
   for (const region of layout.querySelectorAll(':scope > .lanstage-region[data-role="header"]')) {
     if ((region as HTMLElement).hidden || !seen(region)) continue;
-    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(-1);
+    const widget = [...region.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active")].at(
+      -1,
+    );
     if (widget === undefined || !seen(widget)) continue;
-    const id = [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
+    const id =
+      [...region.classList].find((c) => c.startsWith("lanstage-region--"))?.slice(15) ?? "";
     const type = [...widget.classList].find((c) => c.startsWith("lanstage-widget--"))?.slice(15);
     const card = widget.getBoundingClientRect();
     const middle = (card.top + card.bottom) / 2;

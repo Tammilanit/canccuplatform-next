@@ -51,14 +51,18 @@
   .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
   .lanstage-layout--dashboard .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled,
   .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--next,
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--cancelled {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--cancelled {
     grid-template-areas: "state until where" "name name name";
     /* lanstage-grid: fixed screen — the player's or a layout's own grid: a next row */
     grid-template-columns: auto auto 1fr;
   }
 
   .lanstage-layout--split .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed,
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__row--delayed {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row--delayed {
     grid-template-areas: "state delay until where" "name name name name";
     /* lanstage-grid: fixed screen — the player's or a layout's own grid: a delayed row */
     grid-template-columns: auto auto auto 1fr;
@@ -99,22 +103,37 @@
     gap: calc(0.6 * var(--lanstage-u));
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__title {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__title {
     line-height: 1;
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__stat {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__stat {
     gap: 0;
   }
 
   /* The numbers' size comes from the box (box-fill.css, #984). Figures have no descenders: the
      line box need not reserve room for them. */
-  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__big {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__big {
     line-height: 0.9;
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__meta,
-  .lanstage-layout--pulse_portrait .lanstage-region > .lanstage-widget--stats .lanstage-widget__peak {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__meta,
+  .lanstage-layout--pulse_portrait
+    .lanstage-region
+    > .lanstage-widget--stats
+    .lanstage-widget__peak {
     line-height: 1;
   }
 
@@ -154,7 +173,10 @@
     flex: none;
   }
 
-  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row + .lanstage-widget__row {
+  .lanstage-layout--hero
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row
+    + .lanstage-widget__row {
     padding: 0 0 0 calc(3 * var(--lanstage-u));
     border-top: 0;
     border-left: var(--lanstage-border-width) solid var(--lanstage-color-border);
@@ -166,7 +188,10 @@
     font-size: calc(4.4 * var(--lanstage-u));
   }
 
-  .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row > .lanstage-widget__name {
+  .lanstage-layout--hero
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__row
+    > .lanstage-widget__name {
     display: block;
     flex: 0 1 auto;
     min-width: 0;

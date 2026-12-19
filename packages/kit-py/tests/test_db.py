@@ -104,7 +104,8 @@ def test_rls_sql_enables_forces_and_adds_the_tenant_policy() -> None:
         [
             "ALTER TABLE pizza_orders ENABLE ROW LEVEL SECURITY;",
             "ALTER TABLE pizza_orders FORCE ROW LEVEL SECURITY;",
-            f"CREATE POLICY lanstage_tenant ON pizza_orders USING (tenant_id = {CURRENT_TENANT_SQL})"
+            "CREATE POLICY lanstage_tenant ON pizza_orders USING (tenant_id = "
+            f"{CURRENT_TENANT_SQL})"
             f" WITH CHECK (tenant_id = {CURRENT_TENANT_SQL});",
         ]
     )
@@ -163,11 +164,19 @@ async def test_refuses_to_start_inside_a_callers_plain_transaction() -> None:
 @pytest.mark.parametrize(
     ("row", "safe"),
     [
-        ({"rolname": "lanstage_app", "rolsuper": False, "rolbypassrls": False, "owns": False}, True),
+        (
+            {"rolname": "lanstage_app", "rolsuper": False, "rolbypassrls": False, "owns": False},
+            True,
+        ),
         ({"rolname": "lanstage", "rolsuper": True, "rolbypassrls": False, "owns": False}, False),
         ({"rolname": "x", "rolsuper": False, "rolbypassrls": True, "owns": False}, False),
         (
-            {"rolname": "lanstage_migrator", "rolsuper": False, "rolbypassrls": False, "owns": True},
+            {
+                "rolname": "lanstage_migrator",
+                "rolsuper": False,
+                "rolbypassrls": False,
+                "owns": True,
+            },
             False,
         ),
         (None, False),

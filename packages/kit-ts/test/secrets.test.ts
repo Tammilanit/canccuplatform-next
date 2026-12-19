@@ -88,7 +88,10 @@ describe("SecretBox", () => {
       { LANSTAGE_SECRETS_KEY: `1:${Buffer.alloc(33).toString("base64")}` },
       { LANSTAGE_SECRETS_KEY: "1:not*base64!" },
       { LANSTAGE_SECRETS_KEY: ENV_KEY1, LANSTAGE_SECRETS_KEYS_RETIRED: `${k2},${k2}` },
-      { LANSTAGE_SECRETS_KEY: ENV_KEY1, LANSTAGE_SECRETS_KEYS_RETIRED: `1:${KEY2.toString("base64")}` },
+      {
+        LANSTAGE_SECRETS_KEY: ENV_KEY1,
+        LANSTAGE_SECRETS_KEYS_RETIRED: `1:${KEY2.toString("base64")}`,
+      },
       { LANSTAGE_SECRETS_KEY: ENV_KEY1, LANSTAGE_SECRETS_KEYS_RETIRED: "2:short" },
     ]) {
       expect(() => SecretBox.fromEnv(env)).toThrow(ConfigError);

@@ -36,7 +36,11 @@
   gap: 0.375rem;
   padding: 1rem;
   border-radius: calc(var(--lanstage-radius) * 1.5);
-  background: color-mix(in srgb, var(--lanstage-color-status-ok) 30%, var(--lanstage-color-surface));
+  background: color-mix(
+    in srgb,
+    var(--lanstage-color-status-ok) 30%,
+    var(--lanstage-color-surface)
+  );
 }
 .games-followed__note p {
   margin: 0;

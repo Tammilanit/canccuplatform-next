@@ -106,7 +106,8 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
     await page.waitForFunction(
-      () => document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
+      () =>
+        document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
     );
     expect(await page.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     const stored = await draft();

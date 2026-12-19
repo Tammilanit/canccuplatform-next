@@ -213,7 +213,8 @@ function motionOf(
     const box = document.querySelector(".lanstage-region--_full > .lanstage-widget");
     const own = document.getAnimations().filter((a): a is CSSAnimation => {
       const target = (a.effect as KeyframeEffect | null)?.target ?? null;
-      if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("lanstage-ann-")) return false;
+      if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("lanstage-ann-"))
+        return false;
       return target !== null && box?.contains(target) === true;
     });
     if (keep) w.lanstageNoted = own;

@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from lanstage_kit.testing.discord import MANAGE_GUILD, FakeGuild, FakeUser
 from conftest import SHARED_ID, SIGNIN, Env
+from lanstage_kit.testing.discord import MANAGE_GUILD, FakeGuild, FakeUser
 
 
 async def start(env: Env, host: str = "a.example.test", **body: Any) -> Any:

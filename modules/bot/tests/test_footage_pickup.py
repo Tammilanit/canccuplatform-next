@@ -12,8 +12,8 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import Event, ServiceIdentity, tenant_scope
 from conftest import API, NOW, SHARED_ID, Env
+from lanstage_kit import Event, ServiceIdentity, tenant_scope
 from test_framework import KEY
 from test_guild import bound
 from test_photo_reactions import photos_room

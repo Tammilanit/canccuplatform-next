@@ -175,7 +175,10 @@
     }
 
     [data-role="hero"]
-      > &.lanstage-is-claim[data-lanstage-under]:is([data-lanstage-under="2"], [data-lanstage-under="3"])
+      > &.lanstage-is-claim[data-lanstage-under]:is(
+        [data-lanstage-under="2"],
+        [data-lanstage-under="3"]
+      )
       .lanstage-widget__body {
       font-size: var(--lanstage-type-meta) !important;
     }
@@ -321,7 +324,10 @@
     }
 
     &.lanstage-widget--agenda_now :is(.lanstage-widget__where, .lanstage-widget__delay),
-    &.lanstage-widget--agenda_now .lanstage-widget__row + .lanstage-widget__row .lanstage-widget__name {
+    &.lanstage-widget--agenda_now
+      .lanstage-widget__row
+      + .lanstage-widget__row
+      .lanstage-widget__name {
       font-size: var(--lanstage-type-row) !important;
     }
 
@@ -375,15 +381,18 @@
       font-size: var(--lanstage-type-meta) !important;
     }
 
-    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="1"]) .lanstage-widget__big {
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="1"])
+      .lanstage-widget__big {
       font-size: var(--lanstage-type-number) !important;
     }
 
-    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="2"]) .lanstage-widget__big {
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="2"])
+      .lanstage-widget__big {
       font-size: var(--lanstage-type-title) !important;
     }
 
-    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="3"]) .lanstage-widget__big {
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="3"])
+      .lanstage-widget__big {
       font-size: var(--lanstage-type-row) !important;
     }
 

@@ -12,12 +12,12 @@ from collections.abc import Mapping
 from datetime import datetime
 from urllib.parse import urlsplit
 
-from lanstage_kit import ConfigError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from lanstage_kit import ConfigError
 
 ENV = "LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY"
 RECORD_SIZE = 4096
@@ -116,7 +116,9 @@ class Vapid:
         source = os.environ if env is None else env
         raw = source.get(ENV, "")
         if not raw.strip():
-            raise ConfigError(f"missing {ENV}; make one with: python -m lanstage_notify vapid-keygen")
+            raise ConfigError(
+                f"missing {ENV}; make one with: python -m lanstage_notify vapid-keygen"
+            )
         try:
             key = load_private_key(raw)
         except ValueError as exc:

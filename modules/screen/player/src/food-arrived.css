@@ -10,7 +10,9 @@
      the state's own frame, over a theme's box edges (Synthwave's neon) as the reveal's run does.
      These two rules start at the layout, to outweigh food.css (every food box centred, the rail's
      order row shown) and polish.css, which come with as strong selectors. */
-  .lanstage-layout .lanstage-region > .lanstage-widget--food_status:has(> .lanstage-widget__arrived) {
+  .lanstage-layout
+    .lanstage-region
+    > .lanstage-widget--food_status:has(> .lanstage-widget__arrived) {
     --lanstage-food-warm: var(--lanstage-tourney-gold, #f6c453);
     --lanstage-polish-glow: var(--lanstage-food-warm);
     align-items: stretch;
@@ -18,7 +20,8 @@
     border-color: color-mix(in srgb, var(--lanstage-food-warm) 75%, transparent) !important;
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--lanstage-food-warm) 30%, transparent),
-      0 0 calc(2.85 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-food-warm) 35%, transparent) !important;
+      0 0 calc(2.85 * var(--lanstage-u))
+        color-mix(in srgb, var(--lanstage-food-warm) 35%, transparent) !important;
   }
 
   .lanstage-layout

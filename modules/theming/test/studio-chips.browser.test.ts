@@ -117,7 +117,9 @@ describe.skipIf(browser === undefined)(
       const page = await studio();
       await expect.poll(async () => (await lastState(page)) !== undefined).toBe(true);
       await page.locator('input[name="lanstage-live-scene"][value="live"]').check({ force: true });
-      await page.locator('input[name="lanstage-live-daypart"][value="late"]').check({ force: true });
+      await page
+        .locator('input[name="lanstage-live-daypart"][value="late"]')
+        .check({ force: true });
       await expect
         .poll(async () =>
           (await seen(page))

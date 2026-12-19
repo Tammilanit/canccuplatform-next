@@ -271,7 +271,10 @@
   }
   .lanstage-widget__tr-standings .lanstage-widget__tr-move-col {
     order: 1;
-    font-size: max(var(--tr-min), min(calc(5 * var(--lanstage-u)), 0.83 * var(--tr-k) * var(--tr-h)));
+    font-size: max(
+      var(--tr-min),
+      min(calc(5 * var(--lanstage-u)), 0.83 * var(--tr-k) * var(--tr-h))
+    );
   }
   .lanstage-widget__tr-standings .lanstage-widget__tr-row-points {
     order: 2;

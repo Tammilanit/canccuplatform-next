@@ -108,7 +108,8 @@ export class ScreenCache {
   async activate(): Promise<void> {
     const keep = new Set([SHELL_CACHE, FILES_CACHE, STATE_CACHE]);
     for (const name of await this.env.caches.keys()) {
-      if (name.startsWith("lanstage-screen-") && !keep.has(name)) await this.env.caches.delete(name);
+      if (name.startsWith("lanstage-screen-") && !keep.has(name))
+        await this.env.caches.delete(name);
     }
     const shell = await this.env.caches.open(SHELL_CACHE);
     const current = new Set(await this.keptBundle(shell));

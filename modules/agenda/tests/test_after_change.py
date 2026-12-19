@@ -66,7 +66,9 @@ async def test_undoing_an_add_returns_to_the_day(env: Env) -> None:
 
 
 def _days(text: str) -> list[str]:
-    return [part.split('"')[0] for part in text.split('class="lanstage-agenda-dayline" id="day-')[1:]]
+    return [
+        part.split('"')[0] for part in text.split('class="lanstage-agenda-dayline" id="day-')[1:]
+    ]
 
 
 @pytest.mark.parametrize(

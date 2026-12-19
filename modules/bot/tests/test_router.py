@@ -8,8 +8,8 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from lanstage_kit import current_tenant
 from conftest import API, SHARED_ID, Env
+from lanstage_kit import current_tenant
 
 from lanstage_bot.rest import RestClient
 from lanstage_bot.router import Directory, Router

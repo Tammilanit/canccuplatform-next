@@ -240,10 +240,14 @@
   .lanstage-layout:not([data-motion="none"]) .lanstage-is-on .lanstage-widget__tr-card {
     animation: lanstage-tr-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .lanstage-layout:not([data-motion="none"]) .lanstage-is-on .lanstage-widget__tr-card:nth-child(2) {
+  .lanstage-layout:not([data-motion="none"])
+    .lanstage-is-on
+    .lanstage-widget__tr-card:nth-child(2) {
     animation-delay: 1500ms;
   }
-  .lanstage-layout:not([data-motion="none"]) .lanstage-is-on .lanstage-widget__tr-card:nth-child(3) {
+  .lanstage-layout:not([data-motion="none"])
+    .lanstage-is-on
+    .lanstage-widget__tr-card:nth-child(3) {
     animation-delay: 3000ms;
   }
   .lanstage-layout:not([data-motion="none"]) .lanstage-is-on .lanstage-widget__tr-medal::before {

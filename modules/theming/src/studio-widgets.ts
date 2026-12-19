@@ -87,7 +87,9 @@ export function ownFontsView(d: DraftRow, families: string[]): Html {
   return html`<div class="lanstage-studio-own">
     ${held}
     <details class="lanstage-studio-add">
-      <summary class="lanstage-button lanstage-button--secondary">${icon("plus")}Add a font</summary>
+      <summary class="lanstage-button lanstage-button--secondary">
+        ${icon("plus")}Add a font
+      </summary>
       <form
         class="lanstage-studio-form"
         data-action="font-add"
@@ -150,7 +152,9 @@ export function backdropView(state: StudioState, d: DraftRow, url: string | unde
     >
     <form class="lanstage-studio-form" data-action="backdrop-image">
       ${fileDrop({ id: "lanstage-studio-backdrop", name: "backdrop_file", label: own ? "Replace the picture" : "Your picture", accept: ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp", title: "Choose a picture", hint: "It replaces the cycle of looks, dimmed so text stays readable. The cycle, the game's art, the time of day and the hype are set in Make it yours.", image: own ? url : undefined, required: true })}
-      <button class="lanstage-button lanstage-button--secondary" type="submit">Use the picture</button>
+      <button class="lanstage-button lanstage-button--secondary" type="submit">
+        Use the picture
+      </button>
     </form>
     ${videoView(own, video)}
   </fieldset>`;

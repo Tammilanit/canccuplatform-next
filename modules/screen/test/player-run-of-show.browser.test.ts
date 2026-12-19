@@ -126,7 +126,9 @@ describe.skipIf(browser === undefined)(
         async (page) => {
           await tick(page, TO_NEXT + 500);
           return page.evaluate(() => {
-            const foot = document.querySelector(".lanstage-region--right_now .lanstage-widget__pages");
+            const foot = document.querySelector(
+              ".lanstage-region--right_now .lanstage-widget__pages",
+            );
             const label = foot
               ?.querySelector(".lanstage-widget__page-label")
               ?.getBoundingClientRect();
@@ -176,7 +178,9 @@ describe.skipIf(browser === undefined)(
       const d = await inBox("Pulse rail", { entry: entry("agenda_now", next) }, async (page) => {
         await tick(page, TO_NEXT + 500);
         return page.evaluate(() => {
-          const box = document.querySelector<HTMLElement>(".lanstage-region--rail > .lanstage-widget");
+          const box = document.querySelector<HTMLElement>(
+            ".lanstage-region--rail > .lanstage-widget",
+          );
           const shown = [...(box?.querySelectorAll(".lanstage-widget__row") ?? [])].filter((r) => r.getClientRects().length > 0); // prettier-ignore
           const size = (r: Element | undefined, part: string) => parseFloat(getComputedStyle(r?.querySelector(part) ?? document.body).fontSize); // prettier-ignore
           const foot = box

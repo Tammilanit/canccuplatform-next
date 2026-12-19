@@ -8,8 +8,8 @@ import json
 from typing import Any
 
 import pytest
-from lanstage_kit import KitError
 from conftest import World, owner_and_member
+from lanstage_kit import KitError
 from test_internal_settings import signed
 
 from lanstage_admin.auth import Auth

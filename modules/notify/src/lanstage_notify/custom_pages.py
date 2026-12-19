@@ -262,7 +262,8 @@ async def remove_page(request: Request) -> Response:
         f'<form method=post action="{TOPICS}/{esc(reg["key"])}/remove">'
         + hidden({"revision": found["custom"]["revision"]})
         + f'<p class="lanstage-notify-actions">{button("Remove", "danger")}'
-        f' <a class="lanstage-button lanstage-button--secondary" href="{TOPICS}">Keep it</a></p></form>'
+        f' <a class="lanstage-button lanstage-button--secondary" href="{TOPICS}">Keep it</a></p>'
+        "</form>"
     )
     return page(
         request,

@@ -119,7 +119,9 @@ function logoSection(state: StudioState, draft: DraftRow, info: LogoInfo): Html 
 }
 
 const badge = (ok: boolean): Html =>
-  ok ? html`<span class="lanstage-badge lanstage-badge--ok">${icon("check")}Reads well</span>` : html``;
+  ok
+    ? html`<span class="lanstage-badge lanstage-badge--ok">${icon("check")}Reads well</span>`
+    : html``;
 
 /** A picker with what it colours, whether text reads on it, and the swatches that go with it. */
 function colourChoice(o: {

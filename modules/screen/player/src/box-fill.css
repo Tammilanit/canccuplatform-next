@@ -23,7 +23,9 @@
     flex-grow: 0;
   }
 
-  .lanstage-region > .lanstage-widget--countdown:not(.lanstage-is-claim) .lanstage-widget__headline {
+  .lanstage-region
+    > .lanstage-widget--countdown:not(.lanstage-is-claim)
+    .lanstage-widget__headline {
     flex: none;
     -webkit-line-clamp: 2;
     font-size: max(
@@ -66,7 +68,9 @@
       text-align: center;
     }
 
-    .lanstage-region > .lanstage-widget--countdown:not(.lanstage-is-claim) > .lanstage-widget__count {
+    .lanstage-region
+      > .lanstage-widget--countdown:not(.lanstage-is-claim)
+      > .lanstage-widget__count {
       align-items: center;
     }
   }

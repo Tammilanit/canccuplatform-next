@@ -223,7 +223,9 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
     const page = await open("/theming/studio/yours");
     const logo = { name: "logo.svg", mimeType: "image/svg+xml", buffer: SCRIPTED };
     await page.setInputFiles('input[name="logo_file"]', logo);
-    await expect.poll(() => page.getAttribute(".lanstage-studio", "data-save-state")).toBe("failed");
+    await expect
+      .poll(() => page.getAttribute(".lanstage-studio", "data-save-state"))
+      .toBe("failed");
     expect(await page.textContent(".lanstage-studio-notice")).toContain("images/logo.svg");
     // The page knows the version the refusal left, so the next change saves.
     await typeHex(page, "primary", "#7c5cff");
@@ -240,7 +242,9 @@ describe.skipIf(browser === undefined)("the brand kit in Chromium", { timeout: 3
       tokens: { fonts: { body: "Inter" } },
     });
     const page = await open("/theming/studio/yours");
-    expect(await page.locator('.lanstage-pagehead [data-action="publish"]').isDisabled()).toBe(true);
+    expect(await page.locator('.lanstage-pagehead [data-action="publish"]').isDisabled()).toBe(
+      true,
+    );
     expect(await page.inputValue('select[name="body"]')).toBe("Inter");
     await act(page, '[data-action="font-system"][data-token="body"]');
     expect((await draft()).problems).toEqual([]);

@@ -11,8 +11,8 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import SecretBox, ServiceIdentity
 from conftest import KEY, NOW, Env
+from lanstage_kit import SecretBox, ServiceIdentity
 
 from lanstage_notify import checkin
 

@@ -72,7 +72,10 @@
   .lanstage-region[data-role="hero"]
     > .lanstage-widget.lanstage-is-claim.lanstage-widget--sting
     .lanstage-widget__big {
-    font-size: max(8.1 * var(--lanstage-u), calc(21.3 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    font-size: max(
+      8.1 * var(--lanstage-u),
+      calc(21.3 * var(--lanstage-u) * var(--lanstage-fit, 1))
+    );
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -81,7 +84,10 @@
   .lanstage-region[data-role="hero"]
     > .lanstage-widget.lanstage-is-claim.lanstage-step--flash
     .lanstage-widget__title {
-    font-size: max(8.1 * var(--lanstage-u), calc(17.6 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    font-size: max(
+      8.1 * var(--lanstage-u),
+      calc(17.6 * var(--lanstage-u) * var(--lanstage-fit, 1))
+    );
     font-weight: 800;
   }
 
@@ -96,7 +102,10 @@
   }
 
   .lanstage-region--_full > .lanstage-widget--sting .lanstage-widget__big {
-    font-size: max(8.1 * var(--lanstage-u), calc(27.8 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    font-size: max(
+      8.1 * var(--lanstage-u),
+      calc(27.8 * var(--lanstage-u) * var(--lanstage-fit, 1))
+    );
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.02em;
@@ -134,7 +143,9 @@
     z-index: 1;
   }
 
-  .lanstage-layout[data-motion="moderate"] .lanstage-region--_full > .lanstage-widget--sting::after {
+  .lanstage-layout[data-motion="moderate"]
+    .lanstage-region--_full
+    > .lanstage-widget--sting::after {
     animation: lanstage-hero-burst 900ms ease-out both;
   }
 

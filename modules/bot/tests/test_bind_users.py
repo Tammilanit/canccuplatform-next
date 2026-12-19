@@ -6,8 +6,8 @@ tenants module does."""
 from __future__ import annotations
 
 import httpx
-from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 from conftest import Env
+from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 from test_bind import bind
 
 from lanstage_bot.access import UsersReader

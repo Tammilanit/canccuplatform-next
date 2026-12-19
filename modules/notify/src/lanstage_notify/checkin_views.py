@@ -140,7 +140,9 @@ def done(
         item = current[0]
         late = item.get("delay_minutes") or 0
         badge = (
-            f' <span class="lanstage-badge lanstage-badge--late">+{late} min</span>' if late > 0 else ""
+            f' <span class="lanstage-badge lanstage-badge--late">+{late} min</span>'
+            if late > 0
+            else ""
         )
         where = [str(item["location"])] if item.get("location") else []
         if item.get("ends_at"):

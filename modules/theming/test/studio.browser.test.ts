@@ -132,7 +132,9 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     expect(await top(".lanstage-studio-preview--screen")).toBeLessThan(
       await top('form[data-action="brand"]'),
     );
-    expect(await page.locator(".lanstage-pagehead [data-action='publish']").isVisible()).toBe(false);
+    expect(await page.locator(".lanstage-pagehead [data-action='publish']").isVisible()).toBe(
+      false,
+    );
     expect(await page.locator(".lanstage-studio-pendbar [data-action='publish']").isVisible()).toBe(
       true,
     );
@@ -148,7 +150,9 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
     expect(await top(".lanstage-studio-tap")).toBeGreaterThanOrEqual(thumbEnd);
     await page.click(".lanstage-studio-tap");
     expect(
-      await page.locator(".lanstage-studio-preview--screen.lanstage-studio-preview--full").isVisible(),
+      await page
+        .locator(".lanstage-studio-preview--screen.lanstage-studio-preview--full")
+        .isVisible(),
     ).toBe(true);
   });
 

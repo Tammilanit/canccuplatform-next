@@ -10,9 +10,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from lanstage_kit import Event
 from conftest import API, NOW, SHARED_ID, Env
 from fakes import FakeSettings
+from lanstage_kit import Event
 from test_framework import FakeLook
 from test_guild import bound
 

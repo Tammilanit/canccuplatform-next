@@ -7,8 +7,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from lanstage_kit.page_check import page_problems
 from conftest import SHARED_ID, Env
+from lanstage_kit.page_check import page_problems
 from test_purposes import EVERYDAY, MANAGER, put, server
 
 from lanstage_bot.commands import COMMANDS

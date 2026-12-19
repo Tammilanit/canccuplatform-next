@@ -209,7 +209,8 @@ def row_html(
     where = _where(row)
     pick = " is-selected" if selected else ""
     return (
-        f'<li id="r-{esc(row["id"])}"><a class="lanstage-agenda-row lanstage-agenda-row--{state}{pick}"'
+        f'<li id="r-{esc(row["id"])}"><a class="lanstage-agenda-row '
+        f'lanstage-agenda-row--{state}{pick}"'
         f' href="{esc(href)}">'
         f'<span class="lanstage-agenda-row__time">{hhmm(row["starts_at"], tz)}{night}</span>'
         f'<span class="lanstage-agenda-row__was">{was}</span>'
@@ -309,7 +310,8 @@ def side_html(
         "plain", VISIBILITY_LABELS[row["visibility"]], VISIBILITY_TIPS[row["visibility"]]
     )
     shut = (
-        f'<a class="lanstage-button lanstage-button--ghost lanstage-button--sm lanstage-agenda-close"'
+        '<a class="lanstage-button lanstage-button--ghost lanstage-button--sm '
+        'lanstage-agenda-close"'
         f' href="{esc(close)}">{icon("close")}Close</a>'
         if close
         else ""
@@ -318,7 +320,9 @@ def side_html(
         f'{shut}<div><p class="lanstage-overline">Selected</p>'
         f'<h2 class="lanstage-card__title"><a href="{base}">{esc(row["title"])}</a></h2>'
         f'<div class="lanstage-agenda-chips">{badges}</div></div>'
-        '<dl class="lanstage-dl">' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in facts) + "</dl>"
+        '<dl class="lanstage-dl">'
+        + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in facts)
+        + "</dl>"
     )
     actions = []
     if session.has(WRITE) and state != "cancelled":
@@ -326,12 +330,14 @@ def side_html(
             body += _delay(row, here, grid=True)
         actions = [_show(row, "On screens now")] if can_show(row, state) else []
         actions.append(
-            f'<a class="lanstage-button lanstage-button--secondary" href="{base}/edit">Edit or move</a>'
+            f'<a class="lanstage-button lanstage-button--secondary" href="{base}/edit">Edit or move'
+            "</a>"
         )
     if session.has(ANNOUNCE) and state != "cancelled":
         composer = f"/moments/announce?item={esc(row['id'])}&amp;template=starting_soon"
         actions.append(
-            f'<a class="lanstage-button lanstage-button--secondary" href="{composer}">Announce this</a>'
+            f'<a class="lanstage-button lanstage-button--secondary" href="{composer}">Announce this'
+            "</a>"
         )
     if actions:
         body += f'<div class="lanstage-agenda-side__actions">{"".join(actions)}</div>'

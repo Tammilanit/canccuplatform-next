@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from conftest import SHARED_ID, Env
 from lanstage_kit import tenant_scope
 from lanstage_kit.testing import tenant_event
-from conftest import SHARED_ID, Env
 
 from lanstage_bot import lifecycle
 from lanstage_bot.feeds import Feeds

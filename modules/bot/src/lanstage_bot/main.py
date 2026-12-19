@@ -68,7 +68,9 @@ log = logging.getLogger("lanstage_bot.main")
 def settings() -> tuple[Any, DiscordConfig, ServiceIdentity, SecretBox, bytes, bytes | None]:
     config = load_config()
     create_logger(config.module)
-    missing = [n for n in ("LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL") if not os.environ.get(n)]
+    missing = [
+        n for n in ("LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL") if not os.environ.get(n)
+    ]
     if missing:
         raise SystemExit(f"missing environment variable(s): {', '.join(missing)}")
     try:

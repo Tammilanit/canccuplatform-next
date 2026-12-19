@@ -315,7 +315,8 @@ export function orderView(c: PageCtx, o: OrderView, history: HistoryEntry[], err
           ${history.map(
             (e) =>
               html`<li>
-                <span class="lanstage-num lanstage-muted">${time(c, e.at)}</span> ${historyLine(c, e)}
+                <span class="lanstage-num lanstage-muted">${time(c, e.at)}</span>
+                ${historyLine(c, e)}
               </li>`,
           )}
         </ul>

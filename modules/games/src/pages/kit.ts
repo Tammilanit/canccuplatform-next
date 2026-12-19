@@ -135,7 +135,9 @@ export const downState = (): Html =>
     kind: "down",
     title: "Games can't be shown",
     text: "Try again in a minute. Your follows are safe and alerts still arrive.",
-    action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}">Try again</a>`,
+    action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}"
+      >Try again</a
+    >`,
     h1: true,
   });
 

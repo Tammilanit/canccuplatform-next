@@ -120,8 +120,9 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
     const body = (await content()).body;
     expect(body).toContain('data-storage="/api/tenants/current/storage"');
     const text = JSON.parse(
-      /<script type="application\/json" id="lanstage-studio-text">(.*?)<\/script>/s.exec(body)?.[1] ??
-        "{}",
+      /<script type="application\/json" id="lanstage-studio-text">(.*?)<\/script>/s.exec(
+        body,
+      )?.[1] ?? "{}",
     ) as Record<string, string>;
     for (const key of ["storage.used", "upload.quota", "upload.too_large", "upload.refused"]) {
       expect(text[key], key).toBeTruthy();

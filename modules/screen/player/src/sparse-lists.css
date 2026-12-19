@@ -79,7 +79,10 @@
    */
   @container (aspect-ratio >= 1.4) {
     .lanstage-region
-      > .lanstage-widget:is(.lanstage-widget--now_playing, .lanstage-widget--top_games)[data-rows-grown]
+      > .lanstage-widget:is(
+        .lanstage-widget--now_playing,
+        .lanstage-widget--top_games
+      )[data-rows-grown]
       > .lanstage-widget__body:has(> :nth-child(2):last-child) {
       display: grid;
       /* lanstage-grid: fixed screen — two rows as one centred column, as wide as the longer row */
@@ -125,7 +128,9 @@
    * Two top games: a name beside its rank and hours has half the room a lone one has, so it may
    * take two lines rather than stay small on one (rows-grow.ts allows the second line here).
    */
-  .lanstage-widget--top_games > .lanstage-widget__body:not(:has(> :nth-child(3))) .lanstage-widget__name {
+  .lanstage-widget--top_games
+    > .lanstage-widget__body:not(:has(> :nth-child(3)))
+    .lanstage-widget__name {
     white-space: normal;
     text-overflow: clip;
     text-wrap: balance;

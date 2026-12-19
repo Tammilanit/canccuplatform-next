@@ -82,7 +82,9 @@ def _when(item: dict[str, Any], zone: str, today: str) -> str:
 
 def _row(label: str, item: dict[str, Any], detail: list[str]) -> str:
     late = item.get("delay_minutes") or 0
-    badge = f' <span class="lanstage-badge lanstage-badge--late">+{late} min</span>' if late > 0 else ""
+    badge = (
+        f' <span class="lanstage-badge lanstage-badge--late">+{late} min</span>' if late > 0 else ""
+    )
     line = " · ".join(d for d in detail if d)
     return (
         f'<div class="lanstage-front-door__item"><p class="lanstage-overline">{label}</p>'
@@ -196,13 +198,16 @@ def links(flags: dict[str, bool]) -> str:
     ]
     if not shown:
         return ""
-    return f'<nav class="lanstage-front-door__links" aria-label="At the event">{"".join(shown)}</nav>'
+    return (
+        f'<nav class="lanstage-front-door__links" aria-label="At the event">{"".join(shown)}</nav>'
+    )
 
 
 def crew(signed_in: bool) -> str:
     """The organisers' way in: admin sends a signed-out browser on to its sign-in."""
     label = "Open admin" if signed_in else "Sign in"
     return (
-        '<div class="lanstage-front-door__crew"><p class="lanstage-overline">Crew &amp; organisers</p>'
+        '<div class="lanstage-front-door__crew"><p class="lanstage-overline">Crew &amp; organisers'
+        "</p>"
         f'<a class="{SECONDARY}" href="/admin/">{ui.icon("lock")}{label}</a></div>'
     )

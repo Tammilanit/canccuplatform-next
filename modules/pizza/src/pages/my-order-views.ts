@@ -289,7 +289,9 @@ function holderCard(c: FoodCtx, o: OrderView): Slot {
       ${
         next.method === "post"
           ? post(next.href, label, "lanstage-button--primary")
-          : html`<a class="lanstage-button lanstage-button--primary" href="${next.href}">${label}</a>`
+          : html`<a class="lanstage-button lanstage-button--primary" href="${next.href}"
+              >${label}</a
+            >`
       }
       <a class="lanstage-button lanstage-button--secondary" href="${PREFIX}hold/${o.id}"
         >${c.t("mine.holder_view")}</a
@@ -313,7 +315,9 @@ export function myOrderView(
           title: c.t("mine.opened", { seq: o.seq }),
           text: c.t("mine.opened_text"),
           // The holder card below carries the holder's view and next step.
-          actions: html`<a class="lanstage-button lanstage-button--primary" href="${orderHref(o)}/add"
+          actions: html`<a
+            class="lanstage-button lanstage-button--primary"
+            href="${orderHref(o)}/add"
             >${c.t("mine.add_own")}</a
           >`,
         })
@@ -328,7 +332,9 @@ export function myOrderView(
       : "";
   const add =
     o.state === "open" && c.member
-      ? html`<a class="lanstage-button lanstage-button--primary pizza-wide" href="${orderHref(o)}/add"
+      ? html`<a
+          class="lanstage-button lanstage-button--primary pizza-wide"
+          href="${orderHref(o)}/add"
           >${c.t((o.mine?.length ?? 0) === 0 ? "mine.add" : "mine.add_another")}</a
         >`
       : "";

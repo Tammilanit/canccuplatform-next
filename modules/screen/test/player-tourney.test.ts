@@ -102,7 +102,7 @@ describe("the tournament's phases on the whole stage", () => {
     expect(texts(el, ".lanstage-widget__tw-team-name")).toEqual(["Team Alpha", "Team Bravo"]);
     expect(el.querySelector(".lanstage-widget__tw-team--1")).not.toBeNull();
     expect(el.querySelector(".lanstage-widget__tw-team--2")).not.toBeNull();
-    const discs = [...el.querySelectorAll(".lanstage-widget__tw-members .lanstage-widget__tw-voice")];
+    const discs = [...el.querySelectorAll(".lanstage-widget__tw-members .lanstage-widget__tw-voice")]; // prettier-ignore
     expect(discs.map((d) => d.className.split("--")[1])).toEqual(["out", "in"]);
     // The row carries the word too, for its tint across the hall (#1109).
     expect([...el.querySelectorAll(".lanstage-widget__tw-members > li")].map((r) => r.className.split("--")[1])).toEqual(["out", "in"]); // prettier-ignore
@@ -142,7 +142,7 @@ describe("the tournament's phases on the whole stage", () => {
     const when = called.querySelector(".lanstage-widget__tw-head .lanstage-widget__tw-head-when");
     expect(when?.querySelector("strong")?.textContent).toBe("17:34");
     expect(when?.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-21T17:34:00Z");
-    expect(texts(called, ".lanstage-widget__tw-steps li strong")[2]).toBe("Be in the lobby by 17:34");
+    expect(texts(called, ".lanstage-widget__tw-steps li strong")[2]).toBe("Be in the lobby by 17:34"); // prettier-ignore
   });
 
   it("heads the race page itself, with the tip under the bars (r4-06c)", () => {
@@ -186,7 +186,7 @@ describe("the tournament's phases on the whole stage", () => {
     const el = drawn({ mode: "bracket", round: 2, rounds: 2, matches, final, not_in_voice: [], now_playing: null, next_up: [], called: [] }); // prettier-ignore
     const page = el.querySelector(".lanstage-widget__tw-page--bracket") as HTMLElement;
     expect(texts(page, ".lanstage-widget__tourney-round-label")).toEqual(["Round 1"]);
-    expect(texts(page, ".lanstage-widget__tourney-final-team")).toEqual(["Team Alpha", "Team Delta"]);
+    expect(texts(page, ".lanstage-widget__tourney-final-team")).toEqual(["Team Alpha", "Team Delta"]); // prettier-ignore
     expect(texts(page, ".lanstage-widget__tourney-final-line")[0]).toMatch(/^best of 3 · /);
   });
 
@@ -217,7 +217,7 @@ describe("the tournament's phases on the whole stage", () => {
     const called = [{ label: "Semi 2", teams: [{ name: "Team Charlie", room: "Team Charlie", members: [] }] }]; // prettier-ignore
     const el = drawn({ mode: "bracket", round: 1, rounds: 2, matches: [], not_in_voice: [], called }); // prettier-ignore
     expect(el.querySelector(".lanstage-widget__tw-cycle")).toBeNull();
-    expect(texts(el, ".lanstage-widget__tw-match > .lanstage-widget__tw-label")).toEqual(["Semi 2"]);
+    expect(texts(el, ".lanstage-widget__tw-match > .lanstage-widget__tw-label")).toEqual(["Semi 2"]); // prettier-ignore
     // The lobby's room is never drawn as a side's room.
     expect(texts(el, ".lanstage-widget__tw-side-room")).toEqual(["Voice: Team Charlie"]);
     const roomless = [{ label: "Solo 1", teams: [{ name: "Nova", members: [{ name: "Nova" }] }] }];

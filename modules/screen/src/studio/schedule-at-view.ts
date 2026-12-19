@@ -211,7 +211,9 @@ export function whatPlaysCard(c: ViewContext, w: WhatPlays, n: AtNames): Html {
             html`<option${attrs({ value: z.key, selected: z.key === w.zone })}>${z.name}</option>`,
         )}
       </select>
-      <button class="lanstage-button lanstage-button--secondary" type="submit">${t("at.ask")}</button>
+      <button class="lanstage-button lanstage-button--secondary" type="submit">
+        ${t("at.ask")}
+      </button>
     </form>
     <div aria-live="polite">${answerView(c, w, n)}</div>
   </section>`;

@@ -36,7 +36,9 @@ def test_an_application_id_is_a_snowflake() -> None:
 
 
 def test_the_api_can_point_at_the_fake_discord() -> None:
-    config = discord_config({**FULL, "LANSTAGE_DISCORD_API_URL": "http://fake-discord:8080/api/v10/"})
+    config = discord_config(
+        {**FULL, "LANSTAGE_DISCORD_API_URL": "http://fake-discord:8080/api/v10/"}
+    )
     assert config.api_url == "http://fake-discord:8080/api/v10"
 
 

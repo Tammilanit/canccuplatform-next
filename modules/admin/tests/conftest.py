@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+from fakes import FakeScreen, FakeTenants
 from lanstage_kit import (
     AdminClient,
     Bus,
@@ -24,7 +25,6 @@ from lanstage_kit import (
 from lanstage_kit.access import TenantContext
 from lanstage_kit.rights import Session
 from lanstage_kit.testing import MemoryStreamStore
-from fakes import FakeScreen, FakeTenants
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from lanstage_admin.acting import Acting

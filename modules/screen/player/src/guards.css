@@ -20,7 +20,9 @@
     flex-wrap: nowrap !important;
   }
 
-  .lanstage-widget--activity_graph > .lanstage-widget__head > .lanstage-widget__title:not([data-wrap]) {
+  .lanstage-widget--activity_graph
+    > .lanstage-widget__head
+    > .lanstage-widget__title:not([data-wrap]) {
     white-space: nowrap !important;
   }
 

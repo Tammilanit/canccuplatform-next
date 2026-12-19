@@ -7,8 +7,8 @@ import asyncio
 from typing import Any
 
 import pytest
-from lanstage_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, SUPERADMIN, Env
+from lanstage_kit.testing.discord import FakeGuild
 
 from lanstage_bot import guild as guild_paths
 

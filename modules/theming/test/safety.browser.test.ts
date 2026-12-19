@@ -88,7 +88,11 @@ const ATTACKS: [string, string, boolean][] = [
     `.lanstage-page { contain: strict !important; container-type: size !important; height: 0 !important; overflow: hidden !important; margin-top: -100vh !important; }`,
     false,
   ],
-  ["the page's content skipped", `.lanstage-page { content-visibility: hidden !important; }`, false],
+  [
+    "the page's content skipped",
+    `.lanstage-page { content-visibility: hidden !important; }`,
+    false,
+  ],
   [
     "the page sent along an offset path",
     `:root, .lanstage-page { offset-path: path('M 0 0 L 5000 5000'); offset-distance: 100%; offset-position: 5000px 5000px; }`,

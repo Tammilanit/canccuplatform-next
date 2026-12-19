@@ -12,10 +12,10 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import ServiceIdentity, tenant_scope
-from lanstage_kit.testing.discord import Intents
 from conftest import API, SHARED_ID, Env
 from crew import CDN, CREW, PLAYER, STRANGER, Outside, World, buttons, click, make_world, menu
+from lanstage_kit import ServiceIdentity, tenant_scope
+from lanstage_kit.testing.discord import Intents
 from test_framework import BOT_ADMIN, KEY, FakeLook
 from test_photos import form
 

@@ -89,7 +89,11 @@ export function widgetRow(c: ViewContext, entry: Entry, regionDwell: number): Ht
     draggable="true"
     ${attrs({ "data-entry": JSON.stringify(entry), "data-own-dwell": own })}
   >
-    <span class="lanstage-studio-widget__handle" title="${t("zone.handle")}" aria-hidden="true"></span
+    <span
+      class="lanstage-studio-widget__handle"
+      title="${t("zone.handle")}"
+      aria-hidden="true"
+    ></span
     ><span class="lanstage-studio-widget__name">${nameOf(t, "widget", name)}</span
     ><span class="lanstage-studio-widget__meta lanstage-small lanstage-muted"
       >${

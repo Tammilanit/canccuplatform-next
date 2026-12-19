@@ -10,8 +10,8 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from lanstage_kit import VersionConflict, tenant_scope
 from conftest import ROOT, World, owner_and_member
+from lanstage_kit import VersionConflict, tenant_scope
 from starlette.datastructures import UploadFile
 
 from lanstage_admin import profile

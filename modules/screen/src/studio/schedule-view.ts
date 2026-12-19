@@ -150,7 +150,9 @@ function toolbar(c: ViewContext, d: ScheduleViewData): Html {
 function legend(c: ViewContext): Html {
   const { t } = c;
   const item = (kind: string, label: string) =>
-    html`<li><span class="lanstage-sched__swatch lanstage-sched__swatch--${kind}"></span>${label}</li>`;
+    html`<li>
+      <span class="lanstage-sched__swatch lanstage-sched__swatch--${kind}"></span>${label}
+    </li>`;
   return html`<ul class="lanstage-sched__legend" aria-label="${t("schedule.legend")}">
     ${item("wins", t("schedule.legend_wins"))}${item("loses", t("schedule.legend_loses"))}${item(
       "break",

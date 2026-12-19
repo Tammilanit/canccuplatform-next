@@ -147,7 +147,10 @@ function assetCard(c: ViewContext, d: ContentData, a: ContentAsset): Html {
   if (write && FILE_KINDS.includes(a.kind)) {
     actions.push(
       html`<label class="lanstage-button lanstage-button--secondary lanstage-button--sm"
-        >${t("asset.replace")}<input type="file" class="lanstage-studio-file" data-replace="${a.id}"
+        >${t("asset.replace")}<input
+          type="file"
+          class="lanstage-studio-file"
+          data-replace="${a.id}"
       /></label>`,
     );
   }
@@ -267,7 +270,10 @@ function adders(c: ViewContext, d: ContentData): Html {
           maxlength="200"
           ${attrs({ placeholder: t("link.name"), "aria-label": t("link.name") })}
         />
-        <button class="lanstage-button lanstage-button--secondary lanstage-button--sm" type="submit">
+        <button
+          class="lanstage-button lanstage-button--secondary lanstage-button--sm"
+          type="submit"
+        >
           ${t("link.add")}
         </button>
       </form>`
@@ -288,7 +294,12 @@ function adders(c: ViewContext, d: ContentData): Html {
     </div>
     ${link}
     <div class="lanstage-studio-plan" data-upload-plan hidden></div>
-    <ul class="lanstage-studio-uploads" data-upload-list aria-label="${t("upload.list")}" hidden></ul>
+    <ul
+      class="lanstage-studio-uploads"
+      data-upload-list
+      aria-label="${t("upload.list")}"
+      hidden
+    ></ul>
   </section>`;
 }
 

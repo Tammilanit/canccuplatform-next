@@ -12,11 +12,11 @@ from pathlib import Path
 import httpx
 import pytest
 import yaml
+from conftest import SERVICE_KEY, fake_resolver
+from fakes import FakeTenants
 from lanstage_kit import Bus, Health, MissingRight, NotSignedIn, ServiceIdentity, tenant_scope
 from lanstage_kit.rights import Session
 from lanstage_kit.testing import MemoryStreamStore
-from conftest import SERVICE_KEY, fake_resolver
-from fakes import FakeTenants
 
 from lanstage_admin.app import create_app
 from lanstage_admin.auth import Auth
@@ -99,7 +99,9 @@ def parts(tmp_path: Path, tenants: FakeTenants) -> Parts:
         ),
     )
     client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://t", cookies={"lanstage_session": "s"}
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://t",
+        cookies={"lanstage_session": "s"},
     )
     return client, service, streams, event
 

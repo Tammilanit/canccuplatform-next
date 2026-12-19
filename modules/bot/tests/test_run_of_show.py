@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-from lanstage_kit import Event
 from conftest import NOW, SHARED_ID, Env
+from lanstage_kit import Event
 from living_world import World, item, raw, world
 
 from lanstage_bot import run_of_show

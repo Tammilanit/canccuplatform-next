@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from lanstage_kit.rights import Session
 from conftest import World, owner_and_member
+from lanstage_kit.rights import Session
 
 from lanstage_admin.event_views import event_view
 from lanstage_admin.event_widgets import EventData

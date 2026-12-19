@@ -287,7 +287,9 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       const { page } = await get("member", "/");
       expect(page).toContain("Nobody is playing yet");
       // A real icon in its circle (sheet 10), not a typed mark.
-      expect(page).toMatch(/games-state__mark--quiet[^>]*><span class="lanstage-i lanstage-i--users"/);
+      expect(page).toMatch(
+        /games-state__mark--quiet[^>]*><span class="lanstage-i lanstage-i--users"/,
+      );
     });
 
     it("Games down: the page says so plainly, with Try again", async () => {

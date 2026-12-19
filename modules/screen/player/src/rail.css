@@ -177,11 +177,13 @@
    * condition, the second part shown, so the seam moves both edges or neither, in any DOM order (a
    * region that comes back is appended at the end of the screen).
    */
-  .lanstage-layout:has(> .lanstage-region--venue_rail-2:not([hidden])) > .lanstage-region--venue_rail {
+  .lanstage-layout:has(> .lanstage-region--venue_rail-2:not([hidden]))
+    > .lanstage-region--venue_rail {
     margin-right: calc(-1 * var(--lanstage-venue-seam));
   }
 
-  .lanstage-layout:has(> .lanstage-region--venue_rail-2:not([hidden])) > .lanstage-region--venue_rail-2 {
+  .lanstage-layout:has(> .lanstage-region--venue_rail-2:not([hidden]))
+    > .lanstage-region--venue_rail-2 {
     margin-left: var(--lanstage-venue-seam);
   }
 

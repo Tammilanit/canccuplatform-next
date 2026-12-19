@@ -114,7 +114,10 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
                 </ol>`,
           )}
         </details>`;
-  return html`<div class="lanstage-studio-device__status" ${attrs({ "data-live": `device-${d.id}` })}>
+  return html`<div
+    class="lanstage-studio-device__status"
+    ${attrs({ "data-live": `device-${d.id}` })}
+  >
     <h2 class="lanstage-studio-device__name">${dot}${d.name}</h2>
     ${flags.length > 0 ? html`<p class="lanstage-cluster">${flags}</p>` : ""}
     <p class="lanstage-small lanstage-muted">${placeLine(c, d, fleet)}</p>

@@ -212,6 +212,8 @@ describe("a story's countdown and the urgent card", () => {
       urgent.querySelector(".lanstage-widget__level--urgent .lanstage-widget__urgent")?.textContent,
     ).toBe("Urgent");
     expect(card("info").querySelector(".lanstage-widget__kicker")?.textContent).toContain("Info");
-    expect(card("urgent", { from_crew: true }).querySelector(".lanstage-widget__urgent")).toBeNull();
+    expect(
+      card("urgent", { from_crew: true }).querySelector(".lanstage-widget__urgent"),
+    ).toBeNull();
   });
 });

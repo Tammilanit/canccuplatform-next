@@ -137,7 +137,9 @@ export function showWay(region) {
 export function tileText(tile, region, say) {
   const mode = modeOf(region);
   const names = [
-    ...region.querySelectorAll("li:not(.lanstage-studio-widget--off) .lanstage-studio-widget__name"),
+    ...region.querySelectorAll(
+      "li:not(.lanstage-studio-widget--off) .lanstage-studio-widget__name",
+    ),
   ].map((n) => n.textContent);
   tile.textContent =
     mode === "auto"

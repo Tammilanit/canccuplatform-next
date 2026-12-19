@@ -9,9 +9,9 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from conftest import SHARED_ID, Env
 from lanstage_kit import Event, new_id
 from lanstage_kit.testing import tenant_event
-from conftest import SHARED_ID, Env
 from test_guild import bound, slow_discord
 from test_look import HOST, Outside, look
 

@@ -39,31 +39,43 @@
     ) {
     row-gap: calc(1.6 * var(--lanstage-u));
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     > .lanstage-widget__tw-team {
     padding: calc(1.1 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     .lanstage-widget__tw-team-name {
     font-size: max(var(--lanstage-tw-min), calc(3.5 * var(--lanstage-u)));
     line-height: 1.1;
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     .lanstage-widget__tw-members {
     gap: calc(0.4 * var(--lanstage-u));
     margin-top: calc(0.4 * var(--lanstage-u));
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     .lanstage-widget__tw-nick {
     font-size: max(var(--lanstage-tw-min), calc(3.15 * var(--lanstage-u)));
     line-height: 1.1;
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     .lanstage-widget__tw-standing {
     padding-block: calc(0.15 * var(--lanstage-u));
     line-height: 1;
   }
-  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(.lanstage-widget__tw-members > li:nth-child(3))
+  .lanstage-widget__tw-teams:has(> li:nth-child(4)):has(
+      .lanstage-widget__tw-members > li:nth-child(3)
+    )
     .lanstage-widget__tw-voice {
     width: calc(3.3 * var(--lanstage-u));
   }

@@ -231,7 +231,8 @@ def organisers(session: Session, data: EventData, retry: Retry | None) -> str:
         for uid, name in data.people
     )
     field_ = (
-        f'{people}<div class="lanstage-field"><label class="lanstage-field__label" for="ev-contact">'
+        f'{people}<div class="lanstage-field"><label class="lanstage-field__label" '
+        'for="ev-contact">'
         "Contact person</label>"
         f'<select class="lanstage-input" id="ev-contact" name="contact_user_id">'
         f'{options}</select><p class="lanstage-field__hint">Who people ask about the event. '

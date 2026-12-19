@@ -9,9 +9,9 @@ import html
 import json
 from typing import Any
 
-from lanstage_kit.page_check import page_problems
 from conftest import SHARED_ID, Env
 from fakes import FakeSettings
+from lanstage_kit.page_check import page_problems
 from test_guild import bound
 
 from lanstage_bot.guild import unbind
@@ -219,7 +219,10 @@ async def test_an_archived_event_leads_on_to_the_next_event(env: Env) -> None:
             await bound(env)
         text = words(await page(env, "/"))
         assert "Connect your event's Discord server" not in text
-        assert '<a class="lanstage-button lanstage-button--primary" href="/admin/event#series">' in text
+        assert (
+            '<a class="lanstage-button lanstage-button--primary" href="/admin/event#series">'
+            in text
+        )
         assert "Clone into the next event" in text
         assert "Unbinding and clearing the bot still work." in text
     assert "Demo Community · bound" in text

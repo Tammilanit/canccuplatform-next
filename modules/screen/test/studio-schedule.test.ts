@@ -117,13 +117,17 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
     expect(body).toContain(
       '<strong>Welcome loop</strong><span class="lanstage-sched__time">09:00–17:00</span>',
     );
-    expect(body).toContain('<span class="lanstage-sched__line lanstage-sched__more">prio 10</span>');
+    expect(body).toContain(
+      '<span class="lanstage-sched__line lanstage-sched__more">prio 10</span>',
+    );
     expect(body).toContain("<strong>Menu</strong>");
     expect(body).toMatch(
       /<span id="lanstage-sched-\d+" class="lanstage-sched__lose">loses to Menu<\/span>/,
     );
     expect(body).toMatch(/popovertarget="lanstage-sched-\d+-about"/);
-    expect(body).toMatch(/<div id="lanstage-sched-\d+-about" class="lanstage-sched__about" popover>/);
+    expect(body).toMatch(
+      /<div id="lanstage-sched-\d+-about" class="lanstage-sched__about" popover>/,
+    );
     expect(body).toContain("<li>13:00–14:00: loses to Menu (lower priority)</li>");
     // The key above the grid.
     expect(body).toContain("Window, plays");
@@ -159,13 +163,15 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
 
   it("gives a phone one day at a time: today, or the day picked in the day switch", async () => {
     const today = tight((await page("/admin/screen/schedule", "content")).body);
-    expect(today).toContain('<nav class="lanstage-cluster lanstage-sched__switch" aria-label="Day">');
+    expect(today).toContain(
+      '<nav class="lanstage-cluster lanstage-sched__switch" aria-label="Day">',
+    );
     expect(today).toContain(
       '<a class="lanstage-button lanstage-button--primary" href="/admin/screen/schedule?zone=main&amp;from=2026-01-01&amp;day=2026-01-01" aria-current="page">Thu 1 Jan</a>',
     );
-    expect(today.match(/<section id="lanstage-sched-\d+" class="lanstage-sched__day" /g)).toHaveLength(
-      1,
-    );
+    expect(
+      today.match(/<section id="lanstage-sched-\d+" class="lanstage-sched__day" /g),
+    ).toHaveLength(1);
     expect(today.match(/class="lanstage-sched__day lanstage-sched__day--off"/g)).toHaveLength(6);
     const saturday = tight(
       (await page("/admin/screen/schedule?zone=main&from=2026-01-01&day=2026-01-03", "content"))

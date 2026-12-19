@@ -250,7 +250,9 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
         expect(res.headers["content-type"]).toMatch(new RegExp(`^${type}`));
         expect(res.headers["x-content-type-options"]).toBe("nosniff");
       }
-      expect((await as("/theming/studio/static/ui.css", "")).body).toContain("@layer lanstage-base");
+      expect((await as("/theming/studio/static/ui.css", "")).body).toContain(
+        "@layer lanstage-base",
+      );
       expect((await as("/theming/studio/static/../package.json", "")).statusCode).toBe(404);
       expect((await as("/theming/studio/static/other.js", "")).statusCode).toBe(404);
       for (const name of ["constructor", "toString", "hasOwnProperty"]) {

@@ -29,7 +29,9 @@ export function fitTickers(
   nowMs: number,
   speed = DEFAULT_SPEED,
 ): void {
-  const lines = root.querySelectorAll<HTMLElement>(".lanstage-widget--ticker .lanstage-widget__line");
+  const lines = root.querySelectorAll<HTMLElement>(
+    ".lanstage-widget--ticker .lanstage-widget__line",
+  );
   for (const line of lines) fit(line, motion, nowMs, speed);
 }
 

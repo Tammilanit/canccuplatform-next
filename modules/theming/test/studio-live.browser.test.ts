@@ -102,7 +102,8 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const saved = await draft();
     await second.click('input[name="roundness"][value="square"]', { force: true });
     await second.waitForFunction(
-      () => document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
+      () =>
+        document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
     );
     expect(await second.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     expect(await draft()).toEqual(saved);

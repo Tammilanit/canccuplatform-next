@@ -30,7 +30,9 @@ export async function timelineFits(page, form) {
   // Attached, not visible: a tick is 0 px wide and its time runs out of it (timeline.css), so
   // Playwright never counts it as visible.
   await page
-    .waitForSelector(".lanstage-widget--agenda_timeline .lanstage-widget__tick", { state: "attached" })
+    .waitForSelector(".lanstage-widget--agenda_timeline .lanstage-widget__tick", {
+      state: "attached",
+    })
     .catch(() => {
       throw new Error("the coming hours never showed: nothing was checked");
     });

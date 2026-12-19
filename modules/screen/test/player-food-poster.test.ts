@@ -46,7 +46,9 @@ describe("the Pizza is here poster", () => {
 
   it("carries the drain bar, the effects with the party token and the QR", () => {
     const w = draw(ARRIVED);
-    expect(w.querySelector(".lanstage-widget__bar")?.getAttribute("datetime")).toBe(ARRIVED.drain.at);
+    expect(w.querySelector(".lanstage-widget__bar")?.getAttribute("datetime")).toBe(
+      ARRIVED.drain.at,
+    );
     const fx = w.querySelector(".lanstage-widget__fx");
     expect(fx).not.toBeNull();
     expect(effectsOf(fx as Element)).toEqual(["confetti", "sparkles"]);

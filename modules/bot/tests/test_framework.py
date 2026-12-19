@@ -15,8 +15,8 @@ from typing import Any
 
 import httpx
 import pytest
-from lanstage_kit import ACTING_HEADER, SERVICE_HEADER, ServiceIdentity, tenant_scope
 from conftest import API, NOW, SHARED_ID, Env
+from lanstage_kit import ACTING_HEADER, SERVICE_HEADER, ServiceIdentity, tenant_scope
 from trial import FLAG, TRIAL
 
 from lanstage_bot.acting import ActingClient

@@ -169,7 +169,9 @@
     margin-top: auto;
     font-size: calc(5.4 * var(--lanstage-u));
   }
-  .lanstage-widget__tourney--last-call .lanstage-widget__tw-big-line .lanstage-widget__tourney-count {
+  .lanstage-widget__tourney--last-call
+    .lanstage-widget__tw-big-line
+    .lanstage-widget__tourney-count {
     font-size: calc(11.5 * var(--lanstage-u));
   }
   .lanstage-widget__tw-signed {

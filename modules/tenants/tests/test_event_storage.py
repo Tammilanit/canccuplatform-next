@@ -8,8 +8,8 @@ import logging
 from typing import Any
 
 import pytest
-from lanstage_kit import SecretUndecryptable
 from conftest import SUPERADMIN_HOST, Env, make_tenant, sign_in_superadmin
+from lanstage_kit import SecretUndecryptable
 
 from lanstage_tenants import event_storage
 

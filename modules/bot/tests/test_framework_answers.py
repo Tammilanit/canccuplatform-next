@@ -9,8 +9,8 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from lanstage_kit import tenant_scope
 from conftest import NOW
+from lanstage_kit import tenant_scope
 from test_framework import (  # the fixture with its helpers
     CREW,
     KEY,
