@@ -61,6 +61,9 @@ describe("the guided pairing on the kiosk", () => {
     const img = qr?.querySelector("img");
     expect(img?.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/);
     expect(img?.getAttribute("alt")).toBe("");
+    const event = document.querySelector(".canccu-frame__event");
+    expect(event?.textContent).toBe("Demo Event");
+    expect(event?.classList.contains("canccu-frame__event--platform")).toBe(false);
     // Beside the lines, on their right, not above them: above, it pushed them past the expiry.
     expect(qr?.parentElement?.className).toBe("canccu-frame__bottom");
     expect(qr?.previousElementSibling?.className).toBe("canccu-frame__words");
@@ -68,6 +71,18 @@ describe("the guided pairing on the kiosk", () => {
     expect(text()).toContain("Scan the QR code with a phone");
     // Typing stays the fallback, and says where.
     expect(text()).toContain("Screen studio → Devices");
+  });
+
+  it("names the platform, LANstage, in the header when the event shows guests no name (#1316)", async () => {
+    const api = pairingApi().on("GET /api/tenants/current", () => json(200, { id: "alpha" }));
+    const { player } = setup(api);
+    await player.start();
+    await settle();
+    expect(shown()).toBe("pairing");
+    const mark = document.querySelector(".canccu-frame__event");
+    expect(mark?.textContent).toBe("LANstage");
+    // The header writes event names in capitals; the product keeps its own casing (0035).
+    expect(mark?.classList.contains("canccu-frame__event--platform")).toBe(true);
   });
 
   it("asks for no code over plain http, and says to open the address with https (#783)", async () => {

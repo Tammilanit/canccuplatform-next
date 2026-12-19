@@ -1,6 +1,6 @@
 # 0017. Naming: the canccu prefix
 
-- **Status:** Accepted (implemented by #84: the rename and `scripts/check-naming`)
+- **Status:** Accepted (implemented by #84: the rename and `scripts/check-naming`; the repo name at the switch amended by [0035](0035-the-product-is-lanstage.md): `lanstage`)
 - **Date:** 2026-11-05
 
 ## Context

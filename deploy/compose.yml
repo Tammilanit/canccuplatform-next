@@ -1,4 +1,4 @@
-# CanccuPlatform on one machine, IP mode: `docker compose -f deploy/compose.yml up -d`
+# LANstage on one machine, IP mode: `docker compose -f deploy/compose.yml up -d`
 # Only Caddy publishes ports. Containers keep no state: data lives in the postgres-data,
 # valkey-data and files volumes; deploy-status holds only what the host's auto-deploy writes.
 name: canccuplatform

@@ -1,1 +1,1 @@
-"""CanccuPlatform admin module."""
+"""LANstage admin module."""
