@@ -100,12 +100,16 @@ class RightsChecker:
         session_id = session_id_from_cookie(cookie_header)
         if session_id is None:
             raise NotSignedIn("sign in first")
-        cached = self._cached(session_id)
-        if cached is not None:
-            return cached
-        response = await self._admin.request("GET", "/api/admin/session", session_id=session_id)
-        session = self._parse(response)
-        self._remember(session_id, session)
+        session = self._cached(session_id)
+        if session is None:
+            response = await self._admin.request("GET", "/api/admin/session", session_id=session_id)
+            session = self._parse(response)
+            self._remember(session_id, session)
+        # Admin says `superadmin` only for a session bound to the platform (contracts/admin.md,
+        # Session and rights), so in a tenant's scope it is a cookie carried over from the
+        # superadmin hostname: no session there (#1301).
+        if session.superadmin and current_tenant() is not None:
+            raise NotSignedIn("sign in on this event's hostname")
         return session
 
     def _parse(self, response: Any) -> Session:
@@ -172,11 +176,16 @@ class RightsChecker:
         so a copied cookie stops working at once instead of after up to 30 s."""
         self._forget(session_id)
 
+    def forget_user(self, user_id: str) -> None:
+        """Drop every cached session of one user, e.g. when this process takes away what their
+        session says (a superadmin removed in tenants, #1301)."""
+        for session_id in list(self._by_user.get(user_id, ())):
+            self._forget(session_id)
+
     async def handle_event(self, event: Event) -> None:
         """Feed events from `events:admin`; drops the user's cached sessions on a rights change."""
         if event.type != "admin.rights.changed":
             return
         user_id = event.data.get("user_id")
         if isinstance(user_id, str):
-            for session_id in list(self._by_user.get(user_id, ())):
-                self._forget(session_id)
+            self.forget_user(user_id)

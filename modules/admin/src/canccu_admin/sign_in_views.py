@@ -62,6 +62,49 @@ def sign_in_card(*, archived: bool, ready: bool, warning: str = "", hidden: str 
     )
 
 
+PLATFORM = '<p class="canccu-overline">Platform</p>'
+
+
+def platform_sign_in_card(*, ready: bool, warning: str = "", hidden: str = "") -> str:
+    """The superadmin hostname's card (#1301): the same front door, for the platform, with what
+    the sign-in asks of a superadmin said before Discord does."""
+    head = "<h1>Superadmin sign-in</h1>"
+    if not ready:
+        return (
+            PLATFORM
+            + head
+            + notice(
+                "info",
+                "Sign-in isn't switched on here yet",
+                "Discord sign-in for this hostname is finished in the setup guide.",
+            )
+            + _link(SIGN_IN, "Check again", SECONDARY)
+        )
+    lead = (
+        "For the platform's superadmins, over Tailscale. Your Discord account needs two-factor"
+        " turned on."
+    )
+    label = "Try again with Discord" if warning else "Continue with Discord"
+    return (
+        PLATFORM
+        + head
+        + (warning or f'<p class="canccu-muted">{lead}</p>')
+        + f'<form method=post action="{SIGN_IN}">{hidden}<button class="{PRIMARY}">'
+        f"{label}</button></form>"
+    )
+
+
+def platform_signed_in_card(user_name: str) -> str:
+    """Signed in on the platform: who, and a way out. The platform's pages (Stack health) come
+    with their own issues and link from here."""
+    return (
+        PLATFORM
+        + "<h1>Signed in</h1>"
+        + f"<p>You're signed in as {esc(user_name)}, a superadmin of this platform.</p>"
+        + sign_out_form("Sign out", "canccu-button canccu-button--secondary canccu-button--block")
+    )
+
+
 def no_role_card(user_name: str, event_name: str | None) -> str:
     """Signed in, but no role: who you are, who can help, and a way to check."""
     event = esc(event_name) if event_name else "this event"

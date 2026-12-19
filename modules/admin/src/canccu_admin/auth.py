@@ -15,6 +15,7 @@ import logging
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from canccu_kit import Bus, Event, KitError, NotSignedIn
@@ -25,6 +26,9 @@ from .auth_db import AuthStore, Flow, Person, User
 from .dev_sign_in_db import DevStore
 from .discord import Discord, DiscordFailed
 from .roles import ROLE_RIGHTS
+
+if TYPE_CHECKING:  # platform_sign_in.py reads the dev sign-in's guard, which imports this module
+    from .platform_sign_in import Platform
 
 log = logging.getLogger("canccu.admin")
 
@@ -132,6 +136,7 @@ class Auth:
         on_session_end: Callable[[str], None] = lambda session_id: None,
         acting: Acting | None = None,
         dev: DevStore | None = None,
+        platform: Platform | None = None,
     ) -> None:
         self.store = store
         self.acting = acting
@@ -139,6 +144,8 @@ class Auth:
         self.dev = dev
         """The dev sign-in's grants (dev_sign_in.py): main.py passes it only while the version is
         dev, so outside dev a grant row counts for nothing."""
+        self.platform = platform
+        """The superadmin hostname's sign-in (platform_sign_in.py); None without the hostname."""
         self.bus = bus
         self.public_url = normalize_public_url(public_url) if public_url else None
         self.discord = discord
@@ -189,12 +196,22 @@ class Auth:
         return code_hash
 
     # Discord round trip
-    async def start(
-        self, claim_hash: str | None = None, return_path: str | None = None
-    ) -> tuple[str, str]:
-        """(authorize URL, flow nonce for the browser's cookie)."""
-        if self.discord is None:
+    def _discord(self, platform: bool) -> Discord:
+        discord = (self.platform.discord if self.platform else None) if platform else self.discord
+        if discord is None:
             raise SignInUnavailable("Discord sign-in is not configured")
+        return discord
+
+    async def start(
+        self,
+        claim_hash: str | None = None,
+        return_path: str | None = None,
+        *,
+        platform: bool = False,
+    ) -> tuple[str, str]:
+        """(authorize URL, flow nonce for the browser's cookie). `platform`: started on the
+        superadmin hostname, which never claims ownership."""
+        discord = self._discord(platform)
         now = self._now()
         state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         verifier = secrets.token_urlsafe(64)
@@ -205,10 +222,11 @@ class Auth:
             claim_hash,
             now + FLOW_LIFETIME,
             safe_return_path(return_path),
+            platform,
         )
         await self.store.prune(now, now - IDLE)
         await self.store.save_flow(digest(state), flow, now)
-        url = self.discord.authorize_url(state, challenge.rstrip(b"=").decode())
+        url = discord.authorize_url(state, challenge.rstrip(b"=").decode())
         return url, nonce
 
     async def cancelled(self, state: str, nonce: str | None) -> str | None:
@@ -220,19 +238,30 @@ class Auth:
         return flow.return_path
 
     async def finish(
-        self, state: str, nonce: str | None, code: str, old_session: str | None
+        self,
+        state: str,
+        nonce: str | None,
+        code: str,
+        old_session: str | None,
+        *,
+        platform: bool = False,
     ) -> tuple[str, User, str | None]:
         """Check the flow, ask Discord who signed in, start a session: (session id, user, the
-        flow's return path)."""
-        if self.discord is None:
-            raise SignInUnavailable("Discord sign-in is not configured")
+        flow's return path). `platform`: the callback came to the superadmin hostname."""
+        discord = self._discord(platform)
         now = self._now()
         flow = await self.store.take_flow(digest(state), now)
-        # The nonce cookie ties the state to the browser that started the flow (login CSRF).
-        if flow is None or not nonce or not hmac.compare_digest(flow.nonce_hash, digest(nonce)):
+        # The nonce cookie ties the state to the browser that started the flow (login CSRF); a
+        # flow finishes only on the hostname it started on, so no session changes its binding.
+        if (
+            flow is None
+            or flow.platform != platform
+            or not nonce
+            or not hmac.compare_digest(flow.nonce_hash, digest(nonce))
+        ):
             raise SignInFailed("this sign-in link is unknown or expired; start again")
         try:
-            who = await self.discord.user_for_code(code, flow.verifier)
+            who = await discord.user_for_code(code, flow.verifier)
         except DiscordFailed as exc:
             log.warning("discord sign-in failed: %s", exc)
             raise KitError(
@@ -248,46 +277,64 @@ class Auth:
                 raise FirstRunClosed("the first-run code was used or replaced meanwhile")
             user = claimed
             log.warning("first-run code used: user %s is the owner", user.id)
+        if platform and self.platform:
+            await self.platform.admit(user.id, who.id, who.name, who.mfa_enabled)
         if old_session:
             await self._end(old_session)
         session_id = secrets.token_urlsafe(32)
-        await self.store.create_session(digest(session_id), user.id, now, now + ABSOLUTE)
-        log.info("signed in: user %s", user.id)
+        await self.store.create_session(
+            digest(session_id),
+            user.id,
+            now,
+            now + ABSOLUTE,
+            platform=platform,
+            mfa_enabled=who.mfa_enabled,
+        )
+        log.info("signed in: user %s%s", user.id, " on the platform" if platform else "")
         return session_id, user, flow.return_path
 
     # sessions
-    async def session(self, session_id: str | None) -> Session:
+    async def session(self, session_id: str | None, *, platform: bool | None = None) -> Session:
+        """`platform`: True takes only a session made on the superadmin hostname, False only one
+        made elsewhere, None either (admin's internal address, where every module's kit asks)."""
         if not session_id:
             raise NotSignedIn("sign in first")
         id_hash = digest(session_id)
         row = await self.store.get_session(id_hash)
         now = self._now()
-        if row is None:
+        if row is None or (platform is not None and row.platform != platform):
             raise NotSignedIn("sign in first")
         if now >= row.expires_at or now >= row.last_seen_at + IDLE:
             await self._end(session_id)
             raise NotSignedIn("the session expired; sign in again")
+        if row.platform and not (
+            self.platform and await self.platform.still_superadmin(row.user.id, row.mfa_enabled)
+        ):
+            await self._end(session_id)
+            raise NotSignedIn("no longer a superadmin; sign in again")
         last_seen = row.last_seen_at
         if now - last_seen >= TOUCH_AFTER:
             await self.store.touch_session(id_hash, now)
             last_seen = now
+        expires = min(row.expires_at, last_seen + IDLE)
+        if row.platform:
+            # Bound to the platform: no event's rights, and the superadmin's word for every kit.
+            return Session(row.user.id, row.user.name, frozenset(), expires, superadmin=True)
         rights = ROLE_RIGHTS.get(row.role or "", frozenset())
         if self.dev is not None:
             rights |= await self.dev.rights(row.user.id)
-        expires = min(row.expires_at, last_seen + IDLE)
         return Session(row.user.id, row.user.name, rights, expires)
 
-    async def session_body(self, session_id: str | None) -> dict[str, object]:
+    async def session_body(
+        self, session_id: str | None, *, platform: bool | None = None
+    ) -> dict[str, object]:
         """GET /api/admin/session (contracts/admin.md)."""
-        s = await self.session(session_id)
+        s = await self.session(session_id, platform=platform)
         return {
             "user": {"id": s.user_id, "name": s.user_name},
             "rights": sorted(s.rights),
             "expires_at": _iso(s.expires_at),
-            # Fails closed until the central sign-in (#52): admin's sessions are bound to neither
-            # the platform nor a tenant, and no contract path tells admin who is a superadmin or
-            # whether the identity has two-factor (contracts/admin.md, Session and rights).
-            "superadmin": False,
+            "superadmin": s.superadmin,
         }
 
     async def sign_out(self, session_id: str | None) -> None:

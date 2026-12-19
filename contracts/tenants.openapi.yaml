@@ -138,6 +138,10 @@ paths:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1audit"
   /internal/tenants/identities/sign-in:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1identities~1sign-in"
+  /internal/tenants/superadmins/sign-in:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1superadmins~1sign-in"
+  /internal/tenants/superadmins/{user_id}:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1superadmins~1{user_id}"
   /internal/tenants/storage/reserve:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1reserve"
   /internal/tenants/storage/release:
@@ -956,6 +960,34 @@ components:
         linked_at:
           type: string
           format: date-time
+    SuperadminSignIn:
+      type: object
+      required: [user_id, discord_user_id, name, mfa_enabled]
+      additionalProperties: false
+      properties:
+        user_id:
+          type: string
+          pattern: "^u_[A-Za-z0-9-]{1,64}$"
+          description: The platform user id admin signed the person in as (users live in admin until #150).
+        discord_user_id:
+          type: string
+          pattern: "^[0-9]{1,20}$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        mfa_enabled:
+          type: boolean
+          description: Discord two-factor on the account, as Discord reported it at this sign-in.
+    SuperadminFlags:
+      type: object
+      required: [superadmin, mfa_enabled]
+      properties:
+        superadmin:
+          type: boolean
+        mfa_enabled:
+          type: boolean
+          description: As the person's last sign-in on the superadmin hostname reported it.
     IdentitySignIn:
       type: object
       required: [provider, subject, name, mfa_enabled]

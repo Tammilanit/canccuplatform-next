@@ -108,6 +108,22 @@ async def test_sessions(store: AuthStore) -> None:
     assert await store.get_session("a") is None
 
 
+async def test_a_flow_and_a_session_keep_their_platform_binding(store: AuthStore) -> None:
+    # The superadmin hostname's sign-in (#1301): bound to the platform, with the identity's
+    # two-factor as Discord reported it at that sign-in.
+    flow = Flow("n", "v", None, NOW + timedelta(minutes=10), platform=True)
+    await store.save_flow("s1", flow, NOW)
+    assert await store.take_flow("s1", NOW) == flow
+    user = await store.upsert_user("d1", "Aino", NOW)
+    await store.create_session(
+        "p", user.id, NOW, NOW + timedelta(hours=24), platform=True, mfa_enabled=True
+    )
+    await store.create_session("t", user.id, NOW, NOW + timedelta(hours=24))
+    platform, tenant = await store.get_session("p"), await store.get_session("t")
+    assert platform is not None and (platform.platform, platform.mfa_enabled) == (True, True)
+    assert tenant is not None and (tenant.platform, tenant.mfa_enabled) == (False, False)
+
+
 async def test_users_and_roles(store: AuthStore) -> None:
     first = await store.upsert_user("d1", "aino", NOW)
     renamed = await store.upsert_user("d1", "Aino", NOW)

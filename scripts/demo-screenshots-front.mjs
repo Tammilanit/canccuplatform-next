@@ -15,6 +15,7 @@ import {
   expect,
 } from "../modules/screen/test/stack/client.mjs";
 import { discordShots } from "./demo-screenshots-discord.mjs";
+import { ARCHIVED, signInShots } from "./demo-screenshots-sign-in.mjs";
 import { GROUPS, groupOf, pickGroups } from "./demo-screenshots-groups.mjs";
 
 const { values: opts } = parseArgs({
@@ -35,10 +36,8 @@ const NO_ROLE = "canccu_session=demo-no-role"; // demo-screenshots-front.sql
 // Holds the tenants rights the Event page edits with (deploy/compose.ci.yml), so its sections
 // are forms; demo-ci reads them only.
 const EVENT_ADMIN = "canccu_session=demo-event-admin";
-const ARCHIVED = "demo-archived.localhost";
 const SOON = "demo-soon.localhost";
 const ELSEWHERE = "demo-elsewhere.localhost";
-const NO_EVENT = "no-event.localhost"; // no tenant has it, so nothing resolves
 const DRAFT = "demo-draft.localhost";
 const VENUE_ONLY = "demo-venue-only.localhost"; // its pages open only at a venue CI is not at
 // Its organiser chose "Only from the venue's network" (#778), and CI is not at its venue.
@@ -58,48 +57,9 @@ const tapOffline = async (page, context) => {
   await page.click(".canccu-front__card form button");
 };
 
-// The platform's poster: the product's name (0035) and the organisers' line.
-const POSTER = ["LANstage", "Organisers and crew sign in here"];
-
 // [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says (one or a list).
 const SHOTS = [
-  [
-    "sign-in-signed-out",
-    "/admin/sign-in",
-    DESK,
-    { text: "You were signed out" },
-  ],
-  [
-    "sign-in-signed-out-phone",
-    "/admin/sign-in",
-    PHONE,
-    { text: "You were signed out" },
-  ],
-  [
-    "sign-in-no-role",
-    "/admin/sign-in",
-    DESK,
-    { cookie: NO_ROLE, text: "No role yet" },
-  ],
-  [
-    "sign-in-no-role-phone",
-    "/admin/sign-in",
-    PHONE,
-    { cookie: NO_ROLE, text: "No role yet" },
-  ],
-  // A host no event claims (#708): the platform's poster, never an empty column.
-  [
-    "sign-in-no-event",
-    "/admin/sign-in",
-    DESK,
-    { cookie: null, host: NO_EVENT, text: POSTER },
-  ],
-  [
-    "sign-in-no-event-phone",
-    "/admin/sign-in",
-    PHONE,
-    { cookie: null, host: NO_EVENT, text: POSTER },
-  ],
+  ...signInShots(DESK, PHONE, NO_ROLE),
   // An organiser page of an event whose organiser opened it only on the venue's network (#778).
   [
     "error-venue-network-only",
@@ -119,18 +79,6 @@ const SHOTS = [
     "/agenda/",
     PHONE,
     { cookie: NO_ROLE, text: "No role yet" },
-  ],
-  [
-    "sign-in-archived",
-    "/admin/sign-in",
-    DESK,
-    { cookie: null, host: ARCHIVED, text: "look back" },
-  ],
-  [
-    "sign-in-archived-phone",
-    "/admin/sign-in",
-    PHONE,
-    { cookie: null, host: ARCHIVED, text: "look back" },
   ],
   ["offline", "/admin/offline", DESK, { text: "offline" }],
   ["offline-phone", "/admin/offline", PHONE, { text: "offline" }],

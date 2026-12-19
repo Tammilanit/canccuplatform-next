@@ -5,6 +5,7 @@ import {
   NotSignedIn,
   RightsChecker,
   sessionIdFromCookie,
+  withTenant,
 } from "../src/index.js";
 import type { Event } from "../src/index.js";
 import { FakeAdmin, jsonResponse, sessionBody } from "./helpers.js";
@@ -177,5 +178,26 @@ describe("requireSuperadmin", () => {
     expect([session.userId, session.superadmin]).toEqual(["u1", true]);
     expect((await checker.session("canccu_session=s1")).superadmin).toBe(true);
     expect(admin.requests).toHaveLength(1);
+  });
+});
+
+// Admin says `superadmin` only for a session bound to the platform (contracts/admin.md), so on a
+// tenant's hostname such a session is a cookie carried over from the superadmin hostname (#1301).
+describe("a platform session in a tenant's scope", () => {
+  it("is no session there, also from the cache", async () => {
+    const { admin, checker } = setup();
+    admin.answer = () =>
+      jsonResponse(200, { ...(sessionBody(["a.b"]) as object), superadmin: true });
+    expect((await checker.session("canccu_session=s1")).superadmin).toBe(true);
+    for (const call of [
+      () => checker.session("canccu_session=s1"),
+      () => checker.check("canccu_session=s1", "a.b"),
+      () => checker.requireSuperadmin("canccu_session=s1"),
+    ]) {
+      expect(await rejection(withTenant("demo", call))).toBeInstanceOf(NotSignedIn);
+    }
+    admin.answer = () => jsonResponse(200, sessionBody(["a.b"]));
+    const session = await withTenant("demo", () => checker.check("canccu_session=s2", "a.b"));
+    expect(session.userId).toBe("u1");
   });
 });

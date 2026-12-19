@@ -42,6 +42,7 @@ class FakeRights:
     """Admin's `GET /api/admin/session`, keyed by the session cookie."""
 
     sessions: dict[str, Session] = field(default_factory=dict)
+    forgotten: list[str] = field(default_factory=list)
 
     async def session(self, cookie: str | None) -> Session:
         found = self.sessions.get(session_id_from_cookie(cookie) or "")
@@ -49,10 +50,16 @@ class FakeRights:
             raise NotSignedIn("sign in first")
         return found
 
-    def sign_in(self, user_id: str, *rights: str) -> dict[str, str]:
+    def sign_in(self, user_id: str, *rights: str, superadmin: bool = False) -> dict[str, str]:
+        """`superadmin`: admin's word that this is a superadmin's platform session (#1301)."""
         expires = datetime.now(UTC) + timedelta(hours=1)
-        self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires)
+        self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires, superadmin)
         return {"cookie": f"canccu_session={user_id}"}
+
+    def forget_user(self, user_id: str) -> None:
+        # Recorded, not dropped: the sessions stay, like another replica's cache this call cannot
+        # reach, so a test sees the guard hold without it.
+        self.forgotten.append(user_id)
 
 
 @dataclass
@@ -163,7 +170,7 @@ async def make_user(conn: Any, user_id: str, *, superadmin: bool = False, mfa: b
 async def sign_in_superadmin(env: Env) -> dict[str, str]:
     async with env.db.platform() as conn:
         await make_user(conn, "u_super", superadmin=True)
-    return env.rights.sign_in("u_super")
+    return env.rights.sign_in("u_super", superadmin=True)
 
 
 @pytest.fixture

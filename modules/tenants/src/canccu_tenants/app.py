@@ -16,6 +16,7 @@ from . import (
     registry,
     storage,
     storage_items,
+    superadmins,
     users,
     venue_info,
     venues,
@@ -39,6 +40,7 @@ def create_app(
         + storage_items.INTERNAL_ROUTES
         + venue_info.INTERNAL_ROUTES
         + users.INTERNAL_ROUTES
+        + superadmins.INTERNAL_ROUTES
     )
     private.state.deps = d
     private.state.ip_mode = mode is not None
@@ -63,6 +65,7 @@ def create_app(
         + registry.ROUTES
         + hostnames.ROUTES
         + venues.ROUTES
+        + superadmins.ROUTES
     )
     public.state.deps = d
     install(public, health)

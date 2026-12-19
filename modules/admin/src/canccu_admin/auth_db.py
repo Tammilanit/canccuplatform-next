@@ -41,6 +41,10 @@ class SessionRow:
     last_seen_at: datetime
     expires_at: datetime
     """The absolute end; the idle end is computed from last_seen_at."""
+    platform: bool = False
+    """Made on the superadmin hostname: bound to the platform, never to a tenant (#1301)."""
+    mfa_enabled: bool = False
+    """Discord two-factor of the identity this session signed in with, as reported then."""
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,8 @@ class Flow:
     expires_at: datetime
     return_path: str | None = None
     """A same-site path the browser goes back to after signing in (auth.safe_return_path)."""
+    platform: bool = False
+    """Started on the superadmin hostname: only its callback may finish it (#1301)."""
 
 
 class AuthStore(Protocol):
@@ -79,7 +85,14 @@ class AuthStore(Protocol):
         """Atomically: check the code, upsert the user, make them owner, use up the code."""
 
     async def create_session(
-        self, id_hash: str, user_id: str, now: datetime, expires_at: datetime
+        self,
+        id_hash: str,
+        user_id: str,
+        now: datetime,
+        expires_at: datetime,
+        *,
+        platform: bool = False,
+        mfa_enabled: bool = False,
     ) -> None: ...
 
     async def get_session(self, id_hash: str) -> SessionRow | None: ...
@@ -149,19 +162,20 @@ class PgAuthStore:
     async def save_flow(self, state_hash: str, flow: Flow, now: datetime) -> None:
         await self._pool.execute(
             "INSERT INTO admin_sign_in_flows (state_hash, nonce_hash, verifier, claim_hash,"
-            " expires_at, return_path) VALUES ($1, $2, $3, $4, $5, $6)",
+            " expires_at, return_path, platform) VALUES ($1, $2, $3, $4, $5, $6, $7)",
             state_hash,
             flow.nonce_hash,
             flow.verifier,
             flow.claim_hash,
             flow.expires_at,
             flow.return_path,
+            flow.platform,
         )
 
     async def take_flow(self, state_hash: str, now: datetime) -> Flow | None:
         row = await self._pool.fetchrow(
             "DELETE FROM admin_sign_in_flows WHERE state_hash = $1"
-            " RETURNING nonce_hash, verifier, claim_hash, expires_at, return_path",
+            " RETURNING nonce_hash, verifier, claim_hash, expires_at, return_path, platform",
             state_hash,
         )
         if row is None or row["expires_at"] <= now:
@@ -172,6 +186,7 @@ class PgAuthStore:
             row["claim_hash"],
             row["expires_at"],
             row["return_path"],
+            row["platform"],
         )
 
     async def upsert_user(
@@ -225,27 +240,44 @@ class PgAuthStore:
             return user
 
     async def create_session(
-        self, id_hash: str, user_id: str, now: datetime, expires_at: datetime
+        self,
+        id_hash: str,
+        user_id: str,
+        now: datetime,
+        expires_at: datetime,
+        *,
+        platform: bool = False,
+        mfa_enabled: bool = False,
     ) -> None:
         await self._pool.execute(
-            "INSERT INTO admin_sessions (id_hash, user_id, created_at, last_seen_at, expires_at)"
-            " VALUES ($1, $2, $3, $3, $4)",
+            "INSERT INTO admin_sessions (id_hash, user_id, created_at, last_seen_at, expires_at,"
+            " platform, mfa_enabled) VALUES ($1, $2, $3, $3, $4, $5, $6)",
             id_hash,
             user_id,
             now,
             expires_at,
+            platform,
+            mfa_enabled,
         )
 
     async def get_session(self, id_hash: str) -> SessionRow | None:
         row = await self._pool.fetchrow(
-            "SELECT u.id, u.discord_id, u.name, u.handle, r.role, s.last_seen_at, s.expires_at"
+            "SELECT u.id, u.discord_id, u.name, u.handle, r.role, s.last_seen_at, s.expires_at,"
+            " s.platform, s.mfa_enabled"
             " FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id"
             " LEFT JOIN admin_roles r ON r.user_id = u.id WHERE s.id_hash = $1",
             id_hash,
         )
         if row is None:
             return None
-        return SessionRow(_user(row), row["role"], row["last_seen_at"], row["expires_at"])
+        return SessionRow(
+            _user(row),
+            row["role"],
+            row["last_seen_at"],
+            row["expires_at"],
+            row["platform"],
+            row["mfa_enabled"],
+        )
 
     async def touch_session(self, id_hash: str, now: datetime) -> None:
         await self._pool.execute(

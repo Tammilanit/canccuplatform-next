@@ -40,6 +40,7 @@ from canccu_admin.dev_sign_in_db import MemoryDevStore
 from canccu_admin.discord import Discord
 from canccu_admin.event_owners import ScreenApi, TenantsApi
 from canccu_admin.health import HealthWatch
+from canccu_admin.platform_sign_in import Flags, Platform
 from canccu_admin.profile import make_validator
 from canccu_admin.service import Service
 
@@ -49,6 +50,8 @@ SERVICE_KEY = b"admin-tests-service-key-0123456789ab"
 CALLBACK = "/admin/sign-in/callback"
 START = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)
 SIGNIN_HOST = "signin.example.test"
+SUPERADMIN_HOST = "super.example.test"
+TAILNET_IP = "100.101.102.103"
 BOT_ADMIN_KEY = "admin-tests-bot-admin-key-0123456789abcdef"
 
 
@@ -102,7 +105,7 @@ def fake_resolver(
 
     return TenantResolver(
         "http://tenants",
-        platform_hosts=[SIGNIN_HOST],
+        platform_hosts=[SIGNIN_HOST, SUPERADMIN_HOST],
         http=httpx.AsyncClient(transport=httpx.MockTransport(registry)),
     )
 
@@ -125,7 +128,7 @@ class StoreProbe:
 class FakeDiscord:
     """Discord's token and user endpoints; checks the PKCE verifier against the challenge."""
 
-    users: dict[str, dict[str, str]] = field(default_factory=dict)
+    users: dict[str, dict[str, object]] = field(default_factory=dict)
     challenges: dict[str, str] = field(default_factory=dict)
     token_requests: list[dict[str, list[str]]] = field(default_factory=list)
 
@@ -143,6 +146,32 @@ class FakeDiscord:
             code = request.headers["authorization"].removeprefix("Bearer at-")
             return httpx.Response(200, json=self.users[code])
         return httpx.Response(404)
+
+
+@dataclass
+class FakeSuperadmins:
+    """The tenants module's superadmin record (`/internal/tenants/superadmins/…`, #1301): the
+    Discord ids in `flagged` are superadmins; `down` stops it answering."""
+
+    flagged: set[str] = field(default_factory=set)
+    recorded: list[tuple[str, str, str, bool]] = field(default_factory=list)
+    by_user: dict[str, Flags] = field(default_factory=dict)
+    down: bool = False
+
+    async def record(self, user_id: str, discord_id: str, name: str, mfa_enabled: bool) -> Flags:
+        if self.down:
+            raise httpx.ConnectError("tenants does not answer")
+        self.recorded.append((user_id, discord_id, name, mfa_enabled))
+        self.by_user[user_id] = Flags(discord_id in self.flagged, mfa_enabled)
+        return self.by_user[user_id]
+
+    async def flags(self, user_id: str) -> Flags:
+        if self.down:
+            raise httpx.ConnectError("tenants does not answer")
+        return self.by_user.get(user_id, Flags(False, False))
+
+    def remove(self, user_id: str) -> None:
+        self.by_user[user_id] = Flags(False, self.by_user[user_id].mfa_enabled)
 
 
 @dataclass
@@ -164,6 +193,7 @@ class World:
     dev: DevSignIn
     event: dict[str, str] = field(default_factory=dict)
     """What `GET /api/tenants/current` adds for the shell's event (set before the first page)."""
+    superadmins: FakeSuperadmins = field(default_factory=FakeSuperadmins)
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
@@ -211,6 +241,18 @@ def world(tmp_path: Path) -> World:
         httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)),
     )
     store = MemoryAuthStore()
+    superadmins = FakeSuperadmins()
+    platform = Platform(
+        SUPERADMIN_HOST,
+        Discord(
+            "client-1",
+            "secret-1",
+            f"https://{SUPERADMIN_HOST}/admin/sign-in/callback",
+            httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)),
+        ),
+        superadmins,
+        ("100.64.0.0/10",),
+    )
     acting = Acting(MemoryActingStore(store), BOT_ADMIN_KEY.encode(), lambda: clock[0])
     holder: list[RightsChecker] = []
     dev_store = MemoryDevStore(store)
@@ -225,6 +267,7 @@ def world(tmp_path: Path) -> World:
             acting := Acting(MemoryActingStore(store), BOT_ADMIN_KEY.encode(), lambda: clock[0])
         ),
         dev=dev_store,
+        platform=platform,
     )
     dev = DevSignIn(auth, dev_store, "dev")
 
@@ -285,6 +328,7 @@ def world(tmp_path: Path) -> World:
         acting,
         dev,
         event,
+        superadmins,
     )
 
 

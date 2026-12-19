@@ -58,7 +58,8 @@ await withTenant("demo", async () => {
 // take it (contracts/admin.md, The acting token); never cached, refused without the bot's identity
 const rights = new RightsChecker(admin, { service });
 // Superadmin paths: 403 missing_right unless admin's `superadmin` is true (a missing field is
-// false); answer them only on the superadmin hostname as well (contracts/admin.md)
+// false); answer them only on the superadmin hostname as well (contracts/admin.md). Such a
+// session is bound to the platform: inside withTenant every rights call refuses it (NotSignedIn).
 const session = await rights.requireSuperadmin(request.headers.cookie);
 
 bus.subscribeTenants(["admin"], (event) => settings.handleEvent(event)); // re-reads that tenant

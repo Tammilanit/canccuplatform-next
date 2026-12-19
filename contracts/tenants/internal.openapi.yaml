@@ -157,6 +157,63 @@
               $ref: "../tenants.openapi.yaml#/components/schemas/UserInternal"
       "404":
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+/internal/tenants/superadmins/sign-in:
+  post:
+    tags: [internal, superadmin]
+    operationId: recordSuperadminSignIn
+    summary: Record a sign-in on the superadmin hostname
+    description: |
+      Admin calls it after Discord verified someone on the superadmin hostname, before it makes a session there
+      (contracts/tenants.md, Superadmin; #1301). Keeps the person's row with their name and Discord two-factor as
+      reported now, adopts the platform user id for a superadmin the shell added by Discord id, and answers their
+      flags. Only admin's service identity (otherwise 403 `service_forbidden`). Until #52 and #150, in place of
+      `/internal/tenants/identities/sign-in` for this one hostname. Internal network only.
+    security:
+      - {}
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../tenants.openapi.yaml#/components/schemas/SuperadminSignIn"
+    responses:
+      "200":
+        description: The person's flags after the sign-in.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/SuperadminFlags"
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
+/internal/tenants/superadmins/{user_id}:
+  parameters:
+    - name: user_id
+      in: path
+      required: true
+      description: A platform user id, as admin's sessions carry it.
+      schema:
+        type: string
+  get:
+    tags: [internal, superadmin]
+    operationId: getSuperadminFlags
+    summary: A user's superadmin flags
+    description: |
+      Admin reads it for every lookup of a session bound to the platform, so a removed superadmin is one no
+      longer (#1301). Someone never recorded answers both flags false. Only admin's service identity (otherwise
+      403 `service_forbidden`). Internal network only.
+    security:
+      - {}
+    responses:
+      "200":
+        description: The flags.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/SuperadminFlags"
+      "403":
+        $ref: "../tenants.openapi.yaml#/components/responses/Forbidden"
 /internal/tenants/audit:
   post:
     tags: [internal, audit]

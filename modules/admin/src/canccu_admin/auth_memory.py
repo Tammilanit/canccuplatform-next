@@ -16,6 +16,8 @@ class MemoryAuthStore:
         self.seen: dict[str, datetime] = {}
         self.removed: set[str] = set()
         self.sessions: dict[str, tuple[str, datetime, datetime]] = {}
+        self.bindings: dict[str, tuple[bool, bool]] = {}
+        """Session id hash -> (platform, mfa_enabled)."""
         self.flows: dict[str, Flow] = {}
         self.first_run: tuple[str, bool] | None = None
 
@@ -62,16 +64,27 @@ class MemoryAuthStore:
         return user
 
     async def create_session(
-        self, id_hash: str, user_id: str, now: datetime, expires_at: datetime
+        self,
+        id_hash: str,
+        user_id: str,
+        now: datetime,
+        expires_at: datetime,
+        *,
+        platform: bool = False,
+        mfa_enabled: bool = False,
     ) -> None:
         self.sessions[id_hash] = (user_id, now, expires_at)
+        self.bindings[id_hash] = (platform, mfa_enabled)
 
     async def get_session(self, id_hash: str) -> SessionRow | None:
         row = self.sessions.get(id_hash)
         if row is None:
             return None
         user_id, last_seen, expires = row
-        return SessionRow(self.users[user_id], self.roles.get(user_id), last_seen, expires)
+        platform, mfa = self.bindings.get(id_hash, (False, False))
+        return SessionRow(
+            self.users[user_id], self.roles.get(user_id), last_seen, expires, platform, mfa
+        )
 
     async def touch_session(self, id_hash: str, now: datetime) -> None:
         user_id, _, expires = self.sessions[id_hash]
