@@ -81,6 +81,11 @@ body.canccu-surface--screen {
   text-transform: uppercase;
 }
 
+/* The product's name keeps its own casing, "LAN" in capitals (docs/decisions/0035). */
+.canccu-frame__event--platform {
+  text-transform: none;
+}
+
 .canccu-frame__where,
 .canccu-frame__date {
   color: var(--canccu-color-text-muted);

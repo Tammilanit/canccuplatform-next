@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "canccu-screen-render"
 version = "0.1.0"
-description = "CanccuPlatform screen render job: PPTX and PDF decks to slide images, isolated."
+description = "LANstage screen render job: PPTX and PDF decks to slide images, isolated."
 requires-python = ">=3.12"
 # Standard library only: no third-party code runs next to untrusted decks (plan R2).
 dependencies = []

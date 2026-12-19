@@ -57,7 +57,7 @@ const tapOffline = async (page, context) => {
   await page.click(".canccu-front__card form button");
 };
 
-// [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says.
+// [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says (one or a list).
 const SHOTS = [
   ...signInShots(DESK, PHONE, NO_ROLE),
   // An organiser page of an event whose organiser opened it only on the venue's network (#778).
@@ -316,7 +316,8 @@ try {
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => undefined);
       const shown = await page.evaluate(() => document.body.innerText);
-      if (!shown.includes(o.text)) throw new Error(`does not say "${o.text}"`);
+      for (const t of [o.text].flat())
+        if (!shown.includes(t)) throw new Error(`does not say "${t}"`);
       if (viewport.width === PHONE.width) {
         const height = await page.evaluate(
           () => document.documentElement.scrollHeight,

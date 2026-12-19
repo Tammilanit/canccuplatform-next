@@ -1,1 +1,1 @@
-"""CanccuPlatform tenants module (contracts/tenants.md)."""
+"""LANstage tenants module (contracts/tenants.md)."""

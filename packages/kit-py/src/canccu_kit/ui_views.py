@@ -23,8 +23,8 @@ from .ui_base import (
     state_badge,
 )
 
-# The platform's own name, on a front door no event claims; renamed at the switch (AGENTS.md).
-PLATFORM_NAME = "CanccuPlatform"
+# The product's name, on a front door no event claims (docs/decisions/0035).
+PLATFORM_NAME = "LANstage"
 
 
 def _event_poster(event: EventInfo, now: datetime | None) -> str:

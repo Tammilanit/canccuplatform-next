@@ -4,6 +4,8 @@
 
 export const ARCHIVED = "demo-archived.localhost";
 const NO_EVENT = "no-event.localhost"; // no tenant has it, so nothing resolves
+// The platform's poster: the product's name (0035) and the organisers' line.
+const POSTER = ["LANstage", "Organisers and crew sign in here"];
 // The superadmin hostname (deploy/compose.ci.yml): its own sign-in, over the tailnet (#1301).
 const SUPERADMIN = "superadmin.localhost";
 
@@ -38,21 +40,13 @@ export function signInShots(DESK, PHONE, NO_ROLE) {
       "sign-in-no-event",
       "/admin/sign-in",
       DESK,
-      {
-        cookie: null,
-        host: NO_EVENT,
-        text: "Organisers and crew sign in here",
-      },
+      { cookie: null, host: NO_EVENT, text: POSTER },
     ],
     [
       "sign-in-no-event-phone",
       "/admin/sign-in",
       PHONE,
-      {
-        cookie: null,
-        host: NO_EVENT,
-        text: "Organisers and crew sign in here",
-      },
+      { cookie: null, host: NO_EVENT, text: POSTER },
     ],
     // The platform's front door on the superadmin hostname (#1301): no event, Discord with two-factor.
     [
